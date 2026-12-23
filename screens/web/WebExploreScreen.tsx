@@ -602,7 +602,15 @@ export default function WebExploreScreen() {
       onClose={() => setFiltersOpen(false)}
       onApply={(next) => {
         setAdvanced(next);
-        setActiveQuick((arr) => syncQuickAfterModalApply(arr, next.maxPrice));
+        setActiveQuick((arr) => {
+          let synced = syncQuickAfterModalApply(arr, next.maxPrice);
+          for (const chip of ['Pet Friendly', 'No Fee']) {
+            const has = (next.amenities || []).includes(chip);
+            if (has && !synced.includes(chip)) synced = [...synced, chip];
+            if (!has && synced.includes(chip)) synced = synced.filter((x) => x !== chip);
+          }
+          return synced;
+        });
         setFiltersOpen(false);
       }}
     />

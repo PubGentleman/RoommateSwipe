@@ -56,12 +56,18 @@ export default function WebGroupOutreachScreen() {
         const memberCount = Array.isArray(g.members)
           ? g.members.filter((m: any) => !m.status || m.status === 'active').length
           : (g.member_count || 0);
-        const lo = g.budget_min ? `$${Number(g.budget_min).toLocaleString()}` : '?';
-        const hi = g.budget_max ? `$${Number(g.budget_max).toLocaleString()}` : '?';
+        const lo = g.budget_min ? `${Number(g.budget_min).toLocaleString()}` : null;
+        const hi = g.budget_max ? `${Number(g.budget_max).toLocaleString()}` : null;
+        const budgetLabel = lo && hi ? `${lo}–${hi}` : lo ? `From ${lo}` : hi ? `Up to ${hi}` : 'Budget TBD';
+        const parts = [
+          memberCount > 0 ? `${memberCount} ${memberCount === 1 ? 'member' : 'members'}` : null,
+          g.bedrooms != null ? `${g.bedrooms} BR` : null,
+          budgetLabel,
+        ].filter(Boolean);
         return {
           id: g.id,
           name: g.name || 'Untitled Group',
-          detail: `${memberCount || '?'} members · ${g.bedrooms ?? '?'} BR · ${lo}–${hi}`,
+          detail: parts.join(' · '),
           contacted: sentSet.has(g.id),
         };
       });

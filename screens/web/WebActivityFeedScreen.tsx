@@ -98,8 +98,15 @@ export default function WebActivityFeedScreen() {
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        <H2>Activity</H2>
-        <Sub>Everything that's happening for you</Sub>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View>
+            <H2>Activity</H2>
+            <Sub>Everything that's happening for you</Sub>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Refresh activity" onPress={load} style={[s.tab, { borderWidth: 1, borderColor: C.lineLight }]}>
+            <Text style={s.tabText}>Refresh</Text>
+          </Pressable>
+        </View>
 
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 16 }}>
           {(['all', 'matches', 'groups', 'listings'] as Tab[]).map((t) => (

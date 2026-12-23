@@ -18,7 +18,7 @@ const CHECKS: { label: string; icon: keyof typeof Feather.glyphMap }[] = [
 const WHY = [
   `Shows "${ID_VERIFIED_BADGE_LABEL}" on your profile`,
   'Not a background, criminal, eviction or credit check',
-  'Powered by Plaid Identity Verification',
+  'Government ID and selfie check',
 ];
 
 function statusLabel(s?: string): { text: string; color: string } {
@@ -45,6 +45,7 @@ export default function WebBackgroundCheckScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [badge, setBadge] = useState<any>(null);
+  const [startError, setStartError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -64,6 +65,7 @@ export default function WebBackgroundCheckScreen() {
   const onStart = async () => {
     if (!user) { notify('Please log in'); return; }
     setBusy(true);
+    setStartError(null);
     try {
       const result = await startBackgroundCheck('standard');
       const url = result?.shareableUrl;
@@ -79,7 +81,9 @@ export default function WebBackgroundCheckScreen() {
       }
       load();
     } catch (e: any) {
-      notify(e?.message || 'Could not start background check');
+      const msg = e?.message || 'ID verification is temporarily unavailable. Please try again later.';
+      setStartError(msg);
+      notify(msg);
     } finally {
       setBusy(false);
     }
@@ -140,8 +144,13 @@ export default function WebBackgroundCheckScreen() {
             {!isVerified ? (
               <Card style={{ marginTop: 16, alignItems: 'center' }}>
                 <Text style={{ fontSize: 12, color: C.ink3 }}>Valid for 12 months</Text>
+                {startError ? (
+                  <View accessibilityRole="alert" style={{ marginTop: 12, width: '100%', padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
+                    <Text style={{ color: '#DC2626', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>{startError}</Text>
+                  </View>
+                ) : null}
                 <Button label={busy ? 'Starting…' : 'Start ID check'} full onPress={onStart} disabled={busy} style={{ marginTop: 16 }} />
-                <Text style={{ fontSize: 11, color: C.ink3, marginTop: 10, textAlign: 'center' }}>We check your ID and a selfie with Plaid. We don't run criminal, eviction or credit checks.</Text>
+                <Text style={{ fontSize: 11, color: C.ink3, marginTop: 10, textAlign: 'center' }}>We check your government ID and a selfie. We don't run criminal, eviction or credit checks.</Text>
               </Card>
             ) : null}
           </>

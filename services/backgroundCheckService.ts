@@ -26,7 +26,13 @@ export const startBackgroundCheck = async (
     'create-background-check'
   )
 
-  if (error) throw new Error(error.message || 'Failed to start background check')
+  if (error) {
+    const msg = String(error.message || '');
+    if (/non-2xx|not configured|persona|503|500|failed to send/i.test(msg)) {
+      throw new Error('ID verification is temporarily unavailable. Please try again later.');
+    }
+    throw new Error(msg || 'Failed to start ID verification');
+  }
   if (data?.error) throw new Error(data.error)
   return data
 }

@@ -177,7 +177,17 @@ export default function HostRenterSearchPrompt({ enabled = LIVE_IN_HOST_MATCHING
   const { user, activeMode } = useAuth() as any;
   const local = useHostRenterSearchLocal(user?.id ?? null);
   const [state, setState] = React.useState<{ available: boolean; choice: HostRenterSearch | null; forUser: string | null }>({ available: false, choice: null, forUser: null });
-  const [dismissed, setDismissed] = React.useState(false);
+  const dismissKey = user?.id ? `rhome.host_renter_search_dismissed.${user.id}` : null;
+  const [dismissed, setDismissed] = React.useState(() => {
+    if (Platform.OS !== 'web' || typeof sessionStorage === 'undefined' || !dismissKey) return false;
+    try { return sessionStorage.getItem(dismissKey) === '1'; } catch { return false; }
+  });
+  const dismiss = React.useCallback(() => {
+    setDismissed(true);
+    if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined' && dismissKey) {
+      try { sessionStorage.setItem(dismissKey, '1'); } catch { /* no-op */ }
+    }
+  }, [dismissKey]);
   const who = user ? { role: user.role, hostType: user.hostType, activeMode: activeMode ?? user.activeMode } : null;
   const candidate = !!user && shouldAskHostRenterSearch(who, null, enabled);
   React.useEffect(() => {
@@ -192,8 +202,8 @@ export default function HostRenterSearchPrompt({ enabled = LIVE_IN_HOST_MATCHING
   React.useEffect(() => { if (shouldOpen) setLatched(true); }, [shouldOpen]);
   if (!candidate || dismissed || !(shouldOpen || latched)) return null;
   return (
-    <Sheet visible onClose={() => setDismissed(true)}>
-      <HostRenterSearchFlow userId={String(user.id)} initialChoice={null} onCancel={() => setDismissed(true)} onDone={(c) => { setState((s) => ({ ...s, choice: c })); setDismissed(true); }} />
+    <Sheet visible onClose={dismiss}>
+      <HostRenterSearchFlow userId={String(user.id)} initialChoice={null} onCancel={dismiss} onDone={(c) => { setState((s) => ({ ...s, choice: c })); dismiss(); }} />
     </Sheet>
   );
 }

@@ -361,6 +361,13 @@ export async function getGroupById(groupId: string): Promise<PreformedGroup | nu
     .select('*')
     .eq('id', groupId)
     .maybeSingle();
+  if (!data && !error) {
+    // Non-members cannot SELECT preformed_groups under RLS; fall back to safe non-PII summary RPC.
+    const { data: preview, error: rpcErr } = await supabase.rpc('get_preformed_group_preview', { p_group_id: groupId });
+    if (!rpcErr && Array.isArray(preview) && preview[0]) {
+      return preview[0] as PreformedGroup;
+    }
+  }
 
   if (data) return data as PreformedGroup;
 

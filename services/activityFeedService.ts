@@ -25,20 +25,34 @@ export async function getFeedEvents(
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);
 
-  if (filter === 'matches') {
-    query = query.in('event_type', ['new_match', 'super_interest_received', 'match_milestone', 'compatibility_update']);
-  } else if (filter === 'groups') {
-    query = query.in('event_type', ['group_joined', 'group_member_added', 'group_formed', 'group_property_linked']);
-  } else if (filter === 'listings') {
-    query = query.in('event_type', ['listing_saved', 'listing_price_drop', 'listing_new_in_area']);
-  } else if (filter === 'social') {
-    query = query.in('event_type', ['profile_view', 'roommate_moved']);
+  const tabTypes: Record<string, string[]> = {
+    matches: ['new_match', 'super_interest_received', 'match_milestone', 'compatibility_update', 'interest_received'],
+    groups: ['group_invite', 'group_join', 'group_joined', 'group_message', 'group_member_added', 'group_formed', 'group_property_linked'],
+    listings: ['listing_saved', 'listing_price_drop', 'listing_new_in_area', 'listing_match', 'host_reply'],
+    social: ['profile_view', 'roommate_moved', 'testimonial_received'],
+  };
+  if (filter && filter !== 'all' && tabTypes[filter]) {
+    query = query.in('event_type', tabTypes[filter]);
   }
 
   const { data, error } = await query;
   if (error) throw error;
+  const feedRows = (data || []).map(mapFeedEvent);
+  if (feedRows.length > 0 || offset > 0) return feedRows;
 
-  return (data || []).map(mapFeedEvent);
+  // Fallback to notifications table so Activity isn't empty when activity_feed has no writers yet.
+  const { data: notifs, error: nErr } = await supabase
+    .from('notifications')
+    .select('id, user_id, type, title, body, data, read, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (nErr || !notifs?.length) return feedRows;
+
+  const mapped = notifs
+    .map(mapNotificationToFeedEvent)
+    .filter((ev) => !filter || filter === 'all' || !tabTypes[filter] || tabTypes[filter].includes(ev.eventType));
+  return mapped;
 }
 
 export async function getUnreadFeedCount(userId: string): Promise<number> {
@@ -59,7 +73,9 @@ export async function markFeedRead(userId: string, eventIds?: string[]) {
     .eq('read', false);
 
   if (eventIds && eventIds.length > 0) {
-    query = query.in('id', eventIds);
+    const feedIds = eventIds.filter((id) => !id.startsWith('notif:'));
+    if (feedIds.length === 0) return;
+    query = query.in('id', feedIds);
   }
 
   await query;
@@ -163,6 +179,39 @@ export async function checkMatchMilestones(matchId: string, userId: string, mess
       );
     }
   }
+}
+
+export function mapNotificationToFeedEvent(n: any): FeedEvent {
+  const typeMap: Record<string, string> = {
+    match: 'new_match',
+    super_interest: 'super_interest_received',
+    interest_received: 'interest_received',
+    group_invite: 'group_invite',
+    group_join: 'group_join',
+    group_message: 'group_message',
+    listing_match: 'listing_match',
+    price_drop: 'listing_price_drop',
+  };
+  const eventType = typeMap[String(n.type || '')] || String(n.type || 'notification');
+  const d = n.data || {};
+  const actionUrl = d.matchId
+    ? `/match/${d.matchId}`
+    : d.groupId
+      ? `/group/${d.groupId}/info`
+      : d.listingId
+        ? `/listing/${d.listingId}`
+        : undefined;
+  return {
+    id: `notif:${n.id}`,
+    userId: n.user_id,
+    eventType,
+    title: n.title || 'Activity update',
+    body: n.body || undefined,
+    metadata: d,
+    read: !!n.read,
+    actionUrl,
+    createdAt: n.created_at,
+  };
 }
 
 function mapFeedEvent(row: any): FeedEvent {

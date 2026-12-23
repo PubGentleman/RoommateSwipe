@@ -38,14 +38,16 @@ export default function WebSignUpScreen() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [role, setRole] = React.useState('renter');
   const [busy, setBusy] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
 
   const onContinue = async () => {
     const fieldErrors = nameFieldErrors(firstName, lastName);
     setNameErrors(fieldErrors);
     const problem = validateSignup({ firstName, lastName, email, password, birthday });
+    setFormError(null);
     if (problem) {
-      // Name problems are shown inline under each name box; the other problems keep the existing notice.
-      if (!fieldErrors.firstName && !fieldErrors.lastName) notify(problem);
+      // Name problems are shown inline under each name box; show other problems inline (no browser alert).
+      if (!fieldErrors.firstName && !fieldErrors.lastName) setFormError(problem);
       return;
     }
     setBusy(true);
@@ -66,7 +68,7 @@ export default function WebSignUpScreen() {
       }
       // Renters: RootNavigator auto-routes to the intent picker (WhatAreYouLookingFor) once user is loaded.
     } catch (e: any) {
-      notify(e?.message || 'Could not sign up');
+      setFormError(e?.message || 'Could not sign up');
     } finally {
       setBusy(false);
     }
@@ -191,6 +193,11 @@ export default function WebSignUpScreen() {
               })}
             </View>
 
+            {formError ? (
+              <View accessibilityRole="alert" style={{ marginBottom: 12, padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
+                <Text style={{ color: '#DC2626', fontSize: 13, fontWeight: '600' }}>{formError}</Text>
+              </View>
+            ) : null}
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />
             <SocialAuthButtons mode="signup" />
             <Text style={[s.sub, { marginTop: 14, textAlign: 'center', lineHeight: 19 }]}>

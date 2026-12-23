@@ -88,6 +88,10 @@ export default function WebGroupsScreen() {
 
   const onJoin = async (g: any) => {
     if (!user) { notify('Please log in to join'); return; }
+    const declinedMatch = (invites || []).find((iv: any) => iv.group_id === g.id && iv.status === 'declined');
+    if (declinedMatch && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      if (!window.confirm(`You previously declined an invite to "${g.name || 'this group'}". Join anyway?`)) return;
+    }
     setJoining(g.id);
     try {
       await joinGroup(user.id, g.id);

@@ -18,6 +18,8 @@ export default function WebAcceptGroupInviteScreen() {
   const [joinedGroupId, setJoinedGroupId] = useState<string | null>(null);
   const [members, setMembers] = useState<any[]>([]);
   const [groupName, setGroupName] = useState<string>('Your new group');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [alreadyMember, setAlreadyMember] = useState(false);
 
   const loadMembers = useCallback(async (gid: string) => {
     try {
@@ -31,6 +33,8 @@ export default function WebAcceptGroupInviteScreen() {
     const c = (raw ?? code).trim().toUpperCase();
     if (!c) { notify('Enter an invite code'); return; }
     setBusy(true);
+    setErrorMsg(null);
+    setAlreadyMember(false);
     try {
       const result = await joinGroupByCode(user.id, c);
       setJoinedGroupId(result.groupId);
@@ -38,7 +42,12 @@ export default function WebAcceptGroupInviteScreen() {
       await loadMembers(result.groupId);
       notify('Welcome to the group!');
     } catch (e: any) {
-      notify(e?.message || 'Invalid or expired code');
+      const raw = String(e?.message || '');
+      const isAlready = /already in this group|duplicate|unique/i.test(raw);
+      const msg = isAlready ? "You're already in this group." : (raw || 'Invalid or expired code');
+      setAlreadyMember(isAlready);
+      setErrorMsg(msg);
+      notify(msg);
     }
     setBusy(false);
   };
@@ -74,6 +83,12 @@ export default function WebAcceptGroupInviteScreen() {
                 placeholderTextColor={C.ink4}
                 style={{ marginTop: 12, padding: 16, borderWidth: 2, borderColor: C.line, borderRadius: 12, fontSize: 22, fontWeight: '800', color: C.ink, letterSpacing: 4, textAlign: 'center' }}
               />
+              {errorMsg ? (
+                <View accessibilityRole="alert" style={{ marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: alreadyMember ? 'rgba(59,130,246,0.10)' : 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: alreadyMember ? 'rgba(59,130,246,0.35)' : 'rgba(239,68,68,0.35)', gap: 8 }}>
+                  <Text style={{ color: alreadyMember ? '#1D4ED8' : '#DC2626', fontSize: 13, fontWeight: '600' }}>{errorMsg}</Text>
+                  {alreadyMember ? <Button label="Open my groups" variant="outline" size="sm" onPress={() => nav.navigate('WebGroups' as any)} /> : null}
+                </View>
+              ) : null}
               <View style={{ marginTop: 16 }}>
                 <Button label={busy ? 'Joining…' : 'Join group'} icon="arrow-right" full onPress={() => submit()} disabled={busy} />
               </View>

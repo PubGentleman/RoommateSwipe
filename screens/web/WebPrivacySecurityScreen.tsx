@@ -15,6 +15,7 @@ export default function WebPrivacySecurityScreen() {
   const navigation = useNavigation<any>();
   const { user, softDeleteAccount } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const go = (route: string) => {
     try { navigation.navigate(route as any); } catch { /* no-op */ }
@@ -51,11 +52,14 @@ export default function WebPrivacySecurityScreen() {
   const onDeleteAccount = async () => {
     if (!confirmAction(DELETION_COPY.confirmMessage)) return;
     setBusy(true);
+    setActionError(null);
     try {
       await softDeleteAccount();
       notify(DELETION_COPY.doneMessage);
     } catch (e: any) {
-      notify(e?.message || 'Could not delete account. Your account was not deleted.');
+      const msg = e?.message || 'Could not delete account. Your account was not deleted.';
+      setActionError(msg);
+      notify(msg);
     } finally {
       setBusy(false);
     }
@@ -104,6 +108,11 @@ export default function WebPrivacySecurityScreen() {
         </Card>
 
         <SectionHeader icon="alert-triangle" label="DANGER ZONE" tone="danger" />
+        {actionError ? (
+          <View accessibilityRole="alert" style={{ marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
+            <Text style={{ color: '#DC2626', fontSize: 13, fontWeight: '600' }}>{actionError}</Text>
+          </View>
+        ) : null}
         <View style={s.dangerCard}>
           <DangerRow
             icon="pause-circle"

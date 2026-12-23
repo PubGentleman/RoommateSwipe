@@ -152,14 +152,28 @@ async function renterNewMatches(userId: string): Promise<number> {
 }
 
 async function renterLikedYou(userId: string): Promise<number> {
-  const { data, error } = await supabase
-    .from('interest_cards')
-    .select('id, action')
-    .eq('recipient_id', userId)
-    .in('action', [...RECEIVED_INTEREST_ACTIONS])
-    .limit(1000);
-  if (error) throw error;
-  return countLikedYou(data as any[]);
+  const [cardsRes, matchesRes] = await Promise.all([
+    supabase
+      .from('interest_cards')
+      .select('id, action, sender_id')
+      .eq('recipient_id', userId)
+      .in('action', [...RECEIVED_INTEREST_ACTIONS])
+      .limit(1000),
+    supabase
+      .from('matches')
+      .select('user_id_1, user_id_2')
+      .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`)
+      .eq('status', 'matched')
+      .limit(500),
+  ]);
+  if (cardsRes.error) throw cardsRes.error;
+  const matchedIds = new Set<string>();
+  for (const m of (matchesRes.data || []) as any[]) {
+    if (m.user_id_1 === userId && m.user_id_2) matchedIds.add(String(m.user_id_2));
+    else if (m.user_id_2 === userId && m.user_id_1) matchedIds.add(String(m.user_id_1));
+  }
+  const unmatched = ((cardsRes.data || []) as any[]).filter((c) => !c.sender_id || !matchedIds.has(String(c.sender_id)));
+  return countLikedYou(unmatched);
 }
 
 async function hostRepliesFromCards(userId: string): Promise<{ sentCards: SentInterestCard[]; hostRecipientIds: string[] }> {

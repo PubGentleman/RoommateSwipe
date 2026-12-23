@@ -309,7 +309,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         billingHistory: [],
       },
       hostSubscription: (supabaseUser.role === 'host' || supabaseUser.host_type) ? {
-        plan: subscription?.plan || 'free',
+        plan: (subscription?.plan && !(subscription.plan === 'basic' && !subscription?.stripe_subscription_id)) ? subscription.plan : 'free',
         status: subscription?.status || 'active',
         billingCycle: subscription?.billing_cycle || 'monthly',
         inquiryResponsesUsed: 0,

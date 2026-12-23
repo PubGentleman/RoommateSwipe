@@ -100,7 +100,7 @@ export default function WebSettingsScreen() {
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
 
   const email = user?.email || '';
-  const hostPaidPlan: string | null = (() => { const pl = (user as any)?.hostSubscription?.plan; return pl && pl !== 'free' ? String(pl) : null; })();
+  const hostPaidPlan: string | null = (() => { const sub = (user as any)?.hostSubscription; const pl = sub?.plan; return pl && pl !== 'free' && !(pl === 'basic' && !sub?.stripeSubscriptionId && !sub?.stripe_subscription_id) ? String(pl) : null; })();
   const appRole = resolveAppRole(user as any);
   const isHostMode = isHostSide(appRole);
   const hasHostPlan = !!(user as any)?.hostSubscription || (user as any)?.role === 'host' || !!(user as any)?.hostType;

@@ -930,9 +930,9 @@ export async function getHostReviewsWrittenByMe(
     const hostIds = Array.from(new Set(reviews.map((r) => r.host_id)));
     const { data: hosts } = await supabase
       .from('users')
-      .select('id, name')
+      .select('id, display_name')
       .in('id', hostIds);
-    const nameById = new Map<string, string>((hosts || []).map((h: any) => [h.id, h.name]));
+    const nameById = new Map<string, string>((hosts || []).map((h: any) => [h.id, h.display_name || 'Host']));
 
     return reviews.map((r) => ({ ...r, host_name: nameById.get(r.host_id) || 'Host' }));
   } catch (e) {
@@ -1065,9 +1065,9 @@ export async function getEligibleHostsToReview(
 
     const { data: hosts } = await supabase
       .from('users')
-      .select('id, name')
+      .select('id, display_name')
       .in('id', allHostIds);
-    const hostNameById = new Map<string, string>((hosts || []).map((h: any) => [h.id, h.name]));
+    const hostNameById = new Map<string, string>((hosts || []).map((h: any) => [h.id, h.display_name || 'Host']));
 
     const basisRank: Record<EligibleHostBasis, number> = { booking: 0, showing: 1, inquiry: 2 };
     candidates.sort((a, b) => {
@@ -1127,9 +1127,9 @@ export async function getRenterReviewsWrittenByMe(
     const renterIds = Array.from(new Set(reviews.map((r) => r.renter_id)));
     const { data: renters } = await supabase
       .from('users')
-      .select('id, name')
+      .select('id, display_name')
       .in('id', renterIds);
-    const nameById = new Map<string, string>((renters || []).map((u: any) => [u.id, u.name]));
+    const nameById = new Map<string, string>((renters || []).map((u: any) => [u.id, u.display_name || 'Renter']));
 
     return reviews.map((r) => ({ ...r, renter_name: nameById.get(r.renter_id) || 'Renter' }));
   } catch (e) {
@@ -1175,9 +1175,9 @@ export async function getEligibleRentersToReview(
 
     const { data: renters } = await supabase
       .from('users')
-      .select('id, name')
+      .select('id, display_name')
       .in('id', remainingRenterIds);
-    const renterNameById = new Map<string, string>((renters || []).map((u: any) => [u.id, u.name]));
+    const renterNameById = new Map<string, string>((renters || []).map((u: any) => [u.id, u.display_name || 'Renter']));
 
     const listingIds = Array.from(new Set(bookings.map((b: any) => b.listing_id).filter(Boolean)));
     let listingTitleById = new Map<string, string>();

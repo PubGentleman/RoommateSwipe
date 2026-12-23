@@ -169,7 +169,7 @@ export function WebGroupInviteCard({ message, viewerId, otherUserId, status: liv
     <View style={s.card} testID="invite-card">
       <Text style={s.cardKicker}>GROUP INVITE</Text>
       <Text style={s.cardTitle}>{md.groupName || card?.name || 'Roommate group'}</Text>
-      <Text style={s.cardBody}>{message.content}</Text>
+      <Text style={s.cardBody}>{!isInvitee && isInviter && /^Invited you to join\b/i.test(String(message.content || '')) ? String(message.content).replace(/^Invited you to join\b/i, 'You sent an invite to join') : message.content}</Text>
       <GroupFacts card={card} fit={isInvitee ? fit : null} />
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         {status === 'pending' && isInvitee ? (

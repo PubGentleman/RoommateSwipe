@@ -77,7 +77,9 @@ export default function WebManageSubscriptionScreen() {
     );
   }
 
-  const plan = sub?.plan || 'basic';
+  const rawPlan = sub?.plan;
+  const isFreePlan = !sub?.stripe_subscription_id && (!rawPlan || rawPlan === 'free' || rawPlan === 'basic');
+  const plan = isFreePlan ? 'Free' : String(rawPlan);
   const cycle = sub?.billing_cycle || 'monthly';
   const status = sub?.status || 'active';
   const cancelled = !!sub?.cancel_at_period_end;
@@ -93,7 +95,7 @@ export default function WebManageSubscriptionScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
             <View>
               <H3 style={{ textTransform: 'capitalize' }}>{plan} plan</H3>
-              <Sub style={{ marginTop: 4, textTransform: 'capitalize' }}>Billed {cycle}</Sub>
+              <Sub style={{ marginTop: 4, textTransform: 'capitalize' }}>{isFreePlan ? 'No charge' : `Billed ${cycle}`}</Sub>
             </View>
             <Badge variant={cancelled ? 'warning' : status === 'active' ? 'success' : 'default'}>
               {cancelled ? 'Cancels at period end' : status}
@@ -114,6 +116,7 @@ export default function WebManageSubscriptionScreen() {
           </View>
         </Card>
 
+        {!isFreePlan ? (
         <Card>
           <H3>Billing actions</H3>
           <Sub style={{ marginTop: 4, marginBottom: 12 }}>
@@ -130,6 +133,7 @@ export default function WebManageSubscriptionScreen() {
             <Button label="Payment methods" variant="outline" icon="credit-card" onPress={() => nav.navigate('WebPaymentMethods' as any)} />
           </View>
         </Card>
+        ) : null}
       </View>
     </WebPage>
   );

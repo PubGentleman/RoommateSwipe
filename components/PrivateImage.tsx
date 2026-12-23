@@ -26,10 +26,13 @@ export function usePrivateUri(uri: string | undefined | null): string | undefine
   const [signed, setSigned] = useState<string | null>(() => (path ? peekSignedUrl(BUCKET, path) : null));
   useEffect(() => {
     if (!path) { setSigned(null); return; }
-    let alive = true;
     const cached = peekSignedUrl(BUCKET, path);
-    if (cached) setSigned(cached);
-    signPathBatched(BUCKET, path).then((u) => { if (alive) setSigned(u ?? (PROFILE_PHOTOS_PRIVATE ? null : (uri as string))); });
+    if (cached) { setSigned(cached); return; }
+    // While profile-photos is public (draft 28 not applied), owner-only SELECT RLS rejects
+    // cross-user signing requests. Draw the public URL directly without firing wasted sign errors.
+    if (!PROFILE_PHOTOS_PRIVATE) { setSigned(null); return; }
+    let alive = true;
+    signPathBatched(BUCKET, path).then((u) => { if (alive) setSigned(u ?? null); });
     return () => { alive = false; };
   }, [path, uri]);
   if (!path) return uri ?? undefined;

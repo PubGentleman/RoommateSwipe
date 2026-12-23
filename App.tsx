@@ -110,7 +110,9 @@ function ThemedNavigation() {
             '/notifications': '/WebNotifications',
             '/occupationpicker': '/preferences/occupation',
             '/lifestylequestions': '/profile/lifestyle',
-            '/jointeam': '/WebJoinTeam',
+            '/forgot-password': '/WebForgotPassword',
+            '/webexplore': '/explore',
+            '/jointeam': '/team/join/invalid',
             '/plans': '/plans',
             '/payment': '/payment',
           };

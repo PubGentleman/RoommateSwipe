@@ -256,7 +256,7 @@ export default function WebHostInquiriesScreen() {
           />
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, alignItems: 'center', flexWrap: 'wrap', position: 'relative' as any, zIndex: 50 }}>
           <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
           {(['all', 'pending', 'accepted', 'passed'] as FilterStatus[]).map(t => (
             <Pressable
