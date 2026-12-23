@@ -35,7 +35,7 @@ export default function WebGroupOutreachScreen() {
   const [loading, setLoading] = React.useState(true);
   const [sending, setSending] = React.useState(false);
 
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebGroupMatches' as any); } catch { /* no-op */ } };
 
   const load = React.useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }

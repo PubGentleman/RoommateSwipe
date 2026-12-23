@@ -62,7 +62,7 @@ export async function createPreformedGroup(userId: string, params: {
         name: 'You (Group Lead)',
         status: 'joined',
         joined_at: new Date().toISOString(),
-      }).then(() => {}).catch((e: any) => { console.error('[preformedGroup] Insert failed:', e); throw e; });
+      }).then(({ error: e }) => { if (e) console.error('[preformedGroup] Insert failed:', e); });
 
       const memberInserts = params.memberNames.filter(n => n.trim()).map(name => ({
         preformed_group_id: supabaseGroup!.id,
@@ -72,10 +72,10 @@ export async function createPreformedGroup(userId: string, params: {
       }));
 
       if (memberInserts.length > 0) {
-        supabase.from('preformed_group_members').insert(memberInserts).then(() => {}).catch((e: any) => { console.error('[preformedGroup] Insert failed:', e); throw e; });
+        supabase.from('preformed_group_members').insert(memberInserts).then(({ error: e }) => { if (e) console.error('[preformedGroup] Insert failed:', e); });
       }
 
-      supabase.from('profiles').update({ is_group_lead: true }).eq('user_id', userId).then(() => {}).catch((e: any) => { console.error('[preformedGroup] Insert failed:', e); throw e; });
+      supabase.from('profiles').update({ is_group_lead: true }).eq('user_id', userId).then(({ error: e }) => { if (e) console.error('[preformedGroup] Insert failed:', e); });
 
       return supabaseGroup;
     }
@@ -160,11 +160,13 @@ export async function getGroupByInviteCode(code: string): Promise<PreformedGroup
 }
 
 export async function getGroupMembers(groupId: string): Promise<PreformedGroupMember[]> {
-  const supabasePromise = supabase
-    .from('preformed_group_members')
-    .select('*')
-    .eq('preformed_group_id', groupId)
-    .order('invited_at', { ascending: true })
+  const supabasePromise = Promise.resolve(
+    supabase
+      .from('preformed_group_members')
+      .select('*')
+      .eq('preformed_group_id', groupId)
+      .order('invited_at', { ascending: true })
+  )
     .then(({ data, error }) => {
       if (error || !data || data.length === 0) return null;
       return data as PreformedGroupMember[];
@@ -524,13 +526,15 @@ export async function removeMember(groupId: string, memberId: string): Promise<b
 export async function getUserPreformedGroup(userId: string): Promise<PreformedGroup | null> {
   if (!userId) return null;
 
-  const supabasePromise = supabase
-    .from('preformed_group_members')
-    .select('preformed_group_id')
-    .eq('user_id', userId)
-    .eq('status', 'joined')
-    .limit(1)
-    .maybeSingle()
+  const supabasePromise = Promise.resolve(
+    supabase
+      .from('preformed_group_members')
+      .select('preformed_group_id')
+      .eq('user_id', userId)
+      .eq('status', 'joined')
+      .limit(1)
+      .maybeSingle()
+  )
     .then(async ({ data: memberData, error }) => {
       if (error || !memberData) return null;
       return getGroupById(memberData.preformed_group_id);

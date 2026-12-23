@@ -4,7 +4,7 @@ import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-nat
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
+import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   getSubscription, cancelSubscription, reactivateSubscription, getPlanLimits,
@@ -18,10 +18,10 @@ const PLAN_DISPLAY: Record<string, { name: string; price: string; tagline: strin
   starter: { name: 'Starter', price: monthlyPriceLabel('starter', 'host'), tagline: 'For individual landlords' },
   pro: { name: 'Pro', price: monthlyPriceLabel('pro', 'host'), tagline: 'Active hosts with multiple listings' },
   business: { name: 'Business', price: monthlyPriceLabel('business', 'host'), tagline: 'Property management at scale' },
-  basic: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
+  basic: { name: 'Free', price: '$0', tagline: 'Free host plan' },
   // Renters are always free (pricing.ts RENTER_PAID_PLANS_ENABLED=false); legacy renter ids show Free.
-  plus: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
-  elite: { name: 'Free', price: '$0', tagline: 'Free renter plan' },
+  plus: { name: 'Free', price: '$0', tagline: 'Free host plan' },
+  elite: { name: 'Free', price: '$0', tagline: 'Free host plan' },
 };
 
 function formatDate(s?: string | null): string {
@@ -65,6 +65,7 @@ export default function WebHostSubscriptionScreen() {
 
   const onCancel = async () => {
     if (!user || busy) return;
+    if (!(await confirmAction('Cancel your plan? It will remain active until the end of your current billing period.'))) return;
     setBusy(true);
     try {
       await cancelSubscription(user.id);
@@ -227,7 +228,7 @@ export default function WebHostSubscriptionScreen() {
           <Button label="Billing history" variant="outline" onPress={() => { try { navigation.navigate('WebBillingHistory' as any); } catch {} }} style={{ flex: 1, minWidth: 160 }} />
           {cancelAt ? (
             <Button label={busy ? 'Working…' : 'Reactivate'} onPress={onReactivate} disabled={busy} style={{ flex: 1, minWidth: 160 }} />
-          ) : status === 'active' ? (
+          ) : status === 'active' && !['free', 'basic', 'none', ''].includes(String(planId || '').toLowerCase()) ? (
             <Button label={busy ? 'Working…' : 'Cancel plan'} variant="outline" onPress={onCancel} disabled={busy} style={{ flex: 1, minWidth: 160 }} />
           ) : null}
         </View>

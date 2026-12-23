@@ -14,6 +14,8 @@ export const SIGNED_URL_TTL_SECONDS = 60 * 60;
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;
 
 const cache = new Map<string, { url: string; expiresAt: number }>();
+const missingCache = new Map<string, number>();
+const MISSING_TTL_MS = 5 * 60 * 1000;
 const key = (bucket: string, path: string) => `${bucket}/${path}`;
 
 /** Path inside `bucket` for a stored path, a public URL or a signed URL of that bucket; null for anything else. */
@@ -41,9 +43,13 @@ export function peekSignedUrl(bucket: MediaBucket, path: string): string | null 
 export async function signPaths(bucket: MediaBucket, paths: string[], ttlSeconds = SIGNED_URL_TTL_SECONDS): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const need: string[] = [];
+  const now = Date.now();
   for (const p of Array.from(new Set(paths.filter(Boolean)))) {
     const hit = peekSignedUrl(bucket, p);
-    if (hit) out[p] = hit; else need.push(p);
+    if (hit) { out[p] = hit; continue; }
+    const missUntil = missingCache.get(key(bucket, p));
+    if (missUntil && missUntil > now) continue;
+    need.push(p);
   }
   if (need.length === 0) return out;
   try {
@@ -53,6 +59,9 @@ export async function signPaths(bucket: MediaBucket, paths: string[], ttlSeconds
       if (row?.signedUrl && row.path && !row.error) {
         out[row.path] = row.signedUrl;
         cache.set(key(bucket, row.path), { url: row.signedUrl, expiresAt: Date.now() + ttlSeconds * 1000 });
+        missingCache.delete(key(bucket, row.path));
+      } else if (row?.path && row?.error) {
+        missingCache.set(key(bucket, row.path), Date.now() + MISSING_TTL_MS);
       }
     }
   } catch { /* offline: callers fall back to the legacy URL */ }

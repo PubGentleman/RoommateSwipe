@@ -171,7 +171,7 @@ export function ListingCard({
           <Feather name="chevron-right" size={14} color={H.ink4} style={{ marginLeft: 'auto' as any }} />
         </Pressable>
 
-        <Pressable style={s.statsBtn} onPress={() => go('WebListingPerformance', { listingId: p.id })}>
+        <Pressable style={s.statsBtn} onPress={() => go('WebListingPerformance', { id: p.id, listingId: p.id })}>
           <Feather name="bar-chart-2" size={12} color={COLORS.coral} />
           <Text style={s.statsBtnText}>View Stats</Text>
           <Feather name="chevron-right" size={12} color={H.ink4} style={{ marginLeft: 'auto' as any }} />
@@ -186,14 +186,21 @@ export function ListingCard({
             <Chip icon="clock">{listedAgo(p)}</Chip>
           )}
           {(() => {
-            const openRooms = typeof (p as any).openRoomsCount === 'number' ? (p as any).openRoomsCount : (Array.isArray((p as any).rooms) ? (p as any).rooms.length : 0);
+            const totalRooms = Array.isArray((p as any).rooms) ? (p as any).rooms.length : 0;
+            const openRooms = typeof (p as any).openRoomsCount === 'number' ? (p as any).openRoomsCount : totalRooms;
             const { label, hasRooms } = roomListingChipLabel({
               roomType: p.roomType,
               openRoomsCount: (p as any).openRoomsCount,
               rooms: (p as any).rooms,
             });
             const icon = !hasRooms ? 'home' : p.roomType === 'shared_room' ? 'users' : 'key';
-            const chipLabel = openRooms >= 2 ? `${openRooms} rooms` : label;
+            const chipLabel = openRooms >= 2
+              ? `${openRooms} rooms`
+              : openRooms === 1 && totalRooms >= 2
+                ? `1 of ${totalRooms} rooms`
+                : openRooms === 1 && hasRooms
+                  ? '1 room'
+                  : label;
             return <Chip icon={icon} tint={!hasRooms ? 'purple' : 'blue'}>{chipLabel}</Chip>;
           })()}
         </View>

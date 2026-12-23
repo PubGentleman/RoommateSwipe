@@ -32,7 +32,7 @@ function pct(p?: number) { return Math.max(0, Math.min(100, Math.round(p ?? 0)))
 export default function WebComparativeInsightsScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebHostAnalytics' as any); } catch { /* no-op */ } };
 
   const [listings, setListings] = useState<any[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -142,9 +142,9 @@ export default function WebComparativeInsightsScreen() {
                       <View style={[s.medianLine, { backgroundColor: H.ink3 }]} />
                       <Text style={[s.medianLabel, { color: H.ink3 }]}>Median</Text>
                     </View>
-                    <View style={[s.priceMarker, { left: `${pct(position.pricePercentile)}%`, marginLeft: -16, alignItems: 'center' }]}>
+                    <View style={[s.priceMarker, { left: `${pct(position.pricePercentile)}%`, marginLeft: -24, top: -6, alignItems: 'center' }]}>
+                      <Text style={s.yourPriceLabel}>You: ${position.yourPrice.toLocaleString()}</Text>
                       <View style={[s.priceDot, { backgroundColor: GREEN }]} />
-                      <Text style={s.yourPriceLabel}>${position.yourPrice.toLocaleString()}</Text>
                     </View>
                   </View>
                   <View style={{ alignItems: 'center', marginTop: 6 }}>

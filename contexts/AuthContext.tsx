@@ -1036,21 +1036,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (data?.user && data.user.identities && data.user.identities.length === 0);
 
     if (accountAlreadyExists) {
-      console.log('[Auth] Account already exists for', sanitizedEmail, '— attempting sign in');
-      const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
-        email: sanitizedEmail,
-        password,
-      });
-      if (loginError) {
-        throw new Error('An account with this email already exists. Please sign in instead.');
-      }
-      if (loginData.session) {
-        await loadUserFromSupabase(loginData.session);
-        if (loginData.session.user?.id) {
-          setSentryUser(loginData.session.user.id);
-        }
-      }
-      return;
+      throw new Error('An account with this email already exists. Please sign in instead.');
     }
 
     if (error) {

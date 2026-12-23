@@ -471,7 +471,7 @@ export default function WebHostBrowseRentersScreen() {
                   ) : null}
                   <Small>{occupationLabel(r.occupation)}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Small>
                 </View>
-                <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>{r.budgetNoLimit ? 'No limit' : `$${(r.budgetMax || 0).toLocaleString()}/mo`}</Text>
+                <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>{r.budgetNoLimit ? 'No limit' : r.budgetMax ? `${r.budgetMax.toLocaleString()}/mo` : '—'}</Text>
                 {m > 0 ? <Badge variant="success">{m}%</Badge> : null}
                 <Btn label="Profile" variant="outline" size="sm" onPress={() => setSelected(r)} />
                 <Btn label={isShort ? '✓ Shortlist' : 'Shortlist'} variant={isShort ? 'primary' : 'outline'} size="sm" onPress={() => onShortlist(r)} />

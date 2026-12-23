@@ -154,7 +154,7 @@ export default function WebHostDashboardScreen() {
         }
       } catch (e: any) {
         console.warn('[WebHostDashboard] review summary failed', e?.message || e);
-        if (myReq === reqIdRef.current) setReviewSummary(null);
+        if (myReq === reqIdRef.current) setReviewSummary({ averageRating: null, reviewCount: 0 });
       }
 
       try {

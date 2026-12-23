@@ -89,11 +89,25 @@ export function HostRenterSearchFlow({
     </Pressable>
   );
 
+  React.useEffect(() => {
+    if (!onCancel || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+
   return (
     <ScrollView contentContainerStyle={{ padding: 20 }} testID="host-renter-search">
       {step === 'choose' ? (
         <>
-          <Text style={st.title}>What are you looking for?</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+            <Text style={[st.title, { flex: 1 }]}>What are you looking for?</Text>
+            {onCancel ? (
+              <Pressable onPress={onCancel} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F5F9' }}>
+                <Text style={{ fontSize: 18, lineHeight: 20, color: C.muted, fontWeight: '700' }}>×</Text>
+              </Pressable>
+            ) : null}
+          </View>
           <Text style={st.sub}>You're in renter mode. Your listings stay exactly as they are.</Text>
           {HOST_RENTER_SEARCH_CHOICES.map((o) => (
             <Pressable key={o.key} testID={'host-search-' + o.key} onPress={() => setChoice(o.key)} accessibilityRole="radio" accessibilityState={{ checked: choice === o.key }}
@@ -178,8 +192,8 @@ export default function HostRenterSearchPrompt({ enabled = LIVE_IN_HOST_MATCHING
   React.useEffect(() => { if (shouldOpen) setLatched(true); }, [shouldOpen]);
   if (!candidate || dismissed || !(shouldOpen || latched)) return null;
   return (
-    <Sheet visible>
-      <HostRenterSearchFlow userId={String(user.id)} initialChoice={null} onDone={(c) => { setState((s) => ({ ...s, choice: c })); setDismissed(true); }} />
+    <Sheet visible onClose={() => setDismissed(true)}>
+      <HostRenterSearchFlow userId={String(user.id)} initialChoice={null} onCancel={() => setDismissed(true)} onDone={(c) => { setState((s) => ({ ...s, choice: c })); setDismissed(true); }} />
     </Sheet>
   );
 }

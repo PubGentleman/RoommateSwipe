@@ -76,7 +76,7 @@ export default function WebPrivacySecurityScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={s.container}>
         <View style={s.header}>
-          <Pressable onPress={() => { try { navigation.goBack(); } catch { /* no-op */ } }} style={s.backBtn}>
+          <Pressable onPress={() => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebSettings' as any); } catch { /* no-op */ } }} style={s.backBtn}>
             <Feather name="arrow-left" size={18} color={C.ink} />
           </Pressable>
           <View>

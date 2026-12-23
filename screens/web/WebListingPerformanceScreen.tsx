@@ -52,7 +52,9 @@ export default function WebListingPerformanceScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
-  const routeListingId: string | undefined = route?.params?.listingId || route?.params?.id;
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const rawRouteId: string | undefined = route?.params?.listingId || route?.params?.id;
+  const routeListingId: string | undefined = rawRouteId && UUID_RE.test(String(rawRouteId)) ? String(rawRouteId) : undefined;
   const [period, setPeriod] = useState<Period>('7d');
   const [listing, setListing] = useState<any | null>(null);
   const [perf, setPerf] = useState<ListingPerformanceData | null>(null);
@@ -100,7 +102,7 @@ export default function WebListingPerformanceScreen() {
 
   useEffect(() => { load(); }, [load]);
 
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebMyListings' as any); } catch { /* no-op */ } };
 
   const viewSplit = perf ? splitHalves(perf.viewsByDay) : null;
   const inquirySplit = perf ? splitHalves(perf.inquiriesByDay) : null;

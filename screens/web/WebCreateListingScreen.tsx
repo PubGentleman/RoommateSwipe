@@ -186,6 +186,7 @@ export default function WebCreateListingScreen() {
   }, [isEdit, user?.id]);
   const [form, setForm] = useState<Form>(INITIAL);
   const [publishing, setPublishing] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   // Double-tap guard + 'already published' lock (Dec 14 2026).
   const publishLockRef = useRef(false);
   const publishedRef = useRef(false);
@@ -764,7 +765,7 @@ export default function WebCreateListingScreen() {
     }
     setError(null);
     setMissingFields([]);
-    setPublishing(true);
+    setSavingDraft(true);
     try {
       if (isEdit && editingId) {
         await saveRoomsFirstIfNeeded(editingId);
@@ -787,7 +788,7 @@ export default function WebCreateListingScreen() {
       console.warn('[CreateListing] draft save failed', e);
       setError(friendlyListingSaveError(e) || e?.message || 'Could not save changes. Please try again.');
     } finally {
-      setPublishing(false);
+      setSavingDraft(false);
     }
   };
 
@@ -935,9 +936,9 @@ export default function WebCreateListingScreen() {
                   notify('Draft discarded');
                   try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
                 }}
-                disabled={publishing}
+                disabled={publishing || savingDraft}
               />
-              <Button label={publishing ? 'Saving\u2026' : (isEdit ? 'Save changes' : 'Save draft')} variant="outline" onPress={onSaveDraft} disabled={publishing || loadingListing} />
+              <Button label={savingDraft ? 'Saving\u2026' : (isEdit ? 'Save changes' : 'Save draft')} variant="outline" onPress={onSaveDraft} disabled={publishing || savingDraft || loadingListing} />
             </View>
             <Text style={{ fontSize: 11, color: C.ink3 }}>{isEdit ? 'Editing existing listing' : 'Progress auto-saves on this device'}</Text>
           </View>
@@ -1367,8 +1368,10 @@ export default function WebCreateListingScreen() {
                           </Pressable>
                         )}
                         <Pressable
-                          onPress={() => set('photos', form.photos.filter((_, j) => j !== i))}
+                          onPress={(e: any) => { e?.stopPropagation?.(); set('photos', form.photos.filter((_, j) => j !== i)); }}
+                          hitSlop={8}
                           style={s.removeThumbBtn}
+                          accessibilityRole="button"
                           accessibilityLabel="Remove photo"
                         >
                           <Feather name="x" size={14} color="#fff" />
@@ -1558,10 +1561,10 @@ export default function WebCreateListingScreen() {
               <Button
                 label={publishing ? 'Publishing…' : step === STEPS.length - 1 ? 'Publish listing' : returnToReview ? 'Save & return to review' : 'Continue →'}
                 onPress={onContinue}
-                disabled={publishing}
+                disabled={publishing || savingDraft}
               />
             </View>
-            {publishing ? <View style={{ marginTop: 12, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View> : null}
+            {publishing || savingDraft ? <View style={{ marginTop: 12, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View> : null}
           </Card>
 
           <View style={narrow ? { width: '100%', gap: 16 } : { width: 280, gap: 16 }}>
@@ -1629,5 +1632,5 @@ const s = StyleSheet.create({
   thumb: { width: '100%', height: '100%' },
   coverBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: C.primary, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   makeCoverBtn: { position: 'absolute', bottom: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },
-  removeThumbBtn: { position: 'absolute', top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' },
+  removeThumbBtn: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
 });

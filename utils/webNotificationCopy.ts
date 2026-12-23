@@ -50,10 +50,20 @@ function matchDedupeKey(n: any): string | null {
  * - Coalesces duplicate match notifications for the same matchId (or same other user + body within 5 min).
  * - Keeps distinct notifications intact.
  */
+function interestSenderKey(n: any): { key: string; isSuper: boolean } | null {
+  const type = String(n?.type || '').toLowerCase();
+  if (type !== 'interest_received' && type !== 'super_interest') return null;
+  const d = n?.data || n?.metadata || {};
+  const senderId = d.sender_id || d.senderId || d.from_user_id || d.fromUserId || d.other_user_id || d.otherUserId;
+  if (!senderId) return null;
+  return { key: `interest:${String(senderId)}`, isSuper: type === 'super_interest' };
+}
+
 export function dedupeNotifications<T extends Record<string, any>>(items: readonly T[]): T[] {
   const out: T[] = [];
   const byId = new Map<string, number>();
   const byMatchKey = new Map<string, { index: number; ts: number }>();
+  const byInterestKey = new Map<string, { index: number; ts: number; isSuper: boolean }>();
 
   for (const n of items || []) {
     if (!n) continue;
@@ -66,8 +76,8 @@ export function dedupeNotifications<T extends Record<string, any>>(items: readon
       continue;
     }
 
-    const mk = matchDedupeKey(n);
     const ts = n.created_at ? Date.parse(String(n.created_at)) : NaN;
+    const mk = matchDedupeKey(n);
     if (mk && byMatchKey.has(mk)) {
       const prev = byMatchKey.get(mk)!;
       const isMatchIdKey = mk.startsWith('match:');
@@ -81,10 +91,28 @@ export function dedupeNotifications<T extends Record<string, any>>(items: readon
       }
     }
 
+    const ik = interestSenderKey(n);
+    if (ik && byInterestKey.has(ik.key)) {
+      const prev = byInterestKey.get(ik.key)!;
+      const withinWindow = !Number.isFinite(ts) || !Number.isFinite(prev.ts) || Math.abs(prev.ts - ts) <= MATCH_DEDUPE_WINDOW_MS;
+      if (withinWindow) {
+        const mergedRead = !!(n.is_read || n.read || out[prev.index].is_read || out[prev.index].read);
+        if (ik.isSuper && !prev.isSuper) {
+          out[prev.index] = mergedRead ? { ...n, is_read: true, read: true } : n;
+          byInterestKey.set(ik.key, { index: prev.index, ts: Number.isFinite(ts) ? ts : prev.ts, isSuper: true });
+        } else if (mergedRead && !(out[prev.index].is_read || out[prev.index].read)) {
+          out[prev.index] = { ...out[prev.index], is_read: true, read: true };
+        }
+        if (id) byId.set(id, prev.index);
+        continue;
+      }
+    }
+
     const idx = out.length;
     out.push(n);
     if (id) byId.set(id, idx);
     if (mk) byMatchKey.set(mk, { index: idx, ts });
+    if (ik) byInterestKey.set(ik.key, { index: idx, ts, isSuper: ik.isSuper });
   }
   return out;
 }

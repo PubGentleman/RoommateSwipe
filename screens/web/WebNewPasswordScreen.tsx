@@ -16,6 +16,23 @@ export default function WebNewPasswordScreen() {
   const [show, setShow] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [hasRecoverySession, setHasRecoverySession] = useState<boolean | null>(() => {
+    if (typeof window === 'undefined') return true;
+    const h = window.location.hash || '';
+    const q = window.location.search || '';
+    return /type=recovery|access_token=|code=|token_hash=/i.test(h + q) ? true : null;
+  });
+
+  React.useEffect(() => {
+    if (hasRecoverySession === true) return;
+    let live = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (live) setHasRecoverySession(!!data?.session);
+    }).catch(() => {
+      if (live) setHasRecoverySession(false);
+    });
+    return () => { live = false; };
+  }, [hasRecoverySession]);
 
   const rules: Rule[] = useMemo(() => ([
     { key: 'len', label: 'At least 8 characters', ok: pw.length >= 8 },
@@ -43,6 +60,18 @@ export default function WebNewPasswordScreen() {
       <View style={s.page}>
         <View style={s.card}>
           <WebBrandLogo height={40} />
+          {hasRecoverySession === false ? (
+            <View style={{ alignItems: 'center', marginTop: 16 }} testID="invalid-reset-link">
+              <View style={s.lockCircle}>
+                <Feather name="alert-circle" size={28} color={C.primary} />
+              </View>
+              <Text style={s.title}>Reset link invalid or expired</Text>
+              <Text style={s.sub}>Request a new password reset email to choose a new password.</Text>
+              <Button label="Request a new reset link" full onPress={() => { try { navigation.navigate('WebForgotPassword' as any); } catch { /* no-op */ } }} style={{ marginTop: 16 }} />
+              <Button label="Back to login" variant="outline" full onPress={() => { try { navigation.navigate('Login' as any); } catch { /* no-op */ } }} style={{ marginTop: 8 }} />
+            </View>
+          ) : (
+          <>
           <View style={{ alignItems: 'center', marginTop: 16 }}>
             <View style={s.lockCircle}>
               <Feather name="lock" size={28} color={C.primary} />
@@ -122,6 +151,8 @@ export default function WebNewPasswordScreen() {
           <Pressable onPress={() => { try { navigation.navigate('Login'); } catch { /* no-op */ } }}>
             <Text style={s.backLink}>← Back to login</Text>
           </Pressable>
+          </>
+          )}
         </View>
       </View>
     </WebPage>

@@ -254,18 +254,9 @@ export default function WebVerificationScreen() {
               />
             </View>
           ) : (
-            <>
-              <Sub style={{ marginVertical: 12 }}>We use Stripe Identity to check your ID. Rhome does not keep your ID photo.</Sub>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button
-                  label={startingId ? 'Opening Stripe\u2026' : 'Verify with Stripe'}
-                  variant="outline"
-                  onPress={onVerifyId}
-                  disabled={startingId || state.idVerified}
-                  style={{ flex: 1 }}
-                />
-              </View>
-            </>
+            <View style={{ marginTop: 12 }}>
+              <Sub>{state.idVerified ? 'Your ID is verified.' : 'ID verification is coming soon.'}</Sub>
+            </View>
           )}
         </Card>
 

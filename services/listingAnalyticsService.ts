@@ -105,12 +105,13 @@ export async function getListingPerformance(
   }
 
   let boostImpact = null;
-  const { data: boosts } = await supabase
-    .from('listing_boosts')
-    .select('*')
+  const { data: boosts, error: boostErr } = await supabase
+    .from('boost_history')
+    .select('id, listing_id, started_at, expires_at')
     .eq('listing_id', listingId)
     .order('started_at', { ascending: false })
     .limit(1);
+  if (boostErr) console.warn('[listingAnalytics] boost_history unavailable:', boostErr.message);
 
   if (boosts && boosts.length > 0) {
     const boost = boosts[0];

@@ -24,13 +24,13 @@ function priceFor(plan: HostPlanTier, cycle: BillingCycle) {
     const savePct = plan.annualPrice > 0
       ? Math.round(((plan.monthlyPrice * 12 - plan.annualPrice) / (plan.monthlyPrice * 12)) * 100)
       : 0;
-    return { display: `$${plan.annualPrice.toFixed(0)}`, sub: `/yr · save ${savePct}%` };
+    return { display: `${plan.annualPrice.toFixed(0)}`, sub: savePct > 0 ? `/yr · save ${savePct}%` : '/yr' };
   }
   if (cycle === '3month') {
     const savePct = plan.threeMonthPrice > 0
       ? Math.round(((plan.monthlyPrice * 3 - plan.threeMonthPrice) / (plan.monthlyPrice * 3)) * 100)
       : 0;
-    return { display: `$${plan.threeMonthPrice.toFixed(0)}`, sub: `/3 mo · save ${savePct}%` };
+    return { display: `${plan.threeMonthPrice.toFixed(0)}`, sub: savePct > 0 ? `/3 mo · save ${savePct}%` : '/3 mo' };
   }
   return { display: `$${plan.monthlyPrice}`, sub: '/mo' };
 }
@@ -100,11 +100,20 @@ export default function WebHostPricingScreen() {
       : `Switch to ${plan.name}`;
   };
 
-  const cycleTabs: { id: BillingCycle; label: string }[] = useMemo(() => ([
-    { id: 'monthly', label: 'Monthly' },
-    { id: '3month', label: '3 months · save 10%' },
-    { id: 'annual', label: 'Yearly · save 20%' },
-  ]), []);
+  const cycleTabs: { id: BillingCycle; label: string }[] = useMemo(() => {
+    const sample = plans.find((p) => !p.isContactSales && p.monthlyPrice > 0);
+    const save3 = sample && sample.threeMonthPrice > 0
+      ? Math.round(((sample.monthlyPrice * 3 - sample.threeMonthPrice) / (sample.monthlyPrice * 3)) * 100)
+      : 0;
+    const saveYr = sample && sample.annualPrice > 0
+      ? Math.round(((sample.monthlyPrice * 12 - sample.annualPrice) / (sample.monthlyPrice * 12)) * 100)
+      : 0;
+    return [
+      { id: 'monthly', label: 'Monthly' },
+      { id: '3month', label: save3 > 0 ? `3 months · save ${save3}%` : '3 months' },
+      { id: 'annual', label: saveYr > 0 ? `Yearly · save ${saveYr}%` : 'Yearly' },
+    ];
+  }, [plans]);
 
   const showRenterBundleBanner = subscriptionSource === 'renter' && renterTier !== 'free';
 

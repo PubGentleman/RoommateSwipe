@@ -138,13 +138,15 @@ export default function WebFAQScreen() {
         ))
       )}
 
-      <Section bg={M.bg} pad={60}>
-        <View style={{ alignItems: 'center' }}>
-          <H2 style={{ marginBottom: 16 }}>Still Have Questions?</H2>
-          <Lead style={{ marginBottom: 32, textAlign: 'center' }}>Our support team is here to help</Lead>
-          <Btn label="Contact Us" onPress={() => go('WebContact')} />
-        </View>
-      </Section>
+      {sections.length > 0 ? (
+        <Section bg={M.bg} pad={60}>
+          <View style={{ alignItems: 'center' }}>
+            <H2 style={{ marginBottom: 16 }}>Still Have Questions?</H2>
+            <Lead style={{ marginBottom: 32, textAlign: 'center' }}>Our support team is here to help</Lead>
+            <Btn label="Contact Us" onPress={() => go('WebContact')} />
+          </View>
+        </Section>
+      ) : null}
     </MarketingShell>
   );
 }

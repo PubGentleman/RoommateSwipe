@@ -27,7 +27,7 @@ export default function WebSharedMediaScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, [viewerIdx, items.length]);
 
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else if (matchId) navigation.navigate('WebChat' as any, { matchId }); else navigation.navigate('WebMessages' as any); } catch { /* no-op */ } };
 
   const load = useCallback(async () => {
     if (!matchId) { setErr('No conversation selected'); setLoading(false); return; }

@@ -87,7 +87,7 @@ describe('publish leaves the Review step (Dec 14 2026)', () => {
     const src = read('screens/web/WebCreateListingScreen.tsx');
     expect(src).toMatch(/leaveListingWizardAfterPublish\(navigation, \{ listingId: id \}\)/);
     expect(src).toMatch(/if \(publishLockRef\.current \|\| publishedRef\.current\) return;/);
-    expect(src).toMatch(/disabled=\{publishing\}/);
+    expect(src).toMatch(/disabled=\{publishing(?:\s*\|\|\s*savingDraft)?\}/);
     expect(src).toMatch(/if \(publishedRef\.current\) \{\s*console\.warn\('\[CreateListing\] post-publish step failed/);
     expect(src).toMatch(/if \(!isEdit\) \{\s*clearLocalDraft\(\);/);
   });

@@ -5,6 +5,8 @@ import { WebBrandLogo } from '../../../components/WebBrandLogo';
 import { AA } from '../../../constants/a11yColors';
 import { PUBLIC_PATHS } from '../../../utils/webSeo';
 import { SOCIAL_LINKS, CONTACT_EMAIL } from '../../../constants/siteConfig';
+import { useAuth } from '../../../contexts/AuthContext';
+import { resolveAppRole, ROLE_HOME_WEB } from '../../../utils/roleAccess';
 
 export const M = {
   bg: '#FFFFFF',
@@ -61,6 +63,8 @@ export function MarketingShell({
   active?: string;
 }) {
   const navigation = useNavigation<any>();
+  const { user } = useAuth();
+  const appHome = user ? (ROLE_HOME_WEB[resolveAppRole(user as any)] || 'WebExplore') : null;
   const go = (key: string) => {
     try { navigation.navigate(key); } catch {}
   };
@@ -85,10 +89,18 @@ export function MarketingShell({
               ))}
             </View>
             <View style={s.navActions}>
-              <NavLink label="Login" routeKey="Login" onGo={go} textStyle={[s.navLink, { paddingHorizontal: 8 }]} />
-              <Pressable accessibilityRole="link" {...({ href: PUBLIC_PATHS.WebSignUp } as any)} onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } go('WebSignUp'); }} style={s.btnPrimarySm}>
-                <Text style={s.btnPrimaryText}>Sign Up</Text>
-              </Pressable>
+              {appHome ? (
+                <Pressable accessibilityRole="button" onPress={() => go(appHome)} style={s.btnPrimarySm}>
+                  <Text style={s.btnPrimaryText}>Open App</Text>
+                </Pressable>
+              ) : (
+                <>
+                  <NavLink label="Login" routeKey="Login" onGo={go} textStyle={[s.navLink, { paddingHorizontal: 8 }]} />
+                  <Pressable accessibilityRole="link" {...({ href: PUBLIC_PATHS.WebSignUp } as any)} onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } go('WebSignUp'); }} style={s.btnPrimarySm}>
+                    <Text style={s.btnPrimaryText}>Sign Up</Text>
+                  </Pressable>
+                </>
+              )}
             </View>
           </View>
         </View>

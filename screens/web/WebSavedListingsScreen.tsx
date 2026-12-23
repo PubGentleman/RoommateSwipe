@@ -91,7 +91,8 @@ export default function WebSavedListingsScreen() {
                   <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>{l.price}</Text>
                   {l.featured ? <Badge variant="neutral">Featured</Badge> : null}
                 </View>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2, marginTop: 4 }}>{l.neighborhood}</Text>
+                {l.title ? <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 4 }} numberOfLines={1}>{l.title}</Text> : null}
+                <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2, marginTop: 2 }}>{l.neighborhood}</Text>
                 <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{l.meta}</Text>
                 <ApartmentFitRow result={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
                 {(() => { const t = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}

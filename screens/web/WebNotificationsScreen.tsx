@@ -152,6 +152,10 @@ export default function WebNotificationsScreen() {
     if (!route) return;
     const d = (n.data || n.metadata || {}) as Record<string, any>;
     let params: Record<string, any> | undefined;
+    if ((type === 'match' || type === 'interest_accepted') && (d.matchId || d.match_id)) {
+      navigation.navigate('WebChat' as any, { matchId: d.matchId || d.match_id });
+      return;
+    }
     if (route === 'WebMessages') {
       if (d.matchId || d.match_id) params = { matchId: d.matchId || d.match_id };
       else if (d.groupId) params = { groupId: d.groupId };

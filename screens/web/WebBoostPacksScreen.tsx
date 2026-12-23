@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { BOOST_PACKS } from '../../utils/hostPricing';
 import { createBoostPackCheckoutSession } from '../../services/paymentService';
 import { canPurchaseBoost } from '../../services/listingBoostService';
+import { TOP_UPS_ENABLED } from '../../services/topUpService';
 import { BOOST_TIERS } from '../../supabase/functions/_shared/boosts.ts';
 import { C, R, Button, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
@@ -32,6 +33,7 @@ export default function WebBoostPacksScreen() {
   const [activeTier, setActiveTier] = useState<BoostType>('quick');
 
   const onBuy = async (boostType: BoostType, pack: any) => {
+    if (!TOP_UPS_ENABLED) { notify('Boost pack purchases are coming soon.'); return; }
     if (!user?.id) { notify('Please sign in to purchase'); return; }
     if (!canPurchaseBoost(user as any)) { notify('Boosts are for host accounts.'); return; }
     if (Platform.OS !== 'web') { notify('Open this on the web to complete checkout.'); return; }
@@ -140,12 +142,12 @@ export default function WebBoostPacksScreen() {
                   </View>
                 ) : <View style={[s.packSave, { backgroundColor: 'transparent' }]}><Text style={[s.packSaveText, { color: 'transparent' }]}>—</Text></View>}
                 <Button
-                  label={busy ? 'Opening Stripe…' : 'Buy'}
+                  label={!TOP_UPS_ENABLED ? 'Coming soon' : busy ? 'Opening Stripe…' : 'Buy'}
                   full
                   size="sm"
                   variant={highlighted ? 'primary' : 'outline'}
                   onPress={() => onBuy(activeTier, pack)}
-                  disabled={busy}
+                  disabled={!TOP_UPS_ENABLED || busy}
                   style={{ marginTop: 14 }}
                 />
               </View>

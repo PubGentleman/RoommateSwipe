@@ -274,7 +274,7 @@ export default function WebHostInquiriesScreen() {
           ))}
           <View style={{ flex: 1 }} />
           {listingOptions.length > 0 ? (
-            <View>
+            <View style={{ position: 'relative' as any, zIndex: 50 }}>
               <Pressable
                 style={s.dropdown}
                 onPress={() => setShowListingPicker(v => !v)}

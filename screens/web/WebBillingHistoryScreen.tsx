@@ -16,7 +16,12 @@ async function openStripePortal() {
   try {
     await openBillingPortal();
   } catch (e: any) {
-    notify(e?.message || 'Could not open Stripe portal');
+    const msg = String(e?.message || '');
+    if (/approved rhome domain/i.test(msg)) {
+      notify('Stripe billing portal is available on rhomeapp.io (preview domains are not yet enabled in the billing edge function).');
+      return;
+    }
+    notify(msg || 'Could not open Stripe portal');
   }
 }
 
@@ -65,7 +70,7 @@ function planPrice(plan?: string, cycle?: string): string | null {
 export default function WebBillingHistoryScreen() {
   const navigation = useNavigation<any>();
   const { user, activeMode } = useAuth();
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate((isHost ? 'WebHostDashboard' : 'WebSettings') as any); } catch { /* no-op */ } };
   const isHost = activeMode === 'host'
     || (activeMode !== 'renter' && (
       user?.role === 'host'

@@ -148,8 +148,9 @@ export default function WebMyListingsScreen() {
     const next = getStatus(p) !== 'paused';
     try {
       await updateListing(p.id, { is_paused: next, is_active: true }, user?.id);
+      setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, isPaused: next, is_paused: next, isActive: true, is_active: true, available: !next && !x.isRented } as any : x)));
       notify(next ? 'Listing paused' : 'Listing resumed');
-      load();
+      await load();
     } catch (e: any) { notify(`Could not update: ${e?.message || 'unknown error'}`); }
   };
 
@@ -173,6 +174,7 @@ export default function WebMyListingsScreen() {
     setError(null);
     try {
       await updateListing(p.id, { is_rented: false, is_paused: false, is_active: true, rented_date: null }, user?.id);
+      setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, isRented: false, is_rented: false, isPaused: false, is_paused: false, isActive: true, is_active: true, available: true } as any : x)));
       notify('Listing marked available');
       await load();
     } catch (e: any) {

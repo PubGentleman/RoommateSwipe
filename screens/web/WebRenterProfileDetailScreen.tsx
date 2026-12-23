@@ -59,7 +59,7 @@ export default function WebRenterProfileDetailScreen() {
           <Feather name="user-x" size={32} color={C.ink3} />
           <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink }}>Profile not found</Text>
           <Sub style={{ marginTop: 4 }}>This person’s profile is private or unavailable.</Sub>
-          <Button label="Go back" variant="outline" onPress={() => navigation.goBack()} style={{ marginTop: 16 }} />
+          <Button label="Go back" variant="outline" onPress={() => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebHostBrowseRenters' as any); } catch { /* no-op */ } }} style={{ marginTop: 16 }} />
         </ScrollView>
       </WebPage>
     );

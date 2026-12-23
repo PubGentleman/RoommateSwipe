@@ -26,8 +26,9 @@ export default function WebJoinTeamScreen() {
 
   useEffect(() => { loadInvite(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [inviteId]);
 
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const loadInvite = async () => {
-    if (!inviteId || !isSupabaseConfigured) {
+    if (!inviteId || !UUID_RE.test(String(inviteId)) || !isSupabaseConfigured) {
       setErrorMsg('Invalid invite link.');
       setStatus('error');
       return;
@@ -36,7 +37,7 @@ export default function WebJoinTeamScreen() {
       .from('team_members')
       .select('*')
       .eq('id', inviteId)
-      .single();
+      .maybeSingle();
     if (error || !member) {
       setErrorMsg('This invite was not found or has expired.');
       setStatus('error');

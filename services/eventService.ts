@@ -22,6 +22,7 @@ export interface RhomeEvent {
   id: string;
   creatorId: string;
   creatorName: string;
+  creatorVerified?: boolean;
   creatorPhoto?: string;
   groupId?: string;
   groupName?: string;
@@ -87,8 +88,8 @@ export function formatEventTime(dateStr: string): string {
   return h12 + ':' + minStr + ' ' + ampm;
 }
 
-const EVENT_SELECT = '*, creator:users!creator_id(id, display_name, avatar_url), group:groups(id, name), rsvps:event_rsvps(id, user_id, status)';
-const EVENT_SELECT_NO_GROUP = '*, creator:users!creator_id(id, display_name, avatar_url), rsvps:event_rsvps(id, user_id, status)';
+const EVENT_SELECT = '*, creator:users!creator_id(id, display_name, avatar_url, identity_verified, selfie_verified, license_verified), group:groups(id, name), rsvps:event_rsvps(id, user_id, status)';
+const EVENT_SELECT_NO_GROUP = '*, creator:users!creator_id(id, display_name, avatar_url, identity_verified, selfie_verified, license_verified), rsvps:event_rsvps(id, user_id, status)';
 
 export async function createEvent(userId: string, data: EventData): Promise<RhomeEvent> {
   const { data: event, error } = await supabase
@@ -332,6 +333,7 @@ function mapEvent(row: any, currentUserId: string): RhomeEvent {
     id: row.id,
     creatorId: row.creator_id,
     creatorName: displayNameOf(row.creator, 'Unknown'),
+    creatorVerified: !!(row.creator?.identity_verified || row.creator?.selfie_verified || row.creator?.license_verified),
     creatorPhoto: row.creator?.avatar_url,
     groupId: row.group_id,
     groupName: row.group?.name,

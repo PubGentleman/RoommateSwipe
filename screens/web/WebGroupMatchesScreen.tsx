@@ -173,7 +173,7 @@ export default function WebGroupMatchesScreen() {
   const allowanceLeft = isUnlimited(freeUnlocks.total) || freeUnlocks.used < freeUnlocks.total;
   const unlockFeeLabel = allowanceLeft ? 'Included in plan' : 'Upgrade for more';
 
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ } };
 
   const openCompose = React.useCallback((g: Group) => {
     if (!canOutreach) {

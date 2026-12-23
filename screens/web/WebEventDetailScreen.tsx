@@ -155,7 +155,7 @@ export default function WebEventDetailScreen() {
             <Avatar initials={hostInitials} gradient={[C.primary, C.secondary]} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>Hosted by {event.creatorName}</Text>
-              <Sub style={{ fontSize: 12 }}>Verified host</Sub>
+              {event.creatorVerified ? <Sub style={{ fontSize: 12 }}>Verified host</Sub> : null}
             </View>
           </View>
 

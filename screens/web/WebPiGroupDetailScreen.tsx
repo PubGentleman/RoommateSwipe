@@ -141,7 +141,7 @@ export default function WebPiGroupDetailScreen() {
   const [shortlist, setShortlist] = useState<GroupShortlistItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const back = () => { try { navigation.navigate('WebPiGroups' as any); } catch { /* no-op */ } };
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebGroupMatches' as any); } catch { /* no-op */ } };
 
   const load = useCallback(async () => {
     if (!groupId) { setLoading(false); return; }

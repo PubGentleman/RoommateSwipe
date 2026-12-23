@@ -104,10 +104,30 @@ function ThemedNavigation() {
             '/webverificationscreen': '/verification',
             '/profile/blocked': '/WebBlockedUsers',
             '/profile/reports': '/WebMyReports',
+            '/profile/edit': '/WebProfileQuestionnaire',
+            '/host/listings/undefined/performance': '/host/performance',
+            '/host/listings/undefined/outreach': '/host/outreach',
+            '/notifications': '/WebNotifications',
+            '/occupationpicker': '/preferences/occupation',
+            '/lifestylequestions': '/profile/lifestyle',
+            '/jointeam': '/WebJoinTeam',
             '/plans': '/plans',
             '/payment': '/payment',
           };
-          const normalized = ALIASES[lower] ? `${ALIASES[lower]}${query}` : path;
+          let normalized = ALIASES[lower] ? `${ALIASES[lower]}${query}` : path;
+          if (!ALIASES[lower]) {
+            const perfMatch = rawPathname.match(/^\/host\/listings\/([^/]+)\/performance$/i);
+            const outreachMatch = rawPathname.match(/^\/host\/listings\/([^/]+)\/outreach$/i);
+            if (perfMatch) {
+              const id = perfMatch[1];
+              const sep = query ? '&' : '?';
+              normalized = id.toLowerCase() === 'undefined' ? `/host/performance${query}` : `/host/performance${query}${sep}listingId=${encodeURIComponent(id)}`;
+            } else if (outreachMatch) {
+              const id = outreachMatch[1];
+              const sep = query ? '&' : '?';
+              normalized = id.toLowerCase() === 'undefined' ? `/host/outreach${query}` : `/host/outreach${query}${sep}listingId=${encodeURIComponent(id)}`;
+            }
+          }
           return defaultGetStateFromPath(normalized, options);
         },
         config: {
@@ -163,7 +183,7 @@ function ThemedNavigation() {
             WebGroupSwipe: 'groups/swipe',
             WebHostShowings: 'host/showings',
             WebHostInviteGroups: 'host/invite-groups',
-            WebListingPerformance: 'host/listings/:id/performance',
+            WebListingPerformance: 'host/performance',
             WebListingBoost: 'host/listings/:listingId/boost',
             WebBoostPacks: 'host/boosts/packs',
             WebProfileBoost: 'profile/boost',
@@ -175,7 +195,7 @@ function ThemedNavigation() {
             WebRevenueOverview: 'host/insights/revenue',
             WebBillingHistory: 'billing/history',
             WebGroupMatches: 'host/group-matches',
-            WebGroupOutreach: 'host/listings/:id/outreach',
+            WebGroupOutreach: 'host/outreach',
             WebRenterGroupDetail: 'host/groups/:id',
             WebJoinTeam: 'team/join/:inviteId',
             WebInviteRoommates: 'invite-roommates',

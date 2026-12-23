@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { getListing } from '../../services/listingService';
 import { activateListingBoost, getMyBoostBalance, getActiveBoostCount, maxSimultaneousBoosts, canPurchaseBoost, boostedUntil, type BoostBalance } from '../../services/listingBoostService';
 import { createBoostCheckoutSession } from '../../services/paymentService';
+import { TOP_UPS_ENABLED } from '../../services/topUpService';
 import { BOOST_TIERS, BOOST_TYPES, formatCents, type BoostType } from '../../supabase/functions/_shared/boosts.ts';
 import { type HostPlan } from '../../constants/planLimits';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -125,6 +126,10 @@ export default function WebListingBoostScreen() {
       return;
     }
 
+    if (!TOP_UPS_ENABLED) {
+      notify('Paid boost purchases are coming soon.');
+      return;
+    }
     if (Platform.OS !== 'web') {
       notify('Open this on the web to complete checkout.');
       return;
@@ -272,7 +277,7 @@ export default function WebListingBoostScreen() {
               })}
             </View>
 
-            <Button label={busy ? 'Activating…' : (credits?.[pick] ?? 0) > 0 ? 'Use credit & boost' : `Confirm & boost · $${priceForPack(pick).toFixed(2)}`} full onPress={onConfirm} style={{ marginTop: 24 }} />
+            <Button label={busy ? 'Activating…' : (credits?.[pick] ?? 0) > 0 ? 'Use credit & boost' : !TOP_UPS_ENABLED ? 'Paid boosts coming soon' : `Confirm & boost · ${priceForPack(pick).toFixed(2)}`} full onPress={onConfirm} disabled={busy || ((credits?.[pick] ?? 0) <= 0 && !TOP_UPS_ENABLED)} style={{ marginTop: 24 }} />
             <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>Starts as soon as payment or a credit goes through · One-time charge, not a subscription</Text>
           </>
         )}
