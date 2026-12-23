@@ -253,14 +253,18 @@ export async function updateMessageMetadata(
 }
 
 export async function markMessagesAsRead(userId: string, matchId: string) {
-  if (!userId) return;
+  if (!userId || !matchId) return;
 
-  await supabase
+  const { error } = await supabase
     .from('messages')
     .update({ read: true, read_at: new Date().toISOString() })
     .eq('match_id', matchId)
     .neq('sender_id', userId)
-    .eq('read', false);
+    .or('read.eq.false,read.is.null');
+
+  if (error) {
+    console.warn('[markMessagesAsRead] failed', error.message || error);
+  }
 }
 
 export async function sendColdMessage(userId: string, recipientId: string, rawContent: string) {

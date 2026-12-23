@@ -498,6 +498,7 @@ export const HostInquiriesScreen = () => {
         <View style={{ paddingHorizontal: 16 }}>
           <HostApartmentInquiries
             p={isDark ? WA_DARK : WA_LIGHT}
+            hasOtherInquiries={allCount > 0}
             confirm={(message) => askConfirm({ title: 'Are you sure?', message, confirmText: 'Yes' })}
             onOpenChat={(matchId, otherId, otherName) => navigation.navigate('Chat', chatParamsForMatch(matchId, otherId, otherName))}
           />

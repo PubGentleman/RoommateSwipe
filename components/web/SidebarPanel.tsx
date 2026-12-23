@@ -142,8 +142,8 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
   const cachedWeek = peekHostWeekCache(user?.id);
   const [week, setWeek] = useState<HostWeekData | null>(cachedWeek);
   const [weekLoading, setWeekLoading] = useState(!cachedWeek);
-  const [renterUnread, setRenterUnread] = useState<number | null>(null);
   const cachedRenterWeek = peekRenterWeekCache(user?.id);
+  const [renterUnread, setRenterUnread] = useState<number | null>(cachedRenterWeek?.unreadMessages ?? null);
   const [renterWeek, setRenterWeek] = useState<RenterWeekData | null>(cachedRenterWeek);
   const [renterWeekLoading, setRenterWeekLoading] = useState(!cachedRenterWeek);
   const [likedLocked, setLikedLocked] = useState(false);
@@ -151,9 +151,16 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
   const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const [tick, setTick] = useState(0);
+  const focusSeenRef = React.useRef(false);
+  const hostReqRef = React.useRef(0);
+  const renterReqRef = React.useRef(0);
 
   const refresh = useCallback(() => { setTick((t) => t + 1); }, []);
-  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+  useFocusEffect(useCallback(() => {
+    // Skip the very first focus fire on mount: the effect below already fetches for tick=0.
+    if (!focusSeenRef.current) { focusSeenRef.current = true; return; }
+    refresh();
+  }, [refresh]));
   useEffect(() => subscribeSidebarRefresh(refresh), [refresh]);
 
   useEffect(() => {
@@ -161,21 +168,23 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     if (!user?.id) return;
     fetchEmailVerified().then((v) => { if (alive) setEmailVerified(v); });
     if (isHost) {
+      const reqId = ++hostReqRef.current;
       setWeekLoading(true);
       loadHostWeek(user).then((d) => {
-        if (!alive) return;
+        if (!alive || reqId !== hostReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
         const prev = peekHostWeekCache(user.id);
         const merged: HostWeekData = prev ? (Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v ?? (prev as any)[k] ?? null])) as unknown as HostWeekData) : d;
         rememberHostWeek(user.id, merged);
         setWeek(merged);
         setWeekLoading(false);
-      }).catch(() => { if (alive) setWeekLoading(false); });
+      }).catch(() => { if (alive && reqId === hostReqRef.current) setWeekLoading(false); });
       countAllListings(user.id).then((n) => { if (alive) setListingCount(n); });
     } else if (isRenter) {
+      const reqId = ++renterReqRef.current;
       setRenterWeekLoading(true);
       loadRenterWeek(user.id).then((d) => {
-        if (!alive) return;
+        if (!alive || reqId !== renterReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
         const prev = peekRenterWeekCache(user.id);
         const merged: RenterWeekData = prev ? (Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v ?? (prev as any)[k] ?? null])) as unknown as RenterWeekData) : d;
@@ -184,9 +193,9 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
         setRenterUnread(merged.unreadMessages);
         setRenterWeekLoading(false);
       }).catch(() => {
-        if (!alive) return;
+        if (!alive || reqId !== renterReqRef.current) return;
         setRenterWeekLoading(false);
-        loadRenterUnread(user.id).then((n) => { if (alive) setRenterUnread(n); });
+        loadRenterUnread(user.id).then((n) => { if (alive && reqId === renterReqRef.current) setRenterUnread(n); });
       });
       loadLikedYouLocked(user.id).then((v) => { if (alive) setLikedLocked(v); });
     }

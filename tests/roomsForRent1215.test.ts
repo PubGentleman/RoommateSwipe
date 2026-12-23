@@ -158,7 +158,7 @@ describe('Under $2k quick filter uses per-room prices (flag-rooms-1222)', () => 
   const read = (f: string) => fs.readFileSync(f, 'utf8');
   it('web Explore: a listing priced room by room matches when any open room is under $2k', () => {
     const w = read('screens/web/WebExploreScreen.tsx');
-    expect(w).toMatch(/activeQuick\.includes\('Under \$2k'\)\) \{\s*(\/\/[^\n]*\n\s*)?list = list\.filter\(\(l\) => \(l\.rooms && l\.rooms\.length\s*\? anyRoomInBudget\(l\.rooms, null, 1999\)/);
+    expect(w).toMatch(/const effectiveMax = effectiveExploreMaxPrice\(advanced\.maxPrice, activeQuick\);\s*if \(advanced\.minPrice != null \|\| effectiveMax != null\) \{\s*list = list\.filter\(\(l\) => \(l\.rooms && l\.rooms\.length\s*\? anyRoomInBudget\(l\.rooms, advanced\.minPrice, effectiveMax\)/);
   });
   it('native Explore: same rule, keeping the <= $2,000 comparison', () => {
     const s = read('screens/renter/ExploreScreen.tsx');

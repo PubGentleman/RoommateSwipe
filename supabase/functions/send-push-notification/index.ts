@@ -119,7 +119,13 @@ Deno.serve(async (req: Request) => {
 
       const data: Record<string, unknown> = {};
       if (typeof payload.data?.matchId === 'string' && /^[0-9a-f-]{36}$/i.test(payload.data.matchId)) data.matchId = payload.data.matchId;
-      await notifyUser(admin, recipient, { type: String(payload.type), title: tpl.title, body: tpl.body, data });
+      if (payload.type === 'interest_accepted' || payload.type === 'match') {
+        // check_mutual_match() already inserts the in-app 'match' notification with other_user_id;
+        // send push only here so /WebNotifications never gets a duplicate nameless row.
+        await sendPushToUser(admin, recipient, String(payload.type), { title: tpl.title, body: tpl.body, data });
+      } else {
+        await notifyUser(admin, recipient, { type: String(payload.type), title: tpl.title, body: tpl.body, data });
+      }
       return json({ success: true });
     }
 

@@ -247,6 +247,7 @@ export default function WebHostInquiriesScreen() {
           <HostApartmentInquiries
             p={WEB_WHOLE_PALETTE}
             listingId={listingFilter === 'all' ? null : listingFilter}
+            hasOtherInquiries={items.some((i) => listingFilter === 'all' || i.listingId === listingFilter)}
             confirm={(message) => Promise.resolve(confirmAction(message))}
             onOpenChat={(matchId, otherId, otherName) => navigation.navigate('WebChat', { matchId, otherId, otherName })}
           />

@@ -15,7 +15,7 @@ import {
 } from '../../utils/wholeApartment';
 
 export default function HostApartmentInquiries({
-  p, onOpenChat, confirm, listingId, onCount,
+  p, onOpenChat, confirm, listingId, onCount, hasOtherInquiries = false,
 }: {
   p: Palette;
   onOpenChat: (matchId: string, otherId: string, otherName: string) => void;
@@ -23,6 +23,8 @@ export default function HostApartmentInquiries({
   /** Only this listing (host inbox listing filter). */
   listingId?: string | null;
   onCount?: (open: number) => void;
+  /** Suppress the empty-state hint when room/listing inquiry cards are shown below. */
+  hasOtherInquiries?: boolean;
 }) {
   const [rows, setRows] = useState<ApartmentInquiry[]>([]);
   const [available, setAvailable] = useState(true);
@@ -133,7 +135,7 @@ export default function HostApartmentInquiries({
   return (
     <View style={{ gap: 12 }} testID="host-apartment-inquiries">
       {error ? <Text style={{ color: p.danger }}>{error}</Text> : null}
-      {open.length === 0 ? <Hint p={p}>No whole-apartment tour requests or inquiries right now.</Hint> : open.map(renderRow)}
+      {open.length === 0 && !hasOtherInquiries ? <Hint p={p}>No whole-apartment tour requests or inquiries right now.</Hint> : open.map(renderRow)}
       {past.length ? (
         <View style={{ gap: 10 }}>
           <Btn p={p} small kind="ghost" label={showPast ? `Hide past (${past.length})` : `Show past (${past.length})`} onPress={() => setShowPast(!showPast)} />

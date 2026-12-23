@@ -170,7 +170,10 @@ export default function WebMessagesScreen() {
       const direct: Conversation[] = isHost
         ? (mergeHostInbox(user.id, hostGroups, matchConvs, (p, f) => displayNameOf(p, f)) as Conversation[])
         : ((matchConvs || []) as Conversation[]);
-      const rows: Conversation[] = [...direct, ...((groupConvs || []) as Conversation[])].sort(byNewest);
+      const openId = activeMatchRef.current;
+      const rows: Conversation[] = [...direct, ...((groupConvs || []) as Conversation[])]
+        .sort(byNewest)
+        .map((r) => (openId && r.matchId === openId && r.unreadCount ? { ...r, unreadCount: 0 } : r));
       setConversations(rows);
       setActiveMatchId((curr) => {
         const stillExists = curr && rows.some((r) => r.matchId === curr);
@@ -236,8 +239,12 @@ export default function WebMessagesScreen() {
     reloadGroupMessages(groupId, threadId)
       .catch((e: any) => { if (!cancelled && activeMatchRef.current === threadId) setMsgError(e?.message || 'Could not load messages'); })
       .finally(() => { if (!cancelled && activeMatchRef.current === threadId) setMsgLoading(false); });
+    setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
     markGroupMessagesAsRead(user.id, groupId)
-      .then(() => { if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, unreadCount: 0 } : c))); notifySidebarRefresh(); })
+      .then(() => {
+        if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+        notifySidebarRefresh();
+      })
       .catch(() => { /* no-op */ });
     const sub = subscribeToGroupMessages(groupId, (incoming) => {
       if (cancelled || activeMatchRef.current !== threadId) return;
@@ -249,7 +256,10 @@ export default function WebMessagesScreen() {
         return [...curr, row];
       });
       setConversations((curr) => curr.map((c) => (c.matchId === threadId ? { ...c, lastMessage: row.content, lastMessageAt: row.created_at } : c)));
-      if (row.sender_id !== user.id) markGroupMessagesAsRead(user.id, groupId).catch(() => { /* no-op */ });
+      if (row.sender_id !== user.id) {
+        setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+        markGroupMessagesAsRead(user.id, groupId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
+      }
     });
     return () => {
       cancelled = true;
@@ -280,7 +290,14 @@ export default function WebMessagesScreen() {
       }
     })();
 
-    markMessagesAsRead(user.id, activeMatchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
+    const threadId = activeMatchId;
+    setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+    markMessagesAsRead(user.id, threadId)
+      .then(() => {
+        if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+        notifySidebarRefresh();
+      })
+      .catch(() => { /* no-op */ });
 
     const cleanup = subscribeToMessages(activeMatchId, (incoming: any) => {
       if (incoming.sender_id === user.id) {
@@ -299,7 +316,8 @@ export default function WebMessagesScreen() {
         return;
       }
       setMessages((curr) => (curr.some((m) => m.id === incoming.id) ? curr : [...curr, incoming as DBMessage]));
-      markMessagesAsRead(user.id, activeMatchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
+      setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+      markMessagesAsRead(user.id, threadId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
     });
 
     return () => {

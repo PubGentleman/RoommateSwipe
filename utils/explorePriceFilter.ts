@@ -38,6 +38,17 @@ export function toggleUnder2kState(params: {
   return { activeQuick: nextQuick, maxPrice: UNDER_2K_MAX, priorMaxPrice: params.maxPrice };
 }
 
+/**
+ * Non-destructive toggle for the "Under $2k" quick pill.
+ * Never mutates the renter's saved maxPrice (e.g. $1,800 stays $1,800, $2,200 stays $2,200 across reloads).
+ * Effective cap is computed via effectiveExploreMaxPrice(userMax, activeQuick).
+ */
+export function toggleUnder2kChip(activeQuick: readonly string[]): string[] {
+  return activeQuick.includes(UNDER_2K_LABEL)
+    ? activeQuick.filter((x) => x !== UNDER_2K_LABEL)
+    : [...activeQuick, UNDER_2K_LABEL];
+}
+
 export function syncQuickAfterModalApply(activeQuick: string[], maxPrice: number | null): string[] {
   const hasUnder = activeQuick.includes(UNDER_2K_LABEL);
   if (maxPrice != null && maxPrice >= 2000 && hasUnder) {
@@ -47,12 +58,15 @@ export function syncQuickAfterModalApply(activeQuick: string[], maxPrice: number
 }
 
 export function formatExplorePriceChip(minPrice: number | null, maxPrice: number | null, activeQuick: readonly string[]): string | null {
+  const under2k = activeQuick.includes(UNDER_2K_LABEL);
+  const effMax = effectiveExploreMaxPrice(maxPrice, activeQuick);
   if (minPrice == null && maxPrice == null) return null;
   const fmt = (n: number) => `$${n.toLocaleString()}`;
-  if (activeQuick.includes(UNDER_2K_LABEL) && minPrice == null && (maxPrice == null || maxPrice === UNDER_2K_MAX)) {
+  if (under2k && minPrice == null && (maxPrice == null || maxPrice >= UNDER_2K_MAX)) {
     return null; // Already represented by the highlighted "Under $2k" pill.
   }
-  if (minPrice != null && maxPrice != null) return `${fmt(minPrice)} - ${fmt(maxPrice)}`;
+  const shownMax = under2k ? effMax : maxPrice;
+  if (minPrice != null && shownMax != null) return `${fmt(minPrice)} - ${fmt(shownMax)}`;
   if (minPrice != null) return `${fmt(minPrice)}+`;
-  return `Up to ${fmt(maxPrice!)}`;
+  return `Up to ${fmt(shownMax!)}`;
 }

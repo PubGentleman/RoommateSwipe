@@ -29,7 +29,7 @@ import {
 import { ownNameParts, safeInitials } from '../../utils/displayName';
 import WebTransitRow from '../../components/web/WebTransitRow';
 import { anyRoomInBudget, roomsOpenText } from '../../utils/roomsForRent';
-import { UNDER_2K_LABEL, effectiveExploreMaxPrice, toggleUnder2kState, syncQuickAfterModalApply, formatExplorePriceChip } from '../../utils/explorePriceFilter';
+import { UNDER_2K_LABEL, effectiveExploreMaxPrice, toggleUnder2kChip, syncQuickAfterModalApply, formatExplorePriceChip } from '../../utils/explorePriceFilter';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
@@ -101,7 +101,7 @@ function applySavedFilters(
   if (f.petFriendly) quick.push('Pet Friendly');
   if (f.noFee) quick.push('No Fee');
   if (f.availableNow) quick.push('Available Now');
-  if (typeof f.maxPrice === 'number' && f.maxPrice <= 2000 && (f.minPrice == null || f.minPrice === 0)) {
+  if (typeof f.maxPrice === 'number' && f.maxPrice < 2000 && (f.minPrice == null || f.minPrice === 0)) {
     quick.push('Under $2k');
   }
   let type: string | null = null;
@@ -147,7 +147,6 @@ export default function WebExploreScreen() {
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapZoom, setMapZoom] = useState(3);
-  const priorMaxBeforeUnder2k = React.useRef<number | null>(null);
   const { user } = useAuth();
   const { listings, state: loadState, error: loadError, reload } = useWebListings({ excludeHostId: (user as any)?.id ?? null });
   const myTransit = useMyTransit();
@@ -186,26 +185,22 @@ export default function WebExploreScreen() {
 
   const toggleQuick = (f: string) => {
     if (f === UNDER_2K_LABEL) {
-      const next = toggleUnder2kState({
-        activeQuick,
-        maxPrice: advanced.maxPrice,
-        priorMaxPrice: priorMaxBeforeUnder2k.current,
-      });
-      priorMaxBeforeUnder2k.current = next.priorMaxPrice;
-      setActiveQuick(next.activeQuick);
-      if (next.maxPrice !== advanced.maxPrice) setAdvanced((a) => ({ ...a, maxPrice: next.maxPrice }));
+      // Never mutate advanced.maxPrice: effective max is min(userMax, 1999) while ON, userMax while OFF.
+      setActiveQuick((arr) => toggleUnder2kChip(arr));
       return;
     }
     setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
   };
   const toggleSaved = (id: string) => { toggleSavedAsync(id); };
 
-  const clearAllAdvanced = () => setAdvanced(DEFAULT_ADVANCED_FILTERS);
+  const clearAllAdvanced = () => {
+    setAdvanced(DEFAULT_ADVANCED_FILTERS);
+    setActiveQuick((arr) => arr.filter((x) => x !== UNDER_2K_LABEL));
+  };
 
   const buildSavedFilters = useCallback((): SavedSearchFilters => {
     const f: SavedSearchFilters = {};
     if (advanced.minPrice != null) f.minPrice = advanced.minPrice;
-    if (advanced.maxPrice != null) f.maxPrice = advanced.maxPrice;
     const effMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
     if (effMax != null) f.maxPrice = effMax;
     const bedMap: Record<string, number | undefined> = { '1': 1, '2': 2, '3+': 3 };
@@ -284,7 +279,6 @@ export default function WebExploreScreen() {
         key: 'price',
         label: priceLabel,
         remove: () => {
-          priorMaxBeforeUnder2k.current = null;
           setAdvanced((a) => ({ ...a, minPrice: null, maxPrice: null }));
           setActiveQuick((arr) => arr.filter((x) => x !== UNDER_2K_LABEL));
         },
@@ -307,7 +301,7 @@ export default function WebExploreScreen() {
       });
     });
     return chips;
-  }, [advanced]);
+  }, [advanced, activeQuick]);
 
   // "Under N min commute" only appears for renters who told us where they work/study (private; the destination never leaves their device).
   const commuteLabel = myTransit.dest && myTransit.maxCommuteMin ? `Under ${myTransit.maxCommuteMin} min commute` : null;
@@ -339,12 +333,6 @@ export default function WebExploreScreen() {
       if (browseCity) list = list.filter((l) => recordInBrowseCity(l.city, browseCity));
       if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
     }
-    if (activeQuick.includes('Under $2k')) {
-      // Rooms for rent: a listing priced room by room matches when ANY open room is under $2k (not the total).
-      list = list.filter((l) => (l.rooms && l.rooms.length
-        ? anyRoomInBudget(l.rooms, null, 1999)
-        : l.rent > 0 && l.rent < 2000));
-    }
     if (activeQuick.includes('Pet Friendly')) {
       list = list.filter((l) => isPetFriendly(l.amenityIds, l.petPolicy));
     }
@@ -360,10 +348,12 @@ export default function WebExploreScreen() {
     }
     if (activeType) list = list.filter((l) => l.type === activeType);
     // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
-    if (advanced.minPrice != null || advanced.maxPrice != null) {
+    // Effective max is min(userMax, 1999) when "Under $2k" is ON (strictly < $2,000) and userMax when OFF.
+    const effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
+    if (advanced.minPrice != null || effectiveMax != null) {
       list = list.filter((l) => (l.rooms && l.rooms.length
-        ? anyRoomInBudget(l.rooms, advanced.minPrice, advanced.maxPrice)
-        : l.rent > 0 && (advanced.minPrice == null || l.rent >= advanced.minPrice) && (advanced.maxPrice == null || l.rent <= advanced.maxPrice)));
+        ? anyRoomInBudget(l.rooms, advanced.minPrice, effectiveMax)
+        : l.rent > 0 && (advanced.minPrice == null || l.rent >= advanced.minPrice) && (effectiveMax == null || l.rent <= effectiveMax)));
     }
     if (advanced.lease?.length) {
       // Hides only listings that clearly offer none of the wanted lengths; a listing with no lease info stays.
@@ -608,7 +598,6 @@ export default function WebExploreScreen() {
       initial={advanced}
       onClose={() => setFiltersOpen(false)}
       onApply={(next) => {
-        priorMaxBeforeUnder2k.current = null;
         setAdvanced(next);
         setActiveQuick((arr) => syncQuickAfterModalApply(arr, next.maxPrice));
         setFiltersOpen(false);

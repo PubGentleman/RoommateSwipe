@@ -15,6 +15,8 @@ const KeyboardProvider: React.FC<{ children: React.ReactNode }> =
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import * as Font from "expo-font";
+import { Feather } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { applyWebMeta } from "./utils/webSeo";
 import * as Sentry from "@sentry/react-native";
@@ -296,6 +298,9 @@ function App() {
 
   useEffect(() => {
     SplashScreen.hideAsync();
+    if (Platform.OS === 'web') {
+      Font.loadAsync(Feather.font).catch(() => {});
+    }
   }, []);
 
   useEffect(() => {

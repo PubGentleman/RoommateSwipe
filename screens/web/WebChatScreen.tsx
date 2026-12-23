@@ -25,6 +25,8 @@ import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages } from '../../services/groupService';
 import { groupIdForChat } from '../../utils/chatRoute';
 import { useRoommateChatLock } from '../../hooks/useRoommateChatLock';
+import { a11yState } from '../../utils/a11y';
+import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { RenterFeatureLock } from '../../components/renterPaywall/RenterFeatureLock';
 import { supabase } from '../../lib/supabase';
 
@@ -161,7 +163,7 @@ export default function WebChatScreen() {
 
   useEffect(() => {
     if (!matchId || !user?.id || chatGroupId) return;
-    markMessagesAsRead(user.id, matchId).catch(() => { /* no-op */ });
+    markMessagesAsRead(user.id, matchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
     const cleanup = subscribeToMessages(matchId, (incoming: any) => {
       setMessages(curr => {
         if (curr.some(m => m.id === incoming.id)) return curr;
@@ -174,7 +176,7 @@ export default function WebChatScreen() {
         return [...curr, incoming as DBMessage];
       });
       if (incoming.sender_id !== user.id) {
-        markMessagesAsRead(user.id, matchId).catch(() => { /* no-op */ });
+        markMessagesAsRead(user.id, matchId).then(() => notifySidebarRefresh()).catch(() => { /* no-op */ });
       }
     });
     return () => { try { (cleanup as any)?.(); } catch { /* no-op */ } };
@@ -368,6 +370,10 @@ export default function WebChatScreen() {
             style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
             onPress={send}
             disabled={!draft.trim() || sending}
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
+            testID="chat-send"
           >
             <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>
           </Pressable>
