@@ -315,7 +315,7 @@ export default function WebHostBrowseRentersScreen() {
               <option value="none">— No listing (show all) —</option>
               {listings.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.title || `${l.bedrooms}BR · ${l.neighborhood || l.city || ''}`} · ${'$'}{(l.price || 0).toLocaleString()}/mo
+                  {l.title || `${l.bedrooms}BR · ${l.neighborhood || l.city || ''}`} · {'$'}{(l.price || 0).toLocaleString()}/mo
                 </option>
               ))}
             </select>

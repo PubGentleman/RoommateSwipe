@@ -3,6 +3,7 @@ import { View, Text, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_HOME_WEB, canAccessRoute, resolveAppRole } from '../utils/roleAccess';
+import { listingIdFromPath } from '../utils/listingPath';
 
 /** Shown when a signed-in user opens a screen that belongs to another role (typed URL, old link, stale tab). */
 function WrongRole({ home }: { home: string }) {
@@ -29,12 +30,28 @@ function WrongRole({ home }: { home: string }) {
 function RedirectToRenterListing(props: any) {
   const navigation = useNavigation<any>();
   const params = props?.route?.params || {};
-  const listingId = params.listingId || params.propertyId || params.id;
+  const fromUrl = typeof window !== 'undefined' ? listingIdFromPath(window.location?.pathname) : undefined;
+  const listingId = params.listingId || params.propertyId || params.id || fromUrl;
   useEffect(() => {
     if (!listingId) return;
-    try { navigation.replace('WebListingDetail', { listingId }); } catch {
-      try { navigation.navigate('WebListingDetail', { listingId }); } catch { /* no-op */ }
-    }
+    let done = false;
+    const go = () => {
+      try { navigation.replace('WebListingDetail', { listingId }); done = true; return; } catch { /* try navigate */ }
+      try { navigation.navigate('WebListingDetail', { listingId }); done = true; } catch { /* fall back below */ }
+    };
+    go();
+    // Direct load: the navigator can ignore replace/navigate before it is ready. Retry, then fall back to a URL change.
+    const t1 = setTimeout(() => {
+      if (typeof window === 'undefined') return;
+      if (!/\/listing\//.test(window.location.pathname)) return;
+      go();
+    }, 300);
+    const t2 = setTimeout(() => {
+      if (typeof window === 'undefined') return;
+      if (!/\/listing\//.test(window.location.pathname)) return;
+      window.location.replace('/l/' + encodeURIComponent(String(listingId)) + (window.location.search || ''));
+    }, 1200);
+    return () => { clearTimeout(t1); clearTimeout(t2); void done; };
   }, [listingId, navigation]);
   if (!listingId) return <WrongRole home={ROLE_HOME_WEB.renter} />;
   return null;

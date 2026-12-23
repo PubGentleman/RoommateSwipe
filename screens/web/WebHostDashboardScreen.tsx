@@ -1,3 +1,4 @@
+import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ActivityIndicator } from 'react-native';
@@ -112,6 +113,11 @@ export default function WebHostDashboardScreen() {
         inquiriesById = countListingInquiries(user.id, cardsRes.data || [], matchesRes.data || []);
         recentInquiries = (cardsRes.data || [])
           .filter((c: any) => c.listing_id)
+          .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+          ;
+        // "Contact host" threads (matches with listing_id) are inquiries too, same as the count above.
+        const contacts = contactsWithoutCard(await fetchHostListingContacts(user.id).catch(() => []), cardsRes.data || []);
+        recentInquiries = [...recentInquiries, ...contacts.map((c) => ({ listing_id: c.listingId, sender_id: c.renterId, created_at: c.createdAt, listing_title: c.listingTitle, personal_note: 'Contacted you about this listing.' }))]
           .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
           .slice(0, 6);
       }

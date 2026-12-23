@@ -61,6 +61,16 @@ function timeAgo(iso?: string | null): string {
   return new Date(iso).toLocaleDateString();
 }
 
+/** Relative ("3h ago") for recent items; an absolute date ("12/14/2026") for older ones, never "12/14/2026 ago". */
+function notificationWhen(iso?: string | null, now: number = Date.now()): string {
+  if (!iso) return '';
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return '';
+  if (now - t >= 7 * 86_400_000) return new Date(t).toLocaleDateString('en-US');
+  const rel = timeAgo(iso);
+  return rel === 'now' ? 'just now' : `${rel} ago`;
+}
+
 export default function WebNotificationsScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
@@ -178,7 +188,7 @@ export default function WebNotificationsScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 14, color: C.ink, fontWeight: unread ? '700' : '500' }}>{text}</Text>
-                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>{timeAgo(n.created_at)} ago</Text>
+                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>{notificationWhen(n.created_at)}</Text>
                   </View>
                   {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary }} /> : null}
                 </Pressable>

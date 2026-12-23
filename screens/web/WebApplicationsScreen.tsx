@@ -1,3 +1,4 @@
+import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -89,7 +90,13 @@ export default function WebApplicationsScreen() {
           senderId: c.sender_id,
         };
       });
-      setRows(mapped);
+      // "Contact host" threads (matches with listing_id) count as inquiries on /WebMyListings; list them here too.
+      const contacts = await fetchHostListingContacts(user.id).catch(() => []);
+      const extra: Row[] = contactsWithoutCard(contacts, mapped.map((m) => ({ listingId: m.listingId, senderId: m.senderId }))).map((c) => {
+        const name = displayNameOf(c.renter, 'Renter');
+        return { id: 'contact-' + c.matchId, name, initials: initialsOf(name), listing: c.listingTitle, listingId: c.listingId, match: 0, status: 'accepted' as Tab, when: timeAgo(c.createdAt || ''), grad: gradFor(c.matchId), senderId: c.renterId };
+      });
+      setRows([...mapped, ...extra]);
     } catch (e: any) {
       notify(e?.message || 'Could not load applications');
     } finally {

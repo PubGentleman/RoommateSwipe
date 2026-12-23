@@ -1,3 +1,4 @@
+import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
@@ -83,7 +84,7 @@ export default function WebHostInquiriesScreen() {
     const myReq = ++reqIdRef.current;
     setError(null);
     try {
-      const rows = await getReceivedInterestCards(user.id);
+      const [rows, contacts] = await Promise.all([getReceivedInterestCards(user.id), fetchHostListingContacts(user.id).catch(() => [])]);
       if (myReq !== reqIdRef.current) return;
       const mapped: Inquiry[] = (rows || [])
         .filter((row: any) => row?.listing_id)
@@ -101,7 +102,23 @@ export default function WebHostInquiriesScreen() {
           groupId: row.group_id || undefined,
           isSuperInterest: row.action === 'super_interest',
         }));
-      setItems(mapped);
+      // "Contact host" threads (matches with listing_id) are inquiries too; count them like /WebMyListings does.
+      const extra: Inquiry[] = contactsWithoutCard(contacts, mapped.map((m) => ({ listingId: m.listingId, senderId: m.senderId }))).map((c) => ({
+        id: 'contact-' + c.matchId,
+        senderId: c.renterId,
+        senderName: displayNameOf(c.renter, 'Renter'),
+        senderAvatar: c.renter?.avatar_url || undefined,
+        listingTitle: c.listingTitle,
+        listingId: c.listingId,
+        message: 'Contacted you about this listing.',
+        createdAt: c.createdAt || '',
+        status: 'accepted',
+        action: 'contact',
+        groupId: undefined,
+        isSuperInterest: false,
+        contactMatchId: c.matchId,
+      } as Inquiry));
+      setItems([...mapped, ...extra].sort((a: any, b: any) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))));
     } catch (err: any) {
       console.warn('[WebHostInquiries] load failed', err?.message || err);
       if (myReq === reqIdRef.current) setError(err?.message || 'Could not load inquiries');
@@ -315,7 +332,7 @@ export default function WebHostInquiriesScreen() {
               </Text>
               <Sub>
                 {filter === 'all'
-                  ? 'Once renters express interest in your listings, they&apos;ll appear here.'
+                  ? "Once renters express interest in your listings, they'll appear here."
                   : 'Try a different filter or clear the listing filter to see more.'}
               </Sub>
             </View>
