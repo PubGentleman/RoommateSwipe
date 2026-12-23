@@ -1,3 +1,4 @@
+import { safeInitials } from '../../../utils/displayName';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,7 +13,9 @@ type Placement = { id: string; agent_id: string; listing_id: string; completed_a
 
 const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
 function colorFor(seed: string) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
-function initialsOf(name?: string | null) { if (!name) return '?'; return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?'; }
+function initialsOf(name?: string | null) {
+  return safeInitials(name);
+}
 function monthKey(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
 function monthLabel(d: Date) { return d.toLocaleDateString([], { month: 'short' }); }
 

@@ -19,7 +19,7 @@ const row = {
 describe('mapMatchConversation', () => {
   it('reads matchId and participant from getConversations rows', () => {
     expect(mapMatchConversation(row, ME)).toEqual({
-      id: 'm1', otherId: 'u2', name: 'CTO Test R.', initials: 'CT', photo: 'https://example.com/p.jpg',
+      id: 'm1', otherId: 'u2', name: 'CTO Test R.', initials: 'CR', photo: 'https://example.com/p.jpg',
       last: 'Hi Renter Two!', lastAt: '2026-12-15T04:40:44Z', unread: 2, hasMessages: true, matchType: 'mutual',
     });
   });

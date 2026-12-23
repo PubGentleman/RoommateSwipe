@@ -1,3 +1,4 @@
+import { safeInitials } from '../../../utils/displayName';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -27,7 +28,7 @@ function colorFor(seed: string) {
   return PALETTE[h % PALETTE.length];
 }
 function initials(name: string) {
-  return name.split(' ').map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 export default function WebAgentBrowseRentersScreen() {

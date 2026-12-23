@@ -284,7 +284,7 @@ export async function getMyGroups(userId: string, type?: GroupType) {
     .from('groups')
     .select(`
       *,
-      members:group_members(user_id, role, status, is_couple, is_host, partner_user_id),
+      members:group_members(user_id, role, status, is_couple, is_host, partner_user_id, joined_at, user:users!group_members_user_id_fkey(id, display_name, avatar_url)),
       listing:listings!groups_listing_id_fkey(id, title, photos, rent)
     `)
     .in('id', groupIds);

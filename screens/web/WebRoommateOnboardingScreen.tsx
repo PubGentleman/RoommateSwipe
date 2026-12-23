@@ -19,6 +19,7 @@ import { roomLabelToProfileRoomType, profileRoomTypeToLabel } from '../../utils/
 import { useWizardDraft } from '../../hooks/useWizardDraft';
 import { moveInDateProblem } from '../../utils/onboardingMoveIn';
 import MoveBasicsFields from '../../components/MoveBasicsFields';
+import { budgetAnswerOf } from '../../supabase/functions/_shared/matching/moveBasics';
 
 const GENDER_STEP = 4; // index of 'Gender' in STEPS
 const MOVE_IN_STEP = 2;
@@ -67,6 +68,9 @@ export default function WebRoommateOnboardingScreen() {
   const [moveInDate, setMoveInDate] = useState('');
   const [savedMoveIn, setSavedMoveIn] = useState('');
   const [moveProblem, setMoveProblem] = useState<string | null>(null);
+  // Answers already given in "Your move": those steps are not asked again (pre-filled, skipped).
+  const [answeredBefore, setAnsweredBefore] = useState<{ budget: boolean; moveIn: boolean }>({ budget: false, moveIn: false });
+  const skippedInitial = React.useRef(false);
 
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
@@ -86,6 +90,7 @@ export default function WebRoommateOnboardingScreen() {
       const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);
       if (savedRoom) setRoom(savedRoom);
       if (typeof p.move_in_date === 'string' && p.move_in_date) { setMoveInDate(p.move_in_date.slice(0, 10)); setSavedMoveIn(p.move_in_date.slice(0, 10)); }
+      setAnsweredBefore({ budget: !!budgetAnswerOf(p), moveIn: typeof p.move_in_date === 'string' && !!p.move_in_date });
     } catch {}
     setLoading(false);
   }, [user?.id]);
@@ -120,8 +125,19 @@ export default function WebRoommateOnboardingScreen() {
       const problem = moveInDateProblem(moveInDate, { savedMoveIn });
       if (problem) { setMoveProblem(problem); return; }
     }
-    setStep(step + 1 === GENDER_STEP && !GENDER_PREFERENCES_ENABLED ? step + 2 : step + 1);
+    setStep(stepForward(step));
   };
+
+  const isAnsweredStep = (i: number) => (i === 0 && answeredBefore.budget) || (i === MOVE_IN_STEP && answeredBefore.moveIn);
+  const stepForward = (from: number) => { let n = from + 1; if (n === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) n += 1; while (n < STEPS.length - 1 && isAnsweredStep(n)) n += 1; return n; };
+  const stepBack = (from: number) => { let n = from - 1; if (n === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) n -= 1; while (n > 0 && isAnsweredStep(n)) n -= 1; return n; };
+  useEffect(() => {
+    if (loading || skippedInitial.current) return;
+    skippedInitial.current = true;
+    // Open on the first step that still needs an answer when budget / move-in were already saved.
+    setStep((cur) => { let n = cur; while (n < STEPS.length - 1 && isAnsweredStep(n)) n += 1; return n; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, answeredBefore]);
 
   const toggleDealbreaker = (d: string) => {
     setDealbreakers(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
@@ -249,7 +265,7 @@ export default function WebRoommateOnboardingScreen() {
                   if (ok) setGender(o.k);
                 }} />
               ))}
-              <Sub>{GENDER_PREFERENCE_HELP}</Sub>
+              <Sub>Optional. A preference limits who you see and who sees you.</Sub>
             </View>
           )}
           {step === 5 && (
@@ -308,7 +324,7 @@ export default function WebRoommateOnboardingScreen() {
         </Card>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Button label="Back" variant="outline" onPress={() => step > 0 ? setStep(step - 1 === GENDER_STEP && !GENDER_PREFERENCES_ENABLED ? step - 2 : step - 1) : nav.goBack()} />
+          <Button label="Back" variant="outline" onPress={() => { const b = step > 0 ? stepBack(step) : -1; b >= 0 && !(b === 0 && isAnsweredStep(0)) ? setStep(b) : nav.goBack(); }} />
           {isLast
             ? <Button label={saving ? 'Saving…' : 'Finish'} icon="check" onPress={save} disabled={saving} />
             : <Button label="Next" icon="arrow-right" onPress={goNext} />}

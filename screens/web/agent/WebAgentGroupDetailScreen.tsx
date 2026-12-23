@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -295,7 +296,7 @@ export default function WebAgentGroupDetailScreen() {
               return (
                 <View key={m.id} style={[s.memberRow, i < group.members.length - 1 && { borderBottomWidth: 1, borderBottomColor: A.line }]}>
                   <View style={[s.memberAvatar, { backgroundColor: colorFor(m.id) }]}>
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{(m.name || '?').charAt(0).toUpperCase()}</Text>
+                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{safeInitials(m.name).charAt(0)}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 15, fontWeight: '700', color: A.ink, marginBottom: 4 }}>

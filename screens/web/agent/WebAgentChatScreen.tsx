@@ -12,7 +12,7 @@ import {
   markMessagesAsRead,
   subscribeToMessages,
 } from '../../../services/messageService';
-import { displayNameOf } from '../../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../../utils/displayName';
 
 type Conversation = {
   matchId: string;
@@ -39,8 +39,7 @@ function colorFor(seed: string) {
   return PALETTE[h % PALETTE.length];
 }
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+  return safeInitials(name);
 }
 function bubbleTime(iso: string) {
   const d = new Date(iso);

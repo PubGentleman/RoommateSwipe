@@ -1,3 +1,4 @@
+import { safeInitials } from './displayName';
 /**
  * Web Matches list (WebMatchesList), Dec 15 2026. getConversations (services/messageService) returns rows shaped
  * { matchId, participant, lastMessage (string | null), lastMessageAt, unreadCount }. The page used to read
@@ -21,7 +22,7 @@ export interface MatchListItem {
 }
 
 export function matchInitials(name: string): string {
-  return (name || '?').replace(/\./g, '').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 export function mapMatchConversation(m: any, userId: string): MatchListItem | null {

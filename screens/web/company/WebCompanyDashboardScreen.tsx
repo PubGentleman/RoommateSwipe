@@ -1,4 +1,4 @@
-import { displayNameOf } from '../../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../../utils/displayName';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -22,8 +22,7 @@ type Conv = {
 const TEAM_COLORS = ['#FFB366', C.info, C.success, '#E85A5A', C.purpleDark || '#A855F7'];
 
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+  return safeInitials(name);
 }
 function relTime(iso?: string | null) {
   if (!iso) return '';

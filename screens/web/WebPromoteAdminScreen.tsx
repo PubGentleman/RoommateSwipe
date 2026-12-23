@@ -1,4 +1,4 @@
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -137,7 +137,7 @@ export default function WebPromoteAdminScreen() {
                       : null,
                   ]}
                 >
-                  <Text style={s.avatarText}>{name.charAt(0).toUpperCase()}</Text>
+                  <Text style={s.avatarText}>{safeInitials(name).charAt(0)}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.name}>{name}</Text>

@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -14,7 +15,7 @@ const AV_GRADIENTS: [string, string][] = [
 ];
 
 function initialsOf(name?: string) {
-  return (name || '?').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 function fmtDate(v: any): string {

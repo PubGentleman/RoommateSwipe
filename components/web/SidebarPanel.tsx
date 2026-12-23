@@ -18,7 +18,7 @@ import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../WebBrandLogo';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
-import { ownNameParts } from '../../utils/displayName';
+import { ownNameParts, safeInitials } from '../../utils/displayName';
 import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
@@ -230,7 +230,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 
   const own = ownNameParts(user);
   const name = [own.first, own.last].filter(Boolean).join(' ') || (isHost ? 'Host' : 'Renter');
-  const initials = (name.split(/\s+/).map((w: string) => w[0]).join('').slice(0, 2) || '?').toUpperCase();
+  const initials = safeInitials(name);
   const avatar = pickAvatar(user?.profilePicture, photos);
   const email: string = user?.email || '';
   const hostPlan = user?.hostSubscription?.plan;

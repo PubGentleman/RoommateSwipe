@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, Platform, ActivityIndicator, TextInput } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -43,13 +44,7 @@ const PAYOUT_OPTIONS: ReadonlyArray<PayoutOption> = [
 ];
 
 function initialsOf(name: string | null | undefined): string {
-  return (name || '?')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  return safeInitials(name);
 }
 
 function formatDate(iso?: string | null): string {

@@ -16,7 +16,7 @@ import { resetMyTransitCache } from '../../hooks/useMyTransit';
 import { normTrains } from '../../supabase/functions/_shared/matching/transit';
 import {
   WIZARD_STEPS, PAYOFF_INDEX, EMPTY_DRAFT, MAX_PROFILE_PHOTOS, ONBOARDING_AREA_COUNTS_ENABLED,
-  canContinue, resumeIndex, milestoneAfter, sanitizeAreas, payoffLines, parseAreaCounts, boostRouteFor, transitSavePlan,
+  canContinue, stepComplete, resumeIndex, milestoneAfter, sanitizeAreas, payoffLines, parseAreaCounts, boostRouteFor, transitSavePlan,
   type WizardDraft, type WizardStepId, type AreaCounts,
 } from '../../utils/firstProfileWizard';
 import { FirstProfileWizardView } from './firstProfile/FirstProfileWizardView';
@@ -178,7 +178,10 @@ export default function WebFirstProfileWizardScreen() {
       setMilestone(m);
       clearTimeout(milestoneTimer.current);
       if (m) milestoneTimer.current = setTimeout(() => setMilestone(null), 3500);
-      setIndex(index + 1);
+      // Name was collected at signup: don't ask again when it is already saved.
+      let next = index + 1;
+      if (WIZARD_STEPS[next]?.id === 'name' && stepComplete('name', d)) next += 1;
+      setIndex(next);
     } catch (e: any) {
       setError(e?.message ? `Couldn't save: ${e.message}` : "Couldn't save. Check your connection and try again.");
     } finally {
@@ -193,7 +196,7 @@ export default function WebFirstProfileWizardScreen() {
     // Gender skip is unchanged: clear the choice and save that (nothing chosen).
     const d = { ...draft, gender: undefined }; setDraft(d); advance(d);
   };
-  const onBack = () => { if (index > 0 && !saving) { setError(null); setMilestone(null); setIndex(index - 1); } };
+  const onBack = () => { if (index > 0 && !saving) { setError(null); setMilestone(null); let prev = index - 1; if (WIZARD_STEPS[prev]?.id === 'name' && stepComplete('name', draft) && prev > 0) prev -= 1; setIndex(prev); } };
 
   const addPhotoFromUri = async (uri: string, name: string) => {
     if (!user?.id) return;

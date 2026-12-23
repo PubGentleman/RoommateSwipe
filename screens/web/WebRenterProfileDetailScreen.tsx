@@ -8,12 +8,11 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 

@@ -6,7 +6,7 @@ import { C, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getInterestCardsForHost } from '../../services/discoverService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 type Tab = 'all' | 'new' | 'reviewing' | 'accepted' | 'declined';
 const TABS: Tab[] = ['all', 'new', 'reviewing', 'accepted', 'declined'];
@@ -21,7 +21,7 @@ function gradFor(seed: string) {
   return PALETTE[h % PALETTE.length];
 }
 function initialsOf(name: string) {
-  return (name || '?').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  return safeInitials(name);
 }
 function timeAgo(iso?: string) {
   if (!iso) return '';

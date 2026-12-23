@@ -16,7 +16,7 @@ import { sendLike, sendPass } from '../../services/discoverService';
 import { sendSuperInterest } from '../../services/superInterestService';
 import { getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory } from '../../services/compatibilityBreakdownService';
 import { buildRoommateProfile, breakdownToScoreMap } from './_matchMappers';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials, firstNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
@@ -34,8 +34,7 @@ const GREEN = '#2ecc71';
 const RED = '#e74c3c';
 
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 function matchPillColor(score: number): string {
@@ -192,7 +191,7 @@ export default function WebRoommateDetailScreen() {
 
   const { user, profile } = target;
   const photos: string[] = (profile?.photos || []).filter(Boolean);
-  const firstName = (displayNameOf(user, 'Roommate')).split(' ')[0];
+  const firstName = firstNameOf(displayNameOf(user, 'Roommate'), 'Roommate');
   const initials = initialsOf(displayNameOf(user, ''));
   const score = breakdown?.overallScore || 0;
   const matchColor = breakdown ? matchPillColor(score) : AMBER;

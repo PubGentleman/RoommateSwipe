@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -95,7 +96,7 @@ function TagPill({ label }: { label: string }) {
 
 function MemberCard({ m, idx }: { m: PreformedGroupMember; idx: number }) {
   const grad = GRADIENTS[idx % GRADIENTS.length];
-  const initial = (m.name || '?').charAt(0).toUpperCase();
+  const initial = safeInitials(m.name).charAt(0);
   const status = m.status;
   return (
     <View style={s.memberCard}>

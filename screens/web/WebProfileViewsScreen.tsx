@@ -6,7 +6,7 @@ import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getProfileViews } from '../../services/profileService';
 import { getSubscription } from '../../services/subscriptionService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 const AV_GRADIENTS: [string, string][] = [
   ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'],
@@ -30,8 +30,7 @@ function timeAgo(iso?: string | null): string {
 }
 
 function initialsOf(name?: string | null): string {
-  if (!name) return '?';
-  return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 export default function WebProfileViewsScreen() {

@@ -11,7 +11,7 @@ import {
   acceptInterestCard,
   rejectInterestCard,
 } from '../../services/discoverService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 type Tab = 'received' | 'sent';
 
@@ -28,13 +28,7 @@ type Card = {
 };
 
 function initialsOf(name: string): string {
-  return (name || '?')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  return safeInitials(name);
 }
 
 function timeAgo(iso?: string): string {

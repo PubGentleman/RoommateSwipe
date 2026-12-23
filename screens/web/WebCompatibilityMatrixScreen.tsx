@@ -9,7 +9,7 @@ import { getUserProfile } from '../../services/profileService';
 import { calculateWeightedCompatibility } from '../../utils/matchingAlgorithm';
 import { getWeightProfile } from '../../services/matchWeightService';
 import { buildRoommateProfile, buildUserForMatch } from './_matchMappers';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials, firstNameOf } from '../../utils/displayName';
 
 type Person = { id: string; name: string; avatar?: string | null; user: any; profile: any };
 
@@ -21,8 +21,7 @@ function colorFor(score: number): string {
 }
 
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 export default function WebCompatibilityMatrixScreen() {
@@ -149,7 +148,7 @@ export default function WebCompatibilityMatrixScreen() {
                 {people.map((p) => (
                   <View key={p.id} style={[s.cell, s.headCell]}>
                     <Avatar initials={initialsOf(p.name)} size={28} />
-                    <Text style={s.headText} numberOfLines={1}>{p.name.split(' ')[0]}</Text>
+                    <Text style={s.headText} numberOfLines={1}>{firstNameOf(p.name, p.name)}</Text>
                   </View>
                 ))}
               </View>
@@ -157,7 +156,7 @@ export default function WebCompatibilityMatrixScreen() {
                 <View key={row.id} style={{ flexDirection: 'row' }}>
                   <View style={[s.cell, s.rowHead, { width: 140 }]}>
                     <Avatar initials={initialsOf(row.name)} size={28} />
-                    <Text style={s.headText} numberOfLines={1}>{row.name.split(' ')[0]}</Text>
+                    <Text style={s.headText} numberOfLines={1}>{firstNameOf(row.name, row.name)}</Text>
                   </View>
                   {people.map((col) => {
                     if (row.id === col.id) {

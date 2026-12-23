@@ -5,7 +5,7 @@ import { C, Card, Avatar, Button, H2, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getBlockedUsers, unblockUser } from '../../services/moderationService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 const GRADS: [string, string][] = [
   ['#FF6B6B', '#FFA500'], ['#A855F7', '#FF6B6B'],
@@ -13,7 +13,7 @@ const GRADS: [string, string][] = [
 ];
 
 function initialsOf(name?: string | null) {
-  return (name || '?').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 function fmtDate(v: any): string {

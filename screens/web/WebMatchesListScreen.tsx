@@ -1,3 +1,4 @@
+import { firstNameOf } from '../../utils/displayName';
 import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -98,7 +99,7 @@ export default function WebMatchesListScreen() {
                   {newMatches.map((m) => (
                     <Pressable key={m.id} style={{ alignItems: 'center', width: 70 }} onPress={() => goChat(m.id)} accessibilityRole="link" accessibilityLabel={`Open chat with ${m.name}`} testID="matches-new-item">
                       <MatchAvatar photo={m.photo} initials={m.initials} size={64} grad={m.grad} />
-                      <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 }} numberOfLines={1}>{m.name.split(' ')[0]}</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 }} numberOfLines={1}>{firstNameOf(m.name, m.name)}</Text>
                     </Pressable>
                   ))}
                 </View>

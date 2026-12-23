@@ -63,7 +63,7 @@ describe('publish leaves the Review step (Dec 14 2026)', () => {
     const webRoot = makeNav(['WebHostDashboard', 'WebCreateListing', 'WebHostListingDetail'], 1);
     webRoot.replace = (...args: any[]) => webRoot.calls.push(['replace', ...args]);
     leaveListingWizardAfterPublish(webRoot, { listingId: 'abc' });
-    expect(webRoot.calls).toEqual([['replace', 'WebHostListingDetail', { id: 'abc', listingId: 'abc' }]]);
+    expect(webRoot.calls).toEqual([['replace', 'WebHostListingDetail', { listingId: 'abc' }]]);
   });
 
   it('a navigation error never throws back into the publish handler', () => {

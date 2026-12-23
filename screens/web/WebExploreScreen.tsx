@@ -7,6 +7,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
+import { getMyProfile } from '../../services/profileService';
 import {
   readStoredJson,
   writeStoredJson,
@@ -25,7 +26,7 @@ import {
   getSavedSearchById,
   type SavedSearchFilters,
 } from '../../services/savedSearchService';
-import { ownNameParts } from '../../utils/displayName';
+import { ownNameParts, safeInitials } from '../../utils/displayName';
 import WebTransitRow from '../../components/web/WebTransitRow';
 import { anyRoomInBudget, roomsOpenText } from '../../utils/roomsForRent';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
@@ -150,11 +151,30 @@ export default function WebExploreScreen() {
   const myTransit = useMyTransit();
   const myFit = useMyApartmentFit();
   const ownName = ownNameParts(user);
-  const initials = (ownName.first[0] || 'U').toUpperCase() + (ownName.last[0] || '').toUpperCase();
+  const initials = safeInitials([ownName.first, ownName.last].filter(Boolean).join(' ') || 'U').replace('?', 'U');
 
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreQuickFilters, activeQuick); }, [activeQuick]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreTypeFilter, activeType); }, [activeType]);
   useEffect(() => { writeStoredJson(STORAGE_KEYS.exploreAdvancedFilters, advanced); }, [advanced]);
+
+  // Filters inherit the renter's saved budget when they have not set a price filter themselves.
+  const budgetInherited = React.useRef(false);
+  useEffect(() => {
+    if (budgetInherited.current || !user?.id) return;
+    budgetInherited.current = true;
+    const stored = readStoredJson<any>(STORAGE_KEYS.exploreAdvancedFilters, null);
+    if (stored && (stored.minPrice != null || stored.maxPrice != null)) return;
+    (async () => {
+      try {
+        const me: any = await getMyProfile(user.id);
+        const pr = me?.profile || {};
+        const max = Number(pr.budget_max);
+        const min = Number(pr.budget_min);
+        if (pr.budget_no_limit === true || !Number.isFinite(max) || max <= 0 || max >= 10001) return;
+        setAdvanced((cur) => (cur.minPrice != null || cur.maxPrice != null ? cur : { ...cur, maxPrice: Math.round(max), minPrice: Number.isFinite(min) && min > 0 ? Math.round(min) : cur.minPrice }));
+      } catch { /* filters stay at the clean default (any price) */ }
+    })();
+  }, [user?.id]);
 
   // Re-sync saved listings on focus so removing a heart from the Saved page
   // (or another tab) is reflected here.
@@ -544,6 +564,7 @@ export default function WebExploreScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>{l.price}</Text>
                 </View>
+                {l.title ? <Text style={[s.cardLoc, { fontWeight: '700', color: C.ink }]} numberOfLines={2} testID={'card-title-' + l.id}>{l.title}</Text> : null}
                 {l.rooms && l.rooms.length ? <Text style={[s.cardMeta, { fontWeight: '600' }]}>{roomsOpenText(l.rooms)}</Text> : null}
                 <Text style={s.cardLoc}>{l.neighborhood}</Text>
                 <Text style={s.cardMeta}>{l.meta}</Text>
@@ -706,7 +727,7 @@ const fs = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', padding: 20,
   },
   panel: {
-    width: '100%', maxWidth: 520, backgroundColor: C.bg, borderRadius: R.lg,
+    width: '100%', maxWidth: 520, backgroundColor: '#FFFFFF', borderRadius: R.lg,
     borderWidth: 1, borderColor: C.lineLight, overflow: 'hidden',
   },
   header: {

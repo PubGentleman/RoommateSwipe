@@ -1,3 +1,4 @@
+import { safeInitials } from '../../../utils/displayName';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -13,7 +14,7 @@ function colorFor(seed: string) {
   return PALETTE[h % PALETTE.length];
 }
 function initialsOf(name: string) {
-  return name.split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 type Listing = { id: string; title?: string; rent?: number; price_monthly?: number; bedrooms?: number; bathrooms?: number; neighborhood?: string; city?: string };

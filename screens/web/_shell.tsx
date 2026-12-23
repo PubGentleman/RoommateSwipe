@@ -1,4 +1,5 @@
 import React from 'react';
+import { Feather } from '@expo/vector-icons';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { a11yState } from '../../utils/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -130,7 +131,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', full,
       testID={`btn-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
       style={[btn.base, sizeStyle, variantBg, full ? { width: '100%' } : null, disabled ? { opacity: 0.5 } : null, style]}
     >
-      {icon ? <Text style={{ fontSize: 14 }}>{icon}</Text> : null}
+      {icon ? (/^[a-z0-9-]+$/.test(icon) ? <Feather name={icon as any} size={15} color={variantTxt} /> : <Text style={{ fontSize: 14 }}>{icon}</Text>) : null}
       <Text style={[btn.text, { color: variantTxt, fontSize: MIN_TEXT }]}>{label}</Text>
     </Pressable>
   );

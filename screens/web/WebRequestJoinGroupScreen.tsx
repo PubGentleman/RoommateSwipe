@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -23,7 +24,7 @@ const MAX = 200;
 
 function MemberRow({ m, idx }: { m: PreformedGroupMember; idx: number }) {
   const grad = GRADIENTS[idx % GRADIENTS.length];
-  const initial = (m.name || '?').charAt(0).toUpperCase();
+  const initial = safeInitials(m.name).charAt(0);
   return (
     <View style={s.memberRow}>
       <View

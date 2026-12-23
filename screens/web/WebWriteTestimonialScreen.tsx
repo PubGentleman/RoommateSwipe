@@ -6,7 +6,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { writeTestimonial, canWriteTestimonial } from '../../services/socialProfileService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 const TAGS = ['Clean', 'Quiet', 'Communicative', 'Friendly', 'Respectful', 'On time'];
 
@@ -18,8 +18,7 @@ const RELATIONSHIPS: { v: string; label: string }[] = [
 ];
 
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+  return safeInitials(name);
 }
 
 export default function WebWriteTestimonialScreen() {

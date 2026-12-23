@@ -1,4 +1,6 @@
+import { a11yState } from '../../utils/a11y';
 import React from 'react';
+import { hostPlanBadge } from '../../utils/sidebarStats';
 import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
 import { PHONE_VERIFICATION_ACTIVE } from '../../constants/verificationFlags';
 import { getMyInvitePreference, setMyInvitePreference } from '../../services/inviteToApplyService';
@@ -30,9 +32,9 @@ const NOTIF_ROWS: { key: NotifKey; title: string }[] = [
 ];
 const NOTIF_DEFAULTS = { matches: true, superLikes: true, messages: true, groupInvites: true, groupUpdates: true, propertyUpdates: true, boostReminders: true, systemAlerts: true };
 
-function Toggle({ on, onPress }: { on: boolean; onPress: () => void }) {
+function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; label?: string }) {
   return (
-    <Pressable onPress={onPress} style={[s.toggle, { backgroundColor: on ? C.primary : C.line }]}>
+    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} {...a11yState({ checked: on })} style={[s.toggle, { backgroundColor: on ? C.primary : C.line }]}>
       <View style={[s.toggleKnob, on ? { right: 2 } : { left: 2 }]} />
     </Pressable>
   );
@@ -98,6 +100,7 @@ export default function WebSettingsScreen() {
 
   const email = user?.email || '';
   const hostPaidPlan: string | null = (() => { const pl = (user as any)?.hostSubscription?.plan; return pl && pl !== 'free' ? String(pl) : null; })();
+  const hasHostPlan = !!(user as any)?.hostSubscription || (user as any)?.role === 'host' || !!(user as any)?.hostType;
   const hostPlanStatus: string = String((user as any)?.hostSubscription?.status || '');
 
   // Email row opens the same email flow as the phone (status, resend with cooldown, change via updateUser).
@@ -158,6 +161,12 @@ export default function WebSettingsScreen() {
     } catch (e: any) {
       notify(e?.message || 'Could not switch to host mode');
     }
+  };
+  const onSwitchToRenter = async () => {
+    if (switchMode) {
+      try { await switchMode('renter'); } catch { /* no-op */ }
+    }
+    try { navigation.navigate('WebExplore' as any); } catch { /* no-op */ }
   };
   const onSwitchToHost = async () => {
     if (switchMode) {
@@ -221,9 +230,9 @@ export default function WebSettingsScreen() {
             <H3 style={{ marginBottom: 8 }}>Mode</H3>
             {canSwitchMode ? (
               <Row
-                title="Switch to Host"
-                subtitle="Manage your listings and inquiries"
-                action={<Button label="Switch" variant="outline" size="sm" onPress={onSwitchToHost} />}
+                title={isHost ? 'Switch to Renter' : 'Switch to Host'}
+                subtitle={isHost ? 'Browse roommates and places as a renter' : 'Manage your listings and inquiries'}
+                action={<Button label="Switch" variant="outline" size="sm" onPress={isHost ? onSwitchToRenter : onSwitchToHost} />}
                 last
               />
             ) : isRenter ? (
@@ -258,11 +267,11 @@ export default function WebSettingsScreen() {
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Notifications</H3>
           {NOTIF_ROWS.map((r, i) => (
-            <Row key={r.key} title={r.title} action={<Toggle on={!!notifPrefs[r.key]} onPress={() => flipNotif(r.key)} />} last={!showHostAlerts && i === NOTIF_ROWS.length - 1} />
+            <Row key={r.key} title={r.title} action={<Toggle label={r.title} on={!!notifPrefs[r.key]} onPress={() => flipNotif(r.key)} />} last={!showHostAlerts && i === NOTIF_ROWS.length - 1} />
           ))}
           {showHostAlerts ? (
             <View testID="settings-host-match-alerts">
-              <Row title={HOST_MATCH_ALERTS_PREF.label} subtitle={HOST_MATCH_ALERTS_PREF.description} action={<Toggle on={notifOn('hostMatchAlerts')} onPress={() => flipNotif('hostMatchAlerts')} />} last />
+              <Row title={HOST_MATCH_ALERTS_PREF.label} subtitle={HOST_MATCH_ALERTS_PREF.description} action={<Toggle label={HOST_MATCH_ALERTS_PREF.label} on={notifOn('hostMatchAlerts')} onPress={() => flipNotif('hostMatchAlerts')} />} last />
             </View>
           ) : null}
         </Card>
@@ -276,7 +285,7 @@ export default function WebSettingsScreen() {
               subtitle={invitePref.available
                 ? 'Let hosts on a paid plan invite you to apply to their listings. You can decline any invite silently.'
                 : 'Invite to apply is not switched on yet.'}
-              action={<Toggle on={invitePref.allow} onPress={flipInvitePref} />}
+              action={<Toggle label="Invites to apply from hosts" on={invitePref.allow} onPress={flipInvitePref} />}
             />
           ) : null}
           <LinkRow title="Privacy & Security settings" onPress={() => go('WebPrivacySecurity')} last />
@@ -293,15 +302,15 @@ export default function WebSettingsScreen() {
               </View>
               <Badge variant="success">Free</Badge>
             </View>
-            {hostPaidPlan ? (
+            {hostPaidPlan || hasHostPlan ? (
               <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Host plan: {hostPaidPlan.charAt(0).toUpperCase() + hostPaidPlan.slice(1)}</Text>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Host plan: {hostPlanBadge((user as any)?.hostSubscription?.plan)}</Text>
                   <Badge variant={hostPlanStatus === 'active' ? 'success' : 'warning'}>{hostPlanStatus === 'active' ? 'Active' : hostPlanStatus === 'cancelling' ? 'Ends at period end' : hostPlanStatus || 'Inactive'}</Badge>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                   <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebHostSubscription')} style={{ flex: 1 }} />
-                  {hostPlanStatus === 'active' ? (
+                  {hostPaidPlan && hostPlanStatus === 'active' ? (
                     <Button label="Cancel" variant="ghost" size="sm" onPress={onCancelPlan} style={{ flex: 1 }} />
                   ) : null}
                 </View>

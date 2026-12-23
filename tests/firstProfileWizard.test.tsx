@@ -252,7 +252,7 @@ describe('wiring', () => {
     const src = read('screens/web/WebRoommateOnboardingScreen.tsx');
     expect(src).toMatch(/gateGenderPreferenceChange\(/);
     expect(src).toMatch(/confirm\(\{ \.\.\.GENDER_PREFERENCE_CONFIRM \}\)/);
-    expect(src).toMatch(/<Sub>\{GENDER_PREFERENCE_HELP\}<\/Sub>/);
+    expect(src).toMatch(/Optional. A preference limits who you see and who sees you./);
     expect(GENDER_PREFERENCE_CONFIRM.message).toBe(GENDER_PREFERENCE_HELP);
     expect(src).not.toMatch(/women_and_nonbinary/);
   });

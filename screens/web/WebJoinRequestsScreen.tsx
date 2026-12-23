@@ -7,7 +7,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups } from '../../services/groupService';
 import { getGroupRequests, decideOnRequest } from '../../services/groupJoinService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 const GREEN = '#22C55E';
 const AMBER = '#F59E0B';
@@ -17,7 +17,7 @@ const GRADS: [string, string][] = [
 ];
 
 function initialsOf(name?: string | null) {
-  return (name || '?').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 1).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 function timeRemaining(createdAt?: string | null, hours = 48): string {

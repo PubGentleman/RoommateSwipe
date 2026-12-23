@@ -52,7 +52,8 @@ function toIsoDate(value: string): string {
   if (us) return `${us[3]}-${us[1]}-${us[2]}`;
   const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (iso) return v;
-  return v;
+  // Partial / unparsable input is not a valid <input type=date> value (browser warns about yyyy-MM-dd).
+  return '';
 }
 
 const AMENITIES = [
@@ -108,7 +109,7 @@ const INITIAL: Form = {
   propType: 'lease', roomType: 'entire',
   rent: '', depositMode: null, depositAmount: null, sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '', hostLivesIn: 'no', attested: false,
   address: '', neighborhood: '', city: '', state: '', zip: '',
-  amenities: ['In-unit laundry', 'Dishwasher'],
+  amenities: [],
   photos: [],
   availableDate: '', leaseTerm: DEFAULT_LEASE_TERM,
   petPolicy: '', homePets: '', homePetKinds: [],

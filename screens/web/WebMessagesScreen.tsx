@@ -1,3 +1,4 @@
+import { a11yState } from '../../utils/a11y';
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
@@ -18,7 +19,7 @@ import {
 } from '../../services/messageService';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages, markGroupMessagesAsRead } from '../../services/groupService';
 import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
@@ -83,9 +84,7 @@ function pickGradient(seed: string): [string, string] {
 }
 
 function initialsFor(name?: string | null): string {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return parts.map((p) => p[0]?.toUpperCase() || '').join('') || '?';
+  return safeInitials(name);
 }
 
 function formatRelativeTime(iso?: string | null): string {
@@ -638,6 +637,10 @@ export default function WebMessagesScreen() {
                 style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
                 onPress={send}
                 disabled={!draft.trim() || sending}
+                accessibilityRole="button"
+                accessibilityLabel="Send"
+                {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
+                testID="chat-send"
               >
                 <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>
               </Pressable>

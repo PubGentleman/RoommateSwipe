@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getReceivedInterestCards } from '../../services/discoverService';
 import { withTimeout } from './_actions';
 import { useEntitlements } from '../../hooks/useEntitlements';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
@@ -33,7 +33,7 @@ function gradFor(seed: string) {
   return PALETTE[h % PALETTE.length];
 }
 function initialsOf(name: string) {
-  return (name || '?').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  return safeInitials(name);
 }
 
 export default function WebWhoLikedMeScreen() {

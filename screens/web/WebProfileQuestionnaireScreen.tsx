@@ -89,6 +89,9 @@ export default function WebProfileQuestionnaireScreen() {
 
   const [photos, setPhotos] = useState<string[]>([]);
   const [fullName, setFullName] = useState('');
+  // Name collected at signup: shown as a summary during onboarding instead of asking again.
+  const [nameFromSignup, setNameFromSignup] = useState('');
+  const [editName, setEditName] = useState(false);
   const [birthday, setBirthday] = useState('');
   // Birthday already on file (set once by the birthday gate) is shown read-only and never re-sent.
   const [birthdayOnFile, setBirthdayOnFile] = useState('');
@@ -125,6 +128,7 @@ export default function WebProfileQuestionnaireScreen() {
       const u = me?.user || me || {};
       const p = me?.profile || {};
       setFullName(u.full_name || '');
+      setNameFromSignup((u.full_name || '').trim());
       setBirthday(u.birthday || '');
       setBirthdayOnFile(u.birthday || '');
       // Legacy rows hold 'Female'/'Male'/'Non-binary'/'other'; normalize for display + save.
@@ -197,6 +201,11 @@ export default function WebProfileQuestionnaireScreen() {
     const moveErr = showMove ? moveBasicsProblem(moveBasics, { savedMoveIn }) : null;
     setMoveProblem(moveErr);
     if (!problem && moveErr) { setSection('Your move'); notify(moveErr); return; }
+    if (isOnboarding && photos.length === 0) {
+      setSection('Photos');
+      notify('Add at least one photo to continue.');
+      return;
+    }
     if (problem) {
       // Take the user to the section that needs fixing instead of failing on whatever section is open.
       setSection(/name/i.test(problem) || /date of birth|birthday|real date|18/i.test(problem) ? 'Basics' : /characters about yourself/i.test(problem) ? 'About me' : section);
@@ -329,7 +338,17 @@ export default function WebProfileQuestionnaireScreen() {
 
           {section === 'Basics' ? (
             <View style={{ marginTop: 16, gap: 14 }}>
-              <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Doe" />
+              {isOnboarding && nameFromSignup && !editName ? (
+                <View testID="onboarding-name-summary" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <View>
+                    <Text style={s.label}>Name</Text>
+                    <Text style={{ fontSize: 14, color: C.ink, paddingVertical: 6 }}>{fullName || nameFromSignup} <Text style={{ color: C.ink3, fontSize: 12 }}>(from sign-up)</Text></Text>
+                  </View>
+                  <Pressable onPress={() => setEditName(true)} accessibilityRole="button" accessibilityLabel="Change name"><Text style={{ color: C.primaryText, fontWeight: '700', fontSize: 13 }}>Change</Text></Pressable>
+                </View>
+              ) : (
+                <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Doe" />
+              )}
               <View testID="birthday-field">
                 <Text style={s.label}>Birthday</Text>
                 {birthdayOnFile ? (

@@ -38,9 +38,7 @@ export function displayNameOf(row: NameRow | Record<string, any> | null | undefi
 
 /** Initials from a display name ("Jane D." -> "JD"). */
 export function displayInitials(name?: string | null): string {
-  const parts = clean(name).replace(/\./g, '').split(' ').filter(Boolean);
-  if (parts.length === 0) return '?';
-  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  return safeInitials(name);
 }
 
 /** First and last name of the SIGNED-IN user for their own heading (own name only; never use for other people). */
@@ -49,4 +47,32 @@ export function ownNameParts(user: { firstName?: string | null; lastName?: strin
   const first = clean(user?.firstName) || clean(pd.first_name) || clean(user?.name).split(' ')[0] || clean(user?.email).split('@')[0] || '';
   const last = clean(user?.lastName) || clean(pd.last_name) || (clean(user?.name).includes(' ') ? clean(user?.name).split(' ').slice(1).join(' ') : '');
   return { first, last };
+}
+
+/**
+ * Words of a name that start with a letter or digit, so a leading "[TEST]" tag or bracket never becomes the name or initials
+ * ("[TEST] Bot Designer Renter" -> ["Bot", "Designer", "Renter"]).
+ */
+export function nameWords(name?: string | null): string[] {
+  const raw = clean(name);
+  const hadTag = /^[\[(<{]/.test(raw);
+  const words = raw.replace(/[\[\](){}<>"'`]/g, ' ').split(/\s+/)
+    .map((w) => w.replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}.]+$/u, ''))
+    .filter((w) => /[\p{L}\p{N}]/u.test(w));
+  // Drop an all-caps tag word like TEST / QA when more words follow.
+  return hadTag && words.length > 1 && /^(TEST|QA|DEMO)$/i.test(words[0]) ? words.slice(1) : words;
+}
+
+/** First name for greetings and card labels, skipping leading tags such as "[TEST]". */
+export function firstNameOf(name?: string | null, fallback = ''): string {
+  return nameWords(name)[0] || fallback;
+}
+
+/** Initials that ignore leading brackets/tags: "[TEST] Bot Designer" -> "BD". */
+export function safeInitials(name?: string | null): string {
+  const parts = nameWords(name).map((w) => w.replace(/\./g, '')).filter(Boolean);
+  if (!parts.length) return '?';
+  const a = Array.from(parts[0])[0] || '';
+  const b = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] || '') : '';
+  return (a + b).toUpperCase() || '?';
 }

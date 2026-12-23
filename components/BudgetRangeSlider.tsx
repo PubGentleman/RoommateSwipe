@@ -142,7 +142,12 @@ export function BudgetRangeSlider({
   };
 
   const maxIsNoLimit = !unset && (maxValue == null || maxValue >= BUDGET_NO_LIMIT);
-  const display = unset ? 'Not set yet' : `${hideMin ? '' : `${formatBudget(minValue ?? 0)} — `}${maxIsNoLimit ? '$10,000+' : formatBudget(maxValue)}/mo`;
+  // Show what is typed in the boxes right away (the value is committed on blur), so typing a minimum never flashes "$0".
+  const liveMin = minText == null ? (minValue ?? 0) : minText;
+  const liveMaxTyped = maxText != null && maxText > 0;
+  const liveMaxNoLimit = liveMaxTyped ? (maxText as number) > BUDGET_SLIDER_MAX : maxIsNoLimit;
+  const liveMax = liveMaxTyped ? (maxText as number) : maxValue;
+  const display = unset && !liveMaxTyped ? 'Not set yet' : `${hideMin ? '' : `${formatBudget(liveMin)} — `}${liveMaxNoLimit ? '$10,000+' : formatBudget(liveMax)}/mo`;
   const rangeError = !hideMin && !maxIsNoLimit && (minValue ?? 0) > (maxValue ?? 0)
     ? 'Minimum cannot be higher than maximum' : null;
 

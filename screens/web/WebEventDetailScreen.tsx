@@ -14,7 +14,7 @@ import {
   formatEventDate,
   RhomeEvent,
 } from '../../services/eventService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 const TYPE_EMOJI: Record<string, string> = {
   apartment_viewing: '🏘️',
@@ -27,13 +27,7 @@ const TYPE_EMOJI: Record<string, string> = {
 };
 
 function initialsOf(name: string): string {
-  return (name || '?')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  return safeInitials(name);
 }
 
 function timeAgo(iso?: string): string {

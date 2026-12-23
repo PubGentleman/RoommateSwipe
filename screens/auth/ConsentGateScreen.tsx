@@ -1,3 +1,4 @@
+import { a11yState } from '../../utils/a11y';
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -41,7 +42,7 @@ export default function ConsentGateScreen() {
   };
 
   const Box = ({ on, onPress, label, testID }: { on: boolean; onPress: () => void; label: string; testID: string }) => (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} testID={testID}
+    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityLabel={label} {...a11yState({ checked: on })} testID={testID}
       style={st.row} hitSlop={6}>
       <View style={[st.box, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : 'transparent' }]}>
         {on ? <Feather name="check" size={16} color="#fff" /> : null}

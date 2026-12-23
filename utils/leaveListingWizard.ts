@@ -82,7 +82,7 @@ export function leaveListingWizardAfterPublish(
     } catch { /* fall through */ }
     try { navigation.navigate(name, params); return true; } catch { return false; }
   };
-  if (listingId && swap('WebHostListingDetail', { id: listingId, listingId })) return;
+  if (listingId && swap('WebHostListingDetail', { listingId })) return;
   if (swap('WebMyListings')) return;
   try { if (navigation.canGoBack?.()) navigation.goBack(); } catch { /* ignore */ }
 }

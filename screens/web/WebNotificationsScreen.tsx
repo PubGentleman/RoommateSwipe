@@ -1,3 +1,6 @@
+import { supabase } from '../../lib/supabase';
+import { displayNameOf } from '../../utils/displayName';
+import { webNotificationText, notificationNameIds } from '../../utils/webNotificationCopy';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -63,6 +66,24 @@ export default function WebNotificationsScreen() {
   const { user } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const ids = notificationNameIds(items).filter((id) => !(id in names));
+    if (!ids.length) return;
+    let live = true;
+    (async () => {
+      try {
+        const { data } = await supabase.from('users').select('id, display_name').in('id', ids);
+        if (!live) return;
+        const next: Record<string, string> = {};
+        for (const id of ids) next[id] = '';
+        for (const r of (data || []) as any[]) next[String(r.id)] = displayNameOf(r, '');
+        setNames((cur) => ({ ...cur, ...next }));
+      } catch { /* generic copy stays */ }
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -149,7 +170,7 @@ export default function WebNotificationsScreen() {
             {items.map((n) => {
               const unread = !n.is_read && !n.read;
               const icon = ICON_BY_TYPE[String(n.type || '')] || 'bell';
-              const text = n.body || n.title || n.message || 'Notification';
+              const text = webNotificationText(n, names);
               return (
                 <Pressable key={n.id} onPress={() => onTap(n)} style={[s.item, unread && { backgroundColor: C.primaryLight }]}>
                   <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>

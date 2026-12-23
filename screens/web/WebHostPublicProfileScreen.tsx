@@ -6,7 +6,7 @@ import { PrivateRNImage } from '../../components/PrivateImage';
 import { pickAvatar } from '../../utils/avatar';
 import { getUserProfile } from '../../services/profileService';
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 const GRADIENTS: Array<[string, string]> = [
   ['#FF6B6B', '#FFA500'],
@@ -17,9 +17,7 @@ const GRADIENTS: Array<[string, string]> = [
 ];
 
 function initialsOf(name?: string): string {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 function memberSince(iso?: string): string | null {

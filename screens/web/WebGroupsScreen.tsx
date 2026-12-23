@@ -6,7 +6,7 @@ import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shel
 import { notify, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getOpenGroupsPublic, joinGroup } from '../../services/groupService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { GroupFacts } from './_groupInvite';
 import {
   listMyGroupInvites, listGroupSuggestions, respondToGroupInvite, respondToSuggestion, getGroupCard, getGroupFit,
@@ -17,8 +17,16 @@ import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 
 type GroupRow = any;
 
+/** Active members in join order, the same order /WebMyGroup shows (getGroupMembers orders by joined_at). */
+function orderedMembers(members: any[]): any[] {
+  return members
+    .filter((m) => !m?.status || m.status === 'active')
+    .slice()
+    .sort((a, b) => String(a?.joined_at || '').localeCompare(String(b?.joined_at || '')));
+}
+
 function initialsOf(name?: string) {
-  return (name || '?').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 const AV_GRADIENTS: [string, string][] = [
@@ -289,13 +297,16 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
       <View style={s.membersRow}>
         {members.length === 0 ? (
           <Sub>No members yet — invite roommates to get started.</Sub>
-        ) : members.slice(0, 4).map((m: any, i: number) => (
+        ) : orderedMembers(members).slice(0, 4).map((m: any, i: number) => {
+          const name = displayNameOf(m.user, '') || displayNameOf(m, '') || 'Member';
+          return (
           <View key={m.user_id || i} style={s.memberTile}>
-            <Avatar initials={initialsOf(displayNameOf(m, '') || m.user_id)} size={56} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
-            <Text style={{ fontWeight: '600', color: C.ink, marginTop: 12 }}>{displayNameOf(m, '') || `Member ${i + 1}`}</Text>
-            <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2 }}>{m.role === 'admin' ? 'Admin' : 'Member'}</Text>
+            <Avatar initials={initialsOf(name)} size={56} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
+            <Text style={{ fontWeight: '600', color: C.ink, marginTop: 12 }} numberOfLines={1}>{name}</Text>
+            <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2 }}>{m.role === 'admin' || m.role === 'leader' ? 'Admin' : 'Member'}</Text>
           </View>
-        ))}
+          );
+        })}
       </View>
 
       <View style={s.kpiRow}>

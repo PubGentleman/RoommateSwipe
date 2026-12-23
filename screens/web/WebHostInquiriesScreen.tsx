@@ -9,7 +9,7 @@ import { acceptInquiry, declineInquiry } from '../../services/groupService';
 import { C, Avatar, Badge, Button, H2, Sub, Card, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { notifyMatchAccepted } from '../../services/notificationService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import { VerifiedOnlyToggle } from '../../components/verification/VerifiedOnlyToggle';
@@ -56,8 +56,7 @@ function timeAgo(iso: string) {
 }
 
 function initialsOf(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'R';
+  return safeInitials(name);
 }
 
 export default function WebHostInquiriesScreen() {

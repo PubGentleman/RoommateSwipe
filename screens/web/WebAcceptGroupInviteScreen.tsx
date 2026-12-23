@@ -4,7 +4,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { useAuth } from '../../contexts/AuthContext';
 import { joinGroupByCode, getGroupMembers } from '../../services/groupService';
 
@@ -107,7 +107,7 @@ export default function WebAcceptGroupInviteScreen() {
                     const name = displayNameOf(m?.user, '') || m?.user?.name || m?.name || 'Member';
                     return (
                       <View key={m.user_id || m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 }}>
-                        <Avatar initials={(name || '?').charAt(0).toUpperCase()} />
+                        <Avatar initials={safeInitials(name).charAt(0)} />
                         <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>{name}</Text>
                       </View>
                     );

@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput, Pressable } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -20,8 +21,7 @@ function gradFor(seed: string): [string, string] {
 }
 
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+  return safeInitials(name);
 }
 
 type AssignableRole = 'agent' | 'admin' | 'member';

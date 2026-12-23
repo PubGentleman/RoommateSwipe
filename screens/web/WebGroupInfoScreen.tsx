@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
@@ -329,7 +330,7 @@ export default function WebGroupInfoScreen() {
         </View>
         {details.members.map((m: any, i: number) => (
           <View key={m.id || i} style={s.memberCard}>
-            <GradientCircle initial={(m.name || '?').charAt(0).toUpperCase()} gradIdx={i} />
+            <GradientCircle initial={safeInitials(m.name).charAt(0)} gradIdx={i} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={s.memberName}>{m.name || 'Member'}</Text>

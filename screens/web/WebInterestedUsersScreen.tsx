@@ -5,7 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Avatar, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSentInterestCards } from '../../services/discoverService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 
 const GRADIENTS: Array<[string, string]> = [
@@ -20,9 +20,7 @@ type Tab = 'all' | 'liked' | 'super' | 'matched';
 type Sort = 'score' | 'newest' | 'name';
 
 function initialsOf(name?: string): string {
-  if (!name) return '?';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 function timeAgo(iso?: string): string {

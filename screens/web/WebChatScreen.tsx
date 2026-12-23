@@ -16,7 +16,7 @@ import {
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { WebReadReceipt, webReceiptsVisible, isMessageRead } from '../../components/renterPaywall/WebReadReceipt';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
@@ -61,8 +61,7 @@ function pickGradient(seed: string): [string, string] {
 }
 
 function initialsOf(name?: string | null) {
-  if (!name) return '?';
-  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+  return safeInitials(name);
 }
 
 function bubbleTime(iso: string) {

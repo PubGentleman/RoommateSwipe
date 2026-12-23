@@ -9,7 +9,7 @@ import {
   getTestimonialsWrittenByMe,
   updateTestimonialStatus,
 } from '../../services/socialProfileService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 
 type Tab = 'received' | 'written';
 
@@ -31,13 +31,7 @@ type WrittenItem = {
 };
 
 function initialsOf(name: string): string {
-  return (name || '?')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  return safeInitials(name);
 }
 
 function timeAgo(iso?: string): string {

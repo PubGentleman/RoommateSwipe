@@ -1,3 +1,7 @@
+import RoomsManager from '../../components/rooms/RoomsManager';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
+import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import { safeInitials } from '../../utils/displayName';
 import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Alert, Modal, ScrollView } from 'react-native';
@@ -280,6 +284,7 @@ export default function WebMyListingsScreen() {
       ) : (
         <View style={s.grid}>
           {filtered.map((p) => (
+            <View key={p.id}>
             <ListingCard
               key={p.id}
               p={p}
@@ -302,6 +307,17 @@ export default function WebMyListingsScreen() {
               assignedAgent={p.assigned_agent_id ? companyAgents.find(a => a.id === p.assigned_agent_id) || null : null}
               onAssignAgent={isCompany ? () => setAgentPickerListingId(p.id) : undefined}
             />
+            {ROOMS_FOR_RENT_ENABLED ? (
+              <RoomsManager
+                p={WEB_WHOLE_PALETTE}
+                listingId={p.id}
+                testIDPrefix={'my-listings-rooms-' + p.id}
+                containerStyle={{ marginTop: 6, marginBottom: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg }}
+                onEditRooms={() => go('WebCreateListing', { listingId: p.id })}
+                onChanged={() => { load(); }}
+              />
+            ) : null}
+            </View>
           ))}
         </View>
       )}
@@ -374,7 +390,7 @@ export default function WebMyListingsScreen() {
                           {it.avatar ? (
                             <Image source={{ uri: it.avatar }} style={s.pickAvImg} />
                           ) : it.id ? (
-                            <Text style={s.pickAvText}>{it.name.charAt(0).toUpperCase()}</Text>
+                            <Text style={s.pickAvText}>{safeInitials(it.name).charAt(0)}</Text>
                           ) : (
                             <Feather name="x" size={14} color={H.ink3} />
                           )}

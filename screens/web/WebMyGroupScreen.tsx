@@ -6,7 +6,7 @@ import { C, R, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getGroupMembers, leaveGroup } from '../../services/groupService';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { groupInfoParams } from '../../utils/groupAdmin';
 
 const GRADS: [string, string][] = [
@@ -15,7 +15,7 @@ const GRADS: [string, string][] = [
 ];
 
 function initialsOf(name?: string | null) {
-  return (name || '?').split(' ').map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+  return safeInitials(name);
 }
 
 function fmtMoveIn(v: any): string {

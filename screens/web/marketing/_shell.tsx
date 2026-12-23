@@ -35,7 +35,7 @@ const NAV_ITEMS = [
   { key: 'WebHowItWorks', label: 'How It Works' },
   { key: 'WebPricing', label: 'Pricing' },
   { key: 'WebAbout', label: 'About' },
-  { key: 'WebDownload', label: 'Join the Beta' },
+  { key: 'WebDownload', label: 'Get the app' },
 ];
 
 /** A real <a href> that still navigates inside the SPA without a page reload. */
@@ -109,7 +109,7 @@ export function MarketingShell({
             <View style={s.footerCol}>
               <Text style={s.footerHead}>Product</Text>
               <FooterLink label="How It Works" onPress={() => go('WebHowItWorks')} />
-              <FooterLink label="Join the Beta" onPress={() => go('WebDownload')} />
+              <FooterLink label="Get the app" onPress={() => go('WebDownload')} />
               <FooterLink label="Pricing" onPress={() => go('WebPricing')} />
             </View>
             <View style={s.footerCol}>

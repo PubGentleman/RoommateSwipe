@@ -87,12 +87,12 @@ export default function WebSignUpScreen() {
             </View>
 
             <Text role="heading" aria-level={1} style={s.h1}>Create your account</Text>
-            <Text style={s.lead}>Step 1 of 4: Let's start with the basics</Text>
+            <Text style={s.lead}>Let's start with the basics</Text>
 
             <View style={{ gap: 14, marginBottom: 24 }}>
               <View style={[s.nameRow, narrow && { flexDirection: 'column' }]}>
                 <View style={s.nameCol}>
-                  <Text style={s.lbl}>First name</Text>
+                  <Text style={s.lbl}>First name <Text style={{ color: C.ink3, fontWeight: '500' }}>(required)</Text></Text>
                   <TextInput
                     value={firstName}
                     onChangeText={(v) => { setFirstName(v); if (nameErrors.firstName) setNameErrors((e) => ({ ...e, firstName: undefined })); }}
@@ -108,7 +108,7 @@ export default function WebSignUpScreen() {
                   {nameErrors.firstName ? <Text style={s.err} accessibilityRole="alert">{nameErrors.firstName}</Text> : null}
                 </View>
                 <View style={s.nameCol}>
-                  <Text style={s.lbl}>Last name</Text>
+                  <Text style={s.lbl}>Last name <Text style={{ color: C.ink3, fontWeight: '500' }}>(required)</Text></Text>
                   <TextInput
                     value={lastName}
                     onChangeText={(v) => { setLastName(v); if (nameErrors.lastName) setNameErrors((e) => ({ ...e, lastName: undefined })); }}
@@ -125,11 +125,11 @@ export default function WebSignUpScreen() {
                 </View>
               </View>
               <View>
-                <Text style={s.lbl}>Email address</Text>
+                <Text style={s.lbl}>Email address <Text style={{ color: C.ink3, fontWeight: '500' }}>(required)</Text></Text>
                 <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink3} autoCapitalize="none" autoComplete="email" accessibilityLabel="Email address" keyboardType="email-address" style={s.input} />
               </View>
               <View>
-                <Text style={s.lbl}>Date of birth</Text>
+                <Text style={s.lbl}>Date of birth <Text style={{ color: C.ink3, fontWeight: '500' }}>(required)</Text></Text>
                 {React.createElement('input', {
                   type: 'date',
                   value: birthday,
@@ -143,7 +143,7 @@ export default function WebSignUpScreen() {
                 <Text style={[s.sub, { marginTop: 6 }]}>You must be 18 or older to create an account.</Text>
               </View>
               <View>
-                <Text style={s.lbl}>Password</Text>
+                <Text style={s.lbl}>Password <Text style={{ color: C.ink3, fontWeight: '500' }}>(required)</Text></Text>
                 <View style={s.pwWrap}>
                   <TextInput
                     value={password}
@@ -163,6 +163,7 @@ export default function WebSignUpScreen() {
                     <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={C.ink2} />
                   </Pressable>
                 </View>
+                <Text style={[s.sub, { marginTop: 6 }]} testID="signup-password-rules">Use at least 8 characters. A mix of letters and numbers is stronger.</Text>
               </View>
             </View>
 
@@ -197,7 +198,7 @@ export default function WebSignUpScreen() {
               <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any); } catch { /* no-op */ } }}>Terms of Service</Text>
               {' '}and{' '}
               <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebPrivacyPolicy' as any); } catch { /* no-op */ } }}>Privacy Policy</Text>
-              {' '}(drafts, pending attorney review).
+              {'.'}
             </Text>
           </View>
         </View>

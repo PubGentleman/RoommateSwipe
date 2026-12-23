@@ -1,3 +1,4 @@
+import { getTagLabel } from '../../../constants/interestTags';
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, Modal, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -55,6 +56,16 @@ function listingIsRoom(l: Property | null): boolean {
   return !!(l as any).hostLivesIn;
 }
 
+/** Human label for an occupation id ("other_occupation" -> "Other", "student_occ" -> "Student"); free text is kept. */
+function occupationLabel(v?: string | null): string {
+  const raw = String(v || '').trim();
+  if (!raw) return '—';
+  const label = getTagLabel(raw);
+  if (label !== raw) return label;
+  if (/_/.test(raw)) return raw.replace(/_occ(upation)?$/i, '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+  return raw;
+}
+
 export default function WebHostBrowseRentersScreen() {
   const navigation = useNavigation<any>();
   // A high-match alert (notify-host-match-alerts) opens this screen for one listing.
@@ -106,7 +117,7 @@ export default function WebHostBrowseRentersScreen() {
       const myListings: Property[] = (rawListings || []).map((l: any) => ({
         id: l.id,
         title: l.title,
-        price: l.rent || l.price || 0,
+        price: Number(String(l.rent || l.price || 0).replace(/[^0-9.]/g, '')) || 0,
         bedrooms: l.bedrooms,
         bathrooms: l.bathrooms,
         city: l.city,
@@ -402,7 +413,7 @@ export default function WebHostBrowseRentersScreen() {
                       {liveBoosts.has(r.id) ? (
                         <View style={s.boostedPill} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
                       ) : null}
-                      <Text style={s.occText} numberOfLines={1}>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Text>
+                      <Text style={s.occText} numberOfLines={1}>{occupationLabel(r.occupation)}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Text>
                       <View style={s.chipRowOverlay}>
                         {r.budgetMax || r.budgetNoLimit ? (
                           <View style={s.budgetChip}>
@@ -458,7 +469,7 @@ export default function WebHostBrowseRentersScreen() {
                   {liveBoosts.has(r.id) ? (
                     <View style={[s.boostedPill, { alignSelf: 'flex-start', marginTop: 2 }]} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
                   ) : null}
-                  <Small>{r.occupation || '—'}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Small>
+                  <Small>{occupationLabel(r.occupation)}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Small>
                 </View>
                 <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>{r.budgetNoLimit ? 'No limit' : `$${(r.budgetMax || 0).toLocaleString()}/mo`}</Text>
                 {m > 0 ? <Badge variant="success">{m}%</Badge> : null}
@@ -486,7 +497,7 @@ export default function WebHostBrowseRentersScreen() {
                 <View style={{ padding: 22 }}>
                   <H1>{selected.name}{selected.age ? `, ${selected.age}` : ''}</H1>
                   <VerificationStatusChips status={verificationStatuses[selected.id]} />
-                  <Sub>{selected.occupation || '—'}{selected.city ? ` · ${selected.city}` : ''}{selected.genderLabel ? ` · ${selected.genderLabel}` : ''}</Sub>
+                  <Sub>{occupationLabel(selected.occupation)}{selected.city ? ` · ${selected.city}` : ''}{selected.genderLabel ? ` · ${selected.genderLabel}` : ''}</Sub>
                   {selectedListing && renterFitReason(selected, selectedListing) ? (
                     <Text testID="host-renter-fit-reason" style={{ marginTop: 8, fontSize: 13, color: H.ink2 }}>
                       Fit for {selectedListing.title || 'your listing'}: {renterFitReason(selected, selectedListing)}

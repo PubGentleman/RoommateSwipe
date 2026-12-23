@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator, TextInput } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -25,13 +26,7 @@ import {
 type Tab = 'received' | 'written';
 
 function initialsOf(name: string | null | undefined): string {
-  return (name || '?')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  return safeInitials(name);
 }
 
 function timeAgo(iso?: string): string {

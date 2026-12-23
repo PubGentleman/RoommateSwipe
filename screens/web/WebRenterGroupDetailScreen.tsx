@@ -1,3 +1,4 @@
+import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -189,7 +190,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function MemberCard({ m, idx }: { m: PreformedGroupMember; idx: number }) {
   const grad = GRADIENTS[idx % GRADIENTS.length];
-  const initial = (m.name || '?').charAt(0).toUpperCase();
+  const initial = safeInitials(m.name).charAt(0);
   const status = m.status;
   const sub = status === 'joined'
     ? `Confirmed${m.joined_at ? ` · ${fmtDate(m.joined_at)}` : ''}`

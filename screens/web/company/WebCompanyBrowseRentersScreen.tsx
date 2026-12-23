@@ -1,3 +1,4 @@
+import { safeInitials } from '../../../utils/displayName';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -19,7 +20,7 @@ function colorFor(seed: string) {
   return PALETTE[h % PALETTE.length];
 }
 function initialsOf(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?';
+  return safeInitials(name);
 }
 function fmtMoney(n?: number) {
   if (n == null || !isFinite(n)) return '—';

@@ -12,7 +12,7 @@ import {
   markMessagesAsRead,
   subscribeToMessages,
 } from '../../../services/messageService';
-import { displayNameOf } from '../../../utils/displayName';
+import { displayNameOf, safeInitials } from '../../../utils/displayName';
 
 type Conversation = {
   matchId: string;
@@ -33,7 +33,9 @@ type DBMessage = {
 
 const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E'];
 function colorFor(seed: string) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
-function initialsOf(name?: string | null) { if (!name) return '?'; return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || '?'; }
+function initialsOf(name?: string | null) {
+  return safeInitials(name);
+}
 function bubbleTime(iso: string) { const d = new Date(iso); if (isNaN(d.getTime())) return ''; return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
 function relTime(iso?: string | null) {
   if (!iso) return '';
