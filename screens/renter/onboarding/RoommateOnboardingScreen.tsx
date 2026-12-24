@@ -534,7 +534,7 @@ export default function RoommateOnboardingScreen() {
         await supabase.from('user_ai_memory').upsert({
           user_id: user.id,
           dealbreakers: dealbreakers,
-          updated_at: new Date().toISOString(),
+          last_updated: new Date().toISOString(),
         }, { onConflict: 'user_id' });
       } catch (memErr) {
         console.warn('AI memory sync failed:', memErr);

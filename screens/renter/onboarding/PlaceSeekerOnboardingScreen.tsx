@@ -421,7 +421,7 @@ export default function PlaceSeekerOnboardingScreen() {
           move_in_timeline: moveInDate || 'flexible',
           must_haves: selectedAmenities,
           preferred_neighborhoods: selectedNeighborhoods,
-          updated_at: new Date().toISOString(),
+          last_updated: new Date().toISOString(),
         }, { onConflict: 'user_id' });
       } catch (memErr) {
         console.warn('AI memory sync failed:', memErr);

@@ -465,10 +465,21 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
             .eq('user_id', authUser.id);
 
           if (question.profileField === 'commuteTime' || question.profileField === 'roommateRelationship' || question.profileField === 'priorityFactor') {
-            const memoryUpdate: Record<string, string> = { user_id: authUser.id, last_updated: new Date().toISOString() };
-            if (question.profileField === 'commuteTime') memoryUpdate.commute_preference = value;
+            const memoryUpdate: Record<string, unknown> = { user_id: authUser.id, last_updated: new Date().toISOString() };
             if (question.profileField === 'roommateRelationship') memoryUpdate.social_preference = value;
-            if (question.profileField === 'priorityFactor') memoryUpdate.priority_factor = value;
+            // user_ai_memory has no commute_preference / priority_factor columns: keep these answers as memory_notes
+            // (one note per question, replaced on re-answer; other notes are preserved). Dec 24 2026, cleanup 1224f.
+            if (question.profileField === 'commuteTime' || question.profileField === 'priorityFactor') {
+              const label = question.profileField === 'commuteTime' ? 'Commute preference' : 'Top roommate priority';
+              const optionLabel = question.options.find(o => o.value === value)?.label || value;
+              const { data: existingMemory } = await supabase
+                .from('user_ai_memory')
+                .select('memory_notes')
+                .eq('user_id', authUser.id)
+                .maybeSingle();
+              const keptNotes = ((existingMemory?.memory_notes as string[] | null) || []).filter(n => !n.startsWith(label + ':'));
+              memoryUpdate.memory_notes = [...keptNotes.slice(-10), label + ': ' + optionLabel];
+            }
             await supabase.from('user_ai_memory').upsert(memoryUpdate, { onConflict: 'user_id' });
           }
         }

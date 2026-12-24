@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.24.0';
 import { eitherRestricted } from '../_shared/restricted.ts';
 import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
+import { scrubFreeText } from '../_shared/matching/pi.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -73,9 +74,7 @@ function generateFallbackAnswer(
 
   if (q.includes('message') || q.includes('say') || q.includes('start') || q.includes('draft')) {
     const topics: string[] = [];
-    if (targetProfile?.occupation) topics.push(`their work as ${targetProfile.occupation}`);
     if (targetProfile?.neighborhoods?.length) topics.push(`the ${targetProfile.neighborhoods[0]} area`);
-    if (targetProfile?.bio) topics.push('something from their bio');
     return `Try opening with something specific about ${topics.length > 0 ? topics[0] : `${name}'s profile`}. People respond better to personalized messages than generic greetings.`;
   }
 
@@ -84,7 +83,6 @@ function generateFallbackAnswer(
   }
 
   const details: string[] = [];
-  if (targetProfile?.occupation) details.push(`works as ${targetProfile.occupation}`);
   if (targetProfile?.sleep_schedule) details.push(`${targetProfile.sleep_schedule} schedule`);
   if (targetProfile?.cleanliness_level) details.push(`cleanliness ${targetProfile.cleanliness_level}/5`);
   if (targetProfile?.budget_min) details.push(`budget $${targetProfile.budget_min}-$${targetProfile.budget_max}`);
@@ -132,33 +130,46 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: 'This person is not available.' }), { status: 403, headers: corsHeaders });
     }
 
-    const [{ data: myProfile }, { data: targetProfile }] = await Promise.all([
+    // Dec 24 2026 (cleanup 1224f): select only real profiles columns. Legal: never put the other person's
+    // age, birthday, occupation, what_i_do, gender or zodiac in the prompt, so none of those are read.
+    const PROFILE_FIELDS = `
+          user_id, sleep_schedule, cleanliness, noise_tolerance, guests, guest_policy, work_location,
+          smoking, pets, dealbreakers, budget_min, budget_max, preferred_neighborhoods, move_in_date,
+          instagram_verified, profile_note
+        `;
+    const [{ data: myProfileRow }, { data: targetProfileRow }, { data: nameRows }] = await Promise.all([
       supabase
         .from('profiles')
-        .select(`
-          first_name, age, occupation, bio,
-          sleep_schedule, cleanliness_level, noise_level,
-          guest_preference, work_style, smoking_preference,
-          pet_preference, dealbreakers, personality_answers,
-          budget_min, budget_max, move_in_date,
-          neighborhoods, instagram_verified
-        `)
+        .select(PROFILE_FIELDS)
         .eq('user_id', user.id)
-        .single(),
+        .maybeSingle(),
       supabase
         .from('profiles')
-        .select(`
-          first_name, age, occupation, bio,
-          sleep_schedule, cleanliness_level, noise_level,
-          guest_preference, work_style, smoking_preference,
-          pet_preference, personality_answers,
-          budget_min, budget_max, move_in_date,
-          neighborhoods, instagram_verified,
-          profile_note
-        `)
+        .select(PROFILE_FIELDS)
         .eq('user_id', targetProfileId)
-        .single(),
+        .maybeSingle(),
+      // First names only, for natural wording.
+      supabase
+        .from('users')
+        .select('id, first_name')
+        .in('id', [user.id, targetProfileId]),
     ]);
+    const firstNameOf = (id: string) => (nameRows || []).find((u: any) => u.id === id)?.first_name || null;
+    const normalizeProfile = (p: any, id: string) => p ? {
+      ...p,
+      first_name: firstNameOf(id),
+      cleanliness_level: p.cleanliness,
+      noise_level: p.noise_tolerance,
+      guest_preference: p.guests ?? p.guest_policy,
+      work_style: p.work_location,
+      smoking_preference: p.smoking === true ? 'smokes' : p.smoking === false ? 'does not smoke' : null,
+      pet_preference: p.pets,
+      neighborhoods: p.preferred_neighborhoods,
+      // profile_note is public ("In their own words" on roommate cards); scrub contact details / protected-class sentences like other Pi functions.
+      profile_note: scrubFreeText(p.profile_note) ?? null,
+    } : null;
+    const myProfile = normalizeProfile(myProfileRow, user.id);
+    const targetProfile = normalizeProfile(targetProfileRow, targetProfileId);
 
     const { data: aiMemory } = await supabase
       .from('user_ai_memory')
@@ -167,28 +178,35 @@ serve(async (req) => {
       .order('created_at', { ascending: false })
       .limit(10);
 
-    const { data: matchScore } = await supabase
+    // match_scores columns: user_id, target_id, score, breakdown (no overall_score / explanation).
+    const { data: matchScoreRow } = await supabase
       .from('match_scores')
-      .select('overall_score, category_scores, explanation')
+      .select('score, breakdown')
       .eq('user_id', user.id)
-      .eq('target_user_id', targetProfileId)
-      .single();
+      .eq('target_id', targetProfileId)
+      .maybeSingle();
+    const matchScore = matchScoreRow ? { overall_score: matchScoreRow.score, category_scores: matchScoreRow.breakdown } : null;
 
     let recentMessages = '';
     if (entryPoint === 'chat_screen') {
+      // conversations is a view over matches (match_id = matches.id, status 'matched'); messages link by match_id.
+      // Only the matched conversation where BOTH the caller and the target are participants.
       const { data: conversation } = await supabase
         .from('conversations')
-        .select('id')
+        .select('match_id')
         .or(
-          `and(user1_id.eq.${user.id},user2_id.eq.${targetProfileId}),and(user1_id.eq.${targetProfileId},user2_id.eq.${user.id})`
+          `and(user_id_1.eq.${user.id},user_id_2.eq.${targetProfileId}),and(user_id_1.eq.${targetProfileId},user_id_2.eq.${user.id}) `
         )
-        .single();
+        .limit(1)
+        .maybeSingle();
 
-      if (conversation) {
+      if (conversation?.match_id) {
         const { data: messages } = await supabase
           .from('messages')
           .select('sender_id, content, created_at')
-          .eq('conversation_id', conversation.id)
+          .eq('match_id', conversation.match_id)
+          .in('sender_id', [user.id, targetProfileId])
+          .is('deleted_at', null)
           .order('created_at', { ascending: false })
           .limit(10);
 
@@ -207,7 +225,6 @@ serve(async (req) => {
 
     const myProfileSummary = myProfile ? `
 USER'S OWN PROFILE (${myProfile.first_name}):
-- Age: ${myProfile.age}, Occupation: ${myProfile.occupation}
 - Budget: $${myProfile.budget_min}-$${myProfile.budget_max}/mo
 - Sleep: ${myProfile.sleep_schedule}, Cleanliness: ${myProfile.cleanliness_level}/5
 - Noise: ${myProfile.noise_level}/5, Guests: ${myProfile.guest_preference}
@@ -216,11 +233,10 @@ USER'S OWN PROFILE (${myProfile.first_name}):
 - Dealbreakers: ${myProfile.dealbreakers?.join(', ') || 'none'}
 - Neighborhoods: ${myProfile.neighborhoods?.join(', ') || 'flexible'}
 - Move-in: ${myProfile.move_in_date || 'flexible'}
-- Bio: ${myProfile.bio || 'none'}`.trim() : '';
+`.trim() : '';
 
     const targetProfileSummary = targetProfile ? `
 PROFILE BEING ASKED ABOUT (${targetProfile.first_name}):
-- Age: ${targetProfile.age}, Occupation: ${targetProfile.occupation}
 - Budget: $${targetProfile.budget_min}-$${targetProfile.budget_max}/mo
 - Sleep: ${targetProfile.sleep_schedule}, Cleanliness: ${targetProfile.cleanliness_level}/5
 - Noise: ${targetProfile.noise_level}/5, Guests: ${targetProfile.guest_preference}
@@ -228,7 +244,6 @@ PROFILE BEING ASKED ABOUT (${targetProfile.first_name}):
 - Smoking: ${targetProfile.smoking_preference}, Pets: ${targetProfile.pet_preference}
 - Neighborhoods: ${targetProfile.neighborhoods?.join(', ') || 'flexible'}
 - Move-in: ${targetProfile.move_in_date || 'flexible'}
-- Bio: ${targetProfile.bio || 'none'}
 - Instagram verified: ${targetProfile.instagram_verified ? 'yes' : 'no'}${targetProfile.profile_note ? `\n- In their own words: "${targetProfile.profile_note}"` : ''}`.trim() : '';
 
     // user_ai_memory.memory_notes is text[] (prod has no memory_text column); same convention as ai-assistant / generate-daily-question.
