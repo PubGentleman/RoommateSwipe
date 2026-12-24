@@ -887,13 +887,21 @@ export async function saveRefinementAnswer(userId: string, questionId: string, v
     }
   }
 
+  // user_ai_memory has one row per user (UNIQUE user_id) and stores notes in memory_notes text[];
+  // prod has no memory_text / memory_type columns. Append like ai-assistant / ai-match-assistant (keep last 10).
+  const note = `Refinement answer: ${questionId} = ${value}`;
+  const { data: existingMemory } = await supabase
+    .from('user_ai_memory')
+    .select('memory_notes')
+    .eq('user_id', userId)
+    .maybeSingle();
   const { error: memoryError } = await supabase
     .from('user_ai_memory')
-    .insert({
+    .upsert({
       user_id: userId,
-      memory_text: `Refinement answer: ${questionId} = ${value}`,
-      memory_type: 'refinement',
-    });
+      memory_notes: [...(existingMemory?.memory_notes || []).slice(-10), note],
+      last_updated: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
 
   if (memoryError) {
     console.warn('[saveRefinementAnswer] AI memory insert failed:', memoryError.message);

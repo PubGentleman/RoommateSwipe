@@ -162,7 +162,7 @@ serve(async (req) => {
 
     const { data: aiMemory } = await supabase
       .from('user_ai_memory')
-      .select('memory_text')
+      .select('memory_notes')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(10);
@@ -231,7 +231,8 @@ PROFILE BEING ASKED ABOUT (${targetProfile.first_name}):
 - Bio: ${targetProfile.bio || 'none'}
 - Instagram verified: ${targetProfile.instagram_verified ? 'yes' : 'no'}${targetProfile.profile_note ? `\n- In their own words: "${targetProfile.profile_note}"` : ''}`.trim() : '';
 
-    const memoryContext = aiMemory?.map(m => m.memory_text).join('\n') || '';
+    // user_ai_memory.memory_notes is text[] (prod has no memory_text column); same convention as ai-assistant / generate-daily-question.
+    const memoryContext = aiMemory?.flatMap(m => m.memory_notes ?? []).join('\n') || '';
 
     const entryPointContext: Record<string, string> = {
       swipe_card: `The user is currently viewing ${targetProfile?.first_name}'s profile on the swipe screen and hasn't decided whether to like or pass yet.`,
