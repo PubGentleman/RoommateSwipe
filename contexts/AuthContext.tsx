@@ -21,6 +21,7 @@ import { processReferralCommission } from '../services/affiliateService';
 import { registerForPushNotifications, removePushToken } from '../services/pushNotificationService';
 import { createErrorHandler } from '../utils/errorLogger';
 import { navigationRef } from '../navigation/navigationRef';
+import { resetUrlAfterCrossTabSignOut, type CrossTabNavLike, type CrossTabWindowLike } from '../utils/crossTabSignOutUrl';
 import { showUserNotice, PROFILE_SAVE_FAILED_TEXT, ACCOUNT_LOAD_FAILED_TEXT } from '../lib/userNotice';
 import { withTimeout } from '../utils/asyncHelpers';
 import { BETA_MODE } from '../constants/betaConfig';
@@ -193,10 +194,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         authEpochRef.current += 1;
         setUser(null);
         setIsLoading(false);
+        // Also reset the address bar to '/'. A single replaceState here was undone by React Navigation linking, which
+        // re-syncs the kept route (e.g. /WebMyListings) once the signed-out stack mounts; the helper waits for that.
         try {
-          if (window.location?.pathname && window.location.pathname !== '/') {
-            window.history.replaceState(window.history.state, '', '/');
-          }
+          resetUrlAfterCrossTabSignOut(navigationRef as unknown as CrossTabNavLike, window as unknown as CrossTabWindowLike, {
+            // userRef only updates after the re-render, so check the stored token instead: stop if a new sign-in stored one.
+            isSignedInAgain: () => {
+              const base = supabaseAuthStorageKey(process.env.EXPO_PUBLIC_SUPABASE_URL);
+              if (!base) return false;
+              try {
+                if (window.localStorage.getItem(base)) return true;
+                for (let i = 0; i < 3; i += 1) if (window.localStorage.getItem(base + '.' + i)) return true;
+              } catch { /* storage blocked */ }
+              return false;
+            },
+          });
         } catch { /* ignore */ }
       };
       window.addEventListener('storage', onStorage);

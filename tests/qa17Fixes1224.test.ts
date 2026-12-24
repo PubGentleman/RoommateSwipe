@@ -189,7 +189,9 @@ describe('Bug C: cross-tab sign-out and signed-out /OnboardingProfile', () => {
     expect(body).toContain('e.key === null');
     expect(body).toContain('authEpochRef.current += 1');
     expect(body).toContain('setUser(null)');
-    expect(body).toContain("window.history.replaceState(window.history.state, '', '/')");
+    // cross-tab URL reset moved into utils/crossTabSignOutUrl (tests/crossTabSignOutUrl1224.test.ts)
+    expect(body).toContain('resetUrlAfterCrossTabSignOut(');
+    expect(read('utils/crossTabSignOutUrl.ts')).toContain("win.history.replaceState(win.history.state ?? null, '', '/')");
     expect(body).not.toContain('setItem');
   });
 

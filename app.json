@@ -66,7 +66,26 @@
         }
       ],
       ["@sentry/react-native", { "organization": "rhome-app", "project": "rhome-app" }],
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Rhome uses your microphone to record voice messages in chat."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Rhome uses your photo library to upload profile, listing, chat, and report photos.",
+          "cameraPermission": "Rhome uses your camera to take photos for chat.",
+          "microphonePermission": "Rhome uses your microphone to record voice messages in chat."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Rhome uses your contacts to help you invite friends and roommates."
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": false
