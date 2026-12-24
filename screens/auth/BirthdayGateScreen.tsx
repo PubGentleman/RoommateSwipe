@@ -27,6 +27,24 @@ export default function BirthdayGateScreen() {
   const ageReason = !user || isUnderAgeRestricted(user) || !isAccountPaused(user);
   const [saving, setSaving] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const onSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logout();
+    } catch { /* logout clears the local session itself; nothing else to do here */ }
+    // Signed-out visitors land on the public homepage: make sure the address is '/' so a reload or revisit opens it.
+    if (Platform.OS === 'web') {
+      try {
+        if (typeof window !== 'undefined' && window.location?.pathname && window.location.pathname !== '/') {
+          window.history.replaceState(window.history.state, '', '/');
+        }
+      } catch { /* ignore */ }
+    }
+    setSigningOut(false);
+  };
 
   const submit = async () => {
     // Under 18 is not an input error: send it to the server so the account is flagged, then show the paused screen. No retry.
@@ -91,7 +109,7 @@ export default function BirthdayGateScreen() {
             </Pressable>
           </>
         )}
-        <Pressable onPress={() => { logout().catch(() => {}); }} accessibilityRole="button">
+        <Pressable onPress={onSignOut} disabled={signingOut} accessibilityRole="button" accessibilityState={{ disabled: signingOut, busy: signingOut }} testID="birthday-sign-out" style={signingOut ? { opacity: 0.6 } : undefined}>
           <Text style={st.link}>{COPY.signOut}</Text>
         </Pressable>
       </View>

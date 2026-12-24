@@ -58,7 +58,8 @@ describe('P0-2 delete account', () => {
   it('calls the delete-account function and does not swallow its error', () => {
     expect(body).toContain("invokeEdge('delete-account', { action: 'delete' })");
     const idxInvoke = body.indexOf("invokeEdge('delete-account'");
-    const idxSignOut = body.indexOf('supabase.auth.signOut');
+    // Dec 24 2026: sign-out after delete goes through forceLocalSignOut (always clears the stored session).
+    const idxSignOut = body.indexOf('forceLocalSignOut(supabase.auth)');
     expect(idxInvoke).toBeGreaterThan(-1);
     expect(idxSignOut).toBeGreaterThan(idxInvoke); // sign out only after the server succeeded
     expect(body).not.toMatch(/Supabase soft-delete update failed/);

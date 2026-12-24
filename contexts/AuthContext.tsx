@@ -1,5 +1,6 @@
 import { consentFieldsFromRow } from '../utils/legalConsent';
 import { isInvalidAuthError } from '../utils/authErrors';
+import { forceLocalSignOut } from '../utils/authSignOut';
 import { pickAvatar, avatarForPhotos } from '../utils/avatar';
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
@@ -141,9 +142,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const userRef = useRef<User | null>(null);
   useEffect(() => { userRef.current = user; }, [user]);
   const initialLoadDoneRef = useRef(false);
+  // Sign-out race guard (Dec 24 2026): bumped when a sign-out starts and again when it ends. A user load that started
+  // under an older value (initial load, background sync, TOKEN_REFRESHED, ...) must not put the signed-out user back.
+  const authEpochRef = useRef(0);
+  const beginSignOut = () => { authEpochRef.current += 1; };
+  const endSignOut = () => { authEpochRef.current += 1; };
 
   useEffect(() => {
-    loadUser().finally(() => {
+    const mountEpoch = authEpochRef.current;
+    loadUser(mountEpoch).finally(() => {
       initialLoadDoneRef.current = true;
     });
 
@@ -153,7 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       async (event, session) => {
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
           if (!initialLoadDoneRef.current) return;
-          await loadUserFromSupabase(session);
+          await loadUserFromSupabase(session, authEpochRef.current);
           if (event === 'SIGNED_IN') {
             // bugfix-batch-1222: referral links. Claims a stored invite code after email confirmation or social sign-in.
             import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
@@ -431,7 +438,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   };
 
-  const loadUserFromSupabase = async (session: Session | null) => {
+  const loadUserFromSupabase = async (session: Session | null, epoch: number = authEpochRef.current) => {
+    const signedOutSince = () => epoch !== authEpochRef.current;
     try {
       if (!session?.user) {
         setUser(null);
@@ -586,7 +594,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.log('[Auth] Recovered previously deleted account (within 30-day window)');
         } else {
           console.log('[Auth] Account deletion is past 30-day recovery window — cannot recover');
-          await supabase.auth.signOut();
+          beginSignOut();
+          try { await forceLocalSignOut(supabase.auth); } finally { endSignOut(); }
+          await StorageService.logoutAndReset().catch(() => {});
           setUser(null);
           setIsLoading(false);
           return;
@@ -748,6 +758,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.log('[Auth] Final merged user — role:', mappedUser.role, 'hostType:', mappedUser.hostType, 'activeMode:', mappedUser.activeMode, 'hostOnboarding:', mappedUser.hasCompletedHostOnboarding);
 
+      // The person signed out while this load was running: do not sign them back in or re-cache the user.
+      if (signedOutSince()) return;
       setUser(mappedUser);
 
       StorageService.setCurrentUser(mappedUser).catch(createErrorHandler('AuthContext', 'setCurrentUser'));
@@ -764,6 +776,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       console.error('Error loading user from Supabase:', error);
       // Signed in already and this was only a refresh (e.g. after saving the profile): keep the person signed in as they are.
+      if (signedOutSince()) return;
       if (session?.user?.id && userRef.current?.id === session.user.id) {
         showUserNotice(ACCOUNT_LOAD_FAILED_TEXT);
         setIsLoading(false);
@@ -799,6 +812,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
 
           fallbackUser.emailVerified = true;
+          if (signedOutSince()) return;
           setUser(fallbackUser);
         }
       } catch {
@@ -809,7 +823,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loadUserFromStorage = async (opts?: { expectedUserId?: string; deferLoading?: boolean }): Promise<boolean> => {
+  const loadUserFromStorage = async (opts?: { expectedUserId?: string; deferLoading?: boolean; epoch?: number }): Promise<boolean> => {
+    const epoch = opts?.epoch ?? authEpochRef.current;
     const [, currentUser] = await Promise.all([
       StorageService.initializeWithMockData(),
       StorageService.getCurrentUser(),
@@ -921,6 +936,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentUser.emailVerified = true;
       }
       const resetUser = await resetDailyMessagesIfNeeded(currentUser);
+      if (epoch !== authEpochRef.current) return false; // signed out while the cached user was loading
       StorageService.seedUserSpecificMockData(resetUser.id, resetUser.name, resetUser.role, resetUser.hostType).catch(createErrorHandler('AuthContext', 'seedUserSpecificMockData'));
       setUser(resetUser);
       setIsLoading(false);
@@ -938,7 +954,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   };
 
-  const loadUser = async () => {
+  const loadUser = async (epoch: number = authEpochRef.current) => {
     try {
       if (isSupabaseConfigured) {
         const sessionResult: any = await supabase.auth.getSession();
@@ -954,26 +970,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await clearStaleSession();
           return;
         }
-        const hasCachedUser = await loadUserFromStorage({ expectedUserId: session.user.id, deferLoading: true });
+        const hasCachedUser = await loadUserFromStorage({ expectedUserId: session.user.id, deferLoading: true, epoch });
         if (!hasCachedUser) {
           // Wait for remote user/profile hydration before dropping isLoading so cold-loaded deep links
           // don't mount the signed-out navigator and then lose their target route on swap.
-          await loadUserFromSupabase(session);
+          await loadUserFromSupabase(session, epoch);
         } else {
-          loadUserFromSupabase(session).catch((err) => {
+          loadUserFromSupabase(session, epoch).catch((err) => {
             console.warn('[Auth] Background Supabase sync failed:', err);
           });
         }
         return;
       }
-      await loadUserFromStorage();
+      await loadUserFromStorage({ epoch });
     } catch (error) {
       if (isInvalidAuthError(error)) {
         await clearStaleSession();
         return;
       }
       console.error('Error loading user:', error);
-      await loadUserFromStorage();
+      await loadUserFromStorage({ epoch });
     }
   };
 
@@ -1250,7 +1266,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user.hostType === 'agent' || user.hostType === 'company') {
       await cleanupAgentData(user.id);
     }
-    try { await supabase.auth.signOut(); } catch (e) { console.warn('[Auth] signOut after delete failed:', e); }
+    beginSignOut();
+    try { await forceLocalSignOut(supabase.auth); } finally { endSignOut(); }
     await StorageService.logoutAndReset();
     setUser(null);
   };
@@ -1277,23 +1294,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    beginSignOut();
+    try {
+      await logoutInner();
+    } finally {
+      endSignOut();
+      setUser(null);
+    }
+  };
+
+  const logoutInner = async () => {
     if (user?.id) {
       removePushToken(user.id).catch((e) => console.warn('[Auth] Push token removal failed:', e));
       AsyncStorage.removeItem(`@rhome/active_mode:${user.id}`).catch(() => {});
       AsyncStorage.removeItem(`@rhome/host_backup:${user.id}`).catch(() => {});
     }
+    // Best-effort remote revoke (bounded), then ALWAYS clear the stored session locally, even if the remote call
+    // failed or timed out (otherwise the browser stays signed in on the next visit).
     try {
-      await Promise.race([
-        supabase.auth.signOut(),
-        new Promise((resolve) => setTimeout(resolve, 3000)),
-      ]);
+      await forceLocalSignOut(supabase.auth);
     } catch (e) {
       console.log('[Auth] Supabase signOut error (non-blocking):', e);
     }
     await StorageService.logoutAndReset();
     rcLogout().catch((e) => console.warn('[Auth] RevenueCat logout failed:', e));
     clearSentryUser();
-    setUser(null);
   };
 
   const abandonSignup = async () => {
@@ -1309,7 +1334,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       console.log('[abandonSignup] Cleanup error:', err);
     }
-    await supabase.auth.signOut();
+    beginSignOut();
+    try { await forceLocalSignOut(supabase.auth); } finally { endSignOut(); }
     await StorageService.logoutAndReset();
     setUser(null);
   };

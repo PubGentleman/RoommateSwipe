@@ -53,9 +53,10 @@ describe('Pass 8b QA Fixes (Dec 23, 2026)', () => {
 
   it('3. AuthContext & RootNavigator wait for hydration before swapping navigators on cold deep links', () => {
     const ac = read('contexts/AuthContext.tsx');
-    expect(ac).toContain('const hasCachedUser = await loadUserFromStorage({ expectedUserId: session.user.id, deferLoading: true });');
+    // Dec 24 2026: the cached-user load now also carries the sign-out epoch (race guard); the hydration wait is unchanged.
+    expect(ac).toContain('const hasCachedUser = await loadUserFromStorage({ expectedUserId: session.user.id, deferLoading: true, epoch });');
     expect(ac).toContain('if (!hasCachedUser) {');
-    expect(ac).toContain('await loadUserFromSupabase(session);');
+    expect(ac).toContain('await loadUserFromSupabase(session, epoch);');
 
     const rn = read('navigation/RootNavigator.tsx');
     expect(rn).toContain('const awaitingRenterIntentCheck = !!user');
