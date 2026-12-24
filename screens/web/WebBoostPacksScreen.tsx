@@ -22,7 +22,8 @@ const TIERS: { id: BoostType; name: string; durationLabel: string; features: str
 
 const STEPS = [
   { num: '1', text: 'Pick a tier — choose how long your boost runs' },
-  { num: '2', text: 'Buy credits — bigger packs save you more per boost' },
+  // Pass 12 style: while top-ups are off, step 2 must not tell hosts to buy credits.
+  { num: '2', text: TOP_UPS_ENABLED ? 'Buy credits — bigger packs save you more per boost' : 'Boost packs — purchases are coming soon' },
   { num: '3', text: 'Apply to any listing — from the Boosts page when ready' },
 ];
 

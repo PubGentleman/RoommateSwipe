@@ -18,11 +18,22 @@
       "ios": {
         "simulator": false
       },
-      "autoIncrement": true
+      "autoIncrement": true,
+      "environment": "preview"
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production"
+      "channel": "production",
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_HOST_ROOMMATE_PROFILE_ENABLED": "true",
+        "EXPO_PUBLIC_LIVE_IN_HOST_MATCHING_ENABLED": "true",
+        "EXPO_PUBLIC_MATCHING_GAPS_ENABLED": "true",
+        "EXPO_PUBLIC_HOST_MATCH_ALERTS_ENABLED": "true",
+        "EXPO_PUBLIC_ROOMS_FOR_RENT_ENABLED": "true",
+        "EXPO_PUBLIC_RENTER_PAYWALL_ENABLED": "false",
+        "EXPO_PUBLIC_TOP_UPS_ENABLED": "false"
+      }
     },
     "android-preview": {
       "extends": "preview",
