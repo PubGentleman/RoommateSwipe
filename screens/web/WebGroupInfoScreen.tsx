@@ -136,7 +136,7 @@ export default function WebGroupInfoScreen() {
 
   const inviteUrl = useMemo(() => {
     if (!inviteCode) return '';
-    const base = (Platform.OS === 'web' && typeof window !== 'undefined') ? window.location.origin : 'https://rhome-web-preview.pages.dev';
+    const base = (Platform.OS === 'web' && typeof window !== 'undefined') ? window.location.origin : 'https://rhomeapp.io';
     return `${base}/groups/accept?code=${inviteCode}`;
   }, [inviteCode]);
 

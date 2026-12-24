@@ -33,6 +33,6 @@ export function canManageMember(i: {
 
 /** The group invite link people can open to join (same as the group info page). */
 export function groupInviteUrl(origin: string | null | undefined, code: string): string {
-  const base = (origin || 'https://rhome-web-preview.pages.dev').replace(/\/+$/, '');
+  const base = (origin || 'https://rhomeapp.io').replace(/\/+$/, '');
   return `${base}/groups/accept?code=${encodeURIComponent(code)}`;
 }

@@ -1,7 +1,7 @@
 {
   "_readme": "Single place for public-site settings. Edit here, then rebuild: scripts/build-web.sh applies allowIndexing to dist/_headers, dist/robots.txt and the meta robots tag. Values wrapped in [brackets] are placeholders that need Errol.",
   "siteName": "Rhome",
-  "siteUrl": "https://rhome-web-preview.pages.dev",
+  "siteUrl": "https://rhomeapp.io",
   "allowIndexing": false,
   "contactEmail": "hello@rhomeapp.io",
   "social": {
