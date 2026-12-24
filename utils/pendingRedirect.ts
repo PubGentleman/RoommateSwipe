@@ -1,3 +1,4 @@
+import { matchWebRoutePath } from './webRoutePaths';
 import { Platform } from 'react-native';
 
 export const PENDING_REDIRECT_KEY = 'rhome.pending_redirect';
@@ -62,5 +63,8 @@ export function resolveRedirectTarget(path: string | null | undefined): { screen
   if (inviteMatch) {
     return { screen: 'WebReferralInvite', params: { code: decodeURIComponent(inviteMatch[1]) } };
   }
-  return null;
+  // qa17 Bug D: other safe in-app paths (e.g. /login?redirect=/settings) resume on their own screen after sign-in
+  // instead of falling back to the default landing screen. Auth pages (/login, /signup, /auth/*) are never resumed.
+  return matchWebRoutePath(safe);
+
 }

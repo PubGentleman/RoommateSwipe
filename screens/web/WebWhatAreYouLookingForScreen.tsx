@@ -19,9 +19,27 @@ const PATHS = [
  * sidebar: a renter with no search type used to crash here ("Couldn't find a route object") on the first load after sign-up.
  * It reports back through onComplete; RootNavigator then moves on to the profile questionnaire.
  */
-export default function WebWhatAreYouLookingForScreen({ onComplete }: { onComplete: () => void }) {
-  const { user, updateUser } = useAuth();
+export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }: { onComplete: () => void; isSettings?: boolean }) {
+  const { user, updateUser, logout } = useAuth();
   const [pick, setPick] = useState<string>('roommates');
+  const [signingOut, setSigningOut] = useState(false);
+
+  // qa17: the onboarding gate had no way out for someone signed in with the wrong account.
+  const onSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logout();
+    } catch { /* logout clears the local session itself */ }
+    if (Platform.OS === 'web') {
+      try {
+        if (typeof window !== 'undefined' && window.location?.pathname && window.location.pathname !== '/') {
+          window.history.replaceState(window.history.state, '', '/');
+        }
+      } catch { /* ignore */ }
+    }
+    setSigningOut(false);
+  };
 
   const onContinue = () => {
     const updates = intentUpdatesForWebPath(pick);
@@ -82,6 +100,18 @@ export default function WebWhatAreYouLookingForScreen({ onComplete }: { onComple
           </View>
         </View>
       </Card>
+      {!isSettings ? (
+        <Pressable
+          onPress={onSignOut}
+          disabled={signingOut}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+          testID="intent-sign-out"
+          style={{ marginTop: 24, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 16, opacity: signingOut ? 0.6 : 1 }}
+        >
+          <Text style={{ color: C.ink3, fontSize: 14, textDecorationLine: 'underline' }}>{signingOut ? 'Signing out…' : 'Sign out'}</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
     </View>
   );

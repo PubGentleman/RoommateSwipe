@@ -519,6 +519,9 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebInviteRoommates" component={signedOutScreen('WebInviteRoommates', WebInviteRoommatesScreen)} />
             <Stack.Screen name="WebPromoteAdmin" component={signedOutScreen('WebPromoteAdmin', WebPromoteAdminScreen)} />
             <Stack.Screen name="WebOnboarding" component={signedOutScreen('WebOnboarding', WebOnboardingScreen)} />
+            {/* qa17 Bug C: /OnboardingProfile is the host profile questionnaire URL. Signed out it fell through to the
+                NotFound '*' page ("Page not found"); show the signed-out gate instead. */}
+            <Stack.Screen name="OnboardingProfile" component={WebSignedOutGateScreen} />
             <Stack.Screen name="WebSharedMedia" component={signedOutScreen('WebSharedMedia', WebSharedMediaScreen)} />
             <Stack.Screen name="WebChat" component={signedOutScreen('WebChat', WebChatScreen)} />
             <Stack.Screen name="WebCreateListing" component={signedOutScreen('WebCreateListing', WebCreateListingScreen)} />

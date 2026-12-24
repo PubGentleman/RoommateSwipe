@@ -1020,6 +1020,8 @@ export const StorageService = {
     try {
       await AsyncStorage.multiRemove([
         STORAGE_KEYS.CURRENT_USER,
+        // qa17: the cached user list holds the previous person's name/email; only signed-in screens read it.
+        STORAGE_KEYS.USERS,
         STORAGE_KEYS.SWIPE_HISTORY,
         STORAGE_KEYS.MATCHES,
         STORAGE_KEYS.LIKES,
@@ -1029,7 +1031,10 @@ export const StorageService = {
         STORAGE_KEYS.APPLICATIONS,
       ]);
     } catch (error) {
-      console.error('Error during logout reset:', error);
+      // Fall back to removing keys one by one so the cached user list never survives a sign-out.
+      for (const k of [STORAGE_KEYS.CURRENT_USER, STORAGE_KEYS.USERS, STORAGE_KEYS.SWIPE_HISTORY, STORAGE_KEYS.MATCHES, STORAGE_KEYS.LIKES, STORAGE_KEYS.CONVERSATIONS, STORAGE_KEYS.NOTIFICATIONS, STORAGE_KEYS.SAVED_PROPERTIES, STORAGE_KEYS.APPLICATIONS]) {
+        try { await AsyncStorage.removeItem(k); } catch { /* ignore */ }
+      }
     }
   },
 

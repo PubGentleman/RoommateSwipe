@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../../components/VectorIcons';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase } from '../../lib/supabase';
+import { forceLocalSignOut } from '../../utils/authSignOut';
 import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
@@ -40,7 +41,8 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
         setIsLoading(false);
         return;
       }
-      await supabase.auth.signOut();
+      // qa17: always clear the stored session locally, even if the server logout fails.
+      await forceLocalSignOut(supabase.auth);
       await showAlert({ title: 'Password Updated', message: 'Your password has been reset. You can now log in with your new password.' });
       onComplete();
     } catch {

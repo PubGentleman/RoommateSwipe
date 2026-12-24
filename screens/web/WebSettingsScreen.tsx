@@ -15,6 +15,7 @@ import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { forceLocalSignOut } from '../../utils/authSignOut';
 import EmailSettingsSheet from '../../components/EmailSettingsSheet';
 import { emailRowSubtitle } from '../../utils/emailSettings';
 import { ownNameParts } from '../../utils/displayName';
@@ -119,12 +120,9 @@ export default function WebSettingsScreen() {
   const onLogoutAll = async () => {
     if (!(await confirmAction('Log out of all devices?'))) return;
     try {
-      const { error } = await supabase.auth.signOut({ scope: 'global' });
-      if (error) { notify(error.message || 'Could not log out of other devices.'); return; }
-    } catch (e: any) {
-      notify(e?.message || 'Could not log out of other devices.');
-      return;
-    }
+      // qa17: best-effort global revoke (bounded) + guaranteed local wipe, even if the server call fails.
+      await forceLocalSignOut(supabase.auth, { remoteScope: 'global' });
+    } catch { /* local session is cleared regardless */ }
     try { await logout(); } catch { /* no-op */ }
   };
   const onDelete = async () => {

@@ -51,7 +51,7 @@ interface Props {
 }
 
 export default function WhatAreYouLookingForScreen({ onComplete, isSettings, initialIntent, initialSubIntent }: Props) {
-  if (Platform.OS === 'web') return <WebWhatAreYouLookingForScreen onComplete={() => onComplete()} />;
+  if (Platform.OS === 'web') return <WebWhatAreYouLookingForScreen onComplete={() => onComplete()} isSettings={isSettings} />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();

@@ -107,20 +107,288 @@ async function bounded(run: () => Promise<unknown>, timeoutMs: number): Promise<
   }
 }
 
+/** App keys that hold the signed-in person's details and must not outlive the session on a shared browser. */
+export const SIGN_OUT_APP_STORAGE_KEYS = ['@rhome/current_user', '@rhome/users'];
+
+function isProjectAuthKey(k: string | null | undefined, base: string): boolean {
+  return !!k && (k === base || k.startsWith(base + '-') || k.startsWith(base + '.'));
+}
+
+function webStorages(): Storage[] {
+  const out: Storage[] = [];
+  try {
+    if (typeof window !== 'undefined') {
+      try { if (window.localStorage) out.push(window.localStorage); } catch { /* blocked */ }
+      try { if (window.sessionStorage) out.push(window.sessionStorage); } catch { /* blocked */ }
+    }
+  } catch { /* ignore */ }
+  return out;
+}
+
+function accessTokenFromStored(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed?.access_token === 'string' ? parsed.access_token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the stored access token WITHOUT touching the network (never calls getSession, which could refresh). */
+function readStoredAccessTokenSync(base: string | null): string | null {
+  if (!base || Platform.OS !== 'web') return null;
+  for (const store of webStorages()) {
+    try {
+      const direct = accessTokenFromStored(store.getItem(base));
+      if (direct) return direct;
+      // Chunked session ('<key>.0', '<key>.1', ...).
+      let joined = '';
+      for (let i = 0; ; i += 1) {
+        const part = store.getItem(base + '.' + i);
+        if (part === null) break;
+        joined += part;
+      }
+      const chunked = accessTokenFromStored(joined || null);
+      if (chunked) return chunked;
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
+async function readStoredAccessToken(base: string | null): Promise<string | null> {
+  const sync = readStoredAccessTokenSync(base);
+  if (sync || !base) return sync;
+  try {
+    const direct = accessTokenFromStored(await AsyncStorage.getItem(base));
+    if (direct) return direct;
+    let joined = '';
+    for (let i = 0; ; i += 1) {
+      const part = await AsyncStorage.getItem(base + '.' + i);
+      if (part === null || part === undefined) break;
+      joined += part;
+    }
+    return accessTokenFromStored(joined || null);
+  } catch {
+    return null;
+  }
+}
+
+/** Synchronously removes the app's cached user keys from web storage. */
+function clearAppUserKeysWeb(): void {
+  if (Platform.OS !== 'web') return;
+  for (const store of webStorages()) {
+    for (const k of SIGN_OUT_APP_STORAGE_KEYS) {
+      try { store.removeItem(k); } catch { /* ignore */ }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Re-persist guard. supabase-js may have a token refresh in flight when sign-out starts; when it completes it writes
+// the (refreshed) session back to storage, and another tab's refresh can broadcast a session too. While a sign-out is
+// running, writes of this project's auth keys are dropped unless they carry a DIFFERENT user (a fresh sign-in).
+// ---------------------------------------------------------------------------------------------------------------
+interface GuardState { base: string; userId: string | null; depth: number; timer: ReturnType<typeof setTimeout> | null }
+let guard: GuardState | null = null;
+let patched = false;
+const GUARD_MAX_MS = 15000;
+
+function userIdFromStored(value: string): string | null {
+  try {
+    const parsed = JSON.parse(value);
+    if (typeof parsed?.user?.id === 'string') return parsed.user.id;
+    const tok = parsed?.access_token;
+    if (typeof tok === 'string') {
+      const payload = tok.split('.')[1];
+      if (payload) {
+        const json = typeof atob === 'function'
+          ? atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+          : null;
+        const sub = json ? JSON.parse(json)?.sub : null;
+        if (typeof sub === 'string') return sub;
+      }
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+function shouldDropWrite(key: string, value: string): boolean {
+  const g = guard;
+  if (!g) return false;
+  if (!isProjectAuthKey(key, g.base)) return false;
+  if (key !== g.base && !/\.\d+$/.test(key)) return true; // code verifier / cached user: drop while signing out
+  if (!g.userId) return true;
+  const uid = userIdFromStored(value);
+  // A different user signing in during the window is allowed; same user (refresh) or unknown is dropped.
+  return !(uid && uid !== g.userId);
+}
+
+const wrappedStores = new WeakSet<object>();
+
+/** Wraps a storage object's own setItem (used when it is not inherited from Storage.prototype). */
+function wrapStoreInstance(store: any): void {
+  try {
+    if (!store || wrappedStores.has(store)) return;
+    if (typeof Storage !== 'undefined' && store instanceof Storage) return; // covered by the prototype patch
+    if (typeof store.setItem !== 'function') return;
+    wrappedStores.add(store);
+    const orig = store.setItem;
+    store.setItem = function (key: string, value: string) {
+      try { if (shouldDropWrite(String(key), String(value))) return undefined; } catch { /* ignore */ }
+      return orig.call(store, key, value);
+    };
+  } catch { /* ignore */ }
+}
+
+function installGuardPatches(): void {
+  if (Platform.OS === 'web' || typeof window !== 'undefined') {
+    for (const st of webStorages()) wrapStoreInstance(st);
+  }
+  if (patched) return;
+  patched = true;
+  try {
+    if (typeof Storage !== 'undefined' && Storage.prototype && typeof Storage.prototype.setItem === 'function') {
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+        try { if (shouldDropWrite(String(key), String(value))) return; } catch { /* ignore */ }
+        return orig.call(this, key, value);
+      };
+    }
+  } catch { /* ignore */ }
+  try {
+    const as: any = AsyncStorage as any;
+    if (as && typeof as.setItem === 'function') {
+      const orig = as.setItem.bind(as);
+      as.setItem = (key: string, value: string, ...rest: any[]) => {
+        try { if (shouldDropWrite(String(key), String(value))) return Promise.resolve(); } catch { /* ignore */ }
+        return orig(key, value, ...rest);
+      };
+    }
+    if (as && typeof as.multiSet === 'function') {
+      const origMulti = as.multiSet.bind(as);
+      as.multiSet = (pairs: Array<[string, string]>, ...rest: any[]) => {
+        try {
+          if (guard && Array.isArray(pairs)) pairs = pairs.filter(([k, v]) => !shouldDropWrite(String(k), String(v)));
+        } catch { /* ignore */ }
+        return origMulti(pairs, ...rest);
+      };
+    }
+  } catch { /* ignore */ }
+}
+
+function storedUserId(base: string | null): string | null {
+  if (!base) return null;
+  if (Platform.OS === 'web') {
+    for (const store of webStorages()) {
+      try {
+        const raw = store.getItem(base);
+        if (raw) { const id = userIdFromStored(raw); if (id) return id; }
+      } catch { /* ignore */ }
+    }
+  }
+  return null;
+}
+
+function beginRepersistGuard(base: string | null): void {
+  if (!base) return;
+  installGuardPatches();
+  if (guard && guard.base === base) { guard.depth += 1; return; }
+  guard = { base, userId: storedUserId(base), depth: 1, timer: null };
+  const g = guard;
+  g.timer = setTimeout(() => { if (guard === g) guard = null; }, GUARD_MAX_MS);
+}
+
+function endRepersistGuard(): void {
+  if (!guard) return;
+  guard.depth -= 1;
+  if (guard.depth <= 0) {
+    if (guard.timer) clearTimeout(guard.timer);
+    guard = null;
+  }
+}
+
+/** Best-effort server revoke with a token captured before storage was cleared. Never throws. */
+async function remoteRevokeWithToken(
+  supabaseUrl: string,
+  accessToken: string,
+  scope: SignOutScope,
+  timeoutMs: number,
+): Promise<Outcome> {
+  const anon = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  if (typeof fetch !== 'function') return 'error';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  try {
+    const url = supabaseUrl.replace(/\/+$/, '') + '/auth/v1/logout?scope=' + encodeURIComponent(scope);
+    const headers: Record<string, string> = { Authorization: 'Bearer ' + accessToken };
+    if (anon) headers.apikey = anon;
+    const run = fetch(url, { method: 'POST', headers, signal: controller?.signal } as any).then(
+      (res: any) => (res && (res.ok || res.status === 401 || res.status === 403 || res.status === 404) ? 'ok' : 'error') as Outcome,
+      () => 'error' as Outcome,
+    );
+    return await Promise.race<Outcome>([
+      run,
+      new Promise<Outcome>((resolve) => { timer = setTimeout(() => { try { controller?.abort(); } catch { /* ignore */ } resolve('timeout'); }, timeoutMs); }),
+    ]);
+  } catch {
+    return 'error';
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export interface ForceLocalSignOutOptions {
+  remoteScope?: SignOutScope | null;
+  remoteTimeoutMs?: number;
+  supabaseUrl?: string | null;
+  /** Skip the server revoke (used for load-time stale-session cleanup). */
+}
+
+/**
+ * qa17 (Dec 24 2026): the stored session is now removed SYNCHRONOUSLY at the very start, before any await, so closing the
+ * tab right after clicking Sign out on a slow network can no longer leave the person signed in. The access token is read
+ * first (no network) so the best-effort server revoke can still run afterwards.
+ */
 export async function forceLocalSignOut(
   auth: SignOutAuthClient,
-  opts: { remoteScope?: SignOutScope | null; remoteTimeoutMs?: number; supabaseUrl?: string | null } = {},
+  opts: ForceLocalSignOutOptions = {},
 ): Promise<{ remote: Outcome | 'skipped'; local: Outcome; removedWebKeys: string[] }> {
   const remoteScope = opts.remoteScope === undefined ? 'global' : opts.remoteScope;
-  let remote: Outcome | 'skipped' = 'skipped';
-  if (remoteScope) {
-    remote = await bounded(() => auth.signOut({ scope: remoteScope }), opts.remoteTimeoutMs ?? REMOTE_SIGN_OUT_TIMEOUT_MS);
-  }
-  // NOTE: in auth-js 2.99 the 'local' scope ALSO calls POST /logout?scope=local and keeps the stored session if that
-  // call fails, so the explicit storage removal below is what guarantees the session is gone.
-  const local = await bounded(() => auth.signOut({ scope: 'local' }), LOCAL_SIGN_OUT_TIMEOUT_MS);
   const url = opts.supabaseUrl === undefined ? process.env.EXPO_PUBLIC_SUPABASE_URL : opts.supabaseUrl;
-  const removedKeys = await clearSupabaseStoredSession(url);
-  const removedWebKeys = clearSupabaseWebAuthStorage(url);
-  return { remote, local, removedWebKeys: Array.from(new Set([...removedKeys, ...removedWebKeys])) };
+  const base = supabaseAuthStorageKey(url);
+
+  // 1. Capture the token, start the re-persist guard, and wipe storage synchronously.
+  const syncToken = readStoredAccessTokenSync(base);
+  beginRepersistGuard(base);
+  const removedEarly = clearSupabaseWebAuthStorage(url);
+  clearAppUserKeysWeb();
+
+  try {
+    const token = syncToken ?? (await readStoredAccessToken(base));
+    // Native (AsyncStorage) clear; on web this repeats the synchronous clear above.
+    const removedStored = await clearSupabaseStoredSession(url);
+    try { await AsyncStorage.multiRemove(SIGN_OUT_APP_STORAGE_KEYS); } catch {
+      for (const k of SIGN_OUT_APP_STORAGE_KEYS) { try { await AsyncStorage.removeItem(k); } catch { /* ignore */ } }
+    }
+
+    // 2. Best-effort remote revoke with the captured token (bounded, never throws).
+    let remote: Outcome | 'skipped' = 'skipped';
+    if (remoteScope) {
+      if (token && url) {
+        remote = await remoteRevokeWithToken(url, token, remoteScope, opts.remoteTimeoutMs ?? REMOTE_SIGN_OUT_TIMEOUT_MS);
+      } else {
+        // Token not readable here (custom storage adapter): fall back to supabase-js, which still holds it in memory.
+        remote = await bounded(() => auth.signOut({ scope: remoteScope }), opts.remoteTimeoutMs ?? REMOTE_SIGN_OUT_TIMEOUT_MS);
+      }
+    }
+    // 3. Local-scope sign-out so supabase-js drops its in-memory session and notifies SIGNED_OUT (bounded).
+    const local = await bounded(() => auth.signOut({ scope: 'local' }), LOCAL_SIGN_OUT_TIMEOUT_MS);
+    // 4. Final sweep in case anything re-persisted the session.
+    const removedAgain = await clearSupabaseStoredSession(url);
+    const removedWebKeys = clearSupabaseWebAuthStorage(url);
+    return { remote, local, removedWebKeys: Array.from(new Set([...removedEarly, ...removedStored, ...removedAgain, ...removedWebKeys])) };
+  } finally {
+    endRepersistGuard();
+  }
 }

@@ -270,6 +270,8 @@ function ThemedNavigation() {
             WebCompanyOnboarding: 'company/onboarding',
             WebCompanyProfile: 'company/profile',
             Login: 'login',
+            // qa17: /OnboardingProfile (host profile questionnaire) reloads onto the signed-out gate instead of NotFound.
+            OnboardingProfile: 'OnboardingProfile',
             // Web pages whose URL is the screen name (no custom path above). Without these, reloading or opening
             // e.g. /WebMyListings or /WebCreateListing fell through to the NotFound '*' page ("Page not found").
             ...UNLINKED_WEB_SCREEN_PATHS,

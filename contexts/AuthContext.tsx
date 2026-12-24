@@ -1,11 +1,11 @@
 import { consentFieldsFromRow } from '../utils/legalConsent';
 import { isInvalidAuthError } from '../utils/authErrors';
-import { forceLocalSignOut } from '../utils/authSignOut';
+import { forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
 import { pickAvatar, avatarForPhotos } from '../utils/avatar';
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
@@ -173,8 +173,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     );
 
+    // qa17 Bug C: when another tab signs out and the server logout fails, supabase-js never emits SIGNED_OUT here, but
+    // that tab removes the stored 'sb-<ref>-auth-token'. Listen for that removal and leave the signed-in UI right away.
+    let onStorage: ((e: StorageEvent) => void) | null = null;
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      const base = supabaseAuthStorageKey(process.env.EXPO_PUBLIC_SUPABASE_URL);
+      onStorage = (e: StorageEvent) => {
+        if (!base) return;
+        const isTokenKey = !!e.key && (e.key === base || e.key.startsWith(base + '.'));
+        const removed = (isTokenKey && !e.newValue) || e.key === null;
+        if (!removed) return;
+        try {
+          // Still signed in here (e.g. localStorage.clear() followed by a new sign-in, or only a chunk removed): ignore.
+          if (window.localStorage.getItem(base)) return;
+          for (let i = 0; i < 3; i += 1) if (window.localStorage.getItem(base + '.' + i)) return;
+        } catch { /* storage blocked */ }
+        if (!userRef.current) return;
+        // Invalidate loads that are still running so they cannot sign the person back in. Do not write to storage.
+        authEpochRef.current += 1;
+        setUser(null);
+        setIsLoading(false);
+        try {
+          if (window.location?.pathname && window.location.pathname !== '/') {
+            window.history.replaceState(window.history.state, '', '/');
+          }
+        } catch { /* ignore */ }
+      };
+      window.addEventListener('storage', onStorage);
+    }
+
     return () => {
       authSubscription.unsubscribe();
+      if (onStorage && typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
     };
   }, []);
 
@@ -947,7 +977,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const clearStaleSession = async () => {
-    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+    // qa17 Bug B: supabase-js keeps an invalid stored session when its own /logout call fails (network, 5xx, 429).
+    // forceLocalSignOut wipes this project's stored session itself; no server revoke is needed for a stale session.
+    try { await forceLocalSignOut(supabase.auth, { remoteScope: null }); } catch { /* ignore */ }
     try { await StorageService.logoutAndReset(); } catch { /* ignore */ }
     clearSentryUser();
     setUser(null);

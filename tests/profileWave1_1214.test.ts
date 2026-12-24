@@ -33,7 +33,7 @@ describe('Profile Wave 1 (CTO-69, Dec 14 2026)', () => {
 
   it('web logout-all-devices signs out every session; notification toggles persist to the server', () => {
     const s = read('screens/web/WebSettingsScreen.tsx');
-    expect(s).toContain("scope: 'global'");
+    expect(s).toMatch(/scope: 'global'|remoteScope: 'global'/);
     expect(s).toContain('notification_preferences');
     expect(s).not.toContain('writeStoredJson');
   });
