@@ -60,5 +60,5 @@ export const disconnectInstagram = async (userId: string): Promise<void> => {
       instagram_verified: false,
       instagram_connected_at: null,
     })
-    .eq('id', userId);
+    .eq('user_id', userId);
 };
