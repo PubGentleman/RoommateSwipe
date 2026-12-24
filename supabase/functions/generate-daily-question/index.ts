@@ -56,28 +56,29 @@ serve(async (req) => {
 
     const { data: aiMemory } = await supabase
       .from('user_ai_memory')
-      .select('memory_text')
+      .select('memory_notes')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(5);
 
     const recentTopics = recentQuestions?.map(q => q.question_text).join('\n') || 'None yet';
-    const memoryContext = aiMemory?.map(m => m.memory_text).join('\n') || '';
+    // user_ai_memory.memory_notes is text[] (prod has no memory_text column); same convention as ai-assistant / ai-match-assistant.
+    const memoryContext = aiMemory?.flatMap(m => m.memory_notes ?? []).join('\n') || '';
 
-    const profileData = profile?.profile_data || {};
-    const prefs = profileData?.preferences || {};
+    // profiles has no profile_data column: read the real lifestyle columns (Dec 24 2026, cleanup 1224d).
+    const known = (v: unknown) => (v === null || v === undefined || v === '' ? 'unknown' : String(v));
+    const budgetMin = profile?.budget_min ?? profile?.budget_per_person_min;
+    const budgetMax = profile?.budget_max ?? profile?.budget_per_person_max;
     const profileSummary = `
-- Sleep: ${prefs.sleepSchedule || 'unknown'}
-- Cleanliness: ${prefs.cleanliness || 'unknown'}
-- Noise tolerance: ${prefs.noiseTolerance || 'unknown'}
-- Guests: ${prefs.guestPolicy || 'unknown'}
-- Work style: ${prefs.workLocation || 'unknown'}
-- Smoking: ${prefs.smoking || 'unknown'}
-- Pets: ${prefs.pets || 'unknown'}
-- Dealbreakers: ${profileData.dealbreakers?.join(', ') || 'none specified'}
-- Personality: ${profileData.personalityAnswers ? JSON.stringify(profileData.personalityAnswers) : 'unknown'}
-- Budget: $${profileData.budgetMin || '?'}-$${profileData.budget || '?'}/mo
-- Occupation: ${profileData.occupation || 'unknown'}
+- Sleep: ${known(profile?.sleep_schedule)}
+- Cleanliness: ${known(profile?.cleanliness)}
+- Noise tolerance: ${known(profile?.noise_tolerance)}
+- Guests: ${known(profile?.guests ?? profile?.guest_policy)}
+- Work style: ${known(profile?.work_location)}
+- Smoking: ${known(profile?.smoking)}
+- Pets: ${known(profile?.pets)}
+- Dealbreakers: ${profile?.dealbreakers?.length ? profile.dealbreakers.join(', ') : 'none specified'}
+- Budget: $${budgetMin ?? '?'}-$${budgetMax ?? '?'}/mo
     `.trim();
 
     const systemPrompt = `You are generating a "Question of the Day" for a roommate matching app called Rhome.
