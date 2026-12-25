@@ -37,7 +37,7 @@ describe('draft 150: read-only admin views for live features', () => {
     expect(rollback).not.toMatch(/drop table|delete from/i);
   });
   it('the console has the new tab and the client only calls admin_* RPCs', () => {
-    expect(read('screens/web/admin/WebAdminConsoleScreen.tsx')).toContain("'Passes, groups & invites'");
+    expect(read('screens/web/admin/WebAdminConsoleScreen.tsx')).toContain("'Listings & Groups'");
     const svc = read('services/adminConsoleService.ts');
     for (const n of ['admin_list_addon_purchases', 'admin_list_groups', 'admin_list_host_invites']) expect(svc).toContain(`'${n}'`);
     expect(svc).not.toMatch(/\.from\(/);

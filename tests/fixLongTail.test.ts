@@ -40,7 +40,7 @@ describe('group join + host reassignment go through RPCs', () => {
 
 describe('report moderation queue on the web admin console', () => {
   it('has a Reports tab backed by audited admin RPCs', () => {
-    expect(read('screens/web/admin/WebAdminConsoleScreen.tsx')).toContain("['reports', 'Reports']");
+    expect(read('screens/web/admin/WebAdminConsoleScreen.tsx')).toContain("['moderation', 'Moderation']");
     expect(read('services/adminConsoleService.ts')).toContain("'admin_list_reports'");
     expect(read('services/adminConsoleService.ts')).toContain("'admin_resolve_report'");
     const sql = read('supabase/drafts/fixes/08_admin_reports_queue.sql');

@@ -21,6 +21,8 @@ screens/web/WebMessagesScreen.tsx
 screens/web/WebMyListingsScreen.tsx
 screens/web/WebProfileQuestionnaireScreen.tsx
 screens/web/WebWriteTestimonialScreen.tsx
+screens/web/admin/AdminInboxTab.tsx
+screens/web/admin/AdminOverviewTab.tsx
 screens/web/admin/AdminUsersTab.tsx
 screens/web/agent/WebAgentChatScreen.tsx
 screens/web/company/WebCompanyAnalyticsScreen.tsx

@@ -1,17 +1,23 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { getAuthUser } from '../../../lib/authUser';
-import { View, Text, ActivityIndicator, Platform, Pressable, TextInput } from 'react-native';
+import { View, Text, ActivityIndicator, Platform, TextInput } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useAdminRole } from '../../../hooks/useAdminRole';
 import { supabase } from '../../../lib/supabase';
 import { AdminError, AdminErrorCode, adminErrorMessage, canAdminWrite, classifyAdminError } from '../../../lib/adminErrors';
 import type { AdminRole } from '../../../services/adminConsoleService';
+import { AdminActionKey, AdminTabKey, canAccessTab, canMutate, normalizeAdminRole } from '../../../utils/adminPermissions';
 import { A, Btn, Card, H3, Small, Sub } from './_shell';
 
 interface AdminCtx {
   role: AdminRole;
   canWrite: boolean;
+  mfaEnrolled: boolean;
+  email: string | null;
+  displayName: string | null;
+  canAccessTab: (tab: AdminTabKey) => boolean;
+  canMutate: (action: AdminActionKey) => boolean;
   /** Runs a write; if the server says the sign-in is too old, asks for the password once and retries. */
   write: <T>(fn: () => Promise<T>) => Promise<T>;
 }
@@ -137,10 +143,30 @@ export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.Rea
   if (loading) return <Centered><ActivityIndicator size="large" color={A.primary} /></Centered>;
   if (!whoami?.role) return <Denied signedIn />;
 
-  const ctx: AdminCtx = { role: whoami.role, canWrite: canAdminWrite(whoami.role), write };
+  const normalizedRole = normalizeAdminRole(whoami.role);
+  if (!normalizedRole) return <Denied signedIn />;
+
+  const mfaEnrolled = !!whoami.mfa_enrolled;
+  const ctx: AdminCtx = {
+    role: normalizedRole,
+    canWrite: canAdminWrite(normalizedRole),
+    mfaEnrolled,
+    email: whoami.email ?? null,
+    displayName: whoami.display_name ?? null,
+    canAccessTab: (tab) => canAccessTab(normalizedRole, tab),
+    canMutate: (action) => canMutate(normalizedRole, action),
+    write,
+  };
   return (
     <Ctx.Provider value={ctx}>
       <View style={{ flex: 1 }}>
+        {!mfaEnrolled ? (
+          <View testID="admin-mfa-warning" style={{ backgroundColor: A.warningLight, borderBottomWidth: 1, borderBottomColor: A.warning, paddingHorizontal: 20, paddingVertical: 10 }}>
+            <Text style={{ color: '#9C5500', fontSize: 13, fontWeight: '700', textAlign: 'center' }}>
+              Two-factor authentication (MFA) is not enrolled on this staff account. Enroll MFA before using live feature switches, pricing, or team role changes.
+            </Text>
+          </View>
+        ) : null}
         {children(ctx)}
         {reauth ? (
           <ReauthModal
