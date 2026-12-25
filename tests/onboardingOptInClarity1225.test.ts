@@ -148,7 +148,10 @@ describe('privacy and fair-housing invariants unchanged', () => {
     for (const k of ['zodiac_sign_selected', 'zodiac_show_opt_in', 'zodiac_count_opt_in']) expect(HOST_HIDDEN_RENTER_PROFILE_COLUMNS as readonly string[]).toContain(k);
   });
 
-  it('privacy provider text is untouched (still names Anthropic until xAI ZDR is live)', () => {
-    expect(read('screens/web/WebPrivacyPolicyScreen.tsx')).toContain('Anthropic');
+  it('privacy provider text keeps the xAI (Grok) wording from the xAI port, with no Anthropic/Claude regression', () => {
+    for (const f of ['screens/web/WebPrivacyPolicyScreen.tsx', 'screens/shared/PrivacyPolicyScreen.tsx']) {
+      expect(read(f), f).toContain('xAI (Grok');
+      expect(read(f), f).not.toMatch(/\b(Anthropic|Claude)\b/);
+    }
   });
 });
