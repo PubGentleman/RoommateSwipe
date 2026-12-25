@@ -193,9 +193,17 @@ describe('Privacy page (draft) carries the birthday sentence and stays a draft',
   it('has the approved sentence', () => {
     expect(page).toContain('We collect your birthday to confirm that you are 18 or older and, if you opt in to age-range matching, to improve your matches; it also counts toward your profile-completion progress.');
   });
-  it('is still the draft page with the pending-review banner and makes no review claim', () => {
+  // Dec 24 2026: Errol asked to fix outdated lines and update the copy for his review. The loud orange
+  // "Draft — pending attorney review" banner became one subtle review line; still no attorney-approval claim.
+  it('uses the shared legal layout with no draft banner or review note and makes no review claim', () => {
     expect(page).toMatch(/LegalDraftPage/);
-    expect(read('screens/web/_legalDraft.tsx')).toContain("'Draft — pending attorney review'");
+    const layout = read('screens/web/_legalDraft.tsx');
+    expect(layout).toContain("export const LEGAL_REVIEW_NOTE = '';");
+    expect(layout).not.toContain('Prepared for review');
+    expect(layout).not.toContain('pending attorney review');
+    expect(layout).not.toContain('#FFF4E5');
+    expect(page).toContain('LEGAL_LAST_UPDATED');
+    expect(layout).toContain("'Last updated: December 24, 2026'");
     expect(page).not.toMatch(/reviewed by|attorney[- ]approved|approved by counsel/i);
   });
 });
