@@ -24,6 +24,7 @@ export const ROUTE_META: Record<string, Meta> = {
   WebContact: t('Contact', 'Contact the Rhome team.'),
   WebPrivacyPolicy: t('Privacy Policy'),
   WebTermsOfService: t('Terms of Service'),
+  WebDataDeletion: t('Data Deletion'),
   WebSignUp: t('Create your account', 'Create a Rhome account.'),
   Login: t('Log in', 'Log in to Rhome.'),
   WebForgotPassword: t('Reset your password'),

@@ -157,6 +157,7 @@ function ThemedNavigation() {
             WebFAQ: 'faq',
             WebPrivacyPolicy: 'privacy',
             WebTermsOfService: 'terms',
+            WebDataDeletion: 'data-deletion',
             WebContact: 'contact',
             WebExplore: 'explore',
             WebRoommates: 'roommates',

@@ -5,7 +5,7 @@
  */
 export const SIGNED_OUT_PUBLIC_ROUTES = [
   'WebHome', 'WebHowItWorks', 'WebPricing', 'WebAbout', 'WebDownload', 'WebFAQ', 'WebContact',
-  'WebPrivacyPolicy', 'WebTermsOfService', 'WebSignUp',
+  'WebPrivacyPolicy', 'WebTermsOfService', 'WebDataDeletion', 'WebSignUp',
   // password reset + invite links must work before sign-in
   'WebForgotPassword', 'WebNewPassword', 'WebResetEmailSent', 'WebAcceptGroupInvite', 'WebVerificationPending',
   // shared listing link keeps working signed out (listings are publicly readable by RLS)

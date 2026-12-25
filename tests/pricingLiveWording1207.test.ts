@@ -28,11 +28,21 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
   });
 
   it('public pages carry the core line and the renter line', () => {
-    for (const f of PUBLIC) {
+    // Dec 24 2026: the web Terms were rewritten for Errol's review with the Dec 14-15 final pricing (Plus / Elite,
+    // Super Interest packs, host listing boosts), replacing the Dec 7 renter line. Other public pages still checked.
+    for (const f of PUBLIC.filter((f) => f !== 'screens/web/WebTermsOfServiceScreen.tsx')) {
       const s = read(f);
       expect(s, f).toContain(CORE);
       expect(s, f).toContain(RENTER);
     }
+  });
+
+  it('web Terms carry the Dec 14-15 pricing and none of the outdated renter upgrades', () => {
+    const s = read('screens/web/WebTermsOfServiceScreen.tsx');
+    for (const t of ['$14.99 a month', '$29.99 a month', '2 Super Interests a month', '5 Super Interests a month', '1 for $0.99, 3 for $1.99, or 10 for $4.99', '$2.99', '$4.99', '$7.99', 'paid plans and boosts are turned off']) {
+      expect(s, t).toContain(t);
+    }
+    expect(s).not.toMatch(/24-hour pass|message credits|free Super Interest each week/i);
   });
 
   it('no visible not-available / never-pay / always-free claim', () => {
