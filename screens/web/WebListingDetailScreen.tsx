@@ -21,6 +21,7 @@ import WebTransitRow from '../../components/web/WebTransitRow';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
+import { PiAskListingBreakdown } from '../../components/pi/PiAskListingBreakdown';
 import ApartmentFitRow from '../../components/ApartmentFitRow';
 import { FitWithHostRow } from '../../components/HostMatchScore';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
@@ -263,6 +264,7 @@ export default function WebListingDetailScreen() {
               <Card style={{ padding: 20, marginTop: 16 }}>
                 <H3 style={{ marginBottom: 4 }}>How it fits you</H3>
                 <FitWithHostRow listing={property} fit={fit} ink={C.ink} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
+                {authUser ? <PiAskListingBreakdown listingId={property.id} listing={property} /> : null}
                 {fit.status === 'ok' ? (
                   <View style={{ marginTop: 10, gap: 4 }}>
                     {fit.parts.map((p) => (
@@ -345,6 +347,7 @@ export default function WebListingDetailScreen() {
             <Text style={st.price}>{roomsPrice ?? fmtPrice(property.price)}</Text>
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
             <FitWithHostRow listing={property} fit={myFitResult} compact ink={C.ink2} muted={C.ink3} />
+            {authUser ? <PiAskListingBreakdown listingId={property.id} listing={property} /> : null}
             <View style={{ height: 16 }} />
             {canPickRooms ? (
               <>

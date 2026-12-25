@@ -5,6 +5,8 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
+import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 import {
   getConversations,
   getMessages,
@@ -119,6 +121,25 @@ export default function WebChatScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [myPiProfile, setMyPiProfile] = useState<any>(null);
+  const routePrefill = route?.params?.prefill;
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      let stored: string | null = null;
+      for (const k of [route?.params?.conversationId, matchId, matchId ? `conv_${matchId}` : null, chatGroupId ? `group-${chatGroupId}` : null]) {
+        if (!stored && k) stored = await takeComposerPrefill(String(k));
+      }
+      const text = typeof routePrefill === 'string' && routePrefill.trim() ? routePrefill : stored;
+      if (alive && text && text.trim()) setDraft((cur) => (cur ? cur : text));
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchId, routePrefill]);
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchMyProfileRow().then(({ data }) => setMyPiProfile(data ?? null)).catch(() => undefined);
+  }, [user?.id]);
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
   const inputRef = useRef<TextInput | null>(null);
@@ -485,6 +506,15 @@ export default function WebChatScreen() {
             </Text>
           </View>
         ) : chatLock.locked ? <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" /> : (
+        <>
+        <DraftWithPiButton
+          visible={!loading && loadedForMatchId === matchId && messages.length === 0 && !chatGroupId && !!matchId}
+          kind={effectiveListingId ? 'host' : 'roommate'}
+          myProfile={myPiProfile}
+          otherFirstName={null}
+          listing={effectiveListingId ? { title: effectiveListingTitle } : null}
+          onPrefill={(text) => setDraft(text)}
+        />
         <View style={s.composer}>
           <TextInput
             ref={inputRef}
@@ -515,6 +545,7 @@ export default function WebChatScreen() {
             <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>
           </Pressable>
         </View>
+        </>
         )}
       </View>
       <ReportBlockSheet

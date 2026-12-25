@@ -66,8 +66,9 @@ describe('Profile completion has one source of truth', () => {
     const sheet = read('components/RhomeAISheet.tsx');
     expect(sheet).toContain('const score = getCompletionPercentage(user);');
     expect(sheet).not.toContain('PROFILE_FIELDS');
+    // CTO-61: the Pi assistant screen is now the Pi Daily Feed, which shows no completion %; the sheet keeps the shared source.
     const pi = read('screens/renter/AIAssistantScreen.tsx');
-    expect(pi).toContain('getCompletionPercentage(user)');
+    expect(pi).toContain('PiDailyFeedView');
     expect(pi).not.toContain('function calculateProfileCompletion');
     expect(read('screens/shared/ProfileScreen.tsx')).toContain('return getCompletionPercentage(user);');
   });
@@ -102,7 +103,9 @@ describe('Pi brand accent is amber #FFB000', () => {
     expect(sheet).not.toContain("'#ff8c7a']");
     const pi = read('screens/renter/AIAssistantScreen.tsx');
     expect(pi).not.toContain("['#ff6b5b', '#ff8c7a']");
-    expect(read('screens/web/WebAIAssistantScreen.tsx')).toContain('<PiBadge');
+    expect(read('screens/web/WebAIAssistantScreen.tsx')).toContain('PiDailyFeedView');
+    expect(read('components/pi/PiDailyFeedView.tsx')).toContain('<PiBadge');
+    expect(read('components/pi/PiDailyFeedView.tsx')).toContain("#FFB000");
   });
 });
 

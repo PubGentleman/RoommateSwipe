@@ -61,6 +61,10 @@ import { shouldShowMatchScore, getHostBadgeLabel, getHostBadgeColor, getHostBadg
 import type { HostType } from '../../utils/hostTypeUtils';
 import InteractiveMapView from '../../components/InteractiveMapView';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
+import { PiAskListingBreakdown } from '../../components/pi/PiAskListingBreakdown';
+import { SortedByFitBar, FitReasonLine } from '../../components/pi/SortedByFitBar';
+import { sortListingsByFit, sortedByFitInputsFromProfile, sortedByFitListingOf, type SortedByFitInputs } from '../../utils/sortedByFit';
+import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicColumns';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
 import { useFeedBadge } from '../../contexts/FeedBadgeContext';
@@ -189,6 +193,36 @@ export const ExploreScreen = () => {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<Set<AmenityCategory>>(new Set(['unit_features']));
   const [filters, setFilters] = useState<AdvancedPropertyFilter>({});
+  // Explore "Sorted by Fit" (CTO-61): renter-controlled sort over 5 neutral inputs; never hides a listing.
+  const [fitSortOn, setFitSortOn] = useState(false);
+  const [fitInputs, setFitInputs] = useState<SortedByFitInputs>({ budgetMax: null });
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchMyProfileRowForFit().then(({ data }) => {
+      setFitInputs((cur) => ({ ...sortedByFitInputsFromProfile(data, { maxCommuteMin: myTransit.maxCommuteMin ?? null }), weights: cur.weights }));
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, myTransit.maxCommuteMin]);
+  useEffect(() => {
+    if ((route.params as any)?.piSortByFit) {
+      setFitSortOn(true);
+      try { (navigation as any).setParams({ piSortByFit: undefined }); } catch { /* ignore */ }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [(route.params as any)?.piSortByFit]);
+  useEffect(() => {
+    if (filters.sortBy === 'fit') setFitSortOn(true);
+    else if (filters.sortBy && filters.sortBy !== 'relevance') setFitSortOn(false);
+  }, [filters.sortBy]);
+  const fitRanked = useMemo(() => {
+    if (!fitSortOn) return null;
+    return sortListingsByFit(filteredProperties, fitInputs, (p: any) => ({
+      ...sortedByFitListingOf(p),
+      commuteMin: (() => { try { return transitForCard({ coordinates: p.coordinates, neighborhood: p.neighborhood, transitInfo: p.transitInfo }, myTransit).commuteMin ?? null; } catch { return null; } })(),
+    }));
+  }, [fitSortOn, filteredProperties, fitInputs, myTransit]);
+  const fitReasonById = useMemo(() => new Map((fitRanked ?? []).map((r) => [String(r.item.id), r])), [fitRanked]);
+  const displayProperties = useMemo(() => (fitRanked ? fitRanked.map((r) => r.item) : filteredProperties), [fitRanked, filteredProperties]);
   const [tempFilters, setTempFilters] = useState<AdvancedPropertyFilter>({});
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [criticalAgentIds, setCriticalAgentIds] = useState<string[]>([]);
@@ -1533,7 +1567,7 @@ export const ExploreScreen = () => {
     if (filters.utilitiesIncluded) chips.push({ label: 'Utilities Incl.', key: 'utilitiesIncluded' });
     if (filters.availableNow) chips.push({ label: 'Available Now', key: 'availableNow' });
     if (filters.moveInDateStart || filters.moveInDateEnd) chips.push({ label: 'Move-in date', key: 'moveInDateStart' });
-    if (filters.sortBy && filters.sortBy !== 'relevance') chips.push({ label: `Sort: ${filters.sortBy.replace('_', ' ')}`, key: 'sortBy' });
+    if (filters.sortBy && filters.sortBy !== 'relevance') chips.push({ label: filters.sortBy === 'fit' ? 'Sort: Sorted by Fit' : `Sort: ${filters.sortBy.replace('_', ' ')}`, key: 'sortBy' });
     return chips;
   }, [filters]);
 
@@ -1837,6 +1871,7 @@ export const ExploreScreen = () => {
         </View>
         <View style={styles.cardDetails}>
           <FitWithHostRow listing={item} fit={myFit.fitFor(item)} compact ink={theme.text} muted={theme.textSecondary} onPressPrompt={openFitPrefs} />
+          {fitSortOn && fitReasonById.get(String(item.id)) ? <FitReasonLine reason={fitReasonById.get(String(item.id))!.reason} score={fitReasonById.get(String(item.id))!.score} /> : null}
           <View style={styles.detailsRow}>
             <View style={styles.detailChips}>
               <View style={styles.detailChip}>
@@ -2160,7 +2195,7 @@ export const ExploreScreen = () => {
         hideSeparator
         rightActions={
           <>
-            <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
+            <AIFloatingButton onPress={() => (navigation as any).navigate('Roommates', { screen: 'AIAssistant' })} position="inline" />
             <HeaderIconButton
               icon="bell"
               onPress={() => (navigation as any).navigate('ActivityFeed')}
@@ -2212,6 +2247,13 @@ export const ExploreScreen = () => {
             <Feather name="chevron-down" size={18} color={theme.textSecondary} />
           </Pressable>
         </View>
+        <SortedByFitBar
+          active={fitSortOn}
+          onSelect={setFitSortOn}
+          inputs={fitInputs}
+          onChangeInputs={setFitInputs}
+          resultCount={displayProperties.length}
+        />
 
         <View style={styles.tabsRow}>
           <Pressable
@@ -2367,7 +2409,7 @@ export const ExploreScreen = () => {
             )
           ) : (
             <FlatList
-              data={filteredProperties}
+              data={displayProperties}
               renderItem={(props) => (
                 <View style={webStyles.gridItem}>
                   {renderProperty(props as any)}
@@ -2549,7 +2591,7 @@ export const ExploreScreen = () => {
         />
       ) : (
         <AnimatedFlatList
-          data={filteredProperties}
+          data={displayProperties}
           renderItem={renderProperty}
           keyExtractor={(item: any, index: number) => `${item.id}-${index}`}
           contentContainerStyle={[
@@ -3243,6 +3285,12 @@ export const ExploreScreen = () => {
                     ) : null}
 
                     <DepositLine property={selectedProperty} color={theme.textSecondary} style={{ marginHorizontal: 4 }} />
+
+                    {user?.id ? (
+                      <View style={styles.pdSection}>
+                        <PiAskListingBreakdown listingId={selectedProperty.id} listing={selectedProperty} />
+                      </View>
+                    ) : null}
 
                     {stripDepositLines(selectedProperty.description) ? (
                       <View style={styles.pdSection}>

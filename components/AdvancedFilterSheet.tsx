@@ -45,6 +45,7 @@ const MOVE_IN_OPTIONS = [
 
 const SORT_OPTIONS: { label: string; value: AdvancedPropertyFilter['sortBy'] }[] = [
   { label: 'Relevance', value: 'relevance' },
+  { label: 'Sorted by Fit', value: 'fit' },
   { label: 'Price Low', value: 'price_low' },
   { label: 'Price High', value: 'price_high' },
   { label: 'Newest', value: 'newest' },

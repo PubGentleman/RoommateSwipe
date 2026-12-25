@@ -40,6 +40,9 @@ import MoveBasicsNudge from '../../components/MoveBasicsNudge';
 import { LEASE_TERM_OPTIONS } from '../../utils/leaseTerm';
 import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
+import { SortedByFitBar, FitReasonLine } from '../../components/pi/SortedByFitBar';
+import { sortListingsByFit, sortedByFitInputsFromProfile, type SortedByFitInputs } from '../../utils/sortedByFit';
+import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicColumns';
 import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
 import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCities';
 import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
@@ -385,10 +388,38 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
     return orderBoostedFirst(list, (l) => !!l.boosted);
   }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds]);
 
+  // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
+  const [fitSortOn, setFitSortOn] = useState(false);
+  const [fitInputs, setFitInputs] = useState<SortedByFitInputs>({ budgetMax: null });
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchMyProfileRowForFit().then(({ data }) => {
+      setFitInputs((cur) => ({ ...sortedByFitInputsFromProfile(data, { maxCommuteMin: myTransit.maxCommuteMin ?? null }), weights: cur.weights }));
+    }).catch(() => undefined);
+  }, [user?.id, myTransit.maxCommuteMin]);
+  useEffect(() => {
+    if ((route.params as any)?.piSortByFit) setFitSortOn(true);
+  }, [(route.params as any)?.piSortByFit]);
+  const fitRanked = useMemo(() => {
+    if (!fitSortOn) return null;
+    return sortListingsByFit(filteredListings, fitInputs, (l) => ({
+      id: l.id,
+      rent: l.rent ?? null,
+      roomType: l.type === 'Entire Unit' ? 'entire' : l.type === 'Shared Room' ? 'shared' : l.type === 'Private Room' ? 'private' : null,
+      listingType: null,
+      bedrooms: l.beds === 'studio' ? 0 : l.beds === '3+' ? 3 : l.beds ? Number(l.beds) : null,
+      availableDate: l.availableDate ?? null,
+      amenities: l.amenityIds ?? l.amenities ?? null,
+      commuteMin: transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit).commuteMin ?? null,
+    }));
+  }, [fitSortOn, filteredListings, fitInputs, myTransit]);
+  const fitReasonById = useMemo(() => new Map((fitRanked ?? []).map((r) => [r.item.id, r])), [fitRanked]);
+  const displayListings = useMemo(() => (fitRanked ? fitRanked.map((r) => r.item) : filteredListings), [fitRanked, filteredListings]);
+
   const advancedCount = countAdvanced(advanced);
 
   const mapPins = useMemo(
-    () => filteredListings.slice(0, PIN_POSITIONS.length).map((l, i) => ({ ...PIN_POSITIONS[i], label: l.price.replace('/mo', '') })),
+    () => displayListings.slice(0, PIN_POSITIONS.length).map((l, i) => ({ ...PIN_POSITIONS[i], label: l.price.replace('/mo', '') })),
     [filteredListings],
   );
 
@@ -401,7 +432,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   }, [focusListingId, filteredListings]);
 
   const realMapPins = useMemo(
-    () => filteredListings
+    () => displayListings
       .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
       .map((l) => ({
         id: l.id,
@@ -572,7 +603,14 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
               </Pressable>
             </View>
           ) : null}
-          {loadState === 'ready' && filteredListings.map((l) => {
+          <SortedByFitBar
+            active={fitSortOn}
+            onSelect={setFitSortOn}
+            inputs={fitInputs}
+            onChangeInputs={setFitInputs}
+            resultCount={displayListings.length}
+          />
+          {loadState === 'ready' && displayListings.map((l) => {
             const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
             const savedNow = saved.includes(l.id);
             const tInfo = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
@@ -614,6 +652,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
                     </Text>
                   </Pressable>
                   <FitWithHostRow listing={l} fit={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
+                  {fitSortOn && fitReasonById.get(l.id) ? <FitReasonLine reason={fitReasonById.get(l.id)!.reason} score={fitReasonById.get(l.id)!.score} /> : null}
                   <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
                   <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
                   <PiTriggerStrip

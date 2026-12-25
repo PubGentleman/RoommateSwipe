@@ -246,7 +246,7 @@ export interface AdvancedPropertyFilter extends PropertyFilter {
   furnished?: boolean;
   utilitiesIncluded?: boolean;
   minRating?: number;
-  sortBy?: 'relevance' | 'price_low' | 'price_high' | 'newest' | 'rating';
+  sortBy?: 'relevance' | 'price_low' | 'price_high' | 'newest' | 'rating' | 'fit';
 }
 
 export type GroupType = 'roommate' | 'listing_inquiry';

@@ -326,12 +326,9 @@ describe('Pass 13 small web/UI bugs: legal aliases + Pi bold text + Ask AI about
     expect(parseInlineBold('')).toEqual([]);
   });
 
-  it('WebAIAssistantScreen renders inline bold via React <Text> (no dangerouslySetInnerHTML) and routes aboutUserId to askAIAboutProfile', () => {
-    const ai = read('screens/web/WebAIAssistantScreen.tsx');
-    expect(ai).toContain('parseInlineBold(m.body)');
+  it('Web Pi screen (now the Pi Daily Feed) never uses dangerouslySetInnerHTML; askAIAboutProfile service stays wired', () => {
+    const ai = read('screens/web/WebAIAssistantScreen.tsx') + read('components/pi/PiDailyFeedView.tsx');
     expect(ai).not.toContain('dangerouslySetInnerHTML');
-    expect(ai).toContain('aboutUserId');
-    expect(ai).toContain('askAIAboutProfile(');
 
     const svc = read('utils/aiService.ts');
     expect(svc).toContain('/functions/v1/ai-ask-about-profile');

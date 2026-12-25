@@ -1713,7 +1713,7 @@ export const GroupsScreen = () => {
         hideSeparator
         rightActions={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
+            <AIFloatingButton onPress={() => (navigation as any).navigate('Roommates', { screen: 'AIAssistant' })} position="inline" />
           </View>
         }
       />

@@ -87,6 +87,8 @@ import { displayNameOf } from '../../utils/displayName';
 import { useRoommateChatLock } from '../../hooks/useRoommateChatLock';
 import { RenterFeatureLock } from '../../components/renterPaywall/RenterFeatureLock';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 
 const QUICK_REACTIONS = ['\uD83D\uDC4D', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25'];
 const EXTENDED_EMOJIS = [
@@ -230,6 +232,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const [gateModal, setGateModal] = useState<{ visible: boolean; feature: string; requiredTier: ProfileTier } | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageLoadError, setMessageLoadError] = useState(false);
+  // Pi "Draft with Pi" (CTO-61): only offer a draft once the thread has finished loading with 0 messages.
+  const [threadLoaded, setThreadLoaded] = useState(false);
+  const [myPiProfile, setMyPiProfile] = useState<any>(null);
   const [inputText, setInputText] = useState('');
   const [otherUserTyping, setOtherUserTyping] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(highlightMessageId || null);
@@ -801,6 +806,26 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
   const processedMessages = useMemo(() => buildChatList(messages), [messages]);
 
+  // Composer-only prefill from Pi (route param or a stored prefill). Never sends.
+  const routePrefill = (route.params as any)?.prefill;
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const stored = await takeComposerPrefill(conversationId);
+      const text = typeof routePrefill === 'string' && routePrefill.trim() ? routePrefill : stored;
+      if (alive && text && text.trim()) setInputText((cur) => (cur ? cur : text));
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, routePrefill]);
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchMyProfileRow().then(({ data }) => setMyPiProfile(data ?? null)).catch(() => undefined);
+  }, [user?.id]);
+  const showDraftWithPi = threadLoaded && !messageLoadError && messages.length === 0 && !isSupportChat
+    && !conversationId.startsWith('group-') && !!conversationId;
+  const draftKind: 'roommate' | 'host' = (isInquiryChat || conversationListingId) ? 'host' : 'roommate';
+
   const handleToggleReaction = useCallback(async (messageId: string, emoji: string) => {
     if (!user?.id) return;
     Haptics.selectionAsync();
@@ -1313,6 +1338,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     if (!isMountedRef.current) return;
 
     setMessages(loadedMessages);
+    setThreadLoaded(true);
 
     if (loadedMessages.length > 0) {
       const oldest = loadedMessages[0];
@@ -3128,6 +3154,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         total={uploadProgress.total}
         imageUri={uploadProgress.previewUri}
         onCancel={() => { uploadCancelledRef.current = true; setUploadProgress({ uploading: false, sent: 0, total: 0, previewUri: '' }); setUploadingAttachment(false); }}
+      />
+      <DraftWithPiButton
+        visible={showDraftWithPi}
+        kind={draftKind}
+        myProfile={myPiProfile}
+        otherProfile={(otherUser as any)?.profile ?? otherUser}
+        otherFirstName={otherUser?.name ?? null}
+        listing={null}
+        onPrefill={(text) => setInputText(text)}
       />
       <View style={[styles.inputContainer, { backgroundColor: theme.backgroundRoot, paddingBottom: TAB_BAR_HEIGHT }]}>
         {chatLock.locked ? (
