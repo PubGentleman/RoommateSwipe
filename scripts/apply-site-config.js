@@ -20,7 +20,7 @@ const headersPath = path.join(dist, '_headers');
 if (fs.existsSync(headersPath)) {
   let h = fs.readFileSync(headersPath, 'utf8');
   h = h.split('\n').filter((l) => !/^\s*X-Robots-Tag:/i.test(l)).join('\n');
-  if (!allow) h = h.replace(/^\/\*\s*\n/, (m) => m + '  X-Robots-Tag: noindex, nofollow\n');
+  if (!allow) h = h.replace(/^\/\*\s*\n/m, (m) => m + '  X-Robots-Tag: noindex, nofollow\n');
   fs.writeFileSync(headersPath, h);
 }
 

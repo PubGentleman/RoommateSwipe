@@ -1,3 +1,4 @@
+import { getLegalPathAliases } from '../utils/legalRoutes';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -299,8 +300,10 @@ describe('Pass 13 P0 #4: PKCE password recovery detection & WebNewPasswordScreen
 describe('Pass 13 small web/UI bugs: legal aliases + Pi bold text + Ask AI about profile', () => {
   it('App.tsx aliases /privacy-policy -> /privacy and /terms-of-service -> /terms', () => {
     const app = read('App.tsx');
-    expect(app).toContain("'/privacy-policy': '/privacy'");
-    expect(app).toContain("'/terms-of-service': '/terms'");
+    // Aliases now come from utils/legalRoutes (single source), spread into App.tsx.
+    expect(app).toContain('...getLegalPathAliases(Platform.OS)');
+    expect(getLegalPathAliases('web')['/privacy-policy']).toBe('/privacy');
+    expect(getLegalPathAliases('web')['/terms-of-service']).toBe('/terms');
   });
 
   it('parseInlineBold parses **bold** safely without HTML and leaves unclosed markers literal', () => {

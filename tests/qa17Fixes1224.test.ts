@@ -1,3 +1,4 @@
+import { getLegalLinkingScreens } from '../utils/legalRoutes';
 /**
  * qa17 fixes (Dec 24 2026):
  *  A slow logout + closing the tab soon after clicking Sign out left the session stored
@@ -228,7 +229,9 @@ describe('Bug D: /login?redirect=<in-app path>', () => {
     const app = read('App.tsx');
     for (const [screen, p] of Object.entries(WEB_ROUTE_PATHS)) {
       const needle = screen + ": '" + p + "'";
-      expect(app.includes(needle) || read('navigation/unlinkedWebScreenPaths.ts').includes(needle), screen + ' -> ' + p).toBe(true);
+      // Legal web screens are mapped via utils/legalRoutes getLegalLinkingScreens, spread into App.tsx.
+      const viaLegalHelper = app.includes('...getLegalLinkingScreens(Platform.OS)') && getLegalLinkingScreens('web')[screen] === p;
+      expect(app.includes(needle) || viaLegalHelper || read('navigation/unlinkedWebScreenPaths.ts').includes(needle), screen + ' -> ' + p).toBe(true);
     }
     expect(matchWebRoutePath('/settings')).toEqual({ screen: 'WebSettings' });
   });

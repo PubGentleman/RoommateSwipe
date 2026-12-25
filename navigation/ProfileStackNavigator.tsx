@@ -13,6 +13,8 @@ import { PrivacySecurityScreen } from '../screens/shared/PrivacySecurityScreen';
 import { ProfileViewsScreen } from '../screens/renter/ProfileViewsScreen';
 import PrivacyPolicyScreen from '../screens/shared/PrivacyPolicyScreen';
 import TermsOfServiceScreen from '../screens/shared/TermsOfServiceScreen';
+import FairHousingScreen from '../screens/shared/FairHousingScreen';
+import { legalBackHeaderLeft } from './legalHeaderOptions';
 import AboutScreen from '../screens/shared/AboutScreen';
 import { DownloadDataScreen } from '../screens/shared/DownloadDataScreen';
 import { BlockedUsersScreen } from '../screens/shared/BlockedUsersScreen';
@@ -73,6 +75,7 @@ export type ProfileStackParamList = {
   ProfileViews: undefined;
   PrivacyPolicy: undefined;
   TermsOfService: undefined;
+  FairHousing: undefined;
   About: undefined;
   DownloadData: undefined;
   BlockedUsers: undefined;
@@ -278,9 +281,7 @@ export const ProfileStackNavigator = () => {
           headerTitle: 'Privacy Policy',
           headerBackVisible: false,
           headerLeft: () => (
-            <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
-            </Pressable>
+            legalBackHeaderLeft(navigation, themedHeader.headerTintColor)
           ),
         })}
       />
@@ -293,10 +294,19 @@ export const ProfileStackNavigator = () => {
           headerTitle: 'Terms of Service',
           headerBackVisible: false,
           headerLeft: () => (
-            <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
-            </Pressable>
+            legalBackHeaderLeft(navigation, themedHeader.headerTintColor)
           ),
+        })}
+      />
+      <Stack.Screen
+        name="FairHousing"
+        component={FairHousingScreen}
+        options={({ navigation }) => ({
+          headerShown: true,
+          ...themedHeader,
+          headerTitle: 'Fair Housing Disclaimer',
+          headerBackVisible: false,
+          headerLeft: () => legalBackHeaderLeft(navigation, themedHeader.headerTintColor),
         })}
       />
       <Stack.Screen 

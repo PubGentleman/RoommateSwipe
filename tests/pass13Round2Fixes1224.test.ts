@@ -1,3 +1,4 @@
+import { getLegalPathAliases } from '../utils/legalRoutes';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,8 +44,10 @@ describe('Pass 13 Round 2 Bug #1: bare /group/:id maps to WebGroupInfo', () => {
     expect(app).toContain("const groupMatch = rawPathname.match(/^\\/group\\/([^/]+)\\/?$/i);");
     expect(app).toContain("normalized = '/group/' + groupMatch[1] + '/info' + query;");
     // Round 1 aliases preserved
-    expect(app).toContain("'/privacy-policy': '/privacy'");
-    expect(app).toContain("'/terms-of-service': '/terms'");
+    // Aliases now come from utils/legalRoutes (single source), spread into App.tsx.
+    expect(app).toContain('...getLegalPathAliases(Platform.OS)');
+    expect(getLegalPathAliases('web')['/privacy-policy']).toBe('/privacy');
+    expect(getLegalPathAliases('web')['/terms-of-service']).toBe('/terms');
   });
 
   it('resolves bare /group/:id pending redirects to WebGroupInfo with both id and groupId params', () => {

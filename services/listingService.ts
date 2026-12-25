@@ -986,7 +986,10 @@ export async function countActiveListings(hostId: string): Promise<number | null
       .from('listings')
       .select('id', { count: 'exact', head: true })
       .eq('host_id', hostId)
-      .eq('is_active', true)
+      // Parity with countActiveFromListingRows / My Listings: NULL is_active counts as active (available: is_active ?? true),
+      // and a rented_date marks the listing rented. (listings has no is_draft column.)
+      .or('is_active.is.null,is_active.eq.true')
+      .is('rented_date', null)
       .or('is_paused.is.null,is_paused.eq.false')
       .or('is_rented.is.null,is_rented.eq.false')
       .or('is_archived.is.null,is_archived.eq.false');

@@ -116,7 +116,8 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
   it('12. BrowseRenters list view hides $0/mo, Dashboard avoids stuck Loading reviews, Inquiries picker sets zIndex', () => {
     expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('r.budgetMax.toLocaleString()');
     expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain("r.budgetMax ?");
-    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('setReviewSummary({ averageRating: null, reviewCount: 0 })');
+    // Empty summary fallback is now only used when there is no previous value (failed refresh keeps prior summary).
+    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('return { averageRating: null, reviewCount: 0 };');
     expect(read('screens/web/WebHostInquiriesScreen.tsx')).toContain("position: 'relative' as any, zIndex: 50");
   });
 

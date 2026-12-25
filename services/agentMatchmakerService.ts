@@ -368,6 +368,22 @@ export async function getAgentInvitesForRenter(renterId: string): Promise<AgentG
   }));
 }
 
+/**
+ * Local/mock-mode invite eligibility: keep only renter ids whose stored user has
+ * acceptAgentOffers / accept_agent_offers === true. Unknown ids are excluded (strict opt-in).
+ */
+export function filterLocalInviteRenterIds(
+  renterIds: readonly string[] | null | undefined,
+  users: readonly any[] | null | undefined,
+): string[] {
+  const byId = new Map<string, any>();
+  for (const u of users || []) if (u && u.id != null) byId.set(String(u.id), u);
+  return (renterIds || []).filter((id) => {
+    const u = byId.get(String(id));
+    return !!u && acceptsAgentOffers(u.acceptAgentOffers ?? u.accept_agent_offers);
+  });
+}
+
 export async function sendAgentInvites(
   agentId: string,
   agentName: string,
@@ -381,7 +397,12 @@ export async function sendAgentInvites(
     const data = await AsyncStorage.getItem(AGENT_INVITES_KEY);
     const invites = data ? JSON.parse(data) : [];
 
-    for (const renterId of renterIds) {
+    // Strict opt-in, same as the server branch (.eq('accept_agent_offers', true)).
+    const { StorageService } = await import('../utils/storage');
+    const localUsers = await StorageService.getUsers().catch(() => [] as any[]);
+    const eligibleLocalIds = filterLocalInviteRenterIds(renterIds, localUsers as any[]);
+
+    for (const renterId of eligibleLocalIds) {
       invites.push({
         id: `inv_${Date.now()}_${renterId}`,
         agentId,

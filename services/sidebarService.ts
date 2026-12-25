@@ -131,6 +131,13 @@ export function rememberHostWeek(userId: string | undefined | null, data: HostWe
   if (userId) hostWeekCache.set(userId, data);
 }
 
+/** Drop cached sidebar "This week" values (called on sign-out so the next account never sees them). */
+export function clearSidebarWeekCaches(): void {
+  hostWeekCache.clear();
+  renterWeekCache.clear();
+}
+
+
 /** Immediately update cached active listings count in host sidebar cache (keeps sidebar in sync with My Listings & Dashboard). */
 export function applyActiveListingsToSidebarCache(userId: string | undefined | null, nextActive: number): void {
   if (!userId) return;

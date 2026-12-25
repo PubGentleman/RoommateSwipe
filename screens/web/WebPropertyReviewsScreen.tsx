@@ -5,7 +5,8 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getListing } from '../../services/listingService';
-import { getReviewsForListing, summarizeReviews, PropertyReview, ReviewSummary } from '../../services/reviewService';
+import { withTimeout } from '../../utils/asyncHelpers';
+import { getReviewsForListingResult, summarizeReviews, PropertyReview, ReviewSummary } from '../../services/reviewService';
 import { C, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const GRADIENTS: [string, string][] = [
@@ -53,14 +54,19 @@ export default function WebPropertyReviewsScreen() {
     setError(null);
     try {
       // Single reviews query: derive summary from fetched reviews instead of calling getReviewsForListing twice.
-      const [l, r] = await Promise.all([
-        getListing(listingId).catch(() => null),
-        getReviewsForListing(listingId),
+      const [l, res] = await Promise.all([
+        // Timeout so a hung listing query cannot leave the spinner stuck.
+        withTimeout(Promise.resolve(getListing(listingId)), 5000, 'getListing').catch(() => null),
+        getReviewsForListingResult(listingId),
       ]);
       if (myReq !== reqIdRef.current) return;
       setListing(l);
-      setReviews(r);
-      setSummary(summarizeReviews(r));
+      if (res.error) {
+        setError(res.error);
+        return;
+      }
+      setReviews(res.data);
+      setSummary(summarizeReviews(res.data));
     } catch (e: any) {
       console.warn('[WebPropertyReviews] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load reviews');
@@ -70,6 +76,20 @@ export default function WebPropertyReviewsScreen() {
   }, [listingId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  // Different listing: clear the previous listing's reviews and show loading again.
+  const prevListingIdRef = useRef<string | undefined>(listingId);
+  useEffect(() => {
+    if (prevListingIdRef.current === listingId) return;
+    prevListingIdRef.current = listingId;
+    reqIdRef.current++;
+    setReviews([]);
+    setSummary({ averageRating: null, reviewCount: 0, starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
+    setListing(null);
+    setError(null);
+    setLoading(!!listingId);
+    if (listingId) load();
+  }, [listingId, load]);
 
   return (
     <WebPage>

@@ -18,6 +18,8 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { geocodeAddress } from '../../utils/transitService';
 import { transitInfoFromPoint } from '../../utils/transitFit';
+import { applyActiveListingsToSidebarCache } from '../../services/sidebarService';
+import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
 import { createListing, getListing, updateListing, ListingData, uploadListingPhoto, countActiveListings, countActiveListingsWithRetry } from '../../services/listingService';
 import { FAIR_HOUSING_NOTICE, TENANT_HOST_235F_NOTICE, NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT, NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION } from '../../utils/matchingCore';
 import { roomKindOf, leaseKindOf, listingTypeForRoomType } from '../../utils/listingKinds';
@@ -904,6 +906,14 @@ export default function WebCreateListingScreen() {
       await saveAboutYou();
       const roomsMsg = await persistRooms((listing as any)?.id || editingId || null);
       notify(roomsMsg || (isEdit ? 'Listing updated' : 'Listing published'));
+      // Push the fresh active count to the sidebar right away (focus/nav refresh still runs later).
+      try {
+        const freshActive = await countActiveListings(user.id);
+        if (freshActive != null) {
+          applyActiveListingsToSidebarCache(user.id, freshActive);
+          notifySidebarActiveListings(user.id, freshActive);
+        }
+      } catch { /* sidebar refreshes on next focus */ }
       if (!isEdit) {
         clearLocalDraft();
         // Reset the wizard so a cached/back-forward copy of this screen starts empty, not on Review.

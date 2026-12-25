@@ -3,7 +3,12 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { acceptsAgentOffers, filterAcceptingAgentOffers, filterEligibleAgentRenters } from '../utils/agentOffers';
 import { getLegalLinkingScreens, getLegalPathAliases, legalRouteName } from '../utils/legalRoutes';
-import { notifySidebarActiveListings, subscribeSidebarActiveListings } from '../utils/sidebarRefresh';
+import { notifySidebarActiveListings, subscribeSidebarActiveListings, getActiveListingsGeneration, resolveRefreshedActiveListings } from '../utils/sidebarRefresh';
+import { resolveDiscoverTab } from '../utils/discoverTab';
+import { filterLocalInviteRenterIds } from '../services/agentMatchmakerService';
+import { existsSync, mkdtempSync, readdirSync, statSync, writeFileSync, mkdirSync, cpSync } from 'fs';
+import { tmpdir } from 'os';
+import { execFileSync } from 'child_process';
 import { countActiveFromListingRows } from '../services/listingService';
 import { summarizeReviews } from '../services/reviewService';
 import {
@@ -19,15 +24,15 @@ const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
 describe('Bug 1: Discover tab-switch stability', () => {
   it('param-sync useEffect does not depend on activeTab (prevents bounce on async/no-op setParams)', () => {
-    const src = read('screens/web/WebDiscoverScreen.tsx');
-    expect(src).toMatch(/useEffect\(\(\) => \{\s*const paramChanged = paramTab !== prevParamTabRef\.current;[\s\S]*?\}, \[paramTab, initialTab, wholeOnly\]\);/);
-    expect(src).not.toMatch(/\}, \[paramTab, wholeOnly, activeTab\]\);/);
+    const src = read('screens/web/WebDiscoverScreen.tsx') + read('utils/discoverTab.ts');
+    expect(src).toMatch(/const paramChanged = paramTab !== prevParamTabRef\.current;/);
+    expect(src).not.toMatch(/\}, \[[^\]]*activeTab[^\]]*\]\);/);
     expect(src).toContain('export function resolveDiscoverTab(');
   });
 
   it('resolveDiscoverTab honors wholeOnly, route param, and initialTab alias correctly', () => {
-    const src = read('screens/web/WebDiscoverScreen.tsx');
-    expect(src).toContain("if (opts.wholeOnly) return 'rooms';");
+    const src = read('utils/discoverTab.ts');
+    expect(src).toContain("if (opts.wholeOnly || opts.allowRoommates === false) return 'rooms';");
     expect(src).toContain("if (opts.paramTab === 'roommates') return 'roommates';");
     expect(src).toContain("if (opts.paramTab === 'rooms') return 'rooms';");
     expect(src).toContain("return opts.initialTab === 'roommates' ? 'roommates' : 'rooms';");
@@ -142,7 +147,7 @@ describe('Bug 3: Slow/stale host web screens & active listing count', () => {
 
   it('host dashboard parallelizes reviews/feed/contacts and review screens issue a single query', () => {
     const dash = read('screens/web/WebHostDashboardScreen.tsx');
-    expect(dash.indexOf('getHostReviewSummary(user.id)')).toBeLessThan(dash.indexOf('await listingsPromise'));
+    expect(dash.indexOf('getHostReviewSummaryResult(user.id)')).toBeLessThan(dash.indexOf('await listingsPromise'));
     expect(dash.indexOf('getFeedEvents(user.id, 6)')).toBeLessThan(dash.indexOf('await listingsPromise'));
     expect(dash.indexOf('fetchHostListingContacts(user.id)')).toBeLessThan(dash.indexOf('await listingsPromise'));
     expect(dash).toContain('notifySidebarActiveListings(user.id, liveActive)');
@@ -153,11 +158,11 @@ describe('Bug 3: Slow/stale host web screens & active listing count', () => {
 
     const hostRev = read('screens/web/WebHostReviewsScreen.tsx');
     expect(hostRev).not.toContain('getHostReviewSummary(');
-    expect(hostRev).toContain('summarizeReviews(r)');
+    expect(hostRev).toContain('summarizeReviews(res.data)');
 
     const propRev = read('screens/web/WebPropertyReviewsScreen.tsx');
     expect(propRev).not.toContain('getReviewSummary(');
-    expect(propRev).toContain('summarizeReviews(r)');
+    expect(propRev).toContain('summarizeReviews(res.data)');
 
     expect(read('components/web/SidebarPanel.tsx')).toContain('subscribeSidebarActiveListings(');
   });
@@ -194,8 +199,12 @@ describe('Bug 4: Logged-out native rhome://privacy, terms, and fair-housing deep
     expect(signedOutBlock).toContain('name="TermsOfService"');
     expect(signedOutBlock).toContain('name="FairHousing"');
 
-    const signedInStart = rn.indexOf('<Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />');
-    const signedInBlock = rn.slice(signedInStart, signedInStart + 700);
+    // Signed-in stack: the native legal routes must be registered OUTSIDE the web-only block.
+    const signedInNav = rn.indexOf('<Stack.Navigator', rn.indexOf('name="Main" component={MainScreen}'));
+    const webBlockStart = rn.indexOf("{Platform.OS === 'web' ? (", signedInNav);
+    const webBlockEnd = rn.indexOf(') : (', webBlockStart);
+    const signedInBlock = rn.slice(webBlockEnd, rn.indexOf('</Stack.Navigator>', webBlockEnd));
+    expect(rn.slice(webBlockStart, webBlockEnd)).not.toContain('name="FairHousing"');
     expect(signedInBlock).toContain('name="PrivacyPolicy"');
     expect(signedInBlock).toContain('name="TermsOfService"');
     expect(signedInBlock).toContain('name="FairHousing"');
@@ -285,5 +294,151 @@ describe('Standing guardrails unchanged', () => {
     const eas = JSON.parse(read('eas.json'));
     expect(eas.build.production.env.EXPO_PUBLIC_RENTER_PAYWALL_ENABLED).toBe('false');
     expect(eas.build.production.env.EXPO_PUBLIC_TOP_UPS_ENABLED).toBe('false');
+  });
+});
+
+describe('QA Pass 15 follow-up: Discover role gate and param re-resolution', () => {
+  it('resolveDiscoverTab clamps non-renters and whole-apartment renters to rooms', () => {
+    expect(resolveDiscoverTab({ paramTab: 'roommates', allowRoommates: false })).toBe('rooms');
+    expect(resolveDiscoverTab({ initialTab: 'roommates', allowRoommates: false })).toBe('rooms');
+    expect(resolveDiscoverTab({ paramTab: 'roommates', wholeOnly: true })).toBe('rooms');
+    expect(resolveDiscoverTab({ paramTab: 'roommates', allowRoommates: true })).toBe('roommates');
+  });
+
+  it('resolveDiscoverTab handles undefined, invalid, and uppercase params via the route alias', () => {
+    expect(resolveDiscoverTab({ paramTab: undefined, initialTab: 'roommates' })).toBe('roommates');
+    expect(resolveDiscoverTab({ paramTab: undefined, initialTab: 'rooms' })).toBe('rooms');
+    expect(resolveDiscoverTab({ paramTab: 'ROOMS', initialTab: 'roommates' })).toBe('roommates');
+    expect(resolveDiscoverTab({ paramTab: 'bogus', initialTab: 'rooms' })).toBe('rooms');
+    expect(resolveDiscoverTab({ paramTab: 'rooms', initialTab: 'roommates' })).toBe('rooms');
+  });
+
+  it('re-resolves route intent when wholeOnly flips true -> false', () => {
+    const mounted = resolveDiscoverTab({ paramTab: 'roommates', initialTab: 'roommates', wholeOnly: true });
+    expect(mounted).toBe('rooms');
+    const after = resolveDiscoverTab({ paramTab: 'roommates', initialTab: 'roommates', wholeOnly: false, allowRoommates: true });
+    expect(after).toBe('roommates');
+  });
+
+  it('Discover hub hides the Roommates tab and never mounts WebRoommatesScreen for non-renters', () => {
+    const src = read('screens/web/WebDiscoverScreen.tsx');
+    expect(src).toContain("canAccessRoute(resolveAppRole(user as any), 'WebRoommates')");
+    expect(src).toContain('{!roomsOnly ? (');
+    expect(src).toContain("activeTab === 'rooms' || roomsOnly ? (");
+    expect(src).toContain('if (paramChanged || wholeChanged || allowChanged || userChanged)');
+  });
+});
+
+describe('QA Pass 15 follow-up: cache headers after build', () => {
+  const HASHED = /\.[0-9a-f]{8,}(@[234]x)?\.[a-z0-9]+$/i;
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+    const f = join(dir, n);
+    return statSync(f).isDirectory() ? walk(f) : [f];
+  });
+
+  it('apply-site-config keeps X-Robots-Tag when a comment sits above /*', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rhome-headers-'));
+    const src = read('public/_headers').split('\n').filter((l) => !/^\s*X-Robots-Tag:/i.test(l)).join('\n');
+    writeFileSync(join(dir, '_headers'), '# leading comment\n' + src);
+    writeFileSync(join(dir, 'index.html'), '<html><head></head><body></body></html>');
+    execFileSync(process.execPath, [join(__dirname, '..', 'scripts', 'apply-site-config.js'), dir]);
+    const out = readFileSync(join(dir, '_headers'), 'utf8');
+    expect(out).toContain('X-Robots-Tag: noindex, nofollow');
+    expect(out.match(/X-Robots-Tag:/g)?.length).toBe(1);
+  });
+
+  it('built dist/_headers carries noindex and every dist/assets file is content-hashed', () => {
+    const distHeaders = join(__dirname, '..', 'dist', '_headers');
+    const distAssets = join(__dirname, '..', 'dist', 'assets');
+    if (!existsSync(distHeaders) || !existsSync(distAssets)) return; // dist is produced by scripts/build-web.sh
+    const h = readFileSync(distHeaders, 'utf8');
+    expect(h.match(/X-Robots-Tag: noindex, nofollow/g)?.length).toBe(1);
+    const files = walk(distAssets);
+    expect(files.length).toBeGreaterThan(0);
+    const unhashed = files.filter((f) => !HASHED.test(f));
+    expect(unhashed).toEqual([]);
+  });
+});
+
+describe('QA Pass 15 follow-up: signed-in native legal routes', () => {
+  it('registers FairHousing in the Profile stack next to Privacy and Terms', () => {
+    const ps = read('navigation/ProfileStackNavigator.tsx');
+    expect(ps).toContain('name="FairHousing"');
+    expect(ps).toContain('component={FairHousingScreen}');
+  });
+
+  it('App.tsx uses utils/legalRoutes for linking screens and path aliases', () => {
+    const app = read('App.tsx');
+    expect(app).toContain('utils/legalRoutes');
+    expect(app).toContain('...getLegalLinkingScreens(Platform.OS)');
+    expect(app).toContain('...getLegalPathAliases(Platform.OS)');
+    expect(app).not.toContain("PrivacyPolicy: 'privacy'");
+  });
+
+  it('native legal screens have a cold-open back fallback', () => {
+    const helper = read('navigation/legalHeaderOptions.tsx');
+    expect(helper).toContain('canGoBack');
+    expect(helper).toContain('goBack()');
+    expect(read('navigation/RootNavigator.tsx')).toContain('nativeLegalScreenOptions(');
+  });
+});
+
+describe('QA Pass 15 follow-up: review summaries and active-count parity', () => {
+  it('summarizeReviews ignores null, undefined, and non-finite ratings', () => {
+    const res = summarizeReviews([
+      { rating: 5 },
+      { rating: null },
+      { rating: undefined },
+      { rating: Number.NaN },
+      { rating: 3 },
+    ] as any);
+    expect(res.reviewCount).toBe(2);
+    expect(res.averageRating).toBe(4);
+    expect(res.starBreakdown[1]).toBe(0);
+    expect(summarizeReviews([{ rating: null }, { rating: Number.NaN }] as any)).toEqual({
+      averageRating: null,
+      reviewCount: 0,
+      starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    });
+    const outOfRange = summarizeReviews([{ rating: 0 }, { rating: 9 }]);
+    expect(outOfRange.starBreakdown[1]).toBe(1);
+    expect(outOfRange.starBreakdown[5]).toBe(1);
+    expect(Number.isFinite(outOfRange.averageRating as number)).toBe(true);
+  });
+
+  it('countActiveFromListingRows excludes inactive, archived, and rented_date rows but keeps null is_active', () => {
+    expect(countActiveFromListingRows([{ is_active: null }])).toBe(1);
+    expect(countActiveFromListingRows([{ is_active: false }])).toBe(0);
+    expect(countActiveFromListingRows([{ is_active: true, is_archived: true }])).toBe(0);
+    expect(countActiveFromListingRows([{ is_active: true, rented_date: '2026-01-01' }])).toBe(0);
+    const svc = read('services/listingService.ts');
+    const fn = svc.slice(svc.indexOf('export async function countActiveListings('), svc.indexOf('export async function countActiveListingsWithRetry'));
+    expect(fn).toContain(".or('is_active.is.null,is_active.eq.true')");
+    expect(fn).toContain(".is('rented_date', null)");
+    expect(fn).not.toContain(".eq('is_active', true)");
+  });
+
+  it('sidebar generation guard keeps a pushed count over a stale in-flight refresh', () => {
+    const before = getActiveListingsGeneration('guard-host');
+    notifySidebarActiveListings('guard-host', 4);
+    const after = getActiveListingsGeneration('guard-host');
+    expect(after).toBe(before + 1);
+    expect(resolveRefreshedActiveListings({ fetched: 7, previous: 4, startedGeneration: before, currentGeneration: after })).toBe(4);
+    expect(resolveRefreshedActiveListings({ fetched: 7, previous: 4, startedGeneration: after, currentGeneration: after })).toBe(7);
+    expect(resolveRefreshedActiveListings({ fetched: null, previous: 4, startedGeneration: after, currentGeneration: after })).toBe(4);
+  });
+
+  it('local/mock invite path only invites renters with accept_agent_offers === true', () => {
+    const users = [
+      { id: 'a', acceptAgentOffers: true },
+      { id: 'b', accept_agent_offers: true },
+      { id: 'c', acceptAgentOffers: false },
+      { id: 'd', acceptAgentOffers: null },
+      { id: 'e' },
+      { id: 'f', acceptAgentOffers: 'true' },
+    ];
+    expect(filterLocalInviteRenterIds(['a', 'b', 'c', 'd', 'e', 'f', 'missing'], users)).toEqual(['a', 'b']);
+    const svc = read('services/agentMatchmakerService.ts');
+    expect(svc).toContain('filterLocalInviteRenterIds(renterIds, localUsers');
   });
 });

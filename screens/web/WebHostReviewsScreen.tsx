@@ -4,7 +4,7 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-nat
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
-import { getHostReviews, summarizeReviews, HostReview, ReviewSummary } from '../../services/reviewService';
+import { getHostReviewsResult, summarizeReviews, HostReview, ReviewSummary } from '../../services/reviewService';
 import { C, Card, Avatar, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 
@@ -52,10 +52,14 @@ export default function WebHostReviewsScreen() {
     setError(null);
     try {
       // Single query: derive summary from fetched reviews instead of calling getHostReviews twice.
-      const r = await getHostReviews(hostId);
+      const res = await getHostReviewsResult(hostId);
       if (myReq !== reqIdRef.current) return;
-      setReviews(r);
-      setSummary(summarizeReviews(r));
+      if (res.error) {
+        setError(res.error);
+        return;
+      }
+      setReviews(res.data);
+      setSummary(summarizeReviews(res.data));
     } catch (e: any) {
       console.warn('[WebHostReviews] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load reviews');
@@ -65,6 +69,19 @@ export default function WebHostReviewsScreen() {
   }, [hostId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  // Different host (route param or account switch): clear the previous host's reviews.
+  const prevHostIdRef = useRef<string | undefined>(hostId);
+  useEffect(() => {
+    if (prevHostIdRef.current === hostId) return;
+    prevHostIdRef.current = hostId;
+    reqIdRef.current++;
+    setReviews([]);
+    setSummary({ averageRating: null, reviewCount: 0, starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
+    setError(null);
+    setLoading(!!hostId);
+    if (hostId) load();
+  }, [hostId, load]);
 
   const isOwn = hostId === user?.id;
 

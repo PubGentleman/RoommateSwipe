@@ -159,7 +159,14 @@ function getMockPropertyReviews(listingId: string): PropertyReview[] {
   ];
 }
 
-export async function getReviewsForListing(listingId: string): Promise<PropertyReview[]> {
+export interface ReviewFetchResult<T> {
+  data: T[];
+  /** Error message when the read failed or timed out; null on success (including a genuinely empty list). */
+  error: string | null;
+}
+
+/** Same read as getReviewsForListing, but reports failures/timeouts instead of returning [] (for Retry UI). */
+export async function getReviewsForListingResult(listingId: string): Promise<ReviewFetchResult<PropertyReview>> {
   try {
     const { data, error } = await withTimeout(
       supabase
@@ -172,13 +179,17 @@ export async function getReviewsForListing(listingId: string): Promise<PropertyR
     );
 
     if (error) throw error;
-    if (data && data.length > 0) return data;
-    if (shouldLoadMockData()) return getMockPropertyReviews(listingId);
-    return [];
-  } catch {
-    if (shouldLoadMockData()) return getMockPropertyReviews(listingId);
-    return [];
+    if (data && data.length > 0) return { data, error: null };
+    if (shouldLoadMockData()) return { data: getMockPropertyReviews(listingId), error: null };
+    return { data: [], error: null };
+  } catch (e: any) {
+    if (shouldLoadMockData()) return { data: getMockPropertyReviews(listingId), error: null };
+    return { data: [], error: e?.message || 'Could not load reviews' };
   }
+}
+
+export async function getReviewsForListing(listingId: string): Promise<PropertyReview[]> {
+  return (await getReviewsForListingResult(listingId)).data;
 }
 
 export async function getReviewSummary(listingId: string): Promise<ReviewSummary> {
@@ -430,7 +441,8 @@ function getMockHostReviews(hostId: string): HostReview[] {
   return allMockReviews;
 }
 
-export async function getHostReviews(hostId: string): Promise<HostReview[]> {
+/** Same read as getHostReviews, but reports failures/timeouts instead of returning [] (for Retry UI). */
+export async function getHostReviewsResult(hostId: string): Promise<ReviewFetchResult<HostReview>> {
   try {
     const { data, error } = await withTimeout(
       supabase
@@ -443,32 +455,40 @@ export async function getHostReviews(hostId: string): Promise<HostReview[]> {
     );
 
     if (error) throw error;
-    if (data && data.length > 0) return data;
-    if (shouldLoadMockData()) return getMockHostReviews(hostId);
-    return [];
-  } catch {
-    if (shouldLoadMockData()) return getMockHostReviews(hostId);
-    return [];
+    if (data && data.length > 0) return { data, error: null };
+    if (shouldLoadMockData()) return { data: getMockHostReviews(hostId), error: null };
+    return { data: [], error: null };
+  } catch (e: any) {
+    if (shouldLoadMockData()) return { data: getMockHostReviews(hostId), error: null };
+    return { data: [], error: e?.message || 'Could not load reviews' };
   }
 }
 
+export async function getHostReviews(hostId: string): Promise<HostReview[]> {
+  return (await getHostReviewsResult(hostId)).data;
+}
+
 /** Pure summary helper so screens that already fetched reviews avoid a second DB round trip. */
-export function summarizeReviews(reviews: readonly { rating: number }[] | null | undefined): ReviewSummary {
+export function summarizeReviews(reviews: readonly { rating: number | null | undefined }[] | null | undefined): ReviewSummary {
   const list = reviews || [];
   const starBreakdown: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   let total = 0;
+  // Only reviews with a real numeric rating count toward the average, buckets, and reviewCount.
+  let validCount = 0;
 
   for (const review of list) {
+    if (!review || review.rating == null) continue;
     const r = Number(review.rating);
     if (!Number.isFinite(r)) continue;
     const bucket = Math.min(5, Math.max(1, Math.round(r)));
     starBreakdown[bucket] = (starBreakdown[bucket] || 0) + 1;
     total += r;
+    validCount += 1;
   }
 
   return {
-    averageRating: list.length > 0 ? total / list.length : null,
-    reviewCount: list.length,
+    averageRating: validCount > 0 ? total / validCount : null,
+    reviewCount: validCount,
     starBreakdown,
   };
 }
@@ -476,6 +496,14 @@ export function summarizeReviews(reviews: readonly { rating: number }[] | null |
 export async function getHostReviewSummary(hostId: string): Promise<ReviewSummary> {
   const reviews = await getHostReviews(hostId);
   return summarizeReviews(reviews);
+}
+
+/** Dashboard variant: `error` is set when the reviews read failed or timed out, so callers keep prior values. */
+export async function getHostReviewSummaryResult(
+  hostId: string,
+): Promise<{ summary: ReviewSummary; error: string | null }> {
+  const res = await getHostReviewsResult(hostId);
+  return { summary: summarizeReviews(res.data), error: res.error };
 }
 
 export async function submitHostReview(params: {

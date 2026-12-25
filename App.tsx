@@ -25,6 +25,7 @@ import { initSentry } from "./lib/sentry";
 
 import { RootNavigator } from "./navigation/RootNavigator";
 import { UNLINKED_WEB_SCREEN_PATHS } from "./navigation/unlinkedWebScreenPaths";
+import { getLegalLinkingScreens, getLegalPathAliases } from "./utils/legalRoutes";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
@@ -113,9 +114,7 @@ function ThemedNavigation() {
             '/occupationpicker': '/preferences/occupation',
             '/lifestylequestions': '/profile/lifestyle',
             '/forgot-password': '/WebForgotPassword',
-            '/privacy-policy': '/privacy',
-            '/terms-of-service': '/terms',
-            ...(Platform.OS === 'web' ? { '/fair-housing': '/terms' } : {}),
+            ...getLegalPathAliases(Platform.OS),
             '/my-interests': '/profile/interests',
             '/webexplore': '/explore',
             '/jointeam': '/team/join/invalid',
@@ -157,16 +156,7 @@ function ThemedNavigation() {
             WebAbout: 'about',
             WebDownload: 'download',
             WebFAQ: 'faq',
-            ...(Platform.OS === 'web'
-              ? {
-                  WebPrivacyPolicy: 'privacy',
-                  WebTermsOfService: 'terms',
-                }
-              : {
-                  PrivacyPolicy: 'privacy',
-                  TermsOfService: 'terms',
-                  FairHousing: 'fair-housing',
-                }),
+            ...getLegalLinkingScreens(Platform.OS),
             WebContact: 'contact',
             WebDiscover: 'discover',
             WebExplore: 'explore',

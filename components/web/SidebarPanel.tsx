@@ -25,8 +25,8 @@ import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
-import { subscribeSidebarRefresh, subscribeSidebarUnread, subscribeSidebarActiveListings } from '../../utils/sidebarRefresh';
-import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
+import { subscribeSidebarRefresh, subscribeSidebarUnread, subscribeSidebarActiveListings, getActiveListingsGeneration, resolveRefreshedActiveListings } from '../../utils/sidebarRefresh';
+import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, clearSidebarWeekCaches, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
@@ -189,8 +189,11 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
       });
     }
   }), [user?.id, isHost, isRenter]);
+  // Latest active-listings count pushed by a listing mutation (notifySidebarActiveListings), per user.
+  const pushedActiveRef = React.useRef<{ uid: string; count: number } | null>(null);
   useEffect(() => subscribeSidebarActiveListings((uid, count) => {
     if (!user?.id || uid !== user.id || !isHost) return;
+    pushedActiveRef.current = { uid, count };
     setWeek((curr) => {
       const base: HostWeekData = curr ?? peekHostWeekCache(uid) ?? { activeListings: count, listingLimit: null, newApplications: null, unreadMessages: null, listingViews: null, viewsDays: null };
       const next: HostWeekData = { ...base, activeListings: count };
@@ -216,12 +219,35 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     };
   }, [refresh]);
 
+  // Sign-out / account switch: never keep showing the previous account's sidebar stats.
+  const prevSidebarUserRef = React.useRef<string | undefined>(user?.id);
+  useEffect(() => {
+    const prev = prevSidebarUserRef.current;
+    const next = user?.id;
+    if (prev === next) return;
+    prevSidebarUserRef.current = next;
+    if (!next) clearSidebarWeekCaches();
+    pushedActiveRef.current = null;
+    hostReqRef.current++;
+    renterReqRef.current++;
+    const cachedHost = next ? peekHostWeekCache(next) : null;
+    const cachedRenter = next ? peekRenterWeekCache(next) : null;
+    setWeek(cachedHost);
+    setWeekLoading(!!next && !cachedHost);
+    setRenterWeek(cachedRenter);
+    setRenterUnread(cachedRenter?.unreadMessages ?? null);
+    setRenterWeekLoading(!!next && !cachedRenter);
+    setListingCount(null);
+    setEmailVerified(null);
+  }, [user?.id]);
+
   useEffect(() => {
     let alive = true;
     if (!user?.id) return;
     fetchEmailVerified().then((v) => { if (alive) setEmailVerified(v); });
     if (isHost) {
       const reqId = ++hostReqRef.current;
+      const activeGenAtStart = getActiveListingsGeneration(user.id);
       const existingHost = peekHostWeekCache(user.id);
       if (existingHost) {
         setWeek(existingHost);
@@ -245,7 +271,15 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
         if (!alive || reqId !== hostReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
         const prev = peekHostWeekCache(user.id);
-        const merged: HostWeekData = prev ? (Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v ?? (prev as any)[k] ?? null])) as unknown as HostWeekData) : d;
+        const merged: HostWeekData = prev ? (Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v ?? (prev as any)[k] ?? null])) as unknown as HostWeekData) : { ...d };
+        // A listing mutation pushed a fresher active count while this refresh was in flight: keep the pushed count.
+        const pushed = pushedActiveRef.current && pushedActiveRef.current.uid === user.id ? pushedActiveRef.current.count : null;
+        merged.activeListings = resolveRefreshedActiveListings({
+          fetched: d.activeListings,
+          previous: pushed ?? prev?.activeListings ?? null,
+          startedGeneration: activeGenAtStart,
+          currentGeneration: getActiveListingsGeneration(user.id),
+        });
         rememberHostWeek(user.id, merged);
         setWeek(merged);
         setWeekLoading(false);

@@ -15,7 +15,7 @@ import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
 import HostPlanUsageCard from '../../components/HostPlanUsageCard';
 import { supabase } from '../../lib/supabase';
 import { getFeedEvents, FeedEvent } from '../../services/activityFeedService';
-import { getHostReviewSummary } from '../../services/reviewService';
+import { getHostReviewSummaryResult } from '../../services/reviewService';
 import { getHostChecklist, type HostChecklistStatus } from '../../utils/hostOnboardingChecklist';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { countListingInquiries } from '../../utils/hostInbox';
@@ -25,9 +25,13 @@ interface ListingRow {
   title: string;
   rent: number;
   photos: string[];
-  is_active: boolean;
+  /** Raw DB value (null is treated as active, same as My Listings). */
+  is_active: boolean | null;
   is_paused: boolean;
   is_rented: boolean;
+  is_archived: boolean;
+  is_draft: boolean;
+  rented_date: string | null;
   /** Live boost from the real columns (boost_active AND boost_expires_at > now). */
   is_boosted: boolean;
   views: number;
@@ -45,9 +49,12 @@ const FALLBACK_GRADIENTS: Array<[string, string]> = [
 ];
 
 function statusFor(l: ListingRow): { label: string; variant: 'success' | 'warning' | 'neutral' | 'info' } {
-  if (l.is_rented) return { label: 'Rented', variant: 'neutral' };
+  // Same precedence as My Listings getStatus / countActiveFromListingRows.
+  if (l.is_archived) return { label: 'Archived', variant: 'neutral' };
+  if (l.is_draft || (l.is_active === false && !l.is_paused && !l.is_rented)) return { label: 'Draft', variant: 'info' };
+  if (l.is_rented || l.rented_date) return { label: 'Rented', variant: 'neutral' };
   if (l.is_paused) return { label: 'Paused', variant: 'warning' };
-  if (!l.is_active) return { label: 'Draft', variant: 'info' };
+  if (l.is_active === false) return { label: 'Paused', variant: 'warning' };
   return { label: 'Active', variant: 'success' };
 }
 
@@ -87,6 +94,8 @@ export default function WebHostDashboardScreen() {
   const [inquiryActivity, setInquiryActivity] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [reviewSummary, setReviewSummary] = useState<{ averageRating: number | null; reviewCount: number } | null>(null);
+  // Active listings KPI uses the same predicate as the sidebar / My Listings (countActiveFromListingRows).
+  const [activeListingCount, setActiveListingCount] = useState(0);
   const [checklist, setChecklist] = useState<HostChecklistStatus | null>(null);
   const [checklistDismissed, setChecklistDismissed] = useState(false);
   const reqIdRef = useRef(0);
@@ -99,36 +108,38 @@ export default function WebHostDashboardScreen() {
     // Recommended DB indexes (do not apply here):
     //   host_reviews(host_id, created_at desc), listings(host_id, created_at desc),
     //   interest_cards(listing_id), matches(listing_id)
-    const safe = <T,>(label: string, p: PromiseLike<T>, fallback: T, ms = 8000): Promise<T> =>
+    // Resolves null on failure/timeout so callers can keep the previously loaded values instead of showing zeros.
+    const safe = <T,>(label: string, p: PromiseLike<T>, ms = 8000): Promise<T | null> =>
       withTimeout(Promise.resolve(p), ms, label).catch((err) => {
         console.warn(`[WebHostDashboard] ${label} failed`, err?.message || err);
-        return fallback;
+        return null;
       });
 
     // Fire independent reads immediately instead of waiting behind getMyListings (fixes >18s Reviews waterfall).
     const listingsPromise = withTimeout(getMyListings(user.id), 12000, 'getMyListings');
-    const contactsPromise = safe('fetchHostListingContacts', fetchHostListingContacts(user.id), []);
-    const feedPromise = safe('getFeedEvents', getFeedEvents(user.id, 6), [] as FeedEvent[]);
-    const reviewsPromise = safe('getHostReviewSummary', getHostReviewSummary(user.id), {
-      averageRating: null,
-      reviewCount: 0,
-      starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-    }, 6000);
+    const contactsPromise = safe('fetchHostListingContacts', fetchHostListingContacts(user.id));
+    const feedPromise = safe('getFeedEvents', getFeedEvents(user.id, 6));
+    const reviewsPromise = safe('getHostReviewSummary', getHostReviewSummaryResult(user.id), 6000);
     const dismissedPromise = AsyncStorage.getItem(CHECKLIST_DISMISS_KEY(user.id)).catch(() => null);
 
     // Update Reviews card the moment its query finishes (never waits for listings/feed/checklist).
     reviewsPromise
-      .then((summary) => {
-        if (myReq === reqIdRef.current) {
-          setReviewSummary({ averageRating: summary.averageRating, reviewCount: summary.reviewCount });
+      .then((res) => {
+        if (myReq !== reqIdRef.current) return;
+        // Failed/timed-out refresh: keep the previous summary rather than overwriting it with zeros.
+        if (!res || res.error) {
+          setReviewSummary((prev) => { if (prev) return prev; return { averageRating: null, reviewCount: 0 }; });
+          return;
         }
+        setReviewSummary({ averageRating: res.summary.averageRating, reviewCount: res.summary.reviewCount });
       })
       .catch(() => {
-        if (myReq === reqIdRef.current) setReviewSummary({ averageRating: null, reviewCount: 0 });
+        if (myReq === reqIdRef.current) setReviewSummary((prev) => { if (prev) return prev; return { averageRating: null, reviewCount: 0 }; });
       });
     // Update Activity feed independently too.
     feedPromise.then((feed) => {
-      if (myReq === reqIdRef.current) setActivity(feed || []);
+      if (myReq !== reqIdRef.current || feed == null) return; // keep prior activity on failure
+      setActivity(feed || []);
     });
 
     try {
@@ -140,17 +151,28 @@ export default function WebHostDashboardScreen() {
         title: r.title || 'Untitled listing',
         rent: r.rent || 0,
         photos: r.photos || [],
-        is_active: r.is_active ?? true,
+        is_active: r.is_active ?? null,
         is_paused: r.is_paused ?? false,
         is_rented: r.is_rented ?? false,
+        is_archived: r.is_archived === true,
+        is_draft: r.is_draft === true,
+        rented_date: r.rented_date ?? null,
         is_boosted: isListingBoostActive(r),
         views: 0,
         inquiries: 0,
       }));
-      setListings(baseMapped);
+      // Keep previously loaded views/inquiries while the secondary metrics refresh.
+      setListings((prev) => {
+        const prevById = new Map(prev.map((l) => [l.id, l]));
+        return baseMapped.map((l) => {
+          const old = prevById.get(l.id);
+          return old ? { ...l, views: old.views, inquiries: old.inquiries } : l;
+        });
+      });
       setLoading(false);
 
       const liveActive = countActiveFromListingRows(rows || []);
+      setActiveListingCount(liveActive);
       applyActiveListingsToSidebarCache(user.id, liveActive);
       notifySidebarActiveListings(user.id, liveActive);
 
@@ -189,12 +211,16 @@ export default function WebHostDashboardScreen() {
       // Same sources as /WebMyListings: unique viewers from listing_view_stats, inquiries = distinct renters
       // with an interest card or a "Contact host" thread. listing_events is not written by those flows.
       const [statsRes, cardsRes, matchesRes, contactsRaw] = await Promise.all([
-        safe<{ data: any[] | null }>('listing_view_stats', supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids), { data: [] }),
-        safe<{ data: any[] | null }>('interest_cards', supabase.from('interest_cards').select('listing_id, sender_id, created_at, personal_note, listing_title').in('listing_id', ids), { data: [] }),
-        safe<{ data: any[] | null }>('matches', supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids).or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`), { data: [] }),
+        safe<{ data: any[] | null; error?: any }>('listing_view_stats', supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids)),
+        safe<{ data: any[] | null; error?: any }>('interest_cards', supabase.from('interest_cards').select('listing_id, sender_id, created_at, personal_note, listing_title').in('listing_id', ids)),
+        safe<{ data: any[] | null; error?: any }>('matches', supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids).or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`)),
         contactsPromise,
       ]);
       if (myReq !== reqIdRef.current) return;
+
+      // Supabase returns query errors in `error` instead of throwing; treat those as failures too.
+      const statsOk = !!statsRes && !(statsRes as any).error;
+      const inquiriesOk = !!cardsRes && !(cardsRes as any).error && !!matchesRes && !(matchesRes as any).error && contactsRaw != null;
 
       const viewsById: Record<string, number> = {};
       for (const r of (statsRes as any)?.data || []) {
@@ -204,7 +230,7 @@ export default function WebHostDashboardScreen() {
       const matchesData = (matchesRes as any)?.data || [];
       const inquiriesById = countListingInquiries(user.id, cardsData, matchesData);
       const cardInquiries = cardsData.filter((c: any) => c.listing_id);
-      const contacts = contactsWithoutCard(contactsRaw, cardsData);
+      const contacts = contactsWithoutCard(contactsRaw || [], cardsData);
       const recentInquiries = [
         ...cardInquiries,
         ...contacts.map((c) => ({ listing_id: c.listingId, sender_id: c.renterId, created_at: c.createdAt, listing_title: c.listingTitle, personal_note: 'Contacted you about this listing.' })),
@@ -212,8 +238,12 @@ export default function WebHostDashboardScreen() {
         .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
         .slice(0, 6);
 
-      setListings((prev) => prev.map((l) => ({ ...l, views: viewsById[l.id] || 0, inquiries: inquiriesById[l.id] || 0 })));
-      setInquiryActivity(recentInquiries);
+      setListings((prev) => prev.map((l) => ({
+        ...l,
+        views: statsOk ? (viewsById[l.id] || 0) : l.views,
+        inquiries: inquiriesOk ? (inquiriesById[l.id] || 0) : l.inquiries,
+      })));
+      if (inquiriesOk) setInquiryActivity(recentInquiries);
     } catch (e: any) {
       console.warn('[WebHostDashboard] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load dashboard');
@@ -224,16 +254,41 @@ export default function WebHostDashboardScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  // Account switch / sign-out: drop the previous account's dashboard data immediately.
+  const prevUserIdRef = useRef<string | undefined>(user?.id);
   useEffect(() => {
-    if (!user?.id) return;
-    const channel = supabase
-      .channel(`host-dashboard-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings', filter: `host_id=eq.${user.id}` }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    if (prevUserIdRef.current === user?.id) return;
+    prevUserIdRef.current = user?.id;
+    reqIdRef.current++;
+    setListings([]);
+    setActivity([]);
+    setInquiryActivity([]);
+    setReviewSummary(null);
+    setActiveListingCount(0);
+    setChecklist(null);
+    setError(null);
+    setLoading(!!user?.id);
+    if (user?.id) load();
   }, [user?.id, load]);
 
-  const activeCount = listings.filter((l) => l.is_active && !l.is_paused && !l.is_rented).length;
+  useEffect(() => {
+    if (!user?.id) return;
+    // Debounce bursts of listing changes into a single reload.
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const channel = supabase
+      .channel(`host-dashboard-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings', filter: `host_id=eq.${user.id}` }, () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => { debounceTimer = null; load(); }, 400);
+      })
+      .subscribe();
+    return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id, load]);
+
+  const activeCount = activeListingCount;
   const totalViews = listings.reduce((s, l) => s + l.views, 0);
   const totalInquiries = listings.reduce((s, l) => s + l.inquiries, 0);
   const monthlyRevenue = listings.filter((l) => l.is_rented).reduce((s, l) => s + l.rent, 0);

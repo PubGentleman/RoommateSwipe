@@ -7,22 +7,15 @@ import WebRoommatesScreen from './WebRoommatesScreen';
 import { useAuth } from '../../contexts/AuthContext';
 import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import { getRhomeColors } from '../../theme/rhomeTokens';
+import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
+import { resolveDiscoverTab, type DiscoverTab } from '../../utils/discoverTab';
 
-export type DiscoverTab = 'rooms' | 'roommates';
+export type { DiscoverTab };
+export { resolveDiscoverTab };
 
 const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
 const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {};
 
-export function resolveDiscoverTab(opts: {
-  paramTab?: string | null;
-  initialTab?: DiscoverTab;
-  wholeOnly?: boolean;
-}): DiscoverTab {
-  if (opts.wholeOnly) return 'rooms';
-  if (opts.paramTab === 'roommates') return 'roommates';
-  if (opts.paramTab === 'rooms') return 'rooms';
-  return opts.initialTab === 'roommates' ? 'roommates' : 'rooms';
-}
 
 export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: DiscoverTab }) {
   const c = getRhomeColors('light');
@@ -30,39 +23,47 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const wholeOnly = isWholeRenterProfile(user as any);
+  // Same gate as the /roommates route (roleScreen('WebRoommates')): hosts, agents and companies never see Roommates.
+  const allowRoommates = canAccessRoute(resolveAppRole(user as any), 'WebRoommates');
+  const roomsOnly = wholeOnly || !allowRoommates;
+  const userId: string | undefined = (user as any)?.id;
   const paramTab: string | undefined = route?.params?.tab;
-  const resolvedInitial = resolveDiscoverTab({ paramTab, initialTab, wholeOnly });
+  const resolvedInitial = resolveDiscoverTab({ paramTab, initialTab, wholeOnly, allowRoommates });
 
   const [activeTab, setActiveTab] = useState<DiscoverTab>(resolvedInitial);
   const prevParamTabRef = useRef<string | undefined>(paramTab);
   const prevInitialTabRef = useRef<DiscoverTab>(initialTab);
+  const prevWholeOnlyRef = useRef<boolean>(wholeOnly);
+  const prevAllowRoommatesRef = useRef<boolean>(allowRoommates);
+  const prevUserIdRef = useRef<string | undefined>(userId);
 
-  // Enforce whole-apartment renter mode without coupling to tab clicks.
-  useEffect(() => {
-    if (wholeOnly) setActiveTab('rooms');
-  }, [wholeOnly]);
-
-  // Sync only when external route params or route alias (initialTab) actually change,
+  // Sync only when external route params, route alias (initialTab), renter mode, role access, or account change,
   // never when activeTab changes from a local click (prevents snap-back if setParams is async/no-op).
   useEffect(() => {
     const paramChanged = paramTab !== prevParamTabRef.current;
     const initialChanged = initialTab !== prevInitialTabRef.current;
+    const wholeChanged = wholeOnly !== prevWholeOnlyRef.current;
+    const allowChanged = allowRoommates !== prevAllowRoommatesRef.current;
+    const userChanged = userId !== prevUserIdRef.current;
     prevParamTabRef.current = paramTab;
     prevInitialTabRef.current = initialTab;
+    prevWholeOnlyRef.current = wholeOnly;
+    prevAllowRoommatesRef.current = allowRoommates;
+    prevUserIdRef.current = userId;
 
-    if (wholeOnly) {
-      setActiveTab('rooms');
-      return;
-    }
-    if (paramChanged && (paramTab === 'rooms' || paramTab === 'roommates')) {
-      setActiveTab(paramTab);
+    // Any external param change re-resolves route intent, including Back/Forward clearing ?tab=
+    // to undefined and invalid/uppercase values (which fall back to the route alias).
+    if (paramChanged || wholeChanged || allowChanged || userChanged) {
+      setActiveTab(resolveDiscoverTab({ paramTab, initialTab, wholeOnly, allowRoommates }));
     } else if (initialChanged && !paramTab) {
-      setActiveTab(initialTab);
+      setActiveTab(resolveDiscoverTab({ paramTab, initialTab, wholeOnly, allowRoommates }));
+    } else if (roomsOnly) {
+      setActiveTab((curr) => (curr === 'roommates' ? 'rooms' : curr));
     }
-  }, [paramTab, initialTab, wholeOnly]);
+  }, [paramTab, initialTab, wholeOnly, allowRoommates, userId, roomsOnly]);
 
   const switchTab = (next: DiscoverTab) => {
-    if (wholeOnly && next === 'roommates') return;
+    if (roomsOnly && next === 'roommates') return;
     setActiveTab(next);
     try {
       navigation.setParams?.({ tab: next });
@@ -90,12 +91,12 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
                 activeTab === 'rooms'
                   ? { backgroundColor: c.coral, borderRightColor: c.rule }
                   : { backgroundColor: c.surface, borderRightColor: c.rule },
-                !wholeOnly ? { borderRightWidth: 1 } : null,
+                !roomsOnly ? { borderRightWidth: 1 } : null,
               ]}
             >
               <Text style={[s.tabText, { color: activeTab === 'rooms' ? c.onCoral : c.ink }]}>Rooms</Text>
             </Pressable>
-            {!wholeOnly ? (
+            {!roomsOnly ? (
               <Pressable
                 role="tab"
                 aria-selected={activeTab === 'roommates'}
@@ -118,7 +119,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
       </View>
 
       <View style={s.content}>
-        {activeTab === 'rooms' ? (
+        {activeTab === 'rooms' || roomsOnly ? (
           <WebExploreScreen embedded />
         ) : (
           <WebRoommatesScreen embedded />
