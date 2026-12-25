@@ -67,7 +67,7 @@ describe('no fee tied to a placement or rental outcome', () => {
     }
   });
   it('a migration/notes file records the removal and why', () => {
-    const m = readFileSync(join(ROOT, 'supabase/migrations/20261130000950_remove_outcome_fees.sql'), 'utf8');
+    const m = readFileSync(join(ROOT, 'supabase/migrations/archive/legacy-baseline/20261130000950_remove_outcome_fees.sql'), 'utf8');
     expect(m).toContain("Errol's decision");
     expect(m).toContain('reviewed by Legal/counsel');
     expect(m).toContain('CHECK (coalesce(placement_fee_cents, 0) = 0) NOT VALID');

@@ -90,7 +90,7 @@ describe('A. Criminal-clear badge and Plaid webhook', () => {
     expect(sandboxMayAwardBadge(true)).toBe(false);
   });
   it('A6 host-visible badge surface has no criminal/credit fields; identity-only wording', () => {
-    const mig = src('supabase/migrations/20261130000400_identity_only_badges.sql');
+    const mig = src('supabase/migrations/archive/legacy-baseline/20261130000400_identity_only_badges.sql');
     const view = mig.slice(mig.indexOf('CREATE VIEW public.public_background_badges'), mig.indexOf('GRANT SELECT ON public.public_background_badges'));
     expect(view).not.toMatch(/criminal_clear|credit_score_range/);
     expect(ID_VERIFIED_BADGE_LABEL).toBe('ID verified (identity only, not a background check)');
@@ -105,7 +105,7 @@ describe('A. Criminal-clear badge and Plaid webhook', () => {
     expect(ENHANCED_CHECK_ENABLED).toBe(false);
   });
   it('A8 migration nulls legacy values (file only; not run — needs Errol-approved backup)', () => {
-    const mig = src('supabase/migrations/20261130000400_identity_only_badges.sql');
+    const mig = src('supabase/migrations/archive/legacy-baseline/20261130000400_identity_only_badges.sql');
     expect(mig).toContain('UPDATE public.background_checks SET criminal_clear = NULL');
     expect(mig).toMatch(/credit_score_range\s*=\s*NULL/);
   });

@@ -263,12 +263,12 @@ describe('server side: candidate queries and Edge Functions', () => {
 });
 
 describe('draft 191 migration (proposed, not applied)', () => {
-  const file = 'supabase/drafts/191_host_roommate_profile_PROPOSED_NOT_APPLIED.sql';
+  const file = 'supabase/drafts/191_host_roommate_profile_APPLIED_IN_PROD.sql';
   const sql = read(file);
   it('lives in drafts, not migrations', () => {
     expect(fs.existsSync(path.join(ROOT, file))).toBe(true);
     expect(fs.readdirSync(path.join(ROOT, 'supabase/migrations')).some((f) => /roommate_profile_visible|host_roommate/.test(f))).toBe(false);
-    expect(fs.existsSync(path.join(ROOT, 'supabase/drafts/191_host_roommate_profile.rollback_PROPOSED_NOT_APPLIED.sql'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT, 'supabase/drafts/191_host_roommate_profile.rollback.sql'))).toBe(true);
   });
   it('adds the opt-in OFF by default, readable but not client-writable', () => {
     expect(sql).toMatch(/add column if not exists roommate_profile_visible boolean not null default false/);

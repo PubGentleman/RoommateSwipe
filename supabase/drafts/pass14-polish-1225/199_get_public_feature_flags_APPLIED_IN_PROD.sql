@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- Draft 199 (NOT APPLIED): read-only public monetization flags RPC for hooks/useMonetizationFlags.ts.
 -- Why: the client calls supabase.rpc('get_public_feature_flags'), which does not exist yet (PostgREST 404 on every
 -- signed-in load). The hook then falls back to app_config and stays fail-closed OFF.

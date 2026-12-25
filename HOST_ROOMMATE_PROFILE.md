@@ -16,7 +16,7 @@ Approved by Errol, Dec 14 2026. Branch `host-roommate-profile-1214` (from ship-1
 The switch also hides itself if get_my_user has no `roommate_profile_visible` field (migration not applied).
 
 ## Database (draft 191, NOT applied)
-- `supabase/drafts/191_host_roommate_profile_PROPOSED_NOT_APPLIED.sql` and `...rollback_PROPOSED_NOT_APPLIED.sql`
+- `supabase/drafts/191_host_roommate_profile_APPLIED_IN_PROD.sql` and `191_host_roommate_profile.rollback.sql`
 - Local stub test (never production): `supabase/drafts/191_local_test/run_local_test.sql` — passed on a throwaway local Postgres 17.
 
 ## Paywall hook (renter plans branch, RENTER_PAYWALL_ENABLED OFF)

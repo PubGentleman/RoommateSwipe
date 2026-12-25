@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { PLANS } from '../supabase/functions/_shared/pricing.ts';
 
-export const PLAN_SQL_PATH = 'supabase/migrations/20261130000600_plan_catalog.sql';
+export const PLAN_SQL_PATH = 'supabase/migrations/archive/retired-do-not-reapply/20261130000600_plan_catalog.sql';
 
 const q = (v: string | null) => (v === null ? 'NULL' : `'${v.replace(/'/g, "''")}'`);
 const n = (v: number | null) => (v === null ? 'NULL' : String(v));

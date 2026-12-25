@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- Draft 197 (Dec 25 2026). NOT APPLIED. Additive only.
 -- Per-state host listing Terms & Disclosures (Errol, Dec 24 2026).
 -- When a host makes a listing live in a state that has an active row in public.state_listing_terms_requirements,

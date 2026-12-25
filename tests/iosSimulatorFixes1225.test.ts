@@ -148,12 +148,12 @@ describe('4. accept_agent_offers defaults OFF', () => {
     expect(p).not.toMatch(/acceptAgentOffers[^\n]*\?\? true/);
   });
   it('draft migration changes only the default on public.users, no backfill, marked not applied', () => {
-    const f = 'supabase/migrations/20261225110000_accept_agent_offers_default_false_NOT_APPLIED.sql';
+    const f = 'supabase/migrations/20261225110000_accept_agent_offers_default_false.sql';
     const sql = read(f);
     expect(sql).toMatch(/ALTER TABLE public\.users ALTER COLUMN accept_agent_offers SET DEFAULT false;/);
     expect(sql).not.toMatch(/^\s*UPDATE\b/im);
     expect(sql).toMatch(/SET DEFAULT true;/);
-    expect(read('supabase/migrations/059_renter_agent_company_opt_out.sql')).toMatch(/ALTER TABLE public\.users/);
+    expect(read('supabase/migrations/archive/legacy-baseline/059_renter_agent_company_opt_out.sql')).toMatch(/ALTER TABLE public\.users/);
   });
 });
 

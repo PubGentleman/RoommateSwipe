@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- Draft 191: host roommate profile ("Show my roommate profile" for hosts in renter mode). PROPOSED, NOT APPLIED.
 -- Approved by Errol (Dec 14 2026, "yes"). LOCAL BUILD ONLY (branch host-roommate-profile-1214). Do NOT apply without the owner's go.
 --
@@ -11,7 +14,7 @@
 --      functions is the live definition as of Dec 14 2026 (pg_get_functiondef), unchanged.
 --   5. Partial index for the deck's OR filter.
 -- Turning it off (visible = false) removes the host from every roommate query at once: all of them filter on this column.
--- Rollback: 191_host_roommate_profile.rollback_PROPOSED_NOT_APPLIED.sql
+-- Rollback: 191_host_roommate_profile.rollback.sql
 -- Ship order: apply this, then deploy calculate-match-scores, pi-auto-assemble, notify-new-matches, ai-match-assistant, and flip
 -- HOST_ROOMMATE_PROFILE_ENABLED (supabase/functions/_shared/featureFlags.ts) to true in the same app release.
 

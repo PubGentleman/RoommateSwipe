@@ -17,7 +17,7 @@ grant select on public.profiles to authenticated;
 grant update (is_deleted) on public.users to authenticated;
 grant update (sleep_schedule) on public.profiles to authenticated;
 
-\i ../192_livein_host_matching_PROPOSED_NOT_APPLIED.sql
+\i ../192_livein_host_matching_APPLIED_IN_PROD.sql
 
 insert into public.users (id, role, roommate_profile_visible) values
   ('00000000-0000-0000-0000-0000000000a1', 'host', true),
@@ -77,7 +77,7 @@ do $$ declare ok boolean := false; begin
   raise notice 'draft 192 constraint check passed';
 end $$;
 
-\i ../192_livein_host_matching.rollback_PROPOSED_NOT_APPLIED.sql
+\i ../192_livein_host_matching.rollback.sql
 do $$ begin
   if exists (select 1 from information_schema.columns where table_name = 'users' and column_name = 'host_renter_search') then raise exception 'FAIL rollback users'; end if;
   if exists (select 1 from information_schema.columns where table_name = 'profiles' and column_name = 'host_about_you_at') then raise exception 'FAIL rollback profiles'; end if;
@@ -85,5 +85,5 @@ do $$ begin
   raise notice 'draft 192 rollback checks passed';
 end $$;
 -- Re-apply after rollback (idempotent apply).
-\i ../192_livein_host_matching_PROPOSED_NOT_APPLIED.sql
+\i ../192_livein_host_matching_APPLIED_IN_PROD.sql
 do $$ begin raise notice 'draft 192 re-apply passed'; end $$;

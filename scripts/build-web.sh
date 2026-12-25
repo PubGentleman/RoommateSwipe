@@ -38,6 +38,23 @@ for flag in "${REQUIRED_EAS_FLAGS[@]}"; do
   fi
 done
 
+# Cloudflare Pages Functions live in ./functions at the repo root. wrangler pages deploy dist
+# picks them up from the working directory, so always deploy from the repo root (never copy
+# functions/ into dist/). The /_expo/static/* guard needs public/_routes.json in the output.
+if [ ! -f 'functions/_expo/static/[[path]].js' ]; then
+  echo "ERROR: functions/_expo/static/[[path]].js is missing; the /_expo/static 404 guard would not deploy." >&2
+  exit 1
+fi
+
 npx expo export --clear --platform web --output-dir dist
 node scripts/postexport-fix-assets.js dist
 node scripts/apply-site-config.js dist
+if [ ! -f dist/_routes.json ] || ! grep -q '/_expo/static/' dist/_routes.json; then
+  echo "ERROR: dist/_routes.json is missing or does not route /_expo/static/* to Pages Functions." >&2
+  exit 1
+fi
+if [ -d dist/functions ]; then
+  echo "ERROR: dist/functions exists; Pages Functions must stay at the repo root, not inside dist/." >&2
+  exit 1
+fi
+echo "build-web: functions/_expo/static guard present; dist/_routes.json routes /_expo/static/*"

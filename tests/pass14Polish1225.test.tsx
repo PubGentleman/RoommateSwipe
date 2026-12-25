@@ -81,7 +81,7 @@ describe('#1 get_public_feature_flags hook handling (fail-closed)', () => {
   });
 
   it('draft 199 is SECURITY DEFINER, empty search_path, three keys only, explicit grants, with rollback', () => {
-    const sql = read('supabase/drafts/pass14-polish-1225/199_get_public_feature_flags_NOT_APPLIED.sql');
+    const sql = read('supabase/drafts/pass14-polish-1225/199_get_public_feature_flags_APPLIED_IN_PROD.sql');
     expect(sql).toMatch(/security definer/i);
     expect(sql).toMatch(/set search_path = ''/);
     expect(sql).toContain("('paywall_enabled'), ('paid_boosts_enabled'), ('paid_addons_enabled')");

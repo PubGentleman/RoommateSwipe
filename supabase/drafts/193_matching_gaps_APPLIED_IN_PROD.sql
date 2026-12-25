@@ -1,6 +1,9 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- =====================================================================================================================
 -- Draft 193: host-to-renter matching gaps (Errol approved the build Dec 15 2026). PROPOSED, NOT APPLIED.
--- Branch matching-gaps-1215. Rollback: 193_matching_gaps_rollback_PROPOSED_NOT_APPLIED.sql
+-- Branch matching-gaps-1215. Rollback: 193_matching_gaps_rollback.sql
 -- Local stub test (never production): supabase/drafts/193_local_test/run_local_test.sql
 --
 -- 1. profiles.budget_no_limit  "No limit" on the $0-$10k+ budget slider is an answer. The app also keeps writing budget_max = 10001

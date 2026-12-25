@@ -30,9 +30,9 @@ insert into public.profiles (user_id, budget_max, lease_duration) values
 insert into public.listings values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', 'Room', '6_months', 1500),
   ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000b1', 'Unit', null, 3000);
 
-\i ../193_matching_gaps_PROPOSED_NOT_APPLIED.sql
+\i ../193_matching_gaps_APPLIED_IN_PROD.sql
 -- idempotent: a second run changes nothing and does not fail
-\i ../193_matching_gaps_PROPOSED_NOT_APPLIED.sql
+\i ../193_matching_gaps_APPLIED_IN_PROD.sql
 
 create or replace function pg_temp.check(ok boolean, what text) returns void language plpgsql as $$
 begin if not ok then raise exception 'FAIL: %', what; end if; raise notice 'ok: %', what; end $$;
@@ -94,7 +94,7 @@ select pg_temp.check((select count(*) from public.host_match_alert_digests) = 0,
 reset role;
 
 -- Rollback
-\i ../193_matching_gaps_rollback_PROPOSED_NOT_APPLIED.sql
+\i ../193_matching_gaps_rollback.sql
 select pg_temp.check((select budget_max = 10001 from public.profiles where user_id = '00000000-0000-0000-0000-0000000000a1'), 'rollback keeps No limit as 10001');
 select pg_temp.check(not exists (select 1 from information_schema.columns where table_schema = 'public' and column_name in ('budget_no_limit','lease_flexible','lease_terms_offered','ideal_renter_prefs')), 'rollback drops the columns');
 select pg_temp.check(to_regclass('public.host_match_alert_digests') is null and to_regclass('public.host_match_alert_seen') is null, 'rollback drops the alert tables');

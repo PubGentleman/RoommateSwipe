@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- Draft 192: live-in host matching. PROPOSED, NOT APPLIED.
 -- Approved by Errol (Dec 14-15 2026: "yes" to "What are you looking for?", the "About you" step and the host match score; AI-learning
 -- add-on Dec 15 12:14 AM). LOCAL BUILD ONLY (branch livein-host-matching-1215). Do NOT apply without the owner's go.
@@ -13,7 +16,7 @@
 --      The livein-host-score Edge Function shows "You & the host" only when this is set and enough answers exist.
 --   No other table changes: learning reuses match_learning_signals / match_preference_models (rows written by the Edge Function with
 --   the service role, same shape as the app's own swipe signals).
--- Rollback: 192_livein_host_matching.rollback_PROPOSED_NOT_APPLIED.sql
+-- Rollback: 192_livein_host_matching.rollback.sql
 -- Ship order: apply 191, apply this, deploy Edge Function livein-host-score, then flip LIVE_IN_HOST_MATCHING_ENABLED and
 -- HOST_ROOMMATE_PROFILE_ENABLED (supabase/functions/_shared/featureFlags.ts) in the same app release.
 

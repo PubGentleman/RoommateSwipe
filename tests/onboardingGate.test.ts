@@ -163,7 +163,7 @@ describe('birthday gate copy and look', () => {
   it('the opt-in claim holds: age-range matching is off by default in the client and the matcher', () => {
     expect(read('components/MatchingExtrasOptIn.tsx')).toMatch(/ageRangeEnabled: false/);
     expect(read('supabase/functions/_shared/matching/ageZodiac.ts')).toMatch(/DEFAULT_OPT_IN_SETTINGS: OptInSettings = \{ ageRangeEnabled: false/);
-    expect(read('supabase/migrations/20261130000200_profile_lifestyle_optin_columns.sql')).toMatch(/age_range_opt_in\s+boolean NOT NULL DEFAULT false/);
+    expect(read('supabase/migrations/archive/legacy-baseline/20261130000200_profile_lifestyle_optin_columns.sql')).toMatch(/age_range_opt_in\s+boolean NOT NULL DEFAULT false/);
   });
   it('carries the [FOR COUNSEL] marker on the body line', () => {
     expect(copy).toMatch(/\[FOR COUNSEL\][^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*body:/);

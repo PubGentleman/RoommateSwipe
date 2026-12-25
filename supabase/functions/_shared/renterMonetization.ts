@@ -79,7 +79,7 @@ export const SUPER_INTEREST_PACKS: Record<string, SuperInterestPack> = {
 };
 
 /** Included Super Interests per month (Dec 14-15 2026 final pricing). Must match the draft migration
- *  supabase/migrations/20261225010000_super_interest_monthly_allowance_NOT_APPLIED.sql (not applied yet). */
+ *  supabase/migrations/20261225010000_super_interest_monthly_allowance.sql (live in production). */
 export const SUPER_INTEREST_FREE = { freePerMonth: 0, plusPerMonth: 2, elitePerMonth: 5, reset: 'monthly', rollover: false } as const;
 
 export const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;

@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho),
+-- although it is not recorded in supabase_migrations.schema_migrations. The "LOCAL DRAFT ONLY" wording
+-- below is historical. Do NOT re-run it against production. See supabase/migrations/README.md.
 -- Migration: 20261225140000_admin_phase2_products_ticket_email_legacy_rls.sql
 -- STATUS: LOCAL DRAFT ONLY. NOT APPLIED TO PRODUCTION. Apply only after explicit approval.
 -- Rollback: supabase/migrations/rollbacks/20261225140000_admin_phase2_products_ticket_email_legacy_rls.rollback.sql

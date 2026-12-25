@@ -33,7 +33,7 @@ insert into public.group_members (group_id, user_id, is_host) values
 insert into public.group_members (group_id, user_id) values ('10000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000000002');
 select pg_temp.ok(pg_temp.inq_members('20000000-0000-0000-0000-000000000001') = '01,a1h', 'B0 before draft: joiner 02 missing from Q1 (bug reproduced)');
 
-\i /workspace/rhome-groupfix/supabase/drafts/194_group_joiners_PROPOSED_NOT_APPLIED.sql
+\i /workspace/rhome-groupfix/supabase/drafts/194_group_joiners_APPLIED_IN_PROD.sql
 BEGIN;
 
 select pg_temp.ok(pg_temp.inq_members('20000000-0000-0000-0000-000000000001') = '01,02,a1h', 'B1 backfill adds existing later joiner 02 to pending Q1');
@@ -81,7 +81,7 @@ select pg_temp.ok(exists (select 1 from public.group_members where group_id = '1
 select pg_temp.ok((select count(*) from public.groups where type = 'listing_inquiry') = 4, 'B20 no new inquiry groups created');
 select pg_temp.ok((select count(*) from public.interest_cards) = 0, 'B21 no interest_cards written');
 
-\i /workspace/rhome-groupfix/supabase/drafts/194_group_joiners_PROPOSED_NOT_APPLIED.rollback.sql
+\i /workspace/rhome-groupfix/supabase/drafts/194_group_joiners.rollback.sql
 BEGIN;
 select pg_temp.ok(not exists (select 1 from pg_trigger where tgname = 'sync_inquiry_members_on_group_members'), 'R1 rollback drops trigger');
 select pg_temp.ok(to_regprocedure('private.sync_inquiry_members_for_group(uuid)') is null and to_regprocedure('private.trg_sync_inquiry_members()') is null, 'R2 rollback drops functions');

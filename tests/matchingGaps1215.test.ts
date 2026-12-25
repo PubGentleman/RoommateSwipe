@@ -136,7 +136,7 @@ describe('ideal-renter preferences: lifestyle only (fair housing)', () => {
     expect(PROTECTED_PREF_TERMS.length).toBeGreaterThan(20);
   });
   it('the SQL CHECK allow-list matches the TypeScript allow-list', () => {
-    const sql = read('supabase/drafts/193_matching_gaps_PROPOSED_NOT_APPLIED.sql');
+    const sql = read('supabase/drafts/193_matching_gaps_APPLIED_IN_PROD.sql');
     const m = sql.match(/k <> all \(array\[([^\]]+)\]\)/);
     expect(m).toBeTruthy();
     const keys = m![1].split(',').map((x) => x.trim().replace(/'/g, ''));

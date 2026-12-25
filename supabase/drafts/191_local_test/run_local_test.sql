@@ -17,7 +17,7 @@ grant select (id, role) on public.users to authenticated;
 create or replace function private.is_restricted(uid uuid) returns boolean language sql stable as $$ select coalesce((select account_restricted from public.users where id = uid), false) $$;
 \i genderfns.sql
 
-\i ../191_host_roommate_profile_PROPOSED_NOT_APPLIED.sql
+\i ../191_host_roommate_profile_APPLIED_IN_PROD.sql
 
 insert into public.users (id, role) values
   ('00000000-0000-0000-0000-00000000000a', 'renter'),
@@ -90,7 +90,7 @@ begin
   raise notice 'DRAFT 191 LOCAL TESTS: ALL PASSED';
 end $$;
 
-\i ../191_host_roommate_profile.rollback_PROPOSED_NOT_APPLIED.sql
+\i ../191_host_roommate_profile.rollback.sql
 do $$ begin
   if exists (select 1 from information_schema.columns where table_name = 'users' and column_name = 'roommate_profile_visible') then raise exception 'FAIL rollback column'; end if;
   if pg_get_functiondef('public.filter_roommate_candidates(uuid[],uuid,text)'::regprocedure) not like '%u.role = ''renter''%' then raise exception 'FAIL rollback frc'; end if;

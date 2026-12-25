@@ -10,3 +10,7 @@
 name = "rhome-web-preview"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-30"
+# Pages Functions: ./functions (repo root) is compiled by `wrangler pages deploy dist` when run from the repo root.
+# functions/_expo/static/[[path]].js returns 404 + Cache-Control: no-store for missing /_expo/static/* files
+# instead of the SPA index.html fallback (which _headers marks immutable). public/_routes.json limits
+# Function invocations to /_expo/static/*.

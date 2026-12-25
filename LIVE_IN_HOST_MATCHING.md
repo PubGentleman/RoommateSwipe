@@ -31,8 +31,8 @@ Branch livein-host-matching-1215 (on top of host-roommate-profile-1214 / draft 1
 - Flag off: no prompt, no About you, no score calls, no signals; the Edge Function returns empty scores and records nothing.
 
 ## Migration (draft, NOT applied)
-- supabase/drafts/192_livein_host_matching_PROPOSED_NOT_APPLIED.sql (needs 191 first)
-- supabase/drafts/192_livein_host_matching.rollback_PROPOSED_NOT_APPLIED.sql
+- supabase/drafts/192_livein_host_matching_APPLIED_IN_PROD.sql (needs 191 first)
+- supabase/drafts/192_livein_host_matching.rollback.sql
 - supabase/drafts/192_local_test/ (passed on a throwaway local Postgres 17)
 - Without 192 the app hides the prompt (column missing from get_my_user) and still saves About you answers (marker RPC skipped).
 

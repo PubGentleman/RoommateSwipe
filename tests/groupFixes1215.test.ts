@@ -79,8 +79,8 @@ describe('Bug A: friendly create-group errors', () => {
 });
 
 describe('Bug B: draft 194 keeps inquiry groups in sync with later joiners', () => {
-  const draft = read('supabase/drafts/194_group_joiners_PROPOSED_NOT_APPLIED.sql');
-  const rollback = read('supabase/drafts/194_group_joiners_PROPOSED_NOT_APPLIED.rollback.sql');
+  const draft = read('supabase/drafts/194_group_joiners_APPLIED_IN_PROD.sql');
+  const rollback = read('supabase/drafts/194_group_joiners.rollback.sql');
   it('adds an AFTER trigger on group_members for insert, delete and status updates', () => {
     expect(draft).toMatch(/CREATE TRIGGER sync_inquiry_members_on_group_members\s+AFTER INSERT OR DELETE OR UPDATE OF status/);
     expect(draft).toContain('ON public.group_members');

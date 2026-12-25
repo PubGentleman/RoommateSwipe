@@ -217,7 +217,7 @@ describe('wiring', () => {
     expect(all).not.toMatch(/geolocation|getCurrentPosition/);
   });
   it('draft 197 SQL follows the consent RPC pattern and is marked not applied', () => {
-    const sql = read('supabase/drafts/state-terms-1225/197_user_state_terms_acceptances_NOT_APPLIED.sql');
+    const sql = read('supabase/drafts/state-terms-1225/197_user_state_terms_acceptances_APPLIED_IN_PROD.sql');
     expect(sql).toContain('NOT APPLIED');
     expect(sql).toContain('create or replace function public.record_state_terms_acceptance');
     expect(sql).toContain('security definer');

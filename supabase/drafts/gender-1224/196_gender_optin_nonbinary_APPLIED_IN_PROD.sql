@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- DRAFT 196 (Dec 24 2026) - NOT APPLIED. Do not run on production without approval.
 -- 1. Allow the Non-binary roommate preference ('nonbinary_only') and the existing 'women_and_nonbinary' value.
 -- 2. Live-in host Settings toggle: profiles.live_in_host_gender_opt_in, default false (OFF).

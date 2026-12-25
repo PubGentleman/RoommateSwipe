@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho),
+-- although it is not recorded in supabase_migrations.schema_migrations. The "LOCAL DRAFT ONLY" wording
+-- below is historical. Do NOT re-run it against production. See supabase/migrations/README.md.
 -- Migration: 20261224220000_admin_phase1_tickets_controls_listings.sql
 -- STATUS: LOCAL DRAFT ONLY — DO NOT APPLY TO PRODUCTION WITHOUT EXPLICIT APPROVAL.
 -- Rollback: supabase/migrations/rollbacks/20261224220000_admin_phase1_tickets_controls_listings.rollback.sql

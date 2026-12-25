@@ -178,7 +178,7 @@ export const RENTER_PAID_PLANS_ENABLED = false;
  * No fee may depend on a placement, rental or lease outcome, and nothing is priced per claim.
  * These are compile-time constants, NOT flags: no env var, setting or beta mode can turn them on.
  * The old placementFee.enabled / extraClaimCharges.enabled switches and the platform-access-charge
- * Edge Function were removed (see supabase/migrations/20261130000950_remove_outcome_fees.sql).
+ * Edge Function were removed (see supabase/migrations/archive/legacy-baseline/20261130000950_remove_outcome_fees.sql).
  * Position to be reviewed by Legal/counsel.
  */
 export const OUTCOME_FEES_ENABLED = false as const;

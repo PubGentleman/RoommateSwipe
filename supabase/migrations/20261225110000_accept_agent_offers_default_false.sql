@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- DRAFT ONLY. NOT APPLIED to production.
 -- Agent & company offers: new accounts should default to OFF (opt-in), matching the beta where agents/companies are off.
 -- Default-only change: existing rows are NOT updated (no backfill).

@@ -138,7 +138,7 @@ describe('QA Pass 14 fixes', () => {
     });
 
     it('SQL draft 198 uses private.has_admin_role and rollback restores legacy check', () => {
-      const sql = src('supabase/drafts/state-terms-1225/198_enforce_state_terms_admin_rbac_NOT_APPLIED.sql');
+      const sql = src('supabase/drafts/state-terms-1225/198_enforce_state_terms_admin_rbac_APPLIED_IN_PROD.sql');
       const rb = src('supabase/drafts/state-terms-1225/198_enforce_state_terms_admin_rbac.rollback.sql');
       expect(sql).toContain("private.has_admin_role(v_uid, array['super_admin', 'support'])");
       expect(sql).not.toContain('select u.role into v_role');

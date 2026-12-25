@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- Draft 194 (Dec 15 2026): group bug B, later joiners missing from the host's view of a group inquiry.
 --
 -- Problem: a group "I'm Interested" creates a listing_inquiry group (create_listing_inquiry_group, or an accepted host
@@ -21,7 +24,7 @@
 --
 -- Also backfills existing open inquiry groups once (adds missing active source members, removes stale non-host members).
 --
--- NOT APPLIED. Rollback: 194_group_joiners_PROPOSED_NOT_APPLIED.rollback.sql
+-- NOT APPLIED. Rollback: 194_group_joiners.rollback.sql
 
 BEGIN;
 

@@ -18,7 +18,7 @@ INSERT INTO public.listings (id, host_id, title, rent, bedrooms, room_type, phot
  ('11111111-0000-4000-8000-000000000004', 'aaaaaaaa-0000-4000-8000-000000000001', 'A paused 3BR', 3000, 3, 'room', ARRAY[]::text[], false, 0, null, null);
 INSERT INTO public.preformed_groups VALUES ('99999999-0000-4000-8000-000000000001', 'G');
 INSERT INTO public.preformed_group_members VALUES ('99999999-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', 'joined'), ('99999999-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000004', 'invited');
-\i supabase/drafts/195_rooms_for_rent_PROPOSED_NOT_APPLIED.sql
+\i supabase/drafts/195_rooms_for_rent_APPLIED_IN_PROD.sql
 INSERT INTO public.listing_rooms (id, listing_id, position, rent) VALUES ('22222222-0000-4000-8000-000000000009','11111111-0000-4000-8000-000000000004',1,1000);
 UPDATE public.listings SET is_paused = true WHERE id = '11111111-0000-4000-8000-000000000004';
 SELECT public._as_user('aaaaaaaa-0000-4000-8000-000000000001'); SET ROLE authenticated;

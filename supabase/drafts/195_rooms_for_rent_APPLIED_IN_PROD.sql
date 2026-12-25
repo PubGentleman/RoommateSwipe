@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- DRAFT 195: "Rooms for rent" (per-room price + availability for multi-room listings). PROPOSED ONLY. NOT APPLIED.
 -- Supersedes draft 190 (never applied). Errol approved the feature Dec 15 2026; applying this still needs its own OK.
 -- Branch: rooms-phase2-1215. App flag: ROOMS_FOR_RENT_ENABLED / EXPO_PUBLIC_ROOMS_FOR_RENT_ENABLED (default false).

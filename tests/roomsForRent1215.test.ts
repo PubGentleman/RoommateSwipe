@@ -148,7 +148,7 @@ describe('flags and wiring', () => {
     }
   });
   it('SQL draft is not a migration and has a rollback', () => {
-    expect(fs.existsSync('supabase/drafts/195_rooms_for_rent_PROPOSED_NOT_APPLIED.sql')).toBe(true);
+    expect(fs.existsSync('supabase/drafts/195_rooms_for_rent_APPLIED_IN_PROD.sql')).toBe(true);
     expect(fs.existsSync('supabase/drafts/195_rooms_for_rent.rollback.sql')).toBe(true);
     expect(fs.readdirSync('supabase/migrations').some((f) => /rooms_for_rent/i.test(f))).toBe(false);
   });

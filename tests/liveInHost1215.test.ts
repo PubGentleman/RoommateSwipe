@@ -325,8 +325,8 @@ describe('flag and wiring', () => {
 });
 
 describe('draft 192 (proposed, not applied)', () => {
-  const up = read('supabase/drafts/192_livein_host_matching_PROPOSED_NOT_APPLIED.sql');
-  const down = read('supabase/drafts/192_livein_host_matching.rollback_PROPOSED_NOT_APPLIED.sql');
+  const up = read('supabase/drafts/192_livein_host_matching_APPLIED_IN_PROD.sql');
+  const down = read('supabase/drafts/192_livein_host_matching.rollback.sql');
   it('adds the two columns, locks them, and writes only through definer RPCs granted to authenticated', () => {
     expect(up).toMatch(/host_renter_search/);
     expect(up).toMatch(/host_about_you_at/);

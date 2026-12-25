@@ -49,7 +49,7 @@ describe('catalogs', () => {
   // Dec 24 2026: final Dec 14-15 pricing replaces the Dec 7 allowances (draft 75: 1/week, Plus 5/month, Elite unlimited).
   it('included Super Interests: Free 0/month, Plus 2/month, Elite 5/month, monthly reset, no rollover — same as the draft migration', () => {
     expect(SUPER_INTEREST_FREE).toEqual({ freePerMonth: 0, plusPerMonth: 2, elitePerMonth: 5, reset: 'monthly', rollover: false });
-    const mig = read('supabase/migrations/20261225010000_super_interest_monthly_allowance_NOT_APPLIED.sql');
+    const mig = read('supabase/migrations/20261225010000_super_interest_monthly_allowance.sql');
     expect(mig).toContain("SELECT CASE p_plan WHEN 'elite' THEN 5 WHEN 'plus' THEN 2 ELSE 0 END");
     expect(mig).toContain('IF v_month_used < v_allowance THEN');
     expect(mig).not.toContain("v_spent := 'unlimited'");

@@ -17,11 +17,11 @@ P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent.test_stub_schema.sql" >/d
 echo "== apply + behaviour/RLS tests"
 P -d t195 -At -f "$ROOT/supabase/drafts/195_rooms_for_rent.test_local.sql" 2>&1 | grep -v "^$" | grep -Ev "^(SET|RESET|BEGIN|ROLLBACK|DO|COMMIT)$" | grep -Ev "^$" || true
 echo "== apply twice (idempotent) + rollback"
-P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent_PROPOSED_NOT_APPLIED.sql" >/dev/null
-P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent_PROPOSED_NOT_APPLIED.sql" >/dev/null
+P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent_APPLIED_IN_PROD.sql" >/dev/null
+P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent_APPLIED_IN_PROD.sql" >/dev/null
 P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent.rollback.sql" >/dev/null
 LEFT=$(P -d t195 -At -c "select count(*) from information_schema.tables where table_name in ('listing_rooms','listing_room_interests')")
 COLS=$(P -d t195 -At -c "select count(*) from information_schema.columns where table_name='listings' and column_name in ('open_rooms_count','rooms_from_rent','rooms_next_available')")
 FNS=$(P -d t195 -At -c "select count(*) from pg_proc where proname in ('listing_rooms_validate','sync_listing_rooms_summary','listings_room_deposit_cap','listing_room_interests_validate')")
 if [ "$LEFT$COLS$FNS" = "000" ]; then echo "ROLLBACK_CLEAN"; else echo "ROLLBACK_LEFTOVERS tables=$LEFT cols=$COLS fns=$FNS"; exit 1; fi
-P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent_PROPOSED_NOT_APPLIED.sql" >/dev/null && echo "REAPPLY_AFTER_ROLLBACK_OK"
+P -d t195 -f "$ROOT/supabase/drafts/195_rooms_for_rent_APPLIED_IN_PROD.sql" >/dev/null && echo "REAPPLY_AFTER_ROLLBACK_OK"

@@ -1,3 +1,6 @@
+-- STATUS CORRECTION (Dec 25 2026, CTO-120): this change IS LIVE in production (lnjupgvvsbdooomvdjho).
+-- The older "NOT APPLIED" / "PROPOSED" wording below is historical. Do NOT re-run it against production.
+-- See supabase/migrations/README.md.
 -- Draft 198 (NOT APPLIED): Switch enforce_state_listing_terms() staff exemption
 -- from legacy public.users.role IN ('admin', 'support') to scoped RBAC via
 -- private.has_admin_role(v_uid, array['super_admin', 'support']) backed by public.admin_users.
