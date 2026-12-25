@@ -1,7 +1,8 @@
 /**
  * Super Interests — client side (Errol, Dec 7 2026 6:18 PM ET).
- * Sending and balances are server-side (draft 75): send_super_interest spends the free weekly (renters: 1/week),
- * free monthly (Plus: 5/month) or a paid credit and inserts the super_interest card atomically. The recipient's
+ * Sending and balances are server-side (draft 75, later draft 136). Final Dec 14-15 2026 pricing: included
+ * Super Interests are Free 0/month, Plus 2/month, Elite 5/month (monthly reset, no rollover); after the included
+ * allowance a paid credit is spent. The server inserts the super_interest card atomically. The recipient's
  * notification is created by a DB trigger (draft 76). Buying packs goes through Stripe Checkout on the web.
  */
 import { supabase } from '../lib/supabase';

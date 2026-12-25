@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 
 const CORE = 'Rhome is free to use for renters and hosts. Optional paid upgrades are available.';
-const RENTER = 'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
+const RENTER = 'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
 const HOST = 'Start free with 1 listing. Upgrade any time for more.';
 
 const PUBLIC = [
@@ -59,7 +59,8 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
       expect(s).toContain('Not available in the app yet');
       expect(s).not.toMatch(/(buy|bought) (at|on) rhomeapp\.io/i);
       expect(s).not.toContain('24-Hour Undo Pass');
-      expect(s).not.toMatch(/\$1\.99/);
+      // Dec 24 2026: $1.99 is allowed only as the 3-pack Super Interest price from the Dec 14-15 pricing.
+      expect(s.split('3 for $1.99').join('')).not.toMatch(/\$1\.99/);
       expect(s).not.toContain('Get 24hr Pass - $1.99');
       expect(s).not.toContain('Send Message - $0.99');
     }

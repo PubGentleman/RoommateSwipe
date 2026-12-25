@@ -143,7 +143,14 @@ describe('pricing screen shows pricing.ts values', () => {
   it('renters see no paid plan', () => {
     const html = renderToStaticMarkup(React.createElement(PricingScreen, { accountType: 'renter' }));
     expect(html).toContain('pricing-renter-free');
-    expect(html).not.toMatch(/\$\d/);
+    // Dec 24 2026: the renter line now states Errol's final Dec 14-15 pricing (Plus $14.99/mo, Elite $29.99/mo,
+    // Super Interest packs 1/$0.99, 3/$1.99, 10/$4.99). No paid plan cards or buy buttons are shown to renters.
+    const renterText = html.replace(/<[^>]+>/g, ' ');
+    const allowed = ['$14.99/mo', '$29.99/mo', '$0.99', '$1.99', '$4.99'];
+    let rest = renterText;
+    for (const a of allowed) rest = rest.split(a).join('');
+    expect(rest).not.toMatch(/\$\d/);
+    expect(html).not.toMatch(/<button/i);
   });
 });
 

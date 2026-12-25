@@ -67,7 +67,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
 
   const handleShareCard = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Optional upgrades', message: 'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' });
+      await showAlert({ title: 'Optional upgrades', message: 'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.' });
       return;
     }
     try {
@@ -132,7 +132,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
 
   const handleShareResume = useCallback(async () => {
     if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Optional upgrades', message: 'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.' });
+      await showAlert({ title: 'Optional upgrades', message: 'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.' });
       return;
     }
     try {

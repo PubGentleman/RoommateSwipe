@@ -5,8 +5,9 @@
  * Errol, Dec 7 2026:
  *  - 6:07 PM ET: renter profile boosts 24 hours $1.99, 3 days $3.99, 7 days $5.99.
  *  - 6:09 PM ET: "make renters live" -> renter profile boosts ON in production.
- *  - 6:18 PM ET: Super Interests 1 $0.99, 3 $1.99, 10 $4.99, ON. Every renter gets 1 free per week;
- *    Plus keeps 5 free per month; Elite stays unlimited.
+ *  - 6:18 PM ET: Super Interests 1 $0.99, 3 $1.99, 10 $4.99, ON.
+ *  - Dec 14-15 2026 (final pricing): included Super Interests are Free 0/month, Plus 2/month, Elite 5/month;
+ *    monthly reset, no rollover; paid packs never expire.
  *  - 9:02 PM ET: 24-Hour Pass $2.99 and message credits (1 $0.99, 3 $1.99, 10 $4.99), ON. See RENTER_DAY_PASS below.
  * Plain TypeScript only (no Deno / RN imports) so both sides can import it.
  */
@@ -76,14 +77,15 @@ export const SUPER_INTEREST_PACKS: Record<string, SuperInterestPack> = {
   si_10: { id: 'si_10', quantity: 10, cents: 499, stripeName: '10 Super Interests' },
 };
 
-/** Free Super Interests. Must match private.super_interest_free_allowance in draft 75. */
-export const SUPER_INTEREST_FREE = { renterPerWeek: 1, plusPerMonth: 5, eliteUnlimited: true } as const;
+/** Included Super Interests per month (Dec 14-15 2026 final pricing). Must match the draft migration
+ *  supabase/migrations/20261225010000_super_interest_monthly_allowance_NOT_APPLIED.sql (not applied yet). */
+export const SUPER_INTEREST_FREE = { freePerMonth: 0, plusPerMonth: 2, elitePerMonth: 5, reset: 'monthly', rollover: false } as const;
 
 export const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** Copy for renter upgrade mentions once profile boosts / Super Interests are live. */
 export const RENTER_UPGRADES_LIVE_COPY =
-  'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
+  'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
 export const RENTER_UPGRADES_LIVE_SHORT = 'Profile boosts available';
 
 /** Production switches for the 24-Hour Pass and message credits. ON (Errol, Dec 7 2026 9:02 PM ET). Kill switch: env 'false'. */
@@ -141,5 +143,5 @@ export const ONE_TIME_CHARGE_LABEL = 'One-time charge, not a subscription';
 
 /** Legal's full renter line (Dec 7 2026), now that every item in it can be bought. */
 export const RENTER_UPGRADES_FULL_COPY =
-  'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.';
+  'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
 
