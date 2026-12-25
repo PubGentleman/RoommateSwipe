@@ -47,7 +47,7 @@ export function LiveInHostGenderSettingsToggle({ ink = '#111827', muted = '#6B72
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>See and filter renters by gender</Text>
         <Text style={{ fontSize: 12, color: muted, marginTop: 2, lineHeight: 17 }}>
-          Off unless you turn it on. Only applies to a room or shared room in a unit you live in that is not publicly assisted housing (you confirm this on the listing). Renters who did not share a gender are not shown when you pick Female, Male or Non-binary.
+          Optional, and off unless you turn it on. Only applies to a room or shared room in a unit you live in that is not publicly assisted housing (you confirm this on the listing). It never applies to hosts who do not live in the unit, brokers, agents, companies, or whole-unit listings. Renters who did not share a gender are not shown when you pick Female, Male or Non-binary. This is the only place to change it.
         </Text>
         {note ? <Text style={{ fontSize: 12, color: '#B91C1C', marginTop: 4 }}>{note}</Text> : null}
       </View>

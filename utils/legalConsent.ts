@@ -34,7 +34,7 @@ export const CONSENT_COPY = {
   title: 'Before you start',
   body: 'Rhome is a free NYC beta for adults 18+. Please read and accept our Terms and Privacy Policy.',
   termsLabel: 'I agree to the Terms of Service and Privacy Policy.',
-  piLabel: 'Optional: let Pi learn from my chats to give better suggestions when that feature launches. Pi does not read chats today. You can change this any time in Settings.',
+  piLabel: 'Optional, and separate from agreeing to the Terms: let Pi learn from my chats to give better suggestions when that feature launches. Pi does not read chats today. Leaving this unchecked keeps it off. You can change this any time in Settings.',
   continue: 'Continue',
   mustAgree: 'Please check the box to agree to the Terms and Privacy Policy.',
   failed: 'Could not save. Check your connection and try again.',

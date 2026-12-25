@@ -15,6 +15,7 @@ import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
 import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
 import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
 import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
+import { MatchingExtrasSettingsCard } from '../../components/MatchingExtrasSettingsCard';
 import { SETTINGS_TOGGLE_COLORS } from '../../constants/settingsToggleColors';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction } from './_actions';
@@ -303,6 +304,7 @@ export default function WebSettingsScreen() {
           ) : null}
           <LiveInHostGenderSettingsToggle ink={C.ink} muted={C.ink3} />
           <RoommateGenderSettingsToggle />
+          <MatchingExtrasSettingsCard />
           <PiLearningSettingsToggle ink={C.ink} muted={C.ink3} />
           <LinkRow title="Privacy & Security settings" onPress={() => go('WebPrivacySecurity')} last />
         </Card>

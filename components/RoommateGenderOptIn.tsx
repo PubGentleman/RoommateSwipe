@@ -62,7 +62,7 @@ export function RoommateGenderOptIn({ value, onChange, userId, ask, colors, titl
       <View style={st.row}>
         <View style={{ flex: 1 }}>
           <Text style={[st.title, { color: ink }]}>{title}</Text>
-          <Text style={[st.hint, { color: muted }]}>Off unless you turn it on.</Text>
+          <Text style={[st.hint, { color: muted }]}>Optional. Off unless you turn it on, and separate from accepting the Terms.</Text>
         </View>
         <Switch
           testID={testIDPrefix + '-toggle'}
@@ -94,6 +94,9 @@ export function RoommateGenderOptIn({ value, onChange, userId, ask, colors, titl
         </View>
       ) : null}
       <Text style={[st.hint, { color: muted, marginTop: 6 }]}>{GENDER_PREFERENCE_HELP}</Text>
+      <Text style={[st.hint, { color: muted, marginTop: 4 }]} testID={testIDPrefix + '-clarity'}>
+        Turn it on only if you want gender to narrow your roommate matches. It only affects roommate matching and filtering; roommate cards still show the gender label another renter chose to share. You can turn it off or change it any time in Settings.
+      </Text>
     </View>
   );
 }

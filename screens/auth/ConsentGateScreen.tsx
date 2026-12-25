@@ -62,7 +62,10 @@ export default function ConsentGateScreen() {
           <Pressable onPress={() => openDoc('privacy')} accessibilityRole="link" hitSlop={8}><Text style={[st.link, { color: theme.primary }]}>Read the Privacy Policy</Text></Pressable>
         </View>
         <Box on={agree} onPress={() => { setAgree(!agree); setError(''); }} label={COPY.termsLabel} testID="consent-terms" />
-        <Box on={piLearning} onPress={() => setPiLearning(!piLearning)} label={COPY.piLabel} testID="consent-pi-learning" />
+        <View testID="consent-pi-learning-group" style={[st.optionalGroup, { borderColor: theme.border }]}>
+          <Text style={[st.optionalHeading, { color: theme.textSecondary }]}>Optional — not required to continue</Text>
+          <Box on={piLearning} onPress={() => setPiLearning(!piLearning)} label={COPY.piLabel} testID="consent-pi-learning" />
+        </View>
         {error ? <Text style={st.error} accessibilityRole="alert">{error}</Text> : null}
         <Pressable onPress={submit} disabled={saving || !agree} {...a11yState({ disabled: saving || !agree })} accessibilityRole="button" testID="consent-continue"
           style={[st.btn, { backgroundColor: theme.primary, opacity: agree && !saving ? 1 : 0.5 }]}>
@@ -87,6 +90,8 @@ const st = StyleSheet.create({
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   label: { flex: 1, fontSize: 15, lineHeight: 21 },
   error: { color: '#DC2626', fontSize: 14 },
+  optionalGroup: { borderTopWidth: 1, paddingTop: 12, gap: 8 },
+  optionalHeading: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
   btn: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

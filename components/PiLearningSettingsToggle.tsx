@@ -54,7 +54,7 @@ export function PiLearningSettingsToggle({ ink = '#111827', muted = '#6B7280' }:
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>Let Pi learn from my chats</Text>
         <Text style={{ fontSize: 12, color: muted, marginTop: 2, lineHeight: 17 }}>
-          Optional. Lets Pi learn from your chats to give better suggestions when that feature launches. Pi does not read chats today.
+          Optional, and off unless you turn it on. Separate from accepting the Terms. Lets Pi learn from your chats to give better suggestions when that feature launches. Pi does not read chats today. Turn it off here any time.
         </Text>
         {error ? <Text style={{ fontSize: 12, color: '#B91C1C', marginTop: 4 }}>{error}</Text> : null}
       </View>

@@ -240,7 +240,7 @@ export default function RoommateOnboardingScreen() {
     'How many roommates?',
     'Any dealbreakers?',
     'Your lifestyle',
-    'Gender preference',
+    'Optional: roommate gender preference',
     ...(MATCHING_FLAGS.ageZodiacOptIn ? ['Optional: age range & zodiac'] : []),
     'Your ideal roommate',
   ];
@@ -250,8 +250,8 @@ export default function RoommateOnboardingScreen() {
     'This helps us find the right matches',
     'These are hard filters \u2014 we\'ll remove incompatible matches',
     'Sleep, cleanliness, and noise \u2014 the make-or-break stuff',
-    'Who are you comfortable living with?',
-    ...(MATCHING_FLAGS.ageZodiacOptIn ? ['Both are off unless you turn them on. You can skip this and change it later in Preferences.'] : []),
+    'Optional and off unless you turn it on. It only affects roommate matching. Skip it to leave it off; change it later in Settings.',
+    ...(MATCHING_FLAGS.ageZodiacOptIn ? ['Both are optional and off unless you turn them on. Skip this to leave them off; change them later in Settings.'] : []),
     'Tell Pi what you\'re looking for in your own words',
   ];
 
@@ -598,7 +598,7 @@ export default function RoommateOnboardingScreen() {
               <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : step === 5 ? (
-            <Pressable onPress={() => { setGenderPreference('any'); setStep(s => s + 1); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip this step">
+            <Pressable onPress={() => { setGenderOptIn(false); setGenderPreference('any'); setStep(s => s + 1); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip this step">
               <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Skip</Text>
             </Pressable>
           ) : step === EXTRAS_STEP ? (

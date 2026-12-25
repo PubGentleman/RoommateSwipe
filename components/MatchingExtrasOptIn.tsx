@@ -69,8 +69,8 @@ export function MatchingExtrasOptIn({ value, onChange }: { value: MatchingExtras
           onPress={() => set({ ageRangeEnabled: !value.ageRangeEnabled })}
         />
         <Text style={s.help}>
-          Off by default. If you turn it on, people get a small boost only when you're each inside the other's range.
-          Nobody is hidden. Only for roommate matching, never shown to hosts, never sent to our AI.
+          Optional, and off by default. Turn it on if you'd like roommate matches closer to an age range you choose: people get a small boost only when you're each inside the other's range.
+          Nobody is hidden. Only for roommate-to-roommate matching, never shown to hosts, never sent to our AI. Leave it off to match without any age preference. Change it any time in Settings.
         </Text>
         {value.ageRangeEnabled ? (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignItems: 'center' }}>
@@ -83,7 +83,7 @@ export function MatchingExtrasOptIn({ value, onChange }: { value: MatchingExtras
 
       <View style={s.card}>
         <Text style={s.label}>Zodiac (just for fun)</Text>
-        <Text style={s.help}>Pick your sign yourself; we never work it out from your birthday. Never shown to hosts or sent to our AI.</Text>
+        <Text style={s.help}>Optional, and off by default. Pick your sign yourself; we never work it out from your birthday. Only for roommate-to-roommate matching, never shown to hosts, never sent to our AI.</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {ZODIAC_SIGNS_SELECTABLE.map((z) => (
             <Pressable key={z} onPress={() => set({ zodiacSign: value.zodiacSign === z ? '' : z })} style={[s.chip, value.zodiacSign === z ? s.chipOn : null]}>
@@ -91,9 +91,11 @@ export function MatchingExtrasOptIn({ value, onChange }: { value: MatchingExtras
             </Pressable>
           ))}
         </View>
+        {!value.zodiacSign ? <Text style={s.help}>Pick a sign to turn on either zodiac option below.</Text> : null}
         <Toggle testID="optin-zodiac-show" label="Show my sign on my profile" on={value.zodiacShow} disabled={!value.zodiacSign} onPress={() => set({ zodiacShow: !value.zodiacShow })} />
+        <Text style={s.help}>Off by default. Shows the sign you picked to other renters on your roommate profile.</Text>
         <Toggle testID="optin-zodiac-count" label="Count zodiac in my matches" on={value.zodiacCount} disabled={!value.zodiacSign} onPress={() => set({ zodiacCount: !value.zodiacCount })} />
-        <Text style={s.help}>Counts only if you both turn it on, and it can add at most a couple of points.</Text>
+        <Text style={s.help}>Off by default. Counts only if you both turn it on, and it can add at most 2 compatibility points. It never overrides dealbreakers. Change zodiac any time in Settings.</Text>
       </View>
     </View>
   );
