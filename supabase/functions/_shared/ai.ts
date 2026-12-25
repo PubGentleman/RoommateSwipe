@@ -173,6 +173,7 @@ export const DEFAULT_OFF_FEATURES: readonly string[] = [
   'pi-host-matchmaker', 'ai-neighborhood-info', 'neighborhood-chat', 'agent-pair-group', 'company-pair-group', // Legal: not OK as written / contain blocked fields
   'pi-rerank-deck', 'pi-auto-assemble', // plan G / H: stay off
   'explain-match', 'pi-parse-preferences', 'match-chat', 'ai-match-assistant', 'ai-assistant', // plan C / D / E
+  'pi-live-qa', 'pi-listing-breakdown', // Pi Phase 2 (Dec 25 2026): live Q&A + listing breakdowns, ON only with AI_PI_CHAT_ENABLED=true
 ];
 
 /** Plan-document names for the same switches (Autobot plan). Either name works; an explicit false/true in either wins, false first. */
@@ -182,6 +183,8 @@ export const FEATURE_FLAG_ALIASES: Readonly<Record<string, readonly string[]>> =
   'match-chat': ['AI_PI_CHAT_ENABLED'],
   'ai-match-assistant': ['AI_PI_CHAT_ENABLED'],
   'ai-assistant': ['AI_PI_CHAT_ENABLED'],
+  'pi-live-qa': ['AI_PI_CHAT_ENABLED'],
+  'pi-listing-breakdown': ['AI_PI_CHAT_ENABLED'],
 };
 
 const TRUE_WORDS = ['true', '1', 'yes', 'on'];

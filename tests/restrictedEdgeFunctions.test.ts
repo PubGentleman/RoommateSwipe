@@ -111,6 +111,8 @@ const EXEMPT: Record<string, string> = {
   'answer-daily-question': 'caller own answers', 'generate-daily-question': 'caller own question', 'ai-neighborhood-info': 'no user data, listings area text',
   'neighborhood-chat': 'caller chat about an area, no other users', 'analyze-chat-intent': 'caller own chat, reads participants through RLS-checked match',
   'instagram-oauth': 'caller own link', 'send-app-download-link': 'caller own SMS request', 'pi-parse-preferences': 'caller own text',
+  'pi-live-qa': 'caller own profile logistics + public listing logistics only, replies only to the caller, no other users, no notices (Pi Phase 2)',
+  'pi-listing-breakdown': 'public listing logistics only, cached breakdown has no user data, replies only to the caller (Pi Phase 2)',
   'pi-extend-deadline': 'caller (host) acts on own group; notices go through the notifications backstop', 'submit-roommate-profile': 'caller own profile',
   'verify-license': 'caller own license', 'verify-agent-license': 'caller own license',
   'listing-walkscore': 'no user data: saves public Walk Score / Transit Score on a listing (host-only or service role), no AI, never sends anything to a person',
