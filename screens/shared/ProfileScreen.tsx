@@ -23,6 +23,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
+import { SUPER_INTEREST_FREE } from '../../supabase/functions/_shared/renterMonetization';
 import { useThemeContext } from '../../contexts/ThemeContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -63,6 +65,7 @@ const AnimatedScrollView = Animated.ScrollView;
 import WebProfileScreen from '../web/WebProfileScreen';
 import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
 export const ProfileScreen = () => {
+  const monetization = useMonetizationFlags();
   if (Platform.OS === 'web') return <WebProfileScreen />;
   const { user, logout, updateUser, activateBoost, canBoost, checkAndUpdateBoostStatus, purchaseBoost, getHostPlan, getSuperInterestCount, activeMode, canSwitchMode, isFirstTimeHost, isPlaceSeeker, softDeleteAccount } = useAuth();
   const { theme } = useTheme();
@@ -924,20 +927,24 @@ export const ProfileScreen = () => {
               </Text>
             </View>
           ) : null}
-          {!isHost && !isPlaceSeeker() ? (
+          {!isHost && !isPlaceSeeker() && monetization.superInterestLive ? (
             <View style={styles.superInterestTracker}>
               <Feather name="star" size={16} color="#4A90E2" />
-              {user?.subscription?.plan === 'elite' ? (
-                <Text style={styles.superInterestTrackerText}>Super Interests: Unlimited</Text>
-              ) : user?.subscription?.plan === 'plus' ? (
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.superInterestTrackerText}>
-                    Super Interests: {Math.max(0, 5 - (user?.superInterestData?.usedThisMonth || 0))} / 5 this month
-                  </Text>
-                  <View style={styles.superInterestProgressBar}>
-                    <View style={[styles.superInterestProgressFill, { width: `${Math.min(100, ((user?.superInterestData?.usedThisMonth || 0) / 5) * 100)}%` }]} />
-                  </View>
-                </View>
+              {user?.subscription?.plan === 'elite' || user?.subscription?.plan === 'plus' ? (
+                (() => {
+                  const allowance = user?.subscription?.plan === 'elite' ? SUPER_INTEREST_FREE.elitePerMonth : SUPER_INTEREST_FREE.plusPerMonth;
+                  const used = user?.superInterestData?.usedThisMonth || 0;
+                  return (
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={styles.superInterestTrackerText}>
+                        Super Interests: {Math.max(0, allowance - used)} / {allowance} this month
+                      </Text>
+                      <View style={styles.superInterestProgressBar}>
+                        <View style={[styles.superInterestProgressFill, { width: `${Math.min(100, (used / allowance) * 100)}%` }]} />
+                      </View>
+                    </View>
+                  );
+                })()
               ) : (
                 <View style={{ flex: 1, marginLeft: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={styles.superInterestTrackerText}>
@@ -950,7 +957,6 @@ export const ProfileScreen = () => {
               )}
             </View>
           ) : null}
-          <LiveInHostGenderSettingsToggle />
           <RoommateGenderSettingsToggle />
           <MatchingExtrasSettingsCard />
           <PiLearningSettingsToggle ink={theme.text} muted={theme.textSecondary} />
@@ -1136,6 +1142,7 @@ export const ProfileScreen = () => {
               <Text style={styles.sectionTitle}>Settings & Support</Text>
             </View>
           </View>
+          <LiveInHostGenderSettingsToggle />
           <View style={styles.settingsCard}>
             <View style={styles.themeToggleRow}>
               <View style={styles.themeToggleHeader}>

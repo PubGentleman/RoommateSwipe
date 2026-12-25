@@ -20,6 +20,7 @@ import { listingBoostFromRow } from '../../services/listingService';
 import { BOOST_TIERS, type BoostType } from '../../supabase/functions/_shared/boosts.ts';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 const ACCENT = '#FF6B6B';
 
 const PURPLE = '#a855f7';
@@ -41,6 +42,7 @@ const BOOST_TYPE_MAP: Record<string, 'quick' | 'standard' | 'extended'> = {
 };
 
 export const ListingBoostScreen = () => {
+  const paidBoostsLive = useMonetizationFlags().listingBoostLive;
   if (Platform.OS === 'web') return <WebListingBoostScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -230,7 +232,7 @@ export const ListingBoostScreen = () => {
     return (
       <View style={styles.bulkSection}>
         <View style={styles.bulkDivider} />
-        <Text style={styles.bulkTitle}>Buy Boost Packs</Text>
+        <Text style={styles.bulkTitle}>{paidBoostsLive ? 'Buy Boost Packs' : 'Boost Packs — Coming soon'}</Text>
         <Text style={styles.bulkSubtitle}>Save up to 50% when you buy in bulk</Text>
 
         {tiers.map(tier => (
@@ -528,7 +530,9 @@ export const ListingBoostScreen = () => {
                 <LinearGradient colors={[PURPLE, '#7c3aed']} style={styles.purchaseBtn}>
                   <Feather name="zap" size={16} color={theme.text} />
                   <Text style={styles.purchaseBtnText}>
-                    Purchase {BOOST_OPTIONS.find(o => o.id === selectedId)?.label} — ${BOOST_OPTIONS.find(o => o.id === selectedId)?.price}
+                    {paidBoostsLive
+                      ? `Purchase ${BOOST_OPTIONS.find(o => o.id === selectedId)?.label} — $${BOOST_OPTIONS.find(o => o.id === selectedId)?.price}`
+                      : 'Paid boosts — Coming soon'}
                   </Text>
                 </LinearGradient>
               </Pressable>

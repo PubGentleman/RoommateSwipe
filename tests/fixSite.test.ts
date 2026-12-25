@@ -54,7 +54,7 @@ describe('sign-up form', () => {
     expect(latestAdultBirthday(today)).toBe('2008-12-02');
   });
   it('rejects bad input with a short message', () => {
-    const ok = { firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', password: 'longenough', birthday: '1995-05-05' };
+    const ok = { firstName: 'Jane', lastName: 'Doe', email: 'jane@rhomeapp.io', password: 'longenough', birthday: '1995-05-05' };
     expect(validateSignup(ok, today)).toBeNull();
     expect(validateSignup({ ...ok, firstName: ' ' }, today)).toMatch(/first name/i);
     expect(validateSignup({ ...ok, lastName: ' ' }, today)).toMatch(/last name/i);

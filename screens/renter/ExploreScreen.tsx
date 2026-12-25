@@ -267,11 +267,9 @@ export const ExploreScreen = () => {
   const profileCompletion = useMemo(() => {
     if (!user) return 0;
     let filled = 0;
-    const total = 8;
+    const total = 6; // birthday and occupation are not profile-completeness items
     if (user.photos?.length > 0) filled++;
     if (user.profileData?.bio) filled++;
-    if (user.birthday) filled++;
-    if (user.profileData?.occupation) filled++;
     if (user.profileData?.preferences?.sleepSchedule) filled++;
     if (user.profileData?.preferences?.cleanliness) filled++;
     if (user.profileData?.interests?.length > 0) filled++;
@@ -945,7 +943,7 @@ export const ExploreScreen = () => {
       name: user.name,
       age: user.age || 25,
       bio: profile.bio || '',
-      occupation: profile.occupation || '',
+      occupation: '',
       budget: profile.budget || 0,
       photos: user.profilePicture ? [user.profilePicture] : [],
       gender: profile.gender || 'other',

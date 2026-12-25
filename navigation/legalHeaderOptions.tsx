@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet } from 'react-native';
 import { Feather } from '../components/VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -43,36 +43,50 @@ export function resolveLegalBackTarget(routeNames: unknown): string | undefined 
  * - otherwise reset the stack to its home route, so the legal screen is removed from history
  *   (navigate() would push the home on top of the legal screen, leaving it reachable by back).
  */
-export function handleLegalBack(navigation: any): void {
+export function handleLegalBack(navigation: any): boolean {
   try {
     if (navigation?.canGoBack?.()) {
       navigation.goBack();
-      return;
+      return true;
     }
     const state = navigation?.getState?.();
     const target = resolveLegalBackTarget(state?.routeNames);
-    if (!target) return;
+    if (!target) return false;
     if (typeof navigation?.reset === 'function') {
       navigation.reset({ index: 0, routes: [{ name: target }] });
+      return true;
     } else if (typeof navigation?.replace === 'function') {
       navigation.replace(target);
+      return true;
     } else if (typeof navigation?.navigate === 'function') {
       navigation.navigate(target);
+      return true;
     }
+    return false;
   } catch {
     /* never crash from the legal header */
+    return false;
   }
 }
 
 /**
  * Header back button. Reads the active theme so the chevron is dark ink on a light header and
- * light ink on a dark header (the old hardcoded white default was invisible inside the iOS 26/27
- * Liquid Glass white circle on light headers). Also pins the header background/title to the
+ * light ink on a dark header. It is a plain chevron with no filled circle or border of its own, so it
+ * never doubles up inside the iOS 26 Liquid Glass shared background (same look as the Profile stack
+ * chevrons). Also pins the header background/title to the
  * theme so the header always matches the screen.
  */
 export function LegalBackButton({ navigation, tintColor }: { navigation: any; tintColor?: string }) {
   const { theme } = useTheme();
   const color = tintColor ?? theme.text;
+
+  // Android hardware back on a cold-opened legal screen would otherwise leave the app. Use the same
+  // fallback as the header chevron; let the system handle it only when there is nowhere to go.
+  React.useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => handleLegalBack(navigation));
+    return () => sub.remove();
+  }, [navigation]);
 
   React.useLayoutEffect(() => {
     try {
@@ -95,14 +109,7 @@ export function LegalBackButton({ navigation, tintColor }: { navigation: any; ti
       accessibilityRole="button"
       accessibilityLabel="Back"
       testID="legal-header-back"
-      style={({ pressed }) => [
-        styles.backButton,
-        {
-          backgroundColor: theme.backgroundSecondary,
-          borderColor: theme.borderSubtle,
-          opacity: pressed ? 0.6 : 1,
-        },
-      ]}
+      style={({ pressed }) => [styles.backButton, { opacity: pressed ? 0.6 : 1 }]}
     >
       <Feather name="chevron-left" size={26} color={color} />
     </Pressable>
@@ -127,8 +134,6 @@ const styles = StyleSheet.create({
   backButton: {
     minWidth: 44,
     minHeight: 44,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

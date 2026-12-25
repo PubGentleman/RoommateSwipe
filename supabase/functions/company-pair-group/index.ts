@@ -111,12 +111,12 @@ serve(async (req) => {
       .select(`
         renter_id,
         profiles:users!company_shortlisted_renters_renter_id_fkey (
-          id, display_name, first_name, host_type, company_name, age, bio,
+          id, display_name, first_name, host_type, company_name, bio,
           profile:profiles (
             sleep_schedule, cleanliness, smoking, pets,
             move_in_date, budget_max, budget_per_person_max,
             desired_bedrooms, preferred_trains, amenity_must_haves,
-            lifestyle_tags, occupation
+            lifestyle_tags
           )
         )
       `)
@@ -144,9 +144,7 @@ serve(async (req) => {
         return u ? {
           id: u.id,
           display_name: displayNameOf(u, 'Renter'),   // "First L." only; the response goes to the company's browser too
-          age: u.age,
           bio: u.bio,
-          occupation: p?.occupation,
           sleep_schedule: p?.sleep_schedule,
           cleanliness: p?.cleanliness,
           smoking: p?.smoking,
@@ -212,7 +210,6 @@ Candidate ${i + 1}: ${r.display_name}
 - Smoking: ${r.smoking ? 'yes' : 'no'}
 - Pets: ${r.pets ? 'yes' : 'no'}
 - Subway lines: ${r.preferred_trains?.join(', ') || 'flexible'}
-- Occupation: ${r.occupation || 'not specified'}
 - Lifestyle: ${r.lifestyle_tags?.join(', ') || 'not specified'}
 `).join('')}
 

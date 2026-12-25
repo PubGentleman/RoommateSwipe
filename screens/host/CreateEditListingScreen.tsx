@@ -386,7 +386,8 @@ export const CreateEditListingScreen = () => {
 
   // Dec 24 2026: "Do you live here?" is a required Yes / No choice with no pre-selected default (null = unanswered).
   const [hostLivesInAnswer, setHostLivesIn] = useState<boolean | null>(null);
-  const hostLivesIn = hostLivesInAnswer === true;
+  // Entire Place never asks "Do you live here?" and is never live-in (matches web).
+  const hostLivesIn = roomType !== 'entire' && hostLivesInAnswer === true;
   const [existingRoommatesCount, setExistingRoommatesCount] = useState(0);
   // Rooms for rent (draft 195, ROOMS_FOR_RENT_ENABLED): price each open room separately (same editor as the website).
   const [perRoom, setPerRoom] = useState(false);
@@ -669,7 +670,12 @@ export const CreateEditListingScreen = () => {
         .filter(Boolean)
     );
     setPhotos(prop.photos);
-    // Edit starts unanswered: the host must explicitly pick Yes or No again.
+    // Edit: load the saved answer. listings.host_lives_in is NOT NULL DEFAULT false, so a stored false
+    // (saved "No" or a legacy default) loads as "No"; only a missing value (null/undefined) stays unanswered.
+    {
+      const savedLivesIn = (prop as any).hostLivesIn ?? (prop as any).host_lives_in;
+      if (typeof savedLivesIn === 'boolean') setHostLivesIn(savedLivesIn);
+    }
     if (prop.existing_roommates_count !== undefined) setExistingRoommatesCount(prop.existing_roommates_count);
     if (prop.existingRoommatesCount !== undefined) setExistingRoommatesCount(prop.existingRoommatesCount);
     if (prop.requires_background_check !== undefined) setRequiresBackgroundCheck(!!prop.requires_background_check);
@@ -823,7 +829,7 @@ export const CreateEditListingScreen = () => {
       return;
     }
 
-    if (!isProfessionalHost && hostLivesInAnswer === null) {
+    if (!isProfessionalHost && roomType !== 'entire' && hostLivesInAnswer === null) {
       await showAlert({ title: 'Required', message: HOST_LIVES_IN_REQUIRED_MESSAGE, variant: 'warning' });
       return;
     }
@@ -929,7 +935,7 @@ export const CreateEditListingScreen = () => {
         rent: price,
         bedrooms,
         bathrooms,
-        host_lives_in: hostLivesIn === true,
+        host_lives_in: roomType !== 'entire' && hostLivesIn === true,
         existing_roommates_count: existingRoommatesCount,
         // R12: off for NYC until the Fair Chance (§8-107(5)(o)) process exists.
         requires_background_check: requiresBackgroundCheck && backgroundCheckAllowed({ city, state }),
@@ -1177,7 +1183,7 @@ export const CreateEditListingScreen = () => {
         return true;
       }
       case 'living': {
-        if (hostLivesInAnswer === null) {
+        if (roomType !== 'entire' && hostLivesInAnswer === null) {
           await showAlert({ title: 'Required', message: HOST_LIVES_IN_REQUIRED_MESSAGE, variant: 'warning' });
           return false;
         }
@@ -1275,7 +1281,7 @@ export const CreateEditListingScreen = () => {
     if (!city.trim()) return { failedStep: 'location', message: 'Please enter a city' };
     { const nycErr = nycAddressError({ city, state, zip: zipCode }); if (nycErr) return { failedStep: 'location', message: nycErr }; }
     if (isCompanyHost && !assignedAgentId) return { failedStep: 'agent', message: 'Please assign an agent' };
-    if (!isProfessionalHost && hostLivesInAnswer === null) return { failedStep: 'living', message: HOST_LIVES_IN_REQUIRED_MESSAGE };
+    if (!isProfessionalHost && roomType !== 'entire' && hostLivesInAnswer === null) return { failedStep: 'living', message: HOST_LIVES_IN_REQUIRED_MESSAGE };
     const roomsAvail = bedrooms - (hostLivesIn ? 1 : 0) - existingRoommatesCount;
     if (roomsAvail < 1) return { failedStep: isProfessionalHost ? 'pricing' : 'living', message: roomFlowError({ bedrooms, hostLivesIn: isProfessionalHost ? false : hostLivesIn, existingRoommates: existingRoommatesCount }) || 'Must have at least 1 room open' };
     if (!isEditing) {
@@ -1891,6 +1897,8 @@ export const CreateEditListingScreen = () => {
 
   const renderLivingStep = () => (
     <View>
+      {roomType !== 'entire' ? (
+      <>
       <Text style={wiz.stepLabel}>Do you live here?</Text>
       <Text style={{ fontSize: 14, opacity: 0.7, marginBottom: 8 }}>Required. Choose Yes or No.</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Do you live here?">
@@ -1903,6 +1911,8 @@ export const CreateEditListingScreen = () => {
         setExistingRoommatesCount(prev => clampExistingRoommates(prev, bedrooms, false));
       })}
       </View>
+      </>
+      ) : null}
 
       <View style={{ height: 24 }} />
       {renderStepper(
@@ -2338,7 +2348,7 @@ export const CreateEditListingScreen = () => {
           `${bedrooms} bed \u00B7 ${bathrooms} bath${sqft ? ` \u00B7 ${sqft} sqft` : ''}`,
         ])}
         {!isProfessionalHost ? renderReviewSection('Who lives here now?', 'living', [
-          `Do you live here? ${hostLivesInAnswer === null ? 'Not answered' : hostLivesIn ? 'Yes' : 'No'}`,
+          ...(roomType !== 'entire' ? [`Do you live here? ${hostLivesInAnswer === null ? 'Not answered' : hostLivesIn ? 'Yes' : 'No'}`] : []),
           `${othersLiveHereLabel(hostLivesIn)} ${existingRoommatesCount}`,
           roomFlowSummary({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) ?? '',
           roomFlowError({ bedrooms, hostLivesIn, existingRoommates: existingRoommatesCount }) ?? '',

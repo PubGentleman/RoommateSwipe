@@ -46,7 +46,7 @@ describe('separate first / last name: validation', () => {
     expect(nameFieldErrors('a'.repeat(50), 'b'.repeat(50))).toEqual({});
   });
   it('validateSignup reports the name problems first', () => {
-    const ok = { firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', password: 'longenough', birthday: '1995-05-05' };
+    const ok = { firstName: 'Jane', lastName: 'Doe', email: 'jane@rhomeapp.io', password: 'longenough', birthday: '1995-05-05' };
     expect(validateSignup(ok)).toBeNull();
     expect(validateSignup({ ...ok, lastName: '' })).toBe('Enter your last name');
   });

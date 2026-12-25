@@ -28,10 +28,12 @@ export function getLegalPathAliases(platformOs: string): Record<string, string> 
   const base: Record<string, string> = {
     '/privacy-policy': '/privacy',
     '/terms-of-service': '/terms',
+    '/tos': '/terms',
   };
   if (platformOs === 'web') {
     // On web, the standalone Fair Housing Disclaimer section lives on /terms.
     base['/fair-housing'] = '/terms';
+    base['/fairhousing'] = '/terms';
   }
   return base;
 }

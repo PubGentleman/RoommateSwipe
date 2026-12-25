@@ -140,7 +140,7 @@ export default function AboutScreen() {
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>© 2025–2026 Rhome. All rights reserved.</Text>
+        <Text style={styles.footerText}>© 2026 Rhome. All rights reserved.</Text>
       </View>
     </ScreenScrollView>
   );

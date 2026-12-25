@@ -174,30 +174,46 @@ export const NotificationPreferencesScreen = () => {
     }
   }, [user?.notificationPreferences]);
 
-  const persistPrefsToServer = async (prefs: Record<string, boolean>) => {
-    if (!user?.id) return;
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  /** Saves to the server first; returns false (and reports the error) when Supabase rejects the write. */
+  const persistPrefsToServer = async (prefs: Record<string, boolean>): Promise<boolean> => {
+    if (!user?.id) return true;
     try {
-      await supabase
+      // Supabase reports failures in { error } instead of throwing.
+      const { error } = await supabase
         .from('users')
         .update({ notification_preferences: prefs })
         .eq('id', user.id);
-    } catch (_) {
-      // Server sync is best-effort; local state is still updated above.
+      if (error) throw error;
+      setSaveError(null);
+      return true;
+    } catch (e: any) {
+      const detail = typeof e?.message === 'string' && e.message ? ` (${e.message})` : '';
+      setSaveError(`Couldn't save your notification preferences${detail}. Please try again.`);
+      return false;
     }
   };
 
-  const handleToggle = async (key: string, value: boolean) => {
-    const updated = { ...preferences, [key]: value };
+  /** Applies a change locally, then rolls it back if the server save fails. */
+  const savePrefs = async (updated: typeof preferences) => {
+    const previous = preferences;
     setPreferences(updated);
+    const ok = await persistPrefsToServer(updated);
+    if (!ok) {
+      setPreferences(previous);
+      return;
+    }
     await updateUser({ notificationPreferences: updated });
-    persistPrefsToServer(updated);
+  };
+
+  const handleToggle = async (key: string, value: boolean) => {
+    await savePrefs({ ...preferences, [key]: value });
   };
 
   const handleEnableAll = async () => {
     const allEnabled = { ...DEFAULT_PREFERENCES, ...(showHostAlerts ? { hostMatchAlerts: true } : {}) };
-    setPreferences(allEnabled);
-    await updateUser({ notificationPreferences: allEnabled });
-    persistPrefsToServer(allEnabled);
+    await savePrefs(allEnabled);
   };
 
   const handleDisableAll = async () => {
@@ -205,9 +221,7 @@ export const NotificationPreferencesScreen = () => {
       Object.keys(DEFAULT_PREFERENCES).map(k => [k, k === 'systemAlerts' ? true : false])
     ) as typeof DEFAULT_PREFERENCES & { hostMatchAlerts?: boolean };
     if (showHostAlerts) allDisabled.hostMatchAlerts = false;
-    setPreferences(allDisabled);
-    await updateUser({ notificationPreferences: allDisabled });
-    persistPrefsToServer(allDisabled);
+    await savePrefs(allDisabled);
   };
 
   const allEnabled = Object.entries(preferences).every(([_, v]) => v);
@@ -218,6 +232,9 @@ export const NotificationPreferencesScreen = () => {
   return (
     <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
       <View style={styles.container}>
+        {saveError ? (
+          <ThemedText testID="notification-prefs-save-error" accessibilityRole="alert" style={{ color: '#D32F2F', paddingHorizontal: 16, paddingVertical: 8 }}>{saveError}</ThemedText>
+        ) : null}
         <View style={styles.header}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.backButton}>
             <Feather name="chevron-left" size={28} color={theme.primary} />

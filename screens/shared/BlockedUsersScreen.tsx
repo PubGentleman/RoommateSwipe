@@ -25,7 +25,7 @@ export const BlockedUsersScreen = () => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser } = useAuth();
-  const { confirm } = useConfirm();
+  const { confirm, alert } = useConfirm();
   const insets = useSafeAreaInsets();
   const [blockedUsers, setBlockedUsers] = useState<BlockedUserInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -86,10 +86,14 @@ export const BlockedUsersScreen = () => {
     if (!user) return;
     try {
       await supabaseUnblockUser(user!.id, blockedUser.id);
-    } catch (supabaseError) {
-      console.warn('[BlockedUsersScreen] Supabase unblock failed, falling back to StorageService:', supabaseError);
+    } catch (supabaseError: any) {
+      // Do not pretend the unblock worked: keep the person in the blocked list and show the error.
+      console.warn('[BlockedUsersScreen] Supabase unblock failed:', supabaseError);
+      const detail = typeof supabaseError?.message === 'string' && supabaseError.message ? ` (${supabaseError.message})` : '';
+      await alert({ title: 'Could not unblock', message: `${blockedUser.name} is still blocked${detail}. Please try again.` });
+      return;
     }
-    await StorageService.unblockUser(user.id, blockedUser.id);
+    await StorageService.unblockUser(user.id, blockedUser.id).catch(() => {});
     const updatedBlockedUsers = (user.blockedUsers || []).filter(id => id !== blockedUser.id);
     await updateUser({ blockedUsers: updatedBlockedUsers });
     setBlockedUsers(prev => prev.filter(u => u.id !== blockedUser.id));

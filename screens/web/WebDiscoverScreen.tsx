@@ -94,7 +94,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
                 !roomsOnly ? { borderRightWidth: 1 } : null,
               ]}
             >
-              <Text style={[s.tabText, { color: activeTab === 'rooms' ? c.onCoral : c.ink }]}>Rooms</Text>
+              <Text style={[s.tabText, { color: activeTab === 'rooms' ? c.onCoral : c.ink }]}>{wholeOnly ? 'Apartments' : 'Rooms'}</Text>
             </Pressable>
             {!roomsOnly ? (
               <Pressable

@@ -8,9 +8,25 @@ import { Spacing } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { tokens } from '../../constants/tokens';
 import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
-const ACCENT = '#FF6B6B';
+// Brand coral, used only for fills/decoration (section badges, bullet dots, highlight border).
+const ACCENT = '#FF5A4A';
 
 const ACCENT_DARK = '#e83a2a';
+
+/**
+ * Small accent text (LEGAL label, contents numbers, contact email) must meet WCAG AA (>= 4.5:1).
+ * #FF6B6B / #FF5A4A are only ~2.5-2.8:1 on the light backgrounds, so light mode uses a dark coral;
+ * dark mode keeps the bright brand coral, which is strong on dark backgrounds.
+ */
+const ACCENT_TEXT_LIGHT = '#BD2B24'; // palette.coralText: 5.39:1 on #F4F4F2, 5.94:1 on #FFFFFF
+function isDarkBackground(bg: unknown): boolean {
+  if (typeof bg !== 'string') return false;
+  const m = bg.trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return lum < 0.4;
+}
 
 const TOC_ITEMS = [
   { num: '01', label: 'Eligibility' },
@@ -82,8 +98,8 @@ function P({ children }: { children: string }) {
 
 export default function TermsOfServiceScreen() {
   if (Platform.OS === 'web') return <WebTermsOfServiceScreen />;
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
+  const { theme, isDark } = useTheme();
+  const styles = createStyles(theme, isDark);
   return (
     <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
       <View style={styles.hero}>
@@ -178,6 +194,13 @@ export default function TermsOfServiceScreen() {
           <BulletItem>Understand that all purchases are final and non-refundable, except where required by law</BulletItem>
           <BulletItem>Manage your subscription through your Apple, Google, or relevant platform account</BulletItem>
           <P>Rhome reserves the right to modify prices or features at any time.</P>
+        <SubLabel>Plans and beta pricing</SubLabel>
+        <P>Renters can use Rhome for free: browse, send "I'm Interested," message hosts (with anti-spam limits only) and see a blurred preview of Roommates.</P>
+        <P>Rhome Plus is $14.99 a month and includes 50 swipes a day, unlimited matches and 1:1 roommate chats, 1 group created (joining other groups is unlimited), 25 Pi questions a day, basic filters and 2 Super Interests a month.</P>
+        <P>Rhome Elite is $29.99 a month and includes unlimited swipes and undo, seeing who liked you, unlimited groups, 200 Pi questions a day with full insights, priority placement, 1 free boost a month, advanced filters, read receipts and 5 Super Interests a month.</P>
+        <P>Super Interests included with a plan reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</P>
+        <P>Hosts can boost a listing for 24 hours for $2.99, 3 days for $4.99, or 7 days for $7.99.</P>
+        <P>During the free invite-only beta, paid plans and boosts are turned off. When they are turned on, purchases on the web are billed by Stripe and purchases in the iOS app are billed by Apple through In-App Purchase. Prices are shown before you buy.</P>
         </Section>
 
         <Section num="07" title="User Content">
@@ -206,6 +229,9 @@ export default function TermsOfServiceScreen() {
           <BulletItem>Meeting in public places</BulletItem>
           <BulletItem>Conducting due diligence before signing any agreement</BulletItem>
           <P>Rhome is not responsible for disputes between users.</P>
+        <SubLabel>Fair Housing Disclaimer</SubLabel>
+        <P>Rhome is committed to fair housing and complies with the federal Fair Housing Act, the New York State Human Rights Law, and the New York City Human Rights Law. Rhome does not discriminate—and prohibits discriminatory listings or conduct—based on race, color, religion, sex, national origin, familial status, disability, sexual orientation, gender identity, marital or partnership status, age, citizenship or immigration status, lawful occupation, or lawful source of income (including housing vouchers and assistance programs).</P>
+        <P>Every host, agent, broker, and company using Rhome is responsible for ensuring their listings, criteria, and messages comply with all applicable federal, state, and local fair housing laws. Where applicable law permits narrow shared-living exceptions (such as optional roommate preferences for someone sharing a home), those exceptions apply only to the extent allowed by law—never to brokers, agents, companies, or whole-unit rentals. Rhome does not provide legal advice; report suspected violations to support@rhomeapp.io.</P>
         </Section>
 
         <Section num="09" title="Third-Party Services">
@@ -288,7 +314,9 @@ export default function TermsOfServiceScreen() {
   );
 }
 
-const createStyles = (theme: any) => StyleSheet.create({
+const createStyles = (theme: any, isDark = isDarkBackground(theme.background)) => {
+  const accentText = isDark ? ACCENT : ACCENT_TEXT_LIGHT;
+  return StyleSheet.create({
   hero: {
     paddingHorizontal: 24,
     paddingTop: 48,
@@ -307,7 +335,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 16,
   },
   heroLabelText: {
-    color: ACCENT,
+    color: accentText,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.2,
@@ -360,7 +388,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tocNum: {
     fontSize: 11,
-    color: ACCENT,
+    color: accentText,
     fontWeight: '700',
     width: 20,
   },
@@ -490,7 +518,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   contactEmail: {
     fontSize: 14,
-    color: ACCENT,
+    color: accentText,
   },
   footer: {
     backgroundColor: theme.background,
@@ -504,3 +532,4 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textSecondary,
   },
 });
+};

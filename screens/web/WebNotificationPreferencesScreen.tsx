@@ -121,23 +121,41 @@ export default function WebNotificationPreferencesScreen() {
     ...(isAffiliate ? [AFFILIATE_SECTION] : []),
   ];
 
-  const persistPrefsToServer = async (prefs: Record<string, boolean>) => {
-    if (!user?.id) return;
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  /** Saves to the server first; returns false (and reports the error) when Supabase rejects the write. */
+  const persistPrefsToServer = async (prefs: Record<string, boolean>): Promise<boolean> => {
+    if (!user?.id) return true;
     try {
-      await supabase
+      // Supabase reports failures in { error } instead of throwing.
+      const { error } = await supabase
         .from('users')
         .update({ notification_preferences: prefs })
         .eq('id', user.id);
-    } catch (_) {
-      // Best-effort server sync; local state is updated above.
+      if (error) throw error;
+      setSaveError(null);
+      return true;
+    } catch (e: any) {
+      const detail = typeof e?.message === 'string' && e.message ? ` (${e.message})` : '';
+      setSaveError(`Couldn't save your notification preferences${detail}. Please try again.`);
+      return false;
     }
   };
 
-  const handleToggle = async (key: string, value: boolean) => {
-    const updated = { ...preferences, [key]: value };
+  /** Applies a change locally, then rolls it back if the server save fails. */
+  const savePrefs = async (updated: typeof preferences) => {
+    const previous = preferences;
     setPreferences(updated);
+    const ok = await persistPrefsToServer(updated);
+    if (!ok) {
+      setPreferences(previous);
+      return;
+    }
     await updateUser({ notificationPreferences: updated });
-    persistPrefsToServer(updated);
+  };
+
+  const handleToggle = async (key: string, value: boolean) => {
+    await savePrefs({ ...preferences, [key]: value });
   };
 
   return (
@@ -145,6 +163,9 @@ export default function WebNotificationPreferencesScreen() {
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <H2>Notifications</H2>
         <Sub>Choose what you want to hear about</Sub>
+        {saveError ? (
+          <Text testID="notification-prefs-save-error" accessibilityRole="alert" style={{ color: '#B91C1C', marginTop: 8, fontWeight: '600' }}>{saveError}</Text>
+        ) : null}
 
         <View style={{ marginTop: 20, gap: 16 }}>
           {allSections.map((sec) => (

@@ -4,6 +4,8 @@ import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { verifiedFilterAllowedForRenter } from '../../utils/verifiedFilterGate';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { NATIVE_BUY_NOTE } from '../../services/profileBoostService';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
+import { SUPER_INTEREST_FREE } from '../../supabase/functions/_shared/renterMonetization';
 import { sendSuperInterestServer } from '../../services/superInterestCreditsService';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform } from 'react-native';
@@ -202,6 +204,7 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
 });
 
 const RoommatesScreenInner = () => {
+  const monetization = useMonetizationFlags();
   if (Platform.OS === 'web') return <WebRoommatesScreen />;
   'use no memo';
   const { theme } = useTheme();
@@ -502,7 +505,7 @@ const RoommatesScreenInner = () => {
             name: displayNameOf(p, '') || p.name || 'Unknown',
             age: p.age || p.profile?.age || 0,
             gender: p.gender || p.profile?.gender,
-            occupation: p.occupation || p.profile?.occupation || '',
+            occupation: '',
             bio: p.bio || p.profile?.bio || '',
             budget: p.profile?.budget_max || p.profile?.budget || 0,
             photos: p.avatar_url ? [p.avatar_url] : p.profile?.photos || [],
@@ -2573,19 +2576,19 @@ const RoommatesScreenInner = () => {
                 <View style={styles.vipFeatureItem}>
                   <Feather name="star" size={20} color={theme.info} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    Basic: 1 Super Like per day
+                    Free: {SUPER_INTEREST_FREE.freePerMonth} Super Interests a month
                   </ThemedText>
                 </View>
                 <View style={styles.vipFeatureItem}>
                   <Feather name="star" size={20} color={theme.info} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    Plus: 3 Super Likes per day
+                    Plus: {SUPER_INTEREST_FREE.plusPerMonth} Super Interests a month
                   </ThemedText>
                 </View>
                 <View style={styles.vipFeatureItem}>
                   <Feather name="star" size={20} color={theme.info} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    Elite: Unlimited Super Likes
+                    Elite: {SUPER_INTEREST_FREE.elitePerMonth} Super Interests a month
                   </ThemedText>
                 </View>
               </View>
@@ -2600,6 +2603,7 @@ const RoommatesScreenInner = () => {
                   Maybe Later
                 </ThemedText>
               </Pressable>
+              {monetization.superInterestLive ? (
               <Pressable
                 style={[styles.vipUpgradeButton, { backgroundColor: theme.info }]}
                 onPress={() => {
@@ -2612,6 +2616,7 @@ const RoommatesScreenInner = () => {
                   Upgrade
                 </ThemedText>
               </Pressable>
+              ) : null}
             </View>
           </View>
         </View>
@@ -2653,6 +2658,8 @@ const RoommatesScreenInner = () => {
               </ThemedText>
             </View>
             <View style={styles.vipModalActions}>
+              {monetization.superInterestLive ? (
+              <>
               <Pressable
                 style={[styles.vipUpgradeButton, { backgroundColor: '#4A90E2', marginBottom: Spacing.sm, opacity: 0.5 }]}
                 disabled
@@ -2678,6 +2685,8 @@ const RoommatesScreenInner = () => {
                   Get more with Plus
                 </ThemedText>
               </Pressable>
+              </>
+              ) : null}
             </View>
           </View>
         </View>

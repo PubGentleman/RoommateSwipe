@@ -170,7 +170,7 @@ export default function WebBoostManagementScreen() {
             style={s.btnBuy}
           >
             <Feather name="plus" size={16} color="#fff" />
-            <Text style={s.btnBuyText}>Buy Credits</Text>
+            <Text style={s.btnBuyText}>Boost packs</Text>
           </Pressable>
         </View>
 

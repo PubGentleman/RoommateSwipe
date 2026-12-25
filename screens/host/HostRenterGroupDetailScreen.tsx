@@ -59,6 +59,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
   const styles = createStyles(theme);
   const { alert: showAlert } = useConfirm();
   const [members, setMembers] = useState<MemberDetail[]>([]);
+  const [membersError, setMembersError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [quota, setQuota] = useState<OutreachQuotaStatus | null>(null);
   const [alreadySent, setAlreadySent] = useState(false);
@@ -78,6 +79,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
   const loadData = async () => {
     if (!userId || !group) return;
     setLoading(true);
+    setMembersError(false);
     try {
       const [quotaData, cooldownOk] = await Promise.all([
         getOutreachQuotaStatus(userId, plan),
@@ -87,7 +89,8 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
       setOnCooldown(!cooldownOk);
       await loadMembers();
     } catch {
-      loadMockMembers();
+      setMembers([]);
+      setMembersError(true);
     } finally {
       setLoading(false);
     }
@@ -128,40 +131,11 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
           return;
         }
       }
-      loadMockMembers();
+      setMembers([]);
     } catch {
-      loadMockMembers();
+      setMembers([]);
+      setMembersError(true);
     }
-  };
-
-  const loadMockMembers = () => {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-    const photos = group?.memberPhotos || [];
-    const names = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley'];
-    const occupations = ['Software Engineer', 'Graphic Designer', 'Marketing Manager', 'Data Analyst', 'Product Designer', 'Consultant'];
-    const bios = [
-      'Love exploring new restaurants and weekend hikes.',
-      'Creative soul who enjoys cooking and movie nights.',
-      'Fitness enthusiast and early morning runner.',
-      'Tech nerd who also plays guitar on weekends.',
-    ];
-    const mockMembers: MemberDetail[] = Array.from({ length: group?.memberCount || 2 }, (_, i) => ({
-      id: `mock_member_${i}`,
-      name: names[i % names.length],
-      age: 24 + (i * 2),
-      photo: photos[i] || `https://picsum.photos/200/200?random=${40 + i}`,
-      occupation: occupations[i % occupations.length],
-      bio: bios[i % bios.length],
-      cleanliness: 3 + (i % 3),
-      socialLevel: 2 + (i % 4),
-      workSchedule: i % 2 === 0 ? '9-5' : 'Flexible',
-      pets: i % 3 === 0,
-      smoking: false,
-      interests: ['Cooking', 'Hiking', 'Music', 'Travel'].slice(0, 2 + (i % 3)),
-      verified: i % 2 === 0,
-    }));
-    setMembers(mockMembers);
   };
 
   const openCompose = () => {
@@ -369,6 +343,11 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                 return ` · ${roomsNeeded} room${roomsNeeded !== 1 ? 's' : ''} needed`;
               })()}
             </Text>
+            {members.length === 0 && !loading ? (
+              <Text testID="group-members-empty" style={{ color: theme.textSecondary, paddingVertical: 12 }}>
+                {membersError ? "Couldn't load group members. Please try again later." : 'No member details are available for this group yet.'}
+              </Text>
+            ) : null}
             {members.map(member => (
               <View key={member.id} style={styles.memberCard}>
                 <View style={styles.memberHeader}>

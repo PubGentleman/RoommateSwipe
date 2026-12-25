@@ -74,6 +74,24 @@ export function isDisposableEmail(email: string): boolean {
   return false;
 }
 
+/**
+ * RFC 2606 / RFC 6761 reserved names that can never receive mail (example.com, *.example, .invalid, .test,
+ * localhost). Supabase's mail provider rejects them, which surfaced as a 500 on sign-up.
+ */
+export const RESERVED_TEST_EMAIL_DOMAINS: readonly string[] = ['example.com', 'example.org', 'example.net', 'localhost'];
+export const RESERVED_TEST_EMAIL_TLDS: readonly string[] = ['example', 'invalid', 'test', 'localhost'];
+
+export function isReservedTestEmail(email: string): boolean {
+  const clean = (email || '').trim().toLowerCase().replace(/\.$/, '');
+  const at = clean.lastIndexOf('@');
+  if (at === -1) return false;
+  const domain = clean.slice(at + 1);
+  if (!domain) return false;
+  if (RESERVED_TEST_EMAIL_DOMAINS.some((d) => domain === d || domain.endsWith('.' + d))) return true;
+  const tld = domain.slice(domain.lastIndexOf('.') + 1);
+  return RESERVED_TEST_EMAIL_TLDS.includes(tld);
+}
+
 export function isValidEmailFormat(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim());
 }
@@ -87,6 +105,7 @@ export function validateSignup(i: SignupInput, today: Date = new Date()): string
   if (names.lastName) return names.lastName;
   if (!isValidEmailFormat(i.email)) return 'Enter a valid email address';
   if (isDisposableEmail(i.email)) return 'Please use a permanent email address — disposable email domains are not allowed';
+  if (isReservedTestEmail(i.email)) return 'Please use a real email address you can receive mail at';
   if (i.password.length < 8) return 'Password must be at least 8 characters';
   return birthdayProblem(i.birthday, today);
 }

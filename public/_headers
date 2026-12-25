@@ -4,6 +4,7 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(self), geolocation=(self)
   X-Robots-Tag: noindex, nofollow
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 # Content-hashed bundles and Expo-hashed assets: safe to cache permanently
 /_expo/static/*

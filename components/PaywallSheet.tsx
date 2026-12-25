@@ -38,7 +38,7 @@ const RENTER_TIERS = {
   basic: {
     name: 'Basic',
     price: 'Free',
-    features: ['5 interest cards/day', '50 messages/month', 'Basic matching'],
+    features: ['Browse listings and send "I\'m Interested"', 'Message hosts you connect with', 'Blurred preview of Roommates'],
   },
   plus: {
     name: 'Plus',
