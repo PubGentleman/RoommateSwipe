@@ -522,7 +522,7 @@ export const AgentGroupBuilderScreen = () => {
           <View style={styles.summaryCard}>
             <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>Invite Preview</Text>
             {selectedRenters.map(r => {
-              const eligible = r.acceptAgentOffers !== false;
+              const eligible = r.acceptAgentOffers === true;
               return (
                 <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                   <Feather name={eligible ? 'check-circle' : 'alert-circle'} size={14} color={eligible ? GREEN : YELLOW} />
@@ -533,7 +533,7 @@ export const AgentGroupBuilderScreen = () => {
               );
             })}
             {(() => {
-              const eligibleCount = selectedRenters.filter(r => r.acceptAgentOffers !== false).length;
+              const eligibleCount = selectedRenters.filter(r => r.acceptAgentOffers === true).length;
               return eligibleCount < selectedRenters.length ? (
                 <Text style={{ color: YELLOW, fontSize: 12, marginTop: 4 }}>
                   {eligibleCount} of {selectedRenters.length} renters will receive invites
@@ -575,7 +575,7 @@ export const AgentGroupBuilderScreen = () => {
                 <Feather name="send" size={18} color={theme.text} />
                 <Text style={styles.sendBtnText}>
                   {(() => {
-                    const eligibleCount = selectedRenters.filter(r => r.acceptAgentOffers !== false).length;
+                    const eligibleCount = selectedRenters.filter(r => r.acceptAgentOffers === true).length;
                     return eligibleCount < selectedRenters.length
                       ? `Send Invites to ${eligibleCount} Renters`
                       : 'Send Invites to All';

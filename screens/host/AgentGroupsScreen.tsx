@@ -182,7 +182,7 @@ export const AgentGroupsScreen = () => {
 
   const handleSendInvites = (group: AgentGroup) => {
     if (!user) return;
-    const eligible = group.members.filter(m => (m as any).acceptAgentOffers !== false);
+    const eligible = group.members.filter(m => (m as any).acceptAgentOffers === true);
     if (eligible.length < 2) {
       showAlert({ title: 'Not Enough', message: 'Not enough eligible renters.' });
       return;
@@ -194,7 +194,7 @@ export const AgentGroupsScreen = () => {
   const handleInviteSheetSend = async (messages: Record<string, string>) => {
     if (!user || !inviteSheetGroup) return;
     const group = inviteSheetGroup;
-    const eligible = group.members.filter(m => (m as any).acceptAgentOffers !== false);
+    const eligible = group.members.filter(m => (m as any).acceptAgentOffers === true);
     try {
       await updateAgentGroupStatus(group.id, 'invited');
       const firstMsg = Object.values(messages)[0] || '';

@@ -151,6 +151,7 @@ import { needsTermsConsent } from '../utils/legalConsent';
 import ConsentGateScreen from '../screens/auth/ConsentGateScreen';
 import PrivacyPolicyScreen from '../screens/shared/PrivacyPolicyScreen';
 import TermsOfServiceScreen from '../screens/shared/TermsOfServiceScreen';
+import FairHousingScreen from '../screens/shared/FairHousingScreen';
 import { ROLE_HOME_WEB, resolveAppRole } from '../utils/roleAccess';
 import WebMyReportsScreen from '../screens/web/WebMyReportsScreen';
 import WebNotificationPreferencesScreen from '../screens/web/WebNotificationPreferencesScreen';
@@ -213,6 +214,7 @@ export type RootStackParamList = {
   ConsentGate: undefined;
   TermsOfService: undefined;
   PrivacyPolicy: undefined;
+  FairHousing: undefined;
   OnboardingHostType: undefined;
   HostCompanySetup: undefined;
   HostAgentSetup: undefined;
@@ -601,6 +603,9 @@ const RootNavigatorInner = () => {
           </>
         ) : null}
         <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
+        <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+        <Stack.Screen name="FairHousing" component={FairHousingScreen} options={{ headerShown: true, title: 'Fair Housing Disclaimer' }} />
         <Stack.Screen name="NotFound" component={WebNotFoundScreen} />
         {Platform.OS === 'web' && showWebLogin ? (
           <>
@@ -630,6 +635,7 @@ const RootNavigatorInner = () => {
           <>
             <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+            <Stack.Screen name="FairHousing" component={FairHousingScreen} options={{ headerShown: true, title: 'Fair Housing Disclaimer' }} />
           </>
         )}
       </Stack.Navigator>
@@ -666,6 +672,7 @@ const RootNavigatorInner = () => {
           <>
             <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+            <Stack.Screen name="FairHousing" component={FairHousingScreen} options={{ headerShown: true, title: 'Fair Housing Disclaimer' }} />
           </>
         )}
       </Stack.Navigator>
@@ -694,6 +701,7 @@ const RootNavigatorInner = () => {
           <>
             <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+            <Stack.Screen name="FairHousing" component={FairHousingScreen} options={{ headerShown: true, title: 'Fair Housing Disclaimer' }} />
           </>
         )}
       </Stack.Navigator>
@@ -715,6 +723,7 @@ const RootNavigatorInner = () => {
           <>
             <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+            <Stack.Screen name="FairHousing" component={FairHousingScreen} options={{ headerShown: true, title: 'Fair Housing Disclaimer' }} />
           </>
         )}
       </Stack.Navigator>
@@ -734,6 +743,7 @@ const RootNavigatorInner = () => {
           <>
             <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+            <Stack.Screen name="FairHousing" component={FairHousingScreen} options={{ headerShown: true, title: 'Fair Housing Disclaimer' }} />
           </>
         )}
       </Stack.Navigator>
@@ -893,6 +903,9 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebSavedSearches" component={roleScreen('WebSavedSearches', WebSavedSearchesScreen)} />
             <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />
             <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+            <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+            <Stack.Screen name="FairHousing" component={FairHousingScreen} options={{ headerShown: true, title: 'Fair Housing Disclaimer' }} />
             <Stack.Screen name="WebVerification" component={WebVerificationScreen} />
             <Stack.Screen name="WebVerificationPending" component={WebVerificationPendingScreen} />
             <Stack.Screen name="WebEvents" component={WebEventsScreen} />

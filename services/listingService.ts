@@ -961,16 +961,34 @@ export async function uploadListingPhoto(userId: string, uriOrBlob: string | Blo
  * Host listings audit Wave 1 item 7: the phone form used a device-only counter that was always 0, so the plan cap never triggered.
  * Returns null when the count can't be read (callers then block rather than guess).
  */
+/**
+ * Pure active-listing count matching My Listings (`getStatus(p) === 'active'`):
+ * treats null/undefined `is_paused`, `is_rented`, and `is_archived` as false instead of excluding live rows.
+ */
+export function countActiveFromListingRows(rows: readonly any[] | null | undefined): number {
+  return (rows || []).filter((r) => {
+    if (!r) return false;
+    if (r.is_archived === true || r.isArchived === true) return false;
+    if (r.is_draft === true || r.isDraft === true) return false;
+    if (r.is_rented === true || r.isRented === true || r.rented_date || r.rentedDate) return false;
+    if (r.is_paused === true || r.isPaused === true) return false;
+    if (r.is_active === false || r.isActive === false || r.available === false) return false;
+    return true;
+  }).length;
+}
+
 export async function countActiveListings(hostId: string): Promise<number | null> {
   if (!hostId) return null;
   try {
+    // Treat null boolean flags as false so rows with NULL is_paused/is_rented/is_archived stay in sync with My Listings.
+    // Recommended DB index (do not apply here): CREATE INDEX IF NOT EXISTS idx_listings_host_created ON public.listings(host_id, created_at DESC);
     const { count, error } = await supabase
       .from('listings')
       .select('id', { count: 'exact', head: true })
       .eq('host_id', hostId)
       .eq('is_active', true)
-      .eq('is_paused', false)
-      .eq('is_rented', false)
+      .or('is_paused.is.null,is_paused.eq.false')
+      .or('is_rented.is.null,is_rented.eq.false')
       .or('is_archived.is.null,is_archived.eq.false');
     if (error) {
       console.warn('[countActiveListings] query failed:', error.code || '', error.message || error);

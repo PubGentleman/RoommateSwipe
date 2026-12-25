@@ -193,7 +193,7 @@ export default function WebAgentBrowseRentersScreen() {
                   ) : (
                     <Avatar initials={initials(r.name)} size={64} color={colorFor(r.id)} />
                   )}
-                  {r.acceptAgentOffers !== false ? (
+                  {r.acceptAgentOffers === true ? (
                     <View style={{ marginTop: 8 }}>
                       <Badge variant="success">Accepting offers</Badge>
                     </View>

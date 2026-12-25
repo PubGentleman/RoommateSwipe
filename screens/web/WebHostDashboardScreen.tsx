@@ -8,7 +8,10 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, Badge, StatBox, H1, H4, Sub, Small, H } from './host/_shell';
-import { getMyListings } from '../../services/listingService';
+import { getMyListings, countActiveFromListingRows } from '../../services/listingService';
+import { withTimeout } from '../../utils/asyncHelpers';
+import { applyActiveListingsToSidebarCache } from '../../services/sidebarService';
+import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
 import HostPlanUsageCard from '../../components/HostPlanUsageCard';
 import { supabase } from '../../lib/supabase';
 import { getFeedEvents, FeedEvent } from '../../services/activityFeedService';
@@ -92,39 +95,47 @@ export default function WebHostDashboardScreen() {
     if (!user?.id) { setLoading(false); return; }
     const myReq = ++reqIdRef.current;
     setError(null);
-    try {
-      const rows = await getMyListings(user.id);
-      const ids = (rows || []).map((r: any) => r.id);
 
-      let viewsById: Record<string, number> = {};
-      let inquiriesById: Record<string, number> = {};
-      let recentInquiries: any[] = [];
-      if (ids.length > 0) {
-        // Same sources as /WebMyListings: unique viewers from listing_view_stats, inquiries = distinct renters
-        // with an interest card or a "Contact host" thread. listing_events is not written by those flows.
-        const [statsRes, cardsRes, matchesRes] = await Promise.all([
-          supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids),
-          supabase.from('interest_cards').select('listing_id, sender_id, created_at, personal_note, listing_title').in('listing_id', ids),
-          supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids)
-            .or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`),
-        ]);
-        for (const r of statsRes.data || []) {
-          if (r.listing_id) viewsById[r.listing_id] = r.unique_viewers || 0;
+    // Recommended DB indexes (do not apply here):
+    //   host_reviews(host_id, created_at desc), listings(host_id, created_at desc),
+    //   interest_cards(listing_id), matches(listing_id)
+    const safe = <T,>(label: string, p: PromiseLike<T>, fallback: T, ms = 8000): Promise<T> =>
+      withTimeout(Promise.resolve(p), ms, label).catch((err) => {
+        console.warn(`[WebHostDashboard] ${label} failed`, err?.message || err);
+        return fallback;
+      });
+
+    // Fire independent reads immediately instead of waiting behind getMyListings (fixes >18s Reviews waterfall).
+    const listingsPromise = withTimeout(getMyListings(user.id), 12000, 'getMyListings');
+    const contactsPromise = safe('fetchHostListingContacts', fetchHostListingContacts(user.id), []);
+    const feedPromise = safe('getFeedEvents', getFeedEvents(user.id, 6), [] as FeedEvent[]);
+    const reviewsPromise = safe('getHostReviewSummary', getHostReviewSummary(user.id), {
+      averageRating: null,
+      reviewCount: 0,
+      starBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    }, 6000);
+    const dismissedPromise = AsyncStorage.getItem(CHECKLIST_DISMISS_KEY(user.id)).catch(() => null);
+
+    // Update Reviews card the moment its query finishes (never waits for listings/feed/checklist).
+    reviewsPromise
+      .then((summary) => {
+        if (myReq === reqIdRef.current) {
+          setReviewSummary({ averageRating: summary.averageRating, reviewCount: summary.reviewCount });
         }
-        inquiriesById = countListingInquiries(user.id, cardsRes.data || [], matchesRes.data || []);
-        recentInquiries = (cardsRes.data || [])
-          .filter((c: any) => c.listing_id)
-          .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
-          ;
-        // "Contact host" threads (matches with listing_id) are inquiries too, same as the count above.
-        const contacts = contactsWithoutCard(await fetchHostListingContacts(user.id).catch(() => []), cardsRes.data || []);
-        recentInquiries = [...recentInquiries, ...contacts.map((c) => ({ listing_id: c.listingId, sender_id: c.renterId, created_at: c.createdAt, listing_title: c.listingTitle, personal_note: 'Contacted you about this listing.' }))]
-          .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
-          .slice(0, 6);
-      }
+      })
+      .catch(() => {
+        if (myReq === reqIdRef.current) setReviewSummary({ averageRating: null, reviewCount: 0 });
+      });
+    // Update Activity feed independently too.
+    feedPromise.then((feed) => {
+      if (myReq === reqIdRef.current) setActivity(feed || []);
+    });
 
+    try {
+      const rows = await listingsPromise;
       if (myReq !== reqIdRef.current) return;
-      const mapped: ListingRow[] = (rows || []).map((r: any) => ({
+
+      const baseMapped: ListingRow[] = (rows || []).map((r: any) => ({
         id: r.id,
         title: r.title || 'Untitled listing',
         rent: r.rent || 0,
@@ -133,53 +144,76 @@ export default function WebHostDashboardScreen() {
         is_paused: r.is_paused ?? false,
         is_rented: r.is_rented ?? false,
         is_boosted: isListingBoostActive(r),
-        views: viewsById[r.id] || 0,
-        inquiries: inquiriesById[r.id] || 0,
+        views: 0,
+        inquiries: 0,
       }));
-      setListings(mapped);
+      setListings(baseMapped);
+      setLoading(false);
 
-      try {
-        const feed = await getFeedEvents(user.id, 6);
-        if (myReq === reqIdRef.current) setActivity(feed || []);
-        if (myReq === reqIdRef.current) setInquiryActivity(recentInquiries);
-      } catch (e: any) {
-        console.warn('[WebHostDashboard] feed load failed', e?.message || e);
-        if (myReq === reqIdRef.current) setActivity([]);
-      }
+      const liveActive = countActiveFromListingRows(rows || []);
+      applyActiveListingsToSidebarCache(user.id, liveActive);
+      notifySidebarActiveListings(user.id, liveActive);
 
-      try {
-        const summary = await getHostReviewSummary(user.id);
-        if (myReq === reqIdRef.current) {
-          setReviewSummary({ averageRating: summary.averageRating, reviewCount: summary.reviewCount });
-        }
-      } catch (e: any) {
-        console.warn('[WebHostDashboard] review summary failed', e?.message || e);
-        if (myReq === reqIdRef.current) setReviewSummary({ averageRating: null, reviewCount: 0 });
-      }
-
-      try {
-        const dismissed = await AsyncStorage.getItem(CHECKLIST_DISMISS_KEY(user.id));
+      // Start checklist calculation as soon as listings + dismissed flag are ready.
+      dismissedPromise.then(async (dismissed) => {
         if (myReq !== reqIdRef.current) return;
-        if (dismissed === 'true') {
-          setChecklistDismissed(true);
-          setChecklist(null);
-        } else {
-          const checklistInput = mapped.map((l) => ({
-            photos: l.photos,
-            price: l.rent,
-            featured: l.is_boosted,
-            listingBoost: undefined,
-          })) as any;
-          const status = await getHostChecklist(user as any, checklistInput);
-          if (myReq === reqIdRef.current) {
-            setChecklist(status);
-            setChecklistDismissed(status.dismissed);
+        try {
+          if (dismissed === 'true') {
+            setChecklistDismissed(true);
+            setChecklist(null);
+          } else {
+            const checklistInput = baseMapped.map((l) => ({
+              photos: l.photos,
+              price: l.rent,
+              featured: l.is_boosted,
+              listingBoost: undefined,
+            })) as any;
+            const status = await getHostChecklist(user as any, checklistInput);
+            if (myReq === reqIdRef.current) {
+              setChecklist(status);
+              setChecklistDismissed(status.dismissed);
+            }
           }
+        } catch (e: any) {
+          console.warn('[WebHostDashboard] checklist load failed', e?.message || e);
+          if (myReq === reqIdRef.current) setChecklist(null);
         }
-      } catch (e: any) {
-        console.warn('[WebHostDashboard] checklist load failed', e?.message || e);
-        if (myReq === reqIdRef.current) setChecklist(null);
+      });
+
+      const ids = (rows || []).map((r: any) => r.id).filter(Boolean);
+      if (ids.length === 0) {
+        setInquiryActivity([]);
+        return;
       }
+
+      // Same sources as /WebMyListings: unique viewers from listing_view_stats, inquiries = distinct renters
+      // with an interest card or a "Contact host" thread. listing_events is not written by those flows.
+      const [statsRes, cardsRes, matchesRes, contactsRaw] = await Promise.all([
+        safe<{ data: any[] | null }>('listing_view_stats', supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids), { data: [] }),
+        safe<{ data: any[] | null }>('interest_cards', supabase.from('interest_cards').select('listing_id, sender_id, created_at, personal_note, listing_title').in('listing_id', ids), { data: [] }),
+        safe<{ data: any[] | null }>('matches', supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids).or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`), { data: [] }),
+        contactsPromise,
+      ]);
+      if (myReq !== reqIdRef.current) return;
+
+      const viewsById: Record<string, number> = {};
+      for (const r of (statsRes as any)?.data || []) {
+        if (r.listing_id) viewsById[r.listing_id] = r.unique_viewers || 0;
+      }
+      const cardsData = (cardsRes as any)?.data || [];
+      const matchesData = (matchesRes as any)?.data || [];
+      const inquiriesById = countListingInquiries(user.id, cardsData, matchesData);
+      const cardInquiries = cardsData.filter((c: any) => c.listing_id);
+      const contacts = contactsWithoutCard(contactsRaw, cardsData);
+      const recentInquiries = [
+        ...cardInquiries,
+        ...contacts.map((c) => ({ listing_id: c.listingId, sender_id: c.renterId, created_at: c.createdAt, listing_title: c.listingTitle, personal_note: 'Contacted you about this listing.' })),
+      ]
+        .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+        .slice(0, 6);
+
+      setListings((prev) => prev.map((l) => ({ ...l, views: viewsById[l.id] || 0, inquiries: inquiriesById[l.id] || 0 })));
+      setInquiryActivity(recentInquiries);
     } catch (e: any) {
       console.warn('[WebHostDashboard] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load dashboard');

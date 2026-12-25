@@ -19,6 +19,7 @@ import * as Font from "expo-font";
 import { Feather } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { applyWebMeta } from "./utils/webSeo";
+
 import * as Sentry from "@sentry/react-native";
 import { initSentry } from "./lib/sentry";
 
@@ -114,6 +115,7 @@ function ThemedNavigation() {
             '/forgot-password': '/WebForgotPassword',
             '/privacy-policy': '/privacy',
             '/terms-of-service': '/terms',
+            ...(Platform.OS === 'web' ? { '/fair-housing': '/terms' } : {}),
             '/my-interests': '/profile/interests',
             '/webexplore': '/explore',
             '/jointeam': '/team/join/invalid',
@@ -155,8 +157,16 @@ function ThemedNavigation() {
             WebAbout: 'about',
             WebDownload: 'download',
             WebFAQ: 'faq',
-            WebPrivacyPolicy: 'privacy',
-            WebTermsOfService: 'terms',
+            ...(Platform.OS === 'web'
+              ? {
+                  WebPrivacyPolicy: 'privacy',
+                  WebTermsOfService: 'terms',
+                }
+              : {
+                  PrivacyPolicy: 'privacy',
+                  TermsOfService: 'terms',
+                  FairHousing: 'fair-housing',
+                }),
             WebContact: 'contact',
             WebDiscover: 'discover',
             WebExplore: 'explore',

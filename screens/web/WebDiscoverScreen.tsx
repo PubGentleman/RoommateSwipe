@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { WebPage } from './_shell';
@@ -13,6 +13,17 @@ export type DiscoverTab = 'rooms' | 'roommates';
 const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
 const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {};
 
+export function resolveDiscoverTab(opts: {
+  paramTab?: string | null;
+  initialTab?: DiscoverTab;
+  wholeOnly?: boolean;
+}): DiscoverTab {
+  if (opts.wholeOnly) return 'rooms';
+  if (opts.paramTab === 'roommates') return 'roommates';
+  if (opts.paramTab === 'rooms') return 'rooms';
+  return opts.initialTab === 'roommates' ? 'roommates' : 'rooms';
+}
+
 export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: DiscoverTab }) {
   const c = getRhomeColors('light');
   const route = useRoute<any>();
@@ -20,23 +31,35 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
   const { user } = useAuth();
   const wholeOnly = isWholeRenterProfile(user as any);
   const paramTab: string | undefined = route?.params?.tab;
-  const resolvedInitial: DiscoverTab = wholeOnly
-    ? 'rooms'
-    : paramTab === 'roommates' || initialTab === 'roommates'
-      ? 'roommates'
-      : 'rooms';
+  const resolvedInitial = resolveDiscoverTab({ paramTab, initialTab, wholeOnly });
 
   const [activeTab, setActiveTab] = useState<DiscoverTab>(resolvedInitial);
+  const prevParamTabRef = useRef<string | undefined>(paramTab);
+  const prevInitialTabRef = useRef<DiscoverTab>(initialTab);
 
+  // Enforce whole-apartment renter mode without coupling to tab clicks.
   useEffect(() => {
-    if (wholeOnly && activeTab !== 'rooms') {
+    if (wholeOnly) setActiveTab('rooms');
+  }, [wholeOnly]);
+
+  // Sync only when external route params or route alias (initialTab) actually change,
+  // never when activeTab changes from a local click (prevents snap-back if setParams is async/no-op).
+  useEffect(() => {
+    const paramChanged = paramTab !== prevParamTabRef.current;
+    const initialChanged = initialTab !== prevInitialTabRef.current;
+    prevParamTabRef.current = paramTab;
+    prevInitialTabRef.current = initialTab;
+
+    if (wholeOnly) {
       setActiveTab('rooms');
-    } else if (paramTab === 'roommates' && !wholeOnly) {
-      setActiveTab('roommates');
-    } else if (paramTab === 'rooms') {
-      setActiveTab('rooms');
+      return;
     }
-  }, [paramTab, wholeOnly, activeTab]);
+    if (paramChanged && (paramTab === 'rooms' || paramTab === 'roommates')) {
+      setActiveTab(paramTab);
+    } else if (initialChanged && !paramTab) {
+      setActiveTab(initialTab);
+    }
+  }, [paramTab, initialTab, wholeOnly]);
 
   const switchTab = (next: DiscoverTab) => {
     if (wholeOnly && next === 'roommates') return;

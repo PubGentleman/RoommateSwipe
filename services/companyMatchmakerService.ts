@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { StorageService } from '../utils/storage';
+import { acceptsAgentOffers } from '../utils/agentOffers';
 import { withTimeout } from '../utils/asyncHelpers';
 import { displayNameOf } from '../utils/displayName';
 
@@ -51,7 +52,7 @@ export async function shortlistRenter(
       .eq('id', renterId)
       .maybeSingle();
 
-    if (renter && renter.accept_agent_offers === false) {
+    if (!renter || !acceptsAgentOffers(renter.accept_agent_offers)) {
       return { success: false, error: 'This renter is not accepting offers from companies' };
     }
 

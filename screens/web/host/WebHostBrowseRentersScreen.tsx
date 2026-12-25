@@ -28,6 +28,7 @@ import { USER_WITH_PROFILE_HOST_SAFE_SELECT } from '../../../lib/publicColumns';
 import { liveInHostGenderActive, applyHostGenderFilter, HOST_GENDER_FILTER_CHIPS, type HostGenderFilter } from '../../../utils/liveInHostGenderAccess';
 import { fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders } from '../../../services/liveInHostGenderService';
 import { displayNameOf } from '../../../utils/displayName';
+import { acceptsAgentOffers } from '../../../utils/agentOffers';
 import { InviteToApplyButton, useHostInvites } from '../../../components/InviteToApplySheet';
 import { useVerificationStatuses } from '../../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../../components/verification/VerificationStatusBadges';
@@ -121,7 +122,7 @@ export default function WebHostBrowseRentersScreen() {
     try {
       const [{ data: rawListings }, { data: rawRenters }, sids, liveIds] = await Promise.all([
         supabase.from('listings').select('*').eq('host_id', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
-        supabase.from('users').select(withGapsProfileColumns(USER_WITH_PROFILE_HOST_SAFE_SELECT)).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
+        supabase.from('users').select(withGapsProfileColumns(USER_WITH_PROFILE_HOST_SAFE_SELECT)).eq('role', 'renter').eq('accept_agent_offers', true).or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
         getShortlistedRenterIds(user.id).catch(() => [] as string[]),
         fetchLiveProfileBoostUserIds(),
       ]);
@@ -160,7 +161,7 @@ export default function WebHostBrowseRentersScreen() {
         setSelectedListingId(routeListingId && myListings.some((l: any) => l.id === routeListingId) ? routeListingId : myListings[0].id);
       }
 
-      const mapped: AgentRenter[] = (rawRenters || []).map((u: any) => {
+      const mapped: AgentRenter[] = (rawRenters || []).filter((u: any) => acceptsAgentOffers(u.accept_agent_offers)).map((u: any) => {
         const p = Array.isArray(u.profile) ? (u.profile[0] ?? null) : (u.profile ?? null);
         return {
           id: u.id,
@@ -193,7 +194,7 @@ export default function WebHostBrowseRentersScreen() {
           locationFlexible: p?.location_flexible,
           apartmentPrefsComplete: p?.apartment_prefs_complete,
           lastActiveAt: u.last_active_at,
-          acceptAgentOffers: u.accept_agent_offers !== false,
+          acceptAgentOffers: acceptsAgentOffers(u.accept_agent_offers),
         };
       });
       setRenters(mapped);

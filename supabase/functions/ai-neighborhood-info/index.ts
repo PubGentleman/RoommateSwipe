@@ -1,5 +1,5 @@
 import { aiComplete, aiConfigured, featureEnabled } from '../_shared/ai.ts';
-import { LISTING_SELECT_COLUMNS, listingLatLng, listingFullAddress, disabledResponseBody } from './listingQuery.ts';
+import { LISTING_SELECT_COLUMNS, PROFILE_SELECT_COLUMNS, buildSafeUserContext, listingLatLng, listingFullAddress, disabledResponseBody } from './listingQuery.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -261,11 +261,15 @@ serve(async (req) => {
     const fullAddress = listingFullAddress(listing);
     const { lat, lng } = listingLatLng(listing);
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('work_style, occupation, budget_min, budget_max, move_in_date, neighborhoods')
-      .eq('user_id', user.id)
-      .single();
+    // Privacy rule: briefings are cached on the shared listing row, so skip personal profile context on briefings.
+    // Even for follow-up chat, never select occupation, what_i_do, age/birthday, zodiac_sign, or gender.
+    const { data: profile } = requestType === 'briefing'
+      ? { data: null }
+      : await supabase
+          .from('profiles')
+          .select(PROFILE_SELECT_COLUMNS)
+          .eq('user_id', user.id)
+          .maybeSingle();
 
     const nyc = (lat && lng) ? isNYCArea(listing.city, listing.state, lat, lng) : false;
 
@@ -310,13 +314,7 @@ Neighborhood: ${listing.neighborhood || listing.city}
 Rent: $${listing.rent}/mo | ${listing.bedrooms}bd/${listing.bathrooms}ba
     `.trim();
 
-    const userContext = profile ? `
-USER CONTEXT:
-- Work style: ${profile.work_style || 'unknown'} ${profile.work_style === 'remote' ? '(works from home - transit less critical)' : ''}
-- Occupation: ${profile.occupation || 'unknown'}
-- Budget: $${profile.budget_min}-$${profile.budget_max}/mo
-- Preferred neighborhoods: ${profile.neighborhoods?.join(', ') || 'flexible'}
-    `.trim() : '';
+    const userContext = buildSafeUserContext(profile, requestType);
 
     const systemPrompt = `You are Pi, helping a renter evaluate a specific neighborhood before committing to a lease.
 

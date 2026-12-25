@@ -13,6 +13,7 @@ import { ResetEmailSentScreen } from './ResetEmailSentScreen';
 import { VerificationPendingScreen } from './VerificationPendingScreen';
 import { SocialIconRow } from '../../components/auth/SocialIconRow';
 import { useTheme } from '@/hooks/useTheme';
+import { useNavigation } from '@react-navigation/native';
 
 type AuthView = 'login' | 'signup' | 'forgot' | 'resetSent' | 'verification';
 
@@ -28,6 +29,7 @@ export const LoginScreen = () => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { login } = useAuth();
+  const navigation = useNavigation<any>();
   const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
   const [authView, setAuthView] = useState<AuthView>('login');
@@ -207,6 +209,20 @@ export const LoginScreen = () => {
             <Text style={styles.switchLink}>Sign Up</Text>
           </Pressable>
         </View>
+
+        <View style={styles.legalLinksRow}>
+          <Pressable onPress={() => navigation.navigate('PrivacyPolicy')} hitSlop={8} accessibilityRole="link">
+            <Text style={styles.legalLink}>Privacy Policy</Text>
+          </Pressable>
+          <Text style={styles.legalDot}>·</Text>
+          <Pressable onPress={() => navigation.navigate('TermsOfService')} hitSlop={8} accessibilityRole="link">
+            <Text style={styles.legalLink}>Terms</Text>
+          </Pressable>
+          <Text style={styles.legalDot}>·</Text>
+          <Pressable onPress={() => navigation.navigate('FairHousing')} hitSlop={8} accessibilityRole="link">
+            <Text style={styles.legalLink}>Fair Housing</Text>
+          </Pressable>
+        </View>
       </View>
     </ScrollView>
     </KeyboardAvoidingView>
@@ -294,6 +310,23 @@ const createStyles = (theme: any) => StyleSheet.create({
     bottom: 0,
     justifyContent: 'center' as const,
     padding: 4,
+  },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 18,
+  },
+  legalLink: {
+    fontSize: 12,
+    color: theme.textFaint,
+    textDecorationLine: 'underline',
+  },
+  legalDot: {
+    fontSize: 12,
+    color: theme.textFaint,
   },
   forgotRow: {
     alignItems: 'flex-end',

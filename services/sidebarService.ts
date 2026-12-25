@@ -131,6 +131,14 @@ export function rememberHostWeek(userId: string | undefined | null, data: HostWe
   if (userId) hostWeekCache.set(userId, data);
 }
 
+/** Immediately update cached active listings count in host sidebar cache (keeps sidebar in sync with My Listings & Dashboard). */
+export function applyActiveListingsToSidebarCache(userId: string | undefined | null, nextActive: number): void {
+  if (!userId) return;
+  const safe = Math.max(0, Math.round(Number(nextActive) || 0));
+  const h = hostWeekCache.get(userId);
+  if (h) hostWeekCache.set(userId, { ...h, activeListings: safe });
+}
+
 /** Immediately update cached unread count across host & renter sidebar caches (before server refetch settles). */
 export function applyUnreadToSidebarCache(userId: string | undefined | null, nextUnread: number): void {
   if (!userId) return;

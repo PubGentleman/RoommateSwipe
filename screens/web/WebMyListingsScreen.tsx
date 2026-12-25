@@ -11,7 +11,10 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, H1, Sub, H } from './host/_shell';
 import { notify, confirmAction } from './_actions';
-import { getMyListings, deleteListing, updateListing, mapListingToProperty, getCompanyAgents, reassignListingAgent } from '../../services/listingService';
+import { getMyListings, deleteListing, updateListing, mapListingToProperty, getCompanyAgents, reassignListingAgent, countActiveFromListingRows } from '../../services/listingService';
+import { withTimeout } from '../../utils/asyncHelpers';
+import { applyActiveListingsToSidebarCache } from '../../services/sidebarService';
+import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
 import { countListingInquiries } from '../../utils/hostInbox';
 import { supabase } from '../../lib/supabase';
 import { hasVerifiedBadge as planHasVerifiedBadge } from '../../utils/planGates';
@@ -52,27 +55,47 @@ export default function WebMyListingsScreen() {
     const myReq = ++reqIdRef.current;
     setError(null);
     try {
-      const list = await getMyListings(user.id);
-      const ids = (list || []).map((l: any) => l.id);
-      const views: Record<string, number> = {};
-      const inq: Record<string, number> = {};
-      if (ids.length > 0) {
-        // fixes-1215b: inquiries = distinct renters with an interest card OR a "Contact host" thread (match with listing_id).
-        const [statsRes, cardsRes, matchesRes] = await Promise.all([
-          supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids),
-          supabase.from('interest_cards').select('listing_id, sender_id, recipient_id, action').in('listing_id', ids),
-          supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids)
-            .or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`),
-        ]);
-        for (const r of statsRes.data || []) {
-          if (r.listing_id) views[r.listing_id] = r.unique_viewers || 0;
-        }
-        Object.assign(inq, countListingInquiries(user.id, cardsRes.data || [], matchesRes.data || []));
-      }
+      // Recommended DB indexes (do not apply here):
+      //   listings(host_id, created_at desc), interest_cards(listing_id), matches(listing_id)
+      const list = await withTimeout(getMyListings(user.id), 12000, 'getMyListings');
       if (myReq !== reqIdRef.current) return;
-      setListings((list || []).map((l: any) => mapListingToProperty(l, user.name)));
+
+      const mapped = (list || []).map((l: any) => mapListingToProperty(l, user.name));
+      setListings(mapped);
+      setLoading(false);
+
+      const liveActive = countActiveFromListingRows(mapped);
+      applyActiveListingsToSidebarCache(user.id, liveActive);
+      notifySidebarActiveListings(user.id, liveActive);
+
+      const ids = (list || []).map((l: any) => l.id).filter(Boolean);
+      if (ids.length === 0) {
+        setViewsByListing({});
+        setInquiriesByListing({});
+        return;
+      }
+
+      // Secondary metrics load asynchronously with per-query timeouts so slow views/stats never block the listing grid.
+      // fixes-1215b: inquiries = distinct renters with an interest card OR a "Contact host" thread (match with listing_id).
+      const safe = <T,>(label: string, p: PromiseLike<T>, fallback: T): Promise<T> =>
+        withTimeout(Promise.resolve(p), 8000, label).catch((err) => {
+          console.warn(`[WebMyListings] ${label} failed`, err?.message || err);
+          return fallback;
+        });
+
+      const [statsRes, cardsRes, matchesRes] = await Promise.all([
+        safe<{ data: any[] | null }>('listing_view_stats', supabase.from('listing_view_stats').select('listing_id, unique_viewers').in('listing_id', ids), { data: [] }),
+        safe<{ data: any[] | null }>('interest_cards', supabase.from('interest_cards').select('listing_id, sender_id, recipient_id, action').in('listing_id', ids), { data: [] }),
+        safe<{ data: any[] | null }>('matches', supabase.from('matches').select('listing_id, user_id_1, user_id_2').in('listing_id', ids).or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`), { data: [] }),
+      ]);
+      if (myReq !== reqIdRef.current) return;
+
+      const views: Record<string, number> = {};
+      for (const r of (statsRes as any)?.data || []) {
+        if (r.listing_id) views[r.listing_id] = r.unique_viewers || 0;
+      }
       setViewsByListing(views);
-      setInquiriesByListing(inq);
+      setInquiriesByListing(countListingInquiries(user.id, (cardsRes as any)?.data || [], (matchesRes as any)?.data || []));
     } catch (e: any) {
       console.warn('[WebMyListings] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load listings');

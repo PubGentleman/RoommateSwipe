@@ -5,7 +5,7 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getListing } from '../../services/listingService';
-import { getReviewsForListing, getReviewSummary, PropertyReview, ReviewSummary } from '../../services/reviewService';
+import { getReviewsForListing, summarizeReviews, PropertyReview, ReviewSummary } from '../../services/reviewService';
 import { C, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 
 const GRADIENTS: [string, string][] = [
@@ -52,15 +52,15 @@ export default function WebPropertyReviewsScreen() {
     const myReq = ++reqIdRef.current;
     setError(null);
     try {
-      const [l, r, sum] = await Promise.all([
+      // Single reviews query: derive summary from fetched reviews instead of calling getReviewsForListing twice.
+      const [l, r] = await Promise.all([
         getListing(listingId).catch(() => null),
         getReviewsForListing(listingId),
-        getReviewSummary(listingId),
       ]);
       if (myReq !== reqIdRef.current) return;
       setListing(l);
       setReviews(r);
-      setSummary(sum);
+      setSummary(summarizeReviews(r));
     } catch (e: any) {
       console.warn('[WebPropertyReviews] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load reviews');

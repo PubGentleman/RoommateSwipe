@@ -25,7 +25,7 @@ import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
-import { subscribeSidebarRefresh, subscribeSidebarUnread } from '../../utils/sidebarRefresh';
+import { subscribeSidebarRefresh, subscribeSidebarUnread, subscribeSidebarActiveListings } from '../../utils/sidebarRefresh';
 import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
@@ -189,6 +189,15 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
       });
     }
   }), [user?.id, isHost, isRenter]);
+  useEffect(() => subscribeSidebarActiveListings((uid, count) => {
+    if (!user?.id || uid !== user.id || !isHost) return;
+    setWeek((curr) => {
+      const base: HostWeekData = curr ?? peekHostWeekCache(uid) ?? { activeListings: count, listingLimit: null, newApplications: null, unreadMessages: null, listingViews: null, viewsDays: null };
+      const next: HostWeekData = { ...base, activeListings: count };
+      rememberHostWeek(uid, next);
+      return next;
+    });
+  }), [user?.id, isHost]);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     let last = Date.now();

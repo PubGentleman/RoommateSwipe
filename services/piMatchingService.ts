@@ -191,14 +191,15 @@ export async function getHostRecommendations(
       const { StorageService } = await import('../utils/storage');
       const { calculateRenterRelevance, mapToAgentRenter } = await import('./agentMatchmakerService');
       const allUsers = await StorageService.getUsers();
-      const renters = allUsers.filter(u => u.role === 'renter' && u.id !== userId);
+      const { acceptsAgentOffers } = await import('../utils/agentOffers');
+      const renters = allUsers.filter(u => u.role === 'renter' && u.id !== userId && acceptsAgentOffers((u as any).acceptAgentOffers ?? (u as any).accept_agent_offers));
       const listings = await StorageService.getProperties();
       const listing = listings.find(l => l.id === listingId) || listings[0];
       const listingIsRoom = listing && (listing.roomType !== 'entire' && listing.listing_type !== 'entire_apartment');
       const scored = renters.map(r => {
         const profile = r.profileData || {};
         const mapped = mapToAgentRenter(
-          { id: r.id, full_name: r.name, city: r.profileData?.city, neighborhood: profile.neighborhood, last_active_at: r.lastActive || new Date().toISOString(), accept_agent_offers: true, avatar_url: r.profilePicture, commute_address: (r as any).commute_address },
+          { id: r.id, full_name: r.name, city: r.profileData?.city, neighborhood: profile.neighborhood, last_active_at: r.lastActive || new Date().toISOString(), accept_agent_offers: acceptsAgentOffers((r as any).acceptAgentOffers ?? (r as any).accept_agent_offers), avatar_url: r.profilePicture, commute_address: (r as any).commute_address },
           { bio: profile.bio, budget_max: profile.budget, budget_per_person_max: profile.budget, move_in_date: profile.moveInDate || profile.preferences?.moveInDate, preferred_neighborhoods: profile.preferredNeighborhoods || (profile.neighborhood ? [profile.neighborhood] : []), room_type: r.lookingFor || profile.lookingFor, neighborhood: profile.neighborhood, cleanliness: typeof profile.preferences?.cleanliness === 'string' ? (profile.preferences.cleanliness === 'very_tidy' ? 9 : profile.preferences.cleanliness === 'moderately_tidy' ? 7 : 5) : profile.preferences?.cleanliness, sleep_schedule: profile.preferences?.sleepSchedule, smoking: profile.preferences?.smoking, guest_policy: profile.preferences?.guestPolicy, work_location: profile.preferences?.workLocation, commute_address: (r as any).commute_address, interests: profile.interests, photos: r.photos }
         );
         const score = listing ? calculateRenterRelevance(mapped, listing) : 50;

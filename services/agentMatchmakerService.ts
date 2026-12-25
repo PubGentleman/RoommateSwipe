@@ -16,6 +16,7 @@ import { isNearbyNeighborhood, isSameCity } from '../utils/locationData';
 
 import { PROFILE_HOST_SAFE_SELECT } from '../lib/publicColumns';
 import { displayNameOf } from '../utils/displayName';
+import { acceptsAgentOffers } from '../utils/agentOffers';
 const useLocalData = () => shouldLoadMockData() || !isSupabaseConfigured;
 
 const SHORTLIST_KEY = '@rhome/agent_shortlists';
@@ -132,7 +133,7 @@ export async function addToShortlist(agentId: string, renterId: string, listingI
     .eq('id', renterId)
     .maybeSingle();
 
-  if (renter && renter.accept_agent_offers === false) {
+  if (!renter || !acceptsAgentOffers(renter.accept_agent_offers)) {
     return { success: false, error: 'This renter is not accepting offers from agents' };
   }
 
@@ -1368,13 +1369,14 @@ export async function findSimilarRenters(
     .select(`id, display_name, avatar_url, last_active_at, city, accept_agent_offers, adult_verified, profile:profiles(${PROFILE_HOST_SAFE_SELECT})`)
     .eq('role', 'renter')
     .eq('onboarding_step', 'complete')
+    .eq('accept_agent_offers', true)
     .not('id', 'in', `(${excludeIds.join(',')})`)
     .gte('last_active_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString())
     .limit(200);
 
   if (!candidates) return [];
 
-  const scored = candidates.map((c: any) => {
+  const scored = candidates.filter((c: any) => acceptsAgentOffers(c.accept_agent_offers)).map((c: any) => {
     const profile = Array.isArray(c.profile) ? c.profile[0] : c.profile;
     const candidate = mapToAgentRenter(c, profile);
     const similarityScore = calculatePairCompatibility(targetRenter, candidate);
@@ -1501,7 +1503,7 @@ export async function getDiscoverableRenters(
     return [];
   }
 
-  let mapped = data.map((u: any) => {
+  let mapped = data.filter((u: any) => acceptsAgentOffers(u.accept_agent_offers)).map((u: any) => {
     const p = Array.isArray(u.profile) ? u.profile[0] : u.profile;
     return mapToAgentRenter(u, p);
   });
@@ -1548,7 +1550,7 @@ export function mapToAgentRenter(user: any, profile: any): AgentRenter {
     interests: p?.interests || p?.interest_tags || [],
     roomType: p?.room_type,
     bio: p?.bio || user.bio,
-    acceptAgentOffers: user.accept_agent_offers !== false,
+    acceptAgentOffers: acceptsAgentOffers(user.accept_agent_offers),
     guestPolicy: p?.guest_policy ?? p?.guests,
     noiseTolerance: p?.noise_tolerance,
     workLocation: p?.work_location,

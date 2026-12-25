@@ -213,7 +213,7 @@ export default function WebCompanyBrowseRentersScreen() {
                       <Small style={{ marginTop: 2 }}>{place}</Small>
                     </View>
                   </View>
-                  {r.acceptAgentOffers !== false ? (
+                  {r.acceptAgentOffers === true ? (
                     <Badge variant="success">Open to offers</Badge>
                   ) : null}
                 </View>

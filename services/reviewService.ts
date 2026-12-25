@@ -183,19 +183,7 @@ export async function getReviewsForListing(listingId: string): Promise<PropertyR
 
 export async function getReviewSummary(listingId: string): Promise<ReviewSummary> {
   const reviews = await getReviewsForListing(listingId);
-  const starBreakdown: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  let total = 0;
-
-  for (const review of reviews) {
-    starBreakdown[review.rating] = (starBreakdown[review.rating] || 0) + 1;
-    total += review.rating;
-  }
-
-  return {
-    averageRating: reviews.length > 0 ? total / reviews.length : null,
-    reviewCount: reviews.length,
-    starBreakdown,
-  };
+  return summarizeReviews(reviews);
 }
 
 export async function submitReview(params: {
@@ -464,21 +452,30 @@ export async function getHostReviews(hostId: string): Promise<HostReview[]> {
   }
 }
 
-export async function getHostReviewSummary(hostId: string): Promise<ReviewSummary> {
-  const reviews = await getHostReviews(hostId);
+/** Pure summary helper so screens that already fetched reviews avoid a second DB round trip. */
+export function summarizeReviews(reviews: readonly { rating: number }[] | null | undefined): ReviewSummary {
+  const list = reviews || [];
   const starBreakdown: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   let total = 0;
 
-  for (const review of reviews) {
-    starBreakdown[review.rating] = (starBreakdown[review.rating] || 0) + 1;
-    total += review.rating;
+  for (const review of list) {
+    const r = Number(review.rating);
+    if (!Number.isFinite(r)) continue;
+    const bucket = Math.min(5, Math.max(1, Math.round(r)));
+    starBreakdown[bucket] = (starBreakdown[bucket] || 0) + 1;
+    total += r;
   }
 
   return {
-    averageRating: reviews.length > 0 ? total / reviews.length : null,
-    reviewCount: reviews.length,
+    averageRating: list.length > 0 ? total / list.length : null,
+    reviewCount: list.length,
     starBreakdown,
   };
+}
+
+export async function getHostReviewSummary(hostId: string): Promise<ReviewSummary> {
+  const reviews = await getHostReviews(hostId);
+  return summarizeReviews(reviews);
 }
 
 export async function submitHostReview(params: {

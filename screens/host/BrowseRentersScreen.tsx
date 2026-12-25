@@ -60,6 +60,7 @@ import { fetchLiveProfileBoostUserIds, orderLiveBoostedFirst } from '../../servi
 import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
 import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { displayNameOf } from '../../utils/displayName';
+import { acceptsAgentOffers } from '../../utils/agentOffers';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import { VerifiedOnlyToggle } from '../../components/verification/VerifiedOnlyToggle';
@@ -295,6 +296,7 @@ export const BrowseRentersScreen = () => {
           `)
           .eq('role', 'renter')
           .eq('onboarding_step', 'complete')
+          .eq('accept_agent_offers', true)
           .neq('id', user?.id || '');
 
         const cutoffDate = new Date();
@@ -310,7 +312,7 @@ export const BrowseRentersScreen = () => {
 
         const { data: supaRenters } = await query;
 
-        const renterData = supaRenters || [];
+        const renterData = (supaRenters || []).filter((u: any) => acceptsAgentOffers(u.accept_agent_offers));
         renterData.sort((a: any, b: any) => {
           const scoreA = getRecencyMultiplier(a.last_active_at);
           const scoreB = getRecencyMultiplier(b.last_active_at);
@@ -339,7 +341,7 @@ export const BrowseRentersScreen = () => {
             interests: p?.interests || [],
             roomType: p?.room_type,
             bio: p?.bio || u.bio,
-            acceptAgentOffers: u.accept_agent_offers !== false,
+            acceptAgentOffers: acceptsAgentOffers(u.accept_agent_offers),
             lastActiveAt: u.last_active_at,
             guestPolicy: p?.guest_policy ?? p?.guests,
             noiseTolerance: p?.noise_tolerance,
@@ -819,7 +821,7 @@ export const BrowseRentersScreen = () => {
     if (!user || !groupNameInput.trim()) return;
     setShowGroupNameModal(false);
     const members = renters.filter(r => selectedForGroup.has(r.id));
-    const eligible = members.filter(r => r.acceptAgentOffers !== false);
+    const eligible = members.filter(r => acceptsAgentOffers(r.acceptAgentOffers));
     if (eligible.length < 2) {
       showAlert({ title: 'Not Enough', message: 'Not enough eligible renters.' });
       return;
@@ -897,7 +899,7 @@ export const BrowseRentersScreen = () => {
   const handleSendNow = async () => {
     if (!user || !bestGroupSuggestion || !selectedListing) return;
     const groupMembers: AgentRenter[] = bestGroupSuggestion.group;
-    const eligible = groupMembers.filter(r => r.acceptAgentOffers !== false);
+    const eligible = groupMembers.filter(r => acceptsAgentOffers(r.acceptAgentOffers));
     if (eligible.length < 2) {
       showAlert({ title: 'Not Enough', message: 'Not enough eligible renters to form a group.' });
       return;
@@ -1004,7 +1006,7 @@ export const BrowseRentersScreen = () => {
   const renderRenterCard = ({ item }: { item: AgentRenter }) => {
     const inMatrix = matrixRenters.has(item.id);
     const photo = item.photos?.[0];
-    const optedOut = item.acceptAgentOffers === false;
+    const optedOut = !acceptsAgentOffers(item.acceptAgentOffers);
     const wantsEntire = isEntireSeeker(item);
     const inGroup = selectedForGroup.has(item.id);
     const isExpanded = expandedCard === item.id;

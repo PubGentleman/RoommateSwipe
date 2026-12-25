@@ -4,7 +4,7 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-nat
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
-import { getHostReviews, getHostReviewSummary, HostReview, ReviewSummary } from '../../services/reviewService';
+import { getHostReviews, summarizeReviews, HostReview, ReviewSummary } from '../../services/reviewService';
 import { C, Card, Avatar, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 
@@ -51,13 +51,11 @@ export default function WebHostReviewsScreen() {
     const myReq = ++reqIdRef.current;
     setError(null);
     try {
-      const [r, sum] = await Promise.all([
-        getHostReviews(hostId),
-        getHostReviewSummary(hostId),
-      ]);
+      // Single query: derive summary from fetched reviews instead of calling getHostReviews twice.
+      const r = await getHostReviews(hostId);
       if (myReq !== reqIdRef.current) return;
       setReviews(r);
-      setSummary(sum);
+      setSummary(summarizeReviews(r));
     } catch (e: any) {
       console.warn('[WebHostReviews] load failed', e?.message || e);
       if (myReq === reqIdRef.current) setError(e?.message || 'Could not load reviews');
