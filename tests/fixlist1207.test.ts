@@ -152,7 +152,8 @@ describe('10. renter gender preference does not reach hosts', () => {
   it('host screens use the host view', () => {
     // Dec 24 2026: host browse uses the stricter host-safe list (no gender, age, occupation, what_i_do, zodiac).
     expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('USER_WITH_PROFILE_HOST_SAFE_SELECT');
-    expect(read('services/agentMatchmakerService.ts')).toContain('HOST_VIEW');
+    // Dec 25 2026 (Pass 14 polish): agent/company renter queries use the stricter host-safe profile list (also drops zodiac columns).
+    expect(read('services/agentMatchmakerService.ts')).toContain('PROFILE_HOST_SAFE_SELECT');
   });
 });
 

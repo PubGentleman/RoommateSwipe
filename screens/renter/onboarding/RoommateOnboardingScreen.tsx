@@ -37,7 +37,7 @@ const GENDER_PREF_OPTIONS: { value: GenderPref; icon: keyof typeof Feather.glyph
   { value: 'any', icon: 'users', label: 'Anyone', desc: 'Open to all' },
   { value: 'female_only', icon: 'user', label: 'Women only', desc: 'Female household' },
   { value: 'male_only', icon: 'user', label: 'Men only', desc: 'Male household' },
-  { value: 'women_and_nonbinary', icon: 'user', label: 'Women & nonbinary', desc: 'Women and nonbinary people' },
+  { value: 'women_and_nonbinary', icon: 'user', label: 'Women & Non-binary', desc: 'Women and Non-binary people' },
   { value: 'same_gender', icon: 'repeat', label: 'Same gender', desc: 'Match my gender' },
 ];
 

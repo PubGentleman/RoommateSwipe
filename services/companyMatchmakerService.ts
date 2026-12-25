@@ -109,9 +109,9 @@ export async function getShortlistedRenters(
       .select(`
         id, renter_id, listing_id, shortlisted_at,
         user:users!company_shortlisted_renters_renter_id_fkey (
-          id, display_name, avatar_url, age,
+          id, display_name, avatar_url,
           profile:profiles (
-            occupation, bio, budget_max, budget_per_person_max, move_in_date,
+            bio, budget_max, budget_per_person_max, move_in_date,
             sleep_schedule, cleanliness, smoking, pets,
             preferred_trains, lifestyle_tags
           )

@@ -24,6 +24,7 @@ import { ownNameParts, safeInitials } from '../../utils/displayName';
 import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { subscribeSidebarRefresh, subscribeSidebarUnread } from '../../utils/sidebarRefresh';
 import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
@@ -285,14 +286,17 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, isHost, isRenter, tick]);
 
+  // Pass 14 polish: paid plans are off during the free beta, so the Upgrade card only shows when the paywall is live.
+  const monetization = useMonetizationFlags();
   const stats = useMemo(() => thisWeekStats({
     activeListings: week?.activeListings ?? null,
-    listingLimit: week?.listingLimit ?? null,
+    // Beta (paywall off): show the active count only, never "2 of 1".
+    listingLimit: monetization.paywallLive ? (week?.listingLimit ?? null) : null,
     newApplications: week?.newApplications ?? null,
     unreadMessages: week?.unreadMessages ?? null,
     listingViews: week?.listingViews ?? null,
     viewsDays: week?.viewsDays ?? null,
-  }), [week]);
+  }), [week, monetization.paywallLive]);
 
   const renterStats = useMemo(() => renterThisWeekStats({
     newMatches: renterWeek?.newMatches ?? null,
@@ -326,7 +330,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
   const email: string = user?.email || '';
   const hostPlan = user?.hostSubscription?.plan;
   const planLabel = isHost ? hostPlanBadge(hostPlan) : 'Free';
-  const showUpgrade = isHost && showHostUpgrade(hostPlan);
+  const showUpgrade = isHost && monetization.paywallLive && showHostUpgrade(hostPlan);
   const mode: 'host' | 'renter' = isHost ? 'host' : 'renter';
 
   const doSwitch = async (m: 'host' | 'renter') => { onNavigateAway?.(); await switchTo(m); };

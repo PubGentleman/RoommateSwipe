@@ -4,6 +4,8 @@ import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, Act
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { leaveListingWizardAfterPublish } from '../../utils/leaveListingWizard';
+import { a11yState } from '../../utils/a11y';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { MoneyField } from '../../components/MoneyField';
 import { DepositField } from '../../components/DepositField';
 import { DepositValue, checkRent, checkDeposit, depositLabel } from '../../utils/money';
@@ -146,7 +148,12 @@ export default function WebCreateListingScreen() {
   const isProfessional = user?.hostType === 'agent' || user?.hostType === 'company';
   // Plan listing cap (host listings audit Wave 1 item 7): checked here, so every "Create / Add listing" entry point is covered.
   const [limitBlock, setLimitBlock] = useState<string | null>(null);
+  // Pass 14 polish: while the paywall is off for beta, plan listing caps are not applied or shown.
+  const monetization = useMonetizationFlags();
+  const planLimitsApplyRef = useRef(true);
+  planLimitsApplyRef.current = !(monetization.loaded && !monetization.paywallLive);
   const checkListingLimit = async (): Promise<string | null> => {
+    if (!planLimitsApplyRef.current) return null;
     if (!user?.id || !canAddListing) return null;
     const live = await countActiveListingsWithRetry(user.id);
     if (live === null) return 'We could not check your plan limit. Please try again.';
@@ -190,7 +197,7 @@ export default function WebCreateListingScreen() {
     checkListingLimit().then((msg) => { if (!cancelled) setLimitBlock(msg); }).catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEdit, user?.id]);
+  }, [isEdit, user?.id, monetization.loaded, monetization.paywallLive]);
   const [form, setForm] = useState<Form>(INITIAL);
   const [publishing, setPublishing] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -1050,12 +1057,16 @@ export default function WebCreateListingScreen() {
                     </View>
                     {askHostLives ? (
                       <Field label={HOST_LIVES_IN_QUESTION}>
-                        <View style={s.optionRow}>
-                          {([['yes', 'Yes, I live here'], ['no', "No, I don't live here"]] as const).map(([k, label]) => (
-                            <Pressable key={k} testID={'host-lives-in-' + k} accessibilityRole="radio" accessibilityState={{ checked: form.hostLivesIn === k }} onPress={() => { set('hostLivesIn', k); set('hostLivesInAnswered', true); }} style={[s.optBtn, form.hostLivesIn === k && s.optBtnActive]}>
-                              <Text style={[s.optBtnText, form.hostLivesIn === k && s.optBtnTextActive]}>{label}</Text>
+                        <View style={s.optionRow} accessibilityRole="radiogroup" accessibilityLabel={HOST_LIVES_IN_QUESTION}>
+                          {([['yes', 'Yes, I live here'], ['no', "No, I don't live here"]] as const).map(([k, label]) => {
+                            // Pass 14 polish: react-native-web ignores accessibilityState, so also emit aria-checked.
+                            const checked = form.hostLivesInAnswered === true && form.hostLivesIn === k;
+                            return (
+                            <Pressable key={k} testID={'host-lives-in-' + k} accessibilityRole="radio" {...a11yState({ checked })} onPress={() => { set('hostLivesIn', k); set('hostLivesInAnswered', true); }} style={[s.optBtn, checked && s.optBtnActive]}>
+                              <Text style={[s.optBtnText, checked && s.optBtnTextActive]}>{label}</Text>
                             </Pressable>
-                          ))}
+                            );
+                          })}
                         </View>
                       </Field>
                     ) : null}

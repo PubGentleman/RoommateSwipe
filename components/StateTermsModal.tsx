@@ -86,6 +86,7 @@ export function StateTermsModalBody({ terms, onCancel, onAccepted, confirmLabel 
                 <Text style={st.bullet}>{b}</Text>
               </View>
             ))}
+            <Text style={st.version} testID="state-terms-version">{`Terms version: ${terms.version}`}</Text>
             <Pressable onPress={openTerms} accessibilityRole="link" hitSlop={8} testID="state-terms-link">
               <Text style={st.link}>{STATE_TERMS_MODAL_COPY.termsLink}</Text>
             </Pressable>
@@ -131,6 +132,7 @@ const st = StyleSheet.create({
   bulletRow: { flexDirection: 'row', gap: 8 },
   bulletDot: { fontSize: 15, lineHeight: 21, color: '#334155' },
   bullet: { flex: 1, fontSize: 15, lineHeight: 21, color: '#334155' },
+  version: { fontSize: 12, color: '#64748B' },
   link: { fontSize: 15, fontWeight: '600', color: '#6D28D9', textDecorationLine: 'underline' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', marginTop: 1 },

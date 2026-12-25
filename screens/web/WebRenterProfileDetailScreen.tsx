@@ -8,6 +8,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
+import { fetchHostSafeUserAndProfileRows } from '../../lib/publicColumns';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { liveInHostGenderActive } from '../../utils/liveInHostGenderAccess';
 import { fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders, fetchMyListingsForGenderGate } from '../../services/liveInHostGenderService';
@@ -33,14 +34,19 @@ export default function WebRenterProfileDetailScreen() {
     if (!userId) { setLoading(false); return; }
     setLoading(true);
     try {
-      const { user: u, profile: p } = await getUserProfile(userId);
+      // Pass 14 polish (Dec 25 2026): host-side viewers (hosts, agents, companies) load the host-safe columns, so age,
+      // occupation, what_i_do, zodiac and gender are not returned by the API at all (not just dropped after load).
+      const hostSide = (me as any)?.role === 'host';
+      const { user: u, profile: p } = hostSide && (me as any)?.id !== userId
+        ? await fetchHostSafeUserAndProfileRows(userId).then((r) => ({ user: r.userData, profile: r.profileData }))
+        : await getUserProfile(userId);
       // Host-facing (Dec 24 2026): never keep age, occupation, birthday, zodiac or gender from the profile load.
       // Gender, when allowed, comes only from the gated live-in host RPC below.
       if ((me as any)?.role === 'host' && u) {
         for (const k of ['age', 'occupation', 'birthday', 'birthdate', 'zodiac_sign', 'what_i_do', 'gender', 'gender_self_description']) delete u[k];
       }
       if ((me as any)?.role === 'host' && p) {
-        for (const k of ['age', 'occupation', 'birthday', 'birthdate', 'zodiac_sign', 'zodiac_sign_selected', 'what_i_do', 'gender']) delete p[k];
+        for (const k of ['age', 'occupation', 'birthday', 'birthdate', 'zodiac_sign', 'zodiac_sign_selected', 'zodiac_show_opt_in', 'zodiac_count_opt_in', 'what_i_do', 'gender']) delete p[k];
       }
       setUser(u);
       setProfile(p);
@@ -50,7 +56,7 @@ export default function WebRenterProfileDetailScreen() {
     } finally {
       setLoading(false);
     }
-  }, [userId, me?.id]);
+  }, [userId, me?.id, (me as any)?.role]);
 
   useEffect(() => { load(); }, [load]);
 

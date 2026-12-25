@@ -656,6 +656,17 @@ const RootNavigatorInner = () => {
             />
           )}
         </Stack.Screen>
+              {Platform.OS === 'web' ? (
+          <>
+            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
+          </>
+        ) : (
+          <>
+            <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+          </>
+        )}
       </Stack.Navigator>
     );
   }
@@ -672,6 +683,18 @@ const RootNavigatorInner = () => {
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="OnboardingProfile" component={ProfileQuestionnaireScreen} />
+        {/* Pass 14 polish: Terms and Privacy stay readable while onboarding is unfinished. */}
+        {Platform.OS === 'web' ? (
+          <>
+            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
+          </>
+        ) : (
+          <>
+            <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+          </>
+        )}
       </Stack.Navigator>
     );
   }
@@ -682,6 +705,17 @@ const RootNavigatorInner = () => {
         <Stack.Screen name="OnboardingHostType" component={HostTypeSelectScreen} />
         <Stack.Screen name="HostCompanySetup" component={HostCompanySetupScreen} />
         <Stack.Screen name="HostAgentSetup" component={HostAgentSetupScreen} />
+        {Platform.OS === 'web' ? (
+          <>
+            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
+          </>
+        ) : (
+          <>
+            <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+          </>
+        )}
       </Stack.Navigator>
     );
   }
@@ -690,6 +724,17 @@ const RootNavigatorInner = () => {
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="OnboardingPlan" component={PlanSelectionScreen} />
+        {Platform.OS === 'web' ? (
+          <>
+            <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
+            <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
+          </>
+        ) : (
+          <>
+            <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={{ headerShown: true, title: 'Terms of Service' }} />
+            <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={{ headerShown: true, title: 'Privacy Policy' }} />
+          </>
+        )}
       </Stack.Navigator>
     );
   }

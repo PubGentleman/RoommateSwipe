@@ -18,6 +18,7 @@ import { hasVerifiedBadge as planHasVerifiedBadge } from '../../utils/planGates'
 import { ListingCard, getStatus, type Status } from './host/_listingCard';
 import type { Property, HostPlanType } from '../../types/models';
 import { useStateTermsGate } from '../../hooks/useStateTermsGate';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { listingWasPublished } from '../../services/stateTermsService';
 
 type Tab = 'all' | Status;
@@ -134,7 +135,10 @@ export default function WebMyListingsScreen() {
   const canFeature = false;
   void planTier;
   const limitInfo = canAddListing ? canAddListing(counts.active) : { allowed: true, limit: 0 };
-  const hasFiniteLimit = !!limitInfo && limitInfo.limit > 0;
+  // Pass 14 polish: plan listing limits are a paid-plan rule; while the paywall is off for beta, never warn or block.
+  const monetization = useMonetizationFlags();
+  const planLimitsApply = !(monetization.loaded && !monetization.paywallLive);
+  const hasFiniteLimit = planLimitsApply && !!limitInfo && limitInfo.limit > 0;
   const showLimitBanner = hasFiniteLimit && counts.active >= limitInfo.limit;
 
   const togglePause = async (p: Property) => {
@@ -235,7 +239,7 @@ export default function WebMyListingsScreen() {
   };
 
   const handleAddListing = () => {
-    if (limitInfo && !limitInfo.allowed) {
+    if (planLimitsApply && limitInfo && !limitInfo.allowed) {
       notify(limitInfo.reason || `You've reached your plan's listing limit (${limitInfo.limit}). Upgrade to add more.`);
       go('WebBillingHistory');
       return;

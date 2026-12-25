@@ -93,7 +93,18 @@ export const USER_WITH_PROFILE_HOST_VIEW_SELECT = `${USER_PUBLIC_SELECT}, profil
  * Gender for an eligible live-in host comes only from the gated RPC live_in_host_renter_genders (draft 196).
  */
 export const HOST_HIDDEN_RENTER_COLUMNS = ['gender', 'age', 'occupation', 'what_i_do', 'zodiac_sign'] as const;
-export const USER_WITH_PROFILE_HOST_SAFE_SELECT = `${USER_PUBLIC_COLUMNS.filter((c) => !(HOST_HIDDEN_RENTER_COLUMNS as readonly string[]).includes(c)).join(', ')}, profile:profiles(${PROFILE_HOST_VIEW_SELECT})`;
+/**
+ * Pass 14 polish (Dec 25 2026): the embedded profiles row in host-side renter queries also drops the zodiac columns
+ * (zodiac_sign_selected, zodiac_show_opt_in, zodiac_count_opt_in), which QA Pass 14 saw in the /host/browse-renters payload.
+ */
+export const HOST_HIDDEN_RENTER_PROFILE_COLUMNS = ['zodiac_sign_selected', 'zodiac_show_opt_in', 'zodiac_count_opt_in'] as const;
+export const PROFILE_HOST_SAFE_COLUMNS = PROFILE_HOST_VIEW_COLUMNS.filter(
+  (c) => !(HOST_HIDDEN_RENTER_PROFILE_COLUMNS as readonly string[]).includes(c),
+);
+export const PROFILE_HOST_SAFE_SELECT = PROFILE_HOST_SAFE_COLUMNS.join(', ');
+/** users columns a host may read about a renter (no gender, age, occupation, what_i_do or zodiac_sign). */
+export const USER_HOST_SAFE_SELECT = USER_PUBLIC_COLUMNS.filter((c) => !(HOST_HIDDEN_RENTER_COLUMNS as readonly string[]).includes(c)).join(', ');
+export const USER_WITH_PROFILE_HOST_SAFE_SELECT = `${USER_HOST_SAFE_SELECT}, profile:profiles(${PROFILE_HOST_SAFE_SELECT})`;
 
 /** The signed-in user's own full public.users row (incl. email, birthday, plan fields). */
 /**
@@ -179,4 +190,21 @@ export async function saveOwnProfileRow(
     return { data: null, error: again.error ?? ins.error };
   }
   return { data: null, error: ins.error };
+}
+
+/**
+ * Host-facing renter detail (Pass 14 polish, Dec 25 2026): another person's users + profiles rows with the host-safe columns only,
+ * so age, occupation, what_i_do, zodiac and gender never come back in the API payload. Your own id still returns your full rows.
+ */
+export async function fetchHostSafeUserAndProfileRows(userId: string): Promise<{ userData: any; profileData: any }> {
+  const me = await currentUserId();
+  if (me && me === userId) {
+    const [u, p] = await Promise.all([fetchMyUserRow(), fetchMyProfileRow()]);
+    return { userData: u.data ?? null, profileData: p.data ?? null };
+  }
+  const [u, p] = await Promise.all([
+    supabase.from('users').select(USER_HOST_SAFE_SELECT).eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select(PROFILE_HOST_SAFE_SELECT).eq('user_id', userId).maybeSingle(),
+  ]);
+  return { userData: u.data ?? null, profileData: p.data ?? null };
 }

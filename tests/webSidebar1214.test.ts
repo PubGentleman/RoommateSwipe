@@ -122,7 +122,9 @@ describe('sidebar wiring', () => {
   });
   it('renters never see the upgrade box in the sidebar', () => {
     const panel = read('components/web/SidebarPanel.tsx');
-    expect(panel).toMatch(/const showUpgrade = isHost && showHostUpgrade\(hostPlan\)/);
+    // Dec 25 2026 (Pass 14 polish): also hidden while the paywall is off for beta.
+    expect(panel).toMatch(/const showUpgrade = isHost && monetization\.paywallLive && showHostUpgrade\(hostPlan\)/);
+    expect(panel).not.toMatch(/const showUpgrade = isHost && showHostUpgrade\(hostPlan\)/);
   });
 });
 

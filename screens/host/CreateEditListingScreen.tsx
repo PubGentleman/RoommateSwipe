@@ -1893,6 +1893,7 @@ export const CreateEditListingScreen = () => {
     <View>
       <Text style={wiz.stepLabel}>Do you live here?</Text>
       <Text style={{ fontSize: 14, opacity: 0.7, marginBottom: 8 }}>Required. Choose Yes or No.</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Do you live here?">
       {renderSelectionCard('check', 'Yes, I live here', 'I currently live in this space', hostLivesInAnswer === true, () => {
         setHostLivesIn(true);
         setExistingRoommatesCount(prev => clampExistingRoommates(prev, bedrooms, true));
@@ -1901,6 +1902,7 @@ export const CreateEditListingScreen = () => {
         setHostLivesIn(false);
         setExistingRoommatesCount(prev => clampExistingRoommates(prev, bedrooms, false));
       })}
+      </View>
 
       <View style={{ height: 24 }} />
       {renderStepper(

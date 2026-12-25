@@ -98,7 +98,7 @@ const BEDROOM_LABEL_BY_NUM: Record<number, string> = {
   [-1]: 'Studio', 0: 'No preference', 1: '1 bedroom', 2: '2 bedrooms', 3: '3 bedrooms', 4: '4+ bedrooms',
 };
 const GENDER_LABEL_BY_KEY: Record<string, string> = {
-  any: 'Any', same_gender: 'Same gender', male_only: 'Male only', female_only: 'Female only', nonbinary_only: 'Non-binary', women_and_nonbinary: 'Women & nonbinary',
+  any: 'Any', same_gender: 'Same gender', male_only: 'Male only', female_only: 'Female only', nonbinary_only: 'Non-binary', women_and_nonbinary: 'Women & Non-binary',
 };
 const PRIORITY_LABEL: Record<string, string> = {
   standard: 'Standard', priority: 'Priority', highest: 'Highest',
