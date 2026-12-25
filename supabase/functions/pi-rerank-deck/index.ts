@@ -1,13 +1,13 @@
+import { aiComplete, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   serializeFullContext, serializeCompactContext,
   CORS_HEADERS, errorResponse, jsonResponse,
-  PI_RERANK_PERSONA, PI_SONNET_MODEL, PiRefRegistry, logPiPayload,
+  PI_RERANK_PERSONA, piContextPayload, PiRefRegistry, logPiPayload,
 } from '../_shared/pi-utils.ts';
 import { validatePiOutput } from '../_shared/matching/index.ts';
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { renterPiDailyLimit } from '../_shared/pricing.ts';
 import { isRestrictedUser } from '../_shared/restricted.ts';
 import { eliteIdsAmong } from '../_shared/renterPaywallServer.ts';
@@ -137,35 +137,25 @@ Use the ref ids exactly as given (c1, c2, …).
 Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant moves in adjustments. Keep reasons specific and concrete — reference actual profile data.`;
 
     logPiPayload('deck_rerank', prompt);
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
+    const ai = await aiComplete({
+      tier: 'smart', feature: 'pi-rerank-deck', system: PI_RERANK_PERSONA,
+      messages: [{ role: 'user', content: prompt }], maxTokens: 1536, json: true,
+      payload: {
+        profile: [piContextPayload(new PiRefRegistry('me'), userData, userProfile)],
+        candidates: top30.map((c: any) => {
+          const id = c.userId || c.user_id || c.id;
+          return piContextPayload(reg, candidateUsers.get(id), candidateProfiles.get(id), id);
+        }),
       },
-      body: JSON.stringify({
-        model: PI_SONNET_MODEL,
-        max_tokens: 1536,
-        system: PI_RERANK_PERSONA,
-        messages: [{ role: 'user', content: prompt }],
-      }),
     });
 
-    if (!response.ok) {
-      console.error('Claude API error:', response.status, await response.text());
+    if (!ai.ok) {
+      console.error('AI error:', ai.failure, ai.error?.message);
       return jsonResponse({ ranked_ids: resolvedCandidateIds, adjustments: [], fallback: true });
     }
 
-    const claudeData = await response.json();
-    const rawText = claudeData.content?.[0]?.text ?? '';
-    const tokensUsed = (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0);
-
-    let result: any = null;
-    try {
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) result = JSON.parse(jsonMatch[0]);
-    } catch {}
+    const tokensUsed = ai.usage.totalTokens;
+    let result: any = parseJsonObject(ai);
 
     // Schema + protected-term validation; map pseudonymous refs back to real ids.
     if (result && Array.isArray(result.ranked_ids)) {
@@ -203,13 +193,13 @@ Return ALL candidate IDs in ranked_ids. Only include the top 5 most significant 
         ranked_user_ids: result.ranked_ids,
         adjustments: result.adjustments,
         candidate_count: resolvedCandidateIds.length,
-        model_used: PI_SONNET_MODEL,
+        model_used: ai.model,
       }),
       supabase.from('pi_usage_log').insert({
         user_id: user.id,
         feature: 'deck_rerank',
         tokens_used: tokensUsed,
-        model_used: PI_SONNET_MODEL,
+        model_used: ai.model,
       }),
     ]);
 

@@ -1,7 +1,6 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, aiConfigured } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.24.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -527,8 +526,7 @@ Rent: $${listing.rent}/mo | ${listing.bedrooms}bd/${listing.bathrooms}ba`;
       dataContext += '\n' + commuteContext;
     }
 
-    const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!apiKey) {
+    if (!aiConfigured()) {
       return new Response(JSON.stringify({
         reply: `Based on available data for ${neighborhoodName || 'this area'}: ${dataContext.split('\n')[0]}. For more specific details, try asking again shortly.`,
       }), {
@@ -560,21 +558,17 @@ RULES:
 - For commute questions without specific destination data, use the transit score, nearby subway lines, and pre-seeded commute times (to Midtown/Downtown) to give a helpful general answer`;
 
     try {
-      const anthropic = new Anthropic({ apiKey });
-
       const messages: { role: 'user' | 'assistant'; content: string }[] = [
         ...(conversationHistory || []),
         { role: 'user', content: question },
       ];
 
-      const response = await anthropic.messages.create({
-        model: HAIKU_MODEL,
-        max_tokens: 500,
-        system: systemPrompt,
-        messages,
+      const ai = await aiComplete({
+        tier: 'fast', feature: 'neighborhood-chat', system: systemPrompt, messages, maxTokens: 500,
       });
+      if (!ai.ok) throw new Error(`AI unavailable: ${ai.failure}`);
 
-      const reply = response.content[0].type === 'text' ? response.content[0].text : '';
+      const reply = ai.text;
 
       if (!reply) {
         return new Response(JSON.stringify({
@@ -588,8 +582,8 @@ RULES:
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
 
-    } catch (claudeError) {
-      console.error('[neighborhood-chat] Claude API error:', claudeError);
+    } catch (aiError) {
+      console.error('[neighborhood-chat] AI error:', aiError);
       return new Response(JSON.stringify({
         reply: `Based on data for ${neighborhoodName || 'this area'}: ${dataContext.split('\n')[0]}. I'm having trouble with a detailed analysis right now, but feel free to try again.`,
       }), {

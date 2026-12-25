@@ -1,4 +1,4 @@
-import { SONNET_MODEL } from '../_shared/models.ts';
+import { aiComplete, aiConfigured, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { dropRestricted, isRestrictedUser, restrictedIdSet } from '../_shared/restricted.ts';
@@ -55,9 +55,8 @@ serve(async (req) => {
       });
     }
 
-    const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!ANTHROPIC_API_KEY) {
-      return new Response(JSON.stringify({ error: 'ANTHROPIC_API_KEY not configured' }), {
+    if (!aiConfigured()) {
+      return new Response(JSON.stringify({ error: 'AI provider not configured' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -242,29 +241,22 @@ Respond ONLY with this JSON structure:
 
 Use the candidate index numbers (1, 2, 3...) as the IDs.`;
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: SONNET_MODEL,
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
-      }),
+    const ai = await aiComplete({
+      tier: 'smart', feature: 'company-pair-group', system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }], maxTokens: 1024, json: true,
     });
 
-    const aiResponse = await response.json();
-    const responseText = aiResponse.content?.[0]?.text || '{}';
+    if (!ai.ok) {
+      console.error('AI error:', ai.failure, ai.error?.message);
+      return new Response(JSON.stringify({ error: 'AI analysis temporarily unavailable' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    let result;
-    try {
-      result = JSON.parse(responseText);
-    } catch {
-      return new Response(JSON.stringify({ error: 'Failed to parse AI response', raw: responseText }), {
+    const result = parseJsonObject(ai);
+    if (!result) {
+      return new Response(JSON.stringify({ error: 'Failed to parse AI response', raw: ai.text }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

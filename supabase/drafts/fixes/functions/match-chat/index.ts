@@ -1,7 +1,7 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { serializeFullContext, PiRefRegistry, logPiPayload } from '../_shared/pi-utils.ts';
+import { serializeFullContext, piContextPayload, PiRefRegistry, logPiPayload } from '../_shared/pi-utils.ts';
 import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
 import { eitherRestricted } from '../_shared/restricted.ts';
 
@@ -218,39 +218,24 @@ Do NOT be a yes-machine. If there's a real compatibility concern based on the da
     let reply: string;
 
     try {
-      const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-      if (!apiKey) throw new Error('No API key');
-
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
-
       logPiPayload('match_chat', systemPrompt);
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'content-type': 'application/json',
+      const ai = await aiComplete({
+        tier: 'fast', feature: 'match-chat', system: systemPrompt, messages, maxTokens: 500, timeoutMs: 10000,
+        payload: {
+          profile: [
+            ...(myProfile ? [piContextPayload(new PiRefRegistry('me'), { id: currentUserId }, myProfile)] : []),
+            ...(targetProfile ? [piContextPayload(reg, { id: matchedUserId }, targetProfile)] : []),
+          ],
         },
-        body: JSON.stringify({
-          model: HAIKU_MODEL,
-          max_tokens: 500,
-          system: systemPrompt,
-          messages,
-        }),
-        signal: controller.signal,
       });
 
-      clearTimeout(timeout);
+      if (!ai.ok) throw new Error(`AI unavailable: ${ai.failure}`);
 
-      if (!response.ok) throw new Error(`Claude returned ${response.status}`);
-
-      const aiResponse = await response.json();
-      reply = aiResponse.content?.[0]?.type === 'text' ? aiResponse.content[0].text : '';
+      reply = ai.text;
       // Protected-term output filter (R4): never show a reply that discusses a protected trait.
       if (mentionsProtectedCharacteristic(reply)) reply = '';
     } catch (aiError) {
-      console.error('Claude API error in match-chat, using fallback:', aiError);
+      console.error('AI error in match-chat, using fallback:', aiError);
       reply = generateFallbackAnswer(question, myProfile, targetProfile, matchScore);
     }
 

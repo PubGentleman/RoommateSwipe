@@ -1,9 +1,6 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.24.0';
-
-const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY')! });
 
 serve(async (req) => {
   const corsHeaders = {
@@ -126,20 +123,18 @@ ${recentTopics}
 
 Generate one original question for today. Make it specific and genuinely useful for finding a compatible roommate. Avoid anything already answered in their profile.`;
 
-    const response = await anthropic.messages.create({
-      model: HAIKU_MODEL,
-      max_tokens: 400,
+    const ai = await aiComplete({
+      tier: 'fast', feature: 'generate-daily-question', json: true,
+      maxTokens: 400, system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
-      system: systemPrompt,
     });
 
-    const content = response.content[0];
-    if (content.type !== 'text') throw new Error('Unexpected response type');
+    if (!ai.ok) throw new Error(`AI unavailable: ${ai.failure}`);
 
-    const generated = JSON.parse(content.text.trim());
+    const generated = parseJsonObject(ai);
 
-    if (!generated.question_text || !generated.options || !Array.isArray(generated.options)) {
-      throw new Error('Invalid question format from Claude');
+    if (!generated?.question_text || !generated?.options || !Array.isArray(generated.options)) {
+      throw new Error('Invalid question format from AI');
     }
 
     const expiresAt = new Date();

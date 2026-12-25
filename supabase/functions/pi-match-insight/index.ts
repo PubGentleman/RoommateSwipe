@@ -1,13 +1,12 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  serializeFullContext, logPiPayload, PiRefRegistry, CORS_HEADERS, errorResponse, jsonResponse,
+  serializeFullContext, piContextPayload, logPiPayload, PiRefRegistry, CORS_HEADERS, errorResponse, jsonResponse,
   PI_MATCH_INSIGHT_PERSONA,
 } from '../_shared/pi-utils.ts';
 import { validatePiOutput, stripProtectedFields } from '../_shared/matching/index.ts';
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { renterPiDailyLimit } from '../_shared/pricing.ts';
 import { eitherRestricted } from '../_shared/restricted.ts';
 import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
@@ -118,38 +117,27 @@ Respond with ONLY this JSON:
 }`;
 
     logPiPayload('match_insight', prompt);
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
+    const ai = await aiComplete({
+      tier: 'fast', feature: 'pi-match-insight', system: PI_MATCH_INSIGHT_PERSONA,
+      messages: [{ role: 'user', content: prompt }], maxTokens: 768, json: true,
+      payload: {
+        profile: [
+          piContextPayload(new PiRefRegistry('me'), userResult.data, userProfileResult.data),
+          piContextPayload(reg, targetResult.data, targetProfileResult.data),
+        ],
       },
-      body: JSON.stringify({
-        model: HAIKU_MODEL,
-        max_tokens: 768,
-        system: PI_MATCH_INSIGHT_PERSONA,
-        messages: [{ role: 'user', content: prompt }],
-      }),
     });
 
-    if (!response.ok) {
-      console.error('Claude API error:', response.status, await response.text());
+    if (!ai.ok) {
+      console.error('AI error:', ai.failure, ai.error?.message);
       return jsonResponse({
         summary: 'I\'m having a moment — couldn\'t analyze this match right now. Try again shortly.',
         highlights: [], warnings: [], confidence: 0, error: true,
       });
     }
 
-    const claudeData = await response.json();
-    const rawText = claudeData.content?.[0]?.text ?? '';
-    const tokensUsed = (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0);
-
-    let result: any = null;
-    try {
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) result = JSON.parse(jsonMatch[0]);
-    } catch {}
+    const tokensUsed = ai.usage.totalTokens;
+    let result: any = parseJsonObject(ai);
 
     // JSON-schema + protected-term validation (Legal memo §4 item 4).
     result = validatePiOutput(result, { summary: 'string', highlights: 'string[]', warnings: 'string[]', confidence: 'number' });
@@ -181,7 +169,7 @@ Respond with ONLY this JSON:
         user_id: user.id,
         feature: 'match_insight',
         tokens_used: tokensUsed,
-        model_used: HAIKU_MODEL,
+        model_used: ai.model,
       }),
     ]);
 

@@ -76,10 +76,10 @@ describe('pi-host-matchmaker fixes (v25 cache/groups/parser, v26 empty replies)'
     expect(src).toContain('group_members(user_id, status)');
     expect(src).not.toContain(".gte('member_count', 2)");
   });
-  it('uses max_tokens 4096 and reads only text blocks (qa16)', () => {
-    expect(src).toContain('max_tokens: 4096,');
+  it('uses maxTokens 4096 and delegates text extraction to _shared/ai.ts (qa16)', () => {
+    expect(src).toContain('maxTokens: 4096');
     expect(src).not.toContain('max_tokens: 1536');
-    expect(src).toContain('const rawText = extractTextBlocks(claudeData.content);');
+    expect(src).toContain('const rawText = ai.text;');
   });
   const J = '{"recommendations":[{"type":"renter","target_id":"c1","match_strength":"strong","reason":"r","suggested_action":"a"}],"market_insight":"m"}';
   const H = load(PHM, ['extractBalancedJson', 'parseModelJson', 'extractTextBlocks', 'safeReplyMeta']);

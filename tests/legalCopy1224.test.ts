@@ -49,9 +49,12 @@ describe('legal copy 1224', () => {
     }
   });
 
-  it('privacy names the AI provider the code actually calls (Anthropic)', () => {
+  it('privacy names Anthropic while xAI ZDR is still OFF and _shared/ai.ts holds both adapters', () => {
+    // Live prod still runs Anthropic until xAI ZDR is enabled, secrets are set, and /privacy is updated with Legal-reviewed xAI copy.
     expect(read('screens/web/WebPrivacyPolicyScreen.tsx')).toContain('Anthropic');
-    expect(read('supabase/functions/_shared/models.ts')).toContain('Anthropic');
+    const ai = read('supabase/functions/_shared/ai.ts');
+    expect(ai).toContain("smart: 'grok-4.3'");
+    expect(ai).toContain('anthropic');
   });
 
   it('the Privacy Policy (app + legacy copies) carries the full Data deletion instructions', () => {

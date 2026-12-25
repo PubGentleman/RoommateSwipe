@@ -1,9 +1,9 @@
-import { SONNET_MODEL } from '../_shared/models.ts';
+import { aiComplete, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   serializeFullContext, CORS_HEADERS, errorResponse, jsonResponse,
-  PI_AUTO_ASSEMBLE_PERSONA, stripName, verifyCronAuth, PI_SONNET_MODEL, PiRefRegistry, logPiPayload,
+  PI_AUTO_ASSEMBLE_PERSONA, stripName, verifyCronAuth, piContextPayload, PiRefRegistry, logPiPayload,
 } from '../_shared/pi-utils.ts';
 import {
   fromDbRow, scoreMatch, findDealbreaker, normalizeSelfGender, normalizeGenderPreference,
@@ -18,7 +18,6 @@ import { applyRoommateCandidateRoles, hostRoommateServerEnabled } from '../_shar
 const HOST_RM_ON = true || hostRoommateServerEnabled(HOST_ROOMMATE_PROFILE_ENABLED, (globalThis as any).Deno?.env?.get('HOST_ROOMMATE_PROFILE_ENABLED'));
 import { displayNameOf, firstNameOf } from '../_shared/displayName.ts';
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -466,33 +465,20 @@ Respond with ONLY this JSON:
 
       try {
         logPiPayload('auto_assemble', prompt);
-        const response = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'x-api-key': ANTHROPIC_API_KEY,
-            'anthropic-version': '2023-06-01',
-            'content-type': 'application/json',
+        const ai = await aiComplete({
+          tier: 'smart', feature: 'pi-auto-assemble', system: PI_AUTO_ASSEMBLE_PERSONA,
+          messages: [{ role: 'user', content: prompt }], maxTokens: 1024, json: true,
+          payload: {
+            candidates: group.map((m) => piContextPayload(reg, { id: m.user_id }, m.profileData, m.user_id)),
           },
-          body: JSON.stringify({
-            model: PI_SONNET_MODEL,
-            max_tokens: 1024,
-            system: PI_AUTO_ASSEMBLE_PERSONA,
-            messages: [{ role: 'user', content: prompt }],
-          }),
         });
 
-        if (!response.ok) {
-          console.error('Claude API error:', response.status);
+        if (!ai.ok) {
+          console.error('AI error:', ai.failure, ai.error?.message);
           continue;
         }
 
-        const claudeData = await response.json();
-        const rawText = claudeData.content?.[0]?.text ?? '';
-        let result: any = null;
-        try {
-          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-          if (jsonMatch) result = JSON.parse(jsonMatch[0]);
-        } catch {}
+        let result: any = parseJsonObject(ai);
 
         result = validatePiOutput(result, { approved: 'boolean', confidence: 'number', summary: 'string', risks: 'string[]' }) && result;
         if (!result) continue;
@@ -555,8 +541,8 @@ Respond with ONLY this JSON:
         await supabase.from('pi_usage_log').insert({
           user_id: anchorUser.user_id,
           feature: 'auto_assemble',
-          tokens_used: (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0),
-          model_used: SONNET_MODEL,
+          tokens_used: ai.usage.totalTokens,
+          model_used: ai.model,
         });
       } catch (err) {
         console.error('Group validation error:', err);

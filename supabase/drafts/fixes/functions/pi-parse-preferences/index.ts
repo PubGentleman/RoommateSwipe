@@ -1,4 +1,4 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
@@ -7,7 +7,6 @@ import {
 } from '../_shared/pi-utils.ts';
 import { scrubFreeText, filterHardNos, mentionsProtectedCharacteristic } from '../_shared/matching/index.ts';
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 import { renterPiDailyLimit } from '../_shared/pricing.ts';
 import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
@@ -85,35 +84,18 @@ Respond with ONLY this JSON:
 }`;
 
     logPiPayload('parse_preferences', prompt);
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: HAIKU_MODEL,
-        max_tokens: 768,
-        system: PI_PARSE_PERSONA,
-        messages: [{ role: 'user', content: prompt }],
-      }),
+    const ai = await aiComplete({
+      tier: 'fast', feature: 'pi-parse-preferences', system: PI_PARSE_PERSONA,
+      messages: [{ role: 'user', content: prompt }], maxTokens: 768, json: true,
     });
 
-    if (!response.ok) {
-      console.error('Claude API error:', response.status, await response.text());
+    if (!ai.ok) {
+      console.error('AI error:', ai.failure, ai.error?.message);
       return errorResponse('AI analysis temporarily unavailable', 503);
     }
 
-    const claudeData = await response.json();
-    const rawText = claudeData.content?.[0]?.text ?? '';
-    const tokensUsed = (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0);
-
-    let parsed: any = null;
-    try {
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
-    } catch {}
+    const tokensUsed = ai.usage.totalTokens;
+    const parsed: any = parseJsonObject(ai);
 
     if (!parsed) {
       return errorResponse('Could not parse preferences from text', 500);
@@ -146,7 +128,7 @@ Respond with ONLY this JSON:
         user_id: user.id,
         feature: 'parse_preferences',
         tokens_used: tokensUsed,
-        model_used: HAIKU_MODEL,
+        model_used: ai.model,
       }),
     ]);
 

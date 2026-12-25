@@ -48,13 +48,14 @@ describe('Anthropic model ids', () => {
   it('no Edge Function hard-codes a model id', () => {
     const { execSync } = require('child_process');
     const out = execSync(
-      "grep -rn \"claude-\\(sonnet\\|haiku\\|opus\\)\" supabase/functions --include=*.ts | grep -v '_shared/models.ts' | grep -v '^[^:]*:[0-9]*:\\s*//' | grep -v '\\* ' || true",
+      "grep -rn \"claude-\\(sonnet\\|haiku\\|opus\\)\" supabase/functions --include=*.ts | grep -v '_shared/ai.ts' | grep -v '^[^:]*:[0-9]*:\\s*//' | grep -v '\\* ' || true",
       { cwd: root }
     ).toString();
     expect(out.trim()).toBe('');
   });
-  it('models.ts defaults Sonnet to a non-retired id and is env-overridable', () => {
-    const m = read('supabase/functions/_shared/models.ts');
+  it('_shared/ai.ts defaults to xAI grok-4.3 and keeps non-retired Anthropic rollback ids env-overridable', () => {
+    const m = read('supabase/functions/_shared/ai.ts');
+    expect(m).toMatch(/smart: 'grok-4\.3', fast: 'grok-4\.3'/);
     expect(m).toMatch(/AI_SONNET_MODEL/);
     expect(m).toMatch(/'claude-sonnet-5-5'/);
     expect(m).not.toMatch(/\|\| 'claude-sonnet-4-5'/);

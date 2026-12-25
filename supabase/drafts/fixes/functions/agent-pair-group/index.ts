@@ -1,10 +1,9 @@
-import { SONNET_MODEL } from '../_shared/models.ts';
+import { aiComplete, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isRestrictedUser } from '../_shared/restricted.ts';
 import { displayNameOf } from '../_shared/displayName.ts';
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -185,31 +184,16 @@ ${renterSummaries}
 
 Which ${bedroomsNeeded} renters should I group together? Explain your reasoning clearly.`;
 
-    const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: SONNET_MODEL,
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userMessage }],
-      }),
+    const ai = await aiComplete({
+      tier: 'smart', feature: 'agent-pair-group', system: systemPrompt,
+      messages: [{ role: 'user', content: userMessage }], maxTokens: 1024, json: true,
     });
-
-    const claudeData = await claudeResponse.json();
-    const rawText = claudeData.content?.[0]?.text ?? '';
-
-    let parsed: any = null;
-    try {
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
-    } catch {
-      return errorResponse('AI response could not be parsed', 500);
+    if (!ai.ok) {
+      console.error('AI error:', ai.failure, ai.error?.message);
+      return errorResponse('AI analysis temporarily unavailable', 503);
     }
+
+    const parsed: any = parseJsonObject(ai);
 
     if (!parsed?.recommendedGroup) {
       return errorResponse('AI did not return a valid recommendation', 500);
@@ -234,7 +218,7 @@ Which ${bedroomsNeeded} renters should I group together? Explain your reasoning 
     await supabase.from('ai_usage').insert({
       user_id: user.id,
       feature: 'agent_pairing',
-      tokens_used: (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0),
+      tokens_used: ai.usage.totalTokens,
       created_at: new Date().toISOString(),
     }).catch(() => {});
 

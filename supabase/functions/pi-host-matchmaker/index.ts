@@ -1,9 +1,10 @@
+import { aiComplete } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   serializeCompactContext, stripName, sanitizeValue,
   CORS_HEADERS, errorResponse, jsonResponse,
-  PI_HOST_PERSONA, PI_SONNET_MODEL, PiRefRegistry, logPiPayload,
+  PI_HOST_PERSONA, piContextPayload, PiRefRegistry, logPiPayload,
 } from '../_shared/pi-utils.ts';
 import {
   effectiveTenantGenderPreference, genderPreferenceAllows, normalizeSelfGender,
@@ -37,7 +38,6 @@ function budgetPasses(p: any, floor: number): boolean {
   return max >= floor;
 }
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -357,27 +357,16 @@ Respond with ONLY this JSON:
 For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). Use refs exactly as given. Keep recommendations to 5 max. Be specific in reasons — reference actual data from both the listing and candidate profiles.`;
 
     logPiPayload('host_matchmaker', prompt);
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
+    const ai = await aiComplete({
+      tier: 'smart', feature: 'pi-host-matchmaker', system: PI_HOST_PERSONA,
+      messages: [{ role: 'user', content: prompt }], maxTokens: 4096, json: true,
+      payload: {
+        candidates: filteredCandidates.slice(0, 20).map((p: any) => piContextPayload(reg, { id: p.user_id }, { ...p, ideal_roommate_text: undefined }, p.user_id)),
       },
-      body: JSON.stringify({
-        model: PI_SONNET_MODEL,
-        // Dec 23 2026 (qa16, Errol authorized): claude-sonnet-5-5 thinks by default and thinking tokens count toward max_tokens.
-        // With 1536 the model sometimes spent the whole budget thinking and returned no text (stop_reason max_tokens, length 0).
-        // thinking: {type: "disabled"} is rejected (400) by Sonnet 5.5, so the safe fix is a larger output limit. No retry is added.
-        // Rollback: redeploy /workspace/qa16-fixes-1223/pi-host-matchmaker-v25
-        max_tokens: 4096,
-        system: PI_HOST_PERSONA,
-        messages: [{ role: 'user', content: prompt }],
-      }),
     });
 
-    if (!response.ok) {
-      console.error('Claude API error:', response.status, await response.text());
+    if (!ai.ok) {
+      console.error('AI error:', ai.failure, ai.error?.message);
       return jsonResponse({
         recommendations: [],
         market_insight: 'AI analysis temporarily unavailable. Try again shortly.',
@@ -385,14 +374,12 @@ For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). 
       });
     }
 
-    const claudeData = await response.json();
-    // Dec 23 2026 (qa16): join only text blocks; with thinking on, content[0] is a thinking block with no text.
-    const rawText = extractTextBlocks(claudeData.content);
-    const tokensUsed = (claudeData.usage?.input_tokens ?? 0) + (claudeData.usage?.output_tokens ?? 0);
+    const rawText = ai.text;
+    const tokensUsed = ai.usage.totalTokens;
 
     let result: any = parseModelJson(rawText);
     if (Array.isArray(result)) result = { recommendations: result };
-    if (!result?.recommendations) console.warn('pi-host-matchmaker: model reply was not parseable JSON (length ' + rawText.length + ', ' + safeReplyMeta(claudeData) + ')');
+    if (!result?.recommendations) console.warn('pi-host-matchmaker: model reply was not parseable JSON (length ' + rawText.length + ', model ' + ai.model + ', truncated ' + ai.truncated + ')');
 
     if (!Array.isArray(result?.recommendations)) {
       return jsonResponse({
@@ -443,13 +430,13 @@ For groups, use "type": "group" and "target_id" is the group ref (g1, g2, …). 
         listing_id: listingId,
         recommendations: result.recommendations,
         market_insight: result.market_insight || null,
-        model_used: PI_SONNET_MODEL,
+        model_used: ai.model,
       }),
       supabase.from('pi_usage_log').insert({
         user_id: user.id,
         feature: 'host_matchmaker',
         tokens_used: tokensUsed,
-        model_used: PI_SONNET_MODEL,
+        model_used: ai.model,
       }),
     ]);
 

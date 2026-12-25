@@ -1,4 +1,4 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, aiConfigured, parseJsonObject } from '../_shared/ai.ts';
 /**
  * explain-match — Layer 3 "why you match".
  *
@@ -21,8 +21,6 @@ import {
 import { logPiPayload } from '../_shared/pi-utils.ts'
 import { eitherRestricted } from '../_shared/restricted.ts';
 import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
-
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') || ''
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -124,30 +122,18 @@ serve(async (req) => {
     const why = whyYouMatch(match)
     let lines: string[] | undefined
 
-    if (ANTHROPIC_API_KEY && !match.dealbreaker) {
+    if (aiConfigured() && !match.dealbreaker) {
       try {
         const prompt = buildPolishPrompt(why)
         logPiPayload('explain_match_polish', prompt)
-        const response = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'x-api-key': ANTHROPIC_API_KEY,
-            'anthropic-version': '2023-06-01',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: HAIKU_MODEL,
-            max_tokens: 300,
-            system: `You polish short UI copy for a roommate app. ${FAIR_HOUSING_PROMPT_RULE}`,
-            messages: [{ role: 'user', content: prompt }],
-          }),
+        const ai = await aiComplete({
+          tier: 'fast', feature: 'explain-match', json: true,
+          system: `You polish short UI copy for a roommate app. ${FAIR_HOUSING_PROMPT_RULE}`,
+          messages: [{ role: 'user', content: prompt }], maxTokens: 300,
+          payload: { reasons: why.reasons, concern: why.concern ?? null },
         })
-        if (response.ok) {
-          const ai = await response.json()
-          const text = ai.content?.[0]?.type === 'text' ? ai.content[0].text : null
-          const jsonMatch = text?.match(/\{[\s\S]*\}/)
-          if (jsonMatch) lines = acceptPolish(why, JSON.parse(jsonMatch[0]))
-        }
+        const parsed = parseJsonObject(ai)
+        if (parsed) lines = acceptPolish(why, parsed)
       } catch {
         // fall back to deterministic lines
       }

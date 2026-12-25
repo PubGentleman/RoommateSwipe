@@ -1,7 +1,6 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.24.0';
 import { eitherRestricted } from '../_shared/restricted.ts';
 import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 import { scrubFreeText } from '../_shared/matching/pi.ts';
@@ -290,17 +289,14 @@ Do NOT be a yes-machine. If there's a real compatibility concern based on the da
     let reply: string;
 
     try {
-      const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY')! });
-      const response = await anthropic.messages.create({
-        model: HAIKU_MODEL,
-        max_tokens: 500,
-        system: systemPrompt,
-        messages,
+      const ai = await aiComplete({
+        tier: 'fast', feature: 'ai-ask-about-profile', system: systemPrompt, messages, maxTokens: 500,
       });
+      if (!ai.ok) throw new Error(`AI unavailable: ${ai.failure}`);
 
-      reply = response.content[0].type === 'text' ? response.content[0].text : '';
+      reply = ai.text;
     } catch (aiError) {
-      console.error('Claude API error, using fallback:', aiError);
+      console.error('AI error in ai-ask-about-profile, using fallback:', aiError);
       reply = generateFallbackAnswer(userMessage, myProfile, targetProfile, matchScore);
     }
 

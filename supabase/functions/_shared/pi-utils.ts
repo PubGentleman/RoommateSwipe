@@ -1,4 +1,3 @@
-import { SONNET_MODEL } from './models.ts';
 import { isRestrictedUser } from './restricted.ts';
 import { fromDbRow, buildPiProfilePayload, serializePiPayload, withFairHousingRule, PiRefRegistry, payloadHash } from './matching/index.ts';
 export { PiRefRegistry, payloadHash };
@@ -57,6 +56,15 @@ function allowlistedPayload(reg: PiRefRegistry, userData: Record<string, any> | 
   return buildPiProfilePayload(profile, reg);
 }
 
+/**
+ * Structured allowlisted payload (what serializeFullContext / serializeCompactContext turn into text).
+ * Pass as `payload` to the AI client so keys are validated against the strict lifestyle allowlist.
+ * Gender, gender preference, age, birthday, occupation and zodiac are never included.
+ */
+export function piContextPayload(reg: PiRefRegistry, userData: Record<string, any> | null, profileData: Record<string, any> | null, userId?: string) {
+  return allowlistedPayload(reg, userId ? { ...(userData || {}), id: userId } : userData, profileData);
+}
+
 /** Log a hash of the exact prompt text sent to the model (R4 "what was sent"). */
 export function logPiPayload(feature: string, prompt: string): string {
   const h = payloadHash(prompt);
@@ -95,11 +103,7 @@ export const PI_HOST_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI match
 
 export const PI_AUTO_ASSEMBLE_PERSONA = withFairHousingRule(`You are Pi, Rhome's AI matchmaker. You're validating a candidate roommate group that the algorithm assembled. Your job is to look beyond the numbers and assess whether these specific people would actually thrive living together. Consider lifestyle rhythm compatibility (sleep, work hours, guests, noise, cleanliness), potential friction points, and the overall group chemistry. Be honest — it's better to reject a marginal group now than to create a bad living situation. But also be fair — don't be overly picky about minor differences.`);
 
-/**
- * Sonnet model id is env-driven (see _shared/models.ts). claude-sonnet-4-5 was retired on the Claude API on 2026-11-30;
- * the default is now claude-sonnet-5-5. Override with the AI_SONNET_MODEL (or legacy PI_SONNET_MODEL) secret.
- */
-export const PI_SONNET_MODEL = SONNET_MODEL;
+/** Model selection is owned by _shared/ai.ts (default xAI grok-4.3 for both tiers). */
 
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',

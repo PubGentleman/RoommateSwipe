@@ -128,7 +128,14 @@ describe('gender_composition is not shown to other renters or to anyone (data un
     }
   });
   it('no edge function writes it and no draft SQL deletes or rewrites it', () => {
-    for (const f of walk('supabase/functions')) expect(read(f), f).not.toMatch(/gender_composition/);
+    for (const f of walk('supabase/functions')) {
+      if (f === 'supabase/functions/_shared/ai.ts') {
+        // _shared/ai.ts lists gender_composition only to block it from ever reaching an AI model.
+        expect(read(f), f).toContain("'gender_composition'");
+        continue;
+      }
+      expect(read(f), f).not.toMatch(/gender_composition/);
+    }
     const drafts = fs.readdirSync(path.resolve(__dirname, '../supabase/drafts/fixes')).filter((n) => n.endsWith('.sql') && !n.startsWith('37_'));
     for (const n of drafts) expect(read(`supabase/drafts/fixes/${n}`), n).not.toMatch(/(update|delete)[^;]*gender_composition|drop column[^;]*gender_composition/i);
   });

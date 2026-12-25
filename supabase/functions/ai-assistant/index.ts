@@ -1,4 +1,4 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, aiStreamText, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from '../_shared/matching/index.ts';
@@ -6,7 +6,6 @@ import { scrubFreeText, mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RUL
 import { PLANS, renterPiDailyLimit, resolveAccountPlan, type PlanId } from '../_shared/pricing.ts';
 import { gateRenterFeature } from '../_shared/renterPaywallServer.ts';
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -167,9 +166,11 @@ serve(async (req) => {
 
     const memoryContext = buildMemoryContext(aiMemory);
     const neighborhoodContext = isAgent ? '' : await getNeighborhoodContextForAssistant(supabase, message, profile);
+    // T-PAID: plan / paid status is never sent to the model; it only enforces server-side limits.
+    const promptPlan = 'standard';
     const systemPrompt = isAgent
-      ? buildAgentSystemPrompt(profile, nearbyListings, plan)
-      : buildSystemPrompt(profile, topMatches, nearbyListings, plan, memoryContext + neighborhoodContext);
+      ? buildAgentSystemPrompt(profile, nearbyListings, promptPlan)
+      : buildSystemPrompt(profile, topMatches, nearbyListings, promptPlan, memoryContext + neighborhoodContext);
 
     const remainingMessages = dailyLimit - todayCount - 1;
     const conversationMessages = [
@@ -181,60 +182,23 @@ serve(async (req) => {
     const readable = new ReadableStream({
       async start(controller) {
         try {
-          const response = await fetch('https://api.anthropic.com/v1/messages', {
-            method: 'POST',
-            headers: {
-              'x-api-key': ANTHROPIC_API_KEY,
-              'anthropic-version': '2023-06-01',
-              'content-type': 'application/json',
-            },
-            body: JSON.stringify({
-              model: HAIKU_MODEL,
-              max_tokens: 1024,
-              stream: true,
-              system: systemPrompt,
-              messages: conversationMessages,
-            }),
+          let fullResponse = '';
+          const ai = await aiStreamText({
+            tier: 'fast', feature: 'ai-assistant', system: systemPrompt, messages: conversationMessages, maxTokens: 1024,
+          }, (text) => {
+            fullResponse += text;
+            const data = JSON.stringify({ delta: text });
+            controller.enqueue(encoder.encode(`data: ${data}\n\n`));
           });
 
-          if (!response.ok || !response.body) {
-            const errText = await response.text();
-            console.error('Claude streaming error:', errText);
+          if (!ai.ok && !fullResponse) {
+            console.error('AI streaming error:', ai.failure, ai.error?.message);
             const fallback = JSON.stringify({ delta: "I'm having trouble responding right now. Try again in a moment!" });
             controller.enqueue(encoder.encode(`data: ${fallback}\n\n`));
             const done = JSON.stringify({ done: true, remainingMessages, plan });
             controller.enqueue(encoder.encode(`data: ${done}\n\n`));
             controller.close();
             return;
-          }
-
-          const reader = response.body.getReader();
-          const decoder = new TextDecoder();
-          let fullResponse = '';
-          let buffer = '';
-
-          while (true) {
-            const { done: readerDone, value } = await reader.read();
-            if (readerDone) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop() || '';
-
-            for (const line of lines) {
-              if (!line.startsWith('data: ')) continue;
-              const jsonStr = line.slice(6).trim();
-              if (jsonStr === '[DONE]') continue;
-              try {
-                const event = JSON.parse(jsonStr);
-                if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
-                  const text = event.delta.text;
-                  fullResponse += text;
-                  const data = JSON.stringify({ delta: text });
-                  controller.enqueue(encoder.encode(`data: ${data}\n\n`));
-                }
-              } catch {}
-            }
           }
 
           const cleanedResponse = await extractAndSaveProfileUpdate(supabase, user.id, fullResponse);
@@ -496,23 +460,12 @@ Respond with JSON only:
   "new_memory_notes": ["string"] or []
 }`;
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: HAIKU_MODEL,
-        max_tokens: 256,
-        messages: [{ role: 'user', content: extractPrompt }],
-      }),
+    const ai = await aiComplete({
+      tier: 'fast', feature: 'ai-assistant', json: true, maxTokens: 256,
+      messages: [{ role: 'user', content: extractPrompt }],
     });
-
-    const data = await response.json();
-    const text = data.content?.[0]?.type === 'text' ? data.content[0].text : '{}';
-    const facts = JSON.parse(text);
+    if (!ai.ok) return;
+    const facts = parseJsonObject(ai) ?? {};
 
     const updates: any = { last_updated: new Date().toISOString() };
 

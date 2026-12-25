@@ -1,7 +1,6 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, aiConfigured } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@0.24.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -340,8 +339,7 @@ If this is the first message (briefing request), give a structured overview cove
 
 For follow-up questions, answer directly and conversationally.`;
 
-    const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!apiKey) {
+    if (!aiConfigured()) {
       return new Response(JSON.stringify({
         reply: `${listing.neighborhood || listing.city}: ${walkContext}. ${placesContext.split('\n').slice(0, 3).join('. ')}`,
         walkScore: walkScoreData?.walkscore ?? null,
@@ -353,8 +351,6 @@ For follow-up questions, answer directly and conversationally.`;
       });
     }
 
-    const anthropic = new Anthropic({ apiKey });
-
     const messages: { role: 'user' | 'assistant'; content: string }[] = requestType === 'briefing'
       ? [{ role: 'user', content: 'Give me a neighborhood briefing for this listing.' }]
       : [
@@ -362,20 +358,12 @@ For follow-up questions, answer directly and conversationally.`;
           { role: 'user', content: userMessage },
         ];
 
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Anthropic timeout')), 25000)
-    );
-    const response = await Promise.race([
-      anthropic.messages.create({
-        model: HAIKU_MODEL,
-        max_tokens: 600,
-        system: systemPrompt,
-        messages,
-      }),
-      timeoutPromise,
-    ]) as any;
+    const ai = await aiComplete({
+      tier: 'fast', feature: 'ai-neighborhood-info', system: systemPrompt, messages, maxTokens: 600, timeoutMs: 25000,
+    });
+    if (!ai.ok) throw new Error(`AI unavailable: ${ai.failure}`);
 
-    const reply = response.content[0].type === 'text' ? response.content[0].text : '';
+    const reply = ai.text;
 
     if (requestType === 'briefing') {
       await supabase

@@ -1,9 +1,8 @@
-import { HAIKU_MODEL } from '../_shared/models.ts';
+import { aiComplete, parseJsonObject } from '../_shared/ai.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { notifyUser } from '../_shared/pushNotifications.ts';
 
-const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')!;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -193,20 +192,12 @@ serve(async (req) => {
         .map((m: any) => `${m.senderName}: ${m.content}`)
         .join('\n');
 
-      const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': ANTHROPIC_API_KEY,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model: HAIKU_MODEL,
-          max_tokens: 256,
-          system: 'You analyze roommate app conversations to determine if two people are genuinely interested in living together. Respond ONLY with a JSON object, no other text.',
-          messages: [{
-            role: 'user',
-            content: `Analyze this conversation between two people looking for roommates.
+      const ai = await aiComplete({
+        tier: 'fast', feature: 'analyze-chat-intent', json: true, maxTokens: 256,
+        system: 'You analyze roommate app conversations to determine if two people are genuinely interested in living together. Respond ONLY with a JSON object, no other text.',
+        messages: [{
+          role: 'user',
+          content: `Analyze this conversation between two people looking for roommates.
 Are they showing strong mutual interest in actually living together?
 
 Conversation:
@@ -220,25 +211,15 @@ Respond with exactly this JSON:
 }
 
 Signals to look for: scheduling a meetup, discussing move-in dates, asking about the actual apartment, expressing excitement about compatibility, both parties being very engaged and responsive.`,
-          }],
-        }),
+        }],
       });
 
-      if (claudeResponse.ok) {
-        const claudeData = await claudeResponse.json();
-        const responseText = claudeData.content?.[0]?.type === 'text'
-          ? claudeData.content[0].text
-          : '';
-
-        try {
-          const analysis = JSON.parse(responseText);
-          if (analysis.interestedInLivingTogether && analysis.confidence >= 75) {
-            shouldSuggest = true;
-            triggerType = 'ai_detected';
-            confidenceScore = analysis.confidence;
-          }
-        } catch (e) {
-          console.error('Failed to parse Claude response:', e);
+      if (ai.ok) {
+        const analysis = parseJsonObject(ai);
+        if (analysis?.interestedInLivingTogether && analysis.confidence >= 75) {
+          shouldSuggest = true;
+          triggerType = 'ai_detected';
+          confidenceScore = analysis.confidence;
         }
       }
     }
