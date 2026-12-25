@@ -13,7 +13,7 @@ const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 const FIXES = '/home/box/shared/roommateswipe/fixes';
 
 describe('renter payments stay off', () => {
-  it('legacy one-off super_interest is refused with 403; the 24-Hour Pass and message credits are on sale (Errol, Dec 7 9:02 PM ET)', () => {
+  it('legacy one-off super_interest is refused with 403; the 24-Hour Pass and message credits are OFF for the beta (Dec 24 2026)', () => {
     expect(RENTER_PAYMENTS_ENABLED).toBe(false); // legacy native in-app flag, unrelated to the Stripe web checkout
     expect(RENTER_UPGRADES_COMING_COPY).toBeTruthy();
     for (const typ of ['super_interest', 'super_interests']) {
@@ -21,7 +21,7 @@ describe('renter payments stay off', () => {
       expect(e).toBeInstanceOf(PurchaseError);
       expect(e!.status).toBe(403);
     }
-    for (const typ of ['undo_pass', 'message_credit', '24hr_pass']) expect(refuseRenterOneOffPurchase(typ)).toBeNull();
+    for (const typ of ['undo_pass', 'message_credit', '24hr_pass']) expect(refuseRenterOneOffPurchase(typ)?.status).toBe(403);
     expect(refuseRenterOneOffPurchase('boost')).toBeNull();
     expect(refuseRenterOneOffPurchase('subscription')).toBeNull();
     expect(isRenterOneOffPurchaseType('BOOST')).toBe(false);

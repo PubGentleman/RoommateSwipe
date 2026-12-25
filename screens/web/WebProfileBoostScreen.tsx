@@ -44,6 +44,7 @@ export default function WebProfileBoostScreen() {
   const [si, setSi] = useState<SuperInterestBalance | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [addons, setAddons] = useState<RenterAddons | null>(null);
+  // Dec 24 2026: both default OFF for the beta; when off, the card (and its buy buttons) is not shown at all.
   const passLive = renterDayPassEnabled();
   const creditsLive = messageCreditsEnabled();
 
@@ -203,6 +204,7 @@ export default function WebProfileBoostScreen() {
               <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{ONE_TIME_CHARGE_LABEL}</Text>
             </Card>
 
+            {passLive ? (
             <Card style={{ marginTop: 28 }}>
               <View testID="day-pass-card" />
               <H3>{RENTER_DAY_PASS.stripeName} · {formatUsd(RENTER_DAY_PASS.cents)}</H3>
@@ -226,7 +228,9 @@ export default function WebProfileBoostScreen() {
               )}
               <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 8 }}>{ONE_TIME_CHARGE_LABEL}</Text>
             </Card>
+            ) : null}
 
+            {creditsLive ? (
             <Card style={{ marginTop: 28 }}>
               <View testID="message-credits-card" />
               <H3>Message credits</H3>
@@ -247,6 +251,7 @@ export default function WebProfileBoostScreen() {
               </View>
               <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{ONE_TIME_CHARGE_LABEL}</Text>
             </Card>
+            ) : null}
           </>
         )}
         <View style={{ flexDirection: 'row', marginTop: 20 }}>

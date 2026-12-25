@@ -10,7 +10,7 @@ import { formatBudgetDisplay } from '../../utils/money';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
 import { supabase } from '../../lib/supabase';
 import { getMyRenterAddons, sendMessageRequest } from '../../services/renterAddonsService';
-import { MESSAGE_CREDIT_SUMMARY } from '../../supabase/functions/_shared/renterMonetization.ts';
+import { MESSAGE_CREDIT_SUMMARY, renterDayPassEnabled, messageCreditsEnabled } from '../../supabase/functions/_shared/renterMonetization.ts';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { useAuth } from '../../contexts/AuthContext';
 import { WebGroupAddActions } from './_groupInvite';
@@ -179,6 +179,12 @@ export default function WebRoommateDetailScreen() {
     const addons = await getMyRenterAddons();
     const name = displayNameOf(target?.user) || 'this person';
     if (!addons || (addons.passConversationsLeft <= 0 && addons.messageCredits <= 0)) {
+      // Dec 24 2026: the 24-Hour Pass and message credits are OFF by default for the beta. Only offer "See prices?"
+      // when at least one of them is on sale; otherwise just explain that matching comes first.
+      if (!renterDayPassEnabled() && !messageCreditsEnabled()) {
+        notify(`You haven't matched with ${name} yet. You can message once you match.`);
+        return;
+      }
       const go = await confirmAction(`You haven't matched with ${name} yet. To message them first, use a message credit or a 24-Hour Pass.\n\n${MESSAGE_CREDIT_SUMMARY}\n\nSee prices?`);
       if (go) { try { navigation.navigate('WebProfileBoost' as any); } catch { /* no-op */ } }
       return;

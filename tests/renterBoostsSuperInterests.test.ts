@@ -78,7 +78,7 @@ describe('feature flags: renter profile boosts and Super Interests ON, others OF
     expect(superInterestEnabled('FALSE')).toBe(false);
     expect(superInterestEnabled('0')).toBe(true);
   });
-  it('checkout allows profile_boost, super_interest_pack, the 24-Hour Pass and message credits; legacy super_interest is refused', () => {
+  it('checkout allows profile_boost and super_interest_pack; the 24-Hour Pass, message credits and legacy super_interest are refused', () => {
     const co = read('supabase/functions/create-checkout-session/index.ts');
     expect(co).toContain("'undo_pass'");
     expect(co).toContain("'message_credit'");
@@ -87,7 +87,8 @@ describe('feature flags: renter profile boosts and Super Interests ON, others OF
       expect(RENTER_ONE_OFF_PURCHASE_TYPES).toContain(t);
     }
     for (const t of ['super_interest', 'super_interests']) expect(refuseRenterOneOffPurchase(t)?.status).toBe(403);
-    for (const t of ['24hr_pass', '24h_pass', 'undo_pass', 'message_credit', 'message_pack']) expect(refuseRenterOneOffPurchase(t)).toBeNull();
+    // Dec 24 2026: the 24-Hour Pass and message credits are OFF by default for the beta, so checkout refuses them with 403.
+    for (const t of ['24hr_pass', '24h_pass', 'undo_pass', 'message_credit', 'message_pack']) expect(refuseRenterOneOffPurchase(t)?.status).toBe(403);
     expect(refuseRenterOneOffPurchase('profile_boost')).toBeNull();
     expect(refuseRenterOneOffPurchase('super_interest_pack')).toBeNull();
   });

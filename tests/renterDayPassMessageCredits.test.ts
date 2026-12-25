@@ -8,6 +8,7 @@ import path from 'node:path';
 import {
   RENTER_DAY_PASS, RENTER_DAY_PASS_INCLUDES, MESSAGE_CREDIT_PACKS, ONE_TIME_CHARGE_LABEL, RENTER_UPGRADES_FULL_COPY,
   RENTER_UPGRADES_LIVE_COPY, renterDayPassEnabled, messageCreditsEnabled,
+  RENTER_DAY_PASS_PRODUCTION_DEFAULT, MESSAGE_CREDITS_PRODUCTION_DEFAULT,
 } from '../supabase/functions/_shared/renterMonetization.ts';
 import { refuseRenterOneOffPurchase, canonicalRenterPurchaseType } from '../supabase/functions/_shared/billing.ts';
 import { handleStripeEvent } from '../supabase/functions/_shared/stripeEvents.ts';
@@ -49,22 +50,30 @@ describe('catalog (Errol final spec)', () => {
     expect(RENTER_UPGRADES_FULL_COPY).toBe(full);
     expect(RENTER_UPGRADES_LIVE_COPY).toBe(full);
   });
-  it('flags default on and can be switched off', () => {
-    expect(renterDayPassEnabled(undefined)).toBe(true);
-    expect(messageCreditsEnabled(undefined)).toBe(true);
+  it('flags default OFF for the beta (Dec 24 2026) and can be switched back on with env true', () => {
+    expect(RENTER_DAY_PASS_PRODUCTION_DEFAULT).toBe(false);
+    expect(MESSAGE_CREDITS_PRODUCTION_DEFAULT).toBe(false);
+    expect(renterDayPassEnabled(undefined)).toBe(false);
+    expect(messageCreditsEnabled(undefined)).toBe(false);
     expect(renterDayPassEnabled('false')).toBe(false);
     expect(messageCreditsEnabled('false')).toBe(false);
+    expect(renterDayPassEnabled('true')).toBe(true);
+    expect(messageCreditsEnabled('true')).toBe(true);
   });
 });
 
 describe('checkout', () => {
-  it('pass and credit types are allowed and canonicalised', () => {
-    for (const t of ['undo_pass', '24hr_pass', 'day_pass']) {
-      expect(refuseRenterOneOffPurchase(t)).toBeNull();
+  it('pass and credit types are canonicalised but refused with 403 while OFF for the beta (Dec 24 2026)', () => {
+    for (const t of ['undo_pass', 'undo', '24hr_pass', '24h_pass', '24_hour_undo_pass', 'day_pass']) {
+      const e = refuseRenterOneOffPurchase(t);
+      expect(e?.status, t).toBe(403);
+      expect(e?.message).toBe('The 24-Hour Pass is not on sale right now.');
       expect(canonicalRenterPurchaseType(t)).toBe('undo_pass');
     }
-    for (const t of ['message_credit', 'message_pack']) {
-      expect(refuseRenterOneOffPurchase(t)).toBeNull();
+    for (const t of ['message_credit', 'message_credits', 'message_pack', 'chat_pack']) {
+      const e = refuseRenterOneOffPurchase(t);
+      expect(e?.status, t).toBe(403);
+      expect(e?.message).toBe('Message credits are not on sale right now.');
       expect(canonicalRenterPurchaseType(t)).toBe('message_credit');
     }
     expect(refuseRenterOneOffPurchase('super_interest')?.status).toBe(403);
@@ -158,5 +167,31 @@ describe('client', () => {
     for (const f of ['98_renter_day_pass_message_credits.sql', '98_renter_day_pass_message_credits.rollback.sql', '98_renter_day_pass_message_credits.test_always_aborts.sql']) {
       expect(existsSync(path.join(ROOT, 'supabase/drafts/fixes', f)), f).toBe(true);
     }
+  });
+});
+
+describe('beta OFF by default (Dec 24 2026)', () => {
+  it('server refuses before any Stripe session is created, and the client checkout helpers refuse too', () => {
+    const co = read('supabase/functions/create-checkout-session/index.ts');
+    expect(co.indexOf('refuseRenterOneOffPurchase(rawPurchaseType)')).toBeGreaterThan(-1);
+    expect(co.indexOf('refuseRenterOneOffPurchase(rawPurchaseType)')).toBeLessThan(co.indexOf("if (purchaseType === 'undo_pass')"));
+    expect(co.indexOf('refuseRenterOneOffPurchase(rawPurchaseType)')).toBeLessThan(co.indexOf("if (purchaseType === 'message_credit')"));
+    const svc = read('services/renterAddonsService.ts');
+    expect(svc).toContain("if (!renterDayPassEnabled()) throw new Error('The 24-Hour Pass is not on sale right now.')");
+    expect(svc).toContain("if (!messageCreditsEnabled()) throw new Error('Message credits are not on sale right now.')");
+  });
+  it('web boost screen hides the 24-Hour Pass and message credit cards while they are off', () => {
+    const s = read('screens/web/WebProfileBoostScreen.tsx');
+    expect(s).toMatch(/\{passLive \? \(\s*<Card[^>]*>\s*<View testID="day-pass-card" \/>/);
+    expect(s).toMatch(/\{creditsLive \? \(\s*<Card[^>]*>\s*<View testID="message-credits-card" \/>/);
+  });
+  it('web roommate message button does not point to pass/credit prices while both are off', () => {
+    const s = read('screens/web/WebRoommateDetailScreen.tsx');
+    expect(s).toContain('if (!renterDayPassEnabled() && !messageCreditsEnabled())');
+    expect(s.indexOf('if (!renterDayPassEnabled() && !messageCreditsEnabled())')).toBeLessThan(s.indexOf('See prices?`'));
+  });
+  it('catalog definitions stay in place for later /admin switches', () => {
+    expect(RENTER_DAY_PASS.id).toBe('day_pass_24h');
+    expect(Object.keys(MESSAGE_CREDIT_PACKS)).toEqual(['mc_1', 'mc_3', 'mc_10']);
   });
 });

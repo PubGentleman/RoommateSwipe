@@ -9,6 +9,7 @@
  *  - Dec 14-15 2026 (final pricing): included Super Interests are Free 0/month, Plus 2/month, Elite 5/month;
  *    monthly reset, no rollover; paid packs never expire.
  *  - 9:02 PM ET: 24-Hour Pass $2.99 and message credits (1 $0.99, 3 $1.99, 10 $4.99), ON. See RENTER_DAY_PASS below.
+ *  - Dec 24 2026: 24-Hour Pass and message credits OFF by default for the beta.
  * Plain TypeScript only (no Deno / RN imports) so both sides can import it.
  */
 import type { BoostType } from './boosts.ts';
@@ -88,9 +89,12 @@ export const RENTER_UPGRADES_LIVE_COPY =
   'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
 export const RENTER_UPGRADES_LIVE_SHORT = 'Profile boosts available';
 
-/** Production switches for the 24-Hour Pass and message credits. ON (Errol, Dec 7 2026 9:02 PM ET). Kill switch: env 'false'. */
-export const RENTER_DAY_PASS_PRODUCTION_DEFAULT = true;
-export const MESSAGE_CREDITS_PRODUCTION_DEFAULT = true;
+/** Production switches for the 24-Hour Pass and message credits. Went ON Dec 7 2026 9:02 PM ET.
+ *  Dec 24 2026 (Errol): OFF by default for the beta. The catalog and backend plumbing stay in place; each can be
+ *  turned back on with env 'true' (RENTER_DAY_PASS_ENABLED / MESSAGE_CREDITS_ENABLED, or the EXPO_PUBLIC_ variants
+ *  for app builds), and later from the planned /admin per-product switches. */
+export const RENTER_DAY_PASS_PRODUCTION_DEFAULT = false;
+export const MESSAGE_CREDITS_PRODUCTION_DEFAULT = false;
 
 export function renterDayPassEnabled(envValue?: string | null): boolean {
   const v = envValue ?? readEnv(['RENTER_DAY_PASS_ENABLED', 'EXPO_PUBLIC_RENTER_DAY_PASS_ENABLED']);

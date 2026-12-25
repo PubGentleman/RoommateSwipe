@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
-import { C, Button, WebPage } from './_shell';
+import { C, Button } from './_shell';
+import { WebToastHost } from '../../components/WebToastHost';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
@@ -116,7 +117,12 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
   };
 
   return (
-    <WebPage>
+    // P0 Dec 24 2026: RootNavigator renders this screen directly (outside any <Stack.Screen>) while
+    // passwordRecoveryMode is on. <WebPage> draws the account sidebar / role shells, which call useRoute() and
+    // throw "Couldn't find a route object" there, so the reset link crashed into the ErrorBoundary.
+    // Use standalone chrome with no sidebar and no route hooks; it renders the same inside or outside a screen.
+    <View style={{ flex: 1, backgroundColor: C.bg2 }} testID="new-password-standalone">
+      <WebToastHost />
       <View style={s.page}>
         <View style={s.card}>
           <WebBrandLogo height={40} />
@@ -220,7 +226,7 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
           )}
         </View>
       </View>
-    </WebPage>
+    </View>
   );
 }
 
