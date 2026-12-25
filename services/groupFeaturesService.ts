@@ -73,14 +73,14 @@ export type SuggestedListing = {
   listingKind?: 'whole' | 'room';
   transitInfo?: any;
   coordinates?: any;
-  source: 'match' | 'fit';
+  source: 'match' | 'fit' | 'shortlist';
 };
 export type VoteValue = 'yes' | 'maybe' | 'no';
 export type VoteTally = { yes: number; maybe: number; no: number; mine: VoteValue | null };
 
 const LISTING_COLS = 'id, host_id, title, neighborhood, city, rent, price, bedrooms, room_type, listing_type, rooms_available, photos, available_date, transit_score, walk_score, walk_score_label, transit_score_label, walkscore_meta, amenities, is_active, is_rented, is_paused, transit_info, coordinates';
 
-function toSuggested(l: any, m?: any): SuggestedListing {
+function toSuggested(l: any, m?: any, sourceOverride?: 'match' | 'fit' | 'shortlist'): SuggestedListing {
   const sb = m?.score_breakdown || {};
   return {
     id: l.id,
@@ -110,7 +110,7 @@ function toSuggested(l: any, m?: any): SuggestedListing {
     listingKind: listingKindOf({ roomType: l.room_type, listingType: l.listing_type }),
     transitInfo: l.transit_info ?? undefined,
     coordinates: l.coordinates ?? undefined,
-    source: m ? 'match' : 'fit',
+    source: sourceOverride ?? (m ? 'match' : 'fit'),
   };
 }
 
@@ -149,6 +149,24 @@ export async function getGroupApartmentSuggestions(group: { id: string; city?: s
     const { data: fits } = await q;
     const have = new Set(out.map((s) => s.id));
     for (const l of fits || []) if (!have.has((l as any).id) && !memberHostIds.has(String((l as any).host_id))) out.push(toSuggested(l));
+  }
+  // Always include live listings shortlisted ('yes' vote) by group members, even if outside automated matches/fill filters.
+  const { data: yesVotes, error: voteErr } = await supabase
+    .from('group_apartment_votes')
+    .select('listing_id')
+    .eq('group_id', group.id)
+    .eq('vote', 'yes');
+  if (voteErr) throw new Error(voteErr.message);
+  const existingIds = new Set(out.map((s) => s.id));
+  const extraIds = Array.from(new Set((yesVotes || []).map((v: any) => String(v.listing_id)).filter((id) => id && !existingIds.has(id))));
+  if (extraIds.length) {
+    const { data: votedListings, error: vErr } = await supabase.from('listings').select(LISTING_COLS).in('id', extraIds);
+    if (vErr) throw new Error(vErr.message);
+    for (const l of votedListings || []) {
+      if ((l as any).is_active && !(l as any).is_rented && !(l as any).is_paused && !memberHostIds.has(String((l as any).host_id))) {
+        out.push(toSuggested(l, undefined, 'shortlist'));
+      }
+    }
   }
   return attachGroupFit(group.id, out);
 }
@@ -191,9 +209,14 @@ export async function getGroupVotes(groupId: string, userId: string): Promise<Re
 }
 
 export async function setGroupVote(groupId: string, listingId: string, userId: string, vote: VoteValue | null): Promise<void> {
-  await supabase.from('group_apartment_votes').delete().eq('group_id', groupId).eq('listing_id', listingId).eq('user_id', userId);
-  if (!vote) return;
-  const { error } = await supabase.from('group_apartment_votes').insert({ group_id: groupId, listing_id: listingId, user_id: userId, vote });
+  if (!vote) {
+    const { error } = await supabase.from('group_apartment_votes').delete().eq('group_id', groupId).eq('listing_id', listingId).eq('user_id', userId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+  const { error } = await supabase
+    .from('group_apartment_votes')
+    .upsert({ group_id: groupId, listing_id: listingId, user_id: userId, vote }, { onConflict: 'group_id,listing_id,user_id' });
   if (error) throw new Error(error.message);
 }
 

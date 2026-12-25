@@ -19,13 +19,18 @@ function initialsOf(name?: string | null) {
   return safeInitials(name);
 }
 
-function fmtMoveIn(v: any): string {
+function fmtMoveInDate(v: any): string {
   if (!v) return 'Flexible';
   // Date-only strings are UTC midnight; formatting them in local time moves them to the previous day in the US.
   const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
   const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(v);
   if (isNaN(d.getTime())) return 'Flexible';
-  return `Move-in ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function fmtMoveIn(v: any): string {
+  const formatted = fmtMoveInDate(v);
+  return formatted === 'Flexible' ? 'Flexible' : `Move-in ${formatted}`;
 }
 
 function fmtBudget(g: any): string {
@@ -180,7 +185,7 @@ export default function WebMyGroupScreen() {
           <Sub style={{ marginTop: 6 }}>
             {members.length} {members.length === 1 ? 'member' : 'members'}
             {pendingInvites.length > 0 ? ` · ${pendingInvites.length} pending ${pendingInvites.length === 1 ? 'invite' : 'invites'}` : ''}
-            {group.move_in_date ? ` · Target move-in ${fmtMoveIn(group.move_in_date)}` : ''}
+            {group.move_in_date ? ` · Target move-in: ${fmtMoveInDate(group.move_in_date)}` : ''}
           </Sub>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <Button label={`View members (${members.length})`} variant="outline" onPress={() => setTab('members')} />

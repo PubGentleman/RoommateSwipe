@@ -298,28 +298,41 @@ const RootNavigatorInner = () => {
     }
   }, [user?.id]);
 
-  // Preserve /invite/:code, /join-team/:id, and /groups/accept?code=... across login/signup AND onboarding gates.
+  // Preserve /invite/:code, /join-team/:id, and /groups/accept?code=... across login/signup AND every onboarding gate
+  // that hides the main authenticated Stack.Navigator. Only consume once the target route is mounted.
+  const gateStep = user?.onboardingStep || 'complete';
   const waitingOnGate = !!user && (
     isAccountPaused(user)
     || needsBirthday(user)
     || needsTermsConsent(user)
-    || (user.role === 'renter' && (!intentCheckDone || (intentCompletedForUserId !== user.id && !user.profileData?.apartment_search_type && !hasPendingInvite && !isPendingGroupInviteRedirect(readPendingRedirect()))))
-    || (user.role === 'renter' && needsProfileQuestionnaire(user) && !isPendingGroupInviteRedirect(readPendingRedirect()))
+    || (user.role === 'renter' && !user.profileData?.apartment_search_type && (!intentCheckDone || !pendingInviteChecked))
+    || (user.role === 'renter' && intentCheckDone && intentCompletedForUserId !== user.id && !user.profileData?.apartment_search_type && !hasPendingInvite && !isPendingGroupInviteRedirect(readPendingRedirect()))
+    || (gateStep === 'profile' && user.role === 'host')
+    || needsProfileQuestionnaire(user)
+    || (gateStep === 'hostType' && user.role === 'host')
+    || gateStep === 'plan'
   );
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || waitingOnGate) return;
     const pendingRaw = readPendingRedirect();
     if (!pendingRaw) return;
-    if (isPendingGroupInviteRedirect(pendingRaw) && waitingOnGate) return;
-    const target = resolveRedirectTarget(consumePendingRedirect());
-    if (!target) return;
+    const target = resolveRedirectTarget(pendingRaw);
+    if (!target) {
+      consumePendingRedirect();
+      return;
+    }
     let tries = 0;
     const t = setInterval(() => {
       tries += 1;
       if (navigationRef.isReady()) {
-        clearInterval(t);
-        try { (navigationRef as any).navigate(target.screen, target.params); } catch { /* ignore */ }
-      } else if (tries > 20) clearInterval(t);
+        const routeNames: string[] | undefined = (navigationRef as any).getRootState?.()?.routeNames;
+        if (!Array.isArray(routeNames) || routeNames.includes(target.screen)) {
+          clearInterval(t);
+          consumePendingRedirect();
+          try { (navigationRef as any).navigate(target.screen, target.params); } catch { /* ignore */ }
+        }
+      }
+      if (tries > 40) clearInterval(t);
     }, 100);
     return () => clearInterval(t);
   }, [user?.id, waitingOnGate]);

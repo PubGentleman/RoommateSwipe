@@ -48,7 +48,7 @@ import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCit
 import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
 import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
-import { setGroupVote } from '../../services/groupFeaturesService';
+import { getGroupVotes, setGroupVote } from '../../services/groupFeaturesService';
 import { ListingTypeTag, SaveBookmarkButton, CardFooterActions } from '../../components/ui/DirectionACard';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
@@ -143,27 +143,61 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   const groupSeeker = isGroupSeekerProfile(authUser);
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
   const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
+  const [shortlistBusyIds, setShortlistBusyIds] = useState<Set<string>>(new Set());
   useEffect(() => {
-    if (!groupSeeker || !authUser?.id) { setMyGroupId(null); return; }
+    if (!groupSeeker || !authUser?.id) { setMyGroupId(null); setShortlistedIds(new Set()); return; }
     let alive = true;
     getMyGroups(authUser.id).then((gs: any[]) => {
-      if (alive && Array.isArray(gs) && gs[0]?.id) setMyGroupId(gs[0].id);
-    }).catch(() => {});
+      if (!alive) return;
+      if (Array.isArray(gs) && gs[0]?.id) setMyGroupId(gs[0].id);
+      else { setMyGroupId(null); setShortlistedIds(new Set()); }
+    }).catch(() => {
+      if (alive) { setMyGroupId(null); setShortlistedIds(new Set()); }
+    });
     return () => { alive = false; };
   }, [groupSeeker, authUser?.id]);
-  const addToGroupShortlist = useCallback(async (listingId: string) => {
+  useEffect(() => {
+    if (!myGroupId || !authUser?.id) { setShortlistedIds(new Set()); return; }
+    let alive = true;
+    getGroupVotes(myGroupId, authUser.id).then((tallies) => {
+      if (!alive) return;
+      const next = new Set<string>();
+      for (const [lid, t] of Object.entries(tallies)) {
+        if (t?.mine === 'yes') next.add(lid);
+      }
+      setShortlistedIds(next);
+    }).catch((e: any) => {
+      if (alive) notify(e?.message ? `Could not load group shortlist: ${e.message}` : 'Could not load group shortlist.');
+    });
+    return () => { alive = false; };
+  }, [myGroupId, authUser?.id]);
+  const toggleGroupShortlist = useCallback(async (listingId: string) => {
     if (!myGroupId || !authUser?.id) {
       notify('Create or join a group first to shortlist apartments.');
       return;
     }
+    if (shortlistBusyIds.has(listingId)) return;
+    const removing = shortlistedIds.has(listingId);
+    setShortlistBusyIds((prev) => new Set(prev).add(listingId));
     try {
-      await setGroupVote(myGroupId, listingId, authUser.id, 'yes');
-      setShortlistedIds((prev) => new Set(prev).add(listingId));
-      notify('Added to your group shortlist');
-    } catch {
-      notify('Could not add to group shortlist right now.');
+      await setGroupVote(myGroupId, listingId, authUser.id, removing ? null : 'yes');
+      setShortlistedIds((prev) => {
+        const next = new Set(prev);
+        if (removing) next.delete(listingId);
+        else next.add(listingId);
+        return next;
+      });
+      notify(removing ? 'Removed from your group shortlist' : 'Added to your group shortlist');
+    } catch (e: any) {
+      notify(e?.message ? `Could not update group shortlist: ${e.message}` : 'Could not update group shortlist right now.');
+    } finally {
+      setShortlistBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(listingId);
+        return next;
+      });
     }
-  }, [myGroupId, authUser?.id]);
+  }, [myGroupId, authUser?.id, shortlistedIds, shortlistBusyIds]);
   const onSearchChange = (text: string) => {
     setSearch(text);
     const named = cityNamedInSearch(text);
@@ -736,9 +770,11 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
                   />
                   {groupSeeker && myGroupId ? (
                     <Pressable
-                      onPress={() => { void addToGroupShortlist(l.id); }}
+                      onPress={() => { void toggleGroupShortlist(l.id); }}
+                      disabled={shortlistBusyIds.has(l.id)}
                       testID={'group-shortlist-btn-' + l.id}
                       accessibilityRole="button"
+                      accessibilityState={{ selected: shortlistedIds.has(l.id), disabled: shortlistBusyIds.has(l.id) }}
                       style={{
                         marginTop: 6, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
                         paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6,

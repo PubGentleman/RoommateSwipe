@@ -75,8 +75,10 @@ export default function WebGroupApartmentSuggestionsScreen() {
   }, [user?.id, groupId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const matched = useMemo(() => items.filter((i) => i.source === 'match'), [items]);
-  const fits = useMemo(() => items.filter((i) => i.source === 'fit'), [items]);
+  const shortlisted = useMemo(() => items.filter((i) => i.source === 'shortlist' || (votes[i.id]?.yes ?? 0) > 0), [items, votes]);
+  const shortlistedIdSet = useMemo(() => new Set(shortlisted.map((i) => i.id)), [shortlisted]);
+  const matched = useMemo(() => items.filter((i) => i.source === 'match' && !shortlistedIdSet.has(i.id)), [items, shortlistedIdSet]);
+  const fits = useMemo(() => items.filter((i) => i.source === 'fit' && !shortlistedIdSet.has(i.id)), [items, shortlistedIdSet]);
   const openShowingFor = (listingId: string) => showings.rows.find((r) => r.listingId === listingId && (r.status === 'requested' || (r.status === 'confirmed' && r.confirmedTime && new Date(r.confirmedTime) > new Date())));
 
   const onRefresh = async () => {
@@ -249,6 +251,12 @@ export default function WebGroupApartmentSuggestionsScreen() {
 
         {loading ? <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View> : (
           <>
+            {shortlisted.length > 0 ? (
+              <View testID="group-shortlist-section">
+                <Text style={s.section}>Shortlisted by your group ({shortlisted.length})</Text>
+                {byCommute(shortlisted).map(renderCard)}
+              </View>
+            ) : null}
             <Text style={s.section}>Matched for your group ({matched.length})</Text>
             {matched.length === 0 ? (
               <Text style={s.sub}>No matches yet. Matches need at least 2 members with apartment preferences filled in. Tap Refresh matches after everyone has set theirs.</Text>

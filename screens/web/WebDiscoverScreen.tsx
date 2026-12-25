@@ -62,6 +62,24 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
     }
   }, [paramTab, initialTab, wholeOnly, allowRoommates, userId, roomsOnly]);
 
+  // Strip ?tab=roommates from params and browser URL when in whole-apartment or group mode.
+  useEffect(() => {
+    if (!roomsOnly) return;
+    const rawTab = typeof paramTab === 'string' ? paramTab.toLowerCase() : undefined;
+    if (rawTab === 'roommates') {
+      try { navigation.setParams?.({ tab: undefined }); } catch { /* no-op */ }
+    }
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('tab')?.toLowerCase() === 'roommates') {
+          url.searchParams.delete('tab');
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+      } catch { /* no-op */ }
+    }
+  }, [roomsOnly, paramTab, navigation]);
+
   const switchTab = (next: DiscoverTab) => {
     if (roomsOnly && next === 'roommates') return;
     setActiveTab(next);

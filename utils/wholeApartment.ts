@@ -397,8 +397,47 @@ export function shortSearchModeLabel(searchType?: string | null, listingPref?: s
 }
 
 /** True when switching into roommate mode requires completing roommate lifestyle onboarding. */
-export function needsLifestyleAfterSwitch(fromChoice: SearchChoice | null, toChoice: SearchChoice, profileData?: any): boolean {
+export function needsLifestyleAfterSwitch(
+  fromChoice: SearchChoice | null,
+  toChoice: SearchChoice,
+  profileData?: any,
+  opts?: { onboardingStep?: string | null },
+): boolean {
   if (toChoice !== 'with_roommates') return false;
   if (fromChoice === 'with_roommates') return false;
-  return !(profileData?.cleanliness || profileData?.sleep_schedule || profileData?.noise_tolerance);
+  if (opts?.onboardingStep === 'complete' || profileData?.onboarding_completed === true || profileData?.onboardingCompleted === true) {
+    return false;
+  }
+  const prefs = profileData?.preferences ?? {};
+  const hasAny = (v: any) => v !== undefined && v !== null && v !== '' && v !== 0;
+  const hasLifestyle = [
+    profileData?.cleanliness,
+    profileData?.sleep_schedule,
+    profileData?.sleepSchedule,
+    profileData?.noise_tolerance,
+    profileData?.noiseTolerance,
+    profileData?.smoking,
+    profileData?.pets,
+    profileData?.guests,
+    profileData?.drinking,
+    profileData?.work_schedule,
+    profileData?.workSchedule,
+    profileData?.social_level,
+    profileData?.socialLevel,
+    profileData?.roommate_onboarding_completed,
+    profileData?.roommateOnboardingCompleted,
+    prefs?.cleanliness,
+    prefs?.sleepSchedule,
+    prefs?.sleep_schedule,
+    prefs?.noiseTolerance,
+    prefs?.noise_tolerance,
+    prefs?.smoking,
+    prefs?.pets,
+    prefs?.guests,
+    prefs?.guestPolicy,
+    prefs?.drinking,
+    prefs?.wakeTime,
+    prefs?.sleepTime,
+  ].some(hasAny);
+  return !hasLifestyle;
 }

@@ -278,10 +278,12 @@ export function ListingCard({
                 <Feather name="cpu" size={11} color={COLORS.purple} />
                 <Text style={[s.actGhostText, { color: COLORS.purple }]}>π Pi&apos;s Picks</Text>
               </Pressable>
-              <Pressable style={s.actGhost} onPress={() => go('WebListingBoost', { listingId: p.id })}>
-                <Feather name="zap" size={11} color={COLORS.purple} />
-                <Text style={[s.actGhostText, { color: COLORS.purple }]}>Boost</Text>
-              </Pressable>
+              {TOP_UPS_ENABLED ? (
+                <Pressable style={s.actGhost} onPress={() => go('WebListingBoost', { listingId: p.id })}>
+                  <Feather name="zap" size={11} color={COLORS.purple} />
+                  <Text style={[s.actGhostText, { color: COLORS.purple }]}>Boost</Text>
+                </Pressable>
+              ) : null}
               {canFeature ? (
                 <Pressable style={s.actGhost} onPress={onToggleFeatured}>
                   <Feather name="star" size={11} color={featured ? COLORS.gold : H.ink2} />

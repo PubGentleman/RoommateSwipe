@@ -85,13 +85,39 @@ export function SearchModeSwitcherPill({
       setOpen(false);
       onSwitched?.(choice);
 
-      if (needsLifestyleAfterSwitch(prevChoice, choice, pd)) {
+      if (needsLifestyleAfterSwitch(prevChoice, choice, pd, { onboardingStep: (user as any)?.onboardingStep ?? null })) {
         try {
           navigation.navigate(Platform.OS === 'web' ? 'WebRoommateOnboarding' : 'ProfileQuestionnaire');
         } catch { /* ignore */ }
       } else if (choice === 'have_group' && Platform.OS === 'web') {
         try {
+          if (typeof window !== 'undefined' && window.location?.search?.includes('tab=roommates')) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('tab');
+            window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+          }
           navigation.navigate('WebMyGroup');
+        } catch { /* ignore */ }
+      } else if (choice === 'entire_apartment' && Platform.OS === 'web') {
+        try {
+          const state = navigation.getState?.();
+          const curRoute = state?.routes?.[state.index ?? 0];
+          const curName = curRoute?.name;
+          const curTab = curRoute?.params?.tab;
+          const pathname = typeof window !== 'undefined' ? (window.location?.pathname || '') : '';
+          const searchStr = typeof window !== 'undefined' ? (window.location?.search || '') : '';
+          const onRoommates = curName === 'WebRoommates'
+            || curTab === 'roommates'
+            || /^\/roommates\/?$/i.test(pathname)
+            || /([?&])tab=roommates(&|$)/i.test(searchStr);
+          if (onRoommates) {
+            if (typeof window !== 'undefined' && /([?&])tab=roommates(&|$)/i.test(window.location?.search || '')) {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('tab');
+              window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+            }
+            navigation.navigate('WebExplore', { tab: undefined });
+          }
         } catch { /* ignore */ }
       }
     } catch {
@@ -112,15 +138,13 @@ export function SearchModeSwitcherPill({
           style={st.sidebarPill}
         >
           <View style={st.sidebarIconWrap}>
-            <Feather name={pillIcon} size={14} color="#111111" />
+            <Feather name={pillIcon} size={13} color="#111111" />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={st.sidebarKicker}>LOOKING FOR</Text>
             <Text style={st.sidebarValue} numberOfLines={1}>{pillLabel}</Text>
           </View>
-          <View style={st.switchTag}>
-            <Text style={st.switchTagText}>Switch</Text>
-          </View>
+          <Feather name="chevron-down" size={14} color="#4A4F55" />
         </Pressable>
       ) : variant === 'compact' ? (
         <Pressable
@@ -206,8 +230,8 @@ const st = StyleSheet.create({
   sidebarPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
+    gap: 7,
+    paddingHorizontal: 8,
     paddingVertical: 8,
     marginBottom: 12,
     borderRadius: 8,
@@ -216,23 +240,24 @@ const st = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   sidebarIconWrap: {
-    width: 26,
-    height: 26,
+    width: 24,
+    height: 24,
     borderRadius: 6,
     backgroundColor: '#FFF3D1',
     borderWidth: 1,
     borderColor: '#111111',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   sidebarKicker: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '700',
-    letterSpacing: 0.6,
+    letterSpacing: 0.5,
     color: '#4A4F55',
   },
   sidebarValue: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '800',
     color: '#111111',
   },
