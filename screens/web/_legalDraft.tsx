@@ -6,11 +6,11 @@ import { MarketingShell } from './marketing/_shell';
 import { useAuth } from '../../contexts/AuthContext';
 
 /**
- * Shared layout for the legal pages (/privacy, /terms, /data-deletion). Legal (Nov 30 2026); copy updated for Errol's review Dec 24 2026.
- * The loud orange draft/attorney-review banner was replaced with one subtle line. No attorney-review or approval claim is made.
- * Remove the line (LEGAL_REVIEW_NOTE = '') when Errol approves publishing.
+ * Shared layout for the legal pages (/privacy, /terms). Legal (Nov 30 2026); copy updated for Errol's review Dec 24 2026.
+ * The loud orange draft/attorney-review banner was removed (Dec 24 2026). No attorney-review or approval claim is made.
+ * LEGAL_REVIEW_NOTE is empty so no review line is shown; set it only if a status line is wanted again.
  */
-export const LEGAL_REVIEW_NOTE = 'Updated December 24, 2026. Prepared for review before publishing.';
+export const LEGAL_REVIEW_NOTE = '';
 export const LEGAL_LAST_UPDATED = 'Last updated: December 24, 2026';
 
 export function LegalDraftPage({ title, intro, sections, otherLabel, otherRoute, extraLinks = [] }: {

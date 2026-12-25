@@ -46,9 +46,17 @@ const SECTIONS = [
   },
   {
     title: 'Your choices',
+    body: 'You can edit your profile in Settings and download a JSON copy of your data from Settings (Download your data). To delete your account and data, see "Data deletion" below.',
+  },
+  {
+    title: 'Data deletion',
     body: [
-      `You can edit your profile in Settings and download a JSON copy of your data from Settings (Download your data). ${deletionPolicyParagraph()}`,
-      'You can also ask us to delete your account or send you a copy of your data by emailing support@rhomeapp.io. Our data deletion instructions are at rhomeapp.io/data-deletion.',
+      'To delete your account in Rhome: sign in, open Settings, and choose "Delete account." Confirm when asked.',
+      deletionPolicyParagraph(),
+      'If you cannot sign in, or you signed in with Facebook, Google or Apple and want your data deleted, email support@rhomeapp.io from the email address on your Rhome account. Use the subject "Delete my account" and tell us the email address or sign-in method on the account so we can find it.',
+      'You can also email support@rhomeapp.io to ask for a copy of your data.',
+      'If you signed in with Facebook: deleting your Rhome account removes the Rhome account linked to your Facebook login. You can also remove Rhome from the apps and websites connected to your Facebook account. Removing the app there stops Facebook from sharing information with Rhome, but it does not by itself delete the data already stored in your Rhome account. To delete that data, use one of the steps above.',
+      'Before deleting, you can download a JSON copy of your data from Settings (Download your data).',
     ],
   },
   {
@@ -65,7 +73,6 @@ export default function WebPrivacyPolicyScreen() {
       sections={SECTIONS}
       otherLabel="Read the Terms of Service"
       otherRoute="WebTermsOfService"
-      extraLinks={[{ label: 'Data deletion instructions', route: 'WebDataDeletion' }]}
     />
   );
 }

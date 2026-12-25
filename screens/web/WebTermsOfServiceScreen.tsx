@@ -48,7 +48,7 @@ const SECTIONS = [
   },
   {
     title: 'Your data and deleting your account',
-    body: 'You can edit your profile, download a copy of your data, and delete your account in Settings. You can also email support@rhomeapp.io. See rhomeapp.io/data-deletion for instructions.',
+    body: 'You can edit your profile, download a copy of your data, and delete your account in Settings. You can also email support@rhomeapp.io. The Privacy Policy explains how to delete your account and data.',
   },
   {
     title: 'No guarantees',
@@ -68,7 +68,6 @@ export default function WebTermsOfServiceScreen() {
       sections={SECTIONS}
       otherLabel="Read the Privacy Policy"
       otherRoute="WebPrivacyPolicy"
-      extraLinks={[{ label: 'Data deletion instructions', route: 'WebDataDeletion' }]}
     />
   );
 }

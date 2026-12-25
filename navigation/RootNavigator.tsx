@@ -179,7 +179,6 @@ import WebMyApartmentsScreen from '../screens/web/WebMyApartmentsScreen';
 import WebSavedSearchesScreen from '../screens/web/WebSavedSearchesScreen';
 import WebTeamManagementScreen from '../screens/web/WebTeamManagementScreen';
 import WebTermsOfServiceScreen from '../screens/web/WebTermsOfServiceScreen';
-import WebDataDeletionScreen from '../screens/web/WebDataDeletionScreen';
 import WebVerificationScreen from '../screens/web/WebVerificationScreen';
 import WebVerificationPendingScreen from '../screens/web/WebVerificationPendingScreen';
 import WebEventsScreen from '../screens/web/WebEventsScreen';
@@ -207,7 +206,6 @@ export type RootStackParamList = {
   WebApplications: undefined;
   WebPrivacyPolicy: undefined;
   WebTermsOfService: undefined;
-  WebDataDeletion: undefined;
   Login: undefined;
   NotFound: undefined;
   WebReferralInvite: { code: string } | undefined;
@@ -586,7 +584,6 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebSavedSearches" component={signedOutScreen('WebSavedSearches', WebSavedSearchesScreen)} />
             <Stack.Screen name="WebTeamManagement" component={signedOutScreen('WebTeamManagement', WebTeamManagementScreen)} />
             <Stack.Screen name="WebTermsOfService" component={signedOutScreen('WebTermsOfService', WebTermsOfServiceScreen)} />
-            <Stack.Screen name="WebDataDeletion" component={signedOutScreen('WebDataDeletion', WebDataDeletionScreen)} />
             <Stack.Screen name="WebVerification" component={signedOutScreen('WebVerification', WebVerificationScreen)} />
             <Stack.Screen name="WebVerificationPending" component={signedOutScreen('WebVerificationPending', WebVerificationPendingScreen)} />
             <Stack.Screen name="WebEvents" component={signedOutScreen('WebEvents', WebEventsScreen)} />
@@ -609,7 +606,6 @@ const RootNavigatorInner = () => {
             {/* Draft legal pages must be reachable from the sign-up form too (Legal, Nov 30 2026). */}
             <Stack.Screen name="WebPrivacyPolicy" component={signedOutScreen('WebPrivacyPolicy', WebPrivacyPolicyScreen)} />
             <Stack.Screen name="WebTermsOfService" component={signedOutScreen('WebTermsOfService', WebTermsOfServiceScreen)} />
-            <Stack.Screen name="WebDataDeletion" component={signedOutScreen('WebDataDeletion', WebDataDeletionScreen)} />
           </>
         ) : null}
       </Stack.Navigator>
@@ -627,7 +623,6 @@ const RootNavigatorInner = () => {
         {Platform.OS === 'web' ? (
           <>
             <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
-            <Stack.Screen name="WebDataDeletion" component={WebDataDeletionScreen} />
             <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
           </>
         ) : (
@@ -851,7 +846,6 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebSavedSearches" component={roleScreen('WebSavedSearches', WebSavedSearchesScreen)} />
             <Stack.Screen name="WebTeamManagement" component={WebTeamManagementScreen} />
             <Stack.Screen name="WebTermsOfService" component={WebTermsOfServiceScreen} />
-            <Stack.Screen name="WebDataDeletion" component={WebDataDeletionScreen} />
             <Stack.Screen name="WebVerification" component={WebVerificationScreen} />
             <Stack.Screen name="WebVerificationPending" component={WebVerificationPendingScreen} />
             <Stack.Screen name="WebEvents" component={WebEventsScreen} />
