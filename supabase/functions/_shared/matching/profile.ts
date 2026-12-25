@@ -271,7 +271,10 @@ function strArray(v: unknown): string[] {
 }
 
 function normRate(v: unknown): number | undefined {
-  const n = typeof v === 'number' ? v : undefined;
+  // Postgres numeric can arrive as a string over PostgREST; NULL / '' mean "no data yet" (neutral prior in deck.ts).
+  const n = typeof v === 'number' ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v)
+    : undefined;
   if (n === undefined || !Number.isFinite(n) || n < 0) return undefined;
   return n > 1 ? Math.min(1, n / 100) : n;
 }

@@ -2,6 +2,19 @@ import { supabase } from '../lib/supabase';
 import { StorageService } from '../utils/storage';
 import { displayNameOf } from '../utils/displayName';
 
+/**
+ * Formats a stored response rate (users.response_rate, 0-100) for display.
+ * Returns null when there is no usable value (NULL, undefined, '', NaN, negative) so the UI hides the stat
+ * instead of rendering "null%" or "NaN%".
+ */
+export function formatResponseRatePercent(value: unknown): string | null {
+  if (value === null || value === undefined || typeof value === 'boolean') return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  if (!Number.isFinite(n) || n < 0) return null;
+  return `${Math.round(Math.min(100, n))}%`;
+}
+
 export type ResponseStatus = 'active' | 'delayed' | 'unresponsive' | 'critical';
 
 export interface ResponseAlert {
@@ -118,7 +131,7 @@ export async function runResponseStatusCheck(): Promise<ResponseAlert[]> {
   return alerts;
 }
 
-export async function calculateResponseRate(agentId: string): Promise<number> {
+export async function calculateResponseRate(agentId: string): Promise<number | null> {
   const conversations = await StorageService.getConversations();
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
 
@@ -129,7 +142,9 @@ export async function calculateResponseRate(agentId: string): Promise<number> {
     return timestamp >= thirtyDaysAgo;
   });
 
-  if (agentConversations.length === 0) return 100;
+  // No eligible inbound conversations = no data yet. Return null (never a fake 100%) so callers show nothing
+  // and the deck applies its neutral prior, matching the server job compute_user_response_rates().
+  if (agentConversations.length === 0) return null;
 
   const respondedWithin24h = agentConversations.filter(conv => {
     const renterMsg = (conv as any).last_renter_message_at;

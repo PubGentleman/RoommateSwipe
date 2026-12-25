@@ -119,7 +119,9 @@ export function rankDeck<T>(params: {
     const learned = learnedBase(params.viewer, c.profile, raw, params.model, { allowSynthetic: params.allowSyntheticModel });
     const base = Math.min(100, learned.base + boost.total);
     const comp = completeness(c.profile) * 100;
-    const responsive = (c.profile.responseRate ?? 0.5) * 100;
+    // NULL / missing / non-finite response rate = no data yet -> neutral 0.5 prior (never a perfect 1.0).
+    const rr = c.profile.responseRate;
+    const responsive = (typeof rr === 'number' && Number.isFinite(rr) ? Math.min(1, Math.max(0, rr)) : 0.5) * 100;
     const recency = (c.recency ?? 1) * 100;
     const rank = cold
       ? 0.6 * base + 0.2 * comp + 0.1 * responsive + 0.1 * recency
