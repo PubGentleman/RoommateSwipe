@@ -80,7 +80,7 @@ BEGIN
   ELSIF v_bal.paid_credits > 0 THEN
     v_spent := 'paid';
   ELSE
-    RAISE EXCEPTION 'No Super Interests left. Your free Super Interest resets soon, or buy more.' USING errcode = 'P0001';
+    RAISE EXCEPTION 'No Super Interests left. Upgrade for monthly Super Interests, or buy a pack.' USING errcode = 'P0001';
   END IF;
 
   IF v_spent = 'pass' THEN

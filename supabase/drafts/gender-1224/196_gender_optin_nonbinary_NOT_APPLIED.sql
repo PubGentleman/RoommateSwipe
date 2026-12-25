@@ -48,6 +48,7 @@ as $function$
 declare
   me uuid := (select auth.uid());
   htype text;
+  agent_or_company boolean;
   opted boolean;
 begin
   if me is null or p_listing_id is null or p_renter_ids is null or cardinality(p_renter_ids) = 0 then
@@ -56,8 +57,8 @@ begin
   if cardinality(p_renter_ids) > 200 then
     raise exception 'too_many_candidates' using errcode = '22023';
   end if;
-  select coalesce(u.host_type, 'individual') into htype from public.users u where u.id = me;
-  if htype <> 'individual' then
+  select coalesce(u.host_type, 'individual'), coalesce(u.role, '') in ('agent', 'company') into htype, agent_or_company from public.users u where u.id = me;
+  if htype <> 'individual' or coalesce(agent_or_company, false) then
     return;
   end if;
   if not exists (
