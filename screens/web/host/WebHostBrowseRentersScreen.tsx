@@ -17,6 +17,7 @@ import {
   renterFitReason,
 } from '../../../services/agentMatchmakerService';
 import { budgetAnswerOf } from '../../../supabase/functions/_shared/matching/moveBasics';
+import { HostMatchmakerPicks } from '../../../components/pi/HostMatchmakerPicks';
 import { withGapsProfileColumns } from '../../../constants/matchingGapsFlags';
 import { getHostRecommendations } from '../../../services/piMatchingService';
 import { reorderWithPiFirst } from '../../../utils/piReorder';
@@ -401,6 +402,16 @@ export default function WebHostBrowseRentersScreen() {
           <Btn label="List" variant={view === 'list' ? 'primary' : 'outline'} size="sm" onPress={() => setView('list')} />
         </View>
       </View>
+
+      {selectedListing && !loading ? (
+        <HostMatchmakerPicks
+          listing={selectedListing as any}
+          renters={filtered as any}
+          hostId={user?.id ?? null}
+          hostType={(user as any)?.hostType ?? (user as any)?.host_type ?? null}
+          onOpenRenter={(id) => { const r = renters.find((x) => x.id === id); if (r) setSelected(r); }}
+        />
+      ) : null}
 
       {loading || piLoading ? (
         <Card style={{ alignItems: 'center', padding: 48 }}>

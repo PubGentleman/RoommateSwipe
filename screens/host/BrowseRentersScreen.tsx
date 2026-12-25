@@ -29,6 +29,7 @@ import {
   agentPetFields,
 } from '../../services/agentMatchmakerService';
 import { budgetAnswerOf } from '../../supabase/functions/_shared/matching/moveBasics';
+import { HostMatchmakerPicks } from '../../components/pi/HostMatchmakerPicks';
 import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { calculateListingLocationScore } from '../../utils/listingMatchUtils';
 import { getHostRecommendations, getMonthlyUsageCount, getHostPiMonthlyLimit, getPiBonusCalls, addPiBonusCalls, consumePiBonusCall } from '../../services/piMatchingService';
@@ -419,6 +420,9 @@ export const BrowseRentersScreen = () => {
           listing_type: l.listing_type,
           roomType: l.listing_type === 'entire_apartment' ? 'entire' : 'room',
           hostLivesIn: l.host_lives_in === true,
+          // Host Matchmaker (CTO-33): live-in tier inputs (room type + not-publicly-assisted attestation).
+          room_type: l.room_type ?? null,
+          not_publicly_assisted_attested_at: l.not_publicly_assisted_attested_at ?? null,
           petPolicy: l.pet_policy ?? null,
           homePetKinds: l.home_pet_kinds ?? null,
           leaseTerm: l.lease_term ?? null,
@@ -1394,6 +1398,15 @@ export const BrowseRentersScreen = () => {
             </Pressable>
           ) : null}
         </View>
+      ) : null}
+
+      {selectedListing && !loadError ? (
+        <HostMatchmakerPicks
+          listing={selectedListing as any}
+          renters={shownRenters as any}
+          hostId={user?.id ?? null}
+          hostType={hostType ?? null}
+        />
       ) : null}
 
       <Pressable
