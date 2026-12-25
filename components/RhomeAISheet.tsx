@@ -7,17 +7,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import { Spacing } from '../constants/theme';
 import { calculateDetailedCompatibility } from '../utils/matchingAlgorithm';
-import { getProfileGaps, getCompletionPercentage, getMatchMultiplier, GAP_MESSAGES, PLACE_SEEKER_GAP_MESSAGES } from '../utils/profileReminderUtils';
+import { getProfileGaps, getCompletionPercentage, GAP_MESSAGES, PLACE_SEEKER_GAP_MESSAGES } from '../utils/profileReminderUtils';
 import { markQuestionAsked, resetRefinementCooldown } from '../utils/refinementEngine';
 import { supabase } from '../lib/supabase';
 import { StorageService } from '../utils/storage';
 import { thumbsUp, thumbsDown, shouldShowInsight } from '../utils/aiInsightFeedback';
+import { buildExploreGreeting, buildExploreFilterLine, expandBudgetSuggestion } from '../utils/piCopy';
 import { shouldRecalculate, cacheInsight, getTriggerVersion, onInsightTrigger } from '../utils/insightRefresh';
 import type { RefinementQuestion } from '../utils/refinementQuestions';
 import type { RoommateProfile, User, Message, Group, Conversation } from '../types/models';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+/** Pi brand accent: flat amber #FFB000 (Direction A). Coral and violet are retired for Pi. */
+export const PI_ACCENT = '#FFB000';
+const ACCENT = PI_ACCENT;
+/** Ink for text/icons drawn on the amber accent (white on amber fails contrast). */
+const PI_INK = '#111111';
 
 const GREEN = '#2ecc71';
 const URGENCY_RED = '#FF6B6B';
@@ -109,19 +114,6 @@ interface RhomeAISheetProps {
   onRefinementAnswered?: () => void;
 }
 
-const PROFILE_FIELDS = [
-  { key: 'photo', label: 'Profile Photo', weight: 20, check: (u: User) => !!(u.photos?.length || u.profilePicture) },
-  { key: 'bio', label: 'Bio', weight: 15, check: (u: User) => !!(u.profileData?.bio && u.profileData.bio.trim().length > 0) },
-  { key: 'birthday', label: 'Birthday', weight: 5, check: (u: User) => !!u.birthday },
-  { key: 'budget', label: 'Budget', weight: 10, check: (u: User) => !!(u.profileData?.budget && u.profileData.budget > 0) },
-  { key: 'location', label: 'Location', weight: 10, check: (u: User) => !!(u.profileData?.city || u.profileData?.neighborhood) },
-  { key: 'occupation', label: 'Occupation', weight: 10, check: (u: User) => !!(u.profileData?.occupation) },
-  { key: 'interests', label: 'Interests', weight: 10, check: (u: User) => !!(u.profileData?.interests) },
-  { key: 'sleepSchedule', label: 'Sleep Schedule', weight: 8, check: (u: User) => !!u.profileData?.preferences?.sleepSchedule },
-  { key: 'cleanliness', label: 'Cleanliness', weight: 7, check: (u: User) => !!u.profileData?.preferences?.cleanliness },
-  { key: 'smoking', label: 'Smoking Pref', weight: 5, check: (u: User) => !!u.profileData?.preferences?.smoking },
-];
-
 const CONTEXT_LABELS: Record<ScreenContext, { label: string; icon: keyof typeof Feather.glyphMap }> = {
   explore: { label: 'Explore', icon: 'search' },
   match: { label: 'Match', icon: 'heart' },
@@ -134,13 +126,6 @@ const CONTEXT_LABELS: Record<ScreenContext, { label: string; icon: keyof typeof 
   host_dashboard: { label: 'Dashboard', icon: 'grid' },
   host_listings: { label: 'My Listings', icon: 'home' },
   host_inquiries: { label: 'Inquiries', icon: 'inbox' },
-};
-
-const MATCH_MULTIPLIERS: Record<string, number> = {
-  'Profile Photo': 3,
-  'Bio': 2.5,
-  'Interests': 1.8,
-  'Occupation': 1.5,
 };
 
 const FeedbackThumbs = ({ id, onFeedback }: { id: string; onFeedback?: (id: string, positive: boolean) => void }) => {
@@ -336,7 +321,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
     if (visible) {
       setInsightsReady(false);
       const loadHidden = async () => {
-        const types = ['profile-completion', 'match-rate', 'pool-impact', 'response-rate',
+        const types = ['profile-completion', 'pool-impact',
           'match-analysis', 'chat-coach', 'explore-guide', 'messages-tips', 'groups-analysis', 'profile-stats'];
         const hidden = new Set<string>();
         for (const t of types) {
@@ -345,7 +330,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
         }
         setHiddenInsightTypes(hidden);
 
-        const insightTypes = ['profile-completion', 'match-rate', 'pool-impact', 'response-rate'];
+        const insightTypes = ['profile-completion', 'pool-impact'];
         const needsRecalc = new Set<string>();
         for (const t of insightTypes) {
           if (hidden.has(t)) continue;
@@ -518,21 +503,12 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
 
   const isDismissed = (id: string) => dismissedIds.has(id);
 
+  // Single source of truth for profile completion: the same getCompletionPercentage the Profile screen uses.
   const profileCompletion = useMemo(() => {
-    if (!user) return { score: 0, missing: [] as string[], weightedScore: 0 };
-    let totalWeight = 0;
-    let earnedWeight = 0;
-    const missing: string[] = [];
-    PROFILE_FIELDS.forEach(f => {
-      totalWeight += f.weight;
-      if (f.check(user)) earnedWeight += f.weight;
-      else missing.push(f.label);
-    });
-    return {
-      score: Math.round((earnedWeight / totalWeight) * 100),
-      missing,
-      weightedScore: earnedWeight,
-    };
+    if (!user) return { score: 0, missing: [] as string[] };
+    const score = getCompletionPercentage(user);
+    const missing = getProfileGaps(user).map(g => g.label);
+    return { score, missing };
   }, [user]);
 
   const plan = user?.subscription?.plan || 'basic';
@@ -542,19 +518,15 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
     const name = user?.name?.split(' ')[0] || '';
     switch (screenContext) {
       case 'explore': {
-        const city = contextData?.explore?.city;
         const budget = contextData?.explore?.budget || user?.profileData?.budget;
-        if (city && budget) {
-          const total = contextData?.explore?.totalListings || 0;
-          const filtered = contextData?.explore?.filteredCount || 0;
-          const outOfRange = total > 0 ? Math.round(((total - filtered) / total) * 100) : 0;
-          if (outOfRange > 30) {
-            return `You're browsing in ${city}. Based on your $${budget.toLocaleString()} budget, ${outOfRange}% of listings are out of range — want me to suggest better-value neighborhoods?`;
-          }
-          return `You're browsing in ${city} with ${filtered} listings matching your $${budget.toLocaleString()} budget. Your filters look well-tuned.`;
-        }
-        if (city) return `You're exploring ${city}. Let me help you find the best listings for your needs.`;
-        return 'I can help you find the perfect place. Set your city and budget for personalized suggestions.';
+        const budgetNoLimit = (user?.profileData as any)?.budget_no_limit ?? (user?.profileData as any)?.budgetNoLimit ?? null;
+        return buildExploreGreeting({
+          city: contextData?.explore?.city,
+          budget,
+          budgetNoLimit,
+          totalListings: contextData?.explore?.totalListings,
+          filteredCount: contextData?.explore?.filteredCount,
+        });
       }
       case 'match': {
         const profile = contextData?.match?.currentProfile;
@@ -614,8 +586,10 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
       case 'profile': {
         if (profileCompletion.score < 100 && profileCompletion.missing.length > 0) {
           const topMissing = profileCompletion.missing[0];
-          const multiplier = MATCH_MULTIPLIERS[topMissing] || 1.5;
-          return `Your profile is ${profileCompletion.score}% complete. Adding ${topMissing.toLowerCase().startsWith('a') ? 'an' : 'a'} ${topMissing.toLowerCase()} gets ${multiplier}x more matches.`;
+          return `Your profile is ${profileCompletion.score}% complete. Adding ${/^[aeiou]/i.test(topMissing) ? 'an' : 'a'} ${topMissing.toLowerCase()} helps people get to know you.`;
+        }
+        if (profileCompletion.score < 100) {
+          return `Your profile is ${profileCompletion.score}% complete. Finish the remaining details to help people get to know you.`;
         }
         return `${name ? name + ', y' : 'Y'}our profile is 100% complete. You're getting maximum visibility.`;
       }
@@ -803,19 +777,22 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
     const { budget, city, totalListings, filteredCount, savedCount, onApplyFilters } = contextData.explore;
 
     const suggestions: { label: string; icon: string; filters: Record<string, any> }[] = [];
-    if (budget && budget < 2000) {
-      suggestions.push({ label: `Expand budget to $${budget + 500}/mo`, icon: 'dollar-sign', filters: { maxPrice: budget + 500 } });
+    const expandLabel = expandBudgetSuggestion(budget, (user?.profileData as any)?.budget_no_limit ?? null);
+    if (expandLabel) {
+      suggestions.push({ label: expandLabel, icon: 'dollar-sign', filters: { maxPrice: Number(budget) + 500 } });
     }
     suggestions.push({ label: 'Show Pet Friendly only', icon: 'heart', filters: { petFriendly: true } });
     if (savedCount && savedCount > 0) {
       suggestions.push({ label: `Compare your ${savedCount} saved listing${savedCount !== 1 ? 's' : ''}`, icon: 'bookmark', filters: { __navigate: 'SavedListings' } });
     }
 
-    const contextLine = budget && totalListings && filteredCount !== undefined
-      ? (filteredCount < totalListings * 0.3
-          ? `Your filters are very strict — only ${filteredCount} of ${totalListings} listings${city ? ` in ${city}` : ''} match. Try relaxing some filters.`
-          : `You're seeing ${filteredCount} of ${totalListings} listings${city ? ` in ${city}` : ''}. Your preferences are well-balanced.`)
-      : 'Use the filters to narrow down listings that match your lifestyle and budget.';
+    const contextLine = buildExploreFilterLine({
+      budget: budget || user?.profileData?.budget,
+      budgetNoLimit: (user?.profileData as any)?.budget_no_limit ?? null,
+      city,
+      totalListings,
+      filteredCount,
+    });
 
     return (
       <View style={styles.aiSectionWrap}>
@@ -998,7 +975,6 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
     if (!user) return null;
     const gaps = getProfileGaps(user);
     const completion = getCompletionPercentage(user);
-    const multiplier = getMatchMultiplier(completion);
     const searchType = user.profileData?.apartment_search_type;
     const isPlaceSeeker = !!searchType && searchType !== 'with_roommates';
     const defaultHeading = isPlaceSeeker ? 'Complete Your Profile' : 'Boost Your Matches';
@@ -1074,7 +1050,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 4 }}>
             {isPlaceSeeker
               ? 'Complete your profile to get started'
-              : `Complete profile to get ${multiplier}x more matches`}
+              : 'Complete your profile so people can get to know you'}
           </Text>
         </View>
       </View>
@@ -1255,28 +1231,16 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
 
     if (isVisible('profile-completion') && profileCompletion.score < 100) {
       const topMissing = profileCompletion.missing.slice(0, 2);
-      const multiplier = MATCH_MULTIPLIERS[topMissing[0]] || 1.5;
-      const firstMissingStep = getFieldToStep(topMissing[0]);
+      const firstMissingStep = topMissing.length > 0 ? getFieldToStep(topMissing[0]) : undefined;
       insights.push({
         icon: 'user',
         title: 'Profile Completion',
-        body: `Your profile is ${profileCompletion.score}% complete. Adding ${topMissing.join(' and ').toLowerCase()} could get you ${multiplier}x more matches.`,
+        body: topMissing.length > 0
+          ? `Your profile is ${profileCompletion.score}% complete. Adding ${topMissing.join(' and ').toLowerCase()} helps people get to know you.`
+          : `Your profile is ${profileCompletion.score}% complete. Finish the remaining details to help people get to know you.`,
         id: 'profile-completion',
         urgencyValue: profileCompletion.score,
         onTap: () => safeNavigate('ProfileQuestionnaire', firstMissingStep ? { missingSteps: [firstMissingStep] } : undefined),
-      });
-    }
-
-    if (isVisible('match-rate')) {
-      const rate = 60 + ((user?.id?.charCodeAt(0) || 0) % 25);
-      const change = ((user?.id?.charCodeAt(1) || 0) % 15) - 5;
-      insights.push({
-        icon: 'trending-up',
-        title: 'Match Rate',
-        body: `${rate}% this week (${change >= 0 ? '+' : ''}${change}% vs last week). ${change >= 0 ? 'Keep it up!' : 'Complete your profile to improve.'}`,
-        id: 'match-rate',
-        urgencyValue: change,
-        onTap: () => safeNavigate('Roommates', { showStats: true }),
       });
     }
 
@@ -1296,18 +1260,6 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
       });
     }
 
-    if (isVisible('response-rate')) {
-      const responseRate = 65 + ((user?.id?.charCodeAt(2) || 0) % 30);
-      insights.push({
-        icon: 'clock',
-        title: 'Response Rate',
-        body: `Your response rate is ${responseRate}%. ${responseRate >= 80 ? 'Excellent — you reply quickly!' : 'Try responding within 24 hours to boost your visibility.'}`,
-        id: 'response-rate',
-        urgencyValue: responseRate,
-        onTap: () => safeNavigate('Messages', { filter: 'unanswered' }),
-      });
-    }
-
     return insights;
   };
 
@@ -1322,8 +1274,8 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
 
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <LinearGradient colors={[ACCENT, '#ff8c7a']} style={styles.headerIcon}>
-                <Feather name="cpu" size={18} color="#fff" />
+              <LinearGradient colors={[ACCENT, ACCENT]} style={styles.headerIcon}>
+                <Feather name="cpu" size={18} color={PI_INK} />
               </LinearGradient>
               <View>
                 <Text style={styles.headerTitle}>Pi</Text>

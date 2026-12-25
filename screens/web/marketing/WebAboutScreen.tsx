@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, Text, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Feather } from '../../../components/VectorIcons';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Body, Btn, Card, Grid, StatBox, Row, GradientTile, CTABanner } from './_shell';
 
 const VALUES = [
-  { emoji: '🤝', title: 'Trust', body: 'We tell you what we checked and what we did not. ID checks confirm identity only, and you decide who you meet.' },
-  { emoji: '👥', title: 'Community', body: "Rhome isn't just an app—it's a community of people supporting each other to find their home and their people." },
-  { emoji: '✨', title: 'Simplicity', body: "We obsess over making complex things simple. If it's not easy, we redesign it." },
+  { icon: 'shield' as const, title: 'Trust', body: 'We tell you what we checked and what we did not. ID checks confirm identity only, and you decide who you meet.' },
+  { icon: 'users' as const, title: 'Community', body: "Rhome isn't just an app—it's a community of people supporting each other to find their home and their people." },
+  { icon: 'zap' as const, title: 'Simplicity', body: "We obsess over making complex things simple. If it's not easy, we redesign it." },
 ];
 
 export default function WebAboutScreen() {
@@ -34,7 +35,7 @@ export default function WebAboutScreen() {
             <Body>Whether you're a recent grad, a young professional, or just looking for your next move, Rhome is here to help you find your people and your home.</Body>
           </View>
           <View style={{ flex: 1 }}>
-            <GradientTile from={M.primaryLight} to={M.secondaryLight} emoji="🏠" />
+            <GradientTile from={M.primaryLight} to={M.secondaryLight}><Feather name="home" size={64} color={M.ink} /></GradientTile>
           </View>
         </Row>
       </Section>
@@ -56,7 +57,7 @@ export default function WebAboutScreen() {
         <Grid cols={3}>
           {VALUES.map((v) => (
             <Card key={v.title}>
-              <Text style={{ fontSize: 48, marginBottom: 20 }}>{v.emoji}</Text>
+              <View style={{ marginBottom: 20 }}><Feather name={v.icon} size={40} color={M.ink} /></View>
               <H3 style={{ marginBottom: 12 }}>{v.title}</H3>
               <Text style={{ color: M.ink2, lineHeight: 27 }}>{v.body}</Text>
             </Card>

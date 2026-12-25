@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Pressable, StyleSheet, Platform, Text, Modal, useWindowDimensions } from 'react-native';
+import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '../components/VectorIcons';
 import { BlurView } from 'expo-blur';
@@ -252,11 +252,12 @@ function TypeOnboardingNudge() {
     (navigation as any).navigate('Main', { screen: 'Profile', params: { screen: 'ProfileQuestionnaire' } });
   }, [navigation, incrementNudgeCount, lastShownKey]);
 
+  // Rendered in the tab navigator's own view tree, not in a native Modal. A Modal presented while another Modal
+  // (for example the Super Interest alert) is up fails on iOS with "already presenting" and can leave an invisible
+  // layer that swallows tab-bar taps. As an overlay it simply appears above the tabs and never fights another Modal.
   if (!visible) return null;
-
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={dismiss}>
-      <View style={nudgeStyles.overlay}>
+    <View style={[StyleSheet.absoluteFill, nudgeStyles.overlay, { zIndex: 1000 }]} accessibilityViewIsModal>
         <View style={nudgeStyles.card}>
           <View style={nudgeStyles.iconWrap}>
             <Feather name="zap" size={28} color="#ff6b5b" />
@@ -276,8 +277,7 @@ function TypeOnboardingNudge() {
             <Text style={nudgeStyles.laterBtnText}>Later</Text>
           </Pressable>
         </View>
-      </View>
-    </Modal>
+    </View>
   );
 }
 
@@ -443,6 +443,7 @@ export const RenterTabNavigator = () => {
   return (
     <TabSidebarProvider active={isDesktop}>
     <TabBarVisibilityProvider>
+    <View style={{ flex: 1 }}>
     <VerificationBanner />
     <Tab.Navigator
       key={tabKey}
@@ -474,6 +475,7 @@ export const RenterTabNavigator = () => {
       ) : null}
     </Tab.Navigator>
     <TypeOnboardingNudge />
+    </View>
     </TabBarVisibilityProvider>
     </TabSidebarProvider>
   );

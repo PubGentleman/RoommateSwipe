@@ -6,9 +6,11 @@ import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import { sendListingInterest } from '../../services/listingInterestService';
 import { roomKindOf, leaseKindOf } from '../../utils/listingKinds';
+import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
+import { ListingPhoto, firstListingPhoto } from '../../components/ListingPhoto';
 import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicker';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -192,6 +194,8 @@ export const ExploreScreen = () => {
   const [criticalAgentIds, setCriticalAgentIds] = useState<string[]>([]);
   const [showPropertyDetail, setShowPropertyDetail] = useState(false);
   const [hostReviewsTarget, setHostReviewsTarget] = useState<{ id: string; name: string } | null>(null);
+  const hostReviewsMounted = useKeepMountedWhileClosing(!!hostReviewsTarget);
+  const hostReviewsShown = useLastPresent(hostReviewsTarget);
   const [showNeighborhoodSheet, setShowNeighborhoodSheet] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [showMatchBreakdown, setShowMatchBreakdown] = useState(false);
@@ -201,6 +205,8 @@ export const ExploreScreen = () => {
   const [forYouListings, setForYouListings] = useState<RecommendedListing[]>([]);
   const [forYouLoading, setForYouLoading] = useState(false);
   const [gateModal, setGateModal] = useState<{ visible: boolean; feature: string; requiredTier: ProfileTier } | null>(null);
+  const gateModalMounted = useKeepMountedWhileClosing(!!gateModal);
+  const gateModalShown = useLastPresent(gateModal);
   const gateStatus = useMemo(() => getProfileGateStatus(user), [user]);
   const [displayMode, setDisplayMode] = useState<'list' | 'map'>('list');
   const [showLocationSheet, setShowLocationSheet] = useState(false);
@@ -212,8 +218,14 @@ export const ExploreScreen = () => {
   const [showUnifiedInterestSheet, setShowUnifiedInterestSheet] = useState(false);
   // CTO-55: whole-apartment renters on a whole-unit listing get the tour request / message sheet (draft 161).
   const [aptSheetFor, setAptSheetFor] = useState<Property | null>(null);
+  // Keep conditionally-mounted sheets alive until their Modal has dismissed (prevents a stuck invisible layer on iOS
+  // that swallows bottom tab-bar taps).
+  const aptSheetMounted = useKeepMountedWhileClosing(!!aptSheetFor);
+  const aptSheetShown = useLastPresent(aptSheetFor);
   // Rooms for rent (flag ROOMS_FOR_RENT_ENABLED): room picker sheet + my picked rooms on the open listing.
   const [roomSheet, setRoomSheet] = useState<{ roomId: string | null } | null>(null);
+  const roomSheetMounted = useKeepMountedWhileClosing(!!roomSheet);
+  const roomSheetShown = useLastPresent(roomSheet);
   const [myRoomIds, setMyRoomIds] = useState<string[]>([]);
   const [showInterestConfirmation, setShowInterestConfirmation] = useState(false);
   const [sendingInterest, setSendingInterest] = useState(false);
@@ -758,9 +770,12 @@ export const ExploreScreen = () => {
   }, [selectedProperty?.id, user?.id, detailRooms.length]);
 
   const handleInterestPress = useCallback(async (property?: Property) => {
-    const target = property || selectedProperty;
+    // Guard: a Pressable passes its press event as the first argument. Only treat a real listing (with an id) as the target,
+    // otherwise the event replaced selectedProperty and the detail screen broke ($undefined/mo, placeholder image).
+    const explicit = property && typeof (property as any).id === 'string' ? property : undefined;
+    const target = explicit || selectedProperty;
     if (!user || !target) return;
-    if (property) setSelectedProperty(property);
+    if (explicit) setSelectedProperty(explicit);
     const result = await canSendInterest();
     if (!result.canSend) {
       // CTO-55: no paywall for renters. Only a signed-out user lands here.
@@ -924,7 +939,8 @@ export const ExploreScreen = () => {
       await refreshUnreadCount();
       setShowUnifiedInterestSheet(false);
       setConfirmationWasSuper(isSuperInterest);
-      setShowInterestConfirmation(true);
+      // Let the interest sheet finish dismissing before presenting the confirmation Modal (iOS stuck-modal guard).
+      setTimeout(() => setShowInterestConfirmation(true), 400);
       await loadInterestCards();
     } catch (err) {
       await showAlert({ title: 'Error', message: 'Failed to send. Please try again.', variant: 'warning' });
@@ -1711,7 +1727,7 @@ export const ExploreScreen = () => {
         }}
       >
         <View style={styles.cardPhoto}>
-          <Image source={{ uri: item.photos[0] }} style={styles.photoBg} resizeMode="cover" accessibilityLabel={`Photo of ${item.title}`} accessibilityRole="image" />
+          <ListingPhoto photos={item.photos} uri={(item as any).images?.[0]} style={styles.photoBg} accessibilityLabel={`Photo of ${item.title}`} />
           <LinearGradient
             colors={['transparent', 'rgba(0,0,0,0.88)']}
             style={styles.photoGradient}
@@ -2699,11 +2715,11 @@ export const ExploreScreen = () => {
         onDismiss={() => setShowPaywall(false)}
       />
 
-      {aptSheetFor ? (
+      {aptSheetMounted && aptSheetShown ? (
         <ApartmentInquirySheet
           visible={!!aptSheetFor}
-          listingId={aptSheetFor.id}
-          listingTitle={aptSheetFor.title}
+          listingId={aptSheetShown.id}
+          listingTitle={aptSheetShown.title}
           p={isDark ? WA_DARK : WA_LIGHT}
           onClose={() => setAptSheetFor(null)}
           onSent={async (r) => {
@@ -2716,15 +2732,15 @@ export const ExploreScreen = () => {
         />
       ) : null}
 
-      {ROOMS_FOR_RENT_ENABLED && roomSheet && selectedProperty && user ? (
+      {ROOMS_FOR_RENT_ENABLED && roomSheetMounted && roomSheetShown && selectedProperty && user ? (
         <RoomInterestSheet
           p={isDark ? WA_DARK : WA_LIGHT}
-          visible
+          visible={!!roomSheet}
           onClose={() => setRoomSheet(null)}
           userId={user.id}
           listing={{ id: selectedProperty.id, hostId: selectedProperty.hostId, title: selectedProperty.title }}
           rooms={detailRooms}
-          initialRoomId={roomSheet.roomId}
+          initialRoomId={roomSheetShown.roomId}
           onSent={(r) => {
             setRoomSheet(null);
             setMyRoomIds(r.roomIds);
@@ -2850,9 +2866,11 @@ export const ExploreScreen = () => {
           <View style={styles.pdSheet}>
 
             {selectedProperty ? (() => {
-              const photos = selectedProperty.photos?.length > 0
+              const rawPhotos: unknown[] = Array.isArray(selectedProperty.photos) && selectedProperty.photos.length > 0
                 ? selectedProperty.photos
-                : ['https://via.placeholder.com/400x260'];
+                : (Array.isArray((selectedProperty as any).images) ? (selectedProperty as any).images : []);
+              const usablePhotos = rawPhotos.filter((u) => firstListingPhoto([u]) !== null) as string[];
+              const photos: (string | null)[] = usablePhotos.length > 0 ? usablePhotos : [null];
 
               return (
                 <View style={styles.pdPhotoContainer}>
@@ -2866,12 +2884,13 @@ export const ExploreScreen = () => {
                     }}
                     scrollEventThrottle={16}
                   >
-                    {photos.map((photo: string, i: number) => (
-                      <Image
+                    {photos.map((photo: string | null, i: number) => (
+                      <ListingPhoto
                         key={i}
-                        source={{ uri: photo }}
+                        uri={photo}
                         style={styles.pdPhoto}
                         resizeMode="cover"
+                        iconSize={40}
                       />
                     ))}
                   </ScrollView>
@@ -2900,7 +2919,7 @@ export const ExploreScreen = () => {
 
                   {photos.length > 1 ? (
                     <View style={styles.pdDots}>
-                      {photos.map((_: string, i: number) => (
+                      {photos.map((_: string | null, i: number) => (
                         <View
                           key={i}
                           style={[styles.pdDot, i === photoIndex && styles.pdDotActive]}
@@ -3619,7 +3638,7 @@ export const ExploreScreen = () => {
                                 accessibilityRole="button"
                               >
                                 <Image
-                                  source={{ uri: nl.photos?.[0] || 'https://via.placeholder.com/160x100' }}
+                                  source={{ uri: firstListingPhoto(nl.photos) ?? undefined }}
                                   style={styles.pdNearbyPhoto}
                                   resizeMode="cover"
                                 />
@@ -3731,7 +3750,7 @@ export const ExploreScreen = () => {
                 <View style={styles.pdActionBar}>
                   <Pressable
                     style={[styles.pdActionPrimary, { backgroundColor: isSuperInterest ? '#FFD700' : '#ff6b5b', flex: eligibleGroups.length > 0 ? 1.4 : 1 }]}
-                    onPress={handleInterestPress}
+                    onPress={() => handleInterestPress()}
                     accessibilityLabel={isSuperInterest ? 'Send Super Interest' : "I'm Interested"}
                     accessibilityRole="button"
                   >
@@ -4287,11 +4306,11 @@ export const ExploreScreen = () => {
         </Pressable>
       </Modal>
 
-      {hostReviewsTarget ? (
-        <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setHostReviewsTarget(null)}>
+      {hostReviewsMounted && hostReviewsShown ? (
+        <Modal visible={!!hostReviewsTarget} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setHostReviewsTarget(null)}>
           <HostReviewsScreen
-            hostId={hostReviewsTarget.id}
-            hostName={hostReviewsTarget.name}
+            hostId={hostReviewsShown!.id}
+            hostName={hostReviewsShown!.name}
             onClose={() => setHostReviewsTarget(null)}
           />
         </Modal>
@@ -4302,15 +4321,15 @@ export const ExploreScreen = () => {
         visible={exploreTour.showTour}
         onComplete={exploreTour.completeTour}
       />
-      {gateModal ? (
+      {gateModalMounted && gateModalShown ? (
         <FeatureGateModal
-          visible={gateModal.visible}
+          visible={!!gateModal}
           onClose={() => setGateModal(null)}
           onCompleteProfile={() => { setGateModal(null); (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' }); }}
-          featureName={gateModal.feature}
-          requiredTier={gateModal.requiredTier}
+          featureName={gateModalShown.feature}
+          requiredTier={gateModalShown.requiredTier}
           currentTier={gateStatus.tier}
-          nextItems={getItemsForTier(user, gateModal.requiredTier)}
+          nextItems={getItemsForTier(user, gateModalShown.requiredTier)}
         />
       ) : null}
     </View>

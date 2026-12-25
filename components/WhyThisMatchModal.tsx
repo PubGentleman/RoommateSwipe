@@ -22,7 +22,7 @@ interface Props {
   onSendMessage?: (text: string) => void;
 }
 
-const PI_PURPLE = '#a855f7';
+const PI_PURPLE = '#FFB000'; // Pi brand accent: flat amber (violet retired, Dec 25 2026)
 
 export const WhyThisMatchModal: React.FC<Props> = ({
   visible, profileId, profileName, compatibilityScore, onClose, onSendMessage,
@@ -287,7 +287,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
                         onClose();
                       }}
                     >
-                      <Feather name="send" size={14} color="#fff" />
+                      <Feather name="send" size={14} color="#111111" />
                       <ThemedText style={styles.useStarterText}>Use this opener</ThemedText>
                     </TouchableOpacity>
                   </View>
@@ -343,7 +343,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   scoreNumber: {
-    color: '#fff',
+    color: '#111111',
     fontSize: 22,
     fontWeight: '800',
   },
@@ -427,7 +427,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 10,
   },
   retryText: {
-    color: '#fff',
+    color: '#111111',
     fontWeight: '700',
   },
   headlineCard: {
@@ -519,7 +519,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignSelf: 'flex-start',
   },
   useStarterText: {
-    color: '#fff',
+    color: '#111111',
     fontSize: 13,
     fontWeight: '700',
   },

@@ -58,8 +58,9 @@ describe('web group swipe deck', () => {
     expect(routeRoles('WebGroupSwipe')).toEqual(['renter']);
     expect(routeRoles('WebHostShowings')).toEqual(['host', 'agent', 'company']);
     expect(routeRoles('WebHostInviteGroups')).toEqual(['host', 'agent', 'company']);
-    expect(JSON.stringify(profileMenuFor('renter'))).toContain('WebGroupSwipe');
-    expect(JSON.stringify(profileMenuFor('host'))).toContain('WebHostShowings');
+    // Dec 25 2026 streamlining: the Profile menu is trimmed to the iOS Profile sections; group swipe stays reachable from Groups.
+    expect(JSON.stringify(profileMenuFor('renter'))).not.toContain('WebGroupSwipe');
+    expect(JSON.stringify(profileMenuFor('host'))).not.toContain('WebHostShowings');
   });
 });
 

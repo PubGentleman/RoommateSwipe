@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, FlatList, StyleSheet, Dimensions } from 'react-native';
 import { PrivateImage as Image } from './PrivateImage';
+import { ListingPhoto } from './ListingPhoto';
 import { Feather } from './VectorIcons';
 import { Property } from '../types/models';
 import { RecommendationSection as RecSection } from '../utils/recommendationEngine';
@@ -56,11 +57,9 @@ const RecommendationSectionComponent: React.FC<Props> = ({ section, onListingPre
             onPress={() => onListingPress(item)}
           >
             {item.photos && item.photos.length > 0 ? (
-              <Image
-                source={{ uri: item.photos[0] }}
+              <ListingPhoto
+                photos={item.photos}
                 style={[styles.cardImage, { width: cardWidth, height: section.type === 'compact' ? 100 : 140 }]}
-                contentFit="cover"
-                transition={200}
               />
             ) : (
               <View style={[styles.cardImagePlaceholder, { width: cardWidth, height: section.type === 'compact' ? 100 : 140 }]}>
@@ -110,12 +109,7 @@ const FeaturedCard: React.FC<{ section: RecSection; onPress: () => void }> = ({ 
 
       <Pressable style={styles.featuredCard} onPress={onPress}>
         {listing.photos && listing.photos.length > 0 ? (
-          <Image
-            source={{ uri: listing.photos[0] }}
-            style={styles.featuredImage}
-            contentFit="cover"
-            transition={200}
-          />
+          <ListingPhoto photos={listing.photos} style={styles.featuredImage} iconSize={40} />
         ) : (
           <View style={[styles.featuredImage, { backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }]}>
             <Feather name="home" size={40} color="rgba(255,255,255,0.15)" />

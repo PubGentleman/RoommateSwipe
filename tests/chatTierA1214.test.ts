@@ -30,11 +30,11 @@ describe('Chat Tier A (CTO-63, Wave 1)', () => {
     expect(s).toContain("const showReadReceipt = isOwnMessage && !renterAccess.eliteLocked('read_receipts');");
   });
 
-  it('one violet Pi entry in the header (bare cpu icon removed)', () => {
+  it('one amber Pi entry in the header (bare cpu icon removed; amber since Dec 25 2026)', () => {
     const s = chat();
     expect(s).not.toContain('accessibilityLabel="Ask AI about this person"');
     expect((s.match(/<AIFloatingButton /g) || []).length).toBe(1);
-    expect(read('components/AIFloatingButton.tsx')).toContain("'#7C3AED'");
+    expect(read('components/AIFloatingButton.tsx')).toContain("'#FFB000'");
   });
 
   it('safety reminder is in native threads, once per conversation, 14px', () => {

@@ -127,7 +127,7 @@ export default function WebInterestedUsersScreen() {
         <View style={s.summaryRow}>
           <StatCard num={counts.total} label="Total Likes" color={C.primary} />
           <StatCard num={counts.matched} label="Mutual Matches" color="#3ECF8E" />
-          <StatCard num={counts.supers} label="Super Likes" color="#A855F7" />
+          <StatCard num={counts.supers} label="Super Interests" color="#A855F7" />
           <StatCard num={counts.waiting} label="Waiting" color="#3B82F6" />
         </View>
 
@@ -138,7 +138,7 @@ export default function WebInterestedUsersScreen() {
               [
                 ['all', 'All', counts.total],
                 ['liked', 'Likes', counts.likes],
-                ['super', 'Super Likes', counts.supers],
+                ['super', 'Super Interests', counts.supers],
                 ['matched', 'Matched', counts.matched],
               ] as const
             ).map(([k, l, n], i, arr) => {
@@ -200,7 +200,7 @@ export default function WebInterestedUsersScreen() {
             <Text style={s.emptyTitle}>Nothing to show here yet</Text>
             <Text style={s.emptySub}>
               {tab === 'matched' ? 'No mutual matches yet — keep liking promising renters.' :
-               tab === 'super' ? 'You haven’t sent any super likes yet.' :
+               tab === 'super' ? 'You haven’t sent any Super Interests yet.' :
                tab === 'liked' ? 'You haven’t liked anyone yet.' :
                'Once renters start liking your listings they’ll appear here.'}
             </Text>

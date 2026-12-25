@@ -42,7 +42,7 @@ const STEPS: Array<{
     n: 3,
     key: 'groups',
     title: 'Form groups & message',
-    body: 'Connect with matches, form a group of 2–6 people, and message directly. Messaging hosts is always free and un-gated.',
+    body: 'Connect with matches, form a group of 2–6 people, and message directly. Messaging hosts is free.',
     asideHead: 'GROUP TOOLS',
     asideBody: 'Built-in messaging · Shared shortlists · Move-in coordination · Zero per-match fees',
   },

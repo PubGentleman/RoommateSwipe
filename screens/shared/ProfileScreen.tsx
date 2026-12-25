@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
+import { BETA_MODE } from '../../constants/betaConfig';
 import { SUPER_INTEREST_FREE } from '../../supabase/functions/_shared/renterMonetization';
 import { useThemeContext } from '../../contexts/ThemeContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -157,6 +158,19 @@ export const ProfileScreen = () => {
   const [agentPlacementCount, setAgentPlacementCount] = useState(0);
 
   const scrollRef = useRef<any>(null);
+  // Gear icon opens the Settings hub: the web Settings screen on web, the "Settings & Support" section on native
+  // (it used to open Privacy & Security, which is the wrong screen).
+  const settingsHubY = useRef(0);
+  const pendingSettingsScroll = useRef(false);
+  const openSettingsHub = React.useCallback(() => {
+    if (Platform.OS === 'web') {
+      (navigation as any).navigate('Settings');
+      return;
+    }
+    const y = settingsHubY.current;
+    if (y > 0) scrollRef.current?.scrollTo?.({ y: Math.max(0, y - 12), animated: true });
+    else pendingSettingsScroll.current = true;
+  }, [navigation]);
   const navigatedToSubScreen = useRef(false);
 
   const userId = user?.id;
@@ -464,7 +478,7 @@ export const ProfileScreen = () => {
               <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
               <HeaderIconButton
                 icon="settings"
-                onPress={() => navigateToSub('PrivacySecurity')}
+                onPress={openSettingsHub}
               />
             </>
           }
@@ -494,7 +508,7 @@ export const ProfileScreen = () => {
             <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" />
             <HeaderIconButton
               icon="settings"
-              onPress={() => navigateToSub('PrivacySecurity')}
+              onPress={openSettingsHub}
             />
           </>
         }
@@ -547,7 +561,7 @@ export const ProfileScreen = () => {
               </View>
             ) : null}
           </View>
-          {!isHost ? (
+          {!isHost && !BETA_MODE ? (
             <View style={styles.rpTierDisplay}>
               <Feather name={TIER_INFO[gateStatus.tier].icon as any} size={18} color={TIER_INFO[gateStatus.tier].color} />
               <View>
@@ -637,14 +651,18 @@ export const ProfileScreen = () => {
                   <Text style={styles.statValue}>{profileViewCount}</Text>
                   <Text style={styles.statLabel}>Likes</Text>
                 </Pressable>
-                <View style={styles.statDivider} />
-                <Pressable
-                  style={styles.statBox}
-                  onPress={() => navigateToSub('WhoLikedMe')}
-                >
-                  <Text style={[styles.statValue, styles.statCoral]}>{likesCount}</Text>
-                  <Text style={styles.statLabel}>Super Likes</Text>
-                </Pressable>
+                {!BETA_MODE ? (
+                  <>
+                    <View style={styles.statDivider} />
+                    <Pressable
+                      style={styles.statBox}
+                      onPress={() => navigateToSub('WhoLikedMe')}
+                    >
+                      <Text style={[styles.statValue, styles.statCoral]}>{likesCount}</Text>
+                      <Text style={styles.statLabel}>Super Interests</Text>
+                    </Pressable>
+                  </>
+                ) : null}
               </>
             )}
           </View>
@@ -653,7 +671,7 @@ export const ProfileScreen = () => {
         </LinearGradient>
         </Animated.View>
 
-          {isHost ? null : isPlaceSeeker() ? null : renterLimits.hasProfileBoost ? (
+          {isHost ? null : isPlaceSeeker() ? null : BETA_MODE && !monetization.profileBoostLive ? null : renterLimits.hasProfileBoost ? (
             <TouchableOpacity activeOpacity={0.7} onPress={handleBoostPress} style={styles.boostBtnWrap}>
               {boostIsActive ? (
                 <View style={styles.boostActiveBtn}>
@@ -1135,7 +1153,16 @@ export const ProfileScreen = () => {
           </View>
         ) : null}
 
-        <View style={styles.section}>
+        <View
+          style={styles.section}
+          onLayout={(e) => {
+            settingsHubY.current = e.nativeEvent.layout.y;
+            if (pendingSettingsScroll.current) {
+              pendingSettingsScroll.current = false;
+              scrollRef.current?.scrollTo?.({ y: Math.max(0, settingsHubY.current - 12), animated: true });
+            }
+          }}
+        >
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleRow}>
               <View style={styles.sectionTitleBar} />

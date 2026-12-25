@@ -7,6 +7,7 @@ import { NATIVE_BUY_NOTE } from '../../services/profileBoostService';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { SUPER_INTEREST_FREE } from '../../supabase/functions/_shared/renterMonetization';
 import { sendSuperInterestServer } from '../../services/superInterestCreditsService';
+import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
@@ -243,6 +244,9 @@ const RoommatesScreenInner = () => {
   const [showReportBlockModal, setShowReportBlockModal] = useState(false);
   const [matchedProfileData, setMatchedProfileData] = useState<{ profile: RoommateProfile; compatibility: number } | null>(null);
   const [gateModal, setGateModal] = useState<{ visible: boolean; feature: string; requiredTier: ProfileTier } | null>(null);
+  // Keep the gate Modal mounted until it has dismissed, so iOS cannot leave a stuck invisible layer over the tab bar.
+  const gateModalMounted = useKeepMountedWhileClosing(!!gateModal);
+  const gateModalShown = useLastPresent(gateModal);
   const gateStatus = useMemo(() => getProfileGateStatus(user), [user]);
   const { activeCity, activeSubArea, recentCities, setActiveCity, setActiveSubArea, initialized: cityInitialized } = useCityContext();
   const [showCityPicker, setShowCityPicker] = useState(false);
@@ -885,7 +889,7 @@ const RoommatesScreenInner = () => {
     }
 
     if (action === 'superlike' && !gateStatus.canSuperLike) {
-      setGateModal({ visible: true, feature: 'Super Likes', requiredTier: 'gold' });
+      setGateModal({ visible: true, feature: 'Super Interests', requiredTier: 'gold' });
       return;
     }
 
@@ -894,7 +898,7 @@ const RoommatesScreenInner = () => {
     if (action === 'superlike') {
       const superLikeCheck = canSuperLike();
       if (!superLikeCheck.canSuperLike) {
-        showAlert({ title: 'Super Interest', message: superLikeCheck.message || "You've used your free Super Interest. You get a new one next week." });
+        showAlert({ title: 'Super Interest', message: "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
         return;
       }
       await useSuperLike();
@@ -993,8 +997,8 @@ const RoommatesScreenInner = () => {
             id: `notification_superlike_${Date.now()}_${Math.random()}`,
             userId: profileId,
             type: 'super_like',
-            title: 'Super Like!',
-            body: `${user?.name || 'Someone'} super liked you!`,
+            title: 'Super Interest!',
+            body: `${user?.name || 'Someone'} sent you a Super Interest!`,
             isRead: false,
             createdAt: new Date().toISOString(),
             data: {
@@ -1089,7 +1093,7 @@ const RoommatesScreenInner = () => {
     if (!currentProfile || !user) return;
     const check = canSendSuperInterest();
     if (!check.canSend) {
-      showAlert({ title: 'Super Interest', message: "You've used your free Super Interest. You get a new one next week." });
+      showAlert({ title: 'Super Interest', message: "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
       return;
     }
     // Server-side send (draft 75): spends the free weekly / monthly or a paid credit and inserts the card.
@@ -1098,7 +1102,7 @@ const RoommatesScreenInner = () => {
     const shownSuperScore = (currentProfile as any)?.compatibility;
     const serverResult = await sendSuperInterestServer(currentProfile.id, typeof shownSuperScore === 'number' ? shownSuperScore : null);
     if (!serverResult.ok) {
-      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) showAlert({ title: 'Super Interest', message: "You've used your free Super Interest. You get a new one next week." });
+      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) showAlert({ title: 'Super Interest', message: "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
       else showAlert({ title: 'Super Interest', message: serverResult.message });
       return;
     }
@@ -2039,7 +2043,7 @@ const RoommatesScreenInner = () => {
                 </View>
                 {renterLimits.hasPiDeckReranking && piBoostedIds.has(currentProfile.id) ? (
                   <View style={styles.piPickBadge}>
-                    <Feather name="cpu" size={10} color="#a855f7" />
+                    <Feather name="cpu" size={10} color="#FFB000" />
                     <ThemedText style={styles.piPickText}>{'\u03C0'} Pi Pick</ThemedText>
                   </View>
                 ) : null}
@@ -2048,7 +2052,7 @@ const RoommatesScreenInner = () => {
                   onPress={() => setShowWhyModal(true)}
                 >
                   <ThemedText style={styles.whyMatchText}>Why?</ThemedText>
-                  <Feather name="cpu" size={12} color="#a855f7" />
+                  <Feather name="cpu" size={12} color="#FFB000" />
                 </Pressable>
                 <Pressable
                   style={styles.askAIPill}
@@ -2062,8 +2066,8 @@ const RoommatesScreenInner = () => {
                     setAskAboutVisible(true);
                   }}
                 >
-                  <Feather name="cpu" size={12} color="#7C3AED" />
-                  <ThemedText style={[styles.askAIPillText, { color: '#7C3AED' }]}>Ask Pi</ThemedText>
+                  <Feather name="cpu" size={12} color="#FFB000" />
+                  <ThemedText style={[styles.askAIPillText, { color: '#FFB000' }]}>Ask Pi</ThemedText>
                 </Pressable>
               </View>
               {(() => {
@@ -2071,7 +2075,7 @@ const RoommatesScreenInner = () => {
                 const topInsight = selectCardInsight(cardInsights);
                 return topInsight ? (
                   <View style={{ paddingHorizontal: 16, marginTop: -2 }}>
-                    <InsightChip insight={topInsight} compact />
+                    <InsightChip insight={topInsight} compact lines={2} />
                   </View>
                 ) : null;
               })()}
@@ -2097,14 +2101,14 @@ const RoommatesScreenInner = () => {
               })()}
               {piCardLoading ? (
                 <View style={styles.piSummaryRow}>
-                  <Feather name="cpu" size={11} color="#a855f7" />
+                  <Feather name="cpu" size={11} color="#FFB000" />
                   <View style={styles.piSummarySkeleton}>
                     <View style={[styles.piSkeletonBar, { width: '70%' }]} />
                   </View>
                 </View>
               ) : piCardSummary ? (
                 <View style={styles.piSummaryRow}>
-                  <Feather name="cpu" size={11} color="#a855f7" />
+                  <Feather name="cpu" size={11} color="#FFB000" />
                   <ThemedText style={styles.piSummaryText} numberOfLines={2}>
                     {'\u03C0'} Pi's Take: {piCardSummary}
                   </ThemedText>
@@ -2144,10 +2148,10 @@ const RoommatesScreenInner = () => {
                       </View>
                     )}
                     <View style={styles.pairListingInfo}>
-                      <Text style={styles.pairListingTitle} numberOfLines={1}>
+                      <Text style={[styles.pairListingTitle, { color: '#FFFFFF' }]} numberOfLines={1}>
                         {suggestedListingForPair.listing.bedrooms}BR in {suggestedListingForPair.listing.neighborhood || suggestedListingForPair.listing.city}
                       </Text>
-                      <Text style={styles.pairListingPrice}>
+                      <Text style={[styles.pairListingPrice, { color: 'rgba(255,255,255,0.8)' }]}>
                         ${suggestedListingForPair.perPersonRent.toLocaleString()}/person
                       </Text>
                     </View>
@@ -2915,12 +2919,12 @@ const RoommatesScreenInner = () => {
                         backgroundColor: 'rgba(168,85,247,0.06)',
                         borderRadius: 14,
                         borderLeftWidth: 3,
-                        borderLeftColor: '#a855f7',
+                        borderLeftColor: '#FFB000',
                       }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                          <Feather name="cpu" size={11} color="#a855f7" />
+                          <Feather name="cpu" size={11} color="#FFB000" />
                           <Text style={{
-                            color: '#a855f7',
+                            color: '#FFB000',
                             fontSize: 11,
                             fontWeight: '700',
                             letterSpacing: 0.5,
@@ -3177,8 +3181,8 @@ const RoommatesScreenInner = () => {
                       }, 300);
                     }}
                   >
-                    <Feather name="cpu" size={14} color="#7C3AED" />
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#7C3AED' }}>
+                    <Feather name="cpu" size={14} color="#FFB000" />
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#FFB000' }}>
                       Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}
                     </Text>
                   </Pressable>
@@ -3415,15 +3419,15 @@ const RoommatesScreenInner = () => {
         visible={roommatesTour.showTour}
         onComplete={roommatesTour.completeTour}
       />
-      {gateModal ? (
+      {gateModalMounted && gateModalShown ? (
         <FeatureGateModal
-          visible={gateModal.visible}
+          visible={!!gateModal}
           onClose={() => setGateModal(null)}
           onCompleteProfile={() => { setGateModal(null); (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' }); }}
-          featureName={gateModal.feature}
-          requiredTier={gateModal.requiredTier}
+          featureName={gateModalShown.feature}
+          requiredTier={gateModalShown.requiredTier}
           currentTier={gateStatus.tier}
-          nextItems={getItemsForTier(user, gateModal.requiredTier)}
+          nextItems={getItemsForTier(user, gateModalShown.requiredTier)}
         />
       ) : null}
     </View>
@@ -3580,7 +3584,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   flagBtn: {
     position: 'absolute',
     top: 10,
-    left: 26,
+    // Dec 25 2026: moved to the top-right. On the left it covered the start of the name on tall cards ("Liam B." -> "am B.").
+    right: 14,
     zIndex: 10,
     width: 44,
     height: 44,
@@ -3801,7 +3806,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(168,85,247,0.3)',
   },
   piPickText: {
-    color: '#a855f7',
+    color: '#FFB000',
     fontSize: 10,
     fontWeight: '700',
   },

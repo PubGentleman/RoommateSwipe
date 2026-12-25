@@ -8,20 +8,26 @@ const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 const keys = (role: AppRole, admin = false) => profileMenuFor(role, admin).flatMap((s) => s.links.map((l) => l.key));
 
 describe('Profile menu (everything that is not a tab)', () => {
-  it('renter: the old sidebar sections (Discover, Matching, Saved, Account) and sign-out/mode live in the menu', () => {
+  it('renter: trimmed (Dec 25 2026) to the iOS Profile sections: Your Profile + Settings & Support', () => {
     const titles = profileMenuFor('renter').map((s) => s.title);
-    expect(titles).toEqual(['Discover', 'Matching', 'Saved', 'Verify and invite', 'Account']);
-    for (const label of ['Events', 'Activity feed', 'Open groups', 'My matches', 'Pi auto-match', 'Who liked me', 'Saved listings',
-      'Saved searches', 'Profile views', 'Verification', 'Invite friends', 'Settings', 'Notifications', 'Blocked users', 'Billing history']) {
+    expect(titles).toEqual(['Your Profile', 'Settings & Support']);
+    for (const label of ['Edit profile', 'Match priorities', 'Verify identity', 'Settings', 'Notifications', 'My interests',
+      'My reviews', 'Lifestyle questions', 'Privacy & security', 'Invite friends', 'Terms of Service', 'About Rhome']) {
       expect(profileMenuFor('renter').flatMap((s) => s.links.map((l) => l.label)), label).toContain(label);
+    }
+    for (const label of ['Events', 'Activity feed', 'Open groups', 'Saved searches', 'Profile views', 'Billing history']) {
+      expect(profileMenuFor('renter').flatMap((s) => s.links.map((l) => l.label)), label).not.toContain(label);
     }
   });
 
-  it('host: listing tools, insights and account are in the menu (analytics, boosts, pricing, billing ...)', () => {
+  it('host: trimmed (Dec 25 2026) to Your Profile + Settings & Support, keeping the Dashboard entry', () => {
+    expect(profileMenuFor('host').map((s) => s.title)).toEqual(['Your Profile', 'Settings & Support']);
     const k = keys('host');
-    for (const key of ['WebHostDashboard', 'WebHostInquiries', 'WebHostReviews', 'WebBoostManagement', 'WebHostAnalytics',
-      'WebListingPerformance', 'WebComparativeInsights', 'WebInquiryTrends', 'WebRevenueOverview', 'WebHostPricing', 'WebBillingHistory', 'WebSettings']) {
+    for (const key of ['WebHostDashboard', 'WebProfileQuestionnaire', 'WebVerification', 'WebSettings', 'WebNotificationPreferences', 'WebPrivacySecurity']) {
       expect(k, key).toContain(key);
+    }
+    for (const key of ['WebHostAnalytics', 'WebComparativeInsights', 'WebInquiryTrends', 'WebRevenueOverview']) {
+      expect(k, key).not.toContain(key);
     }
   });
 

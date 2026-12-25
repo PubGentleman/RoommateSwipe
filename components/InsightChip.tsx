@@ -14,9 +14,11 @@ const TYPE_STYLES: Record<string, { bg: string; text: string; iconColor: string 
 interface Props {
   insight: QuickInsight;
   compact?: boolean;
+  /** Max lines for the text (defaults: compact 1, otherwise 2). */
+  lines?: number;
 }
 
-export default function InsightChip({ insight, compact }: Props) {
+export default function InsightChip({ insight, compact, lines }: Props) {
   const style = TYPE_STYLES[insight.type] || TYPE_STYLES.shared;
 
   return (
@@ -24,7 +26,7 @@ export default function InsightChip({ insight, compact }: Props) {
       <Feather name={insight.icon as any} size={compact ? 12 : 14} color={style.iconColor} />
       <Text
         style={[styles.text, { color: style.text }, compact ? styles.textCompact : null]}
-        numberOfLines={compact ? 1 : 2}
+        numberOfLines={lines ?? (compact ? 1 : 2)}
       >
         {insight.text}
       </Text>

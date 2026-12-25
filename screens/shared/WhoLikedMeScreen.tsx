@@ -101,9 +101,9 @@ const WhoLikedMeScreenInner = () => {
       ) : likers.length === 0 ? (
         <View style={styles.center}>
           <Feather name="star" size={48} color="#FFD700" style={{ marginBottom: Spacing.md }} />
-          <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.sm }]}>No Super Likes Yet</ThemedText>
+          <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.sm }]}>No Super Interests Yet</ThemedText>
           <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center' }]}>
-            When someone super likes your profile, they'll appear here.
+            When someone sends you a Super Interest, they'll appear here.
           </ThemedText>
         </View>
       ) : (

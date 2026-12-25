@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { sendAIMessage, askAIAboutProfile, createSessionId, loadConversationHistory } from '../../utils/aiService';
 import { parseInlineBold } from '../../utils/inlineMarkdown';
+import { PiBadge } from '../../components/ui/PiBadge';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 
 type Msg = { id: string; me: boolean; body: string; time: string; suggestions?: string[]; pending?: boolean };
@@ -218,7 +219,7 @@ function WebAIAssistantScreenInner() {
       <View style={s.sideRail}>
         <ScrollView contentContainerStyle={{ padding: 20 }}>
           <View style={s.piHeader}>
-            <View style={s.piAvatar}><Text style={{ fontSize: 28 }}>✨</Text></View>
+            <View style={s.piAvatar}><PiBadge size={32} mode="light" /></View>
             <View>
               <Text style={s.piName}>Pi</Text>
               <Text style={s.piSub}>Your AI matchmaker</Text>
@@ -275,7 +276,7 @@ function WebAIAssistantScreenInner() {
       <View style={s.chat}>
         <View style={s.chatHeader}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <View style={s.piHeaderDot}><Text style={{ fontSize: 18 }}>✨</Text></View>
+            <View style={s.piHeaderDot}><PiBadge size={26} mode="light" /></View>
             <View>
               <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>Pi · Smart match assistant</Text>
               <Text style={{ fontSize: 12, color: C.success, fontWeight: '600' }}>● Online · Average reply: instant</Text>
@@ -379,7 +380,7 @@ const s = StyleSheet.create({
   layout: { flex: 1, flexDirection: 'row', height: ('100vh' as any), backgroundColor: C.bg },
   sideRail: { width: 280, borderRightWidth: 1, borderRightColor: C.line, backgroundColor: C.bg },
   piHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
-  piAvatar: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  piAvatar: { width: 48, height: 48, borderRadius: 12, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   piName: { fontSize: 18, fontWeight: '800', color: C.ink },
   piSub: { fontSize: 12, color: C.ink3 },
   newChatBtn: { backgroundColor: C.primary, paddingVertical: 11, borderRadius: 10, alignItems: 'center', marginBottom: 8 },
@@ -388,7 +389,7 @@ const s = StyleSheet.create({
   upgradeMini: { padding: 14, backgroundColor: C.primaryLight, borderRadius: R.md, marginTop: 24, borderWidth: 1, borderColor: C.primary },
   chat: { flex: 1, flexDirection: 'column' },
   chatHeader: { padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg },
-  piHeaderDot: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  piHeaderDot: { width: 36, height: 36, borderRadius: 10, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   dayDivider: { alignItems: 'center', paddingVertical: 4 },
   bubbleAvatar: { width: 32, height: 32, borderRadius: 10, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },

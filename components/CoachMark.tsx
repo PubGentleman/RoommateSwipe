@@ -25,9 +25,9 @@ const CoachMarkOverlay: React.FC<CoachMarkOverlayProps> = ({ steps, visible, onC
   const styles = createStyles(theme);
   const [currentStep, setCurrentStep] = React.useState(0);
 
-  if (!visible || steps.length === 0) return null;
-
-  const step = steps[currentStep];
+  // Keep the Modal mounted and flip visible to false instead of unmounting it while it is still presented.
+  // Unmounting a presented iOS Modal can leave an invisible layer that swallows bottom tab-bar taps.
+  const step = steps[currentStep] ?? steps[0];
   const isLast = currentStep === steps.length - 1;
 
   const handleNext = () => {
@@ -44,6 +44,10 @@ const CoachMarkOverlay: React.FC<CoachMarkOverlayProps> = ({ steps, visible, onC
     setCurrentStep(0);
   };
 
+  if (!step) {
+    return <Modal transparent visible={false} animationType="fade" statusBarTranslucent onRequestClose={handleSkip} />;
+  }
+
   const tooltipHeight = 130;
   let tooltipTop = step.position === 'above'
     ? step.target.y - tooltipHeight - 8
@@ -55,7 +59,7 @@ const CoachMarkOverlay: React.FC<CoachMarkOverlayProps> = ({ steps, visible, onC
   tooltipTop = Math.max(40, Math.min(tooltipTop, SCREEN_H - tooltipHeight - 40));
 
   return (
-    <Modal transparent visible={visible} animationType="fade" statusBarTranslucent onRequestClose={handleSkip}>
+    <Modal transparent visible={visible && steps.length > 0} animationType="fade" statusBarTranslucent onRequestClose={handleSkip}>
       <Pressable style={styles.overlay} onPress={handleSkip}>
         <View pointerEvents="none" style={[styles.dimArea, { top: 0, left: 0, right: 0, height: Math.max(0, step.target.y - 8) }]} />
         <View pointerEvents="none" style={[styles.dimArea, {

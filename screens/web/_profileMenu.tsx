@@ -49,7 +49,7 @@ export function ProfileMenu() {
         <Card key={sec.title}>
           <H3 style={{ marginBottom: 8 }}>{sec.title}</H3>
           {sec.links.map((l) => <MenuRow key={l.key} label={l.label} icon={l.icon} onPress={() => go(l.key)} testID={`menu-${l.key}`} />)}
-          {sec.title === 'Account' ? (
+          {(sec.title === 'Settings & Support' || sec.title === 'Account') ? (
             <>
               {modeRow ? <MenuRow label={modeRow.label} icon="refresh-cw" onPress={modeRow.onPress} testID="menu-switch-mode" /> : null}
               <MenuRow label="Sign out" icon="log-out" onPress={signOut} testID="menu-sign-out" />

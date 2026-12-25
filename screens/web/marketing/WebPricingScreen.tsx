@@ -99,7 +99,7 @@ export default function WebPricingScreen() {
               <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: '#111111', ...(Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {}) }}>BETA: PAYWALL & BOOSTS OFF</Text>
             </View>
           </View>
-          <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to use. Flat plans for hosts.</H1>
+          <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
             Rhome is free to use for renters and hosts during beta — paid subscriptions, boosts, and Super Interest packs are turned off right now. When enabled, plans are flat monthly fees: Free ($0, 1 listing, 0 Super Interests/mo), Plus ($14.99/mo, 2 Super Interests/mo), and Elite ($29.99/mo, 5 Super Interests/mo). Optional Super Interest packs (1 for $0.99, 3 for $1.99, 10 for $4.99) never expire. Nothing is priced per match, per renter, per lease, or per placement.
           </Lead>

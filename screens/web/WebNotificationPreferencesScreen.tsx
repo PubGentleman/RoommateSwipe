@@ -23,7 +23,7 @@ const PREFERENCE_SECTIONS: { title: string; items: PreferenceItem[] }[] = [
     title: 'Matching',
     items: [
       { key: 'matches', label: 'New Matches', description: 'When someone you liked also likes you back' },
-      { key: 'superLikes', label: 'Super Likes', description: 'When someone sends you a super like' },
+      { key: 'superLikes', label: 'Super Interests', description: 'When someone sends you a Super Interest' },
     ],
   },
   {

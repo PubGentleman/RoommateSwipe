@@ -32,12 +32,12 @@ export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', siz
       }}
     >
       <LinearGradient
-        colors={['#7C3AED', '#5B21B6']} // CTO-63: Pi is violet everywhere (theme.pi family); white label >= 5.7:1
+        colors={['#FFB000', '#FFB000']} // Dec 25 2026: Pi is flat amber #FFB000 everywhere (violet and coral retired)
         style={styles.gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <Feather name="cpu" size={iconSize} color="#fff" />
+        <Feather name="cpu" size={iconSize} color="#111111" />
         <Text style={styles.label}>Pi</Text>
       </LinearGradient>
     </Pressable>
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: MIN_TEXT,
     fontWeight: '800',
-    color: '#fff',
+    color: '#111111',
     letterSpacing: 0.5,
   },
 });

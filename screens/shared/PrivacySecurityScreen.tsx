@@ -212,21 +212,8 @@ export const PrivacySecurityScreen = () => {
           </ThemedText>
         </View>
       ) : isFirstTimeHost ? (
-        <View style={[styles.section, { alignItems: 'center' }]}>
-          <Pressable
-            style={styles.becomeHostBtn}
-            onPress={() => navigation.navigate('HostTypeSelect' as any)}
-          >
-            <View style={styles.becomeHostIcon}>
-              <Feather name="home" size={18} color={theme.text} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <ThemedText style={styles.becomeHostTitle}>Become a Host</ThemedText>
-              <ThemedText style={styles.becomeHostSub}>List a room and find great renters</ThemedText>
-            </View>
-            <Feather name="chevron-right" size={16} color={theme.textSecondary} />
-          </Pressable>
-        </View>
+        // "Become a Host" moved to the Profile screen (Dec 25 2026 streamlining); it does not belong in Privacy & Security.
+        null
       ) : (user?.hostType === 'agent' || user?.hostType === 'company') ? (
         <View style={[styles.section]}>
           <View style={styles.agentLockNotice}>

@@ -3,3 +3,6 @@
 # (Expo web "output: single" produces none). A "/* /index.html 200" rule is rejected by Pages as an
 # infinite loop (verified locally with wrangler pages dev 4.169.1) — do not add it back.
 # Do NOT add a 404.html to public/, or deep links will 404.
+# Dec 25 2026: old waitlist links go to the download page.
+/waitlist /download 301
+/waitlist/ /download 301

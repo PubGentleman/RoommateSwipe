@@ -89,49 +89,32 @@ export interface ProfileSection { title: string; links: ProfileLink[] }
 
 const L = (key: string, label: string, icon: string): ProfileLink => ({ key, label, icon });
 
-/** Account links both roles get (Settings, notifications, privacy, blocked, reports, billing). */
-const ACCOUNT_LINKS: ProfileLink[] = [
-  L('WebSettings', 'Settings', 'settings'), L('WebNotificationPreferences', 'Notifications', 'bell'),
-  L('WebPrivacySecurity', 'Privacy & security', 'lock'), L('WebBlockedUsers', 'Blocked users', 'user-x'),
-  L('WebMyReports', 'My reports', 'flag'), L('WebBillingHistory', 'Billing history', 'file-text'),
-];
-
+// Dec 25 2026 streamlining: trimmed to match the iOS Profile sections ("Your Profile" + "Settings & Support").
+// Discover/Matching/Saved shortcuts that duplicate tabs or live elsewhere were removed from the menu.
 const RENTER_PROFILE_SECTIONS: ProfileSection[] = [
-  { title: 'Discover', links: [
-    L('WebEvents', 'Events', 'calendar'), L('WebActivityFeed', 'Activity feed', 'activity'),
-    L('WebOpenGroups', 'Open groups', 'users'), L('WebGroupSwipe', 'Swipe groups', 'layers'), L('WebApartmentGroup', 'Apartment groups', 'home'),
-    L('WebInviteRoommates', 'Invite roommates', 'share-2'),
+  { title: 'Your Profile', links: [
+    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'), L('WebMatchPriorities', 'Match priorities', 'sliders'),
+    L('WebVerification', 'Verify identity', 'check-circle'),
   ] },
-  { title: 'Matching', links: [
-    L('WebMatchesList', 'My matches', 'user-check'), L('WebMatchPriorities', 'Match priorities', 'sliders'),
-    L('WebPiAutoMatchSettings', 'Pi auto-match', 'cpu'), L('WebWhoLikedMe', 'Who liked me', 'heart'),
-    L('WebLifestyleQuestions', 'Lifestyle quiz', 'help-circle'), L('WebTestimonials', 'Testimonials', 'message-square'),
+  { title: 'Settings & Support', links: [
+    L('WebSettings', 'Settings', 'settings'), L('WebNotificationPreferences', 'Notifications', 'bell'),
+    L('WebMyInterests', 'My interests', 'heart'), L('WebRenterReviews', 'My reviews', 'star'),
+    L('WebLifestyleQuestions', 'Lifestyle questions', 'moon'), L('WebPrivacySecurity', 'Privacy & security', 'lock'),
+    L('WebInviteFriends', 'Invite friends', 'gift'), L('WebTermsOfService', 'Terms of Service', 'file-text'),
+    L('WebAboutInApp', 'About Rhome', 'info'),
   ] },
-  { title: 'Saved', links: [
-    L('WebSavedListings', 'Saved listings', 'bookmark'), L('WebMyInterests', 'Liked roommates', 'heart'),
-    L('WebSavedSearches', 'Saved searches', 'search'), L('WebProfileViews', 'Profile views', 'eye'),
-  ] },
-  { title: 'Verify and invite', links: [L('WebVerification', 'Verification', 'check-circle'), L('WebInviteFriends', 'Invite friends', 'gift')] },
-  { title: 'Account', links: [...ACCOUNT_LINKS, L('WebPlans', 'Plans & boosts', 'zap')] },
 ];
 
 const HOST_PROFILE_SECTIONS: ProfileSection[] = [
-  { title: 'Manage', links: [
-    L('WebHostDashboard', 'Dashboard', 'grid'), L('WebHostInquiries', 'Inquiries', 'inbox'),
-    L('WebInterestedUsers', 'Interested renters', 'user-check'), L('WebHostReviews', 'Renter reviews', 'edit-3'),
-    L('WebBoostManagement', 'Boosts', 'zap'),
+  { title: 'Your Profile', links: [
+    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'), L('WebHostDashboard', 'Dashboard', 'grid'),
+    L('WebVerification', 'Verify identity', 'check-circle'),
   ] },
-  { title: 'Insights', links: [
-    L('WebHostAnalytics', 'Analytics', 'trending-up'), L('WebListingPerformance', 'Listing performance', 'bar-chart-2'),
-    L('WebComparativeInsights', 'Comparative insights', 'pie-chart'), L('WebInquiryTrends', 'Inquiry trends', 'activity'),
-    L('WebRevenueOverview', 'Revenue', 'dollar-sign'),
+  { title: 'Settings & Support', links: [
+    L('WebSettings', 'Settings', 'settings'), L('WebNotificationPreferences', 'Notifications', 'bell'),
+    L('WebPrivacySecurity', 'Privacy & security', 'lock'), L('WebInviteFriends', 'Invite friends', 'gift'),
+    L('WebTermsOfService', 'Terms of Service', 'file-text'), L('WebAboutInApp', 'About Rhome', 'info'),
   ] },
-  { title: 'Renters and groups', links: [
-    L('WebHostBrowseRenters', 'Browse renters', 'user'), L('WebGroupMatches', 'Group matches', 'users'),
-    L('WebGroupOutreach', 'Group outreach', 'send'), L('WebHostInviteGroups', 'Invite groups', 'user-plus'),
-    L('WebHostShowings', 'Showing requests', 'calendar'),
-  ] },
-  { title: 'Account', links: [...ACCOUNT_LINKS, L('WebHostPricing', 'Pricing', 'credit-card')] },
 ];
 
 /** Profile menu for the role (renter or host). Agent/company use their own shells. Admins get an Admin section. */

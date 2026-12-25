@@ -406,10 +406,11 @@ export const MessagesScreen = () => {
   };
 
   useEffect(() => {
-    if (!isLoading && messagesTour.shouldShowTour) {
+    // Don't show the "Search Messages" coach-mark over an empty inbox: there is nothing to search yet.
+    if (!isLoading && conversations.length > 0 && messagesTour.shouldShowTour) {
       messagesTour.startTour();
     }
-  }, [isLoading, messagesTour.shouldShowTour]);
+  }, [isLoading, conversations.length, messagesTour.shouldShowTour]);
 
   const formatTime = (date: Date) => {
     const now = new Date();
@@ -888,7 +889,7 @@ export const MessagesScreen = () => {
             style={styles.aiConvRow}
             onPress={handleAIAssistantPress}
           >
-            <LinearGradient colors={['#ff6b5b', '#ff8c7a']} style={styles.aiConvAvatar}>
+            <LinearGradient colors={['#FFB000', '#FFB000']} style={styles.aiConvAvatar}>
               <Feather name="cpu" size={22} color={theme.text} />
             </LinearGradient>
             <View style={styles.aiConvContent}>
@@ -1252,7 +1253,7 @@ export const MessagesScreen = () => {
 
       <CoachMarkOverlay
         steps={messagesTour.tourSteps}
-        visible={messagesTour.showTour}
+        visible={messagesTour.showTour && conversations.length > 0}
         onComplete={messagesTour.completeTour}
       />
     </View>

@@ -120,6 +120,8 @@ function ThemedNavigation() {
             '/jointeam': '/team/join/invalid',
             '/plans': '/plans',
             '/payment': '/payment',
+            '/waitlist': '/download',
+            '/waitlist/': '/download',
           };
           let normalized = ALIASES[lower] ? `${ALIASES[lower]}${query}` : path;
           // qa12: /join-team/:id is the native JoinTeam route, which the signed-out web stack does not register (it fell back

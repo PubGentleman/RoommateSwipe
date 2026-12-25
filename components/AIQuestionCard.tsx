@@ -32,14 +32,14 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
   return (
     <View style={styles.card}>
       <LinearGradient
-        colors={['#ff6b5bCC', '#ff6b5b44']}
+        colors={['#FFB000', '#FFB000']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.gradientHeader}
       >
         <View style={styles.headerRow}>
           <View style={styles.aiLabel}>
-            <Feather name="cpu" size={14} color="#fff" />
+            <Feather name="cpu" size={14} color="#111111" />
             <Text style={styles.aiLabelText}>Pi</Text>
           </View>
           {!answered ? (
@@ -134,13 +134,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 100,
   },
   aiLabelText: {
-    color: '#FFFFFF',
+    color: '#111111',
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
   skipText: {
-    color: '#FFFFFF',
+    color: '#111111',
     fontSize: 12,
     fontWeight: '600',
     textShadowColor: 'rgba(0,0,0,0.25)',
@@ -148,7 +148,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textShadowRadius: 2,
   },
   questionText: {
-    color: '#FFFFFF',
+    color: '#111111',
     fontSize: 17,
     fontWeight: '700',
     lineHeight: 24,

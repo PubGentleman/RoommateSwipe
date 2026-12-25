@@ -7,11 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { sendAIMessage, createSessionId } from '../../utils/aiService';
 import { useNotificationContext } from '../../contexts/NotificationContext';
-import { StorageService } from '../../utils/storage';
 import { analyzePrice, isPriceQuestion } from '../../utils/priceAnalysis';
 import { getAreaDemand } from '../../utils/demandIntelligence';
 import { useRoute } from '@react-navigation/native';
 import { useTheme } from '@/hooks/useTheme';
+
+/** Pi brand accent: flat amber #FFB000 with #111111 ink. */
+const PI_AMBER = '#FFB000';
+const PI_INK = '#111111';
+import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 
 type PiMode = 'general' | 'listing_advisor' | 'price_analysis' | 'photo_analysis' | 'compatibility';
@@ -107,27 +111,6 @@ function getSuggestedQuestions(piMode: PiMode, placeSeekerFlag: boolean, listing
       ];
 }
 
-const PROFILE_FIELDS = [
-  'sleep_schedule', 'cleanliness', 'smoking', 'pets',
-  'move_in_date', 'budget_max', 'preferred_trains', 'apartment_prefs_complete',
-] as const;
-
-function calculateProfileCompletion(profileData: any): number {
-  if (!profileData) return 0;
-  const fields = [
-    profileData.sleep_schedule,
-    profileData.cleanliness,
-    profileData.smoking,
-    profileData.pets,
-    profileData.move_in_date,
-    profileData.budget_max,
-    profileData.preferred_trains?.length > 0,
-    profileData.apartment_prefs_complete,
-  ];
-  const filled = fields.filter(Boolean).length;
-  return Math.round((filled / fields.length) * 100);
-}
-
 function getPiIntro(piMode: PiMode, placeSeekerFlag: boolean, listingContext: ListingContext | null, profileContext: any): string {
   switch (piMode) {
     case 'listing_advisor':
@@ -194,21 +177,8 @@ const AIAssistantScreenInner = ({ navigation }: AIAssistantScreenProps) => {
   const checkProfileCompletion = async () => {
     if (!user) return 0;
     try {
-      const profiles = await StorageService.getRoommateProfiles();
-      const myProfile = profiles.find(p => p.id === user.id);
-      const profileData = myProfile?.profileData ?? myProfile?.preferences ?? {};
-      const lifestyle = myProfile?.lifestyle ?? {};
-      const combined = {
-        sleep_schedule: lifestyle.workSchedule ?? profileData.sleep_schedule,
-        cleanliness: lifestyle.cleanliness ?? profileData.cleanliness,
-        smoking: lifestyle.smoking ?? profileData.smoking,
-        pets: lifestyle.pets ?? profileData.pets,
-        move_in_date: myProfile?.preferences?.moveInDate ?? profileData.move_in_date,
-        budget_max: myProfile?.budget ?? profileData.budget_max,
-        preferred_trains: profileData.preferred_trains,
-        apartment_prefs_complete: profileData.apartment_prefs_complete,
-      };
-      const pct = calculateProfileCompletion(combined);
+      // Same source of truth as the Profile screen and the Pi sheet (Dec 25 2026 completion unification).
+      const pct = getCompletionPercentage(user);
       setProfileCompletion(pct);
       return pct;
     } catch {
@@ -395,8 +365,8 @@ const AIAssistantScreenInner = ({ navigation }: AIAssistantScreenProps) => {
     return (
       <View style={styles.messageWrapper}>
         <View style={styles.messageRow}>
-          <LinearGradient colors={['#ff6b5b', '#ff8c7a']} style={styles.msgAvatar}>
-            <Feather name="cpu" size={12} color="#fff" />
+          <LinearGradient colors={[PI_AMBER, PI_AMBER]} style={styles.msgAvatar}>
+            <Feather name="cpu" size={12} color={PI_INK} />
           </LinearGradient>
           <View style={styles.aiBubble}>
             <Text style={styles.aiBubbleText}>{item.text}</Text>
@@ -464,8 +434,8 @@ const AIAssistantScreenInner = ({ navigation }: AIAssistantScreenProps) => {
         <Pressable onPress={() => navigation.goBack()} style={styles.aiBackBtn}>
           <Feather name="chevron-left" size={26} color="#fff" />
         </Pressable>
-        <LinearGradient colors={['#ff6b5b', '#ff8c7a']} style={styles.aiAvatarCircle}>
-          <Feather name="cpu" size={18} color="#fff" />
+        <LinearGradient colors={[PI_AMBER, PI_AMBER]} style={styles.aiAvatarCircle}>
+          <Feather name="cpu" size={18} color={PI_INK} />
         </LinearGradient>
         <View style={styles.aiTitleWrap}>
           <View style={styles.aiTitleRow}>
@@ -485,7 +455,7 @@ const AIAssistantScreenInner = ({ navigation }: AIAssistantScreenProps) => {
 
       {showRemainingCounter ? (
         <View style={styles.piLimitContainer}>
-          <Feather name="cpu" size={11} color="#ff6b5b" />
+          <Feather name="cpu" size={11} color={PI_AMBER} />
           <Text style={styles.piLimitBadge}>
             {canAskPi(piMode).remaining} {piMode === 'compatibility' ? 'matches' : 'questions'} left today
           </Text>
@@ -525,8 +495,8 @@ const AIAssistantScreenInner = ({ navigation }: AIAssistantScreenProps) => {
 
       {isTyping ? (
         <View style={styles.typingRow}>
-          <LinearGradient colors={['#ff6b5b', '#ff8c7a']} style={styles.msgAvatar}>
-            <Feather name="cpu" size={12} color="#fff" />
+          <LinearGradient colors={[PI_AMBER, PI_AMBER]} style={styles.msgAvatar}>
+            <Feather name="cpu" size={12} color={PI_INK} />
           </LinearGradient>
           <View style={styles.aiBubble}>
             <Text style={[styles.aiBubbleText, { color: theme.surface3 }]}>Thinking...</Text>

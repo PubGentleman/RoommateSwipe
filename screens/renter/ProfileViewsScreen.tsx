@@ -109,7 +109,7 @@ export const ProfileViewsScreen = () => {
           ) : null}
         </View>
         <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
-          {item.isSuperLike ? 'Super liked you' : 'Liked you'} {formatTimeAgo(item.likedAt)}
+          {item.isSuperLike ? 'Sent you a Super Interest' : 'Liked you'} {formatTimeAgo(item.likedAt)}
         </ThemedText>
       </View>
       {item.isSuperLike ? (
@@ -141,7 +141,7 @@ export const ProfileViewsScreen = () => {
         <View style={styles.featureItem}>
           <Feather name="check-circle" size={20} color="#22c55e" />
           <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-            Spot super likes instantly
+            Spot Super Interests instantly
           </ThemedText>
         </View>
         <View style={styles.featureItem}>
@@ -174,7 +174,7 @@ export const ProfileViewsScreen = () => {
         No Likes Yet
       </ThemedText>
       <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary }]}>
-        When other users like or super like your profile, they'll appear here.
+        When other users like your profile or send you a Super Interest, they'll appear here.
       </ThemedText>
     </View>
   );
