@@ -41,7 +41,7 @@ drop table if exists public.support_tickets;
 drop table if exists public.app_feature_flags;
 
 -- 3. Revert public.admin_users RBAC constraint ('super_admin' -> 'admin').
--- Note: if any moderator/support rows were granted, downgrade them to read_only before tightening CHECK.
+-- Note: if any moderator/support rows were granted, DELETE (revoke) them before tightening CHECK (revoking is safer than downgrading).
 delete from public.admin_users where role in ('moderator', 'support');
 alter table public.admin_users drop constraint if exists admin_users_role_check;
 update public.admin_users set role = 'admin' where role = 'super_admin';

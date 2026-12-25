@@ -43,10 +43,9 @@ alter table public.admin_users
   add column if not exists updated_at timestamptz not null default now(),
   add column if not exists updated_by uuid;
 
--- Normalize existing 'admin' rows to 'super_admin' before tightening CHECK constraint.
-update public.admin_users set role = 'super_admin' where role = 'admin';
-
+-- Drop old CHECK constraint before migrating existing 'admin' rows to 'super_admin'.
 alter table public.admin_users drop constraint if exists admin_users_role_check;
+update public.admin_users set role = 'super_admin' where role = 'admin';
 alter table public.admin_users add constraint admin_users_role_check
   check (role in ('super_admin', 'moderator', 'support', 'read_only'));
 
@@ -55,13 +54,13 @@ alter table public.admin_users enable row level security;
 revoke all on public.admin_users from anon, authenticated;
 
 -- Drop any unexpected client policies and preserve explicit deny-all for Supabase Advisor hygiene.
-do $
+do $$
 declare p record;
 begin
   for p in select policyname from pg_policies where schemaname = 'public' and tablename = 'admin_users' loop
     execute format('drop policy if exists %I on public.admin_users', p.policyname);
   end loop;
-end $;
+end $$;
 create policy "admin_users_no_client_access" on public.admin_users
   for all to anon, authenticated using (false) with check (false);
 
@@ -354,13 +353,13 @@ create policy "Users can create reports" on public.reports
   for insert to authenticated with check (reporter_id = (select auth.uid()));
 create schema if not exists private;
 create or replace function private.has_admin_role(p_uid uuid, p_roles text[]) returns boolean
-language sql stable security definer set search_path = '' as $
+language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.admin_users a
     where a.user_id = p_uid
       and (case when a.role = 'admin' then 'super_admin' else a.role end) = any(p_roles)
   )
-$;
+$$;
 revoke all on function private.has_admin_role(uuid, text[]) from public, anon;
 grant execute on function private.has_admin_role(uuid, text[]) to authenticated;
 
