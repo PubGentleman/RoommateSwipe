@@ -142,11 +142,11 @@ export default function AdminControlsTab() {
 
       <Card style={{ gap: 8, backgroundColor: A.bg2 }}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <H3>Phase 2: Pricing catalog (Stripe web + iOS tiers)</H3>
-          <Badge variant="neutral">DEFERRED</Badge>
+          <H3>Pricing catalog</H3>
+          <Badge variant="info">SEE PRODUCTS & PRICING</Badge>
         </View>
         <Sub>
-          Dynamic web Stripe pricing and App Store Connect / RevenueCat tier selectors will live here once monetization turns ON (strictly active lineup only — no legacy day-pass or expiring-credit SKUs). No Stripe or Apple writes are wired in Phase 1.
+          Product ON/OFF switches and prices are managed in the Products & Pricing tab. No Stripe or Apple writes are made from the admin console.
         </Sub>
       </Card>
     </View>

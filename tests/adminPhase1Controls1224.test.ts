@@ -159,7 +159,7 @@ describe('Phase 1 tickets, SLA age chips & audit diff formatting', () => {
 
   it('labels delivery status honestly (never claims contact_form email was sent)', () => {
     expect(ticketDeliveryLabel('in_app_chat')).toMatch(/in-app/i);
-    expect(ticketDeliveryLabel('contact_form')).toMatch(/pending relay/i);
+    expect(ticketDeliveryLabel('contact_form')).toMatch(/support@rhomeapp\.io/i);
     expect(ticketDeliveryLabel('contact_form')).not.toMatch(/sent/i);
     expect(ADMIN_CANNED_REPLIES.length).toBeGreaterThanOrEqual(4);
   });

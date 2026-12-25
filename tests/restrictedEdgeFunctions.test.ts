@@ -118,7 +118,7 @@ const EXEMPT: Record<string, string> = {
   'contact-submit': 'public form', 'submit-contact-inquiry': 'public form', 'beta-waitlist-join': 'public form',
   'send-reference-request': 'emails an outside reference, not an account', 'send-team-invite': 'emails by address, caller must be a team owner',
   // staff/admin and money jobs
-  'admin-license-review': 'staff only', 'reverify-licenses': 'staff cron over licenses, no notices to users', 'recalculate-badges': 'own badge math, no targeting',
+  'admin-license-review': 'staff only', 'admin-reply-ticket': 'staff only: emails a support ticket reply to the ticket requester after an admin_users role check', 'reverify-licenses': 'staff cron over licenses, no notices to users', 'recalculate-badges': 'own badge math, no targeting',
   'aggregate-demand': 'anonymous aggregates', 'retry-affiliate-payout-emails': 'affiliate partner emails', 'send-affiliate-payout-receipt': 'affiliate partner emails',
   'send-affiliate-payout-summary': 'affiliate partner emails', 'send-affiliate-payout-void-notice': 'affiliate partner emails',
   'send-affiliate-yearly-summary': 'affiliate partner emails',

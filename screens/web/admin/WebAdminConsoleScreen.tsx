@@ -11,6 +11,7 @@ import AdminListingsGroupsTab from './AdminListingsGroupsTab';
 import AdminControlsTab from './AdminControlsTab';
 import AdminAuditTab from './AdminAuditTab';
 import AdminTeamTab from './AdminTeamTab';
+import AdminProductsPricingTab from './AdminProductsPricingTab';
 import { AdminRole, AdminTabKey, ROLE_DESCRIPTIONS, ROLE_LABELS } from '../../../utils/adminPermissions';
 
 const ALL_TABS: [AdminTabKey, string][] = [
@@ -20,6 +21,7 @@ const ALL_TABS: [AdminTabKey, string][] = [
   ['users', 'Users'],
   ['listings', 'Listings & Groups'],
   ['controls', 'Controls'],
+  ['products', 'Products & Pricing'],
   ['audit', 'Audit log'],
   ['team', 'Team'],
 ];
@@ -78,6 +80,7 @@ export default function WebAdminConsoleScreen() {
             {activeTab === 'users' ? <AdminUsersTab initialQuery={userSearchPreset} /> : null}
             {activeTab === 'listings' ? <AdminListingsGroupsTab initialSearch={listingSearchPreset} /> : null}
             {activeTab === 'controls' ? <AdminControlsTab /> : null}
+            {activeTab === 'products' ? <AdminProductsPricingTab /> : null}
             {activeTab === 'audit' ? <AdminAuditTab /> : null}
             {activeTab === 'team' ? <AdminTeamTab /> : null}
           </ScrollView>

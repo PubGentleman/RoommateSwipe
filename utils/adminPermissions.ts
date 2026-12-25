@@ -4,7 +4,7 @@
  */
 
 export type AdminRole = 'super_admin' | 'moderator' | 'support' | 'read_only';
-export type AdminTabKey = 'overview' | 'inbox' | 'moderation' | 'users' | 'listings' | 'controls' | 'audit' | 'team';
+export type AdminTabKey = 'overview' | 'inbox' | 'moderation' | 'users' | 'listings' | 'controls' | 'products' | 'audit' | 'team';
 
 export type AdminActionKey =
   | 'inbox.handle'
@@ -54,6 +54,7 @@ const TAB_ACCESS: Record<AdminTabKey, readonly AdminRole[]> = {
   users: ['super_admin', 'moderator', 'support', 'read_only'],
   listings: ['super_admin', 'moderator', 'support', 'read_only'],
   controls: ['super_admin', 'read_only'],
+  products: ['super_admin', 'read_only'],
   audit: ['super_admin', 'read_only'],
   team: ['super_admin'],
 };
@@ -140,7 +141,7 @@ export function ticketAgeMeta(ageHours: number | null | undefined): { label: str
 export function ticketDeliveryLabel(source: 'in_app_chat' | 'contact_form'): string {
   return source === 'in_app_chat'
     ? 'Sends in-app reply'
-    : 'Queues email from support@rhomeapp.io (pending relay)';
+    : 'Sends an email reply from support@rhomeapp.io';
 }
 
 export interface AuditDiffEntry {

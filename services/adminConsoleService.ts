@@ -4,6 +4,7 @@
 import { supabase } from '../lib/supabase';
 import { AdminError, classifyAdminError } from '../lib/adminErrors';
 import { AdminRole, normalizeAdminRole } from '../utils/adminPermissions';
+import type { AdminProductConfig, ProductPriceTier } from '../utils/adminProductConfig';
 
 export type { AdminRole };
 export type InboxKind = 'contact' | 'waitlist';
@@ -104,7 +105,7 @@ export interface SupportTicketDetail {
   source_message: string | null;
   thread_messages: { id: string; sender_id: string; content: string; created_at: string; is_support: boolean }[];
   notes: { id: string; body: string; created_at: string; author_id: string; author_email: string | null }[];
-  replies: { id: string; body: string; delivery_status: 'sent_in_app' | 'pending_email'; created_at: string; author_id: string; author_email: string | null }[];
+  replies: { id: string; body: string; delivery_status: 'sent_in_app' | 'pending_email' | 'sent_email' | 'failed_email'; created_at: string; author_id: string; author_email: string | null; recipient_email?: string | null; subject?: string | null; resend_message_id?: string | null; delivery_error?: string | null; sent_at?: string | null }[];
 }
 
 export interface AdminListingRow {
@@ -239,6 +240,64 @@ export const updateSupportTicket = (ticketId: string, patch: {
 
 export const addTicketNote = (ticketId: string, body: string) =>
   call<{ id: string }>('admin_add_ticket_note', { p_ticket_id: ticketId, p_body: body.trim() });
+
+export type TicketReplyDeliveryStatus = 'sent_in_app' | 'pending_email' | 'sent_email' | 'failed_email';
+
+export interface TicketEmailReplyResult {
+  ok: boolean;
+  delivery_status?: 'sent_email';
+  resend_message_id?: string;
+  recipient?: string;
+  error?: string;
+  message?: string;
+  recorded?: boolean;
+  reply?: unknown;
+}
+
+/**
+ * Sends an outbound email reply through the admin-reply-ticket Edge Function (Resend).
+ * Throws an AdminError carrying the server's plain-language message when the email was not sent.
+ */
+export async function sendTicketEmailReply(input: {
+  ticketId: string; body: string; subject?: string; replyId?: string | null;
+}): Promise<TicketEmailReplyResult> {
+  const { data, error } = await supabase.functions.invoke('admin-reply-ticket', {
+    body: {
+      ticket_id: input.ticketId,
+      body: input.body.trim(),
+      subject: input.subject?.trim() || undefined,
+      reply_id: input.replyId || undefined,
+    },
+  });
+  if (error) {
+    let detail: any = null;
+    try {
+      const ctx = (error as any)?.context;
+      if (ctx && typeof ctx.json === 'function') detail = await ctx.json();
+    } catch { /* ignore */ }
+    const msg = detail?.message || detail?.error || error.message || 'The email reply was not sent.';
+    throw new AdminError(classifyAdminError({ message: detail?.error || msg }), msg);
+  }
+  const out = (data || {}) as TicketEmailReplyResult;
+  if (!out.ok || out.delivery_status !== 'sent_email') {
+    throw new AdminError('unknown', out.message || 'The email reply was not sent.');
+  }
+  return out;
+}
+
+// ---- Products & Pricing (Phase 2) -------------------------------------------------------------------
+export const listProductConfigs = () => call<{ rows: AdminProductConfig[] }>('admin_list_product_configs');
+
+export const updateProductConfig = (input: {
+  key: string; isEnabled?: boolean | null; prices?: ProductPriceTier[] | null; reason: string; confirmEnable?: boolean;
+}) =>
+  call<AdminProductConfig>('admin_update_product_config', {
+    p_key: input.key,
+    p_is_enabled: input.isEnabled ?? null,
+    p_prices: input.prices ?? null,
+    p_reason: input.reason.trim(),
+    p_confirm_enable: !!input.confirmEnable,
+  });
 
 export const replySupportTicket = (ticketId: string, body: string) =>
   call<{ id: string; delivery_status: 'sent_in_app' | 'pending_email' }>('admin_reply_support_ticket', {

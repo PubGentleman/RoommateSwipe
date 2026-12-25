@@ -6,11 +6,12 @@ import {
   AdminUserRow, ContactRow, InboxFilter, InboxKind, SupportTicketDetail, SupportTicketRow,
   TicketCategory, TicketPriority, TicketStatus, WaitlistRow,
   addTicketNote, bulkHandleWaitlist, exportInboxCsv, getSupportTicket, listInbox,
-  listSupportTickets, replySupportTicket, searchUsers, setInboxHandled, updateSupportTicket,
+  listSupportTickets, replySupportTicket, searchUsers, sendTicketEmailReply, setInboxHandled, updateSupportTicket,
 } from '../../../services/adminConsoleService';
 import { ADMIN_CANNED_REPLIES } from '../../../utils/adminCannedReplies';
 import { ticketAgeMeta, ticketDeliveryLabel } from '../../../utils/adminPermissions';
 import { csvFileName } from '../../../lib/adminErrors';
+import { defaultReplySubject, ticketRecipient } from '../../../supabase/functions/_shared/adminTicketReply';
 import { downloadTextFile } from '../../../lib/downloadFile';
 
 type InboxSection = 'tickets' | 'contact' | 'waitlist';
@@ -30,6 +31,8 @@ function TicketsSection({ onJumpToUser }: { onJumpToUser?: (q: string) => void }
   const [data, setData] = useState<{ total: number; rows: SupportTicketRow[] } | null>(null);
   const [selected, setSelected] = useState<SupportTicketDetail | null>(null);
   const [replyText, setReplyText] = useState('');
+  const [replySubject, setReplySubject] = useState('');
+  const [sendingEmail, setSendingEmail] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [resolveReason, setResolveReason] = useState('');
   const [linkQuery, setLinkQuery] = useState('');
@@ -50,7 +53,11 @@ function TicketsSection({ onJumpToUser }: { onJumpToUser?: (q: string) => void }
 
   const openTicket = async (id: string) => {
     setErr(null); setNotice(null); setLinkResults([]); setLinkQuery('');
-    try { setSelected(await getSupportTicket(id)); }
+    try {
+      const d = await getSupportTicket(id);
+      setSelected(d);
+      setReplySubject(defaultReplySubject(d.ticket));
+    }
     catch (e) { setErr(describeError(e)); }
   };
 
@@ -64,6 +71,29 @@ function TicketsSection({ onJumpToUser }: { onJumpToUser?: (q: string) => void }
       await openTicket(selected.ticket.id);
       await load();
     } catch (e) { setErr(describeError(e)); }
+  };
+
+  const emailRecipient = selected
+    ? ticketRecipient({ ...selected.ticket, user_email: selected.user?.email ?? selected.ticket.user_email ?? null })
+    : null;
+
+  const doEmailReply = async (replyId?: string, bodyOverride?: string) => {
+    const body = (bodyOverride ?? replyText).trim();
+    if (!selected || !body || sendingEmail) return;
+    setErr(null); setNotice(null); setSendingEmail(true);
+    try {
+      const res = await write(() => sendTicketEmailReply({
+        ticketId: selected.ticket.id, body, subject: replySubject, replyId: replyId ?? null,
+      }));
+      if (!replyId) setReplyText('');
+      setNotice('Email reply sent to ' + (res.recipient || emailRecipient || 'the requester') + ' from support@rhomeapp.io.');
+      await openTicket(selected.ticket.id);
+      await load();
+    } catch (e) {
+      const m = e instanceof Error && e.message && !/^unknown$/.test(e.message) ? e.message : describeError(e);
+      setErr('Email not sent: ' + m);
+      try { const d = await getSupportTicket(selected.ticket.id); setSelected(d); } catch { /* keep current */ }
+    } finally { setSendingEmail(false); }
   };
 
   const doAddNote = async () => {
@@ -223,11 +253,32 @@ function TicketsSection({ onJumpToUser }: { onJumpToUser?: (q: string) => void }
                 <View key={rep.id} style={{ padding: 8, borderRadius: 8, backgroundColor: A.bg2, gap: 2 }}>
                   <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                     <Small>{rep.author_email || 'Staff'} · {fmt(rep.created_at)}</Small>
-                    <Badge variant={rep.delivery_status === 'sent_in_app' ? 'success' : 'warning'}>
-                      {rep.delivery_status === 'sent_in_app' ? 'SENT IN-APP' : 'PENDING EMAIL'}
+                    <Badge variant={rep.delivery_status === 'sent_in_app' || rep.delivery_status === 'sent_email' ? 'success' : rep.delivery_status === 'failed_email' ? 'danger' : 'warning'}>
+                      {rep.delivery_status === 'sent_in_app' ? 'SENT IN-APP'
+                        : rep.delivery_status === 'sent_email' ? 'SENT BY EMAIL'
+                        : rep.delivery_status === 'failed_email' ? 'EMAIL FAILED' : 'PENDING EMAIL'}
                     </Badge>
                   </View>
+                  {rep.delivery_status === 'sent_email' || rep.delivery_status === 'failed_email' ? (
+                    <Small>
+                      {rep.recipient_email ? 'To ' + rep.recipient_email : ''}
+                      {rep.subject ? ' · ' + rep.subject : ''}
+                      {rep.resend_message_id ? ' · Resend id ' + rep.resend_message_id : ''}
+                    </Small>
+                  ) : null}
+                  {rep.delivery_status === 'failed_email' && rep.delivery_error ? (
+                    <Small style={{ color: A.danger }}>{rep.delivery_error}</Small>
+                  ) : null}
                   <Text style={{ color: A.ink, fontSize: 13 }}>{rep.body}</Text>
+                  {canEdit && (rep.delivery_status === 'pending_email' || rep.delivery_status === 'failed_email') && emailRecipient ? (
+                    <Btn
+                      label={rep.delivery_status === 'failed_email' ? 'Retry email' : 'Send queued email now'}
+                      size="sm"
+                      variant="outline"
+                      disabled={sendingEmail}
+                      onPress={() => doEmailReply(rep.id, rep.body)}
+                    />
+                  ) : null}
                 </View>
               ))}
             </View>
@@ -251,16 +302,39 @@ function TicketsSection({ onJumpToUser }: { onJumpToUser?: (q: string) => void }
                   <Btn key={tpl.id} label={tpl.label} size="sm" variant="ghost" onPress={() => setReplyText(tpl.body)} />
                 ))}
               </View>
+              {selected.ticket.source === 'contact_form' ? (
+                <View style={{ gap: 4 }}>
+                  <Small style={{ fontWeight: '700' }}>
+                    Email reply {emailRecipient ? 'to ' + emailRecipient : '(no valid email on this ticket)'}
+                  </Small>
+                  <TextInput
+                    value={replySubject}
+                    onChangeText={setReplySubject}
+                    placeholder="Subject"
+                    placeholderTextColor={A.ink4}
+                    style={{ borderWidth: 1, borderColor: A.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: A.ink, backgroundColor: A.bg }}
+                  />
+                </View>
+              ) : null}
               <TextInput
                 value={replyText}
                 onChangeText={setReplyText}
                 multiline
-                placeholder={ticketDeliveryLabel(selected.ticket.source)}
+                placeholder={selected.ticket.source === 'contact_form' ? 'Write an email reply from support@rhomeapp.io' : ticketDeliveryLabel(selected.ticket.source)}
                 placeholderTextColor={A.ink4}
                 style={{ minHeight: 72, borderWidth: 1, borderColor: A.line, borderRadius: 10, padding: 10, fontSize: 14, color: A.ink, backgroundColor: A.bg }}
               />
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Btn label={selected.ticket.source === 'in_app_chat' ? 'Send in-app reply' : 'Queue email reply'} size="sm" onPress={doReply} disabled={!replyText.trim()} />
+                {selected.ticket.source === 'in_app_chat' ? (
+                  <Btn label="Send in-app reply" size="sm" onPress={doReply} disabled={!replyText.trim()} />
+                ) : (
+                  <Btn
+                    label={sendingEmail ? 'Sending…' : 'Send email reply'}
+                    size="sm"
+                    onPress={() => doEmailReply()}
+                    disabled={!replyText.trim() || sendingEmail || !emailRecipient}
+                  />
+                )}
                 <Btn label={selected.ticket.priority === 'urgent' ? 'Set normal' : 'Mark urgent'} size="sm" variant="outline" onPress={() => doPriority(selected.ticket.priority === 'urgent' ? 'normal' : 'urgent')} />
                 {selected.ticket.status === 'resolved' ? (
                   <Btn label="Reopen" size="sm" variant="outline" onPress={() => doStatus('open')} />
