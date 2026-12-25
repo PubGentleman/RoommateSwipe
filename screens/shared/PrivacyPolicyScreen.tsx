@@ -24,7 +24,7 @@ export default function PrivacyPolicyScreen() {
         </ThemedText>
 
         <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginBottom: Spacing.xxl }]}>
-          Last Updated: November 23, 2025
+          Last Updated: December 24, 2026
         </ThemedText>
 
         <ThemedText style={[Typography.body, { marginBottom: Spacing.lg }]}>

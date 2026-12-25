@@ -1000,7 +1000,7 @@ export const MessagesScreen = () => {
           ? 'Join or create a group to start a group chat'
           : isHostMode
           ? "Accept renters' inquiries to start a conversation"
-          : 'No conversations yet'}
+          : 'Message a host for free or match with a roommate to start chatting.'}
       </Text>
       <Pressable style={styles.chatEmptyCta} onPress={() => (navigation as any).navigate('Explore')}>
         <Text style={styles.chatEmptyCtaText}>Browse Listings</Text>

@@ -10,6 +10,8 @@ import { isAccountPaused, isUnderAgeRestricted } from '../../utils/onboardingGat
 import { ageOn, birthdayProblem, latestAdultBirthday, MIN_SIGNUP_AGE } from '../../utils/signupValidation';
 import { formatDate } from '../../utils/dateUtils';
 import { submitMyBirthday } from '../../services/accountSetupService';
+import { birthdayForLocalState } from '../../utils/birthdayGateResult';
+import { fetchMyUserRow } from '../../lib/publicColumns';
 
 /**
  * Shown once to any signed-in account with no birthday (utils/onboardingGate.needsBirthday), instead of the app.
@@ -19,7 +21,7 @@ import { submitMyBirthday } from '../../services/accountSetupService';
  */
 export default function BirthdayGateScreen() {
   const { theme } = useTheme();
-  const { user, updateUser, logout } = useAuth();
+  const { user, applyServerBirthday, logout } = useAuth();
   const [birthday, setBirthday] = useState('');
   const [error, setError] = useState('');
   // Paused comes from the server flags on the user's own row (so it survives reload); the age wording is only for under_18.
@@ -57,8 +59,19 @@ export default function BirthdayGateScreen() {
       const result = await submitMyBirthday(birthday);
       if (result === 'under_18') setPaused(true);
       else if (underAge) setPaused(true);
-      else if (result === 'ok') await updateUser({ birthday });
-      else if (result === 'already_set') setError(COPY.errors.alreadySet);
+      else if (result === 'ok' || result === 'already_set') {
+        // The server saved (or already had) the birthday. Mirror it into local state only, so the gate lifts right away.
+        // Never sent back through updateUser: the client must not write users.birthday (set once on the server).
+        let stored: string | null = null;
+        if (result === 'already_set') {
+          try {
+            const { data } = await fetchMyUserRow();
+            stored = data?.birthday ?? null;
+          } catch { /* fall back to the submitted date */ }
+        }
+        const local = birthdayForLocalState(result, birthday, stored);
+        if (local) await applyServerBirthday(local);
+      }
       else setError(COPY.errors.invalidDate);
     } catch (e: any) {
       if (underAge) setPaused(true);

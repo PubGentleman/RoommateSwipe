@@ -189,6 +189,20 @@ async function triggerPiCacheInvalidation(userId: string): Promise<void> {
   }
 }
 
+/** Bytes of a Blob: blob.arrayBuffer() where available, otherwise FileReader / Response (older native runtimes). */
+async function readBlobBytes(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof (blob as any).arrayBuffer === 'function') return await (blob as any).arrayBuffer();
+  if (typeof FileReader !== 'undefined') {
+    return await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error || new Error('Could not read photo'));
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+  return await new Response(blob).arrayBuffer();
+}
+
 export async function uploadProfilePhoto(userId: string, uri: string, fileName: string) {
   if (!userId) throw new Error('Not authenticated');
 
@@ -202,9 +216,20 @@ export async function uploadProfilePhoto(userId: string, uri: string, fileName: 
     clearTimeout(timeout);
     throw new Error('Image fetch timed out');
   }
-  const blob = await response.blob();
-  if (blob.size > PROFILE_PHOTO_MAX_BYTES) throw new Error('That photo is too large. Please choose one under 10 MB.');
-  const type = resolveUploadType(blob.type, fileName || uri, PROFILE_PHOTO_MIME_TYPES);
+  // Read the raw bytes. On native, a React Native Blob uploaded through supabase-js lands in Storage as a 0-byte file,
+  // so the upload body is an ArrayBuffer (same approach as the license upload and chat attachments).
+  let blobType = '';
+  let bytes: ArrayBuffer;
+  if (typeof (response as any).arrayBuffer === 'function') {
+    bytes = await response.arrayBuffer();
+  } else {
+    const blob = await response.blob();
+    blobType = blob.type;
+    bytes = await readBlobBytes(blob);
+  }
+  if (bytes.byteLength === 0) throw new Error('That photo could not be read. Please choose it again.');
+  if (bytes.byteLength > PROFILE_PHOTO_MAX_BYTES) throw new Error('That photo is too large. Please choose one under 10 MB.');
+  const type = resolveUploadType(blobType || response.headers?.get?.('content-type') || '', fileName || uri, PROFILE_PHOTO_MIME_TYPES);
   if (!type) throw new Error('Please choose a JPEG, PNG, WebP or HEIC photo.');
   // Always <auth.uid()>/<unique>.<ext>: the storage policy only lets you write inside your own folder.
   const base = safeFileName(fileName, 'photo').replace(/\.[A-Za-z0-9]+$/, '') || 'photo';
@@ -212,7 +237,7 @@ export async function uploadProfilePhoto(userId: string, uri: string, fileName: 
 
   const { error: uploadError } = await supabase.storage
     .from(PROFILE_PHOTOS_BUCKET)
-    .upload(filePath, blob, { upsert: true, contentType: type.contentType });
+    .upload(filePath, bytes, { upsert: true, contentType: type.contentType });
 
   if (uploadError) throw uploadError;
 

@@ -122,3 +122,29 @@ export function endSentence(text: string | null | undefined): string {
   const collapsed = t.replace(/\.{2,}$/, '.');
   return /[.!?]$/.test(collapsed) ? collapsed : collapsed + '.';
 }
+
+/**
+ * The signed-in user's own name for their Profile heading.
+ * Order: first_name + last_name, then full_name (user.name), then a neutral fallback. Never shows the raw email prefix
+ * that sign-up stores as a placeholder name, and drops underscore / dash filler left in a stored name.
+ */
+export function ownProfileDisplayName(
+  user: { firstName?: string | null; lastName?: string | null; name?: string | null; email?: string | null } | null | undefined,
+  fallback = 'Your Name',
+): string {
+  if (!user) return fallback;
+  const stripFiller = (v?: string | null) =>
+    clean(v)
+      .split(' ')
+      .map((w) => w.replace(/[_\u2012-\u2015]{2,}.*$/u, ''))
+      .filter((w) => w && !/^[\p{Pd}_]+$/u.test(w))
+      .join(' ')
+      .trim();
+  const emailLocal = clean(user.email).split('@')[0].toLowerCase();
+  const isEmailSlug = (v: string) => !!emailLocal && v.toLowerCase() === emailLocal;
+  const parts = [stripFiller(user.firstName), stripFiller(user.lastName)].filter(Boolean).join(' ');
+  if (parts && !isEmailSlug(parts)) return parts;
+  const full = stripFiller(user.name);
+  if (full && !isEmailSlug(full)) return full;
+  return fallback;
+}

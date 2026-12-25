@@ -10,6 +10,7 @@ import WebProfileQuestionnaireScreen from '../web/WebProfileQuestionnaireScreen'
 import WebFirstProfileWizardScreen from '../web/WebFirstProfileWizardScreen';
 import { useAuth as useAuthForWebEntry } from '../../contexts/AuthContext';
 import { shouldUseFirstProfileWizard } from '../../utils/firstProfileWizard';
+import { splitFullName } from '../../utils/signupValidation';
 
 function WebProfileEntry() {
   const { user } = useAuthForWebEntry();
@@ -846,6 +847,11 @@ export const ProfileQuestionnaireScreen = () => {
     const birthdayStorageFormat = birthday.trim() || user?.birthday;
     return {
       name: name.trim() || user?.name,
+      // Keep the stored first and last name in step with the single Name field (native onboarding used to save the full name only,
+      // leaving first_name blank). Company / agency names are business names, so they are not split into a person's name.
+      ...(!isHostProfessional && (name.trim() || user?.name)
+        ? (() => { const parts = splitFullName(name.trim() || user?.name || ''); return { firstName: parts.first, lastName: parts.last }; })()
+        : {}),
       email: (email.trim() || user?.email || '').toLowerCase(),
       birthday: birthdayStorageFormat,
       photos: photos.length > 0 ? photos : user?.photos,

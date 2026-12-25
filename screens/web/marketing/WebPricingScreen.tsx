@@ -125,7 +125,7 @@ export default function WebPricingScreen() {
           <H2>Renters</H2>
         </View>
         <View style={{ maxWidth: 420, width: '100%', marginHorizontal: 'auto' as any }}>
-          <PlanCard title="Renter" sub="Optional paid upgrades are available" price="Free" accent={M.primaryText}
+          <PlanCard title="Renter" sub="Paid upgrades are turned off during beta." price="Free" accent={M.primaryText}
             features={planFeatures(renter)} ctaLabel="Sign up free" ctaVariant="primary" onCta={() => go('WebSignUp')} />
         </View>
       </Section>

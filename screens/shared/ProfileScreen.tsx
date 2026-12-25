@@ -3,7 +3,7 @@ import { MyVerificationCard } from '../../components/verification/VerificationSt
 import { RENTER_PAID_PLANS_ENABLED } from '../../utils/planPrice';
 import { updateProfile as saveProfileRow } from '../../services/profileService';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
-import { displayNameOf } from '../../utils/displayName';
+import { displayNameOf, ownProfileDisplayName } from '../../utils/displayName';
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
 import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
 import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
@@ -138,7 +138,7 @@ export const ProfileScreen = () => {
     ? (user?.companyName || user?.agencyName || user?.brokerageName || user?.profileData?.companyName || user?.name)
     : user?.hostType === 'agent'
       ? (user?.agencyName || user?.companyName || user?.name)
-      : user?.name;
+      : ownProfileDisplayName(user as any, 'User');
   const userInitial = displayName ? displayName.charAt(0).toUpperCase() : 'U';
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
   const renterLimits = getRenterPlanLimits(renterPlan);
@@ -526,7 +526,7 @@ export const ProfileScreen = () => {
           </View>
 
           <View style={styles.nameRow}>
-            <Text style={styles.profileName}>{user?.hostType === 'company' ? (user?.companyName || user?.brokerageName || user?.name || 'Company') : (user?.name || 'User')}</Text>
+            <Text style={styles.profileName}>{user?.hostType === 'company' ? (user?.companyName || user?.brokerageName || user?.name || 'Company') : ownProfileDisplayName(user as any, 'User')}</Text>
             {user?.licenseVerificationStatus === 'verified' ? (
               <View style={styles.verifiedBadge}>
                 <Feather name="shield" size={14} color="#3ECF8E" />
@@ -686,7 +686,7 @@ export const ProfileScreen = () => {
                 ) : (
                   <LinearGradient colors={['#ff6b5b', '#ff8e53']} style={styles.rpMainPhotoImg}>
                     <Text style={styles.rpMainPhotoInitial}>
-                      {(user?.name || user?.full_name || 'U').charAt(0).toUpperCase()}
+                      {ownProfileDisplayName(user as any, 'U').charAt(0).toUpperCase()}
                     </Text>
                   </LinearGradient>
                 )}
@@ -708,7 +708,7 @@ export const ProfileScreen = () => {
 
             <View style={styles.rpIdentity}>
               <Text style={styles.rpProfileName}>
-                {user?.name || user?.full_name || 'Your Name'}{user?.profileData?.age ? `, ${user.profileData.age}` : ''}
+                {ownProfileDisplayName(user as any, 'Your Name')}{user?.profileData?.age ? `, ${user.profileData.age}` : ''}
               </Text>
               <View style={styles.rpInfoRow}>
                 <Feather name="map-pin" size={12} color="#ff6b5b" />
@@ -1600,7 +1600,7 @@ export const ProfileScreen = () => {
         onClose={() => setShowShareSheet(false)}
         profile={{
           slug: profileStats?.profile_slug || user?.id || '',
-          name: user?.name || user?.full_name || '',
+          name: ownProfileDisplayName(user as any, ''),
           tagline: profileStats?.profile_tagline,
           photo: headerPhoto || '',
           bio: user?.profileData?.bio,

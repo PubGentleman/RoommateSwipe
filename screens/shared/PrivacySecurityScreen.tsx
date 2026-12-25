@@ -30,7 +30,7 @@ export const PrivacySecurityScreen = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   
   
-  const [acceptAgentOffers, setAcceptAgentOffers] = useState(true);
+  const [acceptAgentOffers, setAcceptAgentOffers] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPasswordSuccessModal, setShowPasswordSuccessModal] = useState(false);
   const [passwordError, setPasswordError] = useState('');
@@ -38,7 +38,7 @@ export const PrivacySecurityScreen = () => {
   useEffect(() => {
     if (user?.privacySettings) {
     }
-    setAcceptAgentOffers(user?.acceptAgentOffers ?? true);
+    setAcceptAgentOffers(user?.acceptAgentOffers ?? false);
   }, [user]);
 
   const handleToggleAgentOffers = async (value: boolean) => {

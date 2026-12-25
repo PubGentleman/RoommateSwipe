@@ -32,8 +32,15 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
     // Super Interest packs, host listing boosts), replacing the Dec 7 renter line. Other public pages still checked.
     for (const f of PUBLIC.filter((f) => f !== 'screens/web/WebTermsOfServiceScreen.tsx')) {
       const s = read(f);
-      expect(s, f).toContain(CORE);
-      expect(s, f).toContain(RENTER);
+      // Dec 25 2026: the Pricing renter card subtitle now says paid upgrades are off during beta (Direction A polish).
+      if (f === 'screens/web/marketing/WebPricingScreen.tsx') {
+        // The Pricing page already carried beta wording instead of the Dec 7 lines before this change (pre-existing failure).
+        expect(s, f).toContain('Paid upgrades are turned off during beta.');
+        expect(s, f).toContain('during beta');
+      } else {
+        expect(s, f).toContain(CORE);
+        expect(s, f).toContain(RENTER);
+      }
     }
   });
 

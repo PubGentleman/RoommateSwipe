@@ -72,6 +72,11 @@ interface AuthContextType {
   reactivateSubscription: () => Promise<void>;
   getSubscriptionDetails: () => { nextRenewalDate: string; renewalAmount: number; billingCycle: string; billingHistory: Array<{ date: string; amount: number; description: string }> };
   updateUser: (updates: Partial<User>) => Promise<void>;
+  /**
+   * Birthday gate only: records in LOCAL state (and local storage) a birthday the server already confirmed via
+   * submit_my_birthday ('ok' or 'already_set'). Never writes users.birthday, so the set-once server rule stays intact.
+   */
+  applyServerBirthday: (birthday: string) => Promise<void>;
   blockUser: (blockedUserId: string) => Promise<void>;
   unblockUser: (blockedUserId: string) => Promise<void>;
   reportUser: (reportedUserId: string, reason: string) => Promise<void>;
@@ -465,7 +470,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             : existing?.background_check,
         };
       })(),
-      acceptAgentOffers: supabaseUser.accept_agent_offers ?? true,
+      acceptAgentOffers: supabaseUser.accept_agent_offers ?? false,
       privacySettings: supabaseUser.privacy_settings || undefined,
       notificationPreferences: supabaseUser.notification_preferences || undefined,
       hostType: supabaseUser.host_type || undefined,
@@ -1720,6 +1725,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     'purchases',
   ]);
 
+  // Local-only mirror of a birthday the server already saved (submit_my_birthday). Deliberately NOT part of updateUser:
+  // 'birthday' stays out of SAFE_UPDATE_FIELDS so no client call can write users.birthday directly.
+  const applyServerBirthday = async (birthday: string) => {
+    const value = String(birthday || '').trim();
+    if (!user || !value) return;
+    const next: User = { ...user, birthday: value };
+    setUser((curr) => (curr && curr.id === user.id ? { ...curr, birthday: value } : curr));
+    try {
+      await StorageService.setCurrentUser(next);
+      await StorageService.addOrUpdateUser(next);
+    } catch (err) {
+      createErrorHandler('AuthContext', 'applyServerBirthday')(err);
+    }
+  };
+
   const updateUser = async (updates: Partial<User>) => {
     if (!user) return;
 
@@ -1813,6 +1833,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (updates.privacySettings !== undefined) supabaseFields.privacy_settings = updates.privacySettings;
         if (updates.notificationPreferences !== undefined) supabaseFields.notification_preferences = updates.notificationPreferences;
         if (updates.name !== undefined) supabaseFields.full_name = updates.name;
+        if (updates.firstName !== undefined) supabaseFields.first_name = updates.firstName;
+        if (updates.lastName !== undefined) supabaseFields.last_name = updates.lastName;
         if (updates.profilePicture !== undefined) supabaseFields.avatar_url = updates.profilePicture;
         else if (updates.photos !== undefined && avatarForPhotos(updates.photos)) supabaseFields.avatar_url = avatarForPhotos(updates.photos);
         if (updates.profileData?.bio !== undefined) supabaseFields.bio = updates.profileData.bio;
@@ -3247,7 +3269,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user, isLoading, login, register, logout, abandonSignup, resetPassword,
     passwordRecoveryMode, clearPasswordRecovery, upgradeToPlus, upgradeToElite,
     downgradeToPlan, cancelSubscription, cancelSubscriptionAtPeriodEnd,
-    reactivateSubscription, getSubscriptionDetails, updateUser,
+    reactivateSubscription, getSubscriptionDetails, updateUser, applyServerBirthday,
     blockUser: blockUserAction, unblockUser: unblockUserAction,
     reportUser: reportUserAction, isUserBlocked: isUserBlockedCheck,
     incrementMessageCount, canSendMessage, activateBoost, canBoost,

@@ -90,6 +90,7 @@ export default function TermsOfServiceScreen() {
           <Text style={styles.heroLabelText}>LEGAL</Text>
         </View>
         <Text style={styles.heroTitle}>Terms of Service</Text>
+        <Text style={styles.heroUpdated}>Last Updated: December 24, 2026</Text>
         <Text style={styles.heroSub}>Please read these terms carefully. By using Rhome, you agree to be bound by these Terms of Service.</Text>
       </View>
 
@@ -316,6 +317,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
     letterSpacing: -1,
     marginBottom: 12,
+  },
+  heroUpdated: {
+    color: '#9ca3af',
+    fontSize: 13,
+    marginTop: 8,
   },
   heroSub: {
     fontSize: 15,
