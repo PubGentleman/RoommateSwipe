@@ -51,7 +51,7 @@ type RoommateCard = {
   /** Only when the person chose to show their self-selected sign. */
   zodiac?: string;
   /** Another person's gender, shown only when they shared Female/Male (Legal labels). */
-  genderLabel?: 'Female' | 'Male' | null;
+  genderLabel?: 'Female' | 'Male' | 'Non-binary' | null;
   tags: string[];
   verified: boolean;
   /** Paid profile boost active — the deck moves these forward, so they carry a visible "Boosted" label. */

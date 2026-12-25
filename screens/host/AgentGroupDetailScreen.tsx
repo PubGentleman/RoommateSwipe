@@ -212,7 +212,7 @@ export const AgentGroupDetailScreen = () => {
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Text style={styles.memberName}>{member.name}</Text>
-                    {member.age ? <Text style={styles.memberAge}>, {member.age}</Text> : null}
+                    
                   </View>
                   <Text style={styles.memberDetail}>
                     {member.budgetMin || member.budgetMax ? `$${member.budgetMin ?? '?'}-$${member.budgetMax ?? '?'}/mo` : 'Budget N/A'}

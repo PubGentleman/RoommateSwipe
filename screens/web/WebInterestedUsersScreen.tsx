@@ -275,13 +275,6 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
         <View style={{ flex: 1, minWidth: 140 }}>
           <Text style={s.renterName} numberOfLines={1}>{name}</Text>
           <View style={s.renterMeta}>
-            {r.occupation ? (
-              <View style={s.metaItem}>
-                <Feather name="briefcase" size={12} color={C.ink4} />
-                <Text style={s.metaText}>{r.occupation}</Text>
-              </View>
-            ) : null}
-            {r.occupation && r.city ? <Text style={s.metaText}>·</Text> : null}
             {r.city ? (
               <View style={s.metaItem}>
                 <Feather name="map-pin" size={12} color={C.ink4} />

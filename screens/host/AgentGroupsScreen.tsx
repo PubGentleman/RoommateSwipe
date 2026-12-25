@@ -471,7 +471,6 @@ export const AgentGroupsScreen = () => {
                       {displayNameOf(request.requester, 'Renter')}
                     </Text>
                     <Text style={{ color: '#888', fontSize: 12 }}>
-                      {(request.requester as any)?.age ? `${(request.requester as any).age}` : ''}
                     </Text>
                   </View>
                 </View>

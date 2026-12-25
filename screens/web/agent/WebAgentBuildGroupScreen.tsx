@@ -278,11 +278,11 @@ export default function WebAgentBuildGroupScreen() {
                     <Avatar initials={initials(r.name)} size={48} color={colorFor(r.id)} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <H4>{r.name}{r.age ? `, ${r.age}` : ''}</H4>
+                        <H4>{r.name}</H4>
                         <Badge variant={rank >= 80 ? 'success' : rank >= 60 ? 'info' : 'warning'}>{rank}% match</Badge>
                       </View>
                       <Small style={{ marginTop: 2 }}>
-                        {[r.occupation, r.neighborhood || r.city].filter(Boolean).join(' · ') || '—'}
+                        {[r.neighborhood || r.city].filter(Boolean).join(' · ') || '—'}
                       </Small>
                       {(r.budgetMin || r.budgetMax) ? (
                         <Small style={{ marginTop: 2, color: A.success, fontWeight: '700' }}>

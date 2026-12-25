@@ -26,6 +26,7 @@ import IdealRenterPrefsFields, { LeaseTermsOfferedField, normalizeOfferedTerms }
 import { sanitizeIdealRenterPrefs, type IdealRenterPrefs } from '../../supabase/functions/_shared/matching/idealRenter';
 import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { listingCopyBlockedMessage } from '../../constants/listingCopyRules';
+import { HOST_LIVES_IN_QUESTION, hostLivesInAnswerMissing } from '../../utils/hostLivesInAnswer';
 import { placesAutocomplete, placeDetails, PlaceSuggestion } from '../../lib/placesProxy';
 import { nycAddressError, NYC_BOUNDS } from '../../utils/nycAddress';
 import LiveInHostAboutYou, { useLiveInAboutYou } from '../../components/LiveInHostAboutYou';
@@ -76,7 +77,9 @@ type Form = {
   bathrooms: string;
   existingRoommates: string;
   /** R1: does the host live in this unit (rooms only; agents/companies never do). */
-  hostLivesIn: 'yes' | 'no';
+  hostLivesIn: 'yes' | 'no' | '';
+  /** Dec 24 2026: true once the host explicitly picked Yes or No (older drafts had a pre-selected 'no'). */
+  hostLivesInAnswered?: boolean;
   /** R1: not-publicly-assisted attestation (live-in host renting a room). */
   attested: boolean;
   address: string;
@@ -107,7 +110,7 @@ const NARROW_LAYOUT_BREAKPOINT = 768;
 const INITIAL: Form = {
   title: '', description: '',
   propType: 'lease', roomType: 'entire',
-  rent: '', depositMode: null, depositAmount: null, sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '', hostLivesIn: 'no', attested: false,
+  rent: '', depositMode: null, depositAmount: null, sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '', hostLivesIn: '', attested: false,
   address: '', neighborhood: '', city: '', state: '', zip: '',
   amenities: [],
   photos: [],
@@ -389,6 +392,8 @@ export default function WebCreateListingScreen() {
         const saved = JSON.parse(raw);
         if (saved && typeof saved === 'object' && saved.form) {
           const restored = { ...INITIAL, ...saved.form };
+          // Older drafts stored the old pre-selected 'no'; treat them as unanswered unless the host picked an answer.
+          if (saved.form.hostLivesInAnswered !== true) { restored.hostLivesIn = ''; restored.hostLivesInAnswered = false; }
           // Older drafts stored free text such as "12 months".
           restored.leaseTerm = normalizeLeaseTerm(restored.leaseTerm) ?? DEFAULT_LEASE_TERM;
           restored.leaseTermsOffered = Array.isArray(restored.leaseTermsOffered) ? restored.leaseTermsOffered : [];
@@ -445,7 +450,9 @@ export default function WebCreateListingScreen() {
           sqft: l.sqft != null ? String(l.sqft) : '',
           bedrooms: l.bedrooms != null ? String(l.bedrooms) : '',
           bathrooms: l.bathrooms != null ? String(l.bathrooms) : '',
-          hostLivesIn: l.host_lives_in ? 'yes' : 'no',
+          // Edit: start unanswered so the host explicitly picks Yes or No again (stored false may be the old default).
+          hostLivesIn: '',
+          hostLivesInAnswered: false,
           attested: !!l.not_publicly_assisted_attested_at,
           existingRoommates: l.existing_roommates_count != null ? String(l.existing_roommates_count) : (Array.isArray(l.existing_roommates) && l.existing_roommates.length ? String(l.existing_roommates.length) : ''),
           address: l.address || '',
@@ -662,6 +669,8 @@ export default function WebCreateListingScreen() {
       if (!form.bathrooms.trim() || num(form.bathrooms) <= 0) missing.push('bathrooms');
       // "Who lives here now?": block when no room would be open (same formula as listings.rooms_available).
       if (roomsError) missing.push('roomsOpen');
+      // Dec 24 2026: "Do you live here?" is a required Yes / No choice (no default).
+      if (hostLivesInAnswerMissing({ asksQuestion: askHostLives, choice: form.hostLivesInAnswered === true ? form.hostLivesIn : '' })) missing.push('hostLivesIn');
     } else if (s === 2) {
       if (!form.address.trim()) missing.push('address');
       if (!form.neighborhood.trim()) missing.push('neighborhood');
@@ -680,7 +689,7 @@ export default function WebCreateListingScreen() {
     if (missing.length === 1 && missing[0] === 'rooms' && roomsCheck?.message) { setShowRoomErrors(true); return { error: roomsCheck.message, missing }; }
     if (missing.includes('rooms')) setShowRoomErrors(true);
     const labels: Record<string, string> = {
-      title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms', roomsOpen: 'at least one open room (see "Who lives here now?")',
+      title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms', roomsOpen: 'at least one open room (see "Who lives here now?")', hostLivesIn: 'your answer to "Do you live here?" (Yes or No)',
       address: 'street address', neighborhood: 'neighborhood', city: 'city', state: 'state', zip: 'ZIP code',
       photos: 'at least one photo', availableDate: 'available date', rooms: 'a rent for each room (see Rooms for rent)',
     };
@@ -1019,10 +1028,10 @@ export default function WebCreateListingScreen() {
                       <Text style={[s.hint, { marginTop: 2, marginBottom: 0 }]}>We use this to work out how many rooms are open to rent.</Text>
                     </View>
                     {askHostLives ? (
-                      <Field label="Do you live here?">
+                      <Field label={HOST_LIVES_IN_QUESTION}>
                         <View style={s.optionRow}>
                           {([['yes', 'Yes, I live here'], ['no', "No, I don't live here"]] as const).map(([k, label]) => (
-                            <Pressable key={k} testID={'host-lives-in-' + k} accessibilityRole="radio" accessibilityState={{ checked: form.hostLivesIn === k }} onPress={() => set('hostLivesIn', k)} style={[s.optBtn, form.hostLivesIn === k && s.optBtnActive]}>
+                            <Pressable key={k} testID={'host-lives-in-' + k} accessibilityRole="radio" accessibilityState={{ checked: form.hostLivesIn === k }} onPress={() => { set('hostLivesIn', k); set('hostLivesInAnswered', true); }} style={[s.optBtn, form.hostLivesIn === k && s.optBtnActive]}>
                               <Text style={[s.optBtnText, form.hostLivesIn === k && s.optBtnTextActive]}>{label}</Text>
                             </Pressable>
                           ))}
@@ -1507,7 +1516,7 @@ export default function WebCreateListingScreen() {
                       </Pressable>
                     </View>
                     <Text style={{ fontSize: 14, color: C.ink2 }}>
-                      {askHostLives ? `Do you live here? ${form.hostLivesIn === 'yes' ? 'Yes' : 'No'} · ` : ''}{othersLiveHereLabel(effHostLivesIn, isProfessional)} {Math.max(0, Math.round(num(form.existingRoommates) || 0))}
+                      {askHostLives ? `Do you live here? ${form.hostLivesInAnswered === true && form.hostLivesIn ? (form.hostLivesIn === 'yes' ? 'Yes' : 'No') : 'Not answered'} · ` : ''}{othersLiveHereLabel(effHostLivesIn, isProfessional)} {Math.max(0, Math.round(num(form.existingRoommates) || 0))}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '600', color: roomsError ? C.error : C.ink }}>{roomsSummary}</Text>
                     {roomsError ? <Text style={{ fontSize: 13, color: C.error }}>{roomsError}</Text> : null}

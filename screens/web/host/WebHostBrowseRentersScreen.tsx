@@ -1,4 +1,3 @@
-import { getTagLabel } from '../../../constants/interestTags';
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, Modal, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -25,10 +24,11 @@ import { fetchLiveProfileBoostUserIds, orderLiveBoostedFirst } from '../../../se
 import { HOST_PI_RANKING_ENABLED } from '../../../constants/noLicenseFlags';
 import type { Property } from '../../../types/models';
 
-import { USER_WITH_PROFILE_HOST_VIEW_SELECT } from '../../../lib/publicColumns';
+import { USER_WITH_PROFILE_HOST_SAFE_SELECT } from '../../../lib/publicColumns';
+import { liveInHostGenderActive, applyHostGenderFilter, HOST_GENDER_FILTER_CHIPS, type HostGenderFilter } from '../../../utils/liveInHostGenderAccess';
+import { fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders } from '../../../services/liveInHostGenderService';
 import { displayNameOf } from '../../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../../components/InviteToApplySheet';
-import { genderDisplayLabel } from '../../../constants/genderFieldCopy';
 import { useVerificationStatuses } from '../../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../../components/verification/VerificationStatusBadges';
 import { VerifiedOnlyToggle } from '../../../components/verification/VerifiedOnlyToggle';
@@ -54,16 +54,6 @@ function listingIsRoom(l: Property | null): boolean {
     if (t.includes('room') || t.includes('shared')) return true;
   }
   return !!(l as any).hostLivesIn;
-}
-
-/** Human label for an occupation id ("other_occupation" -> "Other", "student_occ" -> "Student"); free text is kept. */
-function occupationLabel(v?: string | null): string {
-  const raw = String(v || '').trim();
-  if (!raw) return '—';
-  const label = getTagLabel(raw);
-  if (label !== raw) return label;
-  if (/_/.test(raw)) return raw.replace(/_occ(upation)?$/i, '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-  return raw;
 }
 
 export default function WebHostBrowseRentersScreen() {
@@ -95,10 +85,32 @@ export default function WebHostBrowseRentersScreen() {
   const [selected, setSelected] = useState<AgentRenter | null>(null);
   const hostInvites = useHostInvites();
 
+
   const selectedListing = useMemo<Property | null>(
     () => listings.find(l => l.id === selectedListingId) || null,
     [listings, selectedListingId],
   );
+
+  // Live-in host gender (Dec 24 2026): NO switch here. Reads the saved Settings toggle + the selected listing.
+  const [hostGenderOptIn, setHostGenderOptIn] = useState(false);
+  const [genderLabels, setGenderLabels] = useState<Map<string, 'Female' | 'Male' | 'Non-binary'>>(new Map());
+  const [genderFilter, setGenderFilter] = useState<HostGenderFilter>('any');
+  const genderActive = liveInHostGenderActive({ viewer: user as any, settingsOptIn: hostGenderOptIn, selectedListing: selectedListing as any });
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) return;
+    fetchMyLiveInHostGenderOptIn().then((on) => { if (!cancelled) setHostGenderOptIn(on); });
+    return () => { cancelled = true; };
+  }, [user?.id]);
+  const renterIdsKey = renters.map((r) => r.id).join(',');
+  useEffect(() => {
+    let cancelled = false;
+    if (!genderActive || !selectedListing?.id) { setGenderLabels(new Map()); return; }
+    fetchLiveInHostRenterGenders(selectedListing.id, renterIdsKey ? renterIdsKey.split(',') : []).then((m) => { if (!cancelled) setGenderLabels(m); });
+    return () => { cancelled = true; };
+  }, [genderActive, selectedListing?.id, renterIdsKey]);
+  // Switching to a listing that does not qualify clears any active gender filter.
+  useEffect(() => { if (!genderActive && genderFilter !== 'any') setGenderFilter('any'); }, [genderActive, genderFilter]);
   const intent: 'entire' | 'room' | 'all' = selectedListing
     ? (listingIsRoom(selectedListing) ? 'room' : 'entire')
     : 'all';
@@ -109,7 +121,7 @@ export default function WebHostBrowseRentersScreen() {
     try {
       const [{ data: rawListings }, { data: rawRenters }, sids, liveIds] = await Promise.all([
         supabase.from('listings').select('*').eq('host_id', user.id).eq('is_active', true).eq('is_paused', false).eq('is_rented', false),
-        supabase.from('users').select(withGapsProfileColumns(USER_WITH_PROFILE_HOST_VIEW_SELECT)).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
+        supabase.from('users').select(withGapsProfileColumns(USER_WITH_PROFILE_HOST_SAFE_SELECT)).eq('role', 'renter').or('account_restricted.is.null,account_restricted.eq.false').order('last_active_at', { ascending: false, nullsFirst: false }).limit(100),
         getShortlistedRenterIds(user.id).catch(() => [] as string[]),
         fetchLiveProfileBoostUserIds(),
       ]);
@@ -133,6 +145,9 @@ export default function WebHostBrowseRentersScreen() {
         listing_type: l.listing_type,
         roomType: l.listing_type === 'entire_apartment' ? 'entire' : 'room',
         hostLivesIn: l.host_lives_in === true,
+        // Live-in gender gate inputs (Dec 24 2026).
+        room_type: l.room_type ?? null,
+        not_publicly_assisted_attested_at: l.not_publicly_assisted_attested_at ?? null,
         // Pets bug fix + matching gaps: the listing facts the host-side fit needs.
         petPolicy: l.pet_policy ?? null,
         homePetKinds: l.home_pet_kinds ?? null,
@@ -150,9 +165,6 @@ export default function WebHostBrowseRentersScreen() {
         return {
           id: u.id,
           name: displayNameOf(u, 'Unknown'),
-          age: u.age || 0,
-          occupation: u.occupation || '',
-          genderLabel: genderDisplayLabel(u.gender),
           photos: p?.photos || (u.avatar_url ? [u.avatar_url] : []),
           city: u.city,
           preferred_neighborhoods: p?.preferred_neighborhoods || [],
@@ -276,10 +288,15 @@ export default function WebHostBrowseRentersScreen() {
     }
     // Pi may only REORDER (Legal G1): suggested renters first, everyone else after, nobody removed.
     if (HOST_PI_RANKING_ENABLED && piActive && piOrder.length > 0) list = reorderWithPiFirst(list, piOrder);
+    // Gender filter chips apply only while gender access is active for the selected listing.
+    if (genderActive && genderFilter !== 'any') {
+      const keep = new Set(applyHostGenderFilter(list.map((r) => ({ id: r.id, genderLabel: genderLabels.get(r.id) ?? null })), genderFilter, true).map((r) => r.id));
+      list = list.filter((r) => keep.has(r.id));
+    }
     // Paid profile boost: live-boosted renters first (expiry checked in the boosts query), with a "Boosted" label.
     list = orderLiveBoostedFirst(list, (r) => r.id, liveBoosts);
     return list;
-  }, [renters, search, budget, verifiedOnly, petsOk, verifiedRentersOnly, verificationStatuses, intent, piActive, piOrder, sort, selectedListing, liveBoosts]);
+  }, [renters, search, budget, verifiedOnly, petsOk, verifiedRentersOnly, verificationStatuses, intent, piActive, piOrder, sort, selectedListing, liveBoosts, genderActive, genderFilter, genderLabels]);
 
   const matchPctFor = useCallback((r: AgentRenter): number => {
     // No listing picked: there is nothing to compare against, so no percent (the old fallback showed 60% for everyone).
@@ -351,6 +368,16 @@ export default function WebHostBrowseRentersScreen() {
           <ToggleChip icon="check-circle" label="Open to host outreach" active={verifiedOnly} onPress={() => setVerifiedOnly(v => !v)} />
           <ToggleChip icon="heart" label="Has pets" active={petsOk} onPress={() => setPetsOk(v => !v)} />
           <VerifiedOnlyToggle value={verifiedRentersOnly} onChange={setVerifiedRentersOnly} />
+          {genderActive ? (
+            <View testID="live-in-host-gender-filter" style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              {HOST_GENDER_FILTER_CHIPS.map((c) => (
+                <Pressable key={c.key} testID={'host-gender-filter-' + c.key} accessibilityRole="radio" accessibilityState={{ checked: genderFilter === c.key }} onPress={() => setGenderFilter(c.key)}
+                  style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: genderFilter === c.key ? H.ink : '#E5E7EB' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: H.ink }}>{c.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -409,11 +436,11 @@ export default function WebHostBrowseRentersScreen() {
                       <View pointerEvents="none" style={s.overlayFallback} />
                     )}
                     <View pointerEvents="none" style={s.overlayContent}>
-                      <Text style={s.nameText} numberOfLines={1}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
+                      <Text style={s.nameText} numberOfLines={1}>{r.name}</Text>
                       {liveBoosts.has(r.id) ? (
                         <View style={s.boostedPill} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
                       ) : null}
-                      <Text style={s.occText} numberOfLines={1}>{occupationLabel(r.occupation)}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Text>
+                      <Text style={s.occText} numberOfLines={1}>{r.city || ''}{genderActive && genderLabels.get(r.id) ? `${r.city ? ' · ' : ''}${genderLabels.get(r.id)}` : ''}</Text>
                       <View style={s.chipRowOverlay}>
                         {r.budgetMax || r.budgetNoLimit ? (
                           <View style={s.budgetChip}>
@@ -464,12 +491,12 @@ export default function WebHostBrowseRentersScreen() {
                   <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{initials(r.name)}</Text>
                 </View>
                 <View style={{ flex: 2 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: H.ink }}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: H.ink }}>{r.name}</Text>
                   <VerificationStatusChips status={verificationStatuses[r.id]} compact />
                   {liveBoosts.has(r.id) ? (
                     <View style={[s.boostedPill, { alignSelf: 'flex-start', marginTop: 2 }]} accessibilityLabel="Boosted profile"><Text style={s.boostedPillText}>Boosted</Text></View>
                   ) : null}
-                  <Small>{occupationLabel(r.occupation)}{r.city ? ` · ${r.city}` : ''}{r.genderLabel ? ` · ${r.genderLabel}` : ''}</Small>
+                  <Small>{r.city || ''}{genderActive && genderLabels.get(r.id) ? `${r.city ? ' · ' : ''}${genderLabels.get(r.id)}` : ''}</Small>
                 </View>
                 <Text style={{ flex: 1, fontSize: 13, color: H.ink2, fontWeight: '700' }}>{r.budgetNoLimit ? 'No limit' : r.budgetMax ? `${r.budgetMax.toLocaleString()}/mo` : '—'}</Text>
                 {m > 0 ? <Badge variant="success">{m}%</Badge> : null}
@@ -495,9 +522,9 @@ export default function WebHostBrowseRentersScreen() {
                   </Pressable>
                 </View>
                 <View style={{ padding: 22 }}>
-                  <H1>{selected.name}{selected.age ? `, ${selected.age}` : ''}</H1>
+                  <H1>{selected.name}</H1>
                   <VerificationStatusChips status={verificationStatuses[selected.id]} />
-                  <Sub>{occupationLabel(selected.occupation)}{selected.city ? ` · ${selected.city}` : ''}{selected.genderLabel ? ` · ${selected.genderLabel}` : ''}</Sub>
+                  <Sub>{selected.city || ''}{genderActive && genderLabels.get(selected.id) ? `${selected.city ? ' · ' : ''}${genderLabels.get(selected.id)}` : ''}</Sub>
                   {selectedListing && renterFitReason(selected, selectedListing) ? (
                     <Text testID="host-renter-fit-reason" style={{ marginTop: 8, fontSize: 13, color: H.ink2 }}>
                       Fit for {selectedListing.title || 'your listing'}: {renterFitReason(selected, selectedListing)}

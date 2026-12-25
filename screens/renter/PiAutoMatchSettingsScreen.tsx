@@ -1,5 +1,6 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
+import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
+import { GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
 import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -98,6 +99,8 @@ const PiAutoMatchSettingsScreenInner = () => {
   const [desiredRoommateCount, setDesiredRoommateCount] = useState(0);
   const [desiredBedroomCount, setDesiredBedroomCount] = useState(0);
   const [genderPreference, setGenderPreference] = useState<GenderPreference>('any');
+  // Dec 24 2026: explicit opt-in toggle, OFF by default; persisted in profiles.gender_filter_opt_in.
+  const [genderOptIn, setGenderOptIn] = useState<boolean>(false);
 
   const loadData = useCallback(async () => {
     if (!user?.id) {
@@ -120,6 +123,7 @@ const PiAutoMatchSettingsScreenInner = () => {
         setDesiredRoommateCount(profileData.data.desired_roommate_count ?? 0);
         setDesiredBedroomCount(profileData.data.desired_bedroom_count ?? 0);
         setGenderPreference((profileData.data.household_gender_preference as GenderPreference) ?? 'any');
+        setGenderOptIn(profileData.data.gender_filter_opt_in === true);
       }
     } catch {
       setEnabled(true);
@@ -148,6 +152,19 @@ const PiAutoMatchSettingsScreenInner = () => {
       setEnabled(!value);
     } finally {
       setToggling(false);
+    }
+  };
+
+  const saveGenderOptIn = async (saved: { household_gender_preference: string; gender_filter_opt_in: boolean }) => {
+    if (!user?.id) return;
+    setSavingPrefs(true);
+    try {
+      const success = await updateAutoMatchPreferences(user.id, saved);
+      if (!success) await showAlert({ title: 'Error', message: 'Could not save preference.' });
+    } catch {
+      await showAlert({ title: 'Error', message: 'Could not save preference.' });
+    } finally {
+      setSavingPrefs(false);
     }
   };
 
@@ -371,30 +388,18 @@ const PiAutoMatchSettingsScreenInner = () => {
 
           {GENDER_PREFERENCES_ENABLED ? (
           <View style={styles.prefSection}>
-            <ThemedText style={[styles.prefLabel, { color: theme.textSecondary }]}>
-              Household Gender Preference
-            </ThemedText>
-            <View style={styles.optionsRow}>
-              {GENDER_PREF_OPTIONS.map(opt => (
-                <Pressable
-                  key={opt.value}
-                  style={[
-                    styles.optionChip,
-                    { borderColor: genderPreference === opt.value ? theme.primary : theme.border },
-                    genderPreference === opt.value ? { backgroundColor: theme.primary + '20' } : null,
-                  ]}
-                  onPress={() => handleGenderPrefChange(opt.value)}
-                >
-                  <Text style={[
-                    styles.optionChipText,
-                    { color: genderPreference === opt.value ? theme.primary : theme.textSecondary },
-                  ]}>
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginTop: 6, lineHeight: 17 }}>{GENDER_PREFERENCE_HELP}</ThemedText>
+            <RoommateGenderOptIn
+              value={{ optedIn: genderOptIn, preference: genderPreference }}
+              onChange={(next) => {
+                setGenderOptIn(next.optedIn);
+                setGenderPreference(next.preference as GenderPreference);
+                const saved = genderOptInSavedFields({ optedIn: next.optedIn, preference: next.preference });
+                void saveGenderOptIn(saved);
+              }}
+              userId={user?.id}
+              ask={(o) => confirm(o)}
+              colors={{ ink: theme.text, muted: theme.textSecondary, primary: theme.primary, border: theme.border }}
+            />
           </View>
           ) : null}
         </View>

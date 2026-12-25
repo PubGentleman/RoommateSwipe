@@ -4,9 +4,15 @@
  * Stored values are the canonical ones the matching code already understands (woman / man / prefer_not_to_say); labels are display only.
  * Skipping (no value, or "Prefer not to say") never blocks sign-up or any feature and never lowers a profile-completion score. With the roommate preference ON it
  * means you do not appear to people who opted into a gender preference (and a preference you pick hides people who have not shared a gender); the help texts say so.
- * [FOR COUNSEL] Female/Male-only (no nonbinary or self-describe option) is Errol's business/legal-risk choice; the two lines below need Legal's final wording.
+ * Dec 24 2026 (Errol, voice call): Non-binary is added as a self-gender option and as a roommate preference. The roommate gender
+ * preference is an explicit opt-in toggle, OFF by default. [FOR COUNSEL] the two lines below need Legal's final wording.
  */
-export type GenderFieldValue = 'woman' | 'man' | 'prefer_not_to_say';
+export type GenderFieldValue = 'woman' | 'man' | 'nonbinary' | 'prefer_not_to_say';
+
+/** True for a value the gender field can show as selected (includes Non-binary since Dec 24 2026). */
+export function isGenderFieldValue(v: unknown): v is GenderFieldValue {
+  return v === 'woman' || v === 'man' || v === 'nonbinary' || v === 'prefer_not_to_say';
+}
 
 export const GENDER_FIELD = {
   label: 'Gender (optional)',
@@ -14,6 +20,7 @@ export const GENDER_FIELD = {
   options: [
     { value: 'woman', label: 'Female' },
     { value: 'man', label: 'Male' },
+    { value: 'nonbinary', label: 'Non-binary' },
     { value: 'prefer_not_to_say', label: 'Prefer not to say' },
   ] as ReadonlyArray<{ value: GenderFieldValue; label: string }>,
 } as const;
@@ -47,7 +54,7 @@ export type GenderPrivacyVariant = 'full_disclosure' | 'removed';
 export const GENDER_PRIVACY_VARIANT: GenderPrivacyVariant = 'full_disclosure';
 
 /** The text the Privacy screens render (null = section removed). */
-export const GENDER_PRIVACY_LINE: string | null = 'Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.';
+export const GENDER_PRIVACY_LINE: string | null = 'Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. A roommate gender preference is off unless you turn it on. An individual host who lives in the unit and is renting a room there can also choose to see and filter renters by gender; other hosts, brokers, agents and companies cannot. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.';
 
 /** Tapping the selected option again clears it (a skip). Returns the next stored value for a tap. */
 export function nextGenderValue(current: string | undefined | null, tapped: GenderFieldValue): GenderFieldValue | undefined {
@@ -56,12 +63,13 @@ export function nextGenderValue(current: string | undefined | null, tapped: Gend
 
 /**
  * Label to SHOW another person's gender on their card/profile (Errol, Dec 7 2026, 8:16 PM ET: "They need to see the person gender").
- * Legal's labels: woman -> "Female", man -> "Male". Blank, "Prefer not to say" and anything else -> null (show nothing).
+ * Legal's labels: woman -> "Female", man -> "Male"; nonbinary -> "Non-binary" (Dec 24 2026). Blank, "Prefer not to say" and anything else -> null (show nothing).
  * Only for display. Never pass the result (or the raw value) into an AI payload.
  */
-export function genderDisplayLabel(value: unknown): 'Female' | 'Male' | null {
+export function genderDisplayLabel(value: unknown): 'Female' | 'Male' | 'Non-binary' | null {
   const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
   if (v === 'woman' || v === 'female') return 'Female';
   if (v === 'man' || v === 'male') return 'Male';
+  if (v === 'nonbinary' || v === 'non_binary' || v === 'non binary' || v === 'non-binary' || v === 'enby' || v === 'other') return 'Non-binary';
   return null;
 }

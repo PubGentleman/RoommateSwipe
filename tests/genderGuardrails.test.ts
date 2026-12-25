@@ -33,7 +33,12 @@ const HOST_LISTING_FILES: string[] = [
 // ...and the prompt line that forbids the AI from using it.
 // Draft 90 (Errol, Dec 7 2026, 8:16 PM ET: "They need to see the person gender"): the host browse-renters screen DISPLAYS the gender a renter chose
 // to share (Female/Male label only). Only that display helper is allowed there; preferences, filters and listing gender stay forbidden.
-const ALLOWED_IN_HOST_FILES = [/gender:\s*undefined,/, /import \{ genderDisplayLabel \} from '[^']*genderFieldCopy';/, /genderLabel: genderDisplayLabel\(u\.gender\),/, /r\.genderLabel/, /selected\.genderLabel/, /Never use or infer age, gender, occupation/];
+// Dec 24 2026 (Errol): a qualifying live-in host may see/filter gender on Browse renters, gated by the saved Settings toggle
+// AND the selected listing (utils/liveInHostGenderAccess). Only that gated path is allowed there; raw gender is never selected.
+const ALLOWED_IN_HOST_FILES = [/gender:\s*undefined,/, /Never use or infer age, gender, occupation/,
+  /import \{ liveInHostGenderActive, applyHostGenderFilter, HOST_GENDER_FILTER_CHIPS, type HostGenderFilter \} from '[^']*liveInHostGenderAccess';/,
+  /import \{ fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders \} from '[^']*liveInHostGenderService';/,
+  /hostGenderOptIn/, /setHostGenderOptIn/, /setGenderFilter/, /HOST_GENDER_FILTER_CHIPS/, /liveInHostGenderAccess/, /liveInHostGenderService/, /liveInHostGenderActive/, /applyHostGenderFilter/, /genderLabel/, /setGenderLabels/, /fetchLiveInHostRenterGenders/, /fetchMyLiveInHostGenderOptIn/, /genderLabels/, /genderFilter/, /genderActive/, /HostGenderFilter/, /live-in-host-gender-filter/, /host-gender-filter-/];
 
 describe('gender never reaches whole-unit listings or host decks (source scan)', () => {
   it('scans a non-trivial set of host/listing files', () => {
@@ -66,7 +71,8 @@ describe('gender never reaches whole-unit listings or host decks (source scan)',
   it('the legacy tenant-gender helpers are used by no runtime code (definitions only)', () => {
     const files = [...walk('screens'), ...walk('components'), ...walk('services'), ...walk('utils'), ...walk('lib'), ...walk('contexts'), ...walk('supabase/functions').filter((f) => !f.endsWith('housingRules.ts'))];
     const offenders = files.filter((f) => /hostGenderPreferenceAllowed|gatedTenantGenderPreference|effectiveTenantGenderPreference|isGroupGenderCompatible/.test(noComments(read(f))))
-      .filter((f) => f !== 'supabase/functions/pi-host-matchmaker/index.ts'); // import list only; see next test
+      .filter((f) => f !== 'supabase/functions/pi-host-matchmaker/index.ts') // import list only; see next test
+      .filter((f) => f !== 'utils/liveInHostGenderAccess.ts'); // Dec 24 2026: reuses the same live-in gate for host gender display
     expect(offenders).toEqual([]);
   });
 

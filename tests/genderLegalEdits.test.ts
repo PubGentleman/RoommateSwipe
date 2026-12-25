@@ -39,7 +39,7 @@ describe('Legal edits, Dec 2 3:30 PM: exact texts', () => {
 
 describe('Privacy: full-disclosure text (Errol via Elon, 4:22 PM ET)', () => {
   it('exact text: other people may be able to see it; roommate-matching use; no listings, no analytics/advertising/AI', () => {
-    expect(PRIVACY_FULL_DISCLOSURE).toBe('Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.');
+    expect(PRIVACY_FULL_DISCLOSURE).toBe('Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. A roommate gender preference is off unless you turn it on. An individual host who lives in the unit and is renting a room there can also choose to see and filter renters by gender; other hosts, brokers, agents and companies cannot. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.');
     expect(GENDER_PRIVACY_LINE).toBe(PRIVACY_FULL_DISCLOSURE);
     expect(GENDER_PRIVACY_LINE).toContain('other people using the app may be able to see it');
     expect(GENDER_PRIVACY_LINE).not.toMatch(/\bnot shown\b|only for roommate/i);
@@ -104,8 +104,11 @@ describe('one-time confirm before turning a roommate gender preference on', () =
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/renter/onboarding/RoommateOnboardingScreen.tsx',
       'screens/web/WebRoommateOnboardingScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx']) {
       const src = read(f);
-      expect(src, f).toContain('gateGenderPreferenceChange(');
-      expect(src, f).toContain('GENDER_PREFERENCE_CONFIRM');
+      // Dec 24 2026: the selectors became the shared opt-in toggle (components/RoommateGenderOptIn.tsx), which runs the same gate.
+      expect(src, f).toContain('<RoommateGenderOptIn');
+      const shared = read('components/RoommateGenderOptIn.tsx');
+      expect(shared).toContain('gateGenderPreferenceChange(');
+      expect(shared).toContain('GENDER_PREFERENCE_CONFIRM');
     }
   });
   it('the Pi settings screen saves only after the gate says yes', () => {

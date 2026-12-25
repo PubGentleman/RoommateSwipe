@@ -110,10 +110,13 @@ describe('2. "About you" for live-in hosts', () => {
   it('roommate preference follows the renter rule: only while gender prefs are on; opt-in only for a non-any choice', () => {
     expect(aboutYouProfileUpdates({ household_gender_preference: 'female_only' }, false)).not.toHaveProperty('household_gender_preference');
     const on = aboutYouProfileUpdates({ household_gender_preference: 'female_only' }, true);
-    expect(on).toMatchObject({ household_gender_preference: 'female_only', gender_filter_opt_in: true });
-    expect(aboutYouProfileUpdates({ household_gender_preference: 'junk' }, true)).toMatchObject({ household_gender_preference: 'any', gender_filter_opt_in: false });
+    // Dec 24 2026: About you never turns the opt-in on.
+    expect(on).toMatchObject({ household_gender_preference: 'female_only' });
+    expect(on).not.toHaveProperty('gender_filter_opt_in');
+    expect(aboutYouProfileUpdates({ household_gender_preference: 'junk' }, true)).toMatchObject({ household_gender_preference: 'any' });
+    expect(aboutYouProfileUpdates({ household_gender_preference: 'junk' }, true)).not.toHaveProperty('gender_filter_opt_in');
     for (const o of ABOUT_YOU_HOUSEHOLD_PREF_OPTIONS) expect(normalizeGenderPreference(o.value)).toBe(o.value);
-    expect(aboutYouProfileUpdates({ household_gender_preference: 'any' } as any, true).gender_filter_opt_in).toBe(false);
+    expect(aboutYouProfileUpdates({ household_gender_preference: 'any' } as any, true)).not.toHaveProperty('gender_filter_opt_in');
   });
   it('answered = server marker plus at least 3 core answers', () => {
     const p = { sleep_schedule: 'early_bird', cleanliness: 5, noise_tolerance: 1 };

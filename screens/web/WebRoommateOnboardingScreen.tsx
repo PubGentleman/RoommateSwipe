@@ -7,7 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
+import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
 import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -59,6 +59,8 @@ export default function WebRoommateOnboardingScreen() {
   const [budgetMin, setBudgetMin] = useState('1000');
   const [budgetMax, setBudgetMax] = useState('2500');
   const [gender, setGender] = useState<string>('any');
+  // Dec 24 2026: explicit opt-in toggle, OFF by default.
+  const [genderOptIn, setGenderOptIn] = useState<boolean>(false);
   const [room, setRoom] = useState<string>('Either');
   const [roommateCount, setRoommateCount] = useState<number>(1);
   const [dealbreakers, setDealbreakers] = useState<string[]>([]);
@@ -80,6 +82,7 @@ export default function WebRoommateOnboardingScreen() {
       const p = data?.profile || {};
       const u = data?.user || {};
       if (p.household_gender_preference) setGender(p.household_gender_preference);
+      setGenderOptIn(p.gender_filter_opt_in === true);
       if (Array.isArray(p.dealbreakers)) setDealbreakers(p.dealbreakers);
       if (p.sleep_schedule) setSleep(p.sleep_schedule);
       if (typeof p.cleanliness === 'number') setClean(p.cleanliness);
@@ -158,7 +161,7 @@ export default function WebRoommateOnboardingScreen() {
       await updateProfile(user.id, {
         ...(roomType ? { room_type: roomType } : {}),
         ...(moveInDate ? { move_in_date: moveInDate } : {}),
-        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: gender as any } : {}),
+        ...(GENDER_PREFERENCES_ENABLED ? genderOptInSavedFields({ optedIn: genderOptIn, preference: gender }) : {}),
         dealbreakers,
         sleep_schedule: sleep,
         cleanliness: clean,
@@ -267,15 +270,12 @@ export default function WebRoommateOnboardingScreen() {
           )}
           {step === 4 && (
             <View style={{ gap: 8 }}>
-              <H3>Roommate gender preference</H3>
-              {GENDER_PREF.map(o => (
-                <ChoiceRow key={o.k} label={o.label} active={gender === o.k} onPress={async () => {
-                  // One-time explainer the first time a preference is turned on; nothing is selected until they confirm.
-                  const ok = await gateGenderPreferenceChange({ prev: gender, next: o.k, userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
-                  if (ok) setGender(o.k);
-                }} />
-              ))}
-              <Sub>Optional. A preference limits who you see and who sees you.</Sub>
+              <RoommateGenderOptIn
+                value={{ optedIn: genderOptIn, preference: gender }}
+                onChange={(next) => { setGenderOptIn(next.optedIn); setGender(next.preference); }}
+                userId={user?.id}
+                ask={(o) => confirm(o)}
+              />
             </View>
           )}
           {step === 5 && (

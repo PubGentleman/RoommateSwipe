@@ -76,7 +76,7 @@ export default function WebCompanyBrowseRentersScreen() {
     const cutoff90 = Date.now() - 14 * 24 * 60 * 60 * 1000;
     return renters.filter(r => {
       if (q) {
-        const hay = `${r.name} ${r.occupation || ''} ${r.neighborhood || ''} ${r.city || ''} ${(r.interests || []).join(' ')}`.toLowerCase();
+        const hay = `${r.name} ${r.neighborhood || ''} ${r.city || ''} ${(r.interests || []).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (filter === 'Pet-friendly') return r.pets === true || r.hasPets === true;
@@ -144,7 +144,7 @@ export default function WebCompanyBrowseRentersScreen() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Search by name, neighborhood, occupation, or interest"
+              placeholder="Search by name, neighborhood, or interest"
               placeholderTextColor={C.ink3}
               style={{ flex: 1, height: 40, fontSize: 14, color: C.ink, ...({ outlineStyle: 'none' } as any) }}
             />
@@ -208,8 +208,8 @@ export default function WebCompanyBrowseRentersScreen() {
                       <Avatar initials={initialsOf(r.name)} color={colorFor(r.id)} size={48} />
                     )}
                     <View style={{ flex: 1 }}>
-                      <H4>{r.name}{r.age ? `, ${r.age}` : ''}</H4>
-                      <Small>{r.occupation || 'Renter'}</Small>
+                      <H4>{r.name}</H4>
+                      <Small>Renter</Small>
                       <Small style={{ marginTop: 2 }}>{place}</Small>
                     </View>
                   </View>

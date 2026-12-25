@@ -24,7 +24,7 @@ import { EMPTY_MOVE_BASICS, moveBasicsFromRow, moveBasicsProblem, moveBasicsToSa
 import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
-import { GENDER_FIELD, nextGenderValue } from '../../constants/genderFieldCopy';
+import { GENDER_FIELD, nextGenderValue, isGenderFieldValue } from '../../constants/genderFieldCopy';
 import {
   MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasFromProfile, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
 } from '../../components/MatchingExtrasOptIn';
@@ -137,7 +137,7 @@ export default function WebProfileQuestionnaireScreen() {
       setBirthday(u.birthday || '');
       setBirthdayOnFile(u.birthday || '');
       // Legacy rows hold 'Female'/'Male'/'Non-binary'/'other'; normalize for display + save.
-      { const g = normalizeSelfGender(u.gender); setGender(g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : ''); }
+      { const g = normalizeSelfGender(u.gender); setGender(isGenderFieldValue(g) ? g : ''); }
       setGenderSelfDescription(u.gender_self_description || '');
       setWhatIDo(u.what_i_do || ''); // never prefilled from occupation
       setCity(u.city || u.location || '');
