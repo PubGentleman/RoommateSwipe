@@ -52,7 +52,7 @@ const SECTIONS = [
     title: 'Data deletion',
     body: [
       'To delete your account in Rhome: sign in, open Settings, and choose "Delete account." Confirm when asked.',
-      deletionPolicyParagraph(),
+      deletionPolicyParagraph().replace(/^You can delete your account in the app under Settings\.\s*/, ''),
       'If you cannot sign in, or you signed in with Facebook, Google or Apple and want your data deleted, email support@rhomeapp.io from the email address on your Rhome account. Use the subject "Delete my account" and tell us the email address or sign-in method on the account so we can find it.',
       'You can also email support@rhomeapp.io to ask for a copy of your data.',
       'If you signed in with Facebook: deleting your Rhome account removes the Rhome account linked to your Facebook login. You can also remove Rhome from the apps and websites connected to your Facebook account. Removing the app there stops Facebook from sharing information with Rhome, but it does not by itself delete the data already stored in your Rhome account. To delete that data, use one of the steps above.',

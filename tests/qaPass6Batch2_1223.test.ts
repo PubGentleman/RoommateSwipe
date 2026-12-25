@@ -73,7 +73,7 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
   it('8. Boost packs and listing boost gate paid buys behind TOP_UPS_ENABLED', () => {
     const bp = read('screens/web/WebBoostPacksScreen.tsx');
     expect(bp).toContain('TOP_UPS_ENABLED');
-    expect(bp).toContain('disabled={!TOP_UPS_ENABLED || busy}');
+    expect(bp).toContain('disabled={!TOP_UPS_ENABLED || !paidBoostLive || busy}');
 
     const lb = read('screens/web/WebListingBoostScreen.tsx');
     expect(lb).toContain('TOP_UPS_ENABLED');

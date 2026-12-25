@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { withLoadTimeout } from '../../utils/authBootstrap';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
@@ -229,23 +230,26 @@ export default function WebRoommatesScreen() {
   const [deckMeta, setDeckMeta] = useState<DeckMeta | null>(null);
   const [alertOn, setAlertOn] = useState(false);
   const [busy, setBusy] = useState<'widen' | 'look_again' | 'alert' | null>(null);
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async (mode: DeckMode = 'normal') => {
     if (!user) { setLoading(false); return; }
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     try {
-      const data = await Promise.race([
+      const data = await withLoadTimeout(
         getSwipeDeck(user.id, undefined, maxBudget ? { budgetMax: maxBudget } : undefined, mode, { ignoreSessionSeen: true }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Loading is taking longer than expected. Please try again.')), 15000)
-        ),
-      ]);
+        15000,
+        'Loading is taking longer than expected. Please try again.',
+      );
+      if (seq !== loadSeqRef.current) return;
       setCards((data || []).map(mapToCard));
       setDeckMode(mode);
       setDeckMeta(getLastDeckMeta());
       setVisibleCount(PAGE_SIZE);
     } catch (e: any) {
+      if (seq !== loadSeqRef.current) return;
       if (isInvalidAuthError(e)) {
         setError(null);
         try { navigation.navigate('Login' as any); } catch { /* no-op */ }
@@ -253,9 +257,9 @@ export default function WebRoommatesScreen() {
       }
       setError(e?.message || 'Could not load roommates');
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, maxBudget]);
 
   useEffect(() => { load('normal'); }, [load]);
   useEffect(() => { if (user) getNewMatchAlert(user.id).then(setAlertOn).catch(() => {}); }, [user?.id]);

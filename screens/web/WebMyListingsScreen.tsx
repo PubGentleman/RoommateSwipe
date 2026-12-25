@@ -180,12 +180,12 @@ export default function WebMyListingsScreen() {
     }
   };
 
-  const publishDraft = async (p: Property) => {
+  const publishDraft = async (p: Property, skipConfirm = false) => {
     setMenuOpenId(null);
-    if (!(await confirmAction(`Publish "${p.title}"? It will become visible to renters.`))) return;
+    if (!skipConfirm && !(await confirmAction(`Publish "${p.title}"? It will become visible to renters.`))) return;
     setError(null);
     // Per-state listing terms (draft 197): making a listing live again asks for that state's terms if not accepted yet.
-    if (!(await ensureStateTerms({ listingState: p.state, publishing: true, wasPublished: listingWasPublished(p) }, () => publishDraft(p)))) return;
+    if (!(await ensureStateTerms({ listingState: p.state, publishing: true, wasPublished: listingWasPublished(p) }, () => publishDraft(p, true)))) return;
     try {
       await updateListing(p.id, { is_draft: false, is_active: true, is_paused: false }, user?.id);
       setListings((prev) => prev.map((x) => (x.id === p.id ? { ...x, isDraft: false, is_draft: false, isActive: true, is_active: true, isPaused: false, is_paused: false, available: true } as any : x)));

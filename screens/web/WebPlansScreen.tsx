@@ -82,7 +82,7 @@ export default function WebPlansScreen() {
           <Sub style={{ textAlign: 'center', marginTop: 6 }}>
             {isHost
               ? 'Host, agent and company plans are flat monthly subscriptions. Nothing is priced per match, per lease or per placement.'
-              : 'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'}
+              : 'During the free invite-only beta, paid plans and boosts are turned off. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'}
           </Sub>
         </View>
 

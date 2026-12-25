@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
+import { withLoadTimeout } from '../../utils/authBootstrap';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   isAutoMatchEnabled,
@@ -108,6 +109,7 @@ export default function WebPiAutoMatchSettingsScreen() {
   const { user } = useAuth();
   const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [roommates, setRoommates] = useState<string>('No preference');
@@ -125,14 +127,19 @@ export default function WebPiAutoMatchSettingsScreen() {
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
+    setLoadError(null);
     try {
-      const [en, st, gs, profile] = await Promise.all([
-        isAutoMatchEnabled(user.id),
-        getAutoMatchStats(user.id),
-        getUserAutoGroups(user.id),
-        // Own row only, through get_my_profile(): the roommate gender preference is a private column (draft 89).
-        fetchMyProfileRow(),
-      ]);
+      const [en, st, gs, profile] = await withLoadTimeout(
+        Promise.all([
+          isAutoMatchEnabled(user.id),
+          getAutoMatchStats(user.id),
+          getUserAutoGroups(user.id),
+          // Own row only, through get_my_profile(): the roommate gender preference is a private column (draft 89).
+          fetchMyProfileRow(),
+        ]),
+        15000,
+        'Loading auto-match settings is taking longer than expected. Please try again.',
+      );
       setEnabled(en);
       setStats(st);
       setGroups(gs || []);
@@ -152,6 +159,8 @@ export default function WebPiAutoMatchSettingsScreen() {
         setGender(GENDER_LABEL_BY_KEY[gKey] || 'Any');
         setGenderOptIn(p.gender_filter_opt_in === true);
       }
+    } catch (e: any) {
+      setLoadError(e?.message || 'Could not load auto-match settings.');
     } finally {
       setLoading(false);
     }
@@ -212,6 +221,13 @@ export default function WebPiAutoMatchSettingsScreen() {
 
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+        ) : loadError ? (
+          <View style={{ padding: 48, alignItems: 'center', gap: 12 }}>
+            <Text style={{ fontSize: 14, color: C.ink2, textAlign: 'center' }}>{loadError}</Text>
+            <Pressable onPress={() => load()} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: R.md, backgroundColor: C.primary }}>
+              <Text style={{ color: '#fff', fontWeight: '700' }}>Try again</Text>
+            </Pressable>
+          </View>
         ) : !isRoommateSeeker ? (
           <View style={[s.card, { alignItems: 'center', paddingVertical: 36 }]}>
             <Feather name="users" size={28} color={C.ink3} />

@@ -34,10 +34,10 @@ function flag(envValue: string | undefined, dflt: boolean): boolean {
   return dflt;
 }
 
-/** Production switch for renter profile boosts. ON (Errol, Dec 7 2026 6:09 PM ET). Kill switch: set the env var to 'false'. */
-export const RENTER_PROFILE_BOOST_PRODUCTION_DEFAULT = true;
-/** Production switch for Super Interests. ON (Errol, Dec 7 2026 6:18 PM ET). Kill switch: set the env var to 'false'. */
-export const SUPER_INTEREST_PRODUCTION_DEFAULT = true;
+/** Production switch for renter profile boosts. OFF for free invite-only beta (QA Pass 14 Bug #2; matches /terms & app_feature_flags). Set env var to 'true' to enable. */
+export const RENTER_PROFILE_BOOST_PRODUCTION_DEFAULT = false;
+/** Production switch for Super Interests. OFF for free invite-only beta (QA Pass 14 Bug #2; matches /terms & app_feature_flags). Set env var to 'true' to enable. */
+export const SUPER_INTEREST_PRODUCTION_DEFAULT = false;
 
 export function renterProfileBoostEnabled(envValue?: string | null): boolean {
   const v = envValue ?? readEnv(['RENTER_PROFILE_BOOST_ENABLED', 'EXPO_PUBLIC_RENTER_PROFILE_BOOST_ENABLED']);

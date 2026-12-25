@@ -9,6 +9,7 @@ import { View, Text, Switch } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchMyLiveInHostGenderOptIn, saveMyLiveInHostGenderOptIn, fetchMyListingsForGenderGate } from '../services/liveInHostGenderService';
 import { hostGenderSettingsToggleAvailable } from '../utils/liveInHostGenderAccess';
+import { SETTINGS_TOGGLE_COLORS } from '../constants/settingsToggleColors';
 
 export function LiveInHostGenderSettingsToggle({ ink = '#111827', muted = '#6B7280' }: { ink?: string; muted?: string }) {
   const { user } = useAuth();
@@ -46,7 +47,7 @@ export function LiveInHostGenderSettingsToggle({ ink = '#111827', muted = '#6B72
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>See and filter renters by gender</Text>
         <Text style={{ fontSize: 12, color: muted, marginTop: 2, lineHeight: 17 }}>
-          Off unless you turn it on. Only applies to a room or shared room in a unit you live in. Renters who did not share a gender are not shown when you pick Female, Male or Non-binary.
+          Off unless you turn it on. Only applies to a room or shared room in a unit you live in that is not publicly assisted housing (you confirm this on the listing). Renters who did not share a gender are not shown when you pick Female, Male or Non-binary.
         </Text>
         {note ? <Text style={{ fontSize: 12, color: '#B91C1C', marginTop: 4 }}>{note}</Text> : null}
       </View>
@@ -55,6 +56,9 @@ export function LiveInHostGenderSettingsToggle({ ink = '#111827', muted = '#6B72
         value={on}
         disabled={saving}
         onValueChange={(v) => { void flip(v); }}
+        trackColor={{ false: SETTINGS_TOGGLE_COLORS.trackOff, true: SETTINGS_TOGGLE_COLORS.trackOn }}
+        thumbColor={SETTINGS_TOGGLE_COLORS.thumb}
+        {...({ activeThumbColor: SETTINGS_TOGGLE_COLORS.thumb } as any)}
         accessibilityLabel="See and filter renters by gender"
       />
     </View>

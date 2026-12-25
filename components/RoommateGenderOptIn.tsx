@@ -15,6 +15,7 @@ import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../constants/
 import { ROOMMATE_GENDER_PREFERENCE_OPTIONS } from '../constants/roommateGenderPreferenceOptions';
 import { gateGenderPreferenceChange } from '../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../utils/genderPreferenceConfirmStore';
+import { SETTINGS_TOGGLE_COLORS } from '../constants/settingsToggleColors';
 
 export type GenderOptInState = { optedIn: boolean; preference: string };
 
@@ -68,7 +69,9 @@ export function RoommateGenderOptIn({ value, onChange, userId, ask, colors, titl
           value={value.optedIn}
           onValueChange={(v) => { void setOn(v); }}
           accessibilityLabel={title}
-          trackColor={{ true: primary }}
+          trackColor={{ false: SETTINGS_TOGGLE_COLORS.trackOff, true: SETTINGS_TOGGLE_COLORS.trackOn }}
+          thumbColor={SETTINGS_TOGGLE_COLORS.thumb}
+          {...({ activeThumbColor: SETTINGS_TOGGLE_COLORS.thumb } as any)}
         />
       </View>
       {value.optedIn ? (

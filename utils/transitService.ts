@@ -1,4 +1,5 @@
 import { placesAutocomplete, placeDetails } from '../lib/placesProxy';
+import { NYC_BOUNDS, isNycZip } from './nycAddress';
 
 export interface TransitStop {
   name: string;
@@ -12,6 +13,26 @@ const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '';
  * Free geocoder first (OpenStreetMap Nominatim, no key). Before Dec 7 2026 this only called Google and returned null when the key was not in the
  * build, so listings saved without coordinates and the transit lookup never ran. Google stays as a last resort only when a key is configured.
  */
+// Bounding check slightly padded around NYC_BOUNDS to reject bogus matches in eastern Long Island / upstate NY.
+export function isWithinNycBounds(pt: { lat: number; lng: number }): boolean {
+  const pad = 0.03;
+  return (
+    Number.isFinite(pt.lat) &&
+    Number.isFinite(pt.lng) &&
+    pt.lat >= NYC_BOUNDS.south - pad &&
+    pt.lat <= NYC_BOUNDS.north + pad &&
+    pt.lng >= NYC_BOUNDS.west - pad &&
+    pt.lng <= NYC_BOUNDS.east + pad
+  );
+}
+
+export function isNycGeocodeQuery(address: string, city: string, state: string): boolean {
+  const joined = [address, city, state].join(' ');
+  const zipMatch = joined.match(/\b(\d{5})\b/);
+  if (zipMatch && isNycZip(zipMatch[1])) return true;
+  return /\b(new york|nyc|manhattan|brooklyn|queens|bronx|staten island|astoria|long island city|flushing|harlem|williamsburg|bushwick|crown heights|park slope)\b/i.test(joined);
+}
+
 export async function geocodeAddress(
   address: string,
   city: string,
@@ -19,8 +40,19 @@ export async function geocodeAddress(
 ): Promise<{ lat: number; lng: number } | null> {
   const full = [address, city, state].map((x) => (x || '').trim()).filter(Boolean).join(', ');
   if (!full) return null;
+  const expectNyc = isNycGeocodeQuery(address, city, state);
+  const accept = (pt: { lat: number; lng: number } | null): { lat: number; lng: number } | null => {
+    if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lng)) return null;
+    if (expectNyc && !isWithinNycBounds(pt)) return null;
+    return pt;
+  };
+  // Try Nominatim first (free, no key). For NYC queries, bound the search to NYC_BOUNDS and reject out-of-bounds matches
+  // so an ambiguous typed street (e.g. "123 Test Street, Astoria, Queens NY 11102") never silently lands in eastern Long Island.
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(full)}`, {
+    const viewbox = expectNyc
+      ? `&viewbox=${NYC_BOUNDS.west},${NYC_BOUNDS.north},${NYC_BOUNDS.east},${NYC_BOUNDS.south}&bounded=1`
+      : '';
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&addressdetails=1${viewbox}&q=${encodeURIComponent(full)}`, {
       headers: { Accept: 'application/json' },
     });
     if (res.ok) {
@@ -28,7 +60,8 @@ export async function geocodeAddress(
       const r = Array.isArray(rows) ? rows[0] : null;
       const lat = r ? parseFloat(r.lat) : NaN;
       const lng = r ? parseFloat(r.lon) : NaN;
-      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+      const pt = accept({ lat, lng });
+      if (pt) return pt;
     }
   } catch { /* fall through */ }
   // Second try: Google through the server-side places-proxy (Google key stays in Supabase secrets). Signed-in users only; returns null otherwise.
@@ -36,7 +69,10 @@ export async function geocodeAddress(
     const hits = await placesAutocomplete(full);
     if (hits.length > 0) {
       const d = await placeDetails(hits[0].placeId);
-      if (d && d.lat !== null && d.lng !== null) return { lat: d.lat, lng: d.lng };
+      if (d && d.lat !== null && d.lng !== null) {
+        const pt = accept({ lat: d.lat, lng: d.lng });
+        if (pt) return pt;
+      }
     }
   } catch { /* fall through */ }
   if (!GOOGLE_API_KEY) return null;
@@ -45,7 +81,8 @@ export async function geocodeAddress(
     const data = await res.json();
     if (data.status === 'OK' && data.results.length > 0) {
       const loc = data.results[0].geometry.location;
-      return { lat: loc.lat, lng: loc.lng };
+      const pt = accept({ lat: loc.lat, lng: loc.lng });
+      if (pt) return pt;
     }
   } catch { /* none */ }
   return null;

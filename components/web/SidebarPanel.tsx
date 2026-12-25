@@ -229,7 +229,9 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           return next;
         });
       });
+      const hostTimer = setTimeout(() => { if (alive && reqId === hostReqRef.current) setWeekLoading(false); }, 12000);
       loadHostWeek(user).then((d) => {
+        clearTimeout(hostTimer);
         if (!alive || reqId !== hostReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
         const prev = peekHostWeekCache(user.id);
@@ -237,7 +239,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
         rememberHostWeek(user.id, merged);
         setWeek(merged);
         setWeekLoading(false);
-      }).catch(() => { if (alive && reqId === hostReqRef.current) setWeekLoading(false); });
+      }).catch(() => { clearTimeout(hostTimer); if (alive && reqId === hostReqRef.current) setWeekLoading(false); });
       countAllListings(user.id).then((n) => { if (alive) setListingCount(n); });
     } else if (isRenter) {
       const reqId = ++renterReqRef.current;
@@ -260,7 +262,9 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           return next;
         });
       });
+      const renterTimer = setTimeout(() => { if (alive && reqId === renterReqRef.current) setRenterWeekLoading(false); }, 12000);
       loadRenterWeek(user.id).then((d) => {
+        clearTimeout(renterTimer);
         if (!alive || reqId !== renterReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
         const prev = peekRenterWeekCache(user.id);
@@ -270,6 +274,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
         setRenterUnread(merged.unreadMessages);
         setRenterWeekLoading(false);
       }).catch(() => {
+        clearTimeout(renterTimer);
         if (!alive || reqId !== renterReqRef.current) return;
         setRenterWeekLoading(false);
         loadRenterUnread(user.id).then((n) => { if (alive && reqId === renterReqRef.current) setRenterUnread(n); });

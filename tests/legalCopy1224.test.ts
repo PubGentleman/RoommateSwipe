@@ -113,7 +113,7 @@ describe('legal copy 1224', () => {
     expect(read('screens/web/WebTermsOfServiceScreen.tsx')).toContain('GENDER_TERMS_LINE');
     expect(read('screens/web/WebTermsOfServiceScreen.tsx')).toContain('GENDER_TERMS_HARASSMENT_LINE');
     for (const f of TERMS.filter((f) => f.endsWith('.html'))) {
-      expect(read(f), f).toContain('Harassing or discriminating against someone because they are trans or nonbinary breaches these Terms.');
+      expect(read(f), f).toContain('Harassing or discriminating against someone because they are trans or Non-binary breaches these Terms.');
       expect(read(f), f).toContain('Gender is optional and self-reported. Rhome does not verify it.');
     }
   });

@@ -2,7 +2,7 @@
  * Renter profile boosts + paid Super Interests (Errol, Dec 7 2026 6:07 / 6:09 / 6:18 PM ET).
  * Catalogs, feature flags, webhook crediting (idempotent), deck ordering, server-side spend and alert trigger drafts.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 
@@ -66,17 +66,17 @@ describe('catalogs', () => {
   });
 });
 
-describe('feature flags: renter profile boosts and Super Interests ON, others OFF', () => {
-  it('production defaults are ON', () => {
-    expect(RENTER_PROFILE_BOOST_PRODUCTION_DEFAULT).toBe(true);
-    expect(SUPER_INTEREST_PRODUCTION_DEFAULT).toBe(true);
+describe('feature flags: renter profile boosts and Super Interests default OFF for free beta', () => {
+  it('production defaults are OFF for beta', () => {
+    expect(RENTER_PROFILE_BOOST_PRODUCTION_DEFAULT).toBe(false);
+    expect(SUPER_INTEREST_PRODUCTION_DEFAULT).toBe(false);
   });
-  it('env kill switch only honours true/false', () => {
+  it('env switch only honours true/false', () => {
     expect(renterProfileBoostEnabled('false')).toBe(false);
     expect(renterProfileBoostEnabled('true')).toBe(true);
-    expect(renterProfileBoostEnabled(undefined)).toBe(true);
+    expect(renterProfileBoostEnabled(undefined)).toBe(false);
     expect(superInterestEnabled('FALSE')).toBe(false);
-    expect(superInterestEnabled('0')).toBe(true);
+    expect(superInterestEnabled('0')).toBe(false);
   });
   it('checkout allows profile_boost and super_interest_pack; the 24-Hour Pass, message credits and legacy super_interest are refused', () => {
     const co = read('supabase/functions/create-checkout-session/index.ts');
@@ -181,6 +181,8 @@ describe('deck ordering: live-boosted renters first', () => {
 });
 
 describe('Super Interest spend path is server-side', () => {
+  beforeEach(() => { process.env.EXPO_PUBLIC_SUPER_INTEREST_ENABLED = 'true'; });
+  afterEach(() => { delete process.env.EXPO_PUBLIC_SUPER_INTEREST_ENABLED; });
   it('sendSuperInterestServer calls send_super_interest and maps out-of-credits (P0001)', async () => {
     rpcResult = { data: [{ interest_card_id: 'card1', spent_from: 'free_weekly', free_remaining: 0, paid_credits: 0, unlimited: false }], error: null };
     const ok = await sendSuperInterestServer('r2');

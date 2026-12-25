@@ -218,6 +218,7 @@ export default function WebCreateListingScreen() {
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [mapCoords, setMapCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [geocodeWarn, setGeocodeWarn] = useState<string | null>(null);
 
   // Server-side Google Places (places-proxy) suggestions, used only when this build has no browser Maps key.
   const [addrSuggestions, setAddrSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -237,7 +238,13 @@ export default function WebCreateListingScreen() {
     if (!a || !c) return;
     const seq = ++geoSeq.current;
     geocodeAddress(a, c, state).then((pt) => {
-      if (pt && seq === geoSeq.current) setMapCoords(pt);
+      if (seq !== geoSeq.current) return;
+      if (pt) {
+        setMapCoords(pt);
+        setGeocodeWarn(null);
+      } else {
+        setGeocodeWarn('We could not pinpoint this NYC address automatically. Pick a suggestion from the dropdown or verify the street and ZIP.');
+      }
     }).catch(() => {});
   };
 
@@ -378,7 +385,7 @@ export default function WebCreateListingScreen() {
       state: d.state || '',
       zip: d.zip || '',
     }));
-    if (d.lat !== null && d.lng !== null) setMapCoords({ lat: d.lat, lng: d.lng });
+    if (d.lat !== null && d.lng !== null) { setMapCoords({ lat: d.lat, lng: d.lng }); setGeocodeWarn(null); }
     else setMapCoords(null);
   };
 
@@ -455,9 +462,9 @@ export default function WebCreateListingScreen() {
           sqft: l.sqft != null ? String(l.sqft) : '',
           bedrooms: l.bedrooms != null ? String(l.bedrooms) : '',
           bathrooms: l.bathrooms != null ? String(l.bathrooms) : '',
-          // Edit: start unanswered so the host explicitly picks Yes or No again (stored false may be the old default).
-          hostLivesIn: '',
-          hostLivesInAnswered: false,
+          // Edit: hydrate saved true (explicitly answered Yes) + attestation; keep false/null unanswered (legacy rows may hold old false default).
+          hostLivesIn: l.host_lives_in === true ? 'yes' : '',
+          hostLivesInAnswered: l.host_lives_in === true,
           attested: !!l.not_publicly_assisted_attested_at,
           existingRoommates: l.existing_roommates_count != null ? String(l.existing_roommates_count) : (Array.isArray(l.existing_roommates) && l.existing_roommates.length ? String(l.existing_roommates.length) : ''),
           address: l.address || '',
@@ -1182,6 +1189,9 @@ export default function WebCreateListingScreen() {
                     }}
                   />
                 </Field>
+                {geocodeWarn ? (
+                  <Text accessibilityRole="alert" style={{ fontSize: 12, color: '#B45309', marginTop: -8, marginBottom: 6 }}>{geocodeWarn}</Text>
+                ) : null}
                 {addrSuggestions.length > 0 ? (
                   <View style={{ marginTop: -10, borderWidth: 1, borderColor: C.line ?? '#E5E7EB', borderRadius: 10, backgroundColor: '#fff', overflow: 'hidden' }}>
                     {addrSuggestions.map((sug) => (

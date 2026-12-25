@@ -27,6 +27,17 @@ const ROLES = [
   { key: 'company', emoji: '🏢', title: 'Company', l1: 'Corporate', l2: 'housing' },
 ];
 
+function WebSignupForm({ onSubmit, children }: { onSubmit: () => void; children: React.ReactNode }) {
+  if (Platform.OS === 'web') {
+    return React.createElement('form', {
+      onSubmit: (e: any) => { e.preventDefault(); onSubmit(); },
+      noValidate: true,
+      style: { display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 24 },
+    }, children);
+  }
+  return <View style={{ gap: 14, marginBottom: 24 }}>{children}</View>;
+}
+
 export default function WebSignUpScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -109,7 +120,7 @@ export default function WebSignUpScreen() {
             <Text role="heading" aria-level={1} style={s.h1}>Create your account</Text>
             <Text style={s.lead}>Let's start with the basics</Text>
 
-            <View style={{ gap: 14, marginBottom: 24 }}>
+            <WebSignupForm onSubmit={onContinue}>
               <View style={[s.nameRow, narrow && { flexDirection: 'column' }]}>
                 <View style={s.nameCol}>
                   <Text style={s.lbl}>First name <Text style={{ color: C.ink3, fontWeight: '500' }}>(required)</Text></Text>
@@ -185,7 +196,7 @@ export default function WebSignUpScreen() {
                 </View>
                 <Text style={[s.sub, { marginTop: 6 }]} testID="signup-password-rules">Use at least 8 characters. A mix of letters and numbers is stronger.</Text>
               </View>
-            </View>
+            </WebSignupForm>
 
             <Text role="heading" aria-level={2} style={s.h3}>What are you looking for?</Text>
             <Text style={[s.sub, { marginBottom: 16 }]}>Choose the role that fits you best</Text>

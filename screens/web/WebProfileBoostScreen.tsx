@@ -4,8 +4,9 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  createProfileBoostCheckout, getMyProfileBoost, isProfileBoostLive, isSuperInterestLive, NATIVE_BUY_NOTE, type MyProfileBoost,
+  createProfileBoostCheckout, getMyProfileBoost, NATIVE_BUY_NOTE, type MyProfileBoost,
 } from '../../services/profileBoostService';
+import { useMonetizationFlags, BETA_PAID_OFF_COPY } from '../../hooks/useMonetizationFlags';
 import {
   PROFILE_BOOST_TIERS, PROFILE_BOOST_COPY, SUPER_INTEREST_PACKS, formatUsd,
   RENTER_DAY_PASS, RENTER_DAY_PASS_INCLUDES, MESSAGE_CREDIT_PACKS, MESSAGE_CREDIT_SUMMARY, ONE_TIME_CHARGE_LABEL,
@@ -35,8 +36,9 @@ export default function WebProfileBoostScreen() {
     if (u.hostType === 'agent' || u.hostType === 'company' || u.role === 'agent' || u.role === 'company') return false;
     return u.role === 'renter' || u.activeMode === 'renter';
   })();
-  const boostLive = isProfileBoostLive();
-  const siLive = isSuperInterestLive();
+  const monetization = useMonetizationFlags();
+  const boostLive = monetization.profileBoostLive;
+  const siLive = monetization.superInterestLive;
   const native = Platform.OS !== 'web';
 
   const [pick, setPick] = useState<BoostType>('standard');
@@ -162,25 +164,33 @@ export default function WebProfileBoostScreen() {
             {/* Paid renter plans: Elite's free boost each month (nothing renders while the switch is OFF). */}
             <EliteBoostCard onClaimed={load} />
 
-            <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 18 }}>
-              {BOOST_TYPES.map((t) => {
-                const tier = PROFILE_BOOST_TIERS[t];
-                const active = pick === t;
-                return (
-                  <Pressable key={t} onPress={() => setPick(t)} style={[s.pack, active && s.packActive]} accessibilityRole="button" accessibilityState={{ selected: active }}>
-                    <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{tier.durationText}</Text>
-                    <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, marginTop: 10 }}>{formatUsd(tier.cents)}</Text>
-                    <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4 }}>One-time</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {boostLive && !native ? (
-              <Button label={busy === 'boost' ? 'Opening checkout…' : `Boost my profile · ${formatUsd(PROFILE_BOOST_TIERS[pick].cents)}`} full onPress={buyBoost} disabled={!!busy} style={{ marginTop: 18 }} />
+            {boostLive ? (
+              <>
+                <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 18 }}>
+                  {BOOST_TYPES.map((t) => {
+                    const tier = PROFILE_BOOST_TIERS[t];
+                    const active = pick === t;
+                    return (
+                      <Pressable key={t} onPress={() => setPick(t)} style={[s.pack, active && s.packActive]} accessibilityRole="button" accessibilityState={{ selected: active }}>
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{tier.durationText}</Text>
+                        <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, marginTop: 10 }}>{formatUsd(tier.cents)}</Text>
+                        <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4 }}>One-time</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {!native ? (
+                  <Button label={busy === 'boost' ? 'Opening checkout…' : `Boost my profile · ${formatUsd(PROFILE_BOOST_TIERS[pick].cents)}`} full onPress={buyBoost} disabled={!!busy} style={{ marginTop: 18 }} />
+                ) : (
+                  <Button label="Buy on rhomeapp.io" full disabled onPress={() => {}} style={{ marginTop: 18 }} />
+                )}
+                <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 8 }}>Starts when payment goes through · One-time charge, not a subscription</Text>
+              </>
             ) : (
-              <Button label={boostLive ? 'Buy on rhomeapp.io' : 'Coming soon'} full disabled onPress={() => {}} style={{ marginTop: 18 }} />
+              <Card style={{ marginTop: 18 }}>
+                <View testID="profile-boost-beta-off"><Sub>{BETA_PAID_OFF_COPY}</Sub></View>
+              </Card>
             )}
-            <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 8 }}>Starts when payment goes through · One-time charge, not a subscription</Text>
 
             <Card style={{ marginTop: 28 }}>
               <H3>Super Interests</H3>
@@ -188,20 +198,26 @@ export default function WebProfileBoostScreen() {
                 Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </Sub>
               {si ? <Sub style={{ marginTop: 6 }}>You have: {superInterestBalanceLabel(si)}{addons?.passActive && addons.passSuperInterestsLeft > 0 ? ` + ${addons.passSuperInterestsLeft} from your 24-Hour Pass` : ''}</Sub> : null}
-              <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 14 }}>
-                {Object.values(SUPER_INTEREST_PACKS).map((p) => (
-                  <View key={p.id} style={s.pack}>
-                    <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{p.stripeName}</Text>
-                    <Text style={{ fontSize: 24, fontWeight: '900', color: C.ink, marginTop: 8 }}>{formatUsd(p.cents)}</Text>
-                    {siLive && !native ? (
-                      <Button label={busy === p.id ? 'Opening…' : 'Buy'} size="sm" onPress={() => buySi(p.id)} disabled={!!busy} style={{ marginTop: 10 }} />
-                    ) : (
-                      <Button label={siLive ? 'Buy on rhomeapp.io' : 'Coming soon'} size="sm" disabled onPress={() => {}} style={{ marginTop: 10 }} />
-                    )}
+              {siLive ? (
+                <>
+                  <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 14 }}>
+                    {Object.values(SUPER_INTEREST_PACKS).map((p) => (
+                      <View key={p.id} style={s.pack}>
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{p.stripeName}</Text>
+                        <Text style={{ fontSize: 24, fontWeight: '900', color: C.ink, marginTop: 8 }}>{formatUsd(p.cents)}</Text>
+                        {!native ? (
+                          <Button label={busy === p.id ? 'Opening…' : 'Buy'} size="sm" onPress={() => buySi(p.id)} disabled={!!busy} style={{ marginTop: 10 }} />
+                        ) : (
+                          <Button label="Buy on rhomeapp.io" size="sm" disabled onPress={() => {}} style={{ marginTop: 10 }} />
+                        )}
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-              <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{ONE_TIME_CHARGE_LABEL}</Text>
+                  <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{ONE_TIME_CHARGE_LABEL}</Text>
+                </>
+              ) : (
+                <Sub style={{ marginTop: 10 }} testID="super-interest-beta-off">{BETA_PAID_OFF_COPY}</Sub>
+              )}
             </Card>
 
             {passLive ? (

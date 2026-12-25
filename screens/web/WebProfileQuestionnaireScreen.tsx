@@ -1,4 +1,5 @@
 import { WHAT_I_DO_MAX } from '../../utils/matchingCore';
+import { withLoadTimeout } from '../../utils/authBootstrap';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -85,6 +86,7 @@ export default function WebProfileQuestionnaireScreen() {
   const [savedMoveIn, setSavedMoveIn] = useState<string>('');
   const [moveProblem, setMoveProblem] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -128,8 +130,13 @@ export default function WebProfileQuestionnaireScreen() {
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
+    setLoadError(null);
     try {
-      const me: any = await getMyProfile(user.id);
+      const me: any = await withLoadTimeout(
+        getMyProfile(user.id),
+        15000,
+        'Loading your profile is taking longer than expected. Please try again.',
+      );
       const u = me?.user || me || {};
       const p = me?.profile || {};
       setFullName(u.full_name || '');
@@ -163,7 +170,9 @@ export default function WebProfileQuestionnaireScreen() {
       setIdealRoommate(p.ideal_roommate_text || '');
       { const mb = moveBasicsFromRow(p); setMoveBasics(mb); setSavedMoveIn(mb.moveInDate); }
     } catch (e: any) {
-      notify(e?.message || 'Could not load profile');
+      const msg = e?.message || 'Could not load profile';
+      setLoadError(msg);
+      notify(msg);
     } finally {
       setLoading(false);
     }
@@ -291,6 +300,17 @@ export default function WebProfileQuestionnaireScreen() {
       <WebPage>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
           <ActivityIndicator color={C.primary} />
+        </View>
+      </WebPage>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <WebPage>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64, gap: 12 }}>
+          <Sub>{loadError}</Sub>
+          <Button label="Try again" onPress={() => load()} />
         </View>
       </WebPage>
     );

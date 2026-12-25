@@ -41,7 +41,7 @@ export const GENDER_PREFERENCE_CONFIRM = {
 export const GENDER_TERMS_LINE = 'Gender is optional and self-reported. Rhome does not verify it. Roommate gender preferences are chosen by users for sharing a home, and Rhome does not endorse or encourage them. We may change or remove this setting at any time.';
 
 /** Terms of Service line on harassment (plain, matches the existing Terms bullets). */
-export const GENDER_TERMS_HARASSMENT_LINE = 'Harassing or discriminating against someone because they are trans or nonbinary breaches these Terms.';
+export const GENDER_TERMS_HARASSMENT_LINE = 'Harassing or discriminating against someone because they are trans or Non-binary breaches these Terms.';
 
 /**
  * Privacy Policy gender text (FULL-DISCLOSURE build, Errol via Elon, Dec 2 2026, 4:22 PM ET). It discloses that other people using the app may be able to see gender, and what gender is used for.

@@ -7,6 +7,7 @@ import { BOOST_PACKS } from '../../utils/hostPricing';
 import { createBoostPackCheckoutSession } from '../../services/paymentService';
 import { canPurchaseBoost } from '../../services/listingBoostService';
 import { TOP_UPS_ENABLED } from '../../services/topUpService';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { BOOST_TIERS } from '../../supabase/functions/_shared/boosts.ts';
 import { C, R, Button, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
@@ -30,11 +31,13 @@ const STEPS = [
 export default function WebBoostPacksScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const monetization = useMonetizationFlags();
+  const paidBoostLive = TOP_UPS_ENABLED && monetization.listingBoostLive;
   const [busyPackId, setBusyPackId] = useState<string | null>(null);
   const [activeTier, setActiveTier] = useState<BoostType>('quick');
 
   const onBuy = async (boostType: BoostType, pack: any) => {
-    if (!TOP_UPS_ENABLED) { notify('Boost pack purchases are coming soon.'); return; }
+    if (!paidBoostLive) { notify('Boost pack purchases are turned off during the beta.'); return; }
     if (!user?.id) { notify('Please sign in to purchase'); return; }
     if (!canPurchaseBoost(user as any)) { notify('Boosts are for host accounts.'); return; }
     if (Platform.OS !== 'web') { notify('Open this on the web to complete checkout.'); return; }
@@ -154,7 +157,7 @@ export default function WebBoostPacksScreen() {
                   size="sm"
                   variant={highlighted ? 'primary' : 'outline'}
                   onPress={() => onBuy(activeTier, pack)}
-                  disabled={!TOP_UPS_ENABLED || busy}
+                  disabled={!TOP_UPS_ENABLED || !paidBoostLive || busy}
                   style={{ marginTop: 14 }}
                 />
               </View>

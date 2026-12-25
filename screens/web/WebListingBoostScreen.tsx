@@ -7,6 +7,7 @@ import { getListing } from '../../services/listingService';
 import { activateListingBoost, getMyBoostBalance, getActiveBoostCount, maxSimultaneousBoosts, canPurchaseBoost, boostedUntil, type BoostBalance } from '../../services/listingBoostService';
 import { createBoostCheckoutSession } from '../../services/paymentService';
 import { TOP_UPS_ENABLED } from '../../services/topUpService';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { BOOST_TIERS, BOOST_TYPES, formatCents, type BoostType } from '../../supabase/functions/_shared/boosts.ts';
 import { type HostPlan } from '../../constants/planLimits';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -42,6 +43,8 @@ export default function WebListingBoostScreen() {
 
   const hostPlan = (getHostPlan ? getHostPlan() : 'free') as HostPlan;
   // Any host can buy boosts (free plan included). No paid-plan gate.
+  const monetization = useMonetizationFlags();
+  const paidBoostLive = TOP_UPS_ENABLED && monetization.listingBoostLive;
   const canBuy = canPurchaseBoost(user as any);
   const credits = balance ? { quick: balance.quick, standard: balance.standard, extended: balance.extended } : null;
 
@@ -126,7 +129,7 @@ export default function WebListingBoostScreen() {
       return;
     }
 
-    if (!TOP_UPS_ENABLED) {
+    if (!paidBoostLive) {
       notify('Paid boost purchases are coming soon.');
       return;
     }
@@ -281,7 +284,7 @@ export default function WebListingBoostScreen() {
               })}
             </View>
 
-            <Button label={busy ? 'Activating…' : (credits?.[pick] ?? 0) > 0 ? 'Use credit & boost' : !TOP_UPS_ENABLED ? 'Paid boosts coming soon' : `Confirm & boost · ${priceForPack(pick).toFixed(2)}`} full onPress={onConfirm} disabled={busy || ((credits?.[pick] ?? 0) <= 0 && !TOP_UPS_ENABLED)} style={{ marginTop: 24 }} />
+            <Button label={busy ? 'Activating…' : (credits?.[pick] ?? 0) > 0 ? 'Use credit & boost' : !TOP_UPS_ENABLED ? 'Paid boosts coming soon' : `Confirm & boost · ${priceForPack(pick).toFixed(2)}`} full onPress={onConfirm} disabled={busy || ((credits?.[pick] ?? 0) <= 0 && !paidBoostLive)} style={{ marginTop: 24 }} />
             <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{TOP_UPS_ENABLED ? 'Starts as soon as payment or a credit goes through · One-time charge, not a subscription' : 'Paid boosts are coming soon. Any boost credits you already have can still be used.'}</Text>
           </>
         )}

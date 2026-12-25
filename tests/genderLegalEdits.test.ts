@@ -23,7 +23,7 @@ describe('Legal edits, Dec 2 3:30 PM: exact texts', () => {
   });
   it('Terms: gender line (exact) and the trans/nonbinary harassment sentence are in both Terms screens', () => {
     expect(GENDER_TERMS_LINE).toBe('Gender is optional and self-reported. Rhome does not verify it. Roommate gender preferences are chosen by users for sharing a home, and Rhome does not endorse or encourage them. We may change or remove this setting at any time.');
-    expect(GENDER_TERMS_HARASSMENT_LINE).toBe('Harassing or discriminating against someone because they are trans or nonbinary breaches these Terms.');
+    expect(GENDER_TERMS_HARASSMENT_LINE).toBe('Harassing or discriminating against someone because they are trans or Non-binary breaches these Terms.');
     for (const f of ['screens/web/WebTermsOfServiceScreen.tsx', 'screens/shared/TermsOfServiceScreen.tsx']) {
       expect(read(f), f).toContain('GENDER_TERMS_HARASSMENT_LINE');
       expect(read(f), f).toContain('GENDER_TERMS_LINE');

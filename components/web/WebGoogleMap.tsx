@@ -8,6 +8,8 @@ declare global {
   }
 }
 
+let warnedMissingMapsKey = false;
+
 export type MapPin = {
   id: string;
   lat: number;
@@ -107,7 +109,10 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
     const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY as string | undefined;
     let cancelled = false;
     if (!apiKey) {
-      console.warn('[WebGoogleMap] missing EXPO_PUBLIC_GOOGLE_MAPS_API_KEY, using OpenStreetMap fallback');
+      if (!warnedMissingMapsKey) {
+        warnedMissingMapsKey = true;
+        console.info('[WebGoogleMap] using OpenStreetMap tiles (Google key stays server-side in places-proxy)');
+      }
       startOsmFallback(() => cancelled);
       return () => { cancelled = true; };
     }

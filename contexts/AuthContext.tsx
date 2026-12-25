@@ -1,4 +1,5 @@
 import { consentFieldsFromRow } from '../utils/legalConsent';
+import { scheduleOutsideAuthLock, isDeletedAuthUserInsertError } from '../utils/authBootstrap';
 import { isInvalidAuthError } from '../utils/authErrors';
 import { extendRepersistGuard, forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
 import { clearAccountDeletedNotice, peekAccountDeletedNotice, storeAccountDeletedNotice } from '../utils/postDeleteNotice';
@@ -155,6 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sign-out race guard (Dec 24 2026): bumped when a sign-out starts and again when it ends. A user load that started
   // under an older value (initial load, background sync, TOKEN_REFRESHED, ...) must not put the signed-out user back.
   const authEpochRef = useRef(0);
+  const staleUserSignOutRef = useRef(false);
   const beginSignOut = () => { authEpochRef.current += 1; };
   const endSignOut = () => { authEpochRef.current += 1; };
 
@@ -166,16 +168,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (!isSupabaseConfigured) return;
 
+    const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
     const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
           if (!initialLoadDoneRef.current) return;
-          await loadUserFromSupabase(session, authEpochRef.current);
-          if (event === 'SIGNED_IN') {
-            // bugfix-batch-1222: referral links. Claims a stored invite code after email confirmation or social sign-in.
-            import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
-          }
+          const epochAtEvent = authEpochRef.current;
+          // QA Pass 14 Bug #1: NEVER await Supabase queries inside onAuthStateChange.
+          // @supabase/auth-js@2.99.0 awaits callbacks while holding Navigator Lock, deadlocking the tab.
+          const t = scheduleOutsideAuthLock(() => {
+            pendingTimers.delete(t);
+            if (epochAtEvent !== authEpochRef.current) return;
+            void loadUserFromSupabase(session, epochAtEvent).then(() => {
+              if (event === 'SIGNED_IN') {
+                if (epochAtEvent !== authEpochRef.current) return;
+                // bugfix-batch-1222: referral links. Claims a stored invite code after email confirmation or social sign-in.
+                import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
+              }
+            }).catch(() => {});
+          });
+          pendingTimers.add(t);
         } else if (event === 'SIGNED_OUT') {
+          staleUserSignOutRef.current = false;
           setPasswordRecoveryActive(false);
           setPasswordRecoveryMode(false);
           setUser(null);
@@ -227,6 +241,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     return () => {
+      for (const t of pendingTimers) clearTimeout(t);
+      pendingTimers.clear();
       authSubscription.unsubscribe();
       if (onStorage && typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
     };
@@ -550,6 +566,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const retry = createErr.code === '23505' ? await fetchMyUserRow() : null;
           if (retry?.data) {
             userData = retry.data;
+          } else if (isDeletedAuthUserInsertError(createErr)) {
+            // QA Pass 14 Bug #7: stale JWT whose auth.users row no longer exists (23503 users_id_fkey).
+            // Stop retrying and sign out once so the user lands cleanly on login.
+            if (!staleUserSignOutRef.current) {
+              staleUserSignOutRef.current = true;
+              console.warn('[Auth] Stale session for deleted auth user (23503); signing out once.');
+              beginSignOut();
+              try {
+                await forceLocalSignOut(supabase.auth);
+                await StorageService.logoutAndReset().catch(() => {});
+                setUser(null);
+              } finally {
+                endSignOut();
+              }
+              showUserNotice('Your account is no longer active. Please sign in again.');
+            }
+            setIsLoading(false);
+            return;
           } else {
             console.error('[Auth] Failed to create public.users row for OAuth user:', createErr);
             if (userRef.current?.id === session.user.id) {

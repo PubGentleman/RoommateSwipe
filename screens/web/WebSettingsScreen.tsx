@@ -5,7 +5,7 @@ import { MyVerificationCard } from '../../components/verification/VerificationSt
 import { PHONE_VERIFICATION_ACTIVE } from '../../constants/verificationFlags';
 import { getMyInvitePreference, setMyInvitePreference } from '../../services/inviteToApplyService';
 import { INVITE_NOT_LIVE_TEXT } from '../../utils/inviteToApply';
-import { isProfileBoostLive } from '../../services/profileBoostService';
+import { useMonetizationFlags, BETA_PAID_OFF_COPY } from '../../hooks/useMonetizationFlags';
 import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-native';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { useNavigation } from '@react-navigation/native';
@@ -14,6 +14,8 @@ import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
 import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
 import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
+import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
+import { SETTINGS_TOGGLE_COLORS } from '../../constants/settingsToggleColors';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
@@ -39,7 +41,7 @@ const NOTIF_DEFAULTS = { matches: true, superLikes: true, messages: true, groupI
 
 function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; label?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} {...a11yState({ checked: on })} style={[s.toggle, { backgroundColor: on ? C.primary : C.line }]}>
+    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} {...a11yState({ checked: on })} style={[s.toggle, { backgroundColor: on ? SETTINGS_TOGGLE_COLORS.trackOn : SETTINGS_TOGGLE_COLORS.trackOff }]}>
       <View style={[s.toggleKnob, on ? { right: 2 } : { left: 2 }]} />
     </Pressable>
   );
@@ -69,6 +71,8 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 export default function WebSettingsScreen() {
   const navigation = useNavigation<any>();
   const { user, logout, updateUser, canSwitchMode, switchMode, softDeleteAccount, cancelSubscriptionAtPeriodEnd } = useAuth();
+  const monetization = useMonetizationFlags();
+  const profileBoostLive = monetization.profileBoostLive;
   const notifPrefs = { ...NOTIF_DEFAULTS, ...(user?.notificationPreferences || {}) };
   const [savingNotif, setSavingNotif] = React.useState<NotifKey | null>(null);
   // bugfix-batch-1222: host "Strong renter matches" switch, same rule and storage as the phone (Notification preferences).
@@ -255,14 +259,14 @@ export default function WebSettingsScreen() {
           </Card>
         ) : null}
 
-        {/* Renter profile boost + Super Interests (Errol, Dec 7 2026) */}
+        {/* Renter profile boost + Super Interests — fail-closed behind env + live server flags */}
         {isRenter ? (
           <Card style={{ marginBottom: 18 }}>
             <H3 style={{ marginBottom: 8 }}>Boosts & Super Interests</H3>
             <Row
               title="Boost your profile"
-              subtitle={isProfileBoostLive() ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : 'Profile boosts are coming soon.'}
-              action={<Button label={isProfileBoostLive() ? 'See options' : 'Coming soon'} variant="outline" size="sm" disabled={!isProfileBoostLive()} onPress={() => go('WebProfileBoost')} />}
+              subtitle={profileBoostLive ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : BETA_PAID_OFF_COPY}
+              action={<Button label={profileBoostLive ? 'See options' : 'Off during beta'} variant="outline" size="sm" disabled={!profileBoostLive} onPress={() => go('WebProfileBoost')} />}
               last
             />
           </Card>
@@ -299,6 +303,7 @@ export default function WebSettingsScreen() {
           ) : null}
           <LiveInHostGenderSettingsToggle ink={C.ink} muted={C.ink3} />
           <RoommateGenderSettingsToggle />
+          <PiLearningSettingsToggle ink={C.ink} muted={C.ink3} />
           <LinkRow title="Privacy & Security settings" onPress={() => go('WebPrivacySecurity')} last />
         </Card>
 

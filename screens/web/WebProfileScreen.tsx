@@ -1,6 +1,6 @@
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
 import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
-import { isProfileBoostLive } from '../../services/profileBoostService';
+import { useMonetizationFlags, BETA_PAID_OFF_COPY } from '../../hooks/useMonetizationFlags';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -34,6 +34,8 @@ export default function WebProfileScreen() {
 function WebRenterProfile() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const monetization = useMonetizationFlags();
+  const profileBoostLive = monetization.profileBoostLive;
   const { width } = useWindowDimensions();
   const showRail = width >= 1180;
   const own = ownNameParts(user);
@@ -268,8 +270,8 @@ function WebRenterProfile() {
               <View style={s.boostCard}>
                 <Feather name="zap" size={26} color={C.primaryDark} style={{ marginBottom: 6 }} />
                 <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost your profile</Text>
-                <Sub style={{ marginBottom: 12 }}>{isProfileBoostLive() ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : 'Profile boosts are coming soon.'}</Sub>
-                <Button label={isProfileBoostLive() ? 'Boost your profile' : 'Coming soon'} size="sm" full disabled={!isProfileBoostLive()} onPress={() => go('WebProfileBoost')} />
+                <Sub style={{ marginBottom: 12 }}>{profileBoostLive ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : BETA_PAID_OFF_COPY}</Sub>
+                <Button label={profileBoostLive ? 'Boost your profile' : 'Off during beta'} size="sm" full disabled={!profileBoostLive} onPress={() => go('WebProfileBoost')} />
               </View>
             </View>
           ) : null}
