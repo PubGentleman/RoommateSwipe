@@ -516,7 +516,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const renderAccountType = () => (
     <View style={styles.stepContainer}>
       <View style={styles.stepHeader}>
-        <RhomeLogo variant="horizontal" size="sm" darkBackground />
+        <RhomeLogo variant="horizontal" size="sm" />
       </View>
       <View style={styles.stepContent}>
         <Text style={styles.headline}>Who are you?</Text>
@@ -617,6 +617,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                     spellCheck={false}
                     textContentType="none"
                   />
+                  <View style={styles.inputIconLeft} pointerEvents="none">
+                    <Feather name="user" size={16} color={theme.textFaint} />
+                  </View>
                 </View>
               </View>
             </View>
@@ -955,7 +958,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const renderComplete = () => {
     const renterSubheadline = state.renterIntent === 'entire_apartment'
       ? 'Start browsing apartments'
-      : 'Start finding your perfect roommate';
+      : 'Start finding your roommates';
     const subheadlines: Record<AccountType, string> = {
       renter: renterSubheadline,
       individual: "Let's set up your first listing",

@@ -1390,8 +1390,8 @@ export const GroupsScreen = () => {
               <Feather name="users" size={40} color={theme.textSecondary} />
               <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
                 {piAutoMatchActive
-                  ? 'No groups yet — Pi is looking for your perfect roommates!'
-                  : 'No groups yet — let AI find your perfect roommates!'}
+                  ? 'No groups yet — Pi is looking for roommates for you!'
+                  : 'No groups yet — let AI find roommates for you!'}
               </ThemedText>
               {piAutoMatchActive ? (
                 piPendingCount > 0 ? (

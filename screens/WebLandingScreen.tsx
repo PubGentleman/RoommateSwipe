@@ -204,7 +204,7 @@ export function WebLandingScreen({ onLogin }: WebLandingScreenProps) {
           <View style={styles.ctaBlob1} />
           <View style={styles.ctaBlob2} />
           <View style={{ alignItems: 'center', zIndex: 1 }}>
-            <Text style={[styles.ctaTitle, isMobile && { fontSize: 28, lineHeight: 34 }]}>Ready to find your{'\n'}perfect roommate?</Text>
+            <Text style={[styles.ctaTitle, isMobile && { fontSize: 28, lineHeight: 34 }]}>Ready to find{'\n'}roommates in NYC?</Text>
             <Text style={styles.ctaSub}>Create a free profile and start matching.</Text>
             <View style={[styles.ctaButtons, isMobile && { flexDirection: 'column', width: '100%' as any }]}>
               <Pressable onPress={onLogin} style={[styles.ctaBtnPrimary, isMobile && { width: '100%' as any }]}>

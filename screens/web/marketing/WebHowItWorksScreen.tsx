@@ -145,7 +145,7 @@ export default function WebHowItWorksScreen() {
 
       <CTABanner
         title="Ready to Get Started?"
-        sub="Your perfect roommates are waiting."
+        sub="Find roommates and rooms in New York City."
         ctaLabel="Join the Waitlist"
         onPress={() => go('WebDownload')}
       />

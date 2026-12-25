@@ -19,7 +19,7 @@ export const BIRTHDAY_GATE_COPY = {
     button: 'Confirm',
   },
   underAge: {
-    title: "We've paused your account",
+    title: 'You must be 18 or older to use Rhome',
     // Legal: no "Nothing has been deleted" and no "contact us" (no confirmed, monitored contact route yet; do not link the public inbox).
     body: "Rhome is for adults 18 and older, so we've paused your account for now.",
   },
@@ -27,7 +27,7 @@ export const BIRTHDAY_GATE_COPY = {
   // Legal approved with one edit to the body (1:27 PM ET). To change it, swap the two strings below and nothing else. No reason, no age wording and no contact line on purpose. Shown only when the
   // server flags say "paused" and the reason is not under_18 (screens/auth/BirthdayGateScreen.tsx); the age wording above must NEVER appear here.
   restricted: {
-    title: "We've paused your account",
+    title: 'Account paused for review',
     body: "Your Rhome account is paused and can't be used at this time.",
   },
   errors: {

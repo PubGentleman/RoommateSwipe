@@ -235,7 +235,7 @@ export async function requestGroupDissolve(userId: string, groupId: string): Pro
         user_id: member.user_id,
         type: 'pi_group_dissolved_member',
         title: 'Group dissolved',
-        body: "A member chose to start fresh. Don't worry -- Pi is still looking for your perfect roommates.",
+        body: "A member chose to start fresh. Don't worry -- Pi is still looking for roommates for you.",
         read: false,
         data: { groupId },
       }));

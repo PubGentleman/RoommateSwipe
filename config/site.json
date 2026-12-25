@@ -5,8 +5,8 @@
   "allowIndexing": false,
   "contactEmail": "hello@rhomeapp.io",
   "social": {
-    "x": "[placeholder: X (Twitter) profile URL]",
-    "instagram": "[placeholder: Instagram profile URL]",
-    "linkedin": "[placeholder: LinkedIn page URL]"
+    "x": "",
+    "instagram": "",
+    "linkedin": ""
   }
 }

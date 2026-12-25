@@ -219,7 +219,7 @@ const PI_TEMPLATES: Record<PiNotificationType, {
   },
   pi_group_dissolved_member: {
     title: () => 'Group dissolved',
-    body: () => "A member chose to start fresh. Don't worry -- Pi is still looking for your perfect roommates.",
+    body: () => "A member chose to start fresh. Don't worry -- Pi is still looking for roommates for you.",
   },
 };
 

@@ -6,7 +6,7 @@
 import { Platform } from 'react-native';
 import { SITE } from '../constants/siteConfig';
 
-export const DEFAULT_DESCRIPTION = 'AI-powered roommate and apartment matching. Swipe, match, and move in with confidence.';
+export const DEFAULT_DESCRIPTION = 'Find roommates and rooms in New York City.';
 
 type Meta = { title: string; description?: string };
 
@@ -15,7 +15,7 @@ const t = (title: string, description?: string): Meta => ({ title: `${title} | $
 
 /** Route name -> title/description. Anything not listed gets its title from titleFromRouteName(). */
 export const ROUTE_META: Record<string, Meta> = {
-  WebHome: { title: `${BRAND}: Find Your Perfect Roommate`, description: DEFAULT_DESCRIPTION },
+  WebHome: { title: `${BRAND} — NYC Roommate Matching & Rooms`, description: DEFAULT_DESCRIPTION },
   WebHowItWorks: t('How It Works', 'How Rhome helps you find roommates and apartments together.'),
   WebPricing: t('Pricing', 'Rhome plans and pricing.'),
   WebAbout: t('About', 'About Rhome.'),

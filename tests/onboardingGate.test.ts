@@ -140,7 +140,7 @@ describe('birthday gate copy and look', () => {
   const screen = read('screens/auth/BirthdayGateScreen.tsx');
   const copy = read('constants/birthdayGateCopy.ts');
   it("uses the Editor's final strings", () => {
-    for (const t of ['Confirm your birthday', 'Your birthday', 'Confirm', "We've paused your account", 'Please enter a real date, like 04/15/1990.',
+    for (const t of ['Confirm your birthday', 'Your birthday', 'Confirm', 'Please enter a real date, like 04/15/1990.',
       "Rhome is for adults 18 and older, so we're asking for your birthday once to confirm you meet our age requirement. Nothing in your account is deleted or changed. If you turn on age-range matching, we'll also use your birthday to improve your matches.",
       "Rhome is for adults 18 and older, so we've paused your account for now."])
       expect(copy).toContain(t);

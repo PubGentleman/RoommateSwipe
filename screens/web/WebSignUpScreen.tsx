@@ -21,7 +21,7 @@ const C = {
 };
 
 const ROLES = [
-  { key: 'renter', emoji: '👤', title: 'Renter', l1: 'Find your perfect', l2: 'roommate' },
+  { key: 'renter', emoji: '👤', title: 'Renter', l1: 'Find roommates', l2: 'in NYC' },
   { key: 'host', emoji: '🏠', title: 'Host', l1: 'List your', l2: 'apartment' },
   { key: 'agent', emoji: '🤝', title: 'Agent', l1: 'List properties &', l2: 'manage clients' },
   { key: 'company', emoji: '🏢', title: 'Company', l1: 'Corporate', l2: 'housing' },

@@ -152,7 +152,7 @@ const PI_NOTIFICATION_TEMPLATES: Record<PiAutoMatchNotificationType, {
   },
   pi_group_dissolved_member: {
     title: () => 'Group dissolved',
-    body: () => "A member chose to start fresh. Don't worry -- Pi is still looking for your perfect roommates.",
+    body: () => "A member chose to start fresh. Don't worry -- Pi is still looking for roommates for you.",
   },
   group_join_request_received: {
     title: () => 'Someone wants to join your group',

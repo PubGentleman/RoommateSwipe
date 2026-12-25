@@ -1,4 +1,5 @@
-import { aiComplete, aiConfigured } from '../_shared/ai.ts';
+import { aiComplete, aiConfigured, featureEnabled } from '../_shared/ai.ts';
+import { LISTING_SELECT_COLUMNS, listingLatLng, listingFullAddress, disabledResponseBody } from './listingQuery.ts';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -202,6 +203,15 @@ async function fetchPreSeededData(supabase: any, neighborhoodName: string): Prom
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
+  // Feature switch first: while ai-neighborhood-info is OFF (default), answer before any auth, DB, or AI call.
+  if (!featureEnabled('ai-neighborhood-info')) {
+    return new Response(JSON.stringify(disabledResponseBody()), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  // Declared outside try so the catch block can read it (it used to throw a ReferenceError and return HTTP 500).
+  let listing: any = null;
   try {
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
@@ -219,12 +229,14 @@ serve(async (req) => {
 
     const { listingId, userMessage, conversationHistory, requestType } = await req.json();
 
-    const { data: listing } = await supabase
+    const { data: listingRow, error: listingError } = await supabase
       .from('listings')
-      .select('address, city, state, zip, lat, lng, neighborhood, rent, bedrooms, bathrooms, title, neighborhood_briefing, neighborhood_briefing_at, walk_score, transit_score')
+      .select(LISTING_SELECT_COLUMNS)
       .eq('id', listingId)
-      .single();
+      .maybeSingle();
 
+    if (listingError) throw new Error(`Listing lookup failed: ${listingError.message}`);
+    listing = listingRow;
     if (!listing) throw new Error('Listing not found');
 
     if (requestType === 'briefing') {
@@ -246,9 +258,8 @@ serve(async (req) => {
       }
     }
 
-    const fullAddress = `${listing.address}, ${listing.city}, ${listing.state} ${listing.zip}`;
-    const lat = listing.lat;
-    const lng = listing.lng;
+    const fullAddress = listingFullAddress(listing);
+    const { lat, lng } = listingLatLng(listing);
 
     const { data: profile } = await supabase
       .from('profiles')

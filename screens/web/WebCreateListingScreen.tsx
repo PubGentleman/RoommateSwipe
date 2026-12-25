@@ -1426,7 +1426,7 @@ export default function WebCreateListingScreen() {
                 ) : null}
 
                 <Sub style={{ fontSize: 12 }}>
-                  Tip: a bright, well-staged cover photo can double your inquiry rate.
+                  Tip: use a bright, well-lit cover photo that shows the space clearly.
                 </Sub>
                 {usePerRoom && form.photos.length > 0 ? (
                   <View testID="web-room-photos" style={{ gap: 10, marginTop: 8 }}>
@@ -1618,11 +1618,11 @@ export default function WebCreateListingScreen() {
                 <H3 style={{ marginVertical: 0 }}>Tips for this step</H3>
               </View>
               <Text style={{ fontSize: 13, color: C.ink2, lineHeight: 19 }}>
-                {step === 0 ? 'A clear, specific title gets 2.4× more clicks. Mention the neighborhood and a standout feature.' :
+                {step === 0 ? 'Write a clear, specific title. Mention the neighborhood and a standout feature.' :
                  step === 1 ? 'Listings priced within 5% of comparable units get inquiries 3 days faster on average.' :
                  step === 2 ? 'Renters search by neighborhood. Make sure to pick the most accurate one — not just the nearest.' :
                  step === 3 ? 'List the amenities you actually have. Be honest — renters report mismatches.' :
-                 step === 4 ? 'A bright, well-staged cover photo can double your inquiry rate. Use a wide-angle shot.' :
+                 step === 4 ? 'Use a bright, well-lit cover photo that shows the space clearly. A wide-angle shot helps.' :
                  step === 5 ? 'Listings available within 30 days get prioritized in search results.' :
                  'Once you publish, your listing goes live in under a minute. You can edit anytime.'}
               </Text>

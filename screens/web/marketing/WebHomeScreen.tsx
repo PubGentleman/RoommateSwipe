@@ -30,7 +30,7 @@ export default function WebHomeScreen() {
         <View style={{ width: '100%', maxWidth: 1200, paddingHorizontal: 24, alignItems: 'center' }}>
           <Eyebrow>Welcome to Rhome</Eyebrow>
           <H1 style={{ marginTop: 24, marginBottom: 16, textAlign: 'center', maxWidth: 800 }}>
-            Find Your Perfect Roommate & Home
+            Find Roommates & Rooms in NYC
           </H1>
           <Lead style={{ maxWidth: 600, marginBottom: 32, textAlign: 'center' }}>
             Stop searching alone. Connect with roommates, form groups, and find your ideal apartment together.

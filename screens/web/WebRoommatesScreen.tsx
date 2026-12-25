@@ -418,7 +418,7 @@ export default function WebRoommatesScreen() {
               : { backgroundColor: '#FF6B6B' },
           ]}
         >
-          <Text style={s.heroTitle}>Find Your Perfect Roommate</Text>
+          <Text style={s.heroTitle}>Find Roommates in NYC</Text>
           <Text style={s.heroSub}>Browse compatible roommates in NYC — matched by lifestyle, budget, and personality.</Text>
         </View>
 

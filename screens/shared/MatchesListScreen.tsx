@@ -103,7 +103,7 @@ export const MatchesListScreen = () => {
           <Feather name="users" size={48} color={theme.textSecondary} style={{ marginBottom: Spacing.md }} />
           <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.sm }]}>No Matches Yet</ThemedText>
           <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center' }]}>
-            Keep swiping to find your perfect roommate match.
+            Keep swiping to find roommate matches.
           </ThemedText>
         </View>
       ) : (

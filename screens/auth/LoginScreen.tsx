@@ -113,7 +113,7 @@ export const LoginScreen = () => {
         <View style={styles.heading}>
           <Text style={styles.headingTitle}>Welcome back</Text>
           <Text style={styles.headingSub}>
-            Sign in to continue finding your{'\n'}perfect roommate
+            Sign in to continue
           </Text>
         </View>
       </View>
