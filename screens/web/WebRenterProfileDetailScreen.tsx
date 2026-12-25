@@ -9,7 +9,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
-import { genderDisplayLabel } from '../../constants/genderFieldCopy';
+import { liveInHostGenderActive } from '../../utils/liveInHostGenderAccess';
+import { fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders, fetchMyListingsForGenderGate } from '../../services/liveInHostGenderService';
 
 function initialsOf(name?: string | null) {
   return safeInitials(name);
@@ -21,6 +22,9 @@ export default function WebRenterProfileDetailScreen() {
   const route = useRoute<any>();
   const { user: me } = useAuth();
   const userId: string | undefined = route.params?.userId;
+  const routeListingId: string | undefined = route.params?.listingId;
+  // Live-in host gender (Dec 24 2026): shown only when the host's saved Settings toggle is ON and the listing qualifies.
+  const [hostGenderLabel, setHostGenderLabel] = useState<'Female' | 'Male' | 'Non-binary' | null>(null);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -30,6 +34,14 @@ export default function WebRenterProfileDetailScreen() {
     setLoading(true);
     try {
       const { user: u, profile: p } = await getUserProfile(userId);
+      // Host-facing (Dec 24 2026): never keep age, occupation, birthday, zodiac or gender from the profile load.
+      // Gender, when allowed, comes only from the gated live-in host RPC below.
+      if ((me as any)?.role === 'host' && u) {
+        for (const k of ['age', 'occupation', 'birthday', 'birthdate', 'zodiac_sign', 'what_i_do', 'gender', 'gender_self_description']) delete u[k];
+      }
+      if ((me as any)?.role === 'host' && p) {
+        for (const k of ['age', 'occupation', 'birthday', 'birthdate', 'zodiac_sign', 'zodiac_sign_selected', 'what_i_do', 'gender']) delete p[k];
+      }
       setUser(u);
       setProfile(p);
       if (me?.id && me.id !== userId) {
@@ -41,6 +53,26 @@ export default function WebRenterProfileDetailScreen() {
   }, [userId, me?.id]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setHostGenderLabel(null);
+    const viewer: any = me;
+    if (!viewer?.id || !userId || viewer.id === userId || viewer.role !== 'host') return;
+    (async () => {
+      const [optIn, listings] = await Promise.all([fetchMyLiveInHostGenderOptIn(), fetchMyListingsForGenderGate(viewer.id)]);
+      if (!optIn) return;
+      // The listing in context, or (no listing passed) only when every one of the host's listings qualifies.
+      const candidates = routeListingId ? listings.filter((l) => l.id === routeListingId) : listings;
+      const listing = routeListingId
+        ? candidates[0]
+        : (candidates.length > 0 && candidates.every((l) => liveInHostGenderActive({ viewer, settingsOptIn: true, selectedListing: l })) ? candidates[0] : null);
+      if (!listing || !liveInHostGenderActive({ viewer, settingsOptIn: optIn, selectedListing: listing })) return;
+      const labels = await fetchLiveInHostRenterGenders(listing.id, [userId]);
+      if (!cancelled) setHostGenderLabel(labels.get(userId) ?? null);
+    })().catch(() => { if (!cancelled) setHostGenderLabel(null); });
+    return () => { cancelled = true; };
+  }, [me, userId, routeListingId]);
 
   if (loading) {
     return (
@@ -83,8 +115,8 @@ export default function WebRenterProfileDetailScreen() {
             <Sub>
               {/* Host-facing: no age or occupation (Legal 6:59 PM ET review §2). */}{[profile?.current_city, profile?.move_in_date ? `Move-in ${profile.move_in_date}` : null].filter(Boolean).join(' · ') || 'Looking for a place'}
             </Sub>
-            {/* Gender the renter chose to share (Female/Male); nothing for blank or Prefer not to say (draft 90, Errol 8:16 PM ET). */}
-            {genderDisplayLabel(user?.gender) ? <Sub testID="renter-detail-gender">{genderDisplayLabel(user?.gender)}</Sub> : null}
+            {/* Gender only for an eligible live-in host whose Settings toggle is ON (Dec 24 2026). */}
+            {hostGenderLabel ? <Sub testID="renter-detail-gender">{hostGenderLabel}</Sub> : null}
             {tags.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
                 {tags.slice(0, 6).map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}

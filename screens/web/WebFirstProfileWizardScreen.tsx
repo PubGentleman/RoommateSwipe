@@ -7,6 +7,7 @@ import { getMyProfile, updateProfile, updateUser, uploadProfilePhoto } from '../
 import { supabase } from '../../lib/supabase';
 import { PrivateRNImage } from '../../components/PrivateImage';
 import { normalizeSelfGender } from '../../utils/matchingCore';
+import { isGenderFieldValue } from '../../constants/genderFieldCopy';
 import { navigationRef } from '../../navigation/navigationRef';
 import { navigateWhenReady } from '../../utils/navigateWhenReady';
 import { nextStepAfterProfile } from '../../utils/onboardingGate';
@@ -92,7 +93,7 @@ export default function WebFirstProfileWizardScreen() {
           fullName: joinNameParts(names.firstName, names.lastName) || u.full_name || '',
           firstName: names.firstName,
           lastName: names.lastName,
-          gender: g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : undefined,
+          gender: isGenderFieldValue(g) ? g : undefined,
           bio: u.bio || '',
           areas: sanitizeAreas(p.preferred_neighborhoods),
           trains: normTrains(p.preferred_trains),

@@ -11,8 +11,9 @@ const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'u
 describe('optional gender field: the field itself', () => {
   it('label, options and no default (Legal design rules 1)', () => {
     expect(GENDER_FIELD.label).toBe('Gender (optional)');
-    expect(GENDER_FIELD.options.map((o) => o.label)).toEqual(['Female', 'Male', 'Prefer not to say']);
-    expect(GENDER_FIELD.options.map((o) => o.value)).toEqual(['woman', 'man', 'prefer_not_to_say']);
+    // Dec 24 2026 (Errol): Non-binary added.
+    expect(GENDER_FIELD.options.map((o) => o.label)).toEqual(['Female', 'Male', 'Non-binary', 'Prefer not to say']);
+    expect(GENDER_FIELD.options.map((o) => o.value)).toEqual(['woman', 'man', 'nonbinary', 'prefer_not_to_say']);
     for (const o of GENDER_FIELD.options) expect(normalizeSelfGender(o.value)).toBe(o.value);
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/web/WebProfileQuestionnaireScreen.tsx']) {
       expect(read(f)).not.toMatch(/useState<[^>]*>\(\s*'(woman|man|female|male)'\)|setGender\('(woman|man|female|male|other)'\)/);

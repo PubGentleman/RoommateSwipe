@@ -193,9 +193,9 @@ export default function WebAgentShortlistsScreen() {
                         </View>
                       ) : null}
                     </View>
-                    <H4 style={{ textAlign: 'center' }}>{r.name}{r.age ? `, ${r.age}` : ''}</H4>
+                    <H4 style={{ textAlign: 'center' }}>{r.name}</H4>
                     <Small style={{ textAlign: 'center', marginTop: 2 }}>
-                      {[r.occupation, r.neighborhood || r.city].filter(Boolean).join(' · ') || '—'}
+                      {[r.neighborhood || r.city].filter(Boolean).join(' · ') || '—'}
                     </Small>
                     {(r.budgetMin || r.budgetMax) ? (
                       <Small style={{ textAlign: 'center', marginTop: 2, color: A.success, fontWeight: '700' }}>
@@ -239,9 +239,9 @@ export default function WebAgentShortlistsScreen() {
                 <View key={r.id} style={s.aiRow}>
                   <Avatar initials={initials(r.name)} size={36} color={colorFor(r.id)} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: A.ink }} numberOfLines={1}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: A.ink }} numberOfLines={1}>{r.name}</Text>
                     <Small style={{ marginTop: 2 }} numberOfLines={1}>
-                      {[r.occupation, r.neighborhood || r.city].filter(Boolean).join(' · ')}
+                      {[r.neighborhood || r.city].filter(Boolean).join(' · ')}
                     </Small>
                     <Btn
                       label="View"

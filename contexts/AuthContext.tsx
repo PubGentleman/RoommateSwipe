@@ -484,6 +484,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       desired_roommate_count: profile?.desired_roommate_count ?? undefined,
       desired_bedroom_count: profile?.desired_bedroom_count ?? undefined,
       household_gender_preference: profile?.household_gender_preference || undefined,
+      gender_filter_opt_in: profile?.gender_filter_opt_in === true,
       pi_auto_match_enabled: profile?.pi_auto_match_enabled ?? undefined,
       pi_last_match_attempt: profile?.pi_last_match_attempt || undefined,
       createdAt: supabaseUser.created_at || undefined,

@@ -5,6 +5,8 @@ import { updateProfile as saveProfileRow } from '../../services/profileService';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { displayNameOf } from '../../utils/displayName';
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
+import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
+import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator } from 'react-native';
 import { whatIDoLine } from '../../utils/matchingCore';
@@ -946,6 +948,8 @@ export const ProfileScreen = () => {
               )}
             </View>
           ) : null}
+          <LiveInHostGenderSettingsToggle />
+          <RoommateGenderSettingsToggle />
           <View style={styles.settingsCard}>
             <SettingsItem
               iconName="credit-card"

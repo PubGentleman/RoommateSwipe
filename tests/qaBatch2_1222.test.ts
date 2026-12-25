@@ -84,7 +84,9 @@ describe('QA batch 2 (Dec 22 2026)', () => {
   it('browse renters strips a leading $ from price and labels occupations', () => {
     const src = read('screens/web/host/WebHostBrowseRentersScreen.tsx');
     expect(src).toContain("replace(/[^0-9.]/g, '')");
-    expect(src).toContain('occupationLabel(r.occupation)');
+    // Dec 24 2026: occupation is hidden from all host screens.
+    expect(src).not.toContain('occupationLabel(');
+    expect(src).not.toMatch(/\br\.occupation\b/);
   });
 
   it('notification copy uses the matched name and web wording', () => {

@@ -229,7 +229,8 @@ export function aboutYouProfileUpdates(a: AboutYouAnswers, genderPrefsEnabled: b
   if (genderPrefsEnabled && a.household_gender_preference !== undefined && a.household_gender_preference !== null) {
     const pref = normalizeGenderPreference(a.household_gender_preference);
     out.household_gender_preference = pref;
-    out.gender_filter_opt_in = pref !== 'any';
+    // Dec 24 2026: the opt-in is an explicit toggle (OFF by default) saved from the preference screens / Settings.
+    // About you never turns it on or off.
   }
   return out;
 }

@@ -1,5 +1,5 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
+import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
 import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -97,7 +97,7 @@ const BEDROOM_LABEL_BY_NUM: Record<number, string> = {
   [-1]: 'Studio', 0: 'No preference', 1: '1 bedroom', 2: '2 bedrooms', 3: '3 bedrooms', 4: '4+ bedrooms',
 };
 const GENDER_LABEL_BY_KEY: Record<string, string> = {
-  any: 'Any', same_gender: 'Same gender', male_only: 'Male only', female_only: 'Female only',
+  any: 'Any', same_gender: 'Same gender', male_only: 'Male only', female_only: 'Female only', nonbinary_only: 'Non-binary', women_and_nonbinary: 'Women & nonbinary',
 };
 const PRIORITY_LABEL: Record<string, string> = {
   standard: 'Standard', priority: 'Priority', highest: 'Highest',
@@ -113,6 +113,8 @@ export default function WebPiAutoMatchSettingsScreen() {
   const [roommates, setRoommates] = useState<string>('No preference');
   const [bedrooms, setBedrooms] = useState<string>('No preference');
   const [gender, setGender] = useState<string>('Any');
+  // Dec 24 2026: explicit opt-in toggle, OFF by default; persisted in profiles.gender_filter_opt_in.
+  const [genderOptIn, setGenderOptIn] = useState<boolean>(false);
   const [stats, setStats] = useState<any>({ totalGroups: 0, pendingInvites: 0, lastMatchAttempt: null });
   const [groups, setGroups] = useState<any[]>([]);
 
@@ -148,6 +150,7 @@ export default function WebPiAutoMatchSettingsScreen() {
           setBedrooms(BEDROOM_LABEL_BY_NUM[clamped] || 'No preference');
         }
         setGender(GENDER_LABEL_BY_KEY[gKey] || 'Any');
+        setGenderOptIn(p.gender_filter_opt_in === true);
       }
     } finally {
       setLoading(false);
@@ -175,7 +178,7 @@ export default function WebPiAutoMatchSettingsScreen() {
       const ok = await updateAutoMatchPreferences(user.id, {
         desired_roommate_count: ROOMMATE_NUMS[roommates] ?? 0,
         desired_bedroom_count: BEDROOM_NUMS[bedrooms] ?? 0,
-        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: GENDER_KEYS[gender] ?? 'any' } : {}),
+        ...(GENDER_PREFERENCES_ENABLED ? genderOptInSavedFields({ optedIn: genderOptIn, preference: GENDER_KEYS[gender] ?? gender }) : {}),
       });
       notify(ok ? 'Preferences saved' : 'Could not save preferences');
     } finally {
@@ -244,11 +247,14 @@ export default function WebPiAutoMatchSettingsScreen() {
               </View>
               <ChipGroup label="Desired roommates" options={ROOMMATE_OPTIONS} value={roommates} onChange={setRoommates} />
               <ChipGroup label="Desired bedrooms" options={BEDROOM_OPTIONS} value={bedrooms} onChange={setBedrooms} />
-              {GENDER_PREFERENCES_ENABLED ? <><ChipGroup label="Household gender preference" options={GENDER_OPTIONS} value={gender} onChange={async (label) => {
-                // One-time explainer the first time a preference is turned on; nothing changes until they confirm.
-                const ok = await gateGenderPreferenceChange({ prev: GENDER_KEYS[gender] ?? 'any', next: GENDER_KEYS[label] ?? 'any', userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
-                if (ok) setGender(label);
-              }} /><Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>{GENDER_PREFERENCE_HELP}</Text></> : null}
+              {GENDER_PREFERENCES_ENABLED ? (
+                <RoommateGenderOptIn
+                  value={{ optedIn: genderOptIn, preference: GENDER_KEYS[gender] ?? gender }}
+                  onChange={(next) => { setGenderOptIn(next.optedIn); setGender(GENDER_LABEL_BY_KEY[next.preference] ?? next.preference); }}
+                  userId={user?.id}
+                  ask={(o) => confirm(o)}
+                />
+              ) : null}
               <Pressable style={[s.saveBtn, saving && { opacity: 0.7 }]} disabled={saving} onPress={onSavePrefs}>
                 <Text style={s.saveBtnText}>{saving ? 'Saving…' : 'Save preferences'}</Text>
               </Pressable>

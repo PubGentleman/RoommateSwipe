@@ -929,7 +929,7 @@ export interface PiUsageLog {
   created_at: string;
 }
 
-export type GenderPreference = 'any' | 'male_only' | 'female_only' | 'same_gender';
+export type GenderPreference = 'any' | 'male_only' | 'female_only' | 'same_gender' | 'nonbinary_only' | 'women_and_nonbinary';
 
 export type PiAutoMatchStatus = 'forming' | 'pending_acceptance' | 'partial' | 'awaiting_replacement_vote' | 'ready' | 'invited' | 'claimed' | 'placed' | 'expired' | 'dissolved' | 'active';
 

@@ -76,7 +76,7 @@ export const AgentGroupBuilderScreen = () => {
           const { data } = await supabase
             .from('users')
             .select(`
-              id, display_name, avatar_url, age, occupation, bio,
+              id, display_name, avatar_url, bio,
               profile:profiles(
                 budget_max, budget_min, budget_per_person_min, budget_per_person_max,
                 move_in_date, room_type, cleanliness, sleep_schedule, smoking, pets, interests, photos, bio
@@ -171,7 +171,7 @@ export const AgentGroupBuilderScreen = () => {
         const { data: supaRenters } = await supabase
           .from('users')
           .select(`
-            id, display_name, avatar_url, age, occupation, bio,
+            id, display_name, avatar_url, bio,
             profile:profiles(
               budget_max, budget_min, budget_per_person_min, budget_per_person_max,
               move_in_date, room_type, cleanliness, sleep_schedule, smoking, pets, interests, photos, bio
@@ -685,8 +685,7 @@ export const AgentGroupBuilderScreen = () => {
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={styles.selectName}>{r.name}{r.age ? `, ${r.age}` : ''}</Text>
-                <Text style={styles.selectMeta}>{r.occupation}</Text>
+                <Text style={styles.selectName}>{r.name}</Text>
                 {r.budgetMax ? (
                   <Text style={styles.selectBudget}>${r.budgetMax.toLocaleString()}/mo max</Text>
                 ) : null}
@@ -751,8 +750,7 @@ export const AgentGroupBuilderScreen = () => {
                           style={{ width: 40, height: 40, borderRadius: 20 }}
                         />
                         <View style={{ flex: 1, marginLeft: 12 }}>
-                          <Text style={styles.renterName}>{candidate.name}{candidate.age ? `, ${candidate.age}` : ''}</Text>
-                          <Text style={styles.renterOccupation}>{candidate.occupation}</Text>
+                          <Text style={styles.renterName}>{candidate.name}</Text>
                         </View>
                         <View style={{ alignItems: 'center', marginRight: 12 }}>
                           <Text style={{ color: scoreColor, fontSize: 16, fontWeight: '700' }}>{candidate.avgScore}%</Text>

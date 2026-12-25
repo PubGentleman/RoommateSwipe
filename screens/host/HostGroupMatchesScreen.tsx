@@ -794,7 +794,7 @@ export const HostGroupMatchesScreen = () => {
                 </LinearGradient>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.memberName}>{member.name || 'Renter'}</Text>
-                  <Text style={styles.memberOccupation}>{member.occupation || member.bio || ''}</Text>
+                  {member.bio ? <Text style={styles.memberOccupation}>{member.bio}</Text> : null}
                 </View>
               </View>
             ))}

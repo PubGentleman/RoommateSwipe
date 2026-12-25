@@ -109,9 +109,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
             return {
               id: entry.uid,
               name: profile.name,
-              age: profile.age,
               photo: profile.photos?.[0] || '',
-              occupation: profile.occupation,
               bio: profile.bio,
               cleanliness: profile.lifestyle?.cleanliness ?? 3,
               socialLevel: profile.lifestyle?.socialLevel ?? 3,
@@ -383,7 +381,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                   )}
                   <View style={styles.memberInfo}>
                     <View style={styles.memberNameRow}>
-                      <Text style={styles.memberName}>{member.name}{member.age ? `, ${member.age}` : ''}</Text>
+                      <Text style={styles.memberName}>{member.name}</Text>
                       {member.verified ? (
                         <View style={styles.verifiedBadge}>
                           <Feather name="check" size={10} color="#22c55e" />
@@ -397,7 +395,6 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                         <Feather name="more-vertical" size={16} color="#666" />
                       </Pressable>
                     </View>
-                    <Text style={styles.memberOccupation}>{member.occupation}</Text>
                     {member.isCouple ? (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3, backgroundColor: 'rgba(236,72,153,0.15)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, alignSelf: 'flex-start' }}>
                         <Feather name="heart" size={9} color="#ec4899" />

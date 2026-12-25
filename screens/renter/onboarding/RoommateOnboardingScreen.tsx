@@ -1,5 +1,5 @@
 import { GENDER_PREFERENCES_ENABLED } from '../../../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../../../constants/genderFieldCopy';
+import { RoommateGenderOptIn, genderOptInSavedFields } from '../../../components/RoommateGenderOptIn';
 import { gateGenderPreferenceChange } from '../../../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../../../utils/genderPreferenceConfirmStore';
 import React, { useState, useEffect } from 'react';
@@ -214,6 +214,8 @@ export default function RoommateOnboardingScreen() {
   );
   const [maxRoommates, setMaxRoommates] = useState(2);
   const [genderPreference, setGenderPreference] = useState<GenderPref | null>(null);
+  // Dec 24 2026: explicit opt-in toggle, OFF by default.
+  const [genderOptIn, setGenderOptIn] = useState<boolean>(false);
   // Optional matching extras: everything off/unselected until the user turns it on. Skip = off.
   const [matchingExtras, setMatchingExtras] = useState<MatchingExtrasValue>(EMPTY_MATCHING_EXTRAS);
   const [loading, setLoading] = useState(false);
@@ -379,27 +381,13 @@ export default function RoommateOnboardingScreen() {
 
   const renderGenderPrefStep = () => (
     <View>
-      <Text style={{ color: theme.textSecondary, fontSize: 13, marginBottom: 10, lineHeight: 18 }}>
-        {GENDER_PREFERENCE_HELP}
-      </Text>
-      <View style={{ gap: 8 }}>
-        {GENDER_PREF_OPTIONS.map(opt => (
-          <SelectionCard
-            key={opt.value}
-            icon={opt.icon}
-            label={opt.label}
-            subtitle={opt.desc}
-            selected={genderPreference === opt.value}
-            onPress={async () => {
-              // One-time explainer the first time a preference is turned on; nothing is selected until they confirm.
-              const ok = await gateGenderPreferenceChange({ prev: genderPreference, next: opt.value, userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
-              if (ok) setGenderPreference(opt.value);
-            }}
-            accentColor="#ec4899"
-            role="radio"
-          />
-        ))}
-      </View>
+      <RoommateGenderOptIn
+        value={{ optedIn: genderOptIn, preference: genderPreference ?? 'any' }}
+        onChange={(next) => { setGenderOptIn(next.optedIn); setGenderPreference(next.preference as GenderPref); }}
+        userId={user?.id}
+        ask={(o) => confirm(o)}
+        colors={{ ink: theme.text, muted: theme.textSecondary, primary: theme.primary, border: theme.border }}
+      />
     </View>
   );
 
@@ -471,9 +459,8 @@ export default function RoommateOnboardingScreen() {
       profileFields.max_roommates = maxRoommates;
       // Gender preferences are switched off (GENDER_PREFERENCES_ENABLED): nothing is written, so values already stored are never overwritten.
       if (GENDER_PREFERENCES_ENABLED) {
-        if (genderPreference) profileFields.household_gender_preference = genderPreference;
-        // R6: the deck gender filter applies only when the user explicitly chose one.
-        profileFields.gender_filter_opt_in = !!genderPreference && genderPreference !== 'any';
+        // Dec 24 2026: the explicit toggle decides the opt-in; OFF saves 'any' + false.
+        Object.assign(profileFields, genderOptInSavedFields({ optedIn: genderOptIn, preference: genderPreference ?? 'any' }));
       }
       if (MATCHING_FLAGS.ageZodiacOptIn) Object.assign(profileFields, matchingExtrasToProfileUpdates(matchingExtras));
       const roomTypeVal = roomTypes.join(',') || (listingPref === 'entire_apartment' ? 'apartment' : listingPref === 'room' ? 'private' : undefined);
@@ -520,9 +507,10 @@ export default function RoommateOnboardingScreen() {
       };
       userUpdates.max_roommates = maxRoommates;
       userUpdates.profileData.max_roommates = maxRoommates;
-      if (GENDER_PREFERENCES_ENABLED && genderPreference) {
-        userUpdates.household_gender_preference = genderPreference;
-        userUpdates.profileData.household_gender_preference = genderPreference;
+      if (GENDER_PREFERENCES_ENABLED) {
+        const savedGender = genderOptInSavedFields({ optedIn: genderOptIn, preference: genderPreference ?? 'any' });
+        userUpdates.household_gender_preference = savedGender.household_gender_preference;
+        userUpdates.profileData.household_gender_preference = savedGender.household_gender_preference;
       }
       if (idealRoommate.trim()) {
         userUpdates.ideal_roommate_text = idealRoommate.trim();

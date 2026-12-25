@@ -31,13 +31,13 @@ describe('draft 90: users.gender visible to signed-in users; preference columns 
     expect(genderDisplayLabel('')).toBeNull();
     expect(genderDisplayLabel(null)).toBeNull();
     expect(genderDisplayLabel(undefined)).toBeNull();
-    expect(genderDisplayLabel('nonbinary')).toBeNull();
+    // Dec 24 2026 (Errol): Non-binary is shown as "Non-binary".
+    expect(genderDisplayLabel('nonbinary')).toBe('Non-binary');
   });
 
-  it('gender is shown on the roommate deck card, roommate detail, host renter detail and host browse renters (web) and native deck', () => {
+  it('gender is shown on the roommate deck card, roommate detail (web) and native deck; host screens get it only via the gated live-in RPC (Dec 24 2026)', () => {
     for (const f of [
-      'screens/web/WebRoommatesScreen.tsx', 'screens/web/WebRoommateDetailScreen.tsx', 'screens/web/WebRenterProfileDetailScreen.tsx',
-      'screens/web/host/WebHostBrowseRentersScreen.tsx', 'screens/renter/RoommatesScreen.tsx',
+      'screens/web/WebRoommatesScreen.tsx', 'screens/web/WebRoommateDetailScreen.tsx', 'screens/renter/RoommatesScreen.tsx',
     ]) expect(read(f), f).toMatch(/genderDisplayLabel\(/);
   });
 

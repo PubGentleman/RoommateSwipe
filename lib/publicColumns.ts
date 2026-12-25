@@ -88,6 +88,13 @@ export const PROFILE_HOST_VIEW_SELECT = PROFILE_HOST_VIEW_COLUMNS.join(', ');
 /** `users` + embedded `profile` as a host may see a renter: public columns (the roommate gender preference is private). */
 export const USER_WITH_PROFILE_HOST_VIEW_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_HOST_VIEW_SELECT})`;
 
+/**
+ * Host-side renter browse (Dec 24 2026): the host view WITHOUT gender, age, occupation, what_i_do or zodiac_sign.
+ * Gender for an eligible live-in host comes only from the gated RPC live_in_host_renter_genders (draft 196).
+ */
+export const HOST_HIDDEN_RENTER_COLUMNS = ['gender', 'age', 'occupation', 'what_i_do', 'zodiac_sign'] as const;
+export const USER_WITH_PROFILE_HOST_SAFE_SELECT = `${USER_PUBLIC_COLUMNS.filter((c) => !(HOST_HIDDEN_RENTER_COLUMNS as readonly string[]).includes(c)).join(', ')}, profile:profiles(${PROFILE_HOST_VIEW_SELECT})`;
+
 /** The signed-in user's own full public.users row (incl. email, birthday, plan fields). */
 /**
  * RPC calls are POST. In supabase-js 2.x, .maybeSingle() on POST still sends

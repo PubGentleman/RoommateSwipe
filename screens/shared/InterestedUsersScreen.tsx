@@ -109,7 +109,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
       <View style={{ flex: 1 }}>
         <View style={styles.nameRow}>
           <ThemedText style={{ fontWeight: '700', fontSize: 15 }}>
-            {item.name}{item.age ? `, ${item.age}` : ''}
+            {item.name}
           </ThemedText>
           {item.verified ? (
             <Feather name="check-circle" size={13} color="#2563EB" />
@@ -120,9 +120,6 @@ export const InterestedUsersScreen = ({ route }: any) => {
             </View>
           ) : null}
         </View>
-        <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginTop: 1 }}>
-          {[item.occupation, item.zodiacSign].filter(Boolean).join(' \u00B7 ')}
-        </ThemedText>
         {item.bio ? (
           <ThemedText
             style={{ color: theme.textSecondary, fontSize: 12, marginTop: 3 }}

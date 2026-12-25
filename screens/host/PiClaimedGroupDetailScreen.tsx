@@ -82,7 +82,7 @@ export const PiClaimedGroupDetailScreen = () => {
       if (memberUserIds.length > 0) {
         const { data: profileData } = await supabase
           .from('users')   // names, photo, age, bio, city live on users (profiles has none of them); "First L." only
-          .select('id, display_name, first_name, host_type, company_name, avatar_url, age, bio, occupation, city')
+          .select('id, display_name, first_name, host_type, company_name, avatar_url, bio, city')
           .in('id', memberUserIds);
 
         const enriched: MemberProfile[] = (profileData || []).map((p: any) => {
@@ -91,9 +91,7 @@ export const PiClaimedGroupDetailScreen = () => {
             id: p.id,
             full_name: displayNameOf(p, 'Member'),
             avatar_url: p.avatar_url,
-            age: p.age,
             bio: p.bio,
-            occupation: p.occupation,
             city: p.city,
             compatibility_score: memberRow?.compatibility_score,
             pi_reason: memberRow?.pi_reason,
@@ -395,11 +393,8 @@ export const PiClaimedGroupDetailScreen = () => {
               )}
               <View style={{ flex: 1 }}>
                 <Text style={styles.memberName}>
-                  {member.full_name}{member.age ? `, ${member.age}` : ''}
+                  {member.full_name}
                 </Text>
-                {member.occupation ? (
-                  <Text style={styles.memberOccupation}>{member.occupation}</Text>
-                ) : null}
                 {member.city ? (
                   <Text style={styles.memberCity}>{member.city}</Text>
                 ) : null}

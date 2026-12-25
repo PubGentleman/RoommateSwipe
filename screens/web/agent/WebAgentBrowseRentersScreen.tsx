@@ -78,7 +78,7 @@ export default function WebAgentBrowseRentersScreen() {
       if (b.min != null && (r.budgetMax ?? 0) < b.min) return false;
       if (b.max != null && (r.budgetMin ?? 0) > b.max) return false;
       if (q) {
-        const hay = `${r.name} ${r.occupation || ''} ${(r.interests || []).join(' ')} ${r.neighborhood || ''}`.toLowerCase();
+        const hay = `${r.name} ${(r.interests || []).join(' ')} ${r.neighborhood || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -199,9 +199,9 @@ export default function WebAgentBrowseRentersScreen() {
                     </View>
                   ) : null}
                 </View>
-                <H4 style={{ textAlign: 'center' }}>{r.name}{r.age ? `, ${r.age}` : ''}</H4>
+                <H4 style={{ textAlign: 'center' }}>{r.name}</H4>
                 <Small style={{ textAlign: 'center', marginTop: 2 }}>
-                  {[r.occupation, r.neighborhood || r.city].filter(Boolean).join(' · ') || '—'}
+                  {[r.neighborhood || r.city].filter(Boolean).join(' · ') || '—'}
                 </Small>
                 {(r.budgetMin || r.budgetMax) ? (
                   <Small style={{ textAlign: 'center', marginTop: 2, color: A.success, fontWeight: '700' }}>

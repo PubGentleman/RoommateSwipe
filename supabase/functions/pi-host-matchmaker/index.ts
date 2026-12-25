@@ -202,7 +202,7 @@ serve(async (req) => {
     // gated listing preference check below, server-side only), occupation or zodiac.
     const { data: candidateUsers } = await supabase
       .from('users')
-      .select('id, display_name, first_name, host_type, company_name, gender, role, onboarding_step')
+      .select('id, display_name, first_name, host_type, company_name, role, onboarding_step')
       .in('id', candidateUserIds)
       .eq('role', 'renter')
       .eq('onboarding_step', 'complete')

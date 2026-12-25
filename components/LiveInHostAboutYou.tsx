@@ -7,15 +7,10 @@
  */
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { useConfirm } from '../contexts/ConfirmContext';
 import { LIVE_IN_HOST_MATCHING_ENABLED } from '../constants/liveInHostFlag';
-import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
-import { GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM } from '../constants/genderFieldCopy';
-import { gateGenderPreferenceChange } from '../utils/genderPreferenceConfirm';
-import { genderPreferenceConfirmStore } from '../utils/genderPreferenceConfirmStore';
 import { loadMyAboutYou, saveMyAboutYou } from '../services/liveInHostService';
 import {
-  ABOUT_YOU_QUESTIONS, ABOUT_YOU_KEYS, ABOUT_YOU_DEALBREAKERS, ABOUT_YOU_HOUSEHOLD_PREF_OPTIONS, aboutYouCoreCount, ABOUT_YOU_MIN_CORE,
+  ABOUT_YOU_QUESTIONS, ABOUT_YOU_KEYS, ABOUT_YOU_DEALBREAKERS, aboutYouCoreCount, ABOUT_YOU_MIN_CORE,
   type AboutYouAnswers, type AboutYouKey,
 } from '../supabase/functions/_shared/liveInHost';
 
@@ -45,7 +40,6 @@ export default function LiveInHostAboutYou({
   value, onChange, colors = DARK, enabled = LIVE_IN_HOST_MATCHING_ENABLED, userId,
 }: { value: AboutYouAnswers; onChange: (v: AboutYouAnswers) => void; colors?: Partial<Colors>; enabled?: boolean; userId?: string | null }) {
   const c = { ...DARK, ...colors };
-  const { confirm } = useConfirm();
   if (!enabled) return null;
   const set = (k: AboutYouKey, v: any) => onChange({ ...value, [k]: (value as any)[k] === v ? null : v });
   const toggleDeal = (d: string) => {
@@ -81,19 +75,6 @@ export default function LiveInHostAboutYou({
           {ABOUT_YOU_DEALBREAKERS.map((d) => chip('db' + d.value, d.label, (value.dealbreakers ?? []).includes(d.value), () => toggleDeal(d.value)))}
         </View>
       </View>
-      {GENDER_PREFERENCES_ENABLED ? (
-        <View style={st.q}>
-          <Text style={[st.qLabel, { color: c.ink }]}>Roommate preference (optional)</Text>
-          <View style={st.chips}>
-            {ABOUT_YOU_HOUSEHOLD_PREF_OPTIONS.map((o) => chip('hp' + o.value, o.label, (value.household_gender_preference ?? 'any') === o.value, async () => {
-              const prev = value.household_gender_preference ?? 'any';
-              const ok = await gateGenderPreferenceChange({ prev, next: o.value, userId: userId ?? undefined, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
-              if (ok) onChange({ ...value, household_gender_preference: o.value });
-            }))}
-          </View>
-          <Text style={[st.hint, { color: c.muted }]}>{GENDER_PREFERENCE_HELP} It never changes who can see your listing.</Text>
-        </View>
-      ) : null}
       <Text style={[st.hint, { color: core >= ABOUT_YOU_MIN_CORE ? '#3ECF8E' : c.muted }]} testID="livein-about-you-status">
         {core >= ABOUT_YOU_MIN_CORE
           ? 'Renters will see "You & the host" on this listing.'

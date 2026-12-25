@@ -77,7 +77,8 @@ import { AppHeader } from '../../components/AppHeader';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { tokens } from '../../constants/tokens';
-import { GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, nextGenderValue, type GenderFieldValue } from '../../constants/genderFieldCopy';
+import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
+import { GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, nextGenderValue, type GenderFieldValue, isGenderFieldValue } from '../../constants/genderFieldCopy';
 import { normalizeSelfGender } from '../../utils/matchingCore';
 // Matching gaps (Dec 15 2026): required "Your move" step for renters (move-in date + budget, lease length + flexible).
 import MoveBasicsFields from '../../components/MoveBasicsFields';
@@ -545,7 +546,7 @@ export const ProfileQuestionnaireScreen = () => {
   const [zipCode, setZipCode] = useState(user?.zip_code || '');
   const [occupation, setOccupation] = useState(user?.profileData?.occupation || '');
   // Optional field (constants/genderFieldCopy.ts): no default, nothing is inferred; a legacy value is normalized, anything else shows as skipped.
-  const [gender, setGender] = useState<GenderFieldValue | undefined>(() => { const g = normalizeSelfGender(user?.profileData?.gender); return g === 'woman' || g === 'man' || g === 'prefer_not_to_say' ? g : undefined; });
+  const [gender, setGender] = useState<GenderFieldValue | undefined>(() => { const g = normalizeSelfGender(user?.profileData?.gender); return isGenderFieldValue(g) ? g : undefined; });
   const [sleepSchedule, setSleepSchedule] = useState<'early_sleeper' | 'late_sleeper' | 'flexible' | 'irregular' | undefined>(user?.profileData?.preferences?.sleepSchedule);
   const [cleanliness, setCleanliness] = useState<'very_tidy' | 'moderately_tidy' | 'relaxed' | undefined>(user?.profileData?.preferences?.cleanliness);
   const [guestPolicy, setGuestPolicy] = useState<'rarely' | 'occasionally' | 'frequently' | 'prefer_no_guests' | undefined>(user?.profileData?.preferences?.guestPolicy);
@@ -604,7 +605,9 @@ export const ProfileQuestionnaireScreen = () => {
   const idealRoommateCharLimit = 500;
   const [desiredRoommateCount, setDesiredRoommateCount] = useState<number>(user?.desired_roommate_count ?? 0);
   const [desiredBedroomCount, setDesiredBedroomCount] = useState<number>(user?.desired_bedroom_count ?? 0);
-  const [householdGenderPref, setHouseholdGenderPref] = useState<'any' | 'male_only' | 'female_only' | 'same_gender'>(user?.household_gender_preference || 'any');
+  const [householdGenderPref, setHouseholdGenderPref] = useState<string>(user?.household_gender_preference || 'any');
+  // Dec 24 2026: explicit opt-in toggle, ON only when the stored opt-in is true (OFF by default).
+  const [genderOptIn, setGenderOptIn] = useState<boolean>((user as any)?.gender_filter_opt_in === true);
   const [piAutoMatchEnabled, setPiAutoMatchEnabled] = useState<boolean>(user?.pi_auto_match_enabled ?? true);
 
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
@@ -859,7 +862,7 @@ export const ProfileQuestionnaireScreen = () => {
       ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
       desired_roommate_count: desiredRoommateCount,
       desired_bedroom_count: desiredBedroomCount,
-      ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}),
+      ...(GENDER_PREFERENCES_ENABLED ? genderOptInSavedFields({ optedIn: genderOptIn, preference: householdGenderPref }) as { household_gender_preference: any; gender_filter_opt_in: boolean } : {}),
       pi_auto_match_enabled: piAutoMatchEnabled,
       profileData: {
         ...user?.profileData,
@@ -930,7 +933,7 @@ export const ProfileQuestionnaireScreen = () => {
             ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
             desired_roommate_count: desiredRoommateCount,
             desired_bedroom_count: desiredBedroomCount,
-            ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}),
+            ...(GENDER_PREFERENCES_ENABLED ? genderOptInSavedFields({ optedIn: genderOptIn, preference: householdGenderPref }) as { household_gender_preference: any; gender_filter_opt_in: boolean } : {}),
             pi_auto_match_enabled: piAutoMatchEnabled,
             listing_type_preference: user?.profileData?.listing_type_preference,
             apartment_search_type: user?.profileData?.apartment_search_type,
@@ -996,7 +999,7 @@ export const ProfileQuestionnaireScreen = () => {
         ideal_roommate_text: idealRoommateTextRef.current.trim() || undefined,
         desired_roommate_count: desiredRoommateCount,
         desired_bedroom_count: desiredBedroomCount,
-        ...(GENDER_PREFERENCES_ENABLED ? { household_gender_preference: householdGenderPref } : {}),
+        ...(GENDER_PREFERENCES_ENABLED ? genderOptInSavedFields({ optedIn: genderOptIn, preference: householdGenderPref }) as { household_gender_preference: any; gender_filter_opt_in: boolean } : {}),
         pi_auto_match_enabled: piAutoMatchEnabled,
         listing_type_preference: user?.profileData?.listing_type_preference,
         apartment_search_type: user?.profileData?.apartment_search_type,
@@ -1608,23 +1611,13 @@ export const ProfileQuestionnaireScreen = () => {
             {GENDER_PREFERENCES_ENABLED ? (
             <>
             <View style={{ height: 20 }} />
-            {renderSectionLabel('Household gender preference')}
-            <ScaleSelector
-              levels={[
-                { value: 'any', icon: 'globe', label: 'No Preference', desc: 'Open to anyone' },
-                { value: 'male_only', icon: 'user', label: 'Male Only' },
-                { value: 'female_only', icon: 'user', label: 'Female Only' },
-                { value: 'same_gender', icon: 'users', label: 'Same Gender', desc: 'Match my gender' },
-              ]}
-              selected={householdGenderPref}
-              onSelect={async (v) => {
-                // One-time explainer the first time a preference is turned on; nothing changes until they confirm.
-                const ok = await gateGenderPreferenceChange({ prev: householdGenderPref, next: v, userId: user?.id, store: genderPreferenceConfirmStore, ask: () => confirm({ ...GENDER_PREFERENCE_CONFIRM }) });
-                if (ok) setHouseholdGenderPref(v as any);
-              }}
-              accentColor="#ec4899"
+            <RoommateGenderOptIn
+              value={{ optedIn: genderOptIn, preference: householdGenderPref }}
+              onChange={(next) => { setGenderOptIn(next.optedIn); setHouseholdGenderPref(next.preference); }}
+              userId={user?.id}
+              ask={(o) => confirm(o)}
+              colors={{ ink: theme.text, muted: theme.textMuted, primary: tokens.primary }}
             />
-            <Text style={{ color: '#9CA3AF', fontSize: 12, marginTop: 6, lineHeight: 17 }}>{GENDER_PREFERENCE_HELP}</Text>
             </>
             ) : null}
 

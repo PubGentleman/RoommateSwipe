@@ -150,7 +150,8 @@ describe('10. renter gender preference does not reach hosts', () => {
     expect(PROFILE_HOST_VIEW_COLUMNS.length).toBe(PROFILE_PUBLIC_COLUMNS.length - RENTER_GENDER_PREFERENCE_COLUMNS.filter((c) => (PROFILE_PUBLIC_COLUMNS as readonly string[]).includes(c)).length);
   });
   it('host screens use the host view', () => {
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('HOST_VIEW');
+    // Dec 24 2026: host browse uses the stricter host-safe list (no gender, age, occupation, what_i_do, zodiac).
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('USER_WITH_PROFILE_HOST_SAFE_SELECT');
     expect(read('services/agentMatchmakerService.ts')).toContain('HOST_VIEW');
   });
 });

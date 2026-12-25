@@ -228,7 +228,6 @@ export const CompanyListingAIScreen = () => {
             )}
             <View style={styles.renterInfo}>
               <Text style={styles.renterName}>{renter.fullName}</Text>
-              <Text style={styles.renterOccupation}>{renter.occupation || 'No occupation listed'}</Text>
               <View style={styles.renterTags}>
                 {renter.budgetPerPersonMax ? (
                   <View style={styles.tag}>

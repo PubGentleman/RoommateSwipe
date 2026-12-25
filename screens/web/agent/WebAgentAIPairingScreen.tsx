@@ -18,7 +18,7 @@ function initialsOf(name: string) {
 }
 
 type Listing = { id: string; title?: string; rent?: number; price_monthly?: number; bedrooms?: number; bathrooms?: number; neighborhood?: string; city?: string };
-type RenterRow = { id: string; name?: string; date_of_birth?: string; occupation?: string; budget_min?: number; budget_max?: number };
+type RenterRow = { id: string; name?: string; budget_min?: number; budget_max?: number };
 
 function calcAge(dob?: string) {
   if (!dob) return undefined;
@@ -56,7 +56,7 @@ export default function WebAgentAIPairingScreen() {
     try {
       const [listingRes, rentersRes, _pair] = await Promise.all([
         supabase.from('listings').select('id, title, rent, price_monthly, bedrooms, bathrooms, neighborhood, city').eq('id', listingId).maybeSingle(),
-        supabase.from('users').select('id, name, date_of_birth, occupation, budget_min, budget_max').in('id', renterIds),
+        supabase.from('users').select('id, name, budget_min, budget_max').in('id', renterIds),
         getPairing(renterIds, listingId),
       ]);
       if (reqId !== reqRef.current) return;
@@ -104,7 +104,7 @@ export default function WebAgentAIPairingScreen() {
   const fullyLoading = loading || pairingLoading;
   const recIds = result?.recommendedGroup || [];
   const altIds = result?.alternativeGroup || [];
-  const recMembers = recIds.map((id, i) => ({ id, name: renterMap[id]?.name || (result?.groupNames?.[i] ?? `Renter ${i + 1}`), age: calcAge(renterMap[id]?.date_of_birth), occupation: renterMap[id]?.occupation, budgetMin: renterMap[id]?.budget_min, budgetMax: renterMap[id]?.budget_max }));
+  const recMembers = recIds.map((id, i) => ({ id, name: renterMap[id]?.name || (result?.groupNames?.[i] ?? `Renter ${i + 1}`), budgetMin: renterMap[id]?.budget_min, budgetMax: renterMap[id]?.budget_max }));
   const altNames = altIds.map((id) => renterMap[id]?.name || 'Renter').join(', ');
   const totalBudget = recMembers.reduce((s, m) => s + (m.budgetMax || m.budgetMin || 0), 0);
   const rentMonthly = listing?.rent || listing?.price_monthly || 0;
@@ -173,8 +173,8 @@ export default function WebAgentAIPairingScreen() {
                     <Text style={{ color: '#fff', fontWeight: '800', fontSize: 20 }}>{initialsOf(m.name)}</Text>
                   </View>
                   <H4 style={{ textAlign: 'center', marginBottom: 4 }}>{m.name}</H4>
-                  <Small style={{ textAlign: 'center' }}>{m.age ? `${m.age} years old` : '—'}</Small>
-                  <Small style={{ textAlign: 'center', marginBottom: 12 }}>{m.occupation || '—'}</Small>
+                  
+                  
                   <View style={s.traitBox}>
                     <Text style={{ fontSize: 13, color: A.ink2, lineHeight: 18, textAlign: 'center' }}>{trait}</Text>
                   </View>

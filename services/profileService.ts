@@ -53,7 +53,7 @@ export interface ProfileData {
   pi_parsed_preferences?: Record<string, any>;
   desired_roommate_count?: number;
   desired_bedroom_count?: number;
-  household_gender_preference?: 'any' | 'male_only' | 'female_only' | 'same_gender';
+  household_gender_preference?: 'any' | 'male_only' | 'female_only' | 'same_gender' | 'nonbinary_only' | 'women_and_nonbinary';
   gender_filter_opt_in?: boolean;
   pi_auto_match_enabled?: boolean;
   listing_type_preference?: 'room' | 'entire_apartment' | 'any';

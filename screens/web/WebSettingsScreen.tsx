@@ -12,6 +12,8 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
+import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
+import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
@@ -295,6 +297,8 @@ export default function WebSettingsScreen() {
               action={<Toggle label="Invites to apply from hosts" on={invitePref.allow} onPress={flipInvitePref} />}
             />
           ) : null}
+          <LiveInHostGenderSettingsToggle ink={C.ink} muted={C.ink3} />
+          <RoommateGenderSettingsToggle />
           <LinkRow title="Privacy & Security settings" onPress={() => go('WebPrivacySecurity')} last />
         </Card>
 

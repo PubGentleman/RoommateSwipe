@@ -113,7 +113,9 @@ describe('what the screens tell people (Legal: say what the setting does)', () =
     expect(GENDER_PREFERENCE_HELP).toMatch(/Skipping means no preference/);
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx',
       'screens/renter/onboarding/RoommateOnboardingScreen.tsx', 'screens/web/WebRoommateOnboardingScreen.tsx']) {
-      expect(read(f), f).toContain('GENDER_PREFERENCE_HELP');
+      // Dec 24 2026: help text lives in the shared opt-in toggle those screens render.
+      expect(read(f), f).toContain('<RoommateGenderOptIn');
+      expect(read('components/RoommateGenderOptIn.tsx')).toContain('GENDER_PREFERENCE_HELP');
     }
   });
   it('the gender field help no longer says skipping never changes your matches (false with the preference on)', () => {
