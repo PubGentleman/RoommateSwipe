@@ -64,7 +64,7 @@ export default function ConsentGateScreen() {
         <Box on={agree} onPress={() => { setAgree(!agree); setError(''); }} label={COPY.termsLabel} testID="consent-terms" />
         <Box on={piLearning} onPress={() => setPiLearning(!piLearning)} label={COPY.piLabel} testID="consent-pi-learning" />
         {error ? <Text style={st.error} accessibilityRole="alert">{error}</Text> : null}
-        <Pressable onPress={submit} disabled={saving} accessibilityRole="button" testID="consent-continue"
+        <Pressable onPress={submit} disabled={saving || !agree} {...a11yState({ disabled: saving || !agree })} accessibilityRole="button" testID="consent-continue"
           style={[st.btn, { backgroundColor: theme.primary, opacity: agree && !saving ? 1 : 0.5 }]}>
           {saving ? <ActivityIndicator color="#fff" /> : <Text style={st.btnText}>{COPY.continue}</Text>}
         </Pressable>

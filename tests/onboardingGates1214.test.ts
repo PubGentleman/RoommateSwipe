@@ -63,3 +63,23 @@ describe('CTO-60 onboarding gates (Wave 1, Dec 14 2026)', () => {
     expect(s).toContain("'@rhome/listing_first_shown:'");
   });
 });
+
+describe('Dec 24 2026: new Terms/Privacy version and Continue disabled until agreed (Errol, 11:38 PM ET)', () => {
+  it('TERMS_VERSION is 2026-12-24, so users who accepted 2026-12-14 are asked again', () => {
+    expect(TERMS_VERSION).toBe('2026-12-24');
+    expect(needsTermsConsent({ role: 'renter', termsAcceptedAt: '2026-12-14T00:00:00Z', termsVersion: '2026-12-14' })).toBe(true);
+    expect(needsTermsConsent({ role: 'renter', termsAcceptedAt: '2026-12-24T00:00:00Z', termsVersion: '2026-12-24' })).toBe(false);
+  });
+  it('the server RPC stores whatever version the app sends (no hardcoded version)', () => {
+    const sql = read('supabase/drafts/fixes/181_onboarding_consent_and_host_cold_message.sql');
+    expect(sql).not.toContain('2026-12-14');
+  });
+  it('Continue is disabled while the Terms/Privacy box is unchecked, and the defensive guard stays', () => {
+    const s = read('screens/auth/ConsentGateScreen.tsx');
+    expect(s).toContain('disabled={saving || !agree}');
+    expect(s).toContain('a11yState({ disabled: saving || !agree })');
+    expect(s).not.toContain('disabled={saving} accessibilityRole="button" testID="consent-continue"');
+    expect(s).toContain('if (!agree) { setError(COPY.mustAgree); return; }');
+    expect(s).toContain('const [agree, setAgree] = useState(false);');
+  });
+});

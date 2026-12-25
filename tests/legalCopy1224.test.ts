@@ -93,4 +93,28 @@ describe('legal copy 1224', () => {
     expect(read('terms.html')).toBe(read('web/terms.html'));
     expect(read('terms.html')).toBe(read('static-pages/terms.html'));
   });
+  it('web Terms and all three static Terms copies carry the standalone Fair Housing Disclaimer after Conduct and listings (Errol, Dec 24 2026 11:39 PM ET)', () => {
+    for (const f of TERMS) {
+      const s = read(f);
+      expect(s, f).toContain('Fair Housing Disclaimer');
+      for (const t of ['federal Fair Housing Act', 'New York State Human Rights Law', 'New York City Human Rights Law', 'lawful source of income (including housing vouchers and assistance programs)', 'never to brokers, agents, companies, or whole-unit rentals', 'report suspected violations to support@rhomeapp.io']) {
+        expect(s, f + ' :: ' + t).toContain(t);
+      }
+      expect(s.split("title: 'Fair Housing Disclaimer'").length + s.split('<h2>Fair Housing Disclaimer</h2>').length - 2, f + ' once').toBe(1);
+      const conduct = s.indexOf('Conduct and listings');
+      const fh = s.indexOf('Fair Housing Disclaimer');
+      const plans = s.indexOf('Plans and payments');
+      expect(conduct, f).toBeGreaterThan(-1);
+      expect(fh, f).toBeGreaterThan(conduct);
+      expect(plans, f).toBeGreaterThan(fh);
+      // existing conduct sentence and gender Terms lines stay intact
+      expect(s, f).toContain('Hosts, agents and companies must post accurate, lawful listings and follow fair housing laws.');
+    }
+    expect(read('screens/web/WebTermsOfServiceScreen.tsx')).toContain('GENDER_TERMS_LINE');
+    expect(read('screens/web/WebTermsOfServiceScreen.tsx')).toContain('GENDER_TERMS_HARASSMENT_LINE');
+    for (const f of TERMS.filter((f) => f.endsWith('.html'))) {
+      expect(read(f), f).toContain('Harassing or discriminating against someone because they are trans or nonbinary breaches these Terms.');
+      expect(read(f), f).toContain('Gender is optional and self-reported. Rhome does not verify it.');
+    }
+  });
 });
