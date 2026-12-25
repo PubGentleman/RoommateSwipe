@@ -47,7 +47,7 @@ describe('exact navigation per role', () => {
   it('renter nav is exactly Explore, Roommates, Groups, Messages, Profile', () => {
     expect([...RENTER_TABS]).toEqual(['Explore', 'Roommates', 'Groups', 'Messages', 'Profile']);
     expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Explore', 'Roommates', 'Groups', 'Messages', 'Profile']);
-    expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Explore', 'Roommates', 'Groups', 'Messages', 'Profile']);
+    expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Discover', 'Groups', 'Messages', 'Profile']);
   });
   it('host bottom bar is exactly Dashboard, My Listings, Applications, Messages, Profile (web nav unchanged)', () => {
     expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Applications', 'Messages', 'Profile']);

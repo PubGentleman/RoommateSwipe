@@ -23,7 +23,7 @@ import { needsRoommates } from '../../utils/renterIntentUtils';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 
-const PI_PURPLE = '#A78BFA';
+const PI_PURPLE = '#7A4B00';
 const BLUE = '#60A5FA';
 const GREEN = '#4ADE80';
 const GOLD = '#F59E0B';

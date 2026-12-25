@@ -158,6 +158,7 @@ function ThemedNavigation() {
             WebPrivacyPolicy: 'privacy',
             WebTermsOfService: 'terms',
             WebContact: 'contact',
+            WebDiscover: 'discover',
             WebExplore: 'explore',
             WebRoommates: 'roommates',
             WebGroups: 'groups',

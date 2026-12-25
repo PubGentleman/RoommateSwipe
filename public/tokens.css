@@ -1,0 +1,265 @@
+/* Self-hosted OFL Google Fonts served from /fonts/ so Cloudflare Pages keeps them */
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/archivo-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/archivo-800.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/archivo-900.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/inter-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-700.woff2') format('woff2');
+}
+
+/* Rhome design tokens — Direction A "Transit Grid" (locked Dec 25, 2026).
+   Light mode active. Dark mode scaffolded for Phase 2: set data-theme="dark" on <html>.
+   No shadows, no gradients. Structure uses 1px ink hairlines. */
+
+:root {
+  --rhome-bg: #F4F4F2;
+  --rhome-surface: #FFFFFF;
+  --rhome-surface2: #E8E8E4;
+  --rhome-ink: #111111;
+  --rhome-muted: #4A4F55;
+  --rhome-rule: #111111;
+  --rhome-border-strong: #6B737C;
+  --rhome-coral: #FF5A4A;
+  --rhome-coral-pressed: #E8402F;
+  --rhome-on-coral: #111111;
+  --rhome-coral-text: #C62F28;
+  --rhome-coral-tint: #FFE9E6;
+  --rhome-amber: #FFB000;
+  --rhome-on-amber: #111111;
+  --rhome-amber-text: #7A4B00;
+  --rhome-amber-tint: #FFF1D6;
+  --rhome-success: #166534;
+  --rhome-error: #B91C1C;
+  --rhome-info: #1D4ED8;
+
+  --rhome-font-display: "Archivo", system-ui, sans-serif;
+  --rhome-font-body: "Inter", system-ui, sans-serif;
+  --rhome-font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --rhome-space-1: 4px;
+  --rhome-space-2: 8px;
+  --rhome-space-3: 12px;
+  --rhome-space-4: 16px;
+  --rhome-space-6: 24px;
+  --rhome-space-8: 32px;
+  --rhome-space-12: 48px;
+  --rhome-space-16: 64px;
+
+  --rhome-radius-none: 0;
+  --rhome-radius-chip: 2px;
+  --rhome-radius-control: 4px;
+  --rhome-radius-sheet: 8px;
+
+  --rhome-border-hairline: 1px;
+  --rhome-hairline: 1px solid var(--rhome-rule);
+  --rhome-shadow: none;
+  --rhome-elevation: 0;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --rhome-bg: #111111;
+  --rhome-surface: #1A1A1A;
+  --rhome-surface2: #262626;
+  --rhome-ink: #F4F4F2;
+  --rhome-muted: #B8B8B8;
+  --rhome-rule: #F4F4F2;
+  --rhome-border-strong: #8A8A8A;
+  --rhome-coral: #FF5A4A;
+  --rhome-coral-pressed: #E8402F;
+  --rhome-on-coral: #111111;
+  --rhome-coral-text: #FF5A4A;
+  --rhome-coral-tint: #35201E;
+  --rhome-amber: #FFB000;
+  --rhome-on-amber: #111111;
+  --rhome-amber-text: #FFB000;
+  --rhome-amber-tint: #3A2E12;
+  --rhome-success: #3ECF8E;
+  --rhome-error: #FF7A85;
+  --rhome-info: #8EA2FF;
+  color-scheme: dark;
+}
+
+/* 1px ink hairline rules (replace drop shadows) */
+.rhome-rule-top { border-top: var(--rhome-hairline); }
+.rhome-rule-bottom { border-bottom: var(--rhome-hairline); }
+.rhome-card {
+  background: var(--rhome-surface);
+  border: var(--rhome-hairline);
+  border-radius: var(--rhome-radius-none);
+  box-shadow: none;
+}
+
+/* Flat boxed listing-type tags: ROOM IN SHARED APT, SHARED ROOM, WHOLE UNIT */
+.rhome-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  font-family: var(--rhome-font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--rhome-ink);
+  background: var(--rhome-surface);
+  border: var(--rhome-hairline);
+  border-radius: var(--rhome-radius-chip);
+  box-shadow: none;
+  transform: none;
+}
+
+/* Flat coral button: ink label, 1px ink outline on light */
+.rhome-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 16px;
+  font-family: var(--rhome-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rhome-on-coral);
+  background: var(--rhome-coral);
+  border: 1px solid var(--rhome-ink);
+  border-radius: var(--rhome-radius-control);
+  box-shadow: none;
+}
+.rhome-btn-primary:active { background: var(--rhome-coral-pressed); }
+.rhome-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 16px;
+  font-family: var(--rhome-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rhome-ink);
+  background: var(--rhome-surface);
+  border: var(--rhome-hairline);
+  border-radius: var(--rhome-radius-control);
+  box-shadow: none;
+}
+
+/* Flat amber Pi badge: ink pi, 1px ink outline on light */
+.rhome-pi-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--rhome-on-amber);
+  background: var(--rhome-amber);
+  border: 1px solid #111111;
+  border-radius: var(--rhome-radius-control);
+  box-shadow: none;
+}
+[data-theme="dark"] .rhome-pi-badge { border-color: transparent; }
+.rhome-pi-panel {
+  background: var(--rhome-amber-tint);
+  border: var(--rhome-hairline);
+  border-radius: var(--rhome-radius-none);
+  box-shadow: none;
+}
+
+/* Card footer: 2 actions (Pass + Interested, or Pass + Message host, Free) */
+.rhome-card-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+  padding: 8px;
+  border-top: var(--rhome-hairline);
+}
+
+/* Save: bookmark icon button, top-right corner of photo/header */
+.rhome-save {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rhome-ink);
+  background: var(--rhome-surface);
+  border: var(--rhome-hairline);
+  border-radius: var(--rhome-radius-control);
+  box-shadow: none;
+}
+
+
+/* Direction A Transit Grid global web polish */
+html, body {
+  font-family: var(--rhome-font-body);
+  background-color: var(--rhome-bg);
+  color: var(--rhome-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.rhome-tabular {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

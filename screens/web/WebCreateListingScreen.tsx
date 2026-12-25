@@ -1619,11 +1619,11 @@ export default function WebCreateListingScreen() {
               </View>
               <Text style={{ fontSize: 13, color: C.ink2, lineHeight: 19 }}>
                 {step === 0 ? 'Write a clear, specific title. Mention the neighborhood and a standout feature.' :
-                 step === 1 ? 'Listings priced within 5% of comparable units get inquiries 3 days faster on average.' :
+                 step === 1 ? 'Set a clear monthly rent and include whether utilities or fees are separate.' :
                  step === 2 ? 'Renters search by neighborhood. Make sure to pick the most accurate one — not just the nearest.' :
                  step === 3 ? 'List the amenities you actually have. Be honest — renters report mismatches.' :
                  step === 4 ? 'Use a bright, well-lit cover photo that shows the space clearly. A wide-angle shot helps.' :
-                 step === 5 ? 'Listings available within 30 days get prioritized in search results.' :
+                 step === 5 ? 'Keep your move-in date accurate so renters know when the space is actually available.' :
                  'Once you publish, your listing goes live in under a minute. You can edit anytime.'}
               </Text>
             </Card>

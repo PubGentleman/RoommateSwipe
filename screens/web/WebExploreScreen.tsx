@@ -42,6 +42,9 @@ import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/match
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
 import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCities';
+import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
+import { ListingTypeTag, SaveBookmarkButton, CardFooterActions } from '../../components/ui/DirectionACard';
+import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
 const BED_OPTIONS: Array<{ value: ExploreAdvancedFilters['beds']; label: string }> = [
@@ -112,7 +115,11 @@ function applySavedFilters(
   return { advanced, quick, type, search };
 }
 
-export default function WebExploreScreen() {
+export default function WebExploreScreen({ embedded = false }: { embedded?: boolean } = {}) {
+  const dc = getRhomeColors('light');
+  const [passedIds, setPassedIds] = useState<string[]>([]);
+  const [lastPassed, setLastPassed] = useState<{ id: string; title: string } | null>(null);
+  const [piListing, setPiListing] = useState<WebListing | null>(null);
   const nav = useNavigation<any>();
   const route = useRoute<any>();
   const savedSearchId: string | undefined = route?.params?.savedSearchId;
@@ -371,8 +378,12 @@ export default function WebExploreScreen() {
     if (advanced.amenities.length > 0) {
       list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
     }
+    if (tab === 'all' && passedIds.length > 0) {
+      const hidden = new Set(passedIds);
+      list = list.filter((l) => !hidden.has(l.id));
+    }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds]);
 
   const advancedCount = countAdvanced(advanced);
 
@@ -410,8 +421,9 @@ export default function WebExploreScreen() {
   const openNotifications = () => nav.navigate('WebNotifications' as any);
   const openProfile = () => nav.navigate('WebProfile' as any);
 
+  const Wrap: React.ComponentType<any> = embedded ? React.Fragment : WebPage;
   return (
-    <WebPage>
+    <Wrap>
     <MoveBasicsNudge onPress={() => nav.navigate('WebProfileQuestionnaire' as any, { section: 'move' } as any)}
       colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, onPrimary: C.onPrimary }} />
     <View style={[s.layout, !showMap && { flexDirection: 'column' }]}>
@@ -426,7 +438,7 @@ export default function WebExploreScreen() {
               <Feather name="map-pin" size={12} color={C.primary} />
               <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
             </View>
-            <Text style={s.title}>Explore</Text>
+            <Text style={s.title}>{embedded ? 'Rooms' : 'Explore'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
@@ -532,7 +544,7 @@ export default function WebExploreScreen() {
             <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
               <Text style={{ fontSize: 14, color: C.ink2, marginBottom: 10 }}>{loadError && !/failed to fetch|network|typeerror/i.test(String(loadError)) ? loadError : 'Couldn\u2019t load listings. Check your connection and try again.'}</Text>
               <Pressable onPress={reload} style={s.primaryBtn}>
-                <Feather name="refresh-cw" size={14} color="#fff" />
+                <Feather name="refresh-cw" size={14} color="#111111" />
                 <Text style={s.primaryBtnText}>Try again</Text>
               </Pressable>
             </View>
@@ -547,48 +559,80 @@ export default function WebExploreScreen() {
               </Text>
             </View>
           ) : null}
-          {loadState === 'ready' && filteredListings.map((l) => (
-            <Pressable key={l.id} style={s.card} onPress={() => onCardPress(l.id)}>
-              <View style={[s.cardImg, { backgroundColor: l.grad[0], ...(({ backgroundImage: `linear-gradient(135deg, ${l.grad[0]}, ${l.grad[1]})` } as any)) }]}>
-                {l.photo ? (
-                  <Image source={{ uri: l.photo }} style={s.cardImgPhoto} resizeMode="cover" />
-                ) : (
-                  <Feather name="home" size={32} color="rgba(255,255,255,0.85)" />
-                )}
-                <Pressable
-                  style={s.saveBtn}
-                  onPress={(e) => { e.stopPropagation(); toggleSaved(l.id); }}
-                  accessibilityRole="button"
-                  accessibilityLabel={saved.includes(l.id) ? 'Remove from saved' : 'Save listing'}
-                  testID={'explore-save-' + l.id}
-                >
-                  <Feather
-                    name="heart"
-                    size={16}
-                    color={saved.includes(l.id) ? C.primary : C.ink2}
-                  />
-                </Pressable>
-                {l.boosted ? (
-                  <View style={s.verifiedBadge} accessibilityLabel="Boosted listing">
-                    <Feather name="zap" size={9} color="#3ECF8E" />
-                    <Text style={s.verifiedBadgeText}>BOOSTED</Text>
-                  </View>
-                ) : null}
-              </View>
-              <View style={{ padding: 12 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>{l.price}</Text>
+          {lastPassed && tab === 'all' ? (
+            <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10, marginBottom: 12, borderWidth: 1, borderColor: dc.rule, backgroundColor: dc.surface }}>
+              <Text style={{ fontSize: 13, color: dc.ink, flex: 1 }}>Passed on {lastPassed.title}.</Text>
+              <Pressable
+                onPress={() => { setPassedIds((arr) => arr.filter((x) => x !== lastPassed.id)); setLastPassed(null); }}
+                accessibilityRole="button"
+                accessibilityLabel="Undo pass"
+                style={{ paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: dc.rule, borderRadius: 4, backgroundColor: dc.bg }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '700', color: dc.ink }}>Undo</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {loadState === 'ready' && filteredListings.map((l) => {
+            const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
+            const savedNow = saved.includes(l.id);
+            const tInfo = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
+            return (
+              <View key={l.id} style={s.card} testID={'listing-card-' + l.id}>
+                <View style={s.cardTagBar}>
+                  <ListingTypeTag label={typeTag} />
+                  {l.boosted ? (
+                    <Text style={s.cardHostTag}>BOOSTED</Text>
+                  ) : null}
                 </View>
-                {l.title ? <Text style={[s.cardLoc, { fontWeight: '700', color: C.ink }]} numberOfLines={2} testID={'card-title-' + l.id}>{l.title}</Text> : null}
-                {l.rooms && l.rooms.length ? <Text style={[s.cardMeta, { fontWeight: '600' }]}>{roomsOpenText(l.rooms)}</Text> : null}
-                <Text style={s.cardLoc}>{l.neighborhood}</Text>
-                <Text style={s.cardMeta}>{l.meta}</Text>
-                <FitWithHostRow listing={l} fit={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
-                {(() => { const t = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
-                <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
+                <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
+                  <View style={[s.cardImg, { backgroundColor: '#E8E8E4' }]}>
+                    {l.photo ? (
+                      <Image source={{ uri: l.photo }} style={s.cardImgPhoto} resizeMode="cover" />
+                    ) : (
+                      <Text style={s.photoPlaceholderText}>PHOTO</Text>
+                    )}
+                    <SaveBookmarkButton
+                      saved={savedNow}
+                      onPress={() => toggleSaved(l.id)}
+                      label={savedNow ? 'Remove from saved' : 'Save listing'}
+                      testID={'explore-save-' + l.id}
+                    />
+                  </View>
+                </Pressable>
+                <View style={s.cardBody}>
+                  <Pressable onPress={() => onCardPress(l.id)}>
+                    <View style={s.priceRow}>
+                      <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
+                        {l.price.replace('/mo', '')}
+                        <Text style={s.cardMo}>/mo</Text>
+                      </Text>
+                      <Text style={s.cardNeigh} numberOfLines={1}>{String(l.neighborhood || '').toUpperCase()}</Text>
+                    </View>
+                    {l.title ? <Text style={s.cardTitle} numberOfLines={1} testID={'card-title-' + l.id}>{l.title}</Text> : null}
+                    <Text style={s.cardMeta} numberOfLines={1}>
+                      {l.rooms && l.rooms.length ? `${roomsOpenText(l.rooms)} · ` : ''}{l.meta}
+                    </Text>
+                  </Pressable>
+                  <FitWithHostRow listing={l} fit={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
+                  <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
+                  <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
+                  <PiTriggerStrip
+                    title="ASK PI ABOUT THIS ROOM"
+                    onPress={() => setPiListing(l)}
+                    testID={'pi-trigger-listing-' + l.id}
+                  />
+                </View>
+                <CardFooterActions
+                  primaryLabel="Message host · Free"
+                  passLabel="Pass"
+                  onPass={() => { setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id])); setLastPassed({ id: l.id, title: l.title || l.neighborhood }); }}
+                  onPrimary={() => onCardPress(l.id)}
+                  passTestID={'pass-listing-' + l.id}
+                  primaryTestID={'message-listing-' + l.id}
+                />
               </View>
-            </Pressable>
-          ))}
+            );
+          })}
         </ScrollView>
       </View>
 
@@ -616,7 +660,21 @@ export default function WebExploreScreen() {
         setFiltersOpen(false);
       }}
     />
-    </WebPage>
+    <PiExplanationDrawer
+      visible={!!piListing}
+      title={piListing ? `Ask Pi: ${piListing.neighborhood}` : 'Ask Pi about this room'}
+      onClose={() => setPiListing(null)}
+      reasons={piListing ? [
+        `Price: ${piListing.price}${piListing.rooms?.length ? ` (${roomsOpenText(piListing.rooms)})` : ''}`,
+        `Details: ${piListing.meta || 'Listing details available on detail page.'}`,
+        ...(piListing.amenities?.length ? [`Amenities: ${piListing.amenities.slice(0, 5).join(', ')}`] : []),
+        'Messaging the host on this listing is free and un-gated.',
+      ] : []}
+      footnote="Pi summarizes listing facts entered by the host. Pi chat learning is off by default and strictly opt-in. Fair Housing laws apply."
+      actionLabel="Open full chat with Pi"
+      onAction={() => { setPiListing(null); openAi(); }}
+    />
+    </Wrap>
   );
 }
 
@@ -775,9 +833,9 @@ const fs = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
     borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
   },
-  choiceActive: { backgroundColor: '#ff6b5b', borderColor: 'transparent' },
+  choiceActive: { backgroundColor: '#FF5A4A', borderColor: '#111111' },
   choiceText: { fontSize: 13, color: C.ink2, fontWeight: '600' },
-  choiceTextActive: { color: '#fff' },
+  choiceTextActive: { color: '#111111' },
   footer: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.lineLight, gap: 12,
@@ -831,9 +889,9 @@ const s = StyleSheet.create({
     minWidth: 18, height: 18, borderRadius: 999, backgroundColor: C.primary,
     paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center',
   },
-  filterCountPillText: { fontSize: 11, fontWeight: '800', color: '#fff' },
-  primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
-  primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  filterCountPillText: { fontSize: 11, fontWeight: '800', color: '#111111' },
+  primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#111111' },
   tabsRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.lineLight,
@@ -850,7 +908,7 @@ const s = StyleSheet.create({
   activeChipsLabel: { fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 0.4, textTransform: 'uppercase' },
   activeChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 2,
     backgroundColor: C.primaryLight, borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)',
   },
   activeChipText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
@@ -863,11 +921,19 @@ const s = StyleSheet.create({
   clearAllText: { fontSize: 12, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
-    width: '48.5%', marginBottom: 14,
-    backgroundColor: C.bg, borderRadius: R.md,
-    overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight,
+    width: '48.5%', marginBottom: 16,
+    backgroundColor: '#FFFFFF', borderRadius: 0,
+    overflow: 'hidden', borderWidth: 1, borderColor: '#111111',
   },
-  cardImg: { width: '100%', aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden' },
+  cardTagBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#111111', gap: 8 },
+  cardHostTag: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5, color: '#4A4F55' },
+  photoPlaceholderText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: '#4A4F55' },
+  cardBody: { padding: 12, gap: 6 },
+  priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  cardMo: { fontSize: 12, fontWeight: '500', color: '#4A4F55' },
+  cardNeigh: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: '#4A4F55', flexShrink: 1 },
+  cardTitle: { fontSize: 13.5, fontWeight: '700', color: '#111111' },
+  cardImg: { width: '100%', aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: '#111111' },
   cardImgPhoto: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   saveBtn: {
     position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,
@@ -886,7 +952,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
   hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
-  cardPrice: { fontSize: 17, fontWeight: '800', color: C.ink },
+  cardPrice: { fontSize: 22, fontWeight: '800', color: '#111111' },
   cardLoc: { fontSize: 13, color: C.ink2, fontWeight: '600', marginTop: 4 },
   cardMeta: { fontSize: 12, color: C.ink3, marginTop: 2 },
   matchPill: {

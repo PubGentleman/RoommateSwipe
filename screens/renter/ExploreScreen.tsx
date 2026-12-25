@@ -6001,17 +6001,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: '#6D28D9', // CTO-64: Pi is violet everywhere (was coral)
-    shadowColor: ACCENT,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
+    backgroundColor: '#FFB000', // Direction A: flat amber Pi badge (violet retired)
+    borderWidth: 1,
+    borderColor: '#111111',
+    borderRadius: 4,
+    elevation: 0,
   },
   askPiFabLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: theme.text,
+    color: '#111111',
   },
   pdActionBar: {
     flexDirection: 'row',

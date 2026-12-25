@@ -95,12 +95,12 @@ describe('accessibility', () => {
     }
     expect(contrastRatio(AA.secondaryText, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(AA.secondaryText, '#EEF1F5')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(AA.onBrand, '#FF6B6B')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(AA.onBrand, '#FF5A4A')).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(AA.onBrand, '#4ECDC4')).toBeGreaterThanOrEqual(4.5);
   });
   it('brand colors are unchanged', () => {
     const shell = read('screens/web/marketing/_shell.tsx');
-    expect(shell).toContain("primary: '#FF6B6B'");
+    expect(shell).toContain("primary: '#FF5A4A'");
     expect(shell).toContain("secondary: '#4ECDC4'");
   });
   it('marketing shell uses real links, landmarks and headings', () => {

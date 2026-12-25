@@ -26,8 +26,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../hooks/useTheme';
 import { StorageService } from '../utils/storage';
 import { WebLandingScreen } from '../screens/WebLandingScreen';
-import WebExploreScreen from '../screens/web/WebExploreScreen';
-import WebRoommatesScreen from '../screens/web/WebRoommatesScreen';
+import WebDiscoverScreen, { WebExploreAliasScreen, WebRoommatesAliasScreen } from '../screens/web/WebDiscoverScreen';
 import WebGroupsScreen from '../screens/web/WebGroupsScreen';
 import WebMessagesScreen from '../screens/web/WebMessagesScreen';
 import WebProfileScreen from '../screens/web/WebProfileScreen';
@@ -439,8 +438,9 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebDownload" component={signedOutScreen('WebDownload', WebDownloadScreen)} />
             <Stack.Screen name="WebFAQ" component={signedOutScreen('WebFAQ', WebFAQScreen)} />
             <Stack.Screen name="WebContact" component={signedOutScreen('WebContact', WebContactScreen)} />
-            <Stack.Screen name="WebExplore" component={signedOutScreen('WebExplore', WebExploreScreen)} />
-            <Stack.Screen name="WebRoommates" component={signedOutScreen('WebRoommates', WebRoommatesScreen)} />
+            <Stack.Screen name="WebDiscover" component={signedOutScreen('WebDiscover', WebDiscoverScreen)} />
+            <Stack.Screen name="WebExplore" component={signedOutScreen('WebExplore', WebExploreAliasScreen)} />
+            <Stack.Screen name="WebRoommates" component={signedOutScreen('WebRoommates', WebRoommatesAliasScreen)} />
             <Stack.Screen name="WebGroups" component={signedOutScreen('WebGroups', WebGroupsScreen)} />
             <Stack.Screen name="WebMessages" component={signedOutScreen('WebMessages', WebMessagesScreen)} />
             <Stack.Screen name="WebProfile" component={signedOutScreen('WebProfile', WebProfileScreen)} />
@@ -775,8 +775,9 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebCompanyAIPair" component={roleScreen('WebCompanyAIPair', AgentToolsComingSoonScreen)} />
             <Stack.Screen name="WebCompanyOnboarding" component={WebCompanyOnboardingScreen} />
             <Stack.Screen name="WebCompanyProfile" component={roleScreen('WebCompanyProfile', WebCompanyProfileScreen)} />
-            <Stack.Screen name="WebExplore" component={WebExploreScreen} />
-            <Stack.Screen name="WebRoommates" component={roleScreen('WebRoommates', WebRoommatesScreen)} />
+            <Stack.Screen name="WebDiscover" component={WebDiscoverScreen} />
+            <Stack.Screen name="WebExplore" component={WebExploreAliasScreen} />
+            <Stack.Screen name="WebRoommates" component={roleScreen('WebRoommates', WebRoommatesAliasScreen)} />
             <Stack.Screen name="WebGroups" component={roleScreen('WebGroups', WebGroupsScreen)} />
             <Stack.Screen name="WebProfile" component={WebProfileScreen} />
             <Stack.Screen name="WebMessages" component={WebMessagesScreen} />

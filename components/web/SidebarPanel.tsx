@@ -37,14 +37,14 @@ export const SIDEBAR_TOPBAR_HEIGHT = 52;
 const C = {
   bg: webVar('bg'), bg2: webVar('bg2'), bg3: webVar('bg3'),
   ink: webVar('ink'), ink2: webVar('ink2'), ink3: webVar('ink3'), ink4: webVar('ink4'),
-  primary: '#FF6B6B', primaryDark: webVar('primaryDark'), primaryLight: webVar('primaryLight'),
+  primary: '#FF5A4A', primaryDark: webVar('primaryDark'), primaryLight: webVar('primaryLight'),
   success: '#3ECF8E', line: webVar('line'), lineLight: webVar('lineLight'),
 };
 
 export interface SidebarNavItem { key: string; label: string; icon?: string }
 
 const ICONS: Record<string, FeatherName> = {
-  Explore: 'home', WebExplore: 'home', Roommates: 'users', WebRoommates: 'users', Groups: 'grid', WebGroups: 'grid',
+  Discover: 'compass', WebDiscover: 'compass', Explore: 'home', WebExplore: 'home', Roommates: 'users', WebRoommates: 'users', Groups: 'grid', WebGroups: 'grid',
   MyGroup: 'grid', Messages: 'message-circle', WebMessages: 'message-circle', Profile: 'user', WebProfile: 'user',
   Saved: 'bookmark', WebSavedListings: 'bookmark', WebMyApartments: 'home', Dashboard: 'bar-chart-2',
   Listings: 'home', WebMyListings: 'home', Applications: 'inbox', WebApplications: 'inbox',
@@ -86,7 +86,7 @@ function AvatarBubble({ uri, initials, size }: { uri: string | null; initials: s
   }
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.38 }}>{initials}</Text>
+      <Text style={{ color: '#111111', fontWeight: '800', fontSize: size * 0.38 }}>{initials}</Text>
     </View>
   );
 }
@@ -495,6 +495,12 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   const [open, setOpen] = useState(false);
   const insideTabSidebar = useInsideTabSidebar();
   useEffect(() => { if (mode !== 'narrow') setOpen(false); }, [mode]);
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   if (mode === 'hidden' || !user || insideTabSidebar) return null;
   if (mode === 'wide') {
     return (
@@ -538,10 +544,10 @@ const ss = StyleSheet.create({
   },
   topbar: {
     position: 'fixed' as any, top: 0, left: 0, right: 0, height: SIDEBAR_TOPBAR_HEIGHT,
-    backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line, zIndex: 200,
+    backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line, zIndex: 300,
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10,
   },
-  menuBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 4, borderWidth: 1, borderColor: '#111111' },
   drawer: { width: 280, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: C.bg },
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' },
   inner: { paddingHorizontal: 12, paddingTop: 20, paddingBottom: 16, minHeight: '100%' as any },
@@ -549,15 +555,15 @@ const ss = StyleSheet.create({
   modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   modeDot: { width: 8, height: 8, borderRadius: 4 },
   modeText: { fontSize: 12, fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 4, gap: 10 },
   rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 14, flex: 1 },
-  badge: { backgroundColor: C.primary, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, minWidth: 20, alignItems: 'center' },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
-  modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 999, padding: 3, borderWidth: 1, borderColor: C.line },
-  modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 999 },
-  modePillOn: { backgroundColor: '#1a1a2e' },
-  card: { marginTop: 14, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  badge: { backgroundColor: '#FF5A4A', borderWidth: 1, borderColor: '#111111', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 2, minWidth: 20, alignItems: 'center' },
+  badgeText: { color: '#111111', fontSize: 11, fontWeight: '700' },
+  modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 4, padding: 2, borderWidth: 1, borderColor: C.line },
+  modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 2 },
+  modePillOn: { backgroundColor: '#111111' },
+  card: { marginTop: 10, padding: 8, borderRadius: 0, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   cardTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: C.ink4 },
   cardCount: { fontSize: 11, fontWeight: '700', color: C.ink3 },
   stat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 5, paddingHorizontal: 4, borderRadius: 8 },
@@ -568,13 +574,13 @@ const ss = StyleSheet.create({
   checkDone: { backgroundColor: C.success, borderColor: C.success },
   setupLabel: { flex: 1, fontSize: 12.5, color: C.ink2, fontWeight: '600' },
   setupDone: { color: C.ink4, textDecorationLine: 'line-through' },
-  upgradeCard: { marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: C.primaryLight },
+  upgradeCard: { marginTop: 12, padding: 12, borderRadius: 0, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFE9E6' },
   upgradeTitle: { fontSize: 14, fontWeight: '800', color: C.primaryDark },
   upgradeBody: { fontSize: 12, color: C.ink2, marginTop: 4, lineHeight: 16 },
-  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary, alignItems: 'center' },
-  upgradeBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FF5A4A', alignItems: 'center' },
+  upgradeBtnText: { color: '#111111', fontWeight: '700', fontSize: 13 },
   accountPinned: { marginHorizontal: 12, marginBottom: 12, marginTop: 8 },
-  account: { marginTop: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
+  account: { marginTop: 10, padding: 10, borderRadius: 0, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
   accountTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   accountName: { fontSize: 13, fontWeight: '700', color: C.ink },
   accountEmail: { fontSize: 11.5, color: C.ink3, marginTop: 1 },

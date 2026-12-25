@@ -27,7 +27,7 @@ export const BIRTHDAY_GATE_COPY = {
   // Legal approved with one edit to the body (1:27 PM ET). To change it, swap the two strings below and nothing else. No reason, no age wording and no contact line on purpose. Shown only when the
   // server flags say "paused" and the reason is not under_18 (screens/auth/BirthdayGateScreen.tsx); the age wording above must NEVER appear here.
   restricted: {
-    title: 'Account paused for review',
+    title: 'Account paused',
     body: "Your Rhome account is paused and can't be used at this time.",
   },
   errors: {

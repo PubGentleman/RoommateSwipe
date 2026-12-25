@@ -6,12 +6,12 @@ import { invokeEdge } from '../../../lib/invokeEdge';
 import { useNavigation } from '@react-navigation/native';
 
 const FEATURES = [
-  { emoji: '❤️', title: 'Smart Matching', body: 'Our AI algorithm learns your preferences and suggests compatible roommates based on lifestyle, budget, and values.' },
-  { emoji: '💬', title: 'Instant Messaging', body: 'Message matches in real-time. Get to know potential roommates before committing to anything.' },
-  { emoji: '👥', title: 'Group Formation', body: 'Easily form groups with your matches. Build your roommate squad and stay organized together.' },
-  { emoji: '🏠', title: 'Apartment Search', body: 'Browse curated listings, schedule tours together, and coordinate your move-in with your group.' },
-  { emoji: '🔒', title: 'Optional ID check', body: 'Members can confirm their identity with an ID check (identity only). Badges show what was checked, not that a person is safe.' },
-  { emoji: '📊', title: 'Budget Tools', body: 'Built-in budget tracker, rent splitter, and lease template tools to keep your group aligned.' },
+  { emoji: '01', title: 'Clear Matching', body: 'Match using the budget, neighborhoods, move-in date, and lifestyle answers you enter. Pi chat learning is off by default.' },
+  { emoji: '02', title: 'Free Host Messaging', body: 'Message matches and hosts directly without paying per message or placement.' },
+  { emoji: '03', title: 'Group Formation', body: 'Form groups with your matches and coordinate apartment searches together.' },
+  { emoji: '04', title: 'Rooms & Apartments', body: 'Browse rooms in shared apartments, shared rooms, and whole units with MTA commute info.' },
+  { emoji: '05', title: 'Optional ID check', body: 'Members can confirm identity with an ID check (identity only). Badges show what was checked, not that a person is safe.' },
+  { emoji: '06', title: 'Budget Clarity', body: 'Compare monthly rent, move-in timing, and commute minutes in one view.' },
 ];
 
 type WaitlistResponse = { success?: boolean; message?: string };
@@ -124,7 +124,7 @@ export default function WebDownloadScreen() {
         <Grid cols={2}>
           {FEATURES.map((f) => (
             <Card key={f.title}>
-              <Text style={{ fontSize: 40, marginBottom: 16 }}>{f.emoji}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', letterSpacing: 1, color: M.primaryText, marginBottom: 8 }}>{f.emoji}</Text>
               <H4 style={{ marginBottom: 8 }}>{f.title}</H4>
               <Text style={{ color: M.ink2, lineHeight: 27 }}>{f.body}</Text>
             </Card>

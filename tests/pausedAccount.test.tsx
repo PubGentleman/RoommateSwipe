@@ -82,7 +82,7 @@ describe('wiring', () => {
 });
 
 describe('which paused screen is selected, by account state (non-age copy approved by Legal)', () => {
-  const NON_AGE = { title: 'Account paused for review', body: "Your Rhome account is paused and can't be used at this time.", link: 'Sign out' };
+  const NON_AGE = { title: 'Account paused', body: "Your Rhome account is paused and can't be used at this time.", link: 'Sign out' };
   const restrictedAdults = [
     { id: 'a1', role: 'renter', birthday: '1990-01-01', accountRestricted: true, restrictedReason: 'admin_action' },
     { id: 'a2', role: 'host', birthday: '1985-05-05', accountRestricted: true, restrictedReason: 'fraud' },
@@ -118,7 +118,7 @@ describe('which paused screen is selected, by account state (non-age copy approv
   });
   it('the under-18 gate and the restricted-adult screen have distinct titles (cleanup batch 1225)', () => {
     expect(COPY.underAge.title).toBe('You must be 18 or older to use Rhome');
-    expect(COPY.restricted.title).toBe('Account paused for review');
+    expect(COPY.restricted.title).toBe('Account paused');
     expect(COPY.underAge.title).not.toBe(COPY.restricted.title);
   });
   it('the two screens are different, and [FOR COUNSEL] is only in a code comment, never in UI strings', () => {

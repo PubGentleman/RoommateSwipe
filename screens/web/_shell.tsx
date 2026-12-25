@@ -36,7 +36,7 @@ export const C = {
   shadowLg: '0 10px 30px rgba(15, 23, 42, 0.08)',
 };
 
-export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
+export const R = { xs: 2, sm: 4, md: 4, lg: 0, xl: 8, full: 999 };
 
 export function isWeb() {
   return Platform.OS === 'web';
@@ -112,8 +112,8 @@ interface ButtonProps {
 export function Button({ label, onPress, variant = 'primary', size = 'md', full, icon, style, disabled }: ButtonProps) {
   const sizeStyle = size === 'sm' ? btn.sm : size === 'lg' ? btn.lg : btn.md;
   const variantBg =
-    variant === 'primary' ? { backgroundColor: C.primary, borderColor: C.primary } :
-    variant === 'outline' ? { backgroundColor: C.bg, borderColor: C.line } :
+    variant === 'primary' ? { backgroundColor: C.primary, borderColor: '#111111' } :
+    variant === 'outline' ? { backgroundColor: C.bg, borderColor: C.ink } :
     variant === 'danger' ? { backgroundColor: C.error, borderColor: C.error } :
     { backgroundColor: 'transparent', borderColor: 'transparent' };
   const variantTxt =
@@ -143,7 +143,7 @@ const btn = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderRadius: 10,
+    borderRadius: 4,
     borderWidth: 1,
     minHeight: MIN_TAP, // 44pt target (S3)
   },

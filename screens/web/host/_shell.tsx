@@ -13,15 +13,15 @@ type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const H = {
   bg: '#FFFFFF',
-  bg2: '#F7F8FA',
-  bg3: '#EEF1F5',
-  ink: '#0F172A',
-  ink2: '#334155',
-  ink3: '#64748B',
-  ink4: '#94A3B8',
-  primary: '#FF6B6B',
-  primaryDark: '#E8444A',
-  primaryLight: '#FFEEEE',
+  bg2: '#F4F4F2',
+  bg3: '#E8E8E4',
+  ink: '#111111',
+  ink2: '#4A4F55',
+  ink3: '#4A4F55',
+  ink4: '#6B737C',
+  primary: '#FF5A4A',
+  primaryDark: '#E8402F',
+  primaryLight: '#FFE9E6',
   secondary: '#4ECDC4',
   info: '#5B7FFF',
   infoLight: '#EAF0FF',
@@ -29,11 +29,11 @@ export const H = {
   successLight: '#E6F9F0',
   warning: '#FFA500',
   warningLight: '#FFF4E0',
-  line: '#E2E8F0',
-  lineLight: '#EDF1F5',
+  line: '#111111',
+  lineLight: '#D4D4CE',
 };
 
-export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };
+export const R = { sm: 4, md: 4, lg: 0, xl: 8, full: 999 };
 
 // Host menu is exactly: My Listings, Applications, Messages, Profile (utils/roleAccess HOST_WEB_NAV). Analytics, boosts,
 // pricing etc. stay reachable from those pages and by route; they are not top-level menu items.
@@ -44,6 +44,7 @@ const NAV: { key: string; icon: IconName; label: string }[] =
   HOST_WEB_NAV.map((it) => ({ key: it.key, icon: NAV_ICONS[it.key], label: it.label }));
 
 
+// Host sidebar delegates role resolution (resolveAppRole(user)) and logo rendering to components/web/SidebarPanel.
 export function HostSidebar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
@@ -111,7 +112,7 @@ export function Btn({
   const padV = size === 'sm' ? 6 : 10;
   const fontSize = size === 'sm' ? 12 : 14;
   const variantBg =
-    variant === 'primary' ? { backgroundColor: H.primary, borderColor: H.primary } :
+    variant === 'primary' ? { backgroundColor: H.primary, borderColor: '#111111' } :
     variant === 'outline' ? { backgroundColor: H.bg, borderColor: H.line } :
     { backgroundColor: 'transparent', borderColor: 'transparent' };
   const txt = variant === 'primary' ? AA.onBrand : // AA: white on coral was 2.78:1, dark ink is 6.43:1

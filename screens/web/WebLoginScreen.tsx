@@ -17,8 +17,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SELFIE_CHECK_ACTIVE } from '../../constants/verificationFlags';
 
 const C = {
-  bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
-  primary: '#FF6B6B', secondary: '#4ECDC4', line: '#E2E8F0',
+  bg: '#F4F4F2', card: '#FFFFFF', ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55',
+  primary: '#FF5A4A', secondary: '#FFB000', line: '#111111',
 };
 
 // Plain statements about how Rhome works. No people, quotes, ratings or numbers.
@@ -191,12 +191,12 @@ export default function WebLoginScreen() {
 
         {isNarrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'center', maxWidth: 360 }}>
-            <Feather name="home" size={56} color="#fff" style={{ marginBottom: 24 }} />
+            <View style={{ borderWidth: 1, borderColor: '#F4F4F2', paddingHorizontal: 10, paddingVertical: 4, marginBottom: 20 }}><Text style={{ color: '#FFB000', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>NYC ONLY · 18+ · BETA</Text></View>
             <Text style={s.panelTitle}>Find your people, then your home</Text>
             <View style={{ gap: 18, alignSelf: 'stretch' }}>
               {VALUE_POINTS.map((v) => (
                 <View key={v.title} style={s.pointRow}>
-                  <View style={s.pointIcon}><Feather name={v.icon as any} size={18} color="#fff" /></View>
+                  <View style={s.pointIcon}><Feather name={v.icon as any} size={18} color="#111111" /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.pointTitle}>{v.title}</Text>
                     <Text style={s.pointBody}>{v.body}</Text>
@@ -220,17 +220,17 @@ const s = StyleSheet.create({
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8 },
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
-  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFFFFF', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   pwWrap: { position: 'relative', justifyContent: 'center' },
   pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
-  orLine: { flex: 1, height: 1, backgroundColor: C.line },
+  orLine: { flex: 1, height: 1, backgroundColor: '#D4D4CE' },
   orText: { fontSize: 12, color: C.ink3, fontWeight: '600' },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }) },
-  panelTitle: { color: '#fff', fontSize: 24, fontWeight: '800', lineHeight: 32, marginBottom: 28, textAlign: 'center' },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#111111', borderLeftWidth: 1, borderLeftColor: '#111111' },
+  panelTitle: { color: '#F4F4F2', fontSize: 28, fontWeight: '900', lineHeight: 32, marginBottom: 28, textAlign: 'center', textTransform: 'uppercase' as any, letterSpacing: -0.5 },
   pointRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  pointIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
-  pointTitle: { color: '#fff', fontWeight: '700', fontSize: 16, marginBottom: 2 },
-  pointBody: { color: 'rgba(255,255,255,0.92)', fontSize: 14, lineHeight: 21 },
-  panelNote: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 28, fontStyle: 'italic' },
+  pointIcon: { width: 38, height: 38, borderRadius: 4, backgroundColor: '#FF5A4A', borderWidth: 1, borderColor: '#F4F4F2', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  pointTitle: { color: '#F4F4F2', fontWeight: '800', fontSize: 14, marginBottom: 2, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
+  pointBody: { color: '#B8B8B8', fontSize: 13.5, lineHeight: 20 },
+  panelNote: { color: '#B8B8B8', fontSize: 12, marginTop: 28 },
 });

@@ -105,7 +105,7 @@ export default function WebHowItWorksScreen() {
                 style={{
                   padding: 20,
                   backgroundColor: st.sideBg,
-                  borderRadius: 16,
+                  borderRadius: 0,
                   borderLeftWidth: 4,
                   borderLeftColor: st.sideBorder,
                 }}

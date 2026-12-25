@@ -156,7 +156,7 @@ export default function GroupInviteAcceptScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + 20 }]}>
       <View style={styles.logoWrap}>
-        <RhomeLogo size="sm" darkBackground />
+        <RhomeLogo size="sm" />
       </View>
 
       <View style={styles.inviteCard}>

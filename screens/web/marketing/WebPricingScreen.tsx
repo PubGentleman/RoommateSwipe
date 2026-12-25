@@ -16,8 +16,8 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
   return (
     <View style={{ position: 'relative' as any, paddingTop: popular ? 12 : 0 }}>
       {popular ? (
-        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
-          <Text style={{ color: AA.onBrand, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>Most Popular</Text>
+        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primary, borderWidth: 1, borderColor: '#111111', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 2, zIndex: 2 }}>
+          <Text style={{ color: '#111111', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>Most Popular</Text>
         </View>
       ) : null}
       <Card style={popular ? { borderColor: M.primary, borderWidth: 2 } : null}>

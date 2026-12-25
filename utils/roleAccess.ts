@@ -71,8 +71,7 @@ export const HOST_TAB_LABELS: Record<string, string> = {
 
 /** Same menus for the web sidebar (route keys of the web stack). */
 export const RENTER_WEB_NAV = [
-  { key: 'WebExplore', label: 'Explore' },
-  { key: 'WebRoommates', label: 'Roommates' },
+  { key: 'WebDiscover', label: 'Discover' },
   { key: 'WebGroups', label: 'Groups' },
   { key: 'WebMessages', label: 'Messages' },
   { key: 'WebProfile', label: 'Profile' },
@@ -147,7 +146,7 @@ export function profileMenuFor(role: AppRole, isAdmin = false): ProfileSection[]
 
 /** Where each role lands after sign-in or when a guard turns it away. */
 export const ROLE_HOME_WEB: Record<AppRole, string> = {
-  renter: 'WebExplore', host: 'WebMyListings', agent: 'WebAgentGroups', company: 'WebCompanyDashboard',
+  renter: 'WebDiscover', host: 'WebMyListings', agent: 'WebAgentGroups', company: 'WebCompanyDashboard',
 };
 
 /** Keeps only the tabs a role may show, in the role's order. Unknown tabs (hidden-but-registered ones) are dropped. */

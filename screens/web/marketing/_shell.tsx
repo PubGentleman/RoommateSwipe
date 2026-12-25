@@ -1,54 +1,61 @@
-import React from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
-import { AA } from '../../../constants/a11yColors';
 import { PUBLIC_PATHS } from '../../../utils/webSeo';
 import { SOCIAL_LINKS, CONTACT_EMAIL } from '../../../constants/siteConfig';
 import { useAuth } from '../../../contexts/AuthContext';
 import { resolveAppRole, ROLE_HOME_WEB } from '../../../utils/roleAccess';
+import { MenuIcon, XIcon } from '../../../components/ui/LucideIcons';
 
 export const M = {
   bg: '#FFFFFF',
-  bg2: '#EEF1F5',
-  bg3: '#F2F4F7',
-  ink: '#1A1A1A',
-  ink2: AA.ink2, // was #6C757D (4.14:1 on the gray section background)
-  ink3: AA.ink3, // was #9CA3AF (2.54:1 on white)
-  line: '#E1E5EA',
-  line2: '#CBD2D9',
-  primary: '#FF6B6B',
-  primaryDark: '#E8444A',
-  primaryLight: 'rgba(255,107,107,0.12)',
-  primaryText: AA.primaryText, // coral as text/link color
+  bg2: '#F4F4F2',
+  bg3: '#E8E8E4',
+  ink: '#111111',
+  ink2: '#4A4F55',
+  ink3: '#4A4F55',
+  line: '#111111',
+  line2: '#6B737C',
+  primary: '#FF5A4A',
+  primaryDark: '#E8402F',
+  primaryLight: '#FFE9E6',
+  primaryText: '#C62F28',
+  amber: '#FFB000',
+  amberTint: '#FFF1D6',
+  amberText: '#7A4B00',
   secondary: '#4ECDC4',
-  secondaryDark: '#2BAA9F',
-  secondaryText: AA.secondaryText,
-  secondaryLight: 'rgba(78,205,196,0.12)',
-  success: '#3ECF8E',
-  successLight: 'rgba(62,207,142,0.12)',
-  info: '#5B7FFF',
-  infoLight: 'rgba(91,127,255,0.12)',
-  warning: '#FFA500',
-  warningLight: 'rgba(255,165,0,0.12)',
+  secondaryDark: '#0F766E',
+  secondaryText: '#0F766E',
+  secondaryLight: '#E6FAF8',
+  success: '#166534',
+  successLight: '#ECFDF3',
+  info: '#1D4ED8',
+  infoLight: '#EFF6FF',
+  warning: '#FFB000',
+  warningLight: '#FFF1D6',
 };
 
+const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
+const FONT_BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
+const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantNumeric: 'tabular-nums' } as any) : {};
+
 const NAV_ITEMS = [
-  { key: 'WebHowItWorks', label: 'How It Works' },
+  { key: 'WebHowItWorks', label: 'How it works' },
   { key: 'WebPricing', label: 'Pricing' },
   { key: 'WebAbout', label: 'About' },
-  { key: 'WebDownload', label: 'Join the Waitlist' },
+  { key: 'WebDownload', label: 'Waitlist' },
 ];
 
-/** A real <a href> that still navigates inside the SPA without a page reload. */
 function NavLink({ label, routeKey, onGo, textStyle, accessibilityCurrent }: { label: string; routeKey: string; onGo: (k: string) => void; textStyle?: any; accessibilityCurrent?: boolean }) {
   const href = PUBLIC_PATHS[routeKey];
   return (
     <Pressable
       accessibilityRole="link"
-      {...({ href } as any)}
+      {...(href ? ({ href } as any) : {})}
       {...(accessibilityCurrent ? ({ 'aria-current': 'page' } as any) : {})}
       onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } onGo(routeKey); }}
+      style={{ minHeight: 36, justifyContent: 'center' }}
     >
       <Text style={textStyle}>{label}</Text>
     </Pressable>
@@ -64,19 +71,71 @@ export function MarketingShell({
 }) {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const isMobile = width < 768;
+  const [menuOpen, setMenuOpen] = useState(false);
   const appHome = user ? (ROLE_HOME_WEB[resolveAppRole(user as any)] || 'WebExplore') : null;
   const go = (key: string) => {
+    setMenuOpen(false);
     try { navigation.navigate(key); } catch {}
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: M.bg }} contentContainerStyle={{ flexGrow: 1 }}>
-      {/* Navbar */}
+    <ScrollView style={{ flex: 1, backgroundColor: M.bg2 }} contentContainerStyle={{ flexGrow: 1 }}>
+      {/* Direction A Top Hairline Header */}
       <View style={s.navbar} role="navigation" aria-label="Main">
         <View style={s.wrap}>
           <View style={s.navRow}>
-            <WebBrandLogo height={38} />
-            <View style={s.navLinks}>
+            <WebBrandLogo height={34} />
+            {!isMobile ? (
+              <View style={s.navLinks}>
+                {NAV_ITEMS.map((it) => (
+                  <NavLink
+                    key={it.key}
+                    label={it.label}
+                    routeKey={it.key}
+                    onGo={go}
+                    accessibilityCurrent={active === it.key}
+                    textStyle={[
+                      s.navLink,
+                      active === it.key && { color: M.primaryText, fontWeight: '700', textDecorationLine: 'underline' },
+                    ]}
+                  />
+                ))}
+              </View>
+            ) : null}
+            <View style={s.navActions}>
+              {appHome ? (
+                <Pressable accessibilityRole="button" onPress={() => go(appHome)} style={s.btnPrimarySm}>
+                  <Text style={s.btnPrimaryText}>Open App</Text>
+                </Pressable>
+              ) : !isMobile ? (
+                <>
+                  <NavLink label="Log in" routeKey="Login" onGo={go} textStyle={[s.navLink, { paddingHorizontal: 8 }]} />
+                  <Pressable
+                    accessibilityRole="link"
+                    {...(PUBLIC_PATHS.WebSignUp ? ({ href: PUBLIC_PATHS.WebSignUp } as any) : {})}
+                    onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } go('WebSignUp'); }}
+                    style={s.btnPrimarySm}
+                  >
+                    <Text style={s.btnPrimaryText}>Get started</Text>
+                  </Pressable>
+                </>
+              ) : null}
+              {isMobile ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={menuOpen ? 'Close menu' : 'Open menu'}
+                  onPress={() => setMenuOpen((o) => !o)}
+                  style={s.menuToggle}
+                >
+                  {menuOpen ? <XIcon size={20} color={M.ink} /> : <MenuIcon size={20} color={M.ink} />}
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+          {isMobile && menuOpen ? (
+            <View style={s.mobileMenu}>
               {NAV_ITEMS.map((it) => (
                 <NavLink
                   key={it.key}
@@ -84,72 +143,73 @@ export function MarketingShell({
                   routeKey={it.key}
                   onGo={go}
                   accessibilityCurrent={active === it.key}
-                  textStyle={[s.navLink, active === it.key && { color: M.primaryText, fontWeight: '700' }]}
+                  textStyle={[s.mobileMenuLink, active === it.key && { color: M.primaryText, fontWeight: '700' }]}
                 />
               ))}
-            </View>
-            <View style={s.navActions}>
-              {appHome ? (
-                <Pressable accessibilityRole="button" onPress={() => go(appHome)} style={s.btnPrimarySm}>
-                  <Text style={s.btnPrimaryText}>Open App</Text>
-                </Pressable>
-              ) : (
-                <>
-                  <NavLink label="Login" routeKey="Login" onGo={go} textStyle={[s.navLink, { paddingHorizontal: 8 }]} />
-                  <Pressable accessibilityRole="link" {...({ href: PUBLIC_PATHS.WebSignUp } as any)} onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } go('WebSignUp'); }} style={s.btnPrimarySm}>
-                    <Text style={s.btnPrimaryText}>Sign Up</Text>
+              {!appHome ? (
+                <View style={s.mobileMenuActions}>
+                  <Pressable onPress={() => go('Login')} accessibilityRole="button" style={s.mobileSecBtn}>
+                    <Text style={[s.btnPrimaryText, { color: M.ink }]}>Log in</Text>
                   </Pressable>
-                </>
-              )}
+                  <Pressable onPress={() => go('WebSignUp')} accessibilityRole="button" style={[s.btnPrimarySm, { flex: 1, alignItems: 'center' }]}>
+                    <Text style={s.btnPrimaryText}>Get started</Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
-          </View>
+          ) : null}
         </View>
       </View>
 
       <View role="main" style={{ flexGrow: 1 }}>{children}</View>
 
-      {/* Footer */}
+      {/* Direction A Fair Housing & Tech-Platform Footer */}
       <View style={s.footer} role="contentinfo">
         <View style={s.wrap}>
+          <View style={s.fairHousingBox}>
+            <Text style={s.fairHousingText}>
+              <Text style={s.fairHousingBold}>FAIR HOUSING NOTICE · </Text>
+              Rhome and its users follow federal, New York State, and NYC fair housing laws. Rhome is a technology platform, not a real estate broker.
+            </Text>
+          </View>
           <View style={s.footerGrid}>
             <View style={s.footerCol}>
-              <WebBrandLogo height={38} />
-              <Text style={[s.footerSmall, { marginTop: 12 }]}>
-                The easiest way to find roommates and apartments together.
+              <WebBrandLogo height={32} />
+              <Text style={[s.footerSmall, { marginTop: 10 }]}>
+                NYC roommates, shared rooms, and apartments. Messaging hosts is free.
               </Text>
             </View>
             <View style={s.footerCol}>
-              <Text style={s.footerHead}>Product</Text>
+              <Text style={s.footerHead}>PRODUCT</Text>
               <FooterLink label="How It Works" onPress={() => go('WebHowItWorks')} />
               <FooterLink label="Join the Waitlist" onPress={() => go('WebDownload')} />
               <FooterLink label="Pricing" onPress={() => go('WebPricing')} />
             </View>
             <View style={s.footerCol}>
-              <Text style={s.footerHead}>Company</Text>
+              <Text style={s.footerHead}>COMPANY</Text>
               <FooterLink label="About Us" onPress={() => go('WebAbout')} />
               <FooterLink label="FAQ" onPress={() => go('WebFAQ')} />
               <FooterLink label="Contact" onPress={() => go('WebContact')} />
             </View>
             <View style={s.footerCol}>
-              <Text style={s.footerHead}>Legal</Text>
+              <Text style={s.footerHead}>LEGAL</Text>
               <FooterLink label="Privacy Policy" onPress={() => go('WebPrivacyPolicy')} />
               <FooterLink label="Terms of Service" onPress={() => go('WebTermsOfService')} />
             </View>
           </View>
-          <View style={{ height: 1, backgroundColor: M.line, marginVertical: 24 }} />
+          <View style={s.rule} />
           <View style={s.footerBottom}>
-            <Text style={{ fontSize: 12, color: M.ink3 }}>© 2026 Rhome. All rights reserved.</Text>
+            <Text style={s.footerMeta}>© 2026 RHOME · NYC ONLY · 18+ · BETA</Text>
             <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
               {CONTACT_EMAIL ? (
-                <Text accessibilityRole="link" {...({ href: `mailto:${CONTACT_EMAIL}` } as any)} style={{ fontSize: 12, color: M.ink2 }}>{CONTACT_EMAIL}</Text>
+                <Text accessibilityRole="link" {...({ href: `mailto:${CONTACT_EMAIL}` } as any)} style={s.footerMeta}>{CONTACT_EMAIL}</Text>
               ) : null}
-              {/* Only real links are shown. Unset socials in config/site.json stay hidden instead of being dead text. */}
               {SOCIAL_LINKS.filter((l) => !!l.url).map((l) => (
                 <Text
                   key={l.key}
                   accessibilityRole="link"
                   {...({ href: l.url as string, hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } as any)}
-                  style={{ fontSize: 12, color: M.ink2 }}
+                  style={s.footerMeta}
                 >
                   {l.label}
                 </Text>
@@ -166,6 +226,7 @@ const FOOTER_ROUTE_BY_LABEL: Record<string, string> = {
   'How It Works': 'WebHowItWorks', 'Join the Waitlist': 'WebDownload', Pricing: 'WebPricing', 'About Us': 'WebAbout',
   FAQ: 'WebFAQ', Contact: 'WebContact', 'Privacy Policy': 'WebPrivacyPolicy', 'Terms of Service': 'WebTermsOfService',
 };
+
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {
   const href = PUBLIC_PATHS[FOOTER_ROUTE_BY_LABEL[label]];
   return (
@@ -173,7 +234,7 @@ function FooterLink({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityRole="link"
       {...(href ? ({ href } as any) : {})}
       onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } onPress(); }}
-      style={{ marginTop: 8 }}
+      style={{ marginTop: 6, minHeight: 28, justifyContent: 'center' }}
     >
       <Text style={s.footerSmall}>{label}</Text>
     </Pressable>
@@ -182,7 +243,7 @@ function FooterLink({ label, onPress }: { label: string; onPress: () => void }) 
 
 export function Section({
   bg = M.bg,
-  pad = 80,
+  pad = 56,
   children,
   style,
 }: {
@@ -192,7 +253,7 @@ export function Section({
   style?: any;
 }) {
   return (
-    <View style={[{ backgroundColor: bg, paddingVertical: pad }, style]}>
+    <View style={[{ backgroundColor: bg, paddingVertical: pad, borderBottomWidth: 1, borderBottomColor: M.line }, style]}>
       <View style={s.wrap}>{children}</View>
     </View>
   );
@@ -202,14 +263,16 @@ export function Eyebrow({ children, color }: { children: React.ReactNode; color?
   return (
     <View
       style={{
-        alignSelf: 'center',
-        backgroundColor: color ? color + '22' : M.primaryLight,
-        paddingHorizontal: 14,
-        paddingVertical: 6,
-        borderRadius: 999,
+        alignSelf: 'flex-start',
+        borderWidth: 1,
+        borderColor: M.ink,
+        backgroundColor: M.bg,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 2,
       }}
     >
-      <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: color || M.primaryText, textTransform: 'uppercase' }}>
+      <Text style={[{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: color || M.ink, textTransform: 'uppercase' }, FONT_MONO]}>
         {children}
       </Text>
     </View>
@@ -217,22 +280,22 @@ export function Eyebrow({ children, color }: { children: React.ReactNode; color?
 }
 
 export function H1({ children, style }: any) {
-  return <Text role="heading" aria-level={1} style={[{ fontSize: 34, fontWeight: '700', color: M.ink, lineHeight: 41 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={1} style={[{ fontSize: 40, fontWeight: '900', color: M.ink, lineHeight: 42, letterSpacing: -1, textTransform: 'uppercase' }, FONT_DISPLAY, style]}>{children}</Text>;
 }
 export function H2({ children, style }: any) {
-  return <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '700', color: M.ink, lineHeight: 35 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '800', color: M.ink, lineHeight: 32, letterSpacing: -0.5, textTransform: 'uppercase' }, FONT_DISPLAY, style]}>{children}</Text>;
 }
 export function H3({ children, style }: any) {
-  return <Text role="heading" aria-level={3} style={[{ fontSize: 22, fontWeight: '600', color: M.ink, lineHeight: 29 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={3} style={[{ fontSize: 20, fontWeight: '800', color: M.ink, lineHeight: 24 }, FONT_DISPLAY, style]}>{children}</Text>;
 }
 export function H4({ children, style }: any) {
-  return <Text role="heading" aria-level={4} style={[{ fontSize: 18, fontWeight: '600', color: M.ink, lineHeight: 24 }, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={4} style={[{ fontSize: 16, fontWeight: '800', color: M.ink, lineHeight: 22 }, FONT_DISPLAY, style]}>{children}</Text>;
 }
 export function Lead({ children, style }: any) {
-  return <Text style={[{ fontSize: 18, color: M.ink2, lineHeight: 29 }, style]}>{children}</Text>;
+  return <Text style={[{ fontSize: 16, color: M.ink2, lineHeight: 25 }, FONT_BODY, style]}>{children}</Text>;
 }
 export function Body({ children, style }: any) {
-  return <Text style={[{ fontSize: 16, color: M.ink2, lineHeight: 27 }, style]}>{children}</Text>;
+  return <Text style={[{ fontSize: 15, color: M.ink2, lineHeight: 24 }, FONT_BODY, style]}>{children}</Text>;
 }
 
 export function Btn({
@@ -254,46 +317,43 @@ export function Btn({
 }) {
   const sizeStyle =
     size === 'sm'
-      ? { paddingHorizontal: 16, paddingVertical: 8 }
+      ? { paddingHorizontal: 14, paddingVertical: 8, minHeight: 38 }
       : size === 'lg'
-      ? { paddingHorizontal: 32, paddingVertical: 16 }
-      : { paddingHorizontal: 24, paddingVertical: 12 };
+      ? { paddingHorizontal: 24, paddingVertical: 14, minHeight: 48 }
+      : { paddingHorizontal: 18, paddingVertical: 10, minHeight: 44 };
   const variantStyle =
     variant === 'primary'
-      ? { backgroundColor: M.primary, borderColor: M.primary }
+      ? { backgroundColor: M.primary, borderColor: M.ink }
       : variant === 'secondary'
-      ? { backgroundColor: M.secondary, borderColor: M.secondary }
+      ? { backgroundColor: M.bg, borderColor: M.ink }
       : variant === 'outline'
-      ? { backgroundColor: 'transparent', borderColor: M.line2, borderWidth: 2 }
+      ? { backgroundColor: M.bg, borderColor: M.ink }
       : { backgroundColor: 'transparent', borderColor: 'transparent' };
-  const txtColor =
-    variant === 'primary' || variant === 'secondary'
-      ? AA.onBrand // dark ink on the brand fill (white was 2.78:1 on coral, 1.93:1 on teal)
-      : variant === 'outline'
-      ? M.ink
-      : M.ink2;
-  const fontSize = size === 'sm' ? 13 : size === 'lg' ? 17 : 15;
+  const txtColor = M.ink;
+  const fontSize = size === 'sm' ? 13 : size === 'lg' ? 15 : 14;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          borderRadius: 8,
-          borderWidth: 1,
+          borderRadius: 4,
+          borderWidth: variant === 'ghost' ? 0 : 1,
+          opacity: pressed ? 0.85 : 1,
+          ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: 'none' } as any) : {}),
         },
         sizeStyle,
         variantStyle,
         style,
       ]}
     >
-      {icon ? <Text style={{ fontSize: fontSize + 4, color: txtColor }}>{icon}</Text> : null}
-      <Text style={[{ color: txtColor, fontWeight: '600', fontSize }, textStyle]}>{label}</Text>
+      {icon ? <Text style={{ fontSize: fontSize + 2, color: txtColor }}>{icon}</Text> : null}
+      <Text style={[{ color: txtColor, fontWeight: '600', fontSize }, FONT_BODY, textStyle]}>{label}</Text>
     </Pressable>
   );
 }
@@ -304,10 +364,11 @@ export function Card({ children, style }: { children: React.ReactNode; style?: a
       style={[
         {
           backgroundColor: M.bg,
-          borderRadius: 16,
-          padding: 24,
+          borderRadius: 0,
+          padding: 20,
           borderWidth: 1,
           borderColor: M.line,
+          ...(Platform.OS === 'web' ? ({ boxShadow: 'none' } as any) : {}),
         },
         style,
       ]}
@@ -324,28 +385,27 @@ export function StatBox({ value, valueColor, label, sub }: { value: string; valu
         alignItems: 'center',
         padding: 20,
         backgroundColor: M.bg,
-        borderRadius: 12,
+        borderRadius: 0,
         borderWidth: 1,
         borderColor: M.line,
       }}
     >
-      <Text style={{ fontSize: 40, fontWeight: '700', color: valueColor || M.primary }}>{value}</Text>
-      <Text style={{ fontSize: 12, color: M.ink3, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 4 }}>{label}</Text>
-      {sub ? <Text style={{ fontSize: 13, color: M.ink2, marginTop: 8, textAlign: 'center' }}>{sub}</Text> : null}
+      <Text style={[{ fontSize: 32, fontWeight: '900', color: valueColor || M.ink }, FONT_DISPLAY]}>{value}</Text>
+      <Text style={[{ fontSize: 11, fontWeight: '700', color: M.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 4 }, FONT_MONO]}>{label}</Text>
+      {sub ? <Text style={[{ fontSize: 13, color: M.ink2, marginTop: 8, textAlign: 'center' }, FONT_BODY]}>{sub}</Text> : null}
     </View>
   );
 }
 
-const isWide = () => Platform.OS === 'web' && typeof window !== 'undefined' && window.innerWidth >= 900;
-
 export function Grid({ cols = 3, gap = 16, children }: { cols?: number; gap?: number; children: React.ReactNode }) {
+  const { width } = useWindowDimensions();
   const arr = React.Children.toArray(children);
-  const useGrid = isWide();
+  const useGrid = Platform.OS === 'web' && width >= 900;
   return (
     <View
       style={
         useGrid
-          ? ({ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap } as any)
+          ? ({ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap } as any)
           : { gap }
       }
     >
@@ -355,14 +415,15 @@ export function Grid({ cols = 3, gap = 16, children }: { cols?: number; gap?: nu
 }
 
 export function Row({ children, style, reverse }: { children: React.ReactNode; style?: any; reverse?: boolean }) {
-  const useRow = isWide();
+  const { width } = useWindowDimensions();
+  const useRow = Platform.OS === 'web' && width >= 900;
   return (
     <View
       style={[
         {
           flexDirection: useRow ? (reverse ? ('row-reverse' as any) : 'row') : 'column',
-          gap: 32,
-          alignItems: 'center',
+          gap: 28,
+          alignItems: useRow ? 'center' : 'stretch',
         },
         style,
       ]}
@@ -376,75 +437,121 @@ export function CTABanner({ title, sub, ctaLabel, onPress }: { title: string; su
   return (
     <View
       style={{
-        paddingVertical: 60,
-        alignItems: 'center',
-        ...(Platform.OS === 'web'
-          ? ({ backgroundImage: `linear-gradient(135deg, ${M.primary} 0%, ${M.secondary} 100%)` } as any)
-          : { backgroundColor: M.primary }),
+        paddingVertical: 56,
+        backgroundColor: M.primary,
+        borderBottomWidth: 1,
+        borderBottomColor: M.ink,
       }}
     >
-      <View style={s.wrap}>
-        <Text role="heading" aria-level={2} style={{ fontSize: 28, fontWeight: '700', color: AA.onBrand, textAlign: 'center', marginBottom: 16 }}>{title}</Text>
-        <Text style={{ fontSize: 18, color: AA.onBrand, textAlign: 'center', marginBottom: 32 }}>{sub}</Text>
-        <View style={{ alignItems: 'center' }}>
-          <Btn
-            label={ctaLabel}
-            size="lg"
-            onPress={onPress}
-            style={{ backgroundColor: '#fff', borderColor: '#fff' }}
-            textStyle={{ color: M.primaryText }}
-          />
-        </View>
+      <View style={[s.wrap, { alignItems: 'center' }]}>
+        <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '900', color: M.ink, textAlign: 'center', textTransform: 'uppercase', letterSpacing: -0.5, marginBottom: 12 }, FONT_DISPLAY]}>{title}</Text>
+        <Text style={[{ fontSize: 16, color: M.ink, textAlign: 'center', marginBottom: 24, maxWidth: 560 }, FONT_BODY]}>{sub}</Text>
+        <Btn
+          label={ctaLabel}
+          size="lg"
+          onPress={onPress}
+          style={{ backgroundColor: M.bg, borderColor: M.ink }}
+          textStyle={{ color: M.ink }}
+        />
       </View>
     </View>
   );
 }
 
-export function GradientTile({ from, to, emoji, aspect = 1, children }: { from: string; to: string; emoji?: string; aspect?: number; children?: React.ReactNode }) {
+export function GradientTile({ from, to: _to, emoji, aspect = 1, children }: { from: string; to: string; emoji?: string; aspect?: number; children?: React.ReactNode }) {
   return (
     <View
       style={{
         width: '100%',
         aspectRatio: aspect,
-        borderRadius: 24,
+        borderRadius: 0,
+        borderWidth: 1,
+        borderColor: M.ink,
+        backgroundColor: from || M.bg2,
         alignItems: 'center',
         justifyContent: 'center',
-        ...(Platform.OS === 'web'
-          ? ({ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` } as any)
-          : { backgroundColor: from }),
       }}
     >
-      {emoji ? <Text style={{ fontSize: 64 }}>{emoji}</Text> : null}
+      {emoji ? <Text style={{ fontSize: 48 }}>{emoji}</Text> : null}
       {children}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { width: '100%', maxWidth: 1200, marginHorizontal: 'auto' as any, paddingHorizontal: 24 },
+  wrap: { width: '100%', maxWidth: 1200, marginHorizontal: 'auto' as any, paddingHorizontal: 20 },
   navbar: {
     backgroundColor: M.bg,
     borderBottomWidth: 1,
     borderBottomColor: M.line,
-    paddingVertical: 16,
-    ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 0, zIndex: 100 } as any) : {}),
+    paddingVertical: 12,
+    ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 0, zIndex: 100, boxShadow: 'none' } as any) : {}),
   },
-  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
-  logo: { fontSize: 24, fontWeight: '800', color: M.ink, letterSpacing: -0.5 },
-  navLinks: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  navLink: { color: M.ink2, fontSize: 14, fontWeight: '500' },
-  navActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  btnPrimarySm: { backgroundColor: M.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
-  btnPrimaryText: { color: AA.onBrand, fontSize: 13, fontWeight: '600' },
-  footer: { backgroundColor: M.bg, borderTopWidth: 1, borderTopColor: M.line, paddingVertical: 48 },
+  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  navLinks: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  navLink: { color: M.ink, fontSize: 14, fontWeight: '500', ...FONT_BODY },
+  navActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  btnPrimarySm: {
+    backgroundColor: M.primary,
+    borderWidth: 1,
+    borderColor: M.ink,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    minHeight: 40,
+    justifyContent: 'center',
+    borderRadius: 4,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: 'none' } as any) : {}),
+  },
+  btnPrimaryText: { color: M.ink, fontSize: 13.5, fontWeight: '600', ...FONT_BODY },
+  menuToggle: {
+    width: 44,
+    height: 44,
+    borderWidth: 1,
+    borderColor: M.ink,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: M.bg,
+  },
+  mobileMenu: {
+    borderTopWidth: 1,
+    borderTopColor: M.line,
+    marginTop: 12,
+    paddingTop: 12,
+    gap: 6,
+  },
+  mobileMenuLink: { fontSize: 15, fontWeight: '600', color: M.ink, paddingVertical: 6, ...FONT_BODY },
+  mobileMenuActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  mobileSecBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: M.ink,
+    borderRadius: 4,
+    backgroundColor: M.bg,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footer: { backgroundColor: M.bg, paddingVertical: 36 },
+  fairHousingBox: {
+    borderWidth: 1,
+    borderColor: M.ink,
+    backgroundColor: M.bg2,
+    padding: 12,
+    marginBottom: 28,
+  },
+  fairHousingText: { fontSize: 12.5, lineHeight: 19, color: M.ink, ...FONT_BODY },
+  fairHousingBold: { fontWeight: '700', letterSpacing: 0.4, ...FONT_MONO },
   footerGrid: {
     ...(Platform.OS === 'web'
-      ? ({ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 32 } as any)
-      : { gap: 24 }),
-    marginBottom: 24,
+      ? ({ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 24 } as any)
+      : { gap: 20 }),
+    marginBottom: 20,
   },
-  footerCol: { gap: 4 },
-  footerHead: { fontWeight: '600', fontSize: 13, color: M.ink, marginBottom: 4 },
-  footerSmall: { fontSize: 13, color: M.ink2, lineHeight: 21 },
+  footerCol: { gap: 2 },
+  footerHead: { fontWeight: '700', fontSize: 11, letterSpacing: 0.8, color: M.ink, marginBottom: 4, ...FONT_MONO },
+  footerSmall: { fontSize: 13, color: M.ink2, lineHeight: 20, ...FONT_BODY },
+  rule: { height: 1, backgroundColor: M.line, marginVertical: 20 },
   footerBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
+  footerMeta: { fontSize: 11.5, color: M.ink2, letterSpacing: 0.4, ...FONT_MONO },
 });

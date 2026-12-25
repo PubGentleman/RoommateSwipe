@@ -4,7 +4,7 @@
     "slug": "rhome",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/rhome-icon.png",
+    "icon": "./assets/icons/ios-app-icon-1024.png",
     "scheme": "rhome",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -13,7 +13,9 @@
       "bundleIdentifier": "com.rhome.app",
       "usesAppleSignIn": true,
       "entitlements": {
-        "com.apple.developer.applesignin": ["Default"]
+        "com.apple.developer.applesignin": [
+          "Default"
+        ]
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -23,10 +25,10 @@
     "android": {
       "package": "com.rhome.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0F1020",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FF5A4A",
+        "foregroundImage": "./assets/icons/android-icon-foreground-1024.png",
+        "backgroundImage": "./assets/icons/android-icon-background-1024.png",
+        "monochromeImage": "./assets/icons/android-icon-monochrome-1024.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -34,7 +36,7 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/rhome-icon.png"
+      "favicon": "./assets/icons/ios-app-icon-1024.png"
     },
     "plugins": [
       [
@@ -61,11 +63,17 @@
       [
         "expo-notifications",
         {
-          "color": "#ff6b5b",
+          "color": "#FF5A4A",
           "sounds": []
         }
       ],
-      ["@sentry/react-native", { "organization": "rhome-app", "project": "rhome-app" }],
+      [
+        "@sentry/react-native",
+        {
+          "organization": "rhome-app",
+          "project": "rhome-app"
+        }
+      ],
       [
         "expo-audio",
         {

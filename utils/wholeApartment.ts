@@ -31,7 +31,7 @@ export const WHOLE_RENTER_TABS: readonly WholeTab[] = ['Explore', 'Saved', 'Inqu
 
 /** Web sidebar for a whole-apartment renter. */
 export const WHOLE_RENTER_WEB_NAV = [
-  { key: 'WebExplore', label: 'Explore' },
+  { key: 'WebDiscover', label: 'Discover' },
   { key: 'WebSavedListings', label: 'Saved' },
   { key: 'WebMyApartments', label: 'My apartments' },
   { key: 'WebMessages', label: 'Messages' },

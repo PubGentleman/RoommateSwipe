@@ -163,7 +163,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
             <Feather name="arrow-left" size={20} color={theme.textMuted} />
           </Pressable>
         ) : (
-          <RhomeLogo variant="horizontal" size="sm" darkBackground />
+          <RhomeLogo variant="horizontal" size="sm" />
         )}
       </View>
 

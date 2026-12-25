@@ -33,14 +33,19 @@ describe('theme palettes: WCAG 4.5:1 text contrast', () => {
       expect(Object.keys(p).sort()).toEqual(Object.keys(darkColors).sort());
     });
   }
-  it('coral primary in both (dark: coral fill + dark text; light: darker coral fill + white)', () => {
-    expect(darkColors.primary).toBe('#FF6B6B');
-    expect(darkColors.buttonText).toBe('#0F172A');
-    expect(lightColors.primary).toBe('#C62F28');
+  it('Direction A coral primary in both (dark: coral fill + ink text; light: coralText on surface)', () => {
+    expect(darkColors.primary).toBe('#FF5A4A');
+    expect(darkColors.buttonText).toBe('#111111');
+    expect(lightColors.primary).toBe('#BD2B24');
     expect(lightColors.buttonText).toBe('#FFFFFF');
   });
-  it('violet for Pi in both', () => {
-    for (const [, p] of palettes) expect(p.pi.toLowerCase()).toMatch(/^#(a78bfa|6d28d9)$/);
+  it('flat amber for Pi in both (violet retired)', () => {
+    expect(lightColors.piFill).toBe('#FFB000');
+    expect(lightColors.onPi).toBe('#111111');
+    expect(darkColors.piFill).toBe('#FFB000');
+    expect(darkColors.onPi).toBe('#111111');
+    expect(lightColors.pi.toLowerCase()).not.toMatch(/^#(a78bfa|6d28d9)$/);
+    expect(darkColors.pi.toLowerCase()).not.toMatch(/^#(a78bfa|6d28d9)$/);
   });
   it('constants/theme Colors re-export the token palettes (one source)', () => {
     expect(Colors.light).toBe(lightColors);
