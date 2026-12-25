@@ -68,6 +68,8 @@ export function leaseTermLabel(raw: unknown): string {
 export function friendlyListingSaveError(e: any): string | null {
   const code = String(e?.code ?? '');
   const msg = String(e?.message ?? '');
+  // Per-state listing terms (draft 197): the server refused to publish until the host accepts that state's terms.
+  if (code === 'P1970' || /state_terms_required/.test(msg)) return 'Please agree to the listing terms for this state before publishing. Try publishing again to see them.';
   // fixes-1215b: the NYC-only address guard (listings_nyc_guard) already words its error for people.
   if (/NYC-only/i.test(msg)) return msg;
   if (code === '23514' || /violates check constraint/i.test(msg)) {

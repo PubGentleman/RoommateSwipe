@@ -32,6 +32,8 @@ import { palette, MIN_TAP } from '../../constants/tokens';
 import { listingCardActions, type ListingActionId } from '../../utils/listingActions';
 import { ActionMenuSheet } from '../../components/ActionMenuSheet';
 import { displayNameOf } from '../../utils/displayName';
+import { useStateTermsGate } from '../../hooks/useStateTermsGate';
+import { listingWasPublished } from '../../services/stateTermsService';
 const ACCENT = '#FF6B6B';
 
 const GREEN = '#2ecc71';
@@ -93,6 +95,7 @@ export const MyListingsScreen = () => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, getHostPlan, canAddListing } = useAuth();
+  const { ensureStateTerms, stateTermsModal } = useStateTermsGate(user?.role);
   const { confirm, alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
@@ -248,6 +251,10 @@ export const MyListingsScreen = () => {
 
   const markAsAvailable = async (propertyId: string) => {
     if (!user) return;
+    { const p = listings.find((x) => x.id === propertyId);
+      // Per-state listing terms (draft 197): making a listing live again asks for that state's terms if not accepted yet.
+      if (!(await ensureStateTerms({ listingState: p?.state, publishing: true, wasPublished: listingWasPublished(p) }, () => markAsAvailable(propertyId)))) return;
+    }
     if (!(await capAllowsGoingLive())) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
@@ -290,6 +297,8 @@ export const MyListingsScreen = () => {
   const restoreListing = async (propertyId: string) => {
     const property = listings.find(p => p.id === propertyId);
     if (!property) return;
+    // Per-state listing terms (draft 197): making a listing live again asks for that state's terms if not accepted yet.
+    if (!(await ensureStateTerms({ listingState: property.state, publishing: true, wasPublished: listingWasPublished(property) }, () => restoreListing(propertyId)))) return;
     if (!(await capAllowsGoingLive())) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
@@ -893,6 +902,7 @@ export const MyListingsScreen = () => {
           </View>
         </Pressable>
       </Modal>
+      {stateTermsModal}
     </View>
   );
 };

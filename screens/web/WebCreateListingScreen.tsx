@@ -32,6 +32,7 @@ import { nycAddressError, NYC_BOUNDS } from '../../utils/nycAddress';
 import LiveInHostAboutYou, { useLiveInAboutYou } from '../../components/LiveInHostAboutYou';
 import { roomFlowSummary, roomFlowError, othersLiveHereLabel, rentLabelFor, reviewRentNote, openRoomsFor } from '../../utils/roomFlow';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
+import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import RoomsEditor from '../../components/rooms/RoomsEditor';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
@@ -141,6 +142,7 @@ export default function WebCreateListingScreen() {
   const editingId: string | undefined = route?.params?.listingId || route?.params?.id;
   const isEdit = !!editingId;
   const { user, canAddListing } = useAuth();
+  const { ensureStateTerms, stateTermsModal } = useStateTermsGate(user?.role);
   const isProfessional = user?.hostType === 'agent' || user?.hostType === 'company';
   // Plan listing cap (host listings audit Wave 1 item 7): checked here, so every "Create / Add listing" entry point is covered.
   const [limitBlock, setLimitBlock] = useState<string | null>(null);
@@ -180,6 +182,8 @@ export default function WebCreateListingScreen() {
   };
   /** Live state of the listing being edited (so 'Save changes' never unpublishes it). */
   const [loadedLive, setLoadedLive] = useState<{ active: boolean; paused: boolean } | null>(null);
+  /** State the listing had when the edit form loaded (per-state listing terms: a state change on a live listing re-checks). */
+  const loadedStateRef = useRef<string | null>(null);
   useEffect(() => {
     if (isEdit || !user?.id) return;
     let cancelled = false;
@@ -435,6 +439,7 @@ export default function WebCreateListingScreen() {
         const rt: Form['roomType'] = kind === 'room' ? 'private' : kind === 'shared_room' ? 'shared' : 'entire';
         const pt: Form['propType'] = leaseKindOf(l.property_type);
         setLoadedLive({ active: l.is_active !== false, paused: !!l.is_paused });
+        loadedStateRef.current = l.state ?? null;
         loadedRentRef.current = l.rent != null ? Number(l.rent) : null;
         loadedDepositRef.current = readListingDeposit(l).deposit;
         loadedHouseRulesRef.current = readListingDeposit(l).houseRules;
@@ -866,6 +871,15 @@ export default function WebCreateListingScreen() {
       const capMsg = await checkListingLimit();
       if (capMsg) { setLimitBlock(capMsg); setError(capMsg); return; }
     }
+    // Per-state listing terms (draft 197): publishing in a state whose terms this host has not accepted shows a blocking pop-up.
+    // Uses the listing's state only. Editing an already-published listing is not re-checked unless its state changed.
+    const stateTermsOk = await ensureStateTerms({
+      listingState: form.state,
+      publishing: true,
+      wasPublished: isEdit && !!loadedLive?.active,
+      previousState: loadedStateRef.current,
+    }, () => onContinueInner());
+    if (!stateTermsOk) return;
     setPublishing(true);
     try {
       const listing = isEdit && editingId
@@ -1595,6 +1609,7 @@ export default function WebCreateListingScreen() {
           </View>
         </View>
       </ScrollView>
+      {stateTermsModal}
     </HostShell>
   );
 }

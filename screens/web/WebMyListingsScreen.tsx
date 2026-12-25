@@ -17,6 +17,8 @@ import { supabase } from '../../lib/supabase';
 import { hasVerifiedBadge as planHasVerifiedBadge } from '../../utils/planGates';
 import { ListingCard, getStatus, type Status } from './host/_listingCard';
 import type { Property, HostPlanType } from '../../types/models';
+import { useStateTermsGate } from '../../hooks/useStateTermsGate';
+import { listingWasPublished } from '../../services/stateTermsService';
 
 type Tab = 'all' | Status;
 
@@ -27,6 +29,7 @@ const TAB_LABELS: Record<Tab, string> = {
 export default function WebMyListingsScreen() {
   const navigation = useNavigation<any>();
   const { user, getHostPlan, canAddListing } = useAuth();
+  const { ensureStateTerms, stateTermsModal } = useStateTermsGate(user?.role);
   const [active, setActive] = useState<Tab>('all');
   const [listings, setListings] = useState<Property[]>([]);
   const [inquiriesByListing, setInquiriesByListing] = useState<Record<string, number>>({});
@@ -162,6 +165,8 @@ export default function WebMyListingsScreen() {
 
   const markAvailable = async (p: Property) => {
     setMenuOpenId(null);
+    // Per-state listing terms (draft 197): making a listing live again asks for that state's terms if not accepted yet.
+    if (!(await ensureStateTerms({ listingState: p.state, publishing: true, wasPublished: listingWasPublished(p) }, () => markAvailable(p)))) return;
     setError(null);
     try {
       await updateListing(p.id, { is_rented: false, is_paused: false, is_active: true, rented_date: null }, user?.id);
@@ -179,6 +184,8 @@ export default function WebMyListingsScreen() {
     setMenuOpenId(null);
     if (!(await confirmAction(`Publish "${p.title}"? It will become visible to renters.`))) return;
     setError(null);
+    // Per-state listing terms (draft 197): making a listing live again asks for that state's terms if not accepted yet.
+    if (!(await ensureStateTerms({ listingState: p.state, publishing: true, wasPublished: listingWasPublished(p) }, () => publishDraft(p)))) return;
     try {
       await updateListing(p.id, { is_draft: false, is_active: true, is_paused: false }, user?.id);
       setListings((prev) => prev.map((x) => (x.id === p.id ? { ...x, isDraft: false, is_draft: false, isActive: true, is_active: true, isPaused: false, is_paused: false, available: true } as any : x)));
@@ -203,6 +210,8 @@ export default function WebMyListingsScreen() {
 
   const restoreListing = async (p: Property) => {
     setMenuOpenId(null);
+    // Per-state listing terms (draft 197): making a listing live again asks for that state's terms if not accepted yet.
+    if (!(await ensureStateTerms({ listingState: p.state, publishing: true, wasPublished: listingWasPublished(p) }, () => restoreListing(p)))) return;
     try {
       await updateListing(p.id, { is_active: true, is_paused: false, is_rented: false, is_archived: false, archived_at: null }, user?.id);
       notify('Listing restored');
@@ -430,6 +439,7 @@ export default function WebMyListingsScreen() {
           </Pressable>
         </Modal>
       ) : null}
+      {stateTermsModal}
     </HostShell>
   );
 }

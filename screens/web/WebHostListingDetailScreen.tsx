@@ -22,6 +22,8 @@ import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import SubwayLineBadge from '../../components/SubwayLineBadge';
 import { getLinesForStop } from '../../utils/transitHelpers';
+import { useStateTermsGate } from '../../hooks/useStateTermsGate';
+import { listingWasPublished } from '../../services/stateTermsService';
 
 
 type WebListingRouteParams = {
@@ -69,6 +71,7 @@ export default function WebHostListingDetailScreen() {
   const listingId = params.listingId || params.propertyId;
 
   const [property, setProperty] = useState<Property | null>(null);
+  const { ensureStateTerms, stateTermsModal } = useStateTermsGate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LoadError | null>(null);
   const [activePhoto, setActivePhoto] = useState(0);
@@ -134,6 +137,8 @@ export default function WebHostListingDetailScreen() {
 
   const reactivate = useCallback(async () => {
     if (!listingId || !currentUserId) return;
+    // Per-state listing terms (draft 197).
+    if (!(await ensureStateTerms({ listingState: property?.state, publishing: true, wasPublished: listingWasPublished(property) }, () => reactivate()))) return;
     setStatusBusy(true);
     try {
       await updateListing(listingId, { is_rented: false, is_paused: false, is_active: true, rented_date: null } as any, currentUserId);
@@ -544,6 +549,7 @@ export default function WebHostListingDetailScreen() {
           height={winH}
         />
       </Modal>
+      {stateTermsModal}
     </WebPage>
   );
 }

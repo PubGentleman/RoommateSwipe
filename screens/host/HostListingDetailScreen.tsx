@@ -23,6 +23,8 @@ import { PropertyReviewsScreen } from '../shared/PropertyReviewsScreen';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import RoomsManager from '../../components/rooms/RoomsManager';
 import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
+import { useStateTermsGate } from '../../hooks/useStateTermsGate';
+import { listingWasPublished } from '../../services/stateTermsService';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -37,6 +39,7 @@ export function HostListingDetailScreen() {
   const { user } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
   const { canAddListing } = useAuth();
+  const { ensureStateTerms, stateTermsModal } = useStateTermsGate(user?.role);
   // Host listings audit Wave 1 item 6: these had no try/catch (a failure was an unhandled rejection with no message).
   const runUpdate = async (what: string, updates: Parameters<typeof updateListing>[1]): Promise<boolean> => {
     try {
@@ -109,6 +112,8 @@ export function HostListingDetailScreen() {
 
   const handleActivate = async () => {
     if (!property) return;
+    // Per-state listing terms (draft 197): activating a listing that is not published asks for that state's terms if not accepted yet.
+    if (!(await ensureStateTerms({ listingState: property.state, publishing: true, wasPublished: listingWasPublished(property) }, () => handleActivate()))) return;
     // Going live counts against the plan cap (item 7).
     const live = user?.id ? await countActiveListingsWithRetry(user.id) : null;
     const cap = canAddListing(live ?? 0);
@@ -470,6 +475,7 @@ export function HostListingDetailScreen() {
           />
         </View>
       ) : null}
+      {stateTermsModal}
     </View>
   );
 }

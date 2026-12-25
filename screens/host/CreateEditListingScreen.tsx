@@ -122,6 +122,7 @@ import { loadWizardDraft, saveWizardDraft, clearWizardDraft } from '../../utils/
 const PHONE_LISTING_DRAFT = 'phone-listing';
 import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 import { HOST_LIVES_IN_REQUIRED_MESSAGE } from '../../utils/hostLivesInAnswer';
+import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 
@@ -141,6 +142,7 @@ export const CreateEditListingScreen = () => {
   const wiz = createWiz(theme);
   const autocompleteStyles = createAutocompleteStyles(theme);
   const { user, getHostPlan, canAddListing } = useAuth();
+  const { ensureStateTerms, stateTermsModal } = useStateTermsGate(user?.role);
   const { confirm, alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
@@ -152,6 +154,9 @@ export const CreateEditListingScreen = () => {
   const [serverActiveCount, setServerActiveCount] = useState<number | null>(null);
   const [existingIsPaused, setExistingIsPaused] = useState(false);
   const [existingIsRented, setExistingIsRented] = useState(false);
+  /** Per-state listing terms: was the edited listing published (is_active) and in which state when loaded. */
+  const existingPublishedRef = useRef(false);
+  const existingStateRef = useRef<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -637,6 +642,8 @@ export const CreateEditListingScreen = () => {
 
     if (prop.is_paused || prop.isPaused) setExistingIsPaused(true);
     if (prop.is_rented || prop.isRented || prop.rentedDate) setExistingIsRented(true);
+    existingPublishedRef.current = (prop.is_active ?? prop.isActive) !== false && !(prop.is_archived || prop.isArchived);
+    existingStateRef.current = prop.state ?? null;
 
     setTitle(prop.title);
     setDescription(prop.description);
@@ -861,6 +868,18 @@ export const CreateEditListingScreen = () => {
       return;
     }
 
+    // Per-state listing terms (draft 197). This screen publishes new listings, and saving an edited draft makes it active
+    // (is_active: !(paused || rented)). Editing a listing that is already published is re-checked only if its state changed.
+    {
+      const willBeActive = isEditing ? !(existingIsPaused || existingIsRented) : true;
+      const stateTermsOk = await ensureStateTerms({
+        listingState: state,
+        publishing: willBeActive,
+        wasPublished: isEditing && existingPublishedRef.current,
+        previousState: existingStateRef.current,
+      }, () => handleSaveInner());
+      if (!stateTermsOk) return;
+    }
     setSaving(true);
     try {
       // Deposit goes to listings.deposit_mode/security_deposit once draft 186 is applied; until then it is
@@ -2527,6 +2546,7 @@ export const CreateEditListingScreen = () => {
           if (overageResolve) overageResolve(true);
         }}
       />
+      {stateTermsModal}
     </View>
   );
 };
