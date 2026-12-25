@@ -109,7 +109,15 @@ export interface UnreadDeps {
 
 async function legacyUnread(userId: string, matchIds: string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
-  const { data } = await supabase.from('messages').select('match_id').in('match_id', matchIds).neq('sender_id', userId).eq('read', false);
+  // Pass13 Bug #3: match markMessagesAsRead (.or('read.eq.false,read.is.null')) and throw on query error so a failed
+  // read never silently displays 0 unread messages in the sidebar.
+  const { data, error } = await supabase
+    .from('messages')
+    .select('match_id')
+    .in('match_id', matchIds)
+    .neq('sender_id', userId)
+    .or('read.eq.false,read.is.null');
+  if (error) throw error;
   for (const row of (data as any[]) || []) out.set(row.match_id, (out.get(row.match_id) || 0) + 1);
   return out;
 }

@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { confirmAction } from '../screens/web/_actions';
 import { ROLE_HOME_WEB } from '../utils/roleAccess';
+import { resetUrlAfterCrossTabSignOut, type CrossTabNavLike, type CrossTabWindowLike } from '../utils/crossTabSignOutUrl';
+import { supabaseAuthStorageKey } from '../utils/authSignOut';
 
 /** Account-level actions shown on the Profile page (they used to live in the sidebars): switch mode, become a host, sign out. */
 export function useModeActions() {
@@ -41,6 +43,27 @@ export function useModeActions() {
   const signOut = async () => {
     try { if (Platform.OS === 'web' && !(await confirmAction('Sign out of Rhome?', { title: 'Sign out', confirmText: 'Sign out' }))) return; } catch { /* no-op */ }
     try { await logout(); } catch { /* no-op */ }
+    // Pass13 Bug #5: after logout() swaps to the signed-out stack, the calling screen's navigation hook may be unmounted
+    // while React Navigation keeps the member route URL (trapping on "Members only"). Reset root nav cleanly to /login on web.
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        const { navigationRef } = await import('../navigation/navigationRef');
+        resetUrlAfterCrossTabSignOut(navigationRef as unknown as CrossTabNavLike, window as unknown as CrossTabWindowLike, {
+          targetRoute: 'Login',
+          targetPath: '/login',
+          isSignedInAgain: () => {
+            const base = supabaseAuthStorageKey(process.env.EXPO_PUBLIC_SUPABASE_URL);
+            if (!base) return false;
+            try {
+              if (window.localStorage?.getItem(base)) return true;
+              for (let i = 0; i < 3; i += 1) if (window.localStorage?.getItem(base + '.' + i)) return true;
+            } catch { /* ignore */ }
+            return false;
+          },
+        });
+        return;
+      } catch { /* fall through */ }
+    }
     // CTO-69: 'WebLanding' is not a route; the signed-out home is WebHome.
     try { navigation.navigate('WebHome' as any); } catch { /* no-op */ }
   };

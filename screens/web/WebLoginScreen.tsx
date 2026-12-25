@@ -10,6 +10,7 @@ import { isValidEmailFormat } from '../../utils/signupValidation';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { consumeAccountDeletedNotice } from '../../utils/postDeleteNotice';
+import { consumeAuthLoginNotice, type AuthLoginNotice } from '../../utils/authCallbackUrl';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -45,6 +46,7 @@ export default function WebLoginScreen() {
     if (typeof fromParam === 'string' && fromParam.trim()) return fromParam;
     return consumeAccountDeletedNotice();
   });
+  const [authNotice, setAuthNotice] = React.useState<AuthLoginNotice | null>(() => consumeAuthLoginNotice());
   React.useEffect(() => {
     const r = route?.params?.redirect;
     if (typeof r === 'string' && r.trim()) savePendingRedirect(r);
@@ -78,6 +80,43 @@ export default function WebLoginScreen() {
             <View style={{ marginBottom: 28 }}><WebBrandLogo height={40} /></View>
             <Text role="heading" aria-level={1} style={s.h1}>Welcome back</Text>
             <Text style={s.lead}>Log in to your roommate finder account</Text>
+            {authNotice ? (
+              <View
+                accessibilityRole="alert"
+                testID="login-auth-notice"
+                style={{
+                  backgroundColor: authNotice.tone === 'success' ? '#ECFDF5' : authNotice.tone === 'error' ? '#FEF2F2' : '#EFF6FF',
+                  borderColor: authNotice.tone === 'success' ? '#10B981' : authNotice.tone === 'error' ? '#EF4444' : '#3B82F6',
+                  borderWidth: 1,
+                  borderRadius: 10,
+                  padding: 12,
+                  marginBottom: 16,
+                  flexDirection: 'row',
+                  gap: 10,
+                  alignItems: 'flex-start',
+                }}
+              >
+                <Feather
+                  name={authNotice.tone === 'success' ? 'check-circle' : authNotice.tone === 'error' ? 'alert-circle' : 'info'}
+                  size={16}
+                  color={authNotice.tone === 'success' ? '#047857' : authNotice.tone === 'error' ? '#B91C1C' : '#1D4ED8'}
+                  style={{ marginTop: 2 }}
+                />
+                <Text
+                  style={{
+                    flex: 1,
+                    color: authNotice.tone === 'success' ? '#065F46' : authNotice.tone === 'error' ? '#991B1B' : '#1E40AF',
+                    fontSize: 13,
+                    lineHeight: 19,
+                  }}
+                >
+                  {authNotice.message}
+                </Text>
+                <Pressable onPress={() => setAuthNotice(null)} accessibilityLabel="Dismiss notice" hitSlop={8}>
+                  <Feather name="x" size={14} color={authNotice.tone === 'success' ? '#047857' : authNotice.tone === 'error' ? '#B91C1C' : '#1D4ED8'} />
+                </Pressable>
+              </View>
+            ) : null}
             {deletedNotice ? (
               <View
                 accessibilityRole="alert"

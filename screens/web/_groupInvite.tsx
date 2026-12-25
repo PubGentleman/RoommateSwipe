@@ -1,7 +1,7 @@
 // group-invites-1215 (web): "Add {name} to my group" / "Create a new group with {name}" / "Suggest {name} to {group}" actions,
 // the invite card shown in a 1:1 chat, and the per-member match list for a group page viewed by a non-member.
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { Platform, View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C, R } from './_shell';
 import { notify, confirmAction } from './_actions';
@@ -141,6 +141,27 @@ export function WebGroupInviteCard({ message, viewerId, otherUserId, status: liv
   const [card, setCard] = useState<GroupCard | null>(null);
   const [fit, setFit] = useState<GroupFit | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cardRefreshTick, setCardRefreshTick] = useState(0);
+
+  // Pass13 Bug #4: refresh live group card counts (e.g. declined cards showing "1/4" after someone else joins to "2/4")
+  // when the user returns to the tab or message view.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    let last = Date.now();
+    const bump = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - last < 2000) return;
+      last = now;
+      setCardRefreshTick((t) => t + 1);
+    };
+    window.addEventListener('focus', bump);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', bump);
+    return () => {
+      window.removeEventListener('focus', bump);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', bump);
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -151,7 +172,7 @@ export function WebGroupInviteCard({ message, viewerId, otherUserId, status: liv
       if (c && isInvitee) getGroupFit(viewerId, c.members.map((m) => m.id)).then((f) => { if (live) setFit(f); }).catch(() => {});
     });
     return () => { live = false; };
-  }, [groupId, viewerId, isInvitee, status]);
+  }, [groupId, viewerId, isInvitee, status, cardRefreshTick]);
 
   const act = async (fn: () => Promise<any>, ok?: string) => {
     setBusy(true);

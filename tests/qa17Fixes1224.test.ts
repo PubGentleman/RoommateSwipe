@@ -145,7 +145,7 @@ describe('Bug B: stale session cleanup and remaining direct signOut calls', () =
     const auth = read('contexts/AuthContext.tsx');
     const i = auth.indexOf('const clearStaleSession = async () => {');
     const body = auth.slice(i, auth.indexOf('const loadUser', i));
-    expect(body).toContain('forceLocalSignOut(supabase.auth, { remoteScope: null })');
+    expect(body).toContain('forceLocalSignOut(supabase.auth, { remoteScope: null, preserveCodeVerifier: true })');
     expect(body).not.toContain('supabase.auth.signOut(');
   });
 

@@ -90,6 +90,11 @@ async function unreadAcrossInbox(userId: string, host: boolean): Promise<number>
   return sumUnread(direct as any[]) + sumUnread(groups as any[]) + sumUnread(hostGroups as any[]);
 }
 
+/** Host unread: the same conversations the host Messages page lists (independent of analytics). */
+export async function loadHostUnread(userId: string): Promise<number | null> {
+  return orNull(unreadAcrossInbox(userId, true));
+}
+
 /** Renter unread: the same conversations the renter Messages page lists. */
 export async function loadRenterUnread(userId: string): Promise<number | null> {
   return orNull(unreadAcrossInbox(userId, false));
@@ -124,6 +129,33 @@ export function peekHostWeekCache(userId: string | undefined | null): HostWeekDa
 }
 export function rememberHostWeek(userId: string | undefined | null, data: HostWeekData): void {
   if (userId) hostWeekCache.set(userId, data);
+}
+
+/** Immediately update cached unread count across host & renter sidebar caches (before server refetch settles). */
+export function applyUnreadToSidebarCache(userId: string | undefined | null, nextUnread: number): void {
+  if (!userId) return;
+  const safe = Math.max(0, Math.round(Number(nextUnread) || 0));
+  const h = hostWeekCache.get(userId);
+  if (h) hostWeekCache.set(userId, { ...h, unreadMessages: safe });
+  const r = renterWeekCache.get(userId);
+  if (r) renterWeekCache.set(userId, { ...r, unreadMessages: safe });
+}
+
+/** Decrement cached unread count immediately (e.g. right after PATCH messages 204 clears a thread). */
+export function decrementSidebarUnreadCache(userId: string | undefined | null, delta: number): number | null {
+  if (!userId || !(delta > 0)) return null;
+  const h = hostWeekCache.get(userId);
+  const r = renterWeekCache.get(userId);
+  let nextVal: number | null = null;
+  if (h && typeof h.unreadMessages === 'number') {
+    nextVal = Math.max(0, h.unreadMessages - delta);
+    hostWeekCache.set(userId, { ...h, unreadMessages: nextVal });
+  }
+  if (r && typeof r.unreadMessages === 'number') {
+    nextVal = Math.max(0, r.unreadMessages - delta);
+    renterWeekCache.set(userId, { ...r, unreadMessages: nextVal });
+  }
+  return nextVal;
 }
 
 /* -------------------------------------------------------------------------------------------------------------

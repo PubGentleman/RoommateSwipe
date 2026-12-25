@@ -63,6 +63,12 @@ export function resolveRedirectTarget(path: string | null | undefined): { screen
   if (inviteMatch) {
     return { screen: 'WebReferralInvite', params: { code: decodeURIComponent(inviteMatch[1]) } };
   }
+  const groupMatch = clean.match(/^\/group\/([^/]+)\/?$/i);
+  if (groupMatch) {
+    let groupId = groupMatch[1];
+    try { groupId = decodeURIComponent(groupId); } catch { /* keep */ }
+    return { screen: 'WebGroupInfo', params: { id: groupId, groupId } };
+  }
   // qa17 Bug D: other safe in-app paths (e.g. /login?redirect=/settings) resume on their own screen after sign-in
   // instead of falling back to the default landing screen. Auth pages (/login, /signup, /auth/*) are never resumed.
   return matchWebRoutePath(safe);

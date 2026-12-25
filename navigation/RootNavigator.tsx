@@ -411,6 +411,14 @@ const RootNavigatorInner = () => {
   }
 
   if (passwordRecoveryMode) {
+    if (Platform.OS === 'web') {
+      return (
+        <WebNewPasswordScreen onComplete={async () => {
+          clearPasswordRecovery();
+          try { await logout(); } catch {}
+        }} />
+      );
+    }
     return (
       <NewPasswordScreen onComplete={async () => {
         clearPasswordRecovery();

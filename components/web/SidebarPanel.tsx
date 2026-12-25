@@ -24,8 +24,8 @@ import { ownNameParts, safeInitials } from '../../utils/displayName';
 import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
-import { subscribeSidebarRefresh } from '../../utils/sidebarRefresh';
-import { loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
+import { subscribeSidebarRefresh, subscribeSidebarUnread } from '../../utils/sidebarRefresh';
+import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
@@ -169,6 +169,42 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     refresh();
   }, [refresh]));
   useEffect(() => subscribeSidebarRefresh(refresh), [refresh]);
+  useEffect(() => subscribeSidebarUnread((uid, count) => {
+    if (!user?.id || uid !== user.id) return;
+    if (isHost) {
+      setWeek((curr) => {
+        const base: HostWeekData = curr ?? peekHostWeekCache(uid) ?? { activeListings: null, listingLimit: null, newApplications: null, unreadMessages: count, listingViews: null, viewsDays: null };
+        const next: HostWeekData = { ...base, unreadMessages: count };
+        rememberHostWeek(uid, next);
+        return next;
+      });
+    } else if (isRenter) {
+      setRenterUnread(count);
+      setRenterWeek((curr) => {
+        const base: RenterWeekData = curr ?? peekRenterWeekCache(uid) ?? { newMatches: null, likedYou: null, unreadMessages: count, hostReplies: null };
+        const next: RenterWeekData = { ...base, unreadMessages: count };
+        rememberRenterWeek(uid, next);
+        return next;
+      });
+    }
+  }), [user?.id, isHost, isRenter]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    let last = Date.now();
+    const onFocus = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - last < 3000) return;
+      last = now;
+      refresh();
+    };
+    window.addEventListener('focus', onFocus);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [refresh]);
 
   useEffect(() => {
     let alive = true;
@@ -183,6 +219,16 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
       } else {
         setWeekLoading(true);
       }
+      // Pass13 Bug #3 & #9: resolve host unread independently so slow analytics RPCs never stall the badge/stat.
+      loadHostUnread(user.id).then((n) => {
+        if (!alive || reqId !== hostReqRef.current || n == null) return;
+        setWeek((curr) => {
+          const base: HostWeekData = curr ?? peekHostWeekCache(user.id) ?? { activeListings: null, listingLimit: null, newApplications: null, unreadMessages: n, listingViews: null, viewsDays: null };
+          const next: HostWeekData = { ...base, unreadMessages: n };
+          rememberHostWeek(user.id, next);
+          return next;
+        });
+      });
       loadHostWeek(user).then((d) => {
         if (!alive || reqId !== hostReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.
@@ -203,6 +249,17 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
       } else {
         setRenterWeekLoading(true);
       }
+      // Pass13 Bug #9: resolve renter unread independently so slow hostReplies reads never stall the badge/stat.
+      loadRenterUnread(user.id).then((n) => {
+        if (!alive || reqId !== renterReqRef.current || n == null) return;
+        setRenterUnread(n);
+        setRenterWeek((curr) => {
+          const base: RenterWeekData = curr ?? peekRenterWeekCache(user.id) ?? { newMatches: null, likedYou: null, unreadMessages: n, hostReplies: null };
+          const next: RenterWeekData = { ...base, unreadMessages: n };
+          rememberRenterWeek(user.id, next);
+          return next;
+        });
+      });
       loadRenterWeek(user.id).then((d) => {
         if (!alive || reqId !== renterReqRef.current) return;
         // Keep earlier values for any stat whose refresh failed, instead of falling back to a dash.

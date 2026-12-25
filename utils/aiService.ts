@@ -303,3 +303,59 @@ export async function loadConversationHistory(sessionId: string): Promise<AIServ
     createdAt: new Date(row.created_at),
   }));
 }
+
+export interface AskAboutProfileResponse {
+  reply: string;
+  targetName?: string | null;
+  compatibilityScore?: number | null;
+}
+
+export async function askAIAboutProfile(
+  targetProfileId: string,
+  userMessage: string,
+  conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [],
+  entryPoint = 'roommate_detail',
+): Promise<AskAboutProfileResponse> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Not authenticated');
+
+  const response = await fetch(
+    `${supabaseUrl}/functions/v1/ai-ask-about-profile`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        targetProfileId,
+        userMessage,
+        conversationHistory,
+        entryPoint,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    if (response.status === 402) {
+      requestRenterPaywall('pi');
+      throw new RenterPlanRequiredError('pi');
+    }
+    let serverMsg = '';
+    try {
+      const j = await response.clone().json();
+      serverMsg = (j && (j.error || j.message)) || '';
+    } catch {
+      serverMsg = await response.text().catch(() => '');
+    }
+    throw new Error(serverMsg || "I'm having a bit of trouble connecting right now. Try sending your message again in a moment.");
+  }
+
+  const data = await response.json();
+  if (data?.error) throw new Error(data.error);
+  return {
+    reply: stripProfileUpdateTags(String(data?.reply ?? '')),
+    targetName: data?.targetName ?? null,
+    compatibilityScore: data?.compatibilityScore ?? null,
+  };
+}

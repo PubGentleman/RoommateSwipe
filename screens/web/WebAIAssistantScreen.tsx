@@ -4,7 +4,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Button, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { sendAIMessage, createSessionId, loadConversationHistory } from '../../utils/aiService';
+import { sendAIMessage, askAIAboutProfile, createSessionId, loadConversationHistory } from '../../utils/aiService';
+import { parseInlineBold } from '../../utils/inlineMarkdown';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 
 type Msg = { id: string; me: boolean; body: string; time: string; suggestions?: string[]; pending?: boolean };
@@ -45,12 +46,16 @@ function WebAIAssistantScreenInner() {
 
   const [sessionId, setSessionId] = useState<string>('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [aboutUserId, setAboutUserId] = useState<string | null>(() => (typeof route?.params?.aboutUserId === 'string' && route.params.aboutUserId.trim() ? route.params.aboutUserId.trim() : null));
   const [draft, setDraft] = useState<string>(() => (typeof route?.params?.initialPrompt === 'string' ? route.params.initialPrompt : ''));
   useEffect(() => {
     if (typeof route?.params?.initialPrompt === 'string' && route.params.initialPrompt.trim()) {
       setDraft(route.params.initialPrompt);
     }
-  }, [route?.params?.initialPrompt]);
+    if (typeof route?.params?.aboutUserId === 'string' && route.params.aboutUserId.trim()) {
+      setAboutUserId(route.params.aboutUserId.trim());
+    }
+  }, [route?.params?.initialPrompt, route?.params?.aboutUserId]);
   const [sending, setSending] = useState(false);
   const [recents, setRecents] = useState<RecentChat[]>([]);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -95,6 +100,7 @@ function WebAIAssistantScreenInner() {
   const openSession = useCallback(async (sid: string) => {
     activeSessionRef.current = sid;
     setSessionId(sid);
+    setAboutUserId(null);
     setError(null);
     const history = await loadConversationHistory(sid);
     if (activeSessionRef.current !== sid) return;
@@ -124,6 +130,7 @@ function WebAIAssistantScreenInner() {
     const sid = createSessionId();
     activeSessionRef.current = sid;
     setSessionId(sid);
+    setAboutUserId(null);
     setMsgs([greet()]);
     setError(null);
   };
@@ -143,6 +150,18 @@ function WebAIAssistantScreenInner() {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 30);
 
     try {
+      if (aboutUserId) {
+        const historyForApi = msgs
+          .filter((m) => m.id !== 'greet' && !m.pending && m.body)
+          .map((m) => ({ role: (m.me ? 'user' : 'assistant') as 'user' | 'assistant', content: m.body }));
+        const profileRes = await askAIAboutProfile(aboutUserId, body, historyForApi, 'roommate_detail');
+        if (activeSessionRef.current !== sidAtSend) return;
+        setMsgs((prev) =>
+          prev.map((m) => (m.id === replyId ? { ...m, body: profileRes.reply, pending: false } : m)),
+        );
+        scrollRef.current?.scrollToEnd({ animated: false });
+        return;
+      }
       await sendAIMessage(
         body,
         sidAtSend,
@@ -283,7 +302,17 @@ function WebAIAssistantScreenInner() {
                   {m.pending && !m.body ? (
                     <ActivityIndicator size="small" color={C.primary} />
                   ) : (
-                    <Text style={{ color: m.me ? '#fff' : C.ink, fontSize: 14, lineHeight: 21 }}>{m.body}</Text>
+                    <Text style={{ color: m.me ? '#fff' : C.ink, fontSize: 14, lineHeight: 21 }}>
+                      {m.me
+                        ? m.body
+                        : parseInlineBold(m.body).map((seg, idx) =>
+                            seg.bold ? (
+                              <Text key={idx} style={{ fontWeight: '700' }}>{seg.text}</Text>
+                            ) : (
+                              seg.text
+                            ),
+                          )}
+                    </Text>
                   )}
                 </View>
                 <Text style={s.bubbleTime}>{m.time}</Text>

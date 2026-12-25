@@ -22,7 +22,7 @@ export interface SignOutAuthClient {
 }
 
 export const REMOTE_SIGN_OUT_TIMEOUT_MS = 3000;
-export const LOCAL_SIGN_OUT_TIMEOUT_MS = 3000;
+export const LOCAL_SIGN_OUT_TIMEOUT_MS = 1500;
 
 /** Supabase's default web storage key for a project URL: sb-<project-ref>-auth-token. */
 export function supabaseAuthStorageKey(supabaseUrl: string | undefined | null): string | null {
@@ -39,6 +39,7 @@ export function supabaseAuthStorageKey(supabaseUrl: string | undefined | null): 
 export function clearSupabaseWebAuthStorage(
   supabaseUrl: string | undefined | null = process.env.EXPO_PUBLIC_SUPABASE_URL,
   storages?: Array<Storage | null | undefined>,
+  options?: { preserveCodeVerifier?: boolean },
 ): string[] {
   if (Platform.OS !== 'web' && !storages) return [];
   const base = supabaseAuthStorageKey(supabaseUrl);
@@ -61,6 +62,7 @@ export function clearSupabaseWebAuthStorage(
       for (let i = 0; i < store.length; i += 1) {
         const k = store.key(i);
         // Only this project's keys: the session itself, chunk parts ('<key>.0'), '-code-verifier', '-user'.
+        if (options?.preserveCodeVerifier && k === base + '-code-verifier') continue;
         if (k && (k === base || k.startsWith(base + '-') || k.startsWith(base + '.'))) keys.push(k);
       }
       for (const k of keys) { store.removeItem(k); removed.push(k); }
@@ -73,17 +75,23 @@ export function clearSupabaseWebAuthStorage(
  * Removes this project's stored Supabase session through the same storage the Supabase client uses
  * (localStorage on web, AsyncStorage on native), including chunked parts.
  */
-export async function clearSupabaseStoredSession(supabaseUrl: string | undefined | null): Promise<string[]> {
+export async function clearSupabaseStoredSession(
+  supabaseUrl: string | undefined | null,
+  options?: { preserveCodeVerifier?: boolean },
+): Promise<string[]> {
   const base = supabaseAuthStorageKey(supabaseUrl);
   if (!base) return [];
   const removed: string[] = [];
+  const verifierKey = base + '-code-verifier';
   try {
     const all = await AsyncStorage.getAllKeys();
     for (const k of all || []) {
+      if (options?.preserveCodeVerifier && k === verifierKey) continue;
       if (k && (k === base || k.startsWith(base + '-') || k.startsWith(base + '.'))) removed.push(k);
     }
   } catch { /* getAllKeys unavailable: fall back to the known key names */ }
-  for (const k of [base, base + '-code-verifier', base + '-user']) if (!removed.includes(k)) removed.push(k);
+  const defaults = options?.preserveCodeVerifier ? [base, base + '-user'] : [base, verifierKey, base + '-user'];
+  for (const k of defaults) if (!removed.includes(k)) removed.push(k);
   try { await AsyncStorage.multiRemove(removed); } catch {
     for (const k of removed) { try { await AsyncStorage.removeItem(k); } catch { /* ignore */ } }
   }
@@ -189,7 +197,7 @@ function clearAppUserKeysWeb(): void {
 // the (refreshed) session back to storage, and another tab's refresh can broadcast a session too. While a sign-out is
 // running, writes of this project's auth keys are dropped unless they carry a DIFFERENT user (a fresh sign-in).
 // ---------------------------------------------------------------------------------------------------------------
-interface GuardState { base: string; userId: string | null; depth: number; timer: ReturnType<typeof setTimeout> | null }
+interface GuardState { base: string; userId: string | null; preserveCodeVerifier: boolean; depth: number; timer: ReturnType<typeof setTimeout> | null }
 let guard: GuardState | null = null;
 let patched = false;
 const GUARD_MAX_MS = 15000;
@@ -217,6 +225,7 @@ function shouldDropWrite(key: string, value: string): boolean {
   const g = guard;
   if (!g) return false;
   if (!isProjectAuthKey(key, g.base)) return false;
+  if (g.preserveCodeVerifier && key === g.base + '-code-verifier') return false;
   if (key !== g.base && !/\.\d+$/.test(key)) return true; // code verifier / cached user: drop while signing out
   if (!g.userId) return true;
   const uid = userIdFromStored(value);
@@ -290,11 +299,15 @@ function storedUserId(base: string | null): string | null {
   return null;
 }
 
-function beginRepersistGuard(base: string | null): void {
+function beginRepersistGuard(base: string | null, preserveCodeVerifier = false): void {
   if (!base) return;
   installGuardPatches();
-  if (guard && guard.base === base) { guard.depth += 1; return; }
-  guard = { base, userId: storedUserId(base), depth: 1, timer: null };
+  if (guard && guard.base === base) {
+    guard.depth += 1;
+    if (!preserveCodeVerifier) guard.preserveCodeVerifier = false;
+    return;
+  }
+  guard = { base, userId: storedUserId(base), preserveCodeVerifier, depth: 1, timer: null };
   const g = guard;
   g.timer = setTimeout(() => { if (guard === g) guard = null; }, GUARD_MAX_MS);
 }
@@ -306,6 +319,24 @@ function endRepersistGuard(): void {
     if (guard.timer) clearTimeout(guard.timer);
     guard = null;
   }
+}
+
+/**
+ * Pass13 Bug #5: keep the re-persist guard active after sign-out finishes (e.g. during post-delete page reload on web)
+ * so an in-flight token refresh cannot write a revoked session back into localStorage before unload completes.
+ */
+export function extendRepersistGuard(
+  supabaseUrl: string | undefined | null = process.env.EXPO_PUBLIC_SUPABASE_URL,
+  durationMs: number = GUARD_MAX_MS,
+): void {
+  const base = supabaseAuthStorageKey(supabaseUrl);
+  if (!base) return;
+  installGuardPatches();
+  const existingUserId = guard?.userId ?? storedUserId(base);
+  if (guard?.timer) clearTimeout(guard.timer);
+  const g: GuardState = { base, userId: existingUserId, preserveCodeVerifier: false, depth: 0, timer: null };
+  guard = g;
+  g.timer = setTimeout(() => { if (guard === g) guard = null; }, durationMs);
 }
 
 /** Best-effort server revoke with a token captured before storage was cleared. Never throws. */
@@ -323,7 +354,7 @@ async function remoteRevokeWithToken(
     const url = supabaseUrl.replace(/\/+$/, '') + '/auth/v1/logout?scope=' + encodeURIComponent(scope);
     const headers: Record<string, string> = { Authorization: 'Bearer ' + accessToken };
     if (anon) headers.apikey = anon;
-    const run = fetch(url, { method: 'POST', headers, signal: controller?.signal } as any).then(
+    const run = fetch(url, { method: 'POST', headers, keepalive: true, signal: controller?.signal } as any).then(
       (res: any) => (res && (res.ok || res.status === 401 || res.status === 403 || res.status === 404) ? 'ok' : 'error') as Outcome,
       () => 'error' as Outcome,
     );
@@ -342,7 +373,11 @@ export interface ForceLocalSignOutOptions {
   remoteScope?: SignOutScope | null;
   remoteTimeoutMs?: number;
   supabaseUrl?: string | null;
-  /** Skip the server revoke (used for load-time stale-session cleanup). */
+  /**
+   * Preserve pending PKCE '<base>-code-verifier' across load-time stale/signed-out cleanup.
+   * Must remain false/omitted for explicit Sign out so all auth keys are wiped.
+   */
+  preserveCodeVerifier?: boolean;
 }
 
 /**
@@ -355,19 +390,38 @@ export async function forceLocalSignOut(
   opts: ForceLocalSignOutOptions = {},
 ): Promise<{ remote: Outcome | 'skipped'; local: Outcome; removedWebKeys: string[] }> {
   const remoteScope = opts.remoteScope === undefined ? 'global' : opts.remoteScope;
+  const preserveCodeVerifier = opts.preserveCodeVerifier === true;
   const url = opts.supabaseUrl === undefined ? process.env.EXPO_PUBLIC_SUPABASE_URL : opts.supabaseUrl;
   const base = supabaseAuthStorageKey(url);
+  const verifierKey = base ? base + '-code-verifier' : null;
+  const clearOpts = preserveCodeVerifier ? { preserveCodeVerifier: true } : undefined;
+
+  // When preserving a pending PKCE verifier during signed-out startup cleanup, snapshot it so
+  // supabase-js _removeSession() cannot wipe it if a local sign-out runs for an invalid stored token.
+  const savedWebVerifiers: Array<{ store: Storage; value: string }> = [];
+  let savedAsyncVerifier: string | null = null;
+  if (preserveCodeVerifier && verifierKey && Platform.OS === 'web') {
+    for (const store of webStorages()) {
+      try {
+        const v = store.getItem(verifierKey);
+        if (v !== null) savedWebVerifiers.push({ store, value: v });
+      } catch { /* ignore */ }
+    }
+  }
 
   // 1. Capture the token, start the re-persist guard, and wipe storage synchronously.
   const syncToken = readStoredAccessTokenSync(base);
-  beginRepersistGuard(base);
-  const removedEarly = clearSupabaseWebAuthStorage(url);
+  beginRepersistGuard(base, preserveCodeVerifier);
+  const removedEarly = clearSupabaseWebAuthStorage(url, undefined, clearOpts);
   clearAppUserKeysWeb();
 
   try {
+    if (preserveCodeVerifier && verifierKey) {
+      try { savedAsyncVerifier = await AsyncStorage.getItem(verifierKey); } catch { /* ignore */ }
+    }
     const token = syncToken ?? (await readStoredAccessToken(base));
     // Native (AsyncStorage) clear; on web this repeats the synchronous clear above.
-    const removedStored = await clearSupabaseStoredSession(url);
+    const removedStored = await clearSupabaseStoredSession(url, clearOpts);
     try { await AsyncStorage.multiRemove(SIGN_OUT_APP_STORAGE_KEYS); } catch {
       for (const k of SIGN_OUT_APP_STORAGE_KEYS) { try { await AsyncStorage.removeItem(k); } catch { /* ignore */ } }
     }
@@ -383,10 +437,27 @@ export async function forceLocalSignOut(
       }
     }
     // 3. Local-scope sign-out so supabase-js drops its in-memory session and notifies SIGNED_OUT (bounded).
-    const local = await bounded(() => auth.signOut({ scope: 'local' }), LOCAL_SIGN_OUT_TIMEOUT_MS);
-    // 4. Final sweep in case anything re-persisted the session.
-    const removedAgain = await clearSupabaseStoredSession(url);
-    const removedWebKeys = clearSupabaseWebAuthStorage(url);
+    // When preserving a pending PKCE verifier and no session token existed (normal signed-out page load),
+    // skip auth.signOut({ scope: 'local' }) because GoTrueClient._removeSession() unconditionally deletes -code-verifier.
+    let local: Outcome = 'ok';
+    if (!preserveCodeVerifier || token) {
+      local = await bounded(() => auth.signOut({ scope: 'local' }), LOCAL_SIGN_OUT_TIMEOUT_MS);
+    }
+    // 4. Final sweep in case anything re-persisted the session, and restore any preserved PKCE verifier.
+    const removedAgain = await clearSupabaseStoredSession(url, clearOpts);
+    const removedWebKeys = clearSupabaseWebAuthStorage(url, undefined, clearOpts);
+    if (preserveCodeVerifier && verifierKey) {
+      for (const { store, value } of savedWebVerifiers) {
+        try { if (store.getItem(verifierKey) === null) store.setItem(verifierKey, value); } catch { /* ignore */ }
+      }
+      if (savedAsyncVerifier !== null) {
+        try {
+          if ((await AsyncStorage.getItem(verifierKey)) === null) {
+            await AsyncStorage.setItem(verifierKey, savedAsyncVerifier);
+          }
+        } catch { /* ignore */ }
+      }
+    }
     return { remote, local, removedWebKeys: Array.from(new Set([...removedEarly, ...removedStored, ...removedAgain, ...removedWebKeys])) };
   } finally {
     endRepersistGuard();

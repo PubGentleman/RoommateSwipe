@@ -59,26 +59,42 @@ export default function WebMyInterestsScreen() {
       const [r, s, matchRes] = await Promise.all([
         getReceivedInterestCards(user.id),
         getSentInterestCards(user.id),
-        supabase.from('matches').select('user_id_1, user_id_2').or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`).eq('status', 'matched'),
+        supabase.from('matches').select('id, user_id_1, user_id_2, compatibility_score').or(`user_id_1.eq.${user.id},user_id_2.eq.${user.id}`).eq('status', 'matched'),
       ]);
       const matchedIds = new Set<string>();
+      const matchScoreByUser = new Map<string, number>();
+      const matchIdByUser = new Map<string, string>();
       for (const m of (matchRes?.data || [])) {
-        if (m.user_id_1 === user.id && m.user_id_2) matchedIds.add(String(m.user_id_2));
-        else if (m.user_id_2 === user.id && m.user_id_1) matchedIds.add(String(m.user_id_1));
+        const otherId = m.user_id_1 === user.id ? m.user_id_2 : m.user_id_2 === user.id ? m.user_id_1 : null;
+        if (!otherId) continue;
+        const oid = String(otherId);
+        matchedIds.add(oid);
+        if (typeof m.compatibility_score === 'number' && Number.isFinite(m.compatibility_score)) {
+          matchScoreByUser.set(oid, Math.round(m.compatibility_score));
+        }
+        if (m.id) matchIdByUser.set(oid, String(m.id));
       }
       setReceived(
-        (r || []).filter((c: any) => !c.sender_id || !matchedIds.has(String(c.sender_id))).map((c: any): Card => {
+        (r || []).map((c: any): Card & { matchId?: string } => {
           const name = displayNameOf(c.sender, 'Someone');
+          const oid = c.sender_id ? String(c.sender_id) : '';
+          const isMatched = !!(oid && matchedIds.has(oid));
+          // Pass13 Bug #6: prefer the canonical matches.compatibility_score when matched so scores match /WebChat.
+          const score = isMatched && matchScoreByUser.has(oid)
+            ? matchScoreByUser.get(oid)!
+            : Math.round(c.compatibility_score || 0);
           return {
             id: c.id,
             name,
             initials: initialsOf(name),
-            occ: c.sender?.occupation || c.listing_title || 'Roommate Match',
-            match: Math.round(c.compatibility_score || 0),
+            occ: c.sender?.occupation || c.listing_title || (c.listing_id ? 'Listing inquiry' : 'Roommate Match'),
+            match: score,
             when: timeAgo(c.created_at),
             note: c.personal_note || '',
-            status: c.status || 'pending',
+            // Pass13 Bug #7: keep matched received cards visible (e.g. host-accepted listing inquiries) with Matched status.
+            status: isMatched ? 'matched' : (c.status || 'pending'),
             senderId: c.sender_id,
+            matchId: isMatched ? matchIdByUser.get(oid) : undefined,
           };
         }),
       );
@@ -93,12 +109,18 @@ export default function WebMyInterestsScreen() {
           const listingLine = c.listing_title
             ? (roomLabel ? `${c.listing_title} · ${roomLabel}` : c.listing_title)
             : roomLabel;
+          const oid = c.recipient_id ? String(c.recipient_id) : '';
+          const isMatched = !!(oid && matchedIds.has(oid));
+          // Pass13 Bug #6: prefer the canonical matches.compatibility_score when matched so scores match /WebChat.
+          const score = isMatched && matchScoreByUser.has(oid)
+            ? matchScoreByUser.get(oid)!
+            : Math.round(c.compatibility_score || 0);
           return {
             id: c.id,
             name,
             initials: initialsOf(name),
             occ: listingLine || c.recipient?.occupation || 'Roommate Match',
-            match: Math.round(c.compatibility_score || 0),
+            match: score,
             when: timeAgo(c.created_at),
             // qa12: a mutual match (matches row) means the sent interest was answered, even if the card is still 'pending'.
             status: c.recipient_id && matchedIds.has(String(c.recipient_id)) && (c.status || 'pending') === 'pending'
@@ -196,10 +218,21 @@ export default function WebMyInterestsScreen() {
                 ) : null}
 
                 {tab === 'received' ? (
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-                    <Button label="Pass" variant="outline" size="sm" onPress={() => onPass(p)} />
-                    <Button label="Match back" size="sm" onPress={() => onAccept(p)} />
-                  </View>
+                  p.status === 'accepted' || p.status === 'matched' ? (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+                      <Badge variant="success">Matched</Badge>
+                      <Button label="Open chat" size="sm" variant="outline" onPress={() => { try { navigation.navigate('WebMessages' as any, (p as any).matchId ? { matchId: (p as any).matchId } : undefined); } catch { /* no-op */ } }} />
+                    </View>
+                  ) : p.status === 'rejected' || p.status === 'passed' ? (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+                      <Badge variant="neutral">Passed</Badge>
+                    </View>
+                  ) : (
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+                      <Button label="Pass" variant="outline" size="sm" onPress={() => onPass(p)} />
+                      <Button label="Match back" size="sm" onPress={() => onAccept(p)} />
+                    </View>
+                  )
                 ) : (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
                     {p.status === 'accepted' || p.status === 'matched' ? (

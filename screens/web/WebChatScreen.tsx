@@ -377,9 +377,9 @@ export default function WebChatScreen() {
           ) : (
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.bg3 }} accessibilityLabel="Loading conversation" />
           )}
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0, marginRight: 8 }}>
             {nameReady ? (
-              <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }} numberOfLines={1} ellipsizeMode="tail">{name}</Text>
             ) : (
               <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
             )}
@@ -389,17 +389,19 @@ export default function WebChatScreen() {
                 accessibilityRole="link"
                 onPress={() => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } }}
                 testID="chat-listing-link"
+                style={{ maxWidth: '100%' }}
               >
-                <Text style={{ fontSize: 12, color: C.primary, textDecorationLine: 'underline' }}>
+                <Text style={{ fontSize: 12, color: C.primary, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                   {`Listing: ${effectiveListingTitle || 'View listing'}${roomLabel ? ` · ${roomLabel}` : ''}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}`}
                 </Text>
               </Pressable>
             ) : (
-              <Text style={{ fontSize: 12, color: C.ink3 }}>
+              <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
                 {conv?.participant?.city || conv?.matchType || ''}
               </Text>
             )}
           </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           {typeof conv?.compatibilityScore === 'number' ? (
             <Badge variant="primary">{Math.round(conv.compatibilityScore)}% match</Badge>
           ) : null}
@@ -420,6 +422,7 @@ export default function WebChatScreen() {
               onPress={() => setSafetyOpen(true)}
             />
           ) : null}
+          </View>
         </View>
 
         <WebSafeChatBanner conversationId={matchId} />

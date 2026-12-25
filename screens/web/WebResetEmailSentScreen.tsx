@@ -6,6 +6,7 @@ import { C, Button, WebPage } from './_shell';
 import { notify, openUrl } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
 
 export default function WebResetEmailSentScreen() {
   const navigation = useNavigation<any>();
@@ -25,7 +26,8 @@ export default function WebResetEmailSentScreen() {
       notify('Open the forgot-password page to request another link');
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    const redirectTo = getWebEmailRedirectUrl('/auth/new-password');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
     if (error) { notify(`Error: ${error.message}`); return; }
     notify('Reset link sent again');
     setCooldown(30);

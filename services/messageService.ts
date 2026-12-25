@@ -39,10 +39,27 @@ async function checkMessagingPaywall(userId: string, conversationId?: string) {
   }
 }
 
+// Pass13 Bug #2: deduplicate overlapping concurrent inbox loads (e.g. WebMessagesScreen + SidebarPanel mounting together)
+// without caching stale results after the promise settles.
+const inflightDirect = new Map<string, Promise<any[]>>();
+const inflightHost = new Map<string, Promise<any[]>>();
+const inflightGroups = new Map<string, Promise<any[]>>();
+
+function dedupeInflight<T>(map: Map<string, Promise<T>>, key: string, run: () => Promise<T>): Promise<T> {
+  const existing = map.get(key);
+  if (existing) return existing;
+  const p = run().finally(() => { if (map.get(key) === p) map.delete(key); });
+  map.set(key, p);
+  return p;
+}
+
 export async function getConversations(userId: string) {
   if (!userId) return [];
+  return dedupeInflight(inflightDirect, userId, () => loadConversationsFresh(userId));
+}
 
-  const { data: matches } = await supabase
+async function loadConversationsFresh(userId: string) {
+  const { data: matches, error: matchesError } = await supabase
     .from('matches')
     .select(`
       id,
@@ -61,6 +78,7 @@ export async function getConversations(userId: string) {
     .order('created_at', { ascending: false })
     .limit(30);
 
+  if (matchesError) throw matchesError;
   if (!matches || matches.length === 0) return [];
 
   const matchIds = matches.map((m: any) => m.id);
@@ -71,7 +89,8 @@ export async function getConversations(userId: string) {
       .from('messages')
       .select('id, content, created_at, sender_id, match_id, message_type')
       .in('match_id', matchIds)
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })
+      .limit(1000),
     // Paid renter plans (draft 02): counts the reader's own read position when a non-Elite sender's receipt is held back.
     // Falls back to the old "read = false" query before draft 02 is applied; same numbers while the switch is OFF.
     fetchDirectUnreadCounts(userId, matchIds),
@@ -409,6 +428,11 @@ export function subscribeToAllMessages(userId: string, onUpdate: () => void) {
 }
 
 export async function getHostConversations(hostId: string): Promise<any[]> {
+  if (!hostId) return [];
+  return dedupeInflight(inflightHost, hostId, () => loadHostConversationsFresh(hostId));
+}
+
+async function loadHostConversationsFresh(hostId: string): Promise<any[]> {
   try {
     const { data: inquiryGroups, error } = await supabase
       .from('groups')
@@ -439,7 +463,8 @@ export async function getHostConversations(hostId: string): Promise<any[]> {
         .from('group_messages')
         .select('id, content, sender_id, created_at, group_id')
         .in('group_id', groupIds)
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .limit(1000),
       supabase
         .from('group_messages')
         .select('id, read_by, group_id')
@@ -500,6 +525,10 @@ export async function getHostConversations(hostId: string): Promise<any[]> {
  */
 export async function getGroupConversations(userId: string): Promise<any[]> {
   if (!userId) return [];
+  return dedupeInflight(inflightGroups, userId, () => loadGroupConversationsFresh(userId));
+}
+
+async function loadGroupConversationsFresh(userId: string): Promise<any[]> {
   const { data: memberships, error } = await supabase
     .from('group_members')
     .select('group_id, role, groups:group_id(id, name, type, is_archived, max_members, created_at, updated_at)')

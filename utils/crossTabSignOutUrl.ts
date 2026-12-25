@@ -23,23 +23,36 @@ const AUTH_PATH = /^\/(login|signup)(\/|$)/i;
 export function resetUrlAfterCrossTabSignOut(
   nav: CrossTabNavLike,
   win: CrossTabWindowLike,
-  opts: { intervalMs?: number; settleMs?: number; maxWaitMs?: number; schedule?: (fn: () => void, ms: number) => unknown; isSignedInAgain?: () => boolean } = {},
+  opts: {
+    intervalMs?: number;
+    settleMs?: number;
+    maxWaitMs?: number;
+    schedule?: (fn: () => void, ms: number) => unknown;
+    isSignedInAgain?: () => boolean;
+    targetRoute?: string;
+    targetPath?: string;
+  } = {},
 ): void {
   const intervalMs = opts.intervalMs ?? 50;
   const settleMs = opts.settleMs ?? 1500;
   const maxWaitMs = opts.maxWaitMs ?? 5000;
   const schedule = opts.schedule ?? ((fn, ms) => setTimeout(fn, ms));
+  const targetRoute = opts.targetRoute ?? 'WebHome';
+  const targetPath = opts.targetPath ?? '/';
 
-  const toHome = () => {
+  const toTarget = () => {
     try {
       const path = win.location.pathname || '/';
-      // Never disturb the sign-in / sign-up pages (they carry ?redirect=...).
-      if (AUTH_PATH.test(path)) return;
-      if (path !== '/' || win.location.search || win.location.hash) win.history.replaceState(win.history.state ?? null, '', '/');
+      // For default cross-tab reset to '/', never disturb /login or /signup (they carry ?redirect=...).
+      if (targetPath === '/' && AUTH_PATH.test(path)) return;
+      if (path !== targetPath || win.location.search || win.location.hash) {
+        if (targetPath === '/') win.history.replaceState(win.history.state ?? null, '', '/');
+        else win.history.replaceState(win.history.state ?? null, '', targetPath);
+      }
     } catch { /* ignore */ }
   };
 
-  toHome();
+  toTarget();
 
   let elapsed = 0;
   let mountedAt: number | null = null;
@@ -50,15 +63,15 @@ export function resetUrlAfterCrossTabSignOut(
     try {
       if (nav.isReady()) {
         const names = nav.getRootState()?.routeNames ?? [];
-        signedOutMounted = names.includes('WebHome');
-        if (signedOutMounted && nav.getCurrentRoute()?.name !== 'WebHome') {
-          nav.reset({ index: 0, routes: [{ name: 'WebHome' }] });
+        signedOutMounted = names.includes('WebHome') && names.includes(targetRoute);
+        if (signedOutMounted && nav.getCurrentRoute()?.name !== targetRoute) {
+          nav.reset({ index: 0, routes: [{ name: targetRoute }] });
         }
       }
     } catch { /* ignore */ }
     if (signedOutMounted) {
       if (mountedAt === null) mountedAt = elapsed;
-      toHome();
+      toTarget();
       if (elapsed - mountedAt >= settleMs) return;
     } else if (elapsed >= maxWaitMs) {
       return;

@@ -25,7 +25,10 @@ import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser, getBlockedUserIds } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
-import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
+import { notifySidebarRefresh, notifySidebarUnread } from '../../utils/sidebarRefresh';
+import { applyUnreadToSidebarCache } from '../../services/sidebarService';
+import { withTimeout } from '../../utils/asyncHelpers';
+import { sumUnread } from '../../utils/sidebarStats';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { WebGroupAddActions, WebGroupInviteCard } from './_groupInvite';
@@ -151,27 +154,56 @@ export default function WebMessagesScreen() {
   const inputRef = useRef<TextInput | null>(null);
   const [safetyOpen, setSafetyOpen] = useState(false);
 
+  const convReqRef = useRef(0);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  const syncSidebarUnreadFromRows = useCallback((rows: Conversation[]) => {
+    if (!user?.id) return;
+    const total = sumUnread(rows as any[]);
+    applyUnreadToSidebarCache(user.id, total);
+    notifySidebarUnread(user.id, total);
+  }, [user?.id]);
+
   const loadConversations = useCallback(async () => {
+    const reqId = ++convReqRef.current;
     if (!user?.id) {
       setConversations([]);
       setConvLoading(false);
       return;
     }
     setConvError(null);
+    setConversations((curr) => {
+      if (curr.length === 0) setConvLoading(true);
+      return curr;
+    });
+    const isStale = () => !mountedRef.current || reqId !== convReqRef.current;
     try {
-      // fixes-1215b: hosts get BOTH legacy listing-inquiry group threads and 1:1 "Contact host" match threads (the
-      // renter's Contact host creates a match with listing_id, which the host list never read). Everyone also gets
-      // their roommate group chats. A failing group read never hides the 1:1 list.
-      const fetcher = Promise.all([
-        isHost ? getHostConversations(user.id).catch(() => [] as any[]) : Promise.resolve([] as any[]),
-        getConversations(user.id),
-        getGroupConversations(user.id).catch(() => [] as any[]),
-        getBlockedUserIds(user.id).catch(() => [] as string[]),
+      // Pass13 Bug #2: use cancellable per-source timeouts (no leaked 10s Promise.race timer overwriting newer loads),
+      // keep secondary reads fail-soft so one slow source never breaks the whole inbox, and retry the primary read once
+      // if it times out during a cold-load auth-lock stall.
+      const fetchPrimary = () => withTimeout(getConversations(user.id), 15000, 'Loading conversations');
+      const loadPrimaryWithRetry = async () => {
+        try {
+          return await fetchPrimary();
+        } catch (err: any) {
+          if (isStale()) throw err;
+          if (/timed out/i.test(String(err?.message || ''))) {
+            return await fetchPrimary();
+          }
+          throw err;
+        }
+      };
+      const [hostGroups, matchConvs, groupConvs, blockedIds] = await Promise.all([
+        isHost ? withTimeout(getHostConversations(user.id), 12000, 'Host conversations').catch(() => [] as any[]) : Promise.resolve([] as any[]),
+        loadPrimaryWithRetry(),
+        withTimeout(getGroupConversations(user.id), 12000, 'Group conversations').catch(() => [] as any[]),
+        withTimeout(getBlockedUserIds(user.id), 8000, 'Blocked users').catch(() => [] as string[]),
       ]);
-      const [hostGroups, matchConvs, groupConvs, blockedIds] = (await Promise.race([
-        fetcher,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000)),
-      ])) as [any[], any[], any[], string[]];
+      if (isStale()) return;
       const blockedSet = new Set((blockedIds || []).map(String));
       const directAll: Conversation[] = isHost
         ? (mergeHostInbox(user.id, hostGroups, matchConvs, (p, f) => displayNameOf(p, f)) as Conversation[])
@@ -183,6 +215,7 @@ export default function WebMessagesScreen() {
         .sort(byNewest)
         .map((r) => (openId && r.matchId === openId && r.unreadCount ? { ...r, unreadCount: 0 } : r));
       setConversations(rows);
+      syncSidebarUnreadFromRows(rows);
       setActiveMatchId((curr) => {
         const stillExists = curr && rows.some((r) => r.matchId === curr);
         if (stillExists) return curr;
@@ -192,11 +225,12 @@ export default function WebMessagesScreen() {
         return first?.matchId || null;
       });
     } catch (e: any) {
+      if (isStale()) return;
       setConvError(e?.message || 'Could not load conversations');
     } finally {
-      setConvLoading(false);
+      if (!isStale()) setConvLoading(false);
     }
-  }, [user?.id, isHost]);
+  }, [user?.id, isHost, syncSidebarUnreadFromRows]);
 
   useFocusEffect(useCallback(() => { loadConversations(); }, [loadConversations]));
 
@@ -284,10 +318,20 @@ export default function WebMessagesScreen() {
     reloadGroupMessages(groupId, threadId)
       .catch((e: any) => { if (!cancelled && activeMatchRef.current === threadId) setMsgError(e?.message || 'Could not load messages'); })
       .finally(() => { if (!cancelled && activeMatchRef.current === threadId) setMsgLoading(false); });
-    setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+    setConversations((curr) => {
+      const next = curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c));
+      syncSidebarUnreadFromRows(next);
+      return next;
+    });
     markGroupMessagesAsRead(user.id, groupId)
       .then(() => {
-        if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+        if (!cancelled) {
+          setConversations((curr) => {
+            const next = curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c));
+            syncSidebarUnreadFromRows(next);
+            return next;
+          });
+        }
         notifySidebarRefresh();
       })
       .catch(() => { /* no-op */ });
@@ -376,10 +420,20 @@ export default function WebMessagesScreen() {
     if (!canMarkActiveChatRead || !inviteStatusesReady || hasPendingInviteCard) return;
     let cancelled = false;
     const threadId = activeMatchId;
-    setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+    setConversations((curr) => {
+      const next = curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c));
+      syncSidebarUnreadFromRows(next);
+      return next;
+    });
     markMessagesAsRead(user.id, threadId)
       .then(() => {
-        if (!cancelled) setConversations((curr) => curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c)));
+        if (!cancelled) {
+          setConversations((curr) => {
+            const next = curr.map((c) => (c.matchId === threadId && c.unreadCount ? { ...c, unreadCount: 0 } : c));
+            syncSidebarUnreadFromRows(next);
+            return next;
+          });
+        }
         notifySidebarRefresh();
       })
       .catch(() => { /* no-op */ });
@@ -642,13 +696,13 @@ export default function WebMessagesScreen() {
         {activeConv ? (
           <>
             <View style={[s.chatHeader, isNarrow && { paddingHorizontal: 14, flexWrap: 'wrap', gap: 8 }]}>
-              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flex: 1, minWidth: 0, marginRight: 10 }}>
                 {isNarrow ? (
                   <Pressable
                     onPress={() => setMobileShowChat(false)}
                     accessibilityRole="button"
                     accessibilityLabel="Back to conversations"
-                    style={{ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line }}
+                    style={{ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, flexShrink: 0 }}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>←</Text>
                   </Pressable>
@@ -658,8 +712,8 @@ export default function WebMessagesScreen() {
                   size={44}
                   gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
                 />
-                <View>
-                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1} ellipsizeMode="tail">
                     {displayNameOf(activeConv.participant, 'Unknown')}
                   </Text>
                   {!activeConv.isGroup && activeConv.listingId ? (
@@ -667,13 +721,14 @@ export default function WebMessagesScreen() {
                       accessibilityRole="link"
                       onPress={() => { try { nav.navigate('WebListingDetail' as any, { listingId: activeConv.listingId }); } catch { /* no-op */ } }}
                       testID="messages-listing-link"
+                      style={{ maxWidth: '100%' }}
                     >
-                      <Text style={{ fontSize: 13, color: C.primary, textDecorationLine: 'underline' }}>
+                      <Text style={{ fontSize: 13, color: C.primary, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                         {`Listing: ${activeConv.listingTitle || 'View listing'}${activeRoomLabel ? ` · ${activeRoomLabel}` : ''}${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`}
                       </Text>
                     </Pressable>
                   ) : (
-                    <Text style={{ fontSize: 13, color: C.ink3 }}>
+                    <Text style={{ fontSize: 13, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
                       {activeConv.isGroup
                         ? (activeConv.memberCount ? `Group chat · ${activeConv.memberCount} member${activeConv.memberCount === 1 ? '' : 's'}` : 'Group chat')
                         : (activeConv.participant?.city || activeConv.matchType || '')}
@@ -681,7 +736,7 @@ export default function WebMessagesScreen() {
                   )}
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexShrink: 0 }}>
                 {activeConv.isGroup && activeConv.groupId ? (
                   <Pressable
                     onPress={() => { try { nav.navigate('WebGroupInfo' as any, { id: activeConv.groupId, groupId: activeConv.groupId }); } catch { /* no-op */ } }}

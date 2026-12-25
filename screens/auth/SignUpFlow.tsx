@@ -319,7 +319,16 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       const hostType = state.accountType === 'renter' ? null : (state.accountType as 'individual' | 'agent' | 'company');
       const companyName = state.accountType === 'company' && state.companyName.trim() ? state.companyName.trim() : undefined;
       const fullName = `${state.firstName.trim()} ${state.lastName.trim()}`;
-      await register(state.email.trim().toLowerCase(), state.password, fullName, role as any, hostType, companyName, state.firstName.trim(), state.lastName.trim());
+      const regResult = await register(state.email.trim().toLowerCase(), state.password, fullName, role as any, hostType, companyName, state.firstName.trim(), state.lastName.trim());
+      if (regResult?.needsEmailConfirmation) {
+        await showAlert({
+          title: 'Check your email',
+          message: `We sent a confirmation link to ${regResult.email}. Please confirm your email, then sign in.`,
+          variant: 'info',
+        });
+        onBackToLogin();
+        return;
+      }
       try {
         const { supabase: sb } = await import('../../lib/supabase');
         const { data: { user: authUser } } = await getAuthUser();

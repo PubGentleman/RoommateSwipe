@@ -171,7 +171,7 @@ describe('contact, socials and noindex switch', () => {
 describe('email confirmation resend', () => {
   const src = read('screens/web/WebVerificationPendingScreen.tsx');
   it('actually calls supabase.auth.resend with a cooldown, not just a toast', () => {
-    expect(src).toMatch(/supabase\.auth\.resend\(\{ type: 'signup', email: rawEmail \}\)/);
+    expect(src).toMatch(/supabase\.auth\.resend\(\{\s*type: 'signup',\s*email: rawEmail,/);
     expect(src).toContain('setCooldown(60)');
     expect(src).not.toContain("notify('Verification email resent')");
   });

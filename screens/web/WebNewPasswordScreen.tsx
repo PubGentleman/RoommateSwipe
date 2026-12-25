@@ -1,38 +1,61 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Pressable } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import { C, Button, WebPage } from './_shell';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { useAuth } from '../../contexts/AuthContext';
+import { forceLocalSignOut } from '../../utils/authSignOut';
+import {
+  setPasswordRecoveryActive,
+  storeAuthLoginNotice,
+  stripAuthCallbackParams,
+} from '../../utils/authCallbackUrl';
 
 type Rule = { key: string; label: string; ok: boolean };
 
-export default function WebNewPasswordScreen() {
+interface WebNewPasswordScreenProps {
+  onComplete?: () => void | Promise<void>;
+}
+
+export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScreenProps = {}) {
   const navigation = useNavigation<any>();
+  const { clearPasswordRecovery, passwordRecoveryMode, logout } = useAuth();
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [hasRecoverySession, setHasRecoverySession] = useState<boolean | null>(() => {
-    if (typeof window === 'undefined') return true;
-    const h = window.location.hash || '';
-    const q = window.location.search || '';
-    return /type=recovery|access_token=|code=|token_hash=/i.test(h + q) ? true : null;
+    if (passwordRecoveryMode) return true;
+    return null;
   });
 
   React.useEffect(() => {
-    if (hasRecoverySession === true) return;
+    if (passwordRecoveryMode) {
+      setHasRecoverySession(true);
+      return;
+    }
     let live = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (live) setHasRecoverySession(!!data?.session);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!live) return;
+      const ok = !error && !!data?.session;
+      setHasRecoverySession(ok);
+      if (!ok && Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
+        try {
+          const clean = stripAuthCallbackParams(window.location.href);
+          if (clean !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+            window.history.replaceState(null, '', clean);
+          }
+        } catch { /* ignore */ }
+      }
     }).catch(() => {
       if (live) setHasRecoverySession(false);
     });
     return () => { live = false; };
-  }, [hasRecoverySession]);
+  }, [passwordRecoveryMode]);
 
   const rules: Rule[] = useMemo(() => ([
     { key: 'len', label: 'At least 8 characters', ok: pw.length >= 8 },
@@ -43,16 +66,53 @@ export default function WebNewPasswordScreen() {
 
   const allOk = rules.every((r) => r.ok);
   const matches = pw.length > 0 && pw === confirm;
-  const canSubmit = allOk && matches && !submitting;
+  const canSubmit = allOk && matches && !submitting && hasRecoverySession === true;
+
+  const goToLogin = () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.history) {
+      try { window.history.replaceState(null, '', '/login'); } catch { /* ignore */ }
+    }
+    try { navigation.navigate('Login' as any); } catch { /* no-op */ }
+  };
+
+  const goToForgot = () => {
+    try {
+      navigation.navigate('WebForgotPassword' as any);
+      return;
+    } catch { /* fall back */ }
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try { window.location.assign('/forgot-password'); } catch { /* ignore */ }
+    }
+  };
+
+  const onBackToLogin = async () => {
+    setPasswordRecoveryActive(false);
+    clearPasswordRecovery();
+    if (hasRecoverySession) {
+      try { await logout(); } catch { /* ignore */ }
+    }
+    goToLogin();
+  };
 
   const onSubmit = async () => {
     if (!canSubmit) return;
     setSubmitting(true);
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setSubmitting(false);
-    if (error) { notify(`Error: ${error.message}`); return; }
-    notify('Password updated. You can now log in.');
-    try { navigation.navigate('Login'); } catch { /* no-op */ }
+    try {
+      const { error } = await supabase.auth.updateUser({ password: pw });
+      if (error) { notify(`Error: ${error.message}`); return; }
+      setPasswordRecoveryActive(false);
+      clearPasswordRecovery();
+      storeAuthLoginNotice({ message: 'Password updated. You can now log in.', tone: 'success' });
+      notify('Password updated. You can now log in.');
+      if (onComplete) {
+        await onComplete();
+      } else {
+        try { await forceLocalSignOut(supabase.auth); } catch { /* ignore */ }
+      }
+      goToLogin();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -60,15 +120,20 @@ export default function WebNewPasswordScreen() {
       <View style={s.page}>
         <View style={s.card}>
           <WebBrandLogo height={40} />
-          {hasRecoverySession === false ? (
+          {hasRecoverySession === null ? (
+            <View style={{ alignItems: 'center', paddingVertical: 40 }} testID="checking-reset-link">
+              <ActivityIndicator size="large" color={C.primary} />
+              <Text style={[s.sub, { marginTop: 12 }]}>Verifying your reset link…</Text>
+            </View>
+          ) : hasRecoverySession === false ? (
             <View style={{ alignItems: 'center', marginTop: 16 }} testID="invalid-reset-link">
               <View style={s.lockCircle}>
                 <Feather name="alert-circle" size={28} color={C.primary} />
               </View>
               <Text style={s.title}>Reset link invalid or expired</Text>
               <Text style={s.sub}>Request a new password reset email to choose a new password.</Text>
-              <Button label="Request a new reset link" full onPress={() => { try { navigation.navigate('WebForgotPassword' as any); } catch { /* no-op */ } }} style={{ marginTop: 16 }} />
-              <Button label="Back to login" variant="outline" full onPress={() => { try { navigation.navigate('Login' as any); } catch { /* no-op */ } }} style={{ marginTop: 8 }} />
+              <Button label="Request a new reset link" full onPress={goToForgot} style={{ marginTop: 16 }} />
+              <Button label="Back to login" variant="outline" full onPress={goToLogin} style={{ marginTop: 8 }} />
             </View>
           ) : (
           <>
@@ -148,7 +213,7 @@ export default function WebNewPasswordScreen() {
             onPress={onSubmit}
             style={{ marginTop: 20 }}
           />
-          <Pressable onPress={() => { try { navigation.navigate('Login'); } catch { /* no-op */ } }}>
+          <Pressable onPress={onBackToLogin}>
             <Text style={s.backLink}>← Back to login</Text>
           </Pressable>
           </>
@@ -161,25 +226,17 @@ export default function WebNewPasswordScreen() {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.bg2, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 440, backgroundColor: C.bg, padding: 32, borderRadius: 16, borderWidth: 1, borderColor: C.lineLight },
-  logo: { fontSize: 28, fontWeight: '900', color: C.ink, letterSpacing: -0.5 },
-  lockCircle: {
-    width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: C.primaryLight, marginBottom: 12,
-  },
-  title: { fontSize: 22, fontWeight: '800', color: C.ink, marginTop: 4 },
-  sub: { fontSize: 14, color: C.ink3, marginTop: 6, textAlign: 'center' },
-  label: { fontSize: 12, fontWeight: '700', color: C.ink2, marginTop: 20, marginBottom: 6, letterSpacing: 0.3 },
-  inputRow: { position: 'relative' as any },
-  input: {
-    height: 48, paddingHorizontal: 14, paddingRight: 44, borderRadius: 10, borderWidth: 1.5,
-    borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink,
-    ...(({ outlineStyle: 'none' } as any)),
-  },
-  eyeBtn: { position: 'absolute' as any, right: 12, top: 14, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  rulesBox: { marginTop: 12, padding: 12, backgroundColor: C.bg2, borderRadius: 10, gap: 6 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: C.bg, padding: 32, borderRadius: 16, borderWidth: 1, borderColor: C.lineLight },
+  lockCircle: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  title: { fontSize: 22, fontWeight: '800', color: C.ink, textAlign: 'center' },
+  sub: { fontSize: 13, color: C.ink3, textAlign: 'center', marginTop: 6, marginBottom: 8 },
+  label: { fontSize: 12, fontWeight: '600', color: C.ink2, marginTop: 14, marginBottom: 6 },
+  inputRow: { position: 'relative', justifyContent: 'center' },
+  input: { height: 48, paddingHorizontal: 14, paddingRight: 42, borderRadius: 10, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  eyeBtn: { position: 'absolute', right: 12, padding: 4 },
+  rulesBox: { marginTop: 10, gap: 6 },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ruleText: { fontSize: 13, color: C.ink3 },
+  ruleText: { fontSize: 12, color: C.ink4, fontWeight: '500' },
   errorText: { fontSize: 12, color: C.error, marginTop: 6, fontWeight: '600' },
   backLink: { fontSize: 13, color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 16 },
 });

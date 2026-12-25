@@ -112,6 +112,9 @@ function ThemedNavigation() {
             '/occupationpicker': '/preferences/occupation',
             '/lifestylequestions': '/profile/lifestyle',
             '/forgot-password': '/WebForgotPassword',
+            '/privacy-policy': '/privacy',
+            '/terms-of-service': '/terms',
+            '/my-interests': '/profile/interests',
             '/webexplore': '/explore',
             '/jointeam': '/team/join/invalid',
             '/plans': '/plans',
@@ -125,6 +128,11 @@ function ThemedNavigation() {
             if (teamMatch) normalized = '/team/join/' + teamMatch[1] + query;
           }
           if (!ALIASES[lower]) {
+            // Pass13 Bug #1: bare /group/:id (e.g. from activity_feed triggers / shared links) maps to WebGroupInfo (/group/:id/info).
+            const groupMatch = rawPathname.match(/^\/group\/([^/]+)\/?$/i);
+            if (groupMatch) {
+              normalized = '/group/' + groupMatch[1] + '/info' + query;
+            }
             const perfMatch = rawPathname.match(/^\/host\/listings\/([^/]+)\/performance$/i);
             const outreachMatch = rawPathname.match(/^\/host\/listings\/([^/]+)\/outreach$/i);
             if (perfMatch) {

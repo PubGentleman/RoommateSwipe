@@ -6,6 +6,7 @@ import { useAuth } from './AuthContext';
 import { Notification } from '../types/models';
 import { NotificationToast, ToastNotification } from '../components/NotificationToast';
 import { supabase } from '../lib/supabase';
+import { notifySidebarRefresh } from '../utils/sidebarRefresh';
 
 interface NotificationContextType {
   unreadCount: number;
@@ -153,6 +154,15 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
       checkForNewNotifications();
     }, 3000);
 
+    let sidebarTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleSidebarRefresh = () => {
+      if (sidebarTimer) return;
+      sidebarTimer = setTimeout(() => {
+        sidebarTimer = null;
+        notifySidebarRefresh();
+      }, 500);
+    };
+
     const channel = supabase
       .channel(`notification-count-${user.id}`)
       .on('postgres_changes', {
@@ -162,6 +172,28 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
         filter: `user_id=eq.${user.id}`,
       }, () => {
         checkForNewNotifications();
+      })
+      // Pass13 Bug #3: keep host & renter sidebar "Unread messages" live while staying on pages like /WebApplications.
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+      }, (payload: any) => {
+        if (payload?.new?.sender_id !== user.id) scheduleSidebarRefresh();
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'messages',
+      }, () => {
+        scheduleSidebarRefresh();
+      })
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'group_messages',
+      }, (payload: any) => {
+        if (payload?.new?.sender_id !== user.id) scheduleSidebarRefresh();
       })
       .subscribe();
 
@@ -173,6 +205,7 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
 
     return () => {
       clearTimeout(graceTimer);
+      if (sidebarTimer) clearTimeout(sidebarTimer);
       if (intervalRef.current) clearInterval(intervalRef.current);
       supabase.removeChannel(channel);
       appStateSubscription.remove();

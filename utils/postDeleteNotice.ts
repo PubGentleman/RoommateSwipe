@@ -55,6 +55,26 @@ export function finishAccountDeletion(navigateToLogin?: () => void, from: Date =
   return msg;
 }
 
+/** Non-consuming peek so AuthContext.loadUser() can block hydrating a revoked session on /login. */
+export function peekAccountDeletedNotice(): string | null {
+  if (memoryNotice) return memoryNotice;
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    try {
+      const stored = window.sessionStorage?.getItem(ACCOUNT_DELETED_NOTICE_KEY);
+      if (stored) return stored;
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
+/** Clear the pending post-deletion notice (e.g. when the user explicitly signs back in to restore). */
+export function clearAccountDeletedNotice(): void {
+  memoryNotice = null;
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    try { window.sessionStorage?.removeItem(ACCOUNT_DELETED_NOTICE_KEY); } catch { /* ignore */ }
+  }
+}
+
 /** Read and clear the pending post-deletion notice (returns null when none exists). */
 export function consumeAccountDeletedNotice(): string | null {
   let msg = memoryNotice;

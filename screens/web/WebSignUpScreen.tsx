@@ -72,7 +72,11 @@ export default function WebSignUpScreen() {
       // Separate first / last boxes (Errol, Dec 7 2026). The full-name value stays "First Last" so nothing downstream breaks.
       const first = cleanNamePart(firstName);
       const last = cleanNamePart(lastName);
-      await register(email.trim(), password, joinNameParts(first, last), userRole as any, hostType as any, undefined, first, last, birthday.trim());
+      const result = await register(email.trim(), password, joinNameParts(first, last), userRole as any, hostType as any, undefined, first, last, birthday.trim());
+      if (result?.needsEmailConfirmation) {
+        try { navigation.navigate('WebVerificationPending' as any, { email: result.email }); } catch { /* no-op */ }
+        return;
+      }
       if (role === 'host') {
         try { navigation.navigate('WebHostOnboarding' as any); } catch { /* no-op */ }
       } else if (role === 'agent') {

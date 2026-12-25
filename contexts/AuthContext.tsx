@@ -1,6 +1,7 @@
 import { consentFieldsFromRow } from '../utils/legalConsent';
 import { isInvalidAuthError } from '../utils/authErrors';
-import { forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
+import { extendRepersistGuard, forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
+import { clearAccountDeletedNotice, peekAccountDeletedNotice, storeAccountDeletedNotice } from '../utils/postDeleteNotice';
 import { pickAvatar, avatarForPhotos } from '../utils/avatar';
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
@@ -10,7 +11,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
 import { User, Notification, TeamMember } from '../types/models';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabase, isSupabaseConfigured, consumeInitialPasswordRecovery } from '../lib/supabase';
+import {
+  isPasswordRecoveryActive,
+  setPasswordRecoveryActive,
+  parseUnconsumedAuthCallback,
+  stripAuthCallbackParams,
+  storeAuthLoginNotice,
+  getWebEmailRedirectUrl,
+} from '../utils/authCallbackUrl';
 import { stripLockedUserColumns, SUBSCRIPTION_READ_COLUMNS } from '../lib/lockedColumns';
 import type { Session } from '@supabase/supabase-js';
 import { deactivateExpiredBoosts } from '../services/boostService';
@@ -48,7 +57,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string, birthday?: string) => Promise<void>;
+  register: (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string, birthday?: string) => Promise<{ needsEmailConfirmation: boolean; email: string }>;
   logout: () => Promise<void>;
   abandonSignup: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -167,8 +176,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
           }
         } else if (event === 'SIGNED_OUT') {
+          setPasswordRecoveryActive(false);
+          setPasswordRecoveryMode(false);
           setUser(null);
         } else if (event === 'PASSWORD_RECOVERY') {
+          setPasswordRecoveryActive(true);
           setPasswordRecoveryMode(true);
         }
       }
@@ -637,9 +649,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           console.log('[Auth] Account deletion is past 30-day recovery window — cannot recover');
           beginSignOut();
-          try { await forceLocalSignOut(supabase.auth); } finally { endSignOut(); }
-          await StorageService.logoutAndReset().catch(() => {});
-          setUser(null);
+          try {
+            await forceLocalSignOut(supabase.auth);
+            await StorageService.logoutAndReset().catch(() => {});
+            setUser(null);
+          } finally {
+            endSignOut();
+          }
           setIsLoading(false);
           return;
         }
@@ -990,8 +1006,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearStaleSession = async () => {
     // qa17 Bug B: supabase-js keeps an invalid stored session when its own /logout call fails (network, 5xx, 429).
-    // forceLocalSignOut wipes this project's stored session itself; no server revoke is needed for a stale session.
-    try { await forceLocalSignOut(supabase.auth, { remoteScope: null }); } catch { /* ignore */ }
+    // Pass13: preserve pending PKCE '-code-verifier' during signed-out startup cleanup so email confirmation
+    // and password reset links keep working across page loads / refreshes / Back-to-login navigation.
+    try { await forceLocalSignOut(supabase.auth, { remoteScope: null, preserveCodeVerifier: true }); } catch { /* ignore */ }
     try { await StorageService.logoutAndReset(); } catch { /* ignore */ }
     clearSentryUser();
     setUser(null);
@@ -1001,24 +1018,82 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loadUser = async (epoch: number = authEpochRef.current) => {
     try {
       if (isSupabaseConfigured) {
+        // Pass13 Bug #5: right after account deletion reloads /login with the 30-day restore banner, never hydrate a
+        // stale/revoked JWT that survived or re-persisted in localStorage (PostgREST accepts revoked JWTs until exp).
+        if (Platform.OS === 'web' && peekAccountDeletedNotice()) {
+          consumeInitialPasswordRecovery();
+          setPasswordRecoveryActive(false);
+          setPasswordRecoveryMode(false);
+          await forceLocalSignOut(supabase.auth, { remoteScope: null });
+          extendRepersistGuard(undefined, 15000);
+          await StorageService.logoutAndReset().catch(() => {});
+          clearSentryUser();
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
         const sessionResult: any = await supabase.auth.getSession();
         const session = sessionResult?.data?.session ?? null;
         const sessionErr = sessionResult?.error ?? null;
         if (sessionErr && isInvalidAuthError(sessionErr)) {
           console.warn('[Auth] Clearing stale session after refresh error:', sessionErr?.message || sessionErr);
+          consumeInitialPasswordRecovery();
+          setPasswordRecoveryActive(false);
+          setPasswordRecoveryMode(false);
           await clearStaleSession();
           return;
         }
         if (!session) {
+          // Invalid/missing recovery verifier must NOT enter passwordRecoveryMode with no session.
+          consumeInitialPasswordRecovery();
+          setPasswordRecoveryActive(false);
+          setPasswordRecoveryMode(false);
           // No valid Supabase session: clear any stale cached user so protected routes redirect cleanly instead of firing 401s.
           await clearStaleSession();
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
+            const unconsumed = parseUnconsumedAuthCallback(window.location);
+            if (unconsumed.kind === 'confirmed_cross_device' || unconsumed.kind === 'callback_error') {
+              try {
+                const cleanUrl = stripAuthCallbackParams(window.location.href);
+                window.history.replaceState(null, '', cleanUrl);
+              } catch { /* ignore */ }
+              if (unconsumed.message) {
+                storeAuthLoginNotice({ message: unconsumed.message, tone: unconsumed.tone || 'info' });
+              }
+              try { window.history.replaceState(null, '', '/login'); } catch { /* ignore */ }
+              const navigateToLogin = () => {
+                try {
+                  if (navigationRef.isReady()) {
+                    navigationRef.navigate('Login' as never);
+                  }
+                } catch { /* ignore */ }
+              };
+              navigateToLogin();
+              setTimeout(navigateToLogin, 50);
+            } else if (unconsumed.kind === 'recovery_invalid') {
+              try {
+                const cleanUrl = stripAuthCallbackParams(window.location.href);
+                window.history.replaceState(null, '', cleanUrl);
+              } catch { /* ignore */ }
+            }
+          }
           return;
+        }
+        // Pass13 Bug #4: @supabase/auth-js@2.99.0 PKCE _getSessionFromURL() discards redirectType so
+        // PASSWORD_RECOVERY never fires. Use the pre-init snapshot (or persisted sessionStorage flag)
+        // so recovery sessions stay on the Set New Password screen instead of routing to ConsentGate.
+        const initialRecovery = consumeInitialPasswordRecovery();
+        if (initialRecovery || isPasswordRecoveryActive()) {
+          setPasswordRecoveryActive(true);
+          setPasswordRecoveryMode(true);
         }
         const hasCachedUser = await loadUserFromStorage({ expectedUserId: session.user.id, deferLoading: true, epoch });
         if (!hasCachedUser) {
           // Wait for remote user/profile hydration before dropping isLoading so cold-loaded deep links
           // don't mount the signed-out navigator and then lose their target route on swap.
           await loadUserFromSupabase(session, epoch);
+          // Also claim any pending referral code after a fresh email-confirmation / PKCE sign-in.
+          import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
         } else {
           loadUserFromSupabase(session, epoch).catch((err) => {
             console.warn('[Auth] Background Supabase sync failed:', err);
@@ -1038,6 +1113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (email: string, password: string) => {
+    clearAccountDeletedNotice();
     const sanitizedEmail = email.trim().toLowerCase();
     const { data, error } = await supabase.auth.signInWithPassword({
       email: sanitizedEmail,
@@ -1083,12 +1159,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   };
 
-  const register = async (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string, birthday?: string) => {
+  const register = async (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string, birthday?: string): Promise<{ needsEmailConfirmation: boolean; email: string }> => {
     const sanitizedEmail = email.trim().toLowerCase();
+    const emailRedirectTo = getWebEmailRedirectUrl('/');
     const { data, error } = await supabase.auth.signUp({
       email: sanitizedEmail,
       password,
       options: {
+        ...(emailRedirectTo ? { emailRedirectTo } : {}),
         data: {
           full_name: name,
           first_name: firstName ?? null,
@@ -1120,103 +1198,76 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error('Sign up failed. Please try again.');
     }
 
-    if (data.user) {
+    // Pass13 Bug #1: when Confirm email is ON, signUp() returns { user, session: null }.
+    // Do NOT run authenticated DB/RPC mutations or set a local user (which fired 401s and triggered BirthdayGate).
+    // Keep pending_referral_code intact so first real sign-in claims it; metadata rides in auth options.data for the DB trigger.
+    if (!data.session) {
+      return { needsEmailConfirmation: true, email: sanitizedEmail };
+    }
+
+    try {
+      const { error: starterErr } = await upsertStarterProfile(data.user.id);
+      if (starterErr) console.warn('Failed to create initial profile row:', starterErr);
+    } catch (profileErr) {
+      console.warn('Failed to create initial profile row:', profileErr);
+    }
+
+    try {
+      const pendingCode = await AsyncStorage.getItem('pending_referral_code');
+      if (pendingCode) {
+        const { claimPendingReferral } = await import('../services/referralService');
+        await claimPendingReferral();
+      }
+    } catch (refErr) {
+      console.warn('Failed to process referral code:', refErr);
+    }
+
+    if (firstName || lastName || birthday) {
       try {
-        const { error: starterErr } = await upsertStarterProfile(data.user.id);
-        if (starterErr) console.warn('Failed to create initial profile row:', starterErr);
-      } catch (profileErr) {
-        console.warn('Failed to create initial profile row:', profileErr);
-      }
-
-      try {
-        const pendingCode = await AsyncStorage.getItem('pending_referral_code');
-        if (pendingCode) {
-          // Keeps the code when there is no session yet (email confirmation) so the first sign-in can claim it.
-          const { claimPendingReferral } = await import('../services/referralService');
-          await claimPendingReferral();
-        }
-      } catch (refErr) {
-        console.warn('Failed to process referral code:', refErr);
-      }
-
-      // Name + birthday from the web sign-up form. With email confirmation on there is no session yet; the values still ride in the
-      // auth metadata above and are copied by the database trigger (draft migration 07).
-      if (data.session && (firstName || lastName || birthday)) {
-        try {
-          const profileUpdate: Record<string, any> = {};
-          if (firstName) profileUpdate.first_name = firstName;
-          if (lastName) profileUpdate.last_name = lastName;
-          if (birthday) profileUpdate.birthday = birthday;
-          await supabase.from('users').update(profileUpdate).eq('id', data.user.id);
-        } catch (e) {
-          console.warn('Failed to save name/birthday after sign-up:', e);
-        }
-      }
-
-      if (role === 'host' && hostType) {
-        try {
-          const userUpdate: Record<string, any> = {
-            first_name: firstName ?? null,
-            last_name: lastName ?? null,
-          };
-          if (hostType) {
-            userUpdate.onboarding_step = 'profile';
-          }
-          if (companyName) {
-            userUpdate.company_name = companyName;
-          }
-          const { setMyHostSetup } = await import('../services/accountSetupService');
-          await setMyHostSetup({ hostType });
-          await supabase.from('users').update(userUpdate).eq('id', data.user.id);
-        } catch (e) {
-          console.warn('Failed to update host_type on users table:', e);
-        }
-      }
-
-      if (role === 'host' && data.user.id) {
-        await AsyncStorage.setItem(`@rhome/active_mode:${data.user.id}`, 'host');
-        const hostBackup = {
-          role: 'host',
-          hostType: hostType || null,
-          hasCompletedHostOnboarding: false,
-          hostTypeLockedAt: null,
-          activeMode: 'host',
-        };
-        await AsyncStorage.setItem(`@rhome/host_backup:${data.user.id}`, JSON.stringify(hostBackup));
-      }
-
-      if (data.session) {
-        await loadUserFromSupabase(data.session);
-      } else {
-        const isVerified = !!data.user.email_confirmed_at;
-        const nextStep = role === 'host' ? (hostType ? 'profile' : 'hostType') : 'profile';
-        const agentOccupation = hostType === 'agent' ? 'Real Estate Agent' : undefined;
-        const newUser: User = {
-          id: data.user.id,
-          email,
-          name,
-          firstName: firstName ?? undefined,
-          lastName: lastName ?? undefined,
-          role,
-          emailVerified: isVerified,
-          onboardingStep: nextStep,
-          hostType: hostType ?? undefined,
-          companyName: companyName ?? undefined,
-          subscription: { plan: 'basic', status: 'active' },
-          messageCount: 0,
-          profileData: {
-            neighborhood: 'Williamsburg',
-            city: 'New York',
-            state: 'NY',
-            coordinates: { lat: 40.7081, lng: -73.9571 },
-            ...(agentOccupation ? { occupation: agentOccupation } : {}),
-          },
-        };
-        await StorageService.setCurrentUser(newUser);
-        await StorageService.addOrUpdateUser(newUser);
-        setUser(newUser);
+        const profileUpdate: Record<string, any> = {};
+        if (firstName) profileUpdate.first_name = firstName;
+        if (lastName) profileUpdate.last_name = lastName;
+        if (birthday) profileUpdate.birthday = birthday;
+        await supabase.from('users').update(profileUpdate).eq('id', data.user.id);
+      } catch (e) {
+        console.warn('Failed to save name/birthday after sign-up:', e);
       }
     }
+
+    if (role === 'host' && hostType) {
+      try {
+        const userUpdate: Record<string, any> = {
+          first_name: firstName ?? null,
+          last_name: lastName ?? null,
+        };
+        if (hostType) {
+          userUpdate.onboarding_step = 'profile';
+        }
+        if (companyName) {
+          userUpdate.company_name = companyName;
+        }
+        const { setMyHostSetup } = await import('../services/accountSetupService');
+        await setMyHostSetup({ hostType });
+        await supabase.from('users').update(userUpdate).eq('id', data.user.id);
+      } catch (e) {
+        console.warn('Failed to update host_type on users table:', e);
+      }
+    }
+
+    if (role === 'host' && data.user.id) {
+      await AsyncStorage.setItem(`@rhome/active_mode:${data.user.id}`, 'host');
+      const hostBackup = {
+        role: 'host',
+        hostType: hostType || null,
+        hasCompletedHostOnboarding: false,
+        hostTypeLockedAt: null,
+        activeMode: 'host',
+      };
+      await AsyncStorage.setItem(`@rhome/host_backup:${data.user.id}`, JSON.stringify(hostBackup));
+    }
+
+    await loadUserFromSupabase(data.session);
+    return { needsEmailConfirmation: false, email: sanitizedEmail };
   };
 
   const completeOnboardingStep = async (step: 'profile' | 'hostType' | 'plan' | 'complete') => {
@@ -1307,13 +1358,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // clean up and sign out; any failure is thrown so the screen shows the real reason.
     await invokeEdge('delete-account', { action: 'delete' });
 
+    const deletingUserId = user.id;
     if (user.hostType === 'agent' || user.hostType === 'company') {
-      await cleanupAgentData(user.id);
+      await cleanupAgentData(deletingUserId);
     }
     beginSignOut();
-    try { await forceLocalSignOut(supabase.auth); } finally { endSignOut(); }
-    await StorageService.logoutAndReset();
-    setUser(null);
+    try {
+      // Pass13 Bug #5: persist the restore notice before clearing/unmounting, wipe session keys synchronously, keep
+      // the re-persist guard active across the /login reload, and keep endSignOut() after setUser(null).
+      storeAccountDeletedNotice();
+      AsyncStorage.removeItem(`@rhome/active_mode:${deletingUserId}`).catch(() => {});
+      AsyncStorage.removeItem(`@rhome/host_backup:${deletingUserId}`).catch(() => {});
+      await forceLocalSignOut(supabase.auth);
+      if (Platform.OS === 'web') extendRepersistGuard(undefined, 15000);
+      await StorageService.logoutAndReset();
+      clearSentryUser();
+      setUser(null);
+    } finally {
+      endSignOut();
+    }
   };
 
   const recoverDeletedAccount = async () => {
@@ -1348,6 +1411,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logoutInner = async () => {
+    setPasswordRecoveryActive(false);
+    setPasswordRecoveryMode(false);
     if (user?.id) {
       removePushToken(user.id).catch((e) => console.warn('[Auth] Push token removal failed:', e));
       AsyncStorage.removeItem(`@rhome/active_mode:${user.id}`).catch(() => {});
@@ -1379,9 +1444,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('[abandonSignup] Cleanup error:', err);
     }
     beginSignOut();
-    try { await forceLocalSignOut(supabase.auth); } finally { endSignOut(); }
-    await StorageService.logoutAndReset();
-    setUser(null);
+    try {
+      await forceLocalSignOut(supabase.auth);
+      await StorageService.logoutAndReset();
+      setUser(null);
+    } finally {
+      endSignOut();
+    }
   };
 
   const resetPassword = async (email: string) => {
@@ -1392,7 +1461,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) throw error;
   };
 
-  const clearPasswordRecovery = () => setPasswordRecoveryMode(false);
+  const clearPasswordRecovery = () => {
+    setPasswordRecoveryActive(false);
+    setPasswordRecoveryMode(false);
+  };
 
   const getExpiryForCycle = (cycle: 'monthly' | '3month' | 'annual') => {
     const d = new Date();
