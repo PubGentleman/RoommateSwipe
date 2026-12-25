@@ -81,7 +81,7 @@ export const PLAN_LIMITS = {
   plus: {
     interestCardsPerDay: 15,
     messagesPerMonth: Infinity,
-    superInterestsPerMonth: 5,
+    superInterestsPerMonth: 2,
     coldMessagesPerMonth: 0,
     rewindsPerDay: 0,            // FINAL split (Dec 14 2026): undo, See who liked you and the free boost are Elite
     canSeeWhoLikedYou: false,
@@ -92,7 +92,7 @@ export const PLAN_LIMITS = {
   elite: {
     interestCardsPerDay: Infinity,
     messagesPerMonth: Infinity,
-    superInterestsPerMonth: Infinity,
+    superInterestsPerMonth: 5,
     coldMessagesPerMonth: 3,
     rewindsPerDay: Infinity,
     canSeeWhoLikedYou: true,

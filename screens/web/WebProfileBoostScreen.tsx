@@ -184,7 +184,7 @@ export default function WebProfileBoostScreen() {
             <Card style={{ marginTop: 28 }}>
               <H3>Super Interests</H3>
               <Sub style={{ marginTop: 6 }}>
-                Every renter gets 1 free Super Interest per week. Plus includes 5 per month; Elite is unlimited.
+                Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </Sub>
               {si ? <Sub style={{ marginTop: 6 }}>You have: {superInterestBalanceLabel(si)}{addons?.passActive && addons.passSuperInterestsLeft > 0 ? ` + ${addons.passSuperInterestsLeft} from your 24-Hour Pass` : ''}</Sub> : null}
               <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', marginTop: 14 }}>

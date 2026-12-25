@@ -61,7 +61,7 @@ export const ManageSubscriptionScreen = () => {
         <View style={styles.emptyWrap}>
           <Feather name="credit-card" size={40} color={theme.textSecondary} />
           <Text style={styles.emptyText}>No active subscription</Text>
-          <Text style={styles.emptySub}>You are on the free plan. Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.</Text>
+          <Text style={styles.emptySub}>You are on the free plan. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
         </View>
       </View>
     );

@@ -75,7 +75,7 @@ export const PLANS: Record<PlanId, PlanDef> = {
   host_starter: def('host_starter', 'host', { ...NONE, label: 'Host Starter', monthlyCents: 2499, claimsPerMonth: 5, activeGroups: 3, listings: 5, seats: 1, outreachPerDay: 3, outreachPerHour: 2, piCallsPerMonth: 30, aiChatPerDay: 20, shortlist: 0, freeBoostsPerMonth: 1, freeBoostHours: 24, simultaneousBoosts: 1, groupProfileAccess: 'full', listingPosition: 'priority', verifiedBadge: true, features: ['5 listings', '1 free boost a month'] }),
   host_pro: def('host_pro', 'host', { ...NONE, label: 'Host Pro', monthlyCents: 5499, claimsPerMonth: 15, activeGroups: 5, listings: -1, seats: 1, outreachPerDay: 5, outreachPerHour: 2, piCallsPerMonth: 100, aiChatPerDay: 100, shortlist: 0, freeBoostsPerMonth: 1, freeBoostHours: 24, simultaneousBoosts: 3, groupProfileAccess: 'full', listingPosition: 'top', analyticsLevel: 'advanced', verifiedBadge: true, features: ['Unlimited listings', '1 free boost a month'] }),
   host_business: def('host_business', 'host', { ...NONE, label: 'Host Business', monthlyCents: 10999, claimsPerMonth: 40, activeGroups: 10, listings: -1, seats: 1, outreachPerDay: 10, outreachPerHour: 3, piCallsPerMonth: 200, aiChatPerDay: 200, shortlist: 0, freeBoostsPerMonth: 2, freeBoostHours: 24, simultaneousBoosts: 10, groupProfileAccess: 'full', listingPosition: 'featured', analyticsLevel: 'advanced', branding: true, dedicatedSupport: true, verifiedBadge: true, features: ['40 claims a month (fair use)', '2 free boosts a month'] }),
-  renter_free: def('renter_free', 'renter', { ...NONE, label: 'Renter (free)', monthlyCents: 0, claimsPerMonth: 0, activeGroups: 0, listings: 0, seats: 1, outreachPerDay: 0, outreachPerHour: 0, piCallsPerMonth: 0, aiChatPerDay: 5, shortlist: 0, freeBoostsPerMonth: 0, freeBoostHours: null, simultaneousBoosts: 0, features: ['Free to use', 'Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.'] }),
+  renter_free: def('renter_free', 'renter', { ...NONE, label: 'Renter (free)', monthlyCents: 0, claimsPerMonth: 0, activeGroups: 0, listings: 0, seats: 1, outreachPerDay: 0, outreachPerHour: 0, piCallsPerMonth: 0, aiChatPerDay: 5, shortlist: 0, freeBoostsPerMonth: 0, freeBoostHours: null, simultaneousBoosts: 0, features: ['Free to use', 'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'] }),
 };
 
 /**
@@ -241,10 +241,10 @@ export function priceLabel(p: PlanDef, cycle: 'monthly' | 'annual' = 'monthly'):
 export const RHOME_FREE_TO_USE_COPY =
   "Rhome is free to use for renters and hosts. Optional paid upgrades are available.";
 export const RENTER_FREE_NOW_COPY =
-  "Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.";
+  "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.";
 // Kept for existing imports (undo-pass / message-credit refusals). Same renter line as Legal, Dec 7 2026.
 export const RENTER_UPGRADES_COMING_COPY =
-  "Renters can buy optional upgrades such as Super Interests, boosts, a 24-hour pass and message credits. Every renter also gets 1 free Super Interest each week. Prices are shown before you buy.";
+  "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.";
 export const RENTER_UPGRADES_COMING_SHORT = 'Optional upgrades';
 export const HOST_START_FREE_COPY =
   'Start free with 1 listing. Upgrade any time for more.';
