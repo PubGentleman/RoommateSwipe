@@ -47,6 +47,10 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
       updateUser({ profileData: { ...user.profileData, ...updates } });
       saveRenterIntent(user.id, updates).catch(() => { /* background sync; the local copy is kept */ });
     }
+    if (pick === 'have_group') {
+      try { (onComplete as any)('create_group'); } catch { onComplete(); }
+      return;
+    }
     onComplete();
   };
 

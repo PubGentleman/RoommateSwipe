@@ -15,6 +15,7 @@ import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
 import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
 import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
 import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
+import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
 import { MatchingExtrasSettingsCard } from '../../components/MatchingExtrasSettingsCard';
 import { SETTINGS_TOGGLE_COLORS } from '../../constants/settingsToggleColors';
 import { HostShell } from './host/_shell';
@@ -290,6 +291,12 @@ export default function WebSettingsScreen() {
           ) : null}
         </Card>
 
+        {isRenter ? (
+          <View style={{ marginBottom: 18 }}>
+            <SearchModeSwitcherPill variant="card" />
+          </View>
+        ) : null}
+
         {/* Privacy */}
         <Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 8 }}>Privacy</H3>
@@ -346,6 +353,7 @@ export default function WebSettingsScreen() {
           <LinkRow title="Report a bug" onPress={() => go('WebContact', { subject: 'Report a Bug' })} />
           <LinkRow title="Terms of service" onPress={() => go('WebTermsOfService')} />
           <LinkRow title="Privacy policy" onPress={() => go('WebPrivacyPolicy')} />
+          <LinkRow title="Fair Housing notice" onPress={() => go(Platform.OS === 'web' ? 'WebTermsOfService' : 'FairHousing', { section: 'fair-housing' })} />
           <LinkRow title="About Rhome" onPress={() => go('WebAboutInApp')} last />
         </Card>
 

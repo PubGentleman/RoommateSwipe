@@ -71,7 +71,7 @@ export async function draftWithPi(input: DraftWithPiInput, ask: Ask = (i) => ask
   const fallback = buildInstantDraft(input);
   try {
     const note = input.kind === 'host'
-      ? 'Draft a short first message to the host of a listing I am interested in. Ask if it is still available.'
+      ? 'Draft a short first message to the host of a listing I am interested in. Ask if it is still available. Do not say "in one of those neighborhoods" or mention unspecified neighborhoods.'
       : 'Draft a short, friendly first message to a potential roommate.';
     const res = await ask({ chip: 'write_intro', question: note });
     const ai = res && res.live && res.source !== 'fallback' ? piSafeText(res.answer) : null;

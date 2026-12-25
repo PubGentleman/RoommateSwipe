@@ -1060,6 +1060,7 @@ export const ProfileScreen = () => {
                   const rmLabel = maxRm != null
                     ? ` \u00B7 Up to ${maxRm === 4 ? '4+' : maxRm} roommate${maxRm === 1 ? '' : 's'}`
                     : '';
+                  if (st === 'entire_apartment') return 'Looking for a whole apartment';
                   if (st === 'solo') return 'Looking solo';
                   if (st === 'with_partner') return 'Looking with a partner';
                   if (st === 'have_group') return `Looking with your group${rmLabel}`;

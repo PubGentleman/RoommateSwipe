@@ -26,7 +26,8 @@ describe('host plan usage helpers', () => {
   });
   it('boosts and listings', () => {
     expect(boostsRow({ remaining: 1, perMonth: 2 }).value).toBe('1 left');
-    expect(boostsRow({ remaining: 0, perMonth: 0 }).value).toBe('None on your plan');
+    expect(boostsRow({ remaining: 0, perMonth: 0 }).value).toBe('Off during beta');
+    expect(boostsRow({ remaining: 0, perMonth: 0 }, { paidBoostsEnabled: true }).value).toBe('None on your plan');
     expect(boostsRow({ remaining: 0, perMonth: -1 }).value).toBe('Unlimited');
     expect(listingsRow({ active: 1, limit: 1 }).value).toBe('1 of 1');
     expect(listingsRow({ active: 4, limit: -1 }).detail).toMatch(/Unlimited/);

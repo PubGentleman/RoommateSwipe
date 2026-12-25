@@ -8,6 +8,7 @@ import { View, Text, TextInput, Pressable, ScrollView, Modal, Platform } from 'r
 import { Chip, Btn, Label, Hint, type Palette } from './ui';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { sendApartmentInquiry } from '../../services/apartmentInquiryService';
+import { DraftWithPiButton } from '../pi/DraftWithPiButton';
 import {
   SHARE_ITEMS, TOUR_SLOTS, nextNyDates, nyDayLabel, nyLocalToIso, fmtTourTime, sharePreview, type ShareChoice,
 } from '../../utils/wholeApartment';
@@ -139,7 +140,16 @@ export default function ApartmentInquirySheet({
               <TextInput value={note} onChangeText={(v) => setNote(v.slice(0, 500))} multiline placeholder={kind === 'message' ? 'Hi! Is the apartment still available?' : 'Anything the host should know'}
                 placeholderTextColor={p.muted} accessibilityLabel={kind === 'message' ? 'Your message' : 'Note'} testID="inq-note"
                 style={{ minHeight: 80, borderWidth: 1, borderColor: p.line, borderRadius: 10, padding: 10, color: p.ink, textAlignVertical: 'top' } as any} />
-              <Hint p={p}>{note.length}/500</Hint>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <Hint p={p}>{note.length}/500</Hint>
+                <DraftWithPiButton
+                  visible={visible}
+                  kind="host"
+                  myProfile={profile}
+                  listing={{ title: listingTitle ?? null }}
+                  onPrefill={(text: string) => setNote(text.slice(0, 500))}
+                />
+              </View>
             </View>
 
             {error ? <Text style={{ color: p.danger, fontWeight: '600' }} accessibilityLiveRegion="polite">{error}</Text> : null}

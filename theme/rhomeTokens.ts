@@ -359,7 +359,7 @@ export const rhomeTokens = {
       "Message host · Free"
     ],
     "save": "Bookmark icon button in the top-right corner of the photo/header, outline when unsaved, filled when saved",
-    "messaging": "Message host is free and un-gated",
+    "messaging": "Message host is free",
     "superInterest": "Not in the footer. Paid Super Interest packs are OFF in beta."
   },
   "contrastRules": {

@@ -128,7 +128,7 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
         </View>
         <View style={ds.frameBody}>
           <View style={ds.fieldRow}><Text style={ds.fieldK}>GROUP SIZE</Text><Text style={ds.fieldV}>2–6 ROOMMATES</Text></View>
-          <View style={ds.fieldRow}><Text style={ds.fieldK}>HOST CHAT</Text><Text style={[ds.fieldV, { color: '#166534' }]}>FREE · UN-GATED</Text></View>
+          <View style={ds.fieldRow}><Text style={ds.fieldK}>HOST CHAT</Text><Text style={[ds.fieldV, { color: '#166534' }]}>FREE</Text></View>
           <View style={ds.msgBar}>
             <Text style={ds.msgBarLabel}>SHARED SHORTLIST · 3 APARTMENTS</Text>
           </View>

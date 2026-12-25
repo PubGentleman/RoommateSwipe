@@ -7,12 +7,19 @@ import { notify } from './_actions';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { useAuth } from '../../contexts/AuthContext';
 import { joinGroupByCode, getGroupMembers } from '../../services/groupService';
+import { savePendingRedirect, readPendingRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
+import { saveRenterIntent } from '../../utils/renterIntent';
+import { searchTypeUpdate } from '../../utils/wholeApartment';
 
 export default function WebAcceptGroupInviteScreen() {
   const nav = useNavigation<any>();
   const route = useRoute<any>();
-  const { user } = useAuth();
-  const initialCode: string = (route.params?.code || '').toUpperCase();
+  const { user, updateUser } = useAuth();
+  const initialCode: string = (
+    route.params?.code
+    || extractGroupInviteCode(readPendingRedirect())
+    || ''
+  ).toUpperCase();
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [joinedGroupId, setJoinedGroupId] = useState<string | null>(null);
@@ -28,8 +35,20 @@ export default function WebAcceptGroupInviteScreen() {
     } catch {}
   }, []);
 
+  useEffect(() => {
+    if (!user?.id && initialCode) {
+      savePendingRedirect(`/groups/accept?code=${encodeURIComponent(initialCode)}`);
+    }
+  }, [user?.id, initialCode]);
+
+  const goAuth = (screen: 'Login' | 'WebSignUp') => {
+    const clean = (code || initialCode).trim().toUpperCase();
+    savePendingRedirect(clean ? `/groups/accept?code=${encodeURIComponent(clean)}` : '/groups/accept');
+    nav.navigate(screen as any);
+  };
+
   const submit = async (raw?: string) => {
-    if (!user?.id) { nav.navigate('Login' as any); return; }
+    if (!user?.id) { goAuth('Login'); return; }
     const c = (raw ?? code).trim().toUpperCase();
     if (!c) { notify('Enter an invite code'); return; }
     setBusy(true);
@@ -37,6 +56,12 @@ export default function WebAcceptGroupInviteScreen() {
     setAlreadyMember(false);
     try {
       const result = await joinGroupByCode(user.id, c);
+      // Auto-switch friend to have_group (entire_apartment) on both users and profiles.
+      const updates = searchTypeUpdate('have_group');
+      try {
+        await updateUser({ profileData: { ...(user.profileData || {}), ...updates } } as any);
+        await saveRenterIntent(user.id, updates);
+      } catch { /* non-fatal: group join already succeeded */ }
       setJoinedGroupId(result.groupId);
       if (result.groupName) setGroupName(result.groupName);
       await loadMembers(result.groupId);
@@ -55,10 +80,14 @@ export default function WebAcceptGroupInviteScreen() {
   if (!user) {
     return (
       <WebPage>
-        <View style={{ padding: 40, alignItems: 'center' }}>
-          <H2>Sign in to join a group</H2>
-          <View style={{ marginTop: 16 }}>
-            <Button label="Sign in" onPress={() => nav.navigate('Login' as any)} />
+        <View style={{ padding: 40, alignItems: 'center', maxWidth: 460, alignSelf: 'center', gap: 10 }}>
+          <H2>Sign in to join your friend's group</H2>
+          <Sub style={{ textAlign: 'center' }}>
+            {initialCode ? `Invite code ${initialCode} is saved — sign in or create an account and you'll land right back here.` : 'Sign in or create an account to join this group.'}
+          </Sub>
+          <View style={{ marginTop: 12, flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Button label="Sign in" onPress={() => goAuth('Login')} />
+            <Button label="Create account" variant="outline" onPress={() => goAuth('WebSignUp')} />
           </View>
         </View>
       </WebPage>

@@ -21,9 +21,25 @@ export function isWholeApartmentRenter(searchType?: string | null, listingPref?:
   return false;
 }
 
-/** Same, from a profileData / profile row object. */
+/** Same, from a profileData / profile row object OR a full auth user object wrapping profileData. */
 export function isWholeRenterProfile(p: any): boolean {
-  return isWholeApartmentRenter(p?.apartment_search_type ?? null, p?.listing_type_preference ?? null);
+  const pd = p?.profileData;
+  return isWholeApartmentRenter(
+    pd?.apartment_search_type ?? p?.apartment_search_type ?? null,
+    pd?.listing_type_preference ?? p?.listing_type_preference ?? null,
+  );
+}
+
+/** True when the renter picked "A place with my group" (pre-formed group looking for a whole apartment). */
+export function isGroupSeekerProfile(p: any): boolean {
+  const pd = p?.profileData;
+  const st = pd?.apartment_search_type ?? p?.apartment_search_type ?? null;
+  return st === 'have_group';
+}
+
+/** True for either whole-apartment or pre-formed group seekers (no random roommate auto-matching, whole units only). */
+export function isWholeOrGroupRenterProfile(p: any): boolean {
+  return isWholeRenterProfile(p) || isGroupSeekerProfile(p);
 }
 
 /** Phone tab bar for a whole-apartment renter (no Roommates, no Groups). */
@@ -34,6 +50,7 @@ export const WHOLE_RENTER_WEB_NAV = [
   { key: 'WebDiscover', label: 'Discover' },
   { key: 'WebSavedListings', label: 'Saved' },
   { key: 'WebMyApartments', label: 'My apartments' },
+  { key: 'WebAIAssistant', label: 'Pi' },
   { key: 'WebMessages', label: 'Messages' },
   { key: 'WebProfile', label: 'Profile' },
 ] as const;
@@ -368,4 +385,20 @@ export function inquiryFitRank(r: { shared?: any; rent?: number | null }): numbe
 }
 export function sortInquiriesBestFit<T extends { shared?: any; rent?: number | null; createdAt: string }>(rows: readonly T[]): T[] {
   return [...rows].sort((a, b) => inquiryFitRank(a) - inquiryFitRank(b) || (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+}
+
+/** Short pill label for the one-tap search-mode switcher. */
+export function shortSearchModeLabel(searchType?: string | null, listingPref?: string | null): string {
+  const c = currentSearchChoice(searchType, listingPref);
+  if (c === 'entire_apartment') return 'Whole Apartment';
+  if (c === 'with_roommates') return 'Roommates';
+  if (c === 'have_group') return 'With My Group';
+  return 'Set mode';
+}
+
+/** True when switching into roommate mode requires completing roommate lifestyle onboarding. */
+export function needsLifestyleAfterSwitch(fromChoice: SearchChoice | null, toChoice: SearchChoice, profileData?: any): boolean {
+  if (toChoice !== 'with_roommates') return false;
+  if (fromChoice === 'with_roommates') return false;
+  return !(profileData?.cleanliness || profileData?.sleep_schedule || profileData?.noise_tolerance);
 }

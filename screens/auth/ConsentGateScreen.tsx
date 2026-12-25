@@ -34,11 +34,11 @@ export default function ConsentGateScreen() {
     }
   };
 
-  const openDoc = (which: 'terms' | 'privacy') => {
+  const openDoc = (which: 'terms' | 'privacy' | 'fair_housing') => {
     const name = Platform.OS === 'web'
-      ? (which === 'terms' ? 'WebTermsOfService' : 'WebPrivacyPolicy')
-      : (which === 'terms' ? 'TermsOfService' : 'PrivacyPolicy');
-    try { navigation.navigate(name); } catch { /* the screen is registered in the gate stack */ }
+      ? (which === 'privacy' ? 'WebPrivacyPolicy' : 'WebTermsOfService')
+      : (which === 'terms' ? 'TermsOfService' : which === 'privacy' ? 'PrivacyPolicy' : 'FairHousing');
+    try { navigation.navigate(name, which === 'fair_housing' ? { section: 'fair-housing' } : undefined); } catch { /* the screen is registered in the gate stack */ }
   };
 
   const Box = ({ on, onPress, label, testID }: { on: boolean; onPress: () => void; label: string; testID: string }) => (
@@ -60,6 +60,7 @@ export default function ConsentGateScreen() {
         <View style={st.links}>
           <Pressable onPress={() => openDoc('terms')} accessibilityRole="link" hitSlop={8}><Text style={[st.link, { color: theme.primary }]}>Read the Terms</Text></Pressable>
           <Pressable onPress={() => openDoc('privacy')} accessibilityRole="link" hitSlop={8}><Text style={[st.link, { color: theme.primary }]}>Read the Privacy Policy</Text></Pressable>
+          <Pressable onPress={() => openDoc('fair_housing')} accessibilityRole="link" hitSlop={8}><Text style={[st.link, { color: theme.primary }]}>Fair Housing Notice</Text></Pressable>
         </View>
         <Box on={agree} onPress={() => { setAgree(!agree); setError(''); }} label={COPY.termsLabel} testID="consent-terms" />
         <View testID="consent-pi-learning-group" style={[st.optionalGroup, { borderColor: theme.border }]}>

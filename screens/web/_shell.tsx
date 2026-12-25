@@ -8,7 +8,7 @@ import { tokens, badgeColors, palette, MIN_TAP, MIN_TEXT } from '../../constants
 import { webVar } from '../../constants/webThemeVars';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { HOST_WEB_NAV, RENTER_WEB_NAV, isHostSide, resolveAppRole } from '../../utils/roleAccess';
-import { WHOLE_RENTER_WEB_NAV, isWholeRenterProfile } from '../../utils/wholeApartment';
+import { WHOLE_RENTER_WEB_NAV, WHOLE_RENTER_HIDDEN_WEB, isWholeRenterProfile } from '../../utils/wholeApartment';
 
 export const C = {
   bg: webVar('bg'),
@@ -232,8 +232,13 @@ function ContextualSidebar() {
     appRole === 'agent' ? AGENT_NAV_ITEMS
     : appRole === 'company' ? COMPANY_NAV_ITEMS
     : appRole === 'host' ? HOST_WEB_NAV
-    : isWholeRenterProfile(user?.profileData) ? WHOLE_RENTER_WEB_NAV
+    : isWholeRenterProfile(user) ? WHOLE_RENTER_WEB_NAV
     : RENTER_WEB_NAV;
+  React.useEffect(() => {
+    if (appRole === 'renter' && isWholeRenterProfile(user) && WHOLE_RENTER_HIDDEN_WEB.includes(route.name)) {
+      try { navigation.navigate('WebDiscover'); } catch { /* ignore */ }
+    }
+  }, [appRole, user, route.name, navigation]);
   const items = base.filter((it) => navKeyEnabled(it.key)).map((it) => ({ key: it.key, icon: '', label: it.label }));
   return (
     <SidebarFrame

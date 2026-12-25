@@ -40,6 +40,15 @@ const PATHS = [
     searchType: 'entire_apartment' as SearchType,
     listingPref: 'entire_apartment' as ListingPref,
   },
+  {
+    id: 'have_group',
+    label: 'I have a group already',
+    icon: 'layers' as const,
+    color: '#4ECDC4',
+    description: 'You and your roommates are set — just need a whole place together',
+    searchType: 'have_group' as SearchType,
+    listingPref: 'entire_apartment' as ListingPref,
+  },
 ];
 
 interface Props {

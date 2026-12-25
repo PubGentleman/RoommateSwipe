@@ -129,6 +129,16 @@ function ThemedNavigation() {
           if (Platform.OS === 'web') {
             const teamMatch = rawPathname.match(/^\/join-team\/([^/]+)\/?$/i);
             if (teamMatch) normalized = '/team/join/' + teamMatch[1] + query;
+            const joinCodeMatch = rawPathname.match(/^\/join\/([^/]+)\/?$/i);
+            if (joinCodeMatch) {
+              const code = decodeURIComponent(joinCodeMatch[1]).trim().toUpperCase();
+              normalized = code ? `/groups/accept?code=${encodeURIComponent(code)}` : '/groups/accept';
+            }
+            const giCodeMatch = rawPathname.match(/^\/group-invite\/([^/]+)\/?$/i);
+            if (giCodeMatch && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(giCodeMatch[1])) {
+              const code = decodeURIComponent(giCodeMatch[1]).trim().toUpperCase();
+              normalized = code ? `/groups/accept?code=${encodeURIComponent(code)}` : '/groups/accept';
+            }
           }
           if (!ALIASES[lower]) {
             // Pass13 Bug #1: bare /group/:id (e.g. from activity_feed triggers / shared links) maps to WebGroupInfo (/group/:id/info).

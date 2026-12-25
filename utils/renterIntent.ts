@@ -6,7 +6,7 @@ export type RenterIntentUpdates = { apartment_search_type: string; listing_type_
 /** Web "What are you looking for?" card id -> the stored search type + listing preference (same values the native screen writes). */
 const WEB_PATHS: Record<string, RenterIntentUpdates> = {
   roommates: { apartment_search_type: 'with_roommates', listing_type_preference: 'room' },
-  have_group: { apartment_search_type: 'have_group', listing_type_preference: 'room' },
+  have_group: { apartment_search_type: 'have_group', listing_type_preference: 'entire_apartment' },
   with_partner: { apartment_search_type: 'with_partner', listing_type_preference: 'room' },
   solo: { apartment_search_type: 'solo', listing_type_preference: 'room' },
   entire_apartment: { apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment' },

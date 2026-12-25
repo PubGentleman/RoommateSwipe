@@ -36,10 +36,14 @@ export function claimsRow(c: ClaimsUsage): UsageRow {
   };
 }
 
-export function boostsRow(b: BoostUsage): UsageRow {
+export function boostsRow(b: BoostUsage, opts?: { paidBoostsEnabled?: boolean }): UsageRow {
+  const paidOn = opts?.paidBoostsEnabled ?? (typeof process !== 'undefined' && process?.env?.EXPO_PUBLIC_TOP_UPS_ENABLED === 'true');
   const left = Math.max(0, b.remaining | 0);
   if (isUnlimited(b.perMonth) || isUnlimited(b.remaining)) return { key: 'boosts', label: 'Free boosts', value: 'Unlimited', detail: 'this month', tappable: true };
-  if ((!b.perMonth || b.perMonth <= 0) && left === 0) return { key: 'boosts', label: 'Free boosts', value: 'None on your plan', detail: 'You can still buy a boost', tappable: true };
+  if ((!b.perMonth || b.perMonth <= 0) && left === 0) {
+    if (!paidOn) return { key: 'boosts', label: 'Boosts', value: 'Off during beta', detail: 'Paid boosts are turned off during beta', tappable: false };
+    return { key: 'boosts', label: 'Free boosts', value: 'None on your plan', detail: 'You can still buy a boost', tappable: true };
+  }
   return { key: 'boosts', label: 'Free boosts', value: left + ' left', detail: b.perMonth > 0 ? 'of ' + b.perMonth + ' this month' : 'this month', tappable: true };
 }
 

@@ -10,6 +10,30 @@ import { getPiListingBreakdown, PI_PAUSED_MESSAGE, type PiLiveResponse, type PiL
 import { localListingBreakdown } from '../../utils/piLocalListingBreakdown';
 import { piSafeText } from '../../services/piDailyFeedModel';
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function cleanBreakdownValue(label: string, raw: string | null | undefined): string {
+  if (!raw) return '';
+  let s = String(raw).trim();
+  // Format ISO dates (e.g. 2026-12-31 -> Dec 31, 2026).
+  s = s.replace(/\b(\d{4})-(\d{2})-(\d{2})(?:T[0-9:.+-]+Z?)?\b/g, (full, y, mo, d) => {
+    const mi = Number(mo), di = Number(d);
+    return mi >= 1 && mi <= 12 && di >= 1 && di <= 31 ? `${MONTHS_SHORT[mi - 1]} ${di}, ${y}` : full;
+  });
+  if (label.toLowerCase() === 'rent') {
+    if (/^\d{3,6}(?:\.\d{1,2})?$/.test(s)) s = `$${Math.round(Number(s)).toLocaleString('en-US')}/mo`;
+    else s = s.replace(/\bRENT\s+(\d{3,6})\b/gi, (_m, n) => `$${Number(n).toLocaleString('en-US')}/mo`);
+  }
+  if (label.toLowerCase() === 'room type') {
+    s = s.replace(/entire[_\s]apartment\s+sublet/gi, 'Entire apartment')
+      .replace(/entire_apartment/gi, 'Entire apartment')
+      .replace(/private_room/gi, 'Private room')
+      .replace(/shared_room/gi, 'Shared room');
+  }
+  // Guard against old cached "This is a foot entire apartment" text.
+  s = s.replace(/\bThis is a foot\s+/gi, 'This is an ');
+  return s;
+}
+
 type Budget = { budgetMin?: number | null; budgetMax?: number | null; budgetNoLimit?: boolean | null };
 
 export function PiAskListingBreakdown({ listingId, listing, budget }: { listingId: string; listing?: any; budget?: Budget | null }) {
@@ -36,8 +60,10 @@ export function PiAskListingBreakdown({ listingId, listing, budget }: { listingI
         { label: 'Neighborhood & transit', value: b.neighborhoodLogistics },
         { label: 'Move-in & lease', value: b.moveInAndLease },
         { label: 'House rules', value: b.houseRules },
-      ].filter((r) => piSafeText(r.value))
-    : (res?.logisticsTable?.length ? res.logisticsTable.filter((r) => piSafeText(r.value)) : local.rows);
+      ].map((r) => ({ ...r, value: cleanBreakdownValue(r.label, r.value) })).filter((r) => piSafeText(r.value))
+    : (res?.logisticsTable?.length
+        ? res.logisticsTable.map((r) => ({ ...r, value: cleanBreakdownValue(r.label, r.value) })).filter((r) => piSafeText(r.value))
+        : local.rows);
   const questions = (b?.hostQuestions?.length ? b.hostQuestions : local.hostQuestions).map((q) => piSafeText(q)).filter(Boolean).slice(0, 2) as string[];
   const paused = res && !res.live ? (res.message ?? PI_PAUSED_MESSAGE) : null;
 
@@ -53,7 +79,7 @@ export function PiAskListingBreakdown({ listingId, listing, budget }: { listingI
           {!busy && res ? (
             <>
               {paused ? <Text style={st.paused}>{paused}</Text> : null}
-              {piSafeText(b?.summary) ? <Text style={st.body}>{b!.summary}</Text> : null}
+              {piSafeText(b?.summary) ? <Text style={st.body}>{cleanBreakdownValue('summary', b!.summary)}</Text> : null}
               <View style={st.table}>
                 {rows.map((r) => (
                   <View key={r.label} style={st.tr}>

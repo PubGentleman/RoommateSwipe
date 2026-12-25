@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { peekOAuthError } from '../services/socialAuthService';
-import { consumePendingRedirect, resolveRedirectTarget } from '../utils/pendingRedirect';
+import { consumePendingRedirect, readPendingRedirect, savePendingRedirect, resolveRedirectTarget, isPendingGroupInviteRedirect, normalizeGroupInvitePath } from '../utils/pendingRedirect';
 import { navigationRef } from './navigationRef';
 import { NewPasswordScreen } from '../screens/auth/NewPasswordScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
@@ -288,9 +288,29 @@ const RootNavigatorInner = () => {
   const [pendingInviteChecked, setPendingInviteChecked] = useState(false);
   const [showWebLogin, setShowWebLogin] = useState(false);
 
-  // Preserve /invite/:code and /join-team/:id (or /team/join/:id) across login/signup.
+  // Capture /groups/accept?code=..., /join/:code, and non-UUID /group-invite/:code on signed-out web load
+  // so the invite code survives navigation to /login, /signup, email confirmation, and onboarding gates.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const norm = normalizeGroupInvitePath(`${window.location.pathname || ''}${window.location.search || ''}`);
+    if (norm && !user?.id) {
+      savePendingRedirect(norm);
+    }
+  }, [user?.id]);
+
+  // Preserve /invite/:code, /join-team/:id, and /groups/accept?code=... across login/signup AND onboarding gates.
+  const waitingOnGate = !!user && (
+    isAccountPaused(user)
+    || needsBirthday(user)
+    || needsTermsConsent(user)
+    || (user.role === 'renter' && (!intentCheckDone || (intentCompletedForUserId !== user.id && !user.profileData?.apartment_search_type && !hasPendingInvite && !isPendingGroupInviteRedirect(readPendingRedirect()))))
+    || (user.role === 'renter' && needsProfileQuestionnaire(user) && !isPendingGroupInviteRedirect(readPendingRedirect()))
+  );
   useEffect(() => {
     if (!user?.id) return;
+    const pendingRaw = readPendingRedirect();
+    if (!pendingRaw) return;
+    if (isPendingGroupInviteRedirect(pendingRaw) && waitingOnGate) return;
     const target = resolveRedirectTarget(consumePendingRedirect());
     if (!target) return;
     let tries = 0;
@@ -302,7 +322,7 @@ const RootNavigatorInner = () => {
       } else if (tries > 20) clearInterval(t);
     }, 100);
     return () => clearInterval(t);
-  }, [user?.id]);
+  }, [user?.id, waitingOnGate]);
 
   // A social provider sent the visitor back with an error (cancelled, signup off, ...): show it on the login screen.
   useEffect(() => {
@@ -647,7 +667,8 @@ const RootNavigatorInner = () => {
     && intentCheckDone
     && intentCompletedForUserId !== user.id
     && !user.profileData?.apartment_search_type
-    && !hasPendingInvite;
+    && !hasPendingInvite
+    && !isPendingGroupInviteRedirect(readPendingRedirect());
   if (needsRenterIntent) {
     // Inside a navigator on purpose: the web version of this screen is a normal web page and the next gate needs one too.
     return (

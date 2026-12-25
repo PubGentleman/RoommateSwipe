@@ -88,7 +88,7 @@ export const PI_LIVE_PROFILE_COLUMNS =
 // ---------------------------------------------------------------------------
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const PHONE_RE = /(?:\+?\d{1,2}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
-const STREET_RE = /\b\d{1,6}[a-z]?\s+(?:[A-Za-z0-9.'-]+\s+){0,4}(?:St|Street|Ave|Avenue|Blvd|Boulevard|Dr|Drive|Rd|Road|Ln|Lane|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|Sq|Square)\b\.?(?:\s*(?:#|apt\.?|unit|fl\.?)\s*[A-Za-z0-9-]+)?/gi;
+const STREET_RE = /\b\d{1,6}[a-z]?\s+(?:[A-Za-z0-9.'-]+\s+){0,4}(?:St|Street|Ave|Avenue|Blvd|Boulevard|Dr|Drive|Rd|Road|Ln|Lane|Ct|Court|Way|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|Sq(?!\s*(?:ft|foot|feet)\b)|Square(?!\s*(?:ft|foot|feet)\b))\b\.?(?:\s*(?:#|apt\.?|unit|fl\.?)\s*[A-Za-z0-9-]+)?/gi;
 const URL_RE = /\b(?:https?:\/\/|www\.)\S+/gi;
 const HANDLE_RE = /(^|\s)@[A-Za-z0-9_.]{2,30}\b/g;
 const SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/g;
@@ -232,15 +232,51 @@ const money = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? '$'
 const yesNo = (v: unknown) => (v === true ? 'Yes' : v === false ? 'No' : null);
 const list = (v: unknown) => (Array.isArray(v) && v.length ? v.map(String).join(', ') : null);
 const pretty = (v: unknown) => (typeof v === 'string' ? v.replace(/_/g, ' ') : v == null ? null : String(v));
+const ISO_DATE_RE = /\b(\d{4})-(\d{2})-(\d{2})(?:T[0-9:.+-]+Z?)?\b/g;
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function formatHumanDate(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return s || null;
+  const yr = Number(m[1]), mo = Number(m[2]), day = Number(m[3]);
+  if (mo < 1 || mo > 12 || day < 1 || day > 31) return s;
+  return `${MONTHS_SHORT[mo - 1]} ${day}, ${yr}`;
+}
+export function formatIsoDatesInText(text: string): string {
+  return text.replace(ISO_DATE_RE, (full) => formatHumanDate(full) ?? full);
+}
+export function formatHumanRoomType(roomType: unknown, listingType?: unknown): string | null {
+  const rt = String(roomType ?? '').toLowerCase().trim();
+  const lt = String(listingType ?? '').toLowerCase().trim();
+  const combined = `${rt} ${lt}`.trim();
+  if (!combined) return null;
+  if (/entire|whole/.test(rt) || (/entire|whole/.test(lt) && !/room/.test(rt))) return 'Entire apartment';
+  if (/shared/.test(rt)) return 'Shared room';
+  if (/private/.test(rt)) return 'Private room';
+  if (/studio/.test(combined)) return 'Studio';
+  if (/room/.test(rt)) return 'Private room';
+  const cleaned = pretty(roomType ?? listingType);
+  if (!cleaned) return null;
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+export function formatRentText(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^\d{3,6}(?:\.\d{1,2})?$/.test(trimmed)) {
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? `$${Math.round(n).toLocaleString('en-US')}/mo` : trimmed;
+  }
+  return trimmed.replace(/\bRENT\s+(\d{3,6})\b/gi, (_m, n) => `$${Number(n).toLocaleString('en-US')}/mo`);
+}
 
 export function listingLogisticsTable(l: Record<string, unknown>): LogisticsRow[] {
   const rows: Array<[string, string | null]> = [
     ['Rent', money(l.rent) ? money(l.rent) + '/mo' : null],
-    ['Room type', pretty(l.room_type) ?? pretty(l.listing_type)],
+    ['Room type', formatHumanRoomType(l.room_type, l.listing_type)],
     ['Bedrooms / bathrooms', l.bedrooms != null || l.bathrooms != null ? `${l.bedrooms ?? '?'} bd / ${l.bathrooms ?? '?'} ba` : null],
     ['Neighborhood', [l.neighborhood, l.city].filter(Boolean).join(', ') || null],
     ['Transit', [list(l.transit_lines) ? 'Lines: ' + list(l.transit_lines) : null, l.transit_score != null ? `Transit Score ${l.transit_score}` : null, l.walk_score != null ? `Walk Score ${l.walk_score}` : null].filter(Boolean).join(' · ') || null],
-    ['Available', pretty(l.available_date) ?? pretty(l.rooms_next_available)],
+    ['Available', formatHumanDate(l.available_date) ?? formatHumanDate(l.rooms_next_available)],
     ['Lease terms', list(l.lease_terms_offered) ?? pretty(l.lease_term)],
     ['Deposit', [pretty(l.deposit_mode), money(l.security_deposit)].filter(Boolean).join(' · ') || null],
     ['Pet policy', pretty(l.pet_policy)],
@@ -346,12 +382,16 @@ export function normalizeBreakdown(model: unknown, base: ListingBreakdown): List
   const qs = Array.isArray(m.hostQuestions)
     ? m.hostQuestions.map((q) => safeLine(q, '', 200)).filter(Boolean).slice(0, 2)
     : [];
+  const rawRoomType = safeLine(m.roomType, base.roomType);
+  const cleanRoomType = /entire apartment sublet/i.test(rawRoomType)
+    ? rawRoomType.replace(/entire apartment sublet/gi, 'Entire apartment')
+    : rawRoomType.replace(/entire_apartment/gi, 'Entire apartment').replace(/private_room/gi, 'Private room').replace(/shared_room/gi, 'Shared room');
   return {
-    summary: safeLine(m.summary, base.summary),
-    rent: safeLine(m.rent, base.rent),
-    roomType: safeLine(m.roomType, base.roomType),
+    summary: formatIsoDatesInText(safeLine(m.summary, base.summary)),
+    rent: formatRentText(safeLine(m.rent, base.rent)),
+    roomType: cleanRoomType,
     neighborhoodLogistics: safeLine(m.neighborhoodLogistics, base.neighborhoodLogistics),
-    moveInAndLease: safeLine(m.moveInAndLease, base.moveInAndLease),
+    moveInAndLease: formatIsoDatesInText(safeLine(m.moveInAndLease, base.moveInAndLease)),
     houseRules: safeLine(m.houseRules, base.houseRules),
     hostQuestions: qs.length === 2 ? qs : [...base.hostQuestions],
     logisticsTable: base.logisticsTable,

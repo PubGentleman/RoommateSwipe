@@ -18,6 +18,7 @@ import {
 } from '../../../services/agentMatchmakerService';
 import { budgetAnswerOf } from '../../../supabase/functions/_shared/matching/moveBasics';
 import { HostMatchmakerPicks } from '../../../components/pi/HostMatchmakerPicks';
+import { scoreHostMatchmakerCandidate } from '../../../supabase/functions/_shared/matching/hostMatchmaker';
 import { withGapsProfileColumns } from '../../../constants/matchingGapsFlags';
 import { getHostRecommendations } from '../../../services/piMatchingService';
 import { reorderWithPiFirst } from '../../../utils/piReorder';
@@ -79,6 +80,10 @@ export default function WebHostBrowseRentersScreen() {
   const [sort, setSort] = useState<typeof SORTS[number]>('Match score');
   const [liveBoosts, setLiveBoosts] = useState<Set<string>>(new Set());
   const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [matchmakerScores, setMatchmakerScores] = useState<Map<string, number>>(new Map());
+  const onMatchmakerScores = useCallback((next: Map<string, number>) => {
+    setMatchmakerScores(next);
+  }, []);
 
   const [piActive, setPiActive] = useState(false);
   const [piOrder, setPiOrder] = useState<string[]>([]);
@@ -286,7 +291,13 @@ export default function WebHostBrowseRentersScreen() {
     } else if (sort === 'Most recent') {
       list = [...list].sort((a, b) => String(b.lastActiveAt || '').localeCompare(String(a.lastActiveAt || '')));
     } else if (selectedListing) {
-      list = [...list].sort((a, b) => calculateRenterRelevance(b, selectedListing) - calculateRenterRelevance(a, selectedListing));
+      const hostType = (user as any)?.hostType ?? (user as any)?.host_type ?? null;
+      const scoreOf = (r: AgentRenter) => {
+        const cached = matchmakerScores.get(r.id);
+        if (cached != null) return cached;
+        return scoreHostMatchmakerCandidate(null, { ...(r as any), id: r.id, name: r.name }, selectedListing as any, { hostType }).score;
+      };
+      list = [...list].sort((a, b) => scoreOf(b) - scoreOf(a));
     }
     // Pi may only REORDER (Legal G1): suggested renters first, everyone else after, nobody removed.
     if (HOST_PI_RANKING_ENABLED && piActive && piOrder.length > 0) list = reorderWithPiFirst(list, piOrder);
@@ -303,8 +314,11 @@ export default function WebHostBrowseRentersScreen() {
   const matchPctFor = useCallback((r: AgentRenter): number => {
     // No listing picked: there is nothing to compare against, so no percent (the old fallback showed 60% for everyone).
     if (!selectedListing) return r.compatibility ?? 0;
-    return renterRelevancePercent(calculateRenterRelevance(r, selectedListing));
-  }, [selectedListing]);
+    const unified = matchmakerScores.get(r.id);
+    if (unified != null) return unified;
+    const hostType = (user as any)?.hostType ?? (user as any)?.host_type ?? null;
+    return scoreHostMatchmakerCandidate(null, { ...(r as any), id: r.id, name: r.name }, selectedListing as any, { hostType }).score;
+  }, [selectedListing, matchmakerScores, user]);
 
   return (
     <HostShell activeKey="WebHostBrowseRenters">
@@ -323,13 +337,13 @@ export default function WebHostBrowseRentersScreen() {
       </View>
 
       <View style={s.filterCard}>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 12, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', maxWidth: '100%', overflow: 'hidden' }}>
           <Text style={s.filterLabel}>FOR LISTING</Text>
           {Platform.OS === 'web' ? (
             <select
               value={selectedListingId}
               onChange={(e) => setSelectedListingId((e.target as HTMLSelectElement).value)}
-              style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${H.line}`, backgroundColor: H.bg, color: H.ink, fontSize: 13, fontWeight: 600 } as any}
+              style={{ padding: '8px 12px', borderRadius: 8, border: `1px solid ${H.line}`, backgroundColor: H.bg, color: H.ink, fontSize: 13, fontWeight: 600, maxWidth: '100%', minWidth: 0, flex: '1 1 200px', boxSizing: 'border-box' } as any}
             >
               <option value="none">— No listing (show all) —</option>
               {listings.map((l) => (
@@ -410,6 +424,7 @@ export default function WebHostBrowseRentersScreen() {
           hostId={user?.id ?? null}
           hostType={(user as any)?.hostType ?? (user as any)?.host_type ?? null}
           onOpenRenter={(id) => { const r = renters.find((x) => x.id === id); if (r) setSelected(r); }}
+          onScores={onMatchmakerScores}
         />
       ) : null}
 

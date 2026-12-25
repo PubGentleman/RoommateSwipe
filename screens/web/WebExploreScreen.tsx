@@ -46,6 +46,9 @@ import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicCo
 import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
 import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCities';
 import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
+import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit } from '../../utils/wholeApartment';
+import { getMyGroups } from '../../services/groupService';
+import { setGroupVote } from '../../services/groupFeaturesService';
 import { ListingTypeTag, SaveBookmarkButton, CardFooterActions } from '../../components/ui/DirectionACard';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
@@ -135,6 +138,32 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   // geo-city-browsing-1222: default to the renter's city when it is live, else New York. Typing a city name in search
   // is a manual choice and wins for the session; clearing that search goes back to the default.
   const { browseCity } = useBrowseCity();
+  const { user: authUser } = useAuth();
+  const wholeOrGroupOnly = isWholeOrGroupRenterProfile(authUser);
+  const groupSeeker = isGroupSeekerProfile(authUser);
+  const [myGroupId, setMyGroupId] = useState<string | null>(null);
+  const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!groupSeeker || !authUser?.id) { setMyGroupId(null); return; }
+    let alive = true;
+    getMyGroups(authUser.id).then((gs: any[]) => {
+      if (alive && Array.isArray(gs) && gs[0]?.id) setMyGroupId(gs[0].id);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [groupSeeker, authUser?.id]);
+  const addToGroupShortlist = useCallback(async (listingId: string) => {
+    if (!myGroupId || !authUser?.id) {
+      notify('Create or join a group first to shortlist apartments.');
+      return;
+    }
+    try {
+      await setGroupVote(myGroupId, listingId, authUser.id, 'yes');
+      setShortlistedIds((prev) => new Set(prev).add(listingId));
+      notify('Added to your group shortlist');
+    } catch {
+      notify('Could not add to group shortlist right now.');
+    }
+  }, [myGroupId, authUser?.id]);
   const onSearchChange = (text: string) => {
     setSearch(text);
     const named = cityNamedInSearch(text);
@@ -320,7 +349,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   const commuteLabel = myTransit.dest && myTransit.maxCommuteMin ? `Under ${myTransit.maxCommuteMin} min commute` : null;
   const quickFilters = commuteLabel ? [...QUICK_FILTERS, commuteLabel] : QUICK_FILTERS;
   const filteredListings = useMemo(() => {
-    let list = listings;
+    let list = wholeOrGroupOnly ? listings.filter((l) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '')) : listings;
     const cardOf = (l: WebListing) => transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
     if (commuteLabel && activeQuick.includes(commuteLabel)) {
       // Drops only listings we can say are over the limit; a listing without a location is not hidden.
@@ -390,6 +419,11 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);
+  const [sortMode, setSortMode] = useState<'default' | 'price_asc' | 'price_desc' | 'newest'>('default');
+  const parsePriceNum = (l: WebListing) => {
+    const n = Number(String(l.price || '').replace(/[^0-9.]/g, ''));
+    return Number.isFinite(n) && n > 0 ? n : Number.MAX_SAFE_INTEGER;
+  };
   const [fitInputs, setFitInputs] = useState<SortedByFitInputs>({ budgetMax: null });
   useEffect(() => {
     if (!user?.id) return;
@@ -414,7 +448,12 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
     }));
   }, [fitSortOn, filteredListings, fitInputs, myTransit]);
   const fitReasonById = useMemo(() => new Map((fitRanked ?? []).map((r) => [r.item.id, r])), [fitRanked]);
-  const displayListings = useMemo(() => (fitRanked ? fitRanked.map((r) => r.item) : filteredListings), [fitRanked, filteredListings]);
+  const displayListings = useMemo(() => {
+    if (fitRanked) return fitRanked.map((r) => r.item);
+    if (sortMode === 'price_asc') return [...filteredListings].sort((a, b) => parsePriceNum(a) - parsePriceNum(b));
+    if (sortMode === 'price_desc') return [...filteredListings].sort((a, b) => (parsePriceNum(b) === Number.MAX_SAFE_INTEGER ? -1 : parsePriceNum(b)) - (parsePriceNum(a) === Number.MAX_SAFE_INTEGER ? -1 : parsePriceNum(a)));
+    return filteredListings;
+  }, [fitRanked, filteredListings, sortMode]);
 
   const advancedCount = countAdvanced(advanced);
 
@@ -605,11 +644,36 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
           ) : null}
           <SortedByFitBar
             active={fitSortOn}
-            onSelect={setFitSortOn}
+            onSelect={(on) => { setFitSortOn(on); if (on) setSortMode('default'); }}
             inputs={fitInputs}
             onChangeInputs={setFitInputs}
             resultCount={displayListings.length}
           />
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 10 }} testID="explore-sort-options">
+            {([
+              { key: 'default', label: 'Newest' },
+              { key: 'price_asc', label: 'Price: Low → High' },
+              { key: 'price_desc', label: 'Price: High → Low' },
+            ] as const).map((opt) => {
+              const on = !fitSortOn && sortMode === opt.key;
+              return (
+                <Pressable
+                  key={opt.key}
+                  onPress={() => { setFitSortOn(false); setSortMode(opt.key); }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  testID={'explore-sort-' + opt.key}
+                  style={{
+                    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4,
+                    borderWidth: 1, borderColor: on ? '#111111' : '#D4D4D0',
+                    backgroundColor: on ? '#111111' : '#FFFFFF',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#FFFFFF' : '#111111' }}>{opt.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           {loadState === 'ready' && displayListings.map((l) => {
             const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
             const savedNow = saved.includes(l.id);
@@ -651,15 +715,43 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
                       {l.rooms && l.rooms.length ? `${roomsOpenText(l.rooms)} · ` : ''}{l.meta}
                     </Text>
                   </Pressable>
-                  <FitWithHostRow listing={l} fit={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
-                  {fitSortOn && fitReasonById.get(l.id) ? <FitReasonLine reason={fitReasonById.get(l.id)!.reason} score={fitReasonById.get(l.id)!.score} /> : null}
+                  {(() => {
+                    const cardFit = myFit.fitFor(l);
+                    const fr = fitReasonById.get(l.id);
+                    // Unify badge score and Pi fit line score so they never contradict each other on the same card.
+                    const unifiedScore = cardFit?.status === 'ok' ? cardFit.score : fr?.score ?? null;
+                    return (
+                      <>
+                        <FitWithHostRow listing={l} fit={cardFit} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
+                        {fitSortOn && fr ? <FitReasonLine reason={fr.reason} score={unifiedScore} /> : null}
+                      </>
+                    );
+                  })()}
                   <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
                   <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
                   <PiTriggerStrip
-                    title="ASK PI ABOUT THIS ROOM"
+                    title={wholeOrGroupOnly ? 'ASK PI ABOUT THIS PLACE' : 'ASK PI ABOUT THIS ROOM'}
                     onPress={() => setPiListing(l)}
                     testID={'pi-trigger-listing-' + l.id}
                   />
+                  {groupSeeker && myGroupId ? (
+                    <Pressable
+                      onPress={() => { void addToGroupShortlist(l.id); }}
+                      testID={'group-shortlist-btn-' + l.id}
+                      accessibilityRole="button"
+                      style={{
+                        marginTop: 6, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
+                        paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6,
+                        borderWidth: 1, borderColor: shortlistedIds.has(l.id) ? '#0D9488' : '#111111',
+                        backgroundColor: shortlistedIds.has(l.id) ? '#CCFBF1' : '#FFFFFF',
+                      }}
+                    >
+                      <Feather name={shortlistedIds.has(l.id) ? 'check' : 'plus'} size={13} color={shortlistedIds.has(l.id) ? '#0F766E' : '#111111'} />
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: shortlistedIds.has(l.id) ? '#0F766E' : '#111111' }}>
+                        {shortlistedIds.has(l.id) ? 'On group shortlist' : 'Add to group shortlist'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
                 <CardFooterActions
                   primaryLabel="Message host · Free"
@@ -707,7 +799,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
         `Price: ${piListing.price}${piListing.rooms?.length ? ` (${roomsOpenText(piListing.rooms)})` : ''}`,
         `Details: ${piListing.meta || 'Listing details available on detail page.'}`,
         ...(piListing.amenities?.length ? [`Amenities: ${piListing.amenities.slice(0, 5).join(', ')}`] : []),
-        'Messaging the host on this listing is free and un-gated.',
+        'Messaging the host on this listing is free.',
       ] : []}
       footnote="Pi summarizes listing facts entered by the host. Pi chat learning is off by default and strictly opt-in. Fair Housing laws apply."
       actionLabel="Open full chat with Pi"
@@ -902,8 +994,8 @@ const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode
 );
 
 const s = StyleSheet.create({
-  layout: { flex: 1, flexDirection: 'row', backgroundColor: C.bg },
-  listings: { flex: 1 },
+  layout: { flex: 1, flexDirection: 'row', backgroundColor: C.bg, maxWidth: '100%', overflow: 'hidden' },
+  listings: { flex: 1, minWidth: 0, maxWidth: '100%' },
   topBar: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 24, paddingTop: 20, paddingBottom: 14,

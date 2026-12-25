@@ -489,7 +489,8 @@ export function suggestSmartPrice(subject: SmartPricingSubject, comps: readonly 
     } else {
       explanation.push(`No comparable active ${typeLabel} listings on Rhome in ${areaLabel}${neighborhood && borough ? ` or ${borough}` : ''} yet.`);
     }
-    explanation.push(`This range uses Rhome's ${refWhere} reference range for a ${typeLabel}${roomType === 'entire_place' && bedrooms != null ? ` (${bedrooms <= 0 ? 'studio' : bedrooms + ' bedroom'})` : ''}.`);
+    const article = /^[aeiou]/i.test(typeLabel) ? 'an' : 'a';
+    explanation.push(`This range uses Rhome's ${refWhere} reference range for ${article} ${typeLabel}${roomType === 'entire_place' && bedrooms != null ? ` (${bedrooms <= 0 ? 'studio' : bedrooms + ' bedroom'})` : ''}.`);
     if (adj >= 0.01) explanation.push(`Raised slightly for the amenities you selected (${[...subjAmenities].map(amenityLabel).join(', ')}).`);
   }
 

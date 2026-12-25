@@ -43,7 +43,7 @@ import { fetchListingRooms, saveListingRooms } from '../../services/listingRooms
 import { PiSmartPricingCard } from '../../components/pi/PiSmartPricingCard';
 import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomsRangeText, roomToDraft, roomDateToIso, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 
-const STEPS = ['Basics', 'Details', 'Location', 'Amenities', 'Photos', 'Availability', 'Review'];
+const STEPS = ['Basics', 'Location', 'Details', 'Amenities', 'Photos', 'Availability', 'Review'];
 
 function formatDateInput(raw: string): string {
   const digits = (raw || '').replace(/\D/g, '').slice(0, 8);
@@ -209,6 +209,8 @@ export default function WebCreateListingScreen() {
   const publishedRef = useRef(false);
   // Values loaded when editing, so unchanged legacy rents/deposits are kept as they are.
   const loadedRentRef = useRef<number | null>(null);
+  const loadedAttestedAtRef = useRef<string | null>(null);
+  const loadedAttestedVerRef = useRef<string | null>(null);
   /** Edit mode: JSON of the form as loaded, to detect unsaved changes on Cancel. */
   const editBaselineRef = useRef<string | null>(null);
   const editLoadedRef = useRef(false);
@@ -276,7 +278,7 @@ export default function WebCreateListingScreen() {
 
   // Attach Places Autocomplete to the address input when on the Location step
   useEffect(() => {
-    if (Platform.OS !== 'web' || step !== 2) return;
+    if (Platform.OS !== 'web' || step !== 1) return;
     let cancelled = false;
     const tryAttach = () => {
       if (cancelled) return;
@@ -349,7 +351,7 @@ export default function WebCreateListingScreen() {
 
   // No browser key: ask the places-proxy Edge Function (Google key stays on the server) as the host types the street address.
   useEffect(() => {
-    if (Platform.OS !== 'web' || step !== 2) return;
+    if (Platform.OS !== 'web' || step !== 1) return;
     if (process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY) return;
     if (addrSkipNext.current) { addrSkipNext.current = false; return; }
     const q = (form.address || '').trim();
@@ -390,7 +392,7 @@ export default function WebCreateListingScreen() {
     setForm((prev) => ({
       ...prev,
       address: d.street || sug.mainText || prev.address,
-      neighborhood: d.neighborhood || '',
+      neighborhood: d.neighborhood || prev.neighborhood || '',
       city: d.city || '',
       state: d.state || '',
       zip: d.zip || '',
@@ -458,6 +460,8 @@ export default function WebCreateListingScreen() {
         setLoadedLive({ active: l.is_active !== false, paused: !!l.is_paused });
         loadedStateRef.current = l.state ?? null;
         loadedRentRef.current = l.rent != null ? Number(l.rent) : null;
+        loadedAttestedAtRef.current = typeof l.not_publicly_assisted_attested_at === 'string' && l.not_publicly_assisted_attested_at ? l.not_publicly_assisted_attested_at : null;
+        loadedAttestedVerRef.current = typeof l.not_publicly_assisted_attestation_version === 'string' && l.not_publicly_assisted_attestation_version ? l.not_publicly_assisted_attestation_version : null;
         loadedDepositRef.current = readListingDeposit(l).deposit;
         loadedHouseRulesRef.current = readListingDeposit(l).houseRules;
         setForm({
@@ -475,7 +479,7 @@ export default function WebCreateListingScreen() {
           // Edit: hydrate saved true (explicitly answered Yes) + attestation; keep false/null unanswered (legacy rows may hold old false default).
           hostLivesIn: l.host_lives_in === true ? 'yes' : '',
           hostLivesInAnswered: l.host_lives_in === true,
-          attested: !!l.not_publicly_assisted_attested_at,
+          attested: !!(l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested),
           existingRoommates: l.existing_roommates_count != null ? String(l.existing_roommates_count) : (Array.isArray(l.existing_roommates) && l.existing_roommates.length ? String(l.existing_roommates.length) : ''),
           address: l.address || '',
           neighborhood: l.neighborhood || '',
@@ -677,7 +681,7 @@ export default function WebCreateListingScreen() {
     const missing: string[] = [];
     if (s === 0) {
       if (!form.title.trim()) missing.push('title');
-    } else if (s === 1) {
+    } else if (s === 2 /* Details */) {
       if (usePerRoom) {
         // Each room has its own rent (checked per room); the deposit cap is the cheapest room's rent (NY: one month's rent).
         if (roomsCheck && !roomsCheck.ok) missing.push('rooms');
@@ -693,7 +697,7 @@ export default function WebCreateListingScreen() {
       if (roomsError) missing.push('roomsOpen');
       // Dec 24 2026: "Do you live here?" is a required Yes / No choice (no default).
       if (hostLivesInAnswerMissing({ asksQuestion: askHostLives, choice: form.hostLivesInAnswered === true ? form.hostLivesIn : '' })) missing.push('hostLivesIn');
-    } else if (s === 2) {
+    } else if (s === 1 /* Location */) {
       if (!form.address.trim()) missing.push('address');
       if (!form.neighborhood.trim()) missing.push('neighborhood');
       if (!form.city.trim()) missing.push('city');
@@ -737,8 +741,8 @@ export default function WebCreateListingScreen() {
     existing_roommates_count: form.roomType === 'entire' ? 0 : Math.max(0, Math.round(num(form.existingRoommates) || 0)),
     // R1 fields (the web form had none, so web live-in rooms could never meet the R1 conditions). listingService re-checks them.
     host_lives_in: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes',
-    not_publicly_assisted_attested_at: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? new Date().toISOString() : null,
-    not_publicly_assisted_attestation_version: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION : null,
+    not_publicly_assisted_attested_at: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? (loadedAttestedAtRef.current || new Date().toISOString()) : null,
+    not_publicly_assisted_attestation_version: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? (loadedAttestedVerRef.current || NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION) : null,
     address: form.address.trim() || undefined,
     neighborhood: form.neighborhood.trim() || undefined,
     city: form.city.trim() || 'TBD',
@@ -1049,7 +1053,7 @@ export default function WebCreateListingScreen() {
               </View>
             ) : null}
 
-            {step === 1 ? (
+            {step === 2 ? (
               <View style={{ gap: 18 }}>
                 <H3>Details</H3>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -1094,9 +1098,25 @@ export default function WebCreateListingScreen() {
                       />
                     </Field>
                     {askHostLives && form.hostLivesIn === 'yes' ? (
-                      <Pressable testID="not-publicly-assisted-attestation" accessibilityRole="checkbox" accessibilityState={{ checked: form.attested }} onPress={() => set('attested', !form.attested)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-                        <Feather name={form.attested ? 'check-square' : 'square'} size={18} color={form.attested ? C.primaryText : C.ink4} />
-                        <Text style={{ flex: 1, color: C.ink3, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
+                      <Pressable
+                        testID="not-publicly-assisted-attestation"
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: !!form.attested }}
+                        {...(Platform.OS === 'web' ? ({ 'aria-checked': !!form.attested } as any) : {})}
+                        onPress={() => set('attested', !form.attested)}
+                        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}
+                      >
+                        <View
+                          style={{
+                            width: 20, height: 20, borderRadius: 4, marginTop: 1, flexShrink: 0,
+                            alignItems: 'center', justifyContent: 'center',
+                            borderWidth: 2, borderColor: form.attested ? '#111111' : C.ink4,
+                            backgroundColor: form.attested ? '#FF5A4A' : '#FFFFFF',
+                          }}
+                        >
+                          {form.attested ? <Feather name="check" size={14} color="#FFFFFF" /> : null}
+                        </View>
+                        <Text style={{ flex: 1, color: C.ink2, fontSize: 14, lineHeight: 19 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
                       </Pressable>
                     ) : null}
                     {effHostLivesIn && aboutYou.enabled ? (
@@ -1206,7 +1226,7 @@ export default function WebCreateListingScreen() {
               </View>
             ) : null}
 
-            {step === 2 ? (
+            {step === 1 ? (
               <View style={{ gap: 18 }}>
                 <H3>Location</H3>
                 <Field label="Street address" required missing={isMissing('address')} hint="Start typing — we'll auto-fill the rest">
@@ -1555,7 +1575,10 @@ export default function WebCreateListingScreen() {
                     </View>
                   )}
                   <View style={{ padding: 18 }}>
-                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 20 }}>{usePerRoom && reviewRentRange ? reviewRentRange : `${num(form.rent).toLocaleString()}/mo`}</Text>
+                    {form.title.trim() ? (
+                      <Text testID="web-review-title" style={{ fontWeight: '800', color: C.ink, fontSize: 18, marginBottom: 4 }}>{form.title.trim()}</Text>
+                    ) : null}
+                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 20 }}>{usePerRoom && reviewRentRange ? reviewRentRange : `$${num(form.rent).toLocaleString()}/mo`}</Text>
                     {reviewRent ? <Text testID="web-review-rent-note" style={{ fontSize: 13, color: C.ink2, marginTop: 2 }}>{reviewRent}</Text> : null}
                     <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>
                       {[form.address, form.neighborhood, form.city, form.state].filter(Boolean).join(' · ') || 'Address pending'}
@@ -1572,7 +1595,7 @@ export default function WebCreateListingScreen() {
                   <View testID="web-review-rooms-summary" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: roomsError ? C.error : C.line, gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Who lives here now?</Text>
-                      <Pressable onPress={() => editFromReview(1)} accessibilityRole="button" accessibilityLabel="Edit who lives here now">
+                      <Pressable onPress={() => editFromReview(2)} accessibilityRole="button" accessibilityLabel="Edit who lives here now">
                         <Text style={{ color: C.primary, fontSize: 14, fontWeight: '700' }}>Edit</Text>
                       </Pressable>
                     </View>
@@ -1587,7 +1610,7 @@ export default function WebCreateListingScreen() {
                   <View testID="web-review-rooms" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Rooms for rent</Text>
-                      <Pressable onPress={() => editFromReview(1)} accessibilityRole="button" accessibilityLabel="Edit rooms for rent"><Text style={{ color: C.primary, fontSize: 14, fontWeight: '700' }}>Edit</Text></Pressable>
+                      <Pressable onPress={() => editFromReview(2)} accessibilityRole="button" accessibilityLabel="Edit rooms for rent"><Text style={{ color: C.primary, fontSize: 14, fontWeight: '700' }}>Edit</Text></Pressable>
                     </View>
                     {roomDrafts.map((d, i) => (
                       <Text key={d.key} style={{ fontSize: 14, color: C.ink2 }}>
@@ -1645,8 +1668,8 @@ export default function WebCreateListingScreen() {
               </View>
               <Text style={{ fontSize: 13, color: C.ink2, lineHeight: 19 }}>
                 {step === 0 ? 'Write a clear, specific title. Mention the neighborhood and a standout feature.' :
-                 step === 1 ? 'Set a clear monthly rent and include whether utilities or fees are separate.' :
-                 step === 2 ? 'Renters search by neighborhood. Make sure to pick the most accurate one — not just the nearest.' :
+                 step === 2 ? 'Set a clear monthly rent and include whether utilities or fees are separate.' :
+                 step === 1 ? 'Renters search by neighborhood. Make sure to pick the most accurate one — not just the nearest.' :
                  step === 3 ? 'List the amenities you actually have. Be honest — renters report mismatches.' :
                  step === 4 ? 'Use a bright, well-lit cover photo that shows the space clearly. A wide-angle shot helps.' :
                  step === 5 ? 'Keep your move-in date accurate so renters know when the space is actually available.' :

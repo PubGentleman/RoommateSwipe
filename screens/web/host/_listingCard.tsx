@@ -5,6 +5,7 @@ import { PrivateRNImage as Image } from '../../../components/PrivateImage';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { H } from './_shell';
+import { TOP_UPS_ENABLED } from '../../../services/topUpService';
 import { isListingBoosted } from '../../../utils/hostPricing';
 import { getLinesForStop } from '../../../utils/transitHelpers';
 import { roomListingChipLabel } from '../../../utils/roomsForRent';
@@ -163,13 +164,15 @@ export function ListingCard({
 
         <Pressable
           style={inquiries > 0 ? s.inquiryRow : s.inquiryRowEmpty}
-          onPress={() => inquiries > 0 ? go('WebHostInquiries', { listingId: p.id }) : go('WebListingBoost', { listingId: p.id })}
+          onPress={() => inquiries > 0 ? go('WebHostInquiries', { listingId: p.id }) : (TOP_UPS_ENABLED ? go('WebListingBoost', { listingId: p.id }) : go('WebListingPerformance', { id: p.id, listingId: p.id }))}
         >
           <Feather name={inquiries > 0 ? 'users' : 'message-square'} size={14} color={inquiries > 0 ? COLORS.coral : H.ink3} />
           <Text style={inquiries > 0 ? s.inquiryRowText : s.inquiryRowTextEmpty}>
             {inquiries > 0
               ? <><Text style={{ color: COLORS.coral, fontWeight: '700' }}>{inquiries} renter{inquiries !== 1 ? 's' : ''}</Text> interested</>
-              : <>No inquiries yet — <Text style={{ color: COLORS.coral, fontWeight: '700' }}>Boost to get noticed</Text></>}
+              : (TOP_UPS_ENABLED
+                  ? <>No inquiries yet — <Text style={{ color: COLORS.coral, fontWeight: '700' }}>Boost to get noticed</Text></>
+                  : <>No inquiries yet</>)}
           </Text>
           <Feather name="chevron-right" size={14} color={H.ink4} style={{ marginLeft: 'auto' as any }} />
         </Pressable>

@@ -25,6 +25,15 @@ export function isRecoveryPath(pathname: string | undefined | null): boolean {
   return /^\/auth\/new-password\/?$/i.test(pathname.trim());
 }
 
+/** True when pathname is a group invite link whose ?code= is a group invite code, NOT a Supabase auth code. */
+export function isGroupInvitePath(pathname: string | undefined | null): boolean {
+  if (!pathname) return false;
+  const p = pathname.trim();
+  return /^\/groups\/accept\/?$/i.test(p)
+    || /^\/join\/[^/]+\/?$/i.test(p)
+    || /^\/group-invite\/[^/]+\/?$/i.test(p);
+}
+
 /** Parse query and hash parameters into a single URLSearchParams map (query takes precedence). */
 export function readAuthUrlParams(search = '', hash = ''): URLSearchParams {
   const out = new URLSearchParams();
@@ -143,6 +152,9 @@ export function parseUnconsumedAuthCallback(
     };
   }
   if (params.get('code')) {
+    if (isGroupInvitePath(loc.pathname)) {
+      return { kind: 'none' };
+    }
     if (onRecovery) {
       return {
         kind: 'recovery_invalid',

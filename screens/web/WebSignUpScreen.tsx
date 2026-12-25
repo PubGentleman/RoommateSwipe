@@ -10,6 +10,7 @@ import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { UserIcon, HomeIcon, UsersIcon, GridIcon } from '../../components/ui/LucideIcons';
 import { AA } from '../../constants/a11yColors';
+import { readPendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
 import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, type NameFieldErrors } from '../../utils/signupValidation';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
@@ -170,6 +171,14 @@ export default function WebSignUpScreen() {
                 <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.ink3} autoCapitalize="none" autoComplete="email" accessibilityLabel="Email address" keyboardType="email-address" style={s.input} />
               </View>
               <View>
+                {isPendingGroupInviteRedirect(readPendingRedirect()) ? (
+                  <View testID="signup-group-invite-banner" style={{ padding: 12, borderRadius: 8, backgroundColor: '#FFF9E8', borderWidth: 1, borderColor: '#111111', marginBottom: 12 }}>
+                    <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>
+                      Sign in or create an account to join your friend's group
+                      {extractGroupInviteCode(readPendingRedirect()) ? ` (code ${extractGroupInviteCode(readPendingRedirect())})` : ''}.
+                    </Text>
+                  </View>
+                ) : null}
                 <Text style={s.lbl}>Date of birth <Text style={{ color: C.ink3, fontWeight: '500' }}>(required)</Text></Text>
                 {React.createElement('input', {
                   type: 'date',
@@ -246,6 +255,8 @@ export default function WebSignUpScreen() {
               <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any); } catch { /* no-op */ } }}>Terms of Service</Text>
               {' '}and{' '}
               <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebPrivacyPolicy' as any); } catch { /* no-op */ } }}>Privacy Policy</Text>
+              {', and acknowledge our '}
+              <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any, { section: 'fair-housing' }); } catch { /* no-op */ } }}>Fair Housing Notice</Text>
               {'.'}
             </Text>
           </View>

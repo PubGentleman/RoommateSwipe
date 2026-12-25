@@ -108,7 +108,7 @@ describe('QA Pass 14 fixes', () => {
       const wcl = src('screens/web/WebCreateListingScreen.tsx');
       expect(wcl).toContain("hostLivesIn: l.host_lives_in === true ? 'yes' : ''");
       expect(wcl).toContain('hostLivesInAnswered: l.host_lives_in === true');
-      expect(wcl).toContain('attested: !!l.not_publicly_assisted_attested_at');
+      expect(wcl).toContain('attested: !!(l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested)');
     });
 
     it('Draft publish skips redundant second confirm after state terms acceptance', () => {

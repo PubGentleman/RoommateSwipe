@@ -14,6 +14,8 @@ import HostRoommateProfileSwitch from '../../components/HostRoommateProfileSwitc
 import { HostRenterSearchSetting } from '../../components/HostRenterSearchPrompt';
 import { WebHostAccountPage } from './_hostAccount';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
 import { ownNameParts, formatProfileLocation } from '../../utils/displayName';
 import { completenessFromRows } from '../../utils/firstProfileWizard';
 import { getMyProfile } from '../../services/profileService';
@@ -171,19 +173,13 @@ function WebRenterProfile() {
                 ) : (
                   <Sub style={{ marginTop: 8 }}>Your profile is complete.</Sub>
                 )}
-              </Card>
-            ) : null}
+              </Card>) : null}
 
-            <Card>
-              <H3 style={{ marginBottom: 12 }}>About me</H3>
-              {bio ? (
-                <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>{bio}</Text>
-              ) : (
-                <Pressable onPress={goEdit}><Text style={{ color: C.ink3, fontSize: 14 }}>No bio yet. Add a few lines about yourself →</Text></Pressable>
-              )}
-            </Card>
+            <SearchModeSwitcherPill variant="card" />
+            <Card><H3 style={{ marginBottom: 12 }}>About me</H3>
+              {bio ? <Text style={{ color: C.ink2, lineHeight: 22, fontSize: 14 }}>{bio}</Text> : <Pressable onPress={goEdit}><Text style={{ color: C.ink3, fontSize: 14 }}>No bio yet. Add a few lines about yourself →</Text></Pressable>}</Card>
 
-            <Card>
+            {!isWholeRenterProfile(user) ? (<><Card>
               <H3 style={{ marginBottom: 16 }}>Lifestyle</H3>
               {lifestyle.length ? (
                 <View style={{ gap: 12 }}>
@@ -210,7 +206,7 @@ function WebRenterProfile() {
               ) : (
                 <Pressable onPress={goEdit}><Text style={{ color: C.ink3, fontSize: 14 }}>No interests added yet →</Text></Pressable>
               )}
-            </Card>
+            </Card></>) : null}
 
             <Card>
               <H3 style={{ marginBottom: 12 }}>Photos</H3>
@@ -237,7 +233,7 @@ function WebRenterProfile() {
                 </Pressable>
               </View>
               {photos.length === 0 ? (
-                <Sub style={{ marginTop: 10 }}>Add a photo so people can see who they'd be living with.</Sub>
+                <Sub style={{ marginTop: 10 }}>{isWholeRenterProfile(user) ? 'Add a photo for your profile and host inquiries.' : "Add a photo so people can see who they'd be living with."}</Sub>
               ) : null}
             </Card>
 

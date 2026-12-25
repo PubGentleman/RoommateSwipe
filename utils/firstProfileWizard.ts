@@ -226,8 +226,9 @@ export function payoffLines(counts: AreaCounts | null, areas: string[]): { headl
   return { headline: "You're all set.", detail: [r, l].filter(Boolean).join(' and ') + '.' };
 }
 
-/** Which optional boost tour fits the path the renter picked ("I'm not sure yet" is stored as with_roommates). */
-export function boostRouteFor(searchType: string | null | undefined): 'WebRoommateOnboarding' | 'WebPlaceSeekerOnboarding' {
+/** Which optional boost tour / next setup step fits the path the renter picked ("I'm not sure yet" is stored as with_roommates). */
+export function boostRouteFor(searchType: string | null | undefined): 'WebRoommateOnboarding' | 'WebPlaceSeekerOnboarding' | 'WebMyGroup' {
+  if (searchType === 'have_group') return 'WebMyGroup';
   return searchType === 'solo' || searchType === 'entire_apartment' ? 'WebPlaceSeekerOnboarding' : 'WebRoommateOnboarding';
 }
 

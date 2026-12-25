@@ -18,6 +18,8 @@ import { useModeActions } from '../../hooks/useModeActions';
 import { resolveAppRole } from '../../utils/roleAccess';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../WebBrandLogo';
+import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
 import { ownNameParts, safeInitials } from '../../utils/displayName';
@@ -341,6 +343,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     viewsDays: week?.viewsDays ?? null,
   }), [week, monetization.paywallLive]);
 
+  const isWholeRenter = isRenter && isWholeRenterProfile(user);
   const renterStats = useMemo(() => renterThisWeekStats({
     newMatches: renterWeek?.newMatches ?? null,
     likedYou: renterWeek?.likedYou ?? null,
@@ -389,6 +392,8 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           </View>
         </View>
 
+        {isRenter ? <SearchModeSwitcherPill variant="sidebar" /> : null}
+
         <View style={{ gap: 2 }}>
           {items.filter((it) => navKeyEnabled(it.key)).map((it) => (
             <Row
@@ -430,7 +435,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           <View style={ss.card} testID="sidebar-renter-this-week">
             <Text style={ss.cardTitle}>THIS WEEK</Text>
             <View style={{ marginTop: 4 }}>
-              {renterStats.map((st) => (
+              {renterStats.filter((st) => !isWholeRenter || (st.key !== 'matches' && st.key !== 'likedYou')).map((st) => (
                 <Pressable
                   key={st.key}
                   onPress={() => go(st.route, st.params)}

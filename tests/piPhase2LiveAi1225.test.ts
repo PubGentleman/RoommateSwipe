@@ -250,10 +250,10 @@ describe('Pi Phase 2: listing breakdowns', () => {
   it('deterministic breakdown covers rent, room type, neighborhood logistics, move-in/lease, rules and 2 host questions', () => {
     const b = deterministicBreakdown(listingLogistics(listingRow));
     expect(b.rent).toContain('$1,600');
-    expect(b.roomType).toContain('private room');
+    expect(b.roomType).toContain('Private room');
     expect(b.neighborhoodLogistics).toContain('Bushwick');
     expect(b.neighborhoodLogistics).toMatch(/L, M/);
-    expect(b.moveInAndLease).toContain('2027-01-15');
+    expect(b.moveInAndLease).toContain('Jan 15, 2027');
     expect(b.hostQuestions).toHaveLength(2);
     expect(b.logisticsTable.find((r) => r.label === 'Rent')?.value).toBe('$1,600/mo');
   });

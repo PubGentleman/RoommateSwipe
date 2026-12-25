@@ -56,9 +56,11 @@ export const RENTER_TABS = ['Explore', 'Roommates', 'Groups', 'Messages', 'Profi
 // Dec 14 2026 (Errol approved): individual hosts see Dashboard first in the bottom bar; the app still opens on Listings.
 export const HOST_TABS = ['Dashboard', 'Listings', 'Applications', 'Messages', 'Profile'] as const;
 
-/** CTO-65/CTO-67 (Wave 1): whole-apartment renters don't look for roommates or roommate groups: Roommates and Groups are hidden. */
+/** CTO-65/CTO-67 (Wave 1): whole-apartment renters hide Roommates & Groups; have_group renters hide Roommates (keep Groups). */
 export function renterTabsFor(searchType: string | null | undefined): readonly string[] {
-  return searchType === 'entire_apartment' ? RENTER_TABS.filter((t) => t !== 'Roommates' && t !== 'Groups') : RENTER_TABS;
+  if (searchType === 'entire_apartment') return RENTER_TABS.filter((t) => t !== 'Roommates' && t !== 'Groups');
+  if (searchType === 'have_group') return RENTER_TABS.filter((t) => t !== 'Roommates');
+  return RENTER_TABS;
 }
 
 /** Labels shown in the tab bars and sidebars (route name -> label). */

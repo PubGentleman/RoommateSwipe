@@ -9,6 +9,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
+import { TOP_UPS_ENABLED } from '../../services/topUpService';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { PaywallSheet } from '../../components/PaywallSheet';
 import { StorageService } from '../../utils/storage';
@@ -547,7 +548,7 @@ export const MyListingsScreen = () => {
               <View style={styles.inquiryRowLeft}>
                 <Feather name="message-square" size={16} color={theme.textSecondary} />
                 <Text style={styles.inquiryRowTextEmpty}>
-                  No inquiries yet — <Text style={{ color: '#ff8070' }}>Boost to get noticed</Text>
+                  {TOP_UPS_ENABLED ? <>No inquiries yet — <Text style={{ color: '#ff8070' }}>Boost to get noticed</Text></> : 'No inquiries yet'}
                 </Text>
               </View>
               <Feather name="chevron-right" size={14} color="rgba(255,107,91,0.4)" />

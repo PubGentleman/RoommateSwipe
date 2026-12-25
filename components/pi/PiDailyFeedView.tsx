@@ -329,7 +329,7 @@ export default function PiDailyFeedView() {
           </ScrollView>
 
           <View style={s.composer} testID="pi-qa-bar">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
               {PI_LIVE_CHIPS.map((chip) => (
                 <Pressable key={chip.id} onPress={() => ask('', chip.id)} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.id}`}>
                   <Text style={s.chipText}>{chip.label}</Text>
@@ -588,11 +588,11 @@ const s = StyleSheet.create({
   bubble: { borderWidth: 1, borderColor: PI.border, padding: 10, maxWidth: '92%' },
   bubbleUser: { alignSelf: 'flex-end', backgroundColor: PI.surfaceMuted },
   bubblePi: { alignSelf: 'flex-start', backgroundColor: PI.surface },
-  composer: { backgroundColor: PI.surface, borderTopWidth: 1, borderTopColor: PI.border, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 },
+  composer: { backgroundColor: PI.surface, borderTopWidth: 1, borderTopColor: PI.border, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, maxWidth: '100%', overflow: 'hidden' },
   chip: { height: 44, paddingHorizontal: 12, borderRadius: 2, borderWidth: 1, borderColor: PI.border, justifyContent: 'center', backgroundColor: PI.surface },
   chipText: { fontSize: 14, lineHeight: 18, fontWeight: '600', color: PI.text },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, height: 48, paddingHorizontal: 12, borderRadius: 4, borderWidth: 1, borderColor: PI.border, backgroundColor: PI.bg, fontSize: 16, color: PI.text },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minWidth: 0 },
+  input: { flex: 1, minWidth: 0, height: 48, paddingHorizontal: 12, borderRadius: 4, borderWidth: 1, borderColor: PI.border, backgroundColor: PI.bg, fontSize: 16, color: PI.text },
   send: { width: 44, height: 44, borderRadius: 4, backgroundColor: PI.amber, borderWidth: 1, borderColor: PI.border, alignItems: 'center', justifyContent: 'center' },
   sendText: { fontSize: 22, lineHeight: 26, fontWeight: '700', color: PI.onAmber },
   attrib: { ...MONO, fontSize: 14, lineHeight: 18, color: PI.muted, textAlign: 'right', marginTop: 6 },

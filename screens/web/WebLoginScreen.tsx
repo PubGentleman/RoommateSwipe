@@ -1,5 +1,6 @@
 import React from 'react';
 import { AA } from '../../constants/a11yColors';
+import { readPendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -164,6 +165,14 @@ export default function WebLoginScreen() {
                   </Pressable>
                 </View>
               </View>
+              {isPendingGroupInviteRedirect(readPendingRedirect()) ? (
+                <View testID="login-group-invite-banner" style={{ padding: 12, borderRadius: 8, backgroundColor: '#FFF9E8', borderWidth: 1, borderColor: '#111111' }}>
+                  <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>
+                    Sign in or create an account to join your friend's group
+                    {extractGroupInviteCode(readPendingRedirect()) ? ` (code ${extractGroupInviteCode(readPendingRedirect())})` : ''}.
+                  </Text>
+                </View>
+              ) : null}
               {errorMsg ? (
                 <Text accessibilityRole="alert" testID="login-error" style={{ color: '#DC2626', fontSize: 13, fontWeight: '600' }}>{errorMsg}</Text>
               ) : null}

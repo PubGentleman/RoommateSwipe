@@ -9,7 +9,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { USER_WITH_PROFILE_HOST_SAFE_SELECT, USER_PUBLIC_SELECT, PROFILE_PUBLIC_SELECT } from '../../lib/publicColumns';
 import {
-  buildHostMatchmakerPicks, hostMatchmakerTier, HOST_MATCHMAKER_TIER_NOTE,
+  buildHostMatchmakerPicks, scoreHostMatchmakerCandidate, hostMatchmakerTier, HOST_MATCHMAKER_TIER_NOTE,
   type HostMatchmakerHost, type HostMatchmakerPick, type HostMatchmakerRenter,
 } from '../../supabase/functions/_shared/matching/hostMatchmaker';
 
@@ -25,6 +25,8 @@ export interface HostMatchmakerPicksProps {
   hostId: string | null | undefined;
   hostType?: string | null;
   onOpenRenter?: (renterId: string) => void;
+  /** Unified bidirectional/objective matchmaker scores for every browsable renter so cards match Pi's Picks. */
+  onScores?: (scores: Map<string, number>) => void;
 }
 
 /** Loads the host's own profile (live-in tier only) and the raw host-safe rows for the browsable renters. */
@@ -67,18 +69,32 @@ function useMatchmakerRows(enabled: boolean, liveIn: boolean, hostId: string | n
   return { host, rows };
 }
 
-export function HostMatchmakerPicks({ listing, renters, hostId, hostType, onOpenRenter }: HostMatchmakerPicksProps) {
+export function HostMatchmakerPicks({ listing, renters, hostId, hostType, onOpenRenter, onScores }: HostMatchmakerPicksProps) {
   const tier = hostMatchmakerTier(listing as Row, hostType);
   const ids = useMemo(() => [...new Set((renters ?? []).map((r) => String(r?.id ?? '')).filter(Boolean))].sort(), [renters]);
   const { host, rows } = useMatchmakerRows(!!listing, tier === 'live_in', hostId, ids);
 
-  const result = useMemo(() => {
-    const input: HostMatchmakerRenter[] = (renters ?? []).filter((r) => r?.id).map((r) => {
+  const scoredInputs = useMemo<HostMatchmakerRenter[]>(() => {
+    return (renters ?? []).filter((r) => r?.id).map((r) => {
       const raw = rows.get(String(r.id));
       return { ...(r as Row), id: String(r.id), name: r.name ?? null, userRow: raw?.userRow ?? null, profileRow: raw?.profileRow ?? null };
     });
-    return buildHostMatchmakerPicks(tier === 'live_in' ? host : null, input, listing as Row, { hostType });
-  }, [renters, rows, host, listing, hostType, tier]);
+  }, [renters, rows]);
+
+  const result = useMemo(
+    () => buildHostMatchmakerPicks(tier === 'live_in' ? host : null, scoredInputs, listing as Row, { hostType }),
+    [scoredInputs, host, listing, hostType, tier],
+  );
+
+  useEffect(() => {
+    if (!onScores || !listing) return;
+    const map = new Map<string, number>();
+    for (const r of scoredInputs) {
+      const p = scoreHostMatchmakerCandidate(tier === 'live_in' ? host : null, r, listing as Row, { hostType });
+      map.set(p.renterId, p.score);
+    }
+    onScores(map);
+  }, [onScores, scoredInputs, host, listing, hostType, tier]);
 
   if (!listing) return null;
 

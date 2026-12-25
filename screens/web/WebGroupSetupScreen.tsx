@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { createGroup, friendlyGroupCreateError, GroupData } from '../../services/groupService';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
 
-const VIBES = ['Quiet', 'Social', 'Creative', 'LGBTQ+', 'Pet-friendly', 'Foodie', 'Fitness'];
+const VIBES = ['Quiet', 'Social', 'Creative', 'Pet-friendly', 'Foodie', 'Fitness'];
 
 const num = (s: string) => {
   const n = Number(String(s).replace(/[^0-9.]/g, ''));
@@ -51,7 +51,7 @@ export default function WebGroupSetupScreen() {
       };
       const created: any = await createGroup(user.id, payload);
       notify('Group created');
-      if (created?.id) navigation.navigate('WebMyGroup' as any, { groupId: created.id });
+      if (created?.id) navigation.navigate('WebMyGroup' as any, { groupId: created.id, newlyCreated: true });
       else navigation.navigate('WebGroups' as any);
     } catch (e: any) {
       setError(friendlyGroupCreateError(e));

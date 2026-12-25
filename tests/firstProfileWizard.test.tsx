@@ -148,7 +148,7 @@ describe('helpers', () => {
   });
   it('boost route follows the chosen path', () => {
     expect(boostRouteFor('with_roommates')).toBe('WebRoommateOnboarding');
-    expect(boostRouteFor('have_group')).toBe('WebRoommateOnboarding');
+    expect(boostRouteFor('have_group')).toBe('WebMyGroup');
     expect(boostRouteFor('solo')).toBe('WebPlaceSeekerOnboarding');
     expect(boostRouteFor('entire_apartment')).toBe('WebPlaceSeekerOnboarding');
     expect(boostRouteFor(null)).toBe('WebRoommateOnboarding');

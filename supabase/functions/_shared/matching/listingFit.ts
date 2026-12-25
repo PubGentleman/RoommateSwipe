@@ -219,9 +219,9 @@ export function scoreRenterForListing(renter: RenterFacts, listing: HostListingF
   let score = w ? Math.round((e / w) * 100) : 50;
   if (bf && bf.overBy > 0.1) score = Math.min(score, 59);
   const typePart = parts.find((p) => p.factor === 'type');
-  if (typePart && typePart.score === 0) score = Math.min(score, 40);
   const hard = parts.filter((p) => p.score <= 0.1).length;
-  if (hard >= 2) score = Math.min(score, 49);
+  if (typePart && typePart.score === 0) score = Math.min(score, hard >= 2 ? 20 : 40);
+  else if (hard >= 2) score = Math.min(score, 49);
   return { status: 'ok', score, parts, reason: hostFitReason(parts) };
 }
 

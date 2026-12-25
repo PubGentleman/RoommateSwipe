@@ -6,6 +6,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, Act
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
 import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
+import { isWholeRenterProfile, isGroupSeekerProfile } from '../../utils/wholeApartment';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
@@ -649,9 +650,11 @@ export default function WebMessagesScreen() {
                   : 'No conversations yet'}
               </Text>
               <Text style={s.emptySub}>
-                {tab === 'hosts'
+                {isHost
+                  ? 'Messages from interested renters and applicants will appear here.'
+                  : tab === 'hosts' || isWholeRenterProfile(user)
                   ? 'Reach out to a host from a listing to start a conversation.'
-                  : tab === 'groups'
+                  : tab === 'groups' || isGroupSeekerProfile(user)
                   ? 'Join or create a group to start chatting.'
                   : 'Match with roommates to start chatting.'}
               </Text>

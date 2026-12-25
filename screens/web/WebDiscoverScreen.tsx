@@ -5,7 +5,7 @@ import { WebPage } from './_shell';
 import WebExploreScreen from './WebExploreScreen';
 import WebRoommatesScreen from './WebRoommatesScreen';
 import { useAuth } from '../../contexts/AuthContext';
-import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { resolveDiscoverTab, type DiscoverTab } from '../../utils/discoverTab';
@@ -22,7 +22,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const wholeOnly = isWholeRenterProfile(user as any);
+  const wholeOnly = isWholeOrGroupRenterProfile(user as any);
   // Same gate as the /roommates route (roleScreen('WebRoommates')): hosts, agents and companies never see Roommates.
   const allowRoommates = canAccessRoute(resolveAppRole(user as any), 'WebRoommates');
   const roomsOnly = wholeOnly || !allowRoommates;

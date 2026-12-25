@@ -36,7 +36,7 @@ export default function InviteFriendsScreen({ groupId, inviteCode, groupName, on
   };
 
   const shareLink = async () => {
-    const url = Linking.createURL(`join/${inviteCode}`);
+    const url = `https://rhomeapp.io/groups/accept?code=${encodeURIComponent(inviteCode)}`;
     const displayName = groupName || 'our group';
     await Share.share({
       message: `Join ${displayName} on Rhome! Use invite code: ${inviteCode}\n\n${url}`,

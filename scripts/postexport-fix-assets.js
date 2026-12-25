@@ -34,6 +34,7 @@ for (const d of dirs) {
 
 // Rewrite references: only inside /assets/... URL paths, never generic code strings.
 const urlRe = /(\/assets\/(?:[A-Za-z0-9_.@~-]+\/)*?)node_modules\//g;
+const escapedUrlRe = /(\\\/assets\\\/(?:[A-Za-z0-9_.@~-]+\\\/)*?)node_modules\\\//g;
 let rewritten = 0;
 function rewriteFiles(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -41,10 +42,9 @@ function rewriteFiles(dir) {
     if (entry.isDirectory()) rewriteFiles(full);
     else if (/\.(js|html|json|css|map)$/.test(entry.name)) {
       const src = fs.readFileSync(full, 'utf8');
-      const next = src.replace(urlRe, (_m, p1) => {
-        rewritten++;
-        return `${p1}${NEW_NAME}/`;
-      });
+      const next = src
+        .replace(urlRe, (_m, p1) => { rewritten++; return `${p1}${NEW_NAME}/`; })
+        .replace(escapedUrlRe, (_m, p1) => { rewritten++; return `${p1}${NEW_NAME}\\/ `.trim(); });
       if (next !== src) fs.writeFileSync(full, next);
     }
   }

@@ -39,6 +39,8 @@ export default function WebMyGroupScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const targetGroupId: string | undefined = route?.params?.groupId;
+  const newlyCreated: boolean = !!route?.params?.newlyCreated;
+  const [copiedLink, setCopiedLink] = useState(false);
   const { user } = useAuth();
   const [tab, setTab] = useState<'overview' | 'members'>('overview');
   const [group, setGroup] = useState<any>(null);
@@ -111,6 +113,7 @@ export default function WebMyGroupScreen() {
           <Sub style={{ marginTop: 4, textAlign: 'center' }}>Create a group or join an open one to get started.</Sub>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
             <Button label="+ Create group" onPress={() => navigation.navigate('WebGroupSetup' as any)} />
+            <Button label="I have an invite code" variant="outline" onPress={() => navigation.navigate('WebAcceptGroupInvite' as any)} />
             <Button label="Browse open groups" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
           </View>
         </ScrollView>
@@ -181,10 +184,41 @@ export default function WebMyGroupScreen() {
           </Sub>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <Button label={`View members (${members.length})`} variant="outline" onPress={() => setTab('members')} />
-            <Button label="Apartment shortlist" variant="outline" onPress={() => navigation.navigate('WebApartmentGroup' as any, { groupId: group.id })} />
+            <Button label="Apartment shortlist" variant="outline" onPress={() => navigation.navigate('WebGroupApartmentSuggestions' as any, { id: group.id, groupId: group.id })} />
           </View>
         </Card></View>
         )}
+
+        {group.invite_code ? (
+          <Card style={{ marginBottom: 16, borderColor: newlyCreated ? '#111111' : C.line, backgroundColor: newlyCreated ? '#FFF9E8' : C.bg }}>
+            <H3>{newlyCreated ? 'Share your group invite link' : 'Invite friends to join'}</H3>
+            <Sub style={{ marginTop: 4 }}>
+              Send this link so your friends can sign up and land straight in your group.
+            </Sub>
+            <View style={{ marginTop: 10, flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <View style={{ flex: 1, minWidth: 220, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: '#FFFFFF' }}>
+                <Text selectable numberOfLines={1} style={{ fontSize: 13, fontWeight: '600', color: C.ink }} testID="my-group-invite-link">
+                  {`${typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://rhomeapp.io'}/groups/accept?code=${encodeURIComponent(group.invite_code)}`}
+                </Text>
+              </View>
+              <Button
+                label={copiedLink ? 'Copied!' : 'Copy link'}
+                onPress={() => {
+                  const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://rhomeapp.io';
+                  const url = `${origin}/groups/accept?code=${encodeURIComponent(group.invite_code)}`;
+                  try {
+                    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                      void navigator.clipboard.writeText(url);
+                    }
+                  } catch { /* ignore */ }
+                  setCopiedLink(true);
+                  notify('Invite link copied!');
+                  setTimeout(() => setCopiedLink(false), 2000);
+                }}
+              />
+            </View>
+          </Card>
+        ) : null}
 
         {tab === 'overview' ? (
         <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>

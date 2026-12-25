@@ -213,7 +213,17 @@ export default function WebFirstProfileWizardScreen() {
     setUploading(true); setError(null);
     try {
       const url = await uploadProfilePhoto(user.id, uri, name);
+      const nextPhotos = draft.photos.length >= MAX_PROFILE_PHOTOS ? draft.photos : [...draft.photos, url];
       setDraft((d) => (d.photos.length >= MAX_PROFILE_PHOTOS ? d : { ...d, photos: [...d.photos, url] }));
+      // Persist immediately so navigating away or reloading /profile never loses the uploaded Q1 photo.
+      if (nextPhotos.length > draft.photos.length) {
+        try {
+          await updateProfile(user.id, { photos: nextPhotos });
+          setAvatarUrl(nextPhotos[0]);
+        } catch {
+          // Will be retried when the user clicks Next.
+        }
+      }
       return true;
     } catch (e: any) {
       setError(e?.message || 'Upload failed. Try another photo.');

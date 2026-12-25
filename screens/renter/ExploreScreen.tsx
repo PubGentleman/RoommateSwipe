@@ -40,6 +40,7 @@ import { getDiscoverableGroupsForListing } from '../../services/groupService';
 import { getUserPreformedGroup, addToShortlist } from '../../services/preformedGroupService';
 import { Property, PropertyFilter, AdvancedPropertyFilter, User, RoommateProfile, InterestCard, Conversation, Group } from '../../types/models';
 import AdvancedFilterSheet from '../../components/AdvancedFilterSheet';
+import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
 import { markMatchesSeen, SavedSearchFilters } from '../../services/savedSearchService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -2217,6 +2218,7 @@ export const ExploreScreen = () => {
                 />
               </View>
             ) : null}
+            {user?.role === 'renter' ? <SearchModeSwitcherPill variant="compact" /> : null}
             <View ref={exploreTour.setRef('filter')} collapsable={false}>
               <HeaderIconButton
                 icon="sliders"

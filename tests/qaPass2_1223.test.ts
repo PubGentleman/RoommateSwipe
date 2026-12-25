@@ -54,7 +54,7 @@ describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
     expect(wcl).toContain('if (seq !== addrSeq.current) return;');
     expect(wcl).toContain('clearGeoCoords()');
     expect(wcl).toContain('regeocodeAddress(form.address, form.city, form.state)');
-    expect(wcl).toContain("neighborhood: d.neighborhood || ''");
+    expect(wcl).toContain("neighborhood: d.neighborhood || prev.neighborhood || ''");
     expect(wcl).toContain("city: d.city || ''");
   });
 
