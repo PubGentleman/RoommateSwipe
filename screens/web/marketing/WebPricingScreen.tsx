@@ -93,22 +93,27 @@ export default function WebPricingScreen() {
     <MarketingShell active="WebPricing">
       <Section bg={M.bg2} pad={60}>
         <View style={{ alignItems: 'center' }}>
-          <Eyebrow>Pricing</Eyebrow>
-          <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Free to use. Flat plans for hosts.</H1>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Eyebrow>Pricing</Eyebrow>
+            <View style={{ backgroundColor: M.amber, borderWidth: 1, borderColor: '#111111', borderRadius: 2, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: '#111111', ...(Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {}) }}>BETA: PAYWALL & BOOSTS OFF</Text>
+            </View>
+          </View>
+          <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to use. Flat plans for hosts.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Rhome is free to use for renters and hosts. Optional paid upgrades are available. Hosts, agents and companies can choose a flat monthly subscription with a monthly allowance. Start free with 1 listing. Upgrade any time for more. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99. Nothing is priced per match, per renter, per lease or per placement.
+            Rhome is free to use for renters and hosts during beta — paid subscriptions, boosts, and Super Interest packs are turned off right now. When enabled, plans are flat monthly fees: Free ($0, 1 listing, 0 Super Interests/mo), Plus ($14.99/mo, 2 Super Interests/mo), and Elite ($29.99/mo, 5 Super Interests/mo). Optional Super Interest packs (1 for $0.99, 3 for $1.99, 10 for $4.99) never expire. Nothing is priced per match, per renter, per lease, or per placement.
           </Lead>
         </View>
       </Section>
 
       <Section bg={M.bg} pad={40}>
         <View style={{ alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', backgroundColor: M.bg2, borderRadius: 999, padding: 4 }}>
-            <Pressable onPress={() => setAnnual(false)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRadius: 999, backgroundColor: !annual ? M.bg : 'transparent' }}>
-              <Text style={{ fontWeight: '600', color: !annual ? M.ink : M.ink2 }}>Monthly</Text>
+          <View style={{ flexDirection: 'row', backgroundColor: M.bg, borderWidth: 1, borderColor: '#111111', borderRadius: 4, overflow: 'hidden' }}>
+            <Pressable onPress={() => setAnnual(false)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRightWidth: 1, borderRightColor: '#111111', backgroundColor: !annual ? M.primary : M.bg }}>
+              <Text style={{ fontWeight: '700', color: '#111111' }}>Monthly</Text>
             </Pressable>
-            <Pressable onPress={() => setAnnual(true)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRadius: 999, backgroundColor: annual ? M.bg : 'transparent' }}>
-              <Text style={{ fontWeight: '600', color: annual ? M.ink : M.ink2 }}>Annual</Text>
+            <Pressable onPress={() => setAnnual(true)} style={{ paddingHorizontal: 28, paddingVertical: 10, backgroundColor: annual ? M.primary : M.bg }}>
+              <Text style={{ fontWeight: '700', color: '#111111' }}>Annual</Text>
             </Pressable>
           </View>
           <Text style={{ color: M.ink3, fontSize: 14, marginTop: 12 }}>Annual plans: 2 months free (10 × monthly)</Text>
@@ -126,8 +131,8 @@ export default function WebPricingScreen() {
       </Section>
 
       <PlanGroup title="Hosts & landlords" lead="For people who own or manage the property they list." type="host" annual={annual} onCta={() => go('WebSignUp')} />
-      <PlanGroup title="Agents" lead="For licensed real estate agents. A verified, active license is required." type="agent" annual={annual} onCta={() => go('WebSignUp')} />
-      <PlanGroup title="Companies" lead="For brokerages and property management companies." type="company" annual={annual} onCta={() => go('WebContact')} />
+      <PlanGroup title="Agents (not active during beta)" lead="For licensed real estate agents (not active during beta). A verified, active license will be required." type="agent" annual={annual} onCta={() => go('WebSignUp')} />
+      <PlanGroup title="Companies (not active during beta)" lead="For brokerages and property management companies (not active during beta)." type="company" annual={annual} onCta={() => go('WebContact')} />
 
       <Section bg={M.bg} pad={40}>
         <Text style={{ fontSize: 13, color: M.ink3, textAlign: 'center', maxWidth: 720, marginHorizontal: 'auto' as any }}>

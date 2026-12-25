@@ -8,6 +8,7 @@ import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { UserIcon, HomeIcon, UsersIcon, GridIcon } from '../../components/ui/LucideIcons';
 import { AA } from '../../constants/a11yColors';
 import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, type NameFieldErrors } from '../../utils/signupValidation';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
@@ -21,11 +22,20 @@ const C = {
 };
 
 const ROLES = [
-  { key: 'renter', emoji: '👤', title: 'Renter', l1: 'Find roommates', l2: 'in NYC' },
-  { key: 'host', emoji: '🏠', title: 'Host', l1: 'List your', l2: 'apartment' },
-  { key: 'agent', emoji: '🤝', title: 'Agent', l1: 'List properties &', l2: 'manage clients' },
-  { key: 'company', emoji: '🏢', title: 'Company', l1: 'Corporate', l2: 'housing' },
+  { key: 'renter', title: 'Renter', l1: 'Find roommates', l2: 'in NYC' },
+  { key: 'host', title: 'Host', l1: 'List your', l2: 'apartment' },
+  { key: 'agent', title: 'Agent', l1: 'List properties &', l2: 'manage clients' },
+  { key: 'company', title: 'Company', l1: 'Corporate', l2: 'housing' },
 ];
+
+function RoleIcon({ roleKey }: { roleKey: string }) {
+  switch (roleKey) {
+    case 'renter': return <UserIcon size={22} color="#111111" />;
+    case 'host': return <HomeIcon size={22} color="#111111" />;
+    case 'agent': return <UsersIcon size={22} color="#111111" />;
+    default: return <GridIcon size={22} color="#111111" />;
+  }
+}
 
 function WebSignupForm({ onSubmit, children }: { onSubmit: () => void; children: React.ReactNode }) {
   if (Platform.OS === 'web') {
@@ -211,9 +221,11 @@ export default function WebSignUpScreen() {
                     accessibilityRole="radio"
                     accessibilityLabel={`${r.title}: ${r.l1} ${r.l2}`}
                     aria-checked={sel}
-                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: '#111111', backgroundColor: '#FFE9E6', borderWidth: 2 }]}
+                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: '#111111', borderLeftWidth: 4, borderLeftColor: '#FF5A4A', backgroundColor: '#FFE9E6' }]}
                   >
-                    <Text style={{ fontSize: 30, marginBottom: 8 }}>{r.emoji}</Text>
+                    <View style={{ width: 42, height: 42, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: sel ? '#FF5A4A' : '#F4F4F2', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                      <RoleIcon roleKey={r.key} />
+                    </View>
                     <Text style={s.roleTitle}>{r.title}</Text>
                     <Text style={s.roleSub}>{r.l1}</Text>
                     <Text style={s.roleSub}>{r.l2}</Text>

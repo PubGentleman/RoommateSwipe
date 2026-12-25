@@ -6000,7 +6000,6 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 20,
     backgroundColor: '#FFB000', // Direction A: flat amber Pi badge (violet retired)
     borderWidth: 1,
     borderColor: '#111111',

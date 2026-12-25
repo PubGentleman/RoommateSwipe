@@ -73,7 +73,7 @@ export default function WebHomeScreen() {
                 </View>
                 <View style={s.exBody}>
                   <Text style={s.exRent}>$1,450<Text style={s.exMo}>/mo</Text></Text>
-                  <Text style={s.exMeta}>BUSHWICK · MOVE-IN [DATE]</Text>
+                  <Text style={s.exMeta}>BUSHWICK · MOVE-IN JAN 15</Text>
                   <SubwayBullets lines={['L', 'M']} commuteText="24 MIN MIDTOWN" />
                   <AttributeChips items={['LAUNDRY', 'ELEVATOR']} />
                 </View>

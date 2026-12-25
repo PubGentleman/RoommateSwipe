@@ -223,6 +223,7 @@ export type RootStackParamList = {
   OccupationPicker: undefined;
   LifestyleQuestions: undefined;
   JoinTeam: { inviteId: string };
+  WebDiscover: { tab?: 'rooms' | 'roommates' } | undefined;
   WebMessages: undefined;
   WebMyApartments: undefined;
   WebProfileBoost: undefined;
