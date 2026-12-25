@@ -49,12 +49,24 @@ describe('legal copy 1224', () => {
     }
   });
 
-  it('privacy names Anthropic while xAI ZDR is still OFF and _shared/ai.ts holds both adapters', () => {
-    // Live prod still runs Anthropic until xAI ZDR is enabled, secrets are set, and /privacy is updated with Legal-reviewed xAI copy.
-    expect(read('screens/web/WebPrivacyPolicyScreen.tsx')).toContain('Anthropic');
+  it('privacy names xAI (Grok) with Zero Data Retention matching _shared/ai.ts, with no stale Anthropic/Claude claims', () => {
     const ai = read('supabase/functions/_shared/ai.ts');
     expect(ai).toContain("smart: 'grok-4.3'");
-    expect(ai).toContain('anthropic');
+    expect(ai).toContain('store: false');
+    for (const f of [...PRIVACY, 'screens/shared/PrivacyPolicyScreen.tsx']) {
+      const s = read(f);
+      expect(s, f).toContain('xAI (Grok');
+      expect(s, f).toContain('Zero Data Retention');
+      expect(s, f).toContain('store: false');
+      expect(s, f).not.toMatch(/\b(Anthropic|Claude)\b/);
+    }
+    for (const f of [
+      'screens/host/AgentGroupBuilderScreen.tsx',
+      'screens/host/CompanyListingAIScreen.tsx',
+      'screens/web/agent/WebAgentAIPairingScreen.tsx',
+    ]) {
+      expect(read(f), f).not.toMatch(/\b(Anthropic|Claude)\b/);
+    }
   });
 
   it('the Privacy Policy (app + legacy copies) carries the full Data deletion instructions', () => {

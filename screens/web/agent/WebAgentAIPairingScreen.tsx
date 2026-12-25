@@ -80,7 +80,7 @@ export default function WebAgentAIPairingScreen() {
       </Pressable>
       <View style={{ flex: 1 }}>
         <H3>AI Pairing Results</H3>
-        <Small style={{ marginTop: 4 }}>Claude AI analyzed your shortlist and found the best match</Small>
+        <Small style={{ marginTop: 4 }}>Grok AI analyzed your shortlist and found the best match</Small>
       </View>
     </View>
   );
@@ -142,7 +142,7 @@ export default function WebAgentAIPairingScreen() {
       {fullyLoading ? (
         <Card style={{ padding: 40, alignItems: 'center' }}>
           <ActivityIndicator color={A.primary} />
-          <Sub style={{ marginTop: 12 }}>Claude is analyzing compatibility…</Sub>
+          <Sub style={{ marginTop: 12 }}>Grok is analyzing compatibility…</Sub>
         </Card>
       ) : !result ? (
         <Card style={{ padding: 32, alignItems: 'center' }}>
@@ -267,7 +267,7 @@ export default function WebAgentAIPairingScreen() {
               />
             ) : null}
           </View>
-          <Text style={{ fontSize: 12, color: A.ink3, textAlign: 'center', paddingTop: 8 }}>Powered by Claude AI</Text>
+          <Text style={{ fontSize: 12, color: A.ink3, textAlign: 'center', paddingTop: 8 }}>Powered by Grok AI</Text>
         </>
       )}
     </AgentShell>

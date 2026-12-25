@@ -266,7 +266,7 @@ export const CompanyListingAIScreen = () => {
           {pairingLoading ? (
             <View style={styles.centered}>
               <ActivityIndicator size="large" color={ACCENT} />
-              <Text style={styles.loadingText}>Claude is analyzing your candidates...</Text>
+              <Text style={styles.loadingText}>Grok is analyzing your candidates...</Text>
             </View>
           ) : pairingResult ? (
             <ScrollView style={styles.modalContent}>

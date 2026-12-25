@@ -128,6 +128,7 @@ export default function PrivacyPolicyScreen() {
             <BulletPoint>Analytics tools</BulletPoint>
             <BulletPoint>Fraud prevention partners</BulletPoint>
             <BulletPoint>Email or SMS verification services</BulletPoint>
+            <BulletPoint>xAI (Grok) for AI features (Zero Data Retention is enabled with store: false; data is not used to train models; gender, age, birthday, occupation, what you do, and zodiac sign are never sent to AI)</BulletPoint>
           </SubSection>
 
           <SubSection title="C. Legal Compliance">

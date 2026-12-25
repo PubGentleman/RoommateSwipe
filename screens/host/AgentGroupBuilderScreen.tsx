@@ -803,7 +803,7 @@ export const AgentGroupBuilderScreen = () => {
           {pairingLoading ? (
             <View style={styles.loadingState}>
               <ActivityIndicator size="large" color={ACCENT} />
-              <Text style={styles.loadingText}>Claude is analyzing your shortlist...</Text>
+              <Text style={styles.loadingText}>Grok is analyzing your shortlist...</Text>
               <Text style={styles.loadingSubtext}>Checking budgets, schedules, and transit</Text>
             </View>
           ) : null}
@@ -899,7 +899,7 @@ export const AgentGroupBuilderScreen = () => {
                 ) : null}
               </View>
 
-              <Text style={styles.aiFooter}>Powered by Claude AI</Text>
+              <Text style={styles.aiFooter}>Powered by Grok AI</Text>
             </ScrollView>
           ) : null}
 
