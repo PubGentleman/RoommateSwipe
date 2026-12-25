@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { Spacing } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { tokens } from '../../constants/tokens';
 import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
 const ACCENT = '#FF6B6B';
 
@@ -84,7 +85,7 @@ export default function TermsOfServiceScreen() {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   return (
-    <ScreenScrollView style={{ flex: 1, backgroundColor: '#0a0a0a' }} contentContainerStyle={{ paddingTop: 0 }}>
+    <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
       <View style={styles.hero}>
         <View style={styles.heroLabel}>
           <Text style={styles.heroLabelText}>LEGAL</Text>
@@ -266,7 +267,7 @@ export default function TermsOfServiceScreen() {
           <P>For questions about these Terms, contact:</P>
           <Pressable style={styles.contactCard} onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
             <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.contactIcon}>
-              <Feather name="mail" size={22} color={theme.text} />
+              <Feather name="mail" size={22} color={tokens.onPrimary} />
             </LinearGradient>
             <View style={styles.contactInfo}>
               <Text style={styles.contactName}>Rhome Support</Text>
@@ -280,7 +281,7 @@ export default function TermsOfServiceScreen() {
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>
-          2025 Rhome. All rights reserved.
+          © 2026 Rhome. All rights reserved.
         </Text>
       </View>
     </ScreenScrollView>
@@ -319,7 +320,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   heroUpdated: {
-    color: '#9ca3af',
+    color: theme.textSecondary,
     fontSize: 13,
     marginTop: 8,
   },
@@ -394,7 +395,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 2,
   },
   sectionNumText: {
-    color: theme.text,
+    color: tokens.onPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
