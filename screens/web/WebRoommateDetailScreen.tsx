@@ -22,6 +22,10 @@ import { buildRoommateProfile, breakdownToScoreMap } from './_matchMappers';
 import { displayNameOf, safeInitials, firstNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
+import { smokingAnswered } from '../../utils/smokingAnswered';
+import { ReportBlockSheet } from '../../components/ReportBlockSheet';
+import { reportUser, blockUser } from '../../services/moderationService';
+import { isAlreadyBlockedError } from '../../utils/chatSafety';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 
 import { palette } from '../../constants/tokens';
@@ -36,6 +40,7 @@ const AMBER_PI = palette.amber;
 const AMBER = '#f59e0b';
 const GREEN = '#2ecc71';
 const RED = '#e74c3c';
+
 
 function initialsOf(name?: string | null) {
   return safeInitials(name);
@@ -77,6 +82,7 @@ export default function WebRoommateDetailScreen() {
   const [activePhoto, setActivePhoto] = useState(0);
   const [sentAction, setSentAction] = useState<'none' | 'like' | 'super_interest' | 'matched'>('none');
   const [whyOpen, setWhyOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   const renterAccess = useRenterAccess();   // paid renter plans; inert while RENTER_PAYWALL_ENABLED is OFF
   const isPremium = useMemo(() => {
@@ -245,7 +251,11 @@ export default function WebRoommateDetailScreen() {
   const locationText = neighborhoods.length > 0 ? neighborhoods.slice(0, 3).join(', ') : (profile?.city || '—');
   const piText: string | undefined = profile?.ideal_roommate_text || profile?.looking_for;
 
-  const insights = (breakdown?.categories || []).reduce<{ strengths: BreakdownCategory[]; concerns: BreakdownCategory[] }>(
+  const myProfile: any = (me as any)?.profileData || {};
+  const smokingComparable = smokingAnswered(profile?.smoking, profile?.dealbreakers)
+    && smokingAnswered(myProfile?.smoking ?? (me as any)?.smoking, myProfile?.dealbreakers ?? (me as any)?.dealbreakers);
+  const breakdownCategories = (breakdown?.categories || []).filter((c) => c.key !== 'smoking' || smokingComparable);
+  const insights = breakdownCategories.reduce<{ strengths: BreakdownCategory[]; concerns: BreakdownCategory[] }>(
     (acc, c) => {
       if (c.status === 'excellent' || c.status === 'good') acc.strengths.push(c);
       else if (c.status === 'poor' || c.status === 'dealbreaker') acc.concerns.push(c);
@@ -268,14 +278,16 @@ export default function WebRoommateDetailScreen() {
   if (profile?.work_schedule) {
     lifestyleRows.push({ icon: 'briefcase', title: String(profile.work_schedule), sub: 'Schedule preference' });
   }
-  if (profile?.smoking != null) {
-    lifestyleRows.push({ icon: profile.smoking ? 'check' : 'x', title: profile.smoking ? 'Smoker' : 'No Smoking', sub: profile.smoking ? 'Open to smoking' : 'Prefers a smoke-free home' });
+  // Pass 22: never show a default/unanswered smoking value as "No Smoking — Prefers a smoke-free home".
+  if (profile?.smoking != null && smokingAnswered(profile.smoking, profile.dealbreakers)) {
+    const smokes = profile.smoking === true || /^(yes|true|occasionally|sometimes|social|outside|only_outside|outside_only)$/i.test(String(profile.smoking).trim());
+    lifestyleRows.push({ icon: smokes ? 'check' : 'x', title: smokes ? 'Smoker' : 'No Smoking', sub: smokes ? 'Open to smoking' : 'Prefers a smoke-free home' });
   }
   if (profile?.pets != null) {
     lifestyleRows.push({ icon: 'heart', title: profile.pets ? 'Pet friendly' : 'No pets', sub: profile.pets ? 'Has or welcomes pets' : 'Prefers pet-free living' });
   }
 
-  const visibleBars = (breakdown?.categories || []).slice(0, isPremium ? undefined : 4);
+  const visibleBars = breakdownCategories.slice(0, isPremium ? undefined : 4);
 
   /* ===== Left column: photo, thumbs, actions ===== */
   const photoColumn = (
@@ -368,6 +380,19 @@ export default function WebRoommateDetailScreen() {
         </View>
       ) : null}
 
+
+      {userId && me?.id && me.id !== userId ? (
+        <Pressable
+          onPress={() => setSafetyOpen(true)}
+          style={s.superBtn}
+          accessibilityRole="button"
+          accessibilityLabel={`Report or block ${firstName}`}
+          testID="roommate-report-block"
+        >
+          <Feather name="flag" size={14} color={C.ink2} />
+          <Text style={[s.superBtnText, { color: C.ink2 }]}>Report or block</Text>
+        </Pressable>
+      ) : null}
       {userId && me?.id && me.id !== userId ? (
         <Pressable onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { userId }); } catch { /* no-op */ } }} style={s.superBtn}>
           <Feather name="edit-3" size={14} color={C.ink2} />
@@ -543,12 +568,12 @@ export default function WebRoommateDetailScreen() {
               <Feather name="x" size={16} color={C.ink3} />
             </Pressable>
           </View>
-          {breakdown && breakdown.categories?.length > 0 ? (
+          {breakdown && breakdownCategories.length > 0 ? (
             <View style={{ gap: 8 }}>
               <Text style={{ fontSize: 13, color: C.ink2 }}>
                 Overall compatibility: <Text style={{ fontWeight: '800', color: matchColor }}>{score}% ({matchLabel(score)})</Text>
               </Text>
-              {breakdown.categories.map((cat, idx) => (
+              {breakdownCategories.map((cat, idx) => (
                 <View key={`${cat.label || idx}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <Text style={{ fontSize: 13, color: C.ink, flex: 1 }}>{cat.label}</Text>
                   <Text style={{ fontSize: 13, fontWeight: '700', color: STATUS_COLOR[cat.status] || C.ink2 }}>{Math.round(cat.score)}%</Text>
@@ -572,7 +597,23 @@ export default function WebRoommateDetailScreen() {
           {detailColumn}
         </View>
       </ScrollView>
-    </WebPage>
+          <ReportBlockSheet
+        visible={safetyOpen && !!userId && me?.id !== userId}
+        onClose={() => setSafetyOpen(false)}
+        userName={firstName}
+        type="user"
+        onReport={async (reason, details) => {
+          if (!me?.id || !userId) throw new Error('Sign in to report.');
+          await reportUser(me.id, userId, reason, details);
+        }}
+        onBlock={async () => {
+          if (!me?.id || !userId) throw new Error('Sign in to block.');
+          try { await blockUser(me.id, userId); }
+          catch (e: any) { if (!isAlreadyBlockedError(e)) throw e; }
+          try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ }
+        }}
+      />
+</WebPage>
   );
 }
 

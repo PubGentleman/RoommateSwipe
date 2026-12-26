@@ -118,9 +118,16 @@ async function firstRpcRow(call: () => PromiseLike<{ data: any; error: any }>): 
   if (Array.isArray(data)) return { data: data[0] ?? null, error: null };
   return { data: data ?? null, error: null };
 }
-export const fetchMyUserRow = (): Promise<{ data: any; error: any }> => firstRpcRow(() => supabase.rpc('get_my_user') as any);
+export const fetchMyUserRow = async (): Promise<{ data: any; error: any }> => {
+  if (!(await currentUserId())) return { data: null, error: null };
+  return firstRpcRow(() => supabase.rpc('get_my_user') as any);
+};
 /** The signed-in user's own full public.profiles row. */
-export const fetchMyProfileRow = (): Promise<{ data: any; error: any }> => firstRpcRow(() => supabase.rpc('get_my_profile') as any);
+export const fetchMyProfileRow = async (): Promise<{ data: any; error: any }> => {
+  // Pass 22: anon cannot execute get_my_profile (401). Skip the call when there is no session.
+  if (!(await currentUserId())) return { data: null, error: null };
+  return firstRpcRow(() => supabase.rpc('get_my_profile') as any);
+};
 /** Resolve a referral code to the referrer's user id without reading other people's referral_code. */
 export const findReferrerId = async (code: string): Promise<string | null> => {
   const { data } = await supabase.rpc('find_referrer_id', { p_code: code });

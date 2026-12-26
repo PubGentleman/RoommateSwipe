@@ -12,6 +12,13 @@ export type ListingReview = { id: string; rating: number; comment: string; autho
 export type HostSummary = { id: string; name: string; photo?: string; rating?: number };
 
 export async function fetchHostSummary(hostId: string): Promise<HostSummary | null> {
+  // Pass 22: anon has no SELECT on users (401). The listing row already carries host_name for signed-out visitors.
+  try {
+    const { data: sess } = await supabase.auth.getSession();
+    if (!sess?.session?.user?.id) return null;
+  } catch {
+    return null;
+  }
   const { data, error } = await supabase
     .from('users')
     .select('id, display_name, avatar_url, host_avg_rating')

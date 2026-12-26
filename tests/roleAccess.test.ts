@@ -85,7 +85,7 @@ describe('route guard table', () => {
   });
   it('shared and onboarding routes stay open to every role', () => {
     for (const r of ['WebMessages', 'WebProfile', 'WebSettings', 'WebListingDetail', 'WebExplore', 'WebHostOnboarding', 'WebHostPublicProfile',
-      'WebAcceptGroupInvite', 'WebAgentOnboarding', 'WebCompanyOnboarding', 'WebChat', 'WebAdmin']) {
+      'WebAcceptGroupInvite', 'WebChat', 'WebAdmin']) {
       expect(routeRoles(r)).toBeNull();
       for (const role of ['renter', 'host', 'agent', 'company'] as const) expect(canAccessRoute(role, r)).toBe(true);
     }

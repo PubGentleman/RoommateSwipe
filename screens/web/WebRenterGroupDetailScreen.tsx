@@ -7,6 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { H, R, HostShell, Card } from './host/_shell';
 import { notify } from './_actions';
 import { getGroupById, getGroupMembers } from '../../services/preformedGroupService';
+import { getOpenGroupPublic } from '../../services/groupService';
 import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
 import { palette } from '../../constants/tokens';
@@ -60,11 +61,30 @@ export default function WebRenterGroupDetailScreen() {
     if (!groupId) { setErr('No group selected'); setLoading(false); return; }
     setLoading(true); setErr(null);
     try {
-      const [g, ms] = await Promise.all([
-        getGroupById(groupId),
-        getGroupMembers(groupId),
+      let [g, ms] = await Promise.all([
+        getGroupById(groupId).catch(() => null),
+        getGroupMembers(groupId).catch(() => []),
       ]);
-      setGroup(g); setMembers(ms || []);
+      if (!g) {
+        // Pass 22: discoverable renter groups live in `groups`, not preformed_groups. Use the public preview (no member list).
+        const preview: any = await getOpenGroupPublic(groupId).catch(() => null);
+        if (preview) {
+          g = {
+            id: preview.id,
+            name: preview.name,
+            group_size: preview.memberLimit || preview.memberCount || 0,
+            combined_budget_min: preview.minBudget,
+            combined_budget_max: null,
+            move_in_date: null,
+            preferred_neighborhoods: preview.targetNeighborhood ? [preview.targetNeighborhood] : [],
+            city: preview.targetNeighborhood,
+            status: 'searching',
+            member_count: preview.memberCount,
+          } as any;
+          ms = [];
+        }
+      }
+      setGroup(g); setMembers(g ? (ms || []) : []);
     } catch (e: any) {
       setErr(e?.message || 'Could not load group');
     } finally {

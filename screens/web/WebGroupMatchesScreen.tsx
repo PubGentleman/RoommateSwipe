@@ -530,6 +530,10 @@ function GroupCard({
     if (!canOutreach) { try { navigation.navigate('WebHostPricing' as any); } catch { notify('Upgrade to message renter groups'); } return; }
     onCompose(g);
   };
+  const openDetail = () => {
+    const target = g.origin === 'pi' || g.origin === 'forming' ? 'WebPiGroupDetail' : 'WebRenterGroupDetail';
+    try { navigation.navigate(target as any, { id: g.id, groupId: g.id }); } catch { /* no-op */ }
+  };
   const onUnlock = () => {
     if (!allowanceLeft) {
       // No paid extra unlocks: explain the reset, then offer the plans.
@@ -537,6 +541,9 @@ function GroupCard({
       try { navigation.navigate('WebHostPricing' as any); } catch { /* no-op */ }
       return;
     }
+    // Pass 22: Host Free has a monthly group-claim allowance but no proactive outreach.
+    // With allowance left, open the group instead of sending them to pricing.
+    if (!canOutreach) { openDetail(); return; }
     onCompose(g);
   };
 
@@ -556,7 +563,9 @@ function GroupCard({
             <Text style={[s.scoreText, g.score == null && { fontSize: 13 }]}>{g.score ?? 'New'}</Text>
           </View>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={s.groupTitle}>{g.title}</Text>
+            <Pressable onPress={openDetail} accessibilityRole="link" accessibilityLabel={`Open ${g.title}`} testID={`browse-group-name-${g.id}`}>
+              <Text style={s.groupTitle}>{g.title}</Text>
+            </Pressable>
             <OriginBadge origin={g.origin} />
           </View>
           <MemberAvatars names={g.memberNames} />

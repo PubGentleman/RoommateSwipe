@@ -15,9 +15,11 @@ export function AgentToolsComingSoonScreen() {
   // Company revenue (WebCompanyRevenue) also lands here: it showed hardcoded mock revenue numbers.
   const isCompany = String(route?.name || '').startsWith('WebCompany');
   // WebCompanyAIPair showed hardcoded sample groups; also hidden here.
-  const companyTool = route?.name === 'WebCompanyAIPair' ? 'AI Pair' : 'Company revenue';
+  const companyTool = route?.name === 'WebCompanyAIPair' ? 'AI Pair' : route?.name === 'WebCompanyGroupInvite' ? 'Group invites' : 'Company revenue';
   const companyBody = route?.name === 'WebCompanyAIPair'
     ? "AI Pair is still being finished and isn't part of this preview. Your listings and team are available in the meantime."
+    : route?.name === 'WebCompanyGroupInvite'
+    ? "Group invites are still being finished and aren't part of this preview. Your listings and team are available in the meantime."
     : "Revenue reporting is still being finished and isn't part of this preview. Your listings and team are available in the meantime.";
   const { theme } = useTheme();
   const isWeb = Platform.OS === 'web';

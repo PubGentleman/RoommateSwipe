@@ -135,7 +135,7 @@ export default function WebRenterProfileDetailScreen() {
             {(me as any)?.role === 'renter' ? (
               // group-invites-1215: renters use the renter flow (groups they run / suggest), not the agent group builder.
               <WebGroupAddActions viewerId={(me as any).id} otherUserId={user.id ?? userId} otherName={displayNameOf(user, 'them')} testIDPrefix="profile-group" />
-            ) : (
+            ) : (me as any)?.role === 'host' ? null : (
               <Button label="Add to group" variant="outline" onPress={() => { try { navigation.navigate('WebAgentBuildGroup' as any, { renterId: user.id }); } catch { notify('Opening group builder'); } }} />
             )}
           </View>
@@ -145,7 +145,7 @@ export default function WebRenterProfileDetailScreen() {
           <Card style={{ flex: 1, minWidth: 280 }}>
             <H3>About</H3>
             <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>
-              {profile?.bio || 'No bio yet — message them to learn more.'}
+              {profile?.bio || profile?.about_me || 'No bio yet — message them to learn more.'}
             </Text>
             {interests.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>

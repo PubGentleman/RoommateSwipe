@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { WebPage } from './_shell';
 import WebExploreScreen from './WebExploreScreen';
@@ -20,6 +20,8 @@ const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sa
 
 export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: DiscoverTab }) {
   const c = getRhomeColors('light');
+  // Pass 22: on phones the Discover header + filters + listings scroll together, so the list is never squeezed into a sliver.
+  const mobileFlow = useWindowDimensions().width < 768;
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
@@ -100,6 +102,68 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
 
   return (
     <WebPage>
+      {mobileFlow ? (
+        <ScrollView style={s.mobileScroll} contentContainerStyle={s.mobileScrollContent} testID="discover-mobile-scroll">
+      <View style={[s.hubHeader, { backgroundColor: c.bg }]} testID="discover-hub-header">
+        <View style={s.hubInner}>
+          <View style={s.titleGroup}>
+            <Text style={[s.kicker, { color: c.coralText }]}>Now in New York City</Text>
+            <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>Discover</Text>
+          </View>
+          <View style={s.tabBar} role="tablist" aria-label="Discover sections">
+            {([
+              { id: 'all', label: 'All', tab: 'rooms' as const },
+              { id: 'rooms', label: wholeOnly ? 'Apartments' : 'Rooms', tab: 'rooms' as const },
+              { id: 'whole', label: 'Whole Apts', tab: 'rooms' as const },
+              { id: 'groups', label: 'Groups', tab: 'rooms' as const },
+            ]).filter((pill) => (pill.id !== 'groups' || allowGroups) && (pill.id !== 'rooms' || !wholeOnly)).map((pill) => {
+              const on = pill.id !== 'groups' && activeTab === 'rooms' && hubScope === pill.id;
+              return (
+                <Pressable
+                  key={pill.id}
+                  role="tab"
+                  aria-selected={on}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  testID={pill.id === 'rooms' ? 'discover-tab-rooms' : `discover-filter-${pill.id}`}
+                  onPress={() => {
+                    if (pill.id === 'groups') { try { navigation.navigate('WebGroups'); } catch { /* no-op */ } return; }
+                    setHubScope(pill.id as 'all' | 'rooms' | 'whole');
+                    switchTab('rooms');
+                  }}
+                  style={[s.tabBtn, on ? { backgroundColor: c.coralTint } : { backgroundColor: c.surface }]}
+                >
+                  <Text style={[s.tabText, { color: on ? c.coralText : c.ink }]}>{pill.id === 'rooms' ? <>{wholeOnly ? 'Apartments' : 'Rooms'}</> : pill.label}</Text>
+                </Pressable>
+              );
+            })}
+            {!roomsOnly ? (
+              <Pressable
+                role="tab"
+                aria-selected={activeTab === 'roommates'}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeTab === 'roommates' }}
+                testID="discover-tab-roommates"
+                onPress={() => switchTab('roommates')}
+                style={[s.tabBtn, activeTab === 'roommates' ? { backgroundColor: c.coralTint } : { backgroundColor: c.surface }]}
+              >
+                <Text style={[s.tabText, { color: activeTab === 'roommates' ? c.coralText : c.ink }]}>Roommates</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
+
+          <View style={s.contentFlow}>
+        {activeTab === 'rooms' || roomsOnly ? (
+          <WebExploreScreen embedded hubScope={hubScope} initialSearch={hubSearch} />
+        ) : (
+          <WebRoommatesScreen embedded />
+        )}
+                </View>
+        </ScrollView>
+      ) : (
+      <>
       <View style={[s.hubHeader, { backgroundColor: c.bg }]} testID="discover-hub-header">
         <View style={s.hubInner}>
           <View style={s.titleGroup}>
@@ -157,6 +221,9 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
           <WebRoommatesScreen embedded />
         )}
       </View>
+      </>
+      )}
+
       <Pressable
         onPress={() => { try { navigation.navigate('WebAIAssistant'); } catch { /* no-op */ } }}
         accessibilityRole="button"
@@ -228,6 +295,9 @@ const s = StyleSheet.create({
     ...FONT_MONO,
   },
   content: { flex: 1, minHeight: 0 },
+  mobileScroll: { flex: 1, minHeight: 0 },
+  mobileScrollContent: { flexGrow: 1, paddingBottom: 24 },
+  contentFlow: { flexGrow: 0, flexShrink: 0 },
   piBar: {
     flexShrink: 0,
     minHeight: 48,

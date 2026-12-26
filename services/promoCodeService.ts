@@ -255,7 +255,7 @@ export async function redeemPromoCode(code: string, userId: string, userEmail?: 
       .from('promo_codes')
       .select('*')
       .eq('code', code.toUpperCase().trim())
-      .single(),
+      .maybeSingle(),
     10000
   );
 

@@ -6,7 +6,7 @@ import {
   USER_PUBLIC_SELECT, USER_WITH_PROFILE_PUBLIC_SELECT, fetchMyUserRow, fetchMyProfileRow,
   fetchUserAndProfileRows, fetchOwnUserRowIfSelf, findReferrerId, saveOwnProfileRow,
 } from '../lib/publicColumns';
-import { calls } from './mocks/supabase';
+import { calls, supabase } from './mocks/supabase';
 
 const root = path.resolve(__dirname, '..');
 const migration = fs.readFileSync(
@@ -82,6 +82,8 @@ describe('PII column privacy for users/profiles', () => {
   });
 
   it('own-row helpers go through the RPCs', async () => {
+    // Pass 22: own-row RPCs are skipped when signed out; this test covers the signed-in path.
+    supabase.auth.getSession = async () => ({ data: { session: { user: { id: 'me' } } } });
     await fetchMyUserRow(); await fetchMyProfileRow();
     expect(calls.filter((c) => c.rpc).map((c) => c.rpc)).toEqual(['get_my_user', 'get_my_profile']);
     await findReferrerId('RHOME-ABC123');

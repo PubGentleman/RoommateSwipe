@@ -260,12 +260,34 @@ export function mergeBoostedFirst(boosted: any[], page: any[], now: number = Dat
  */
 export const LISTING_ANON_COLUMNS = 'id,title,description,rent,bedrooms,bathrooms,address,city,state,neighborhood,room_type,amenities,photos,available_date,is_active,is_paused,is_rented,coordinates,created_at,updated_at,property_type,sqft,neighborhood_briefing,neighborhood_briefing_at,walk_score,transit_score,assigned_agent_id,listing_type,host_badge,published_at,unit_number,lease_term,pet_policy,parking_type,mls_number,auto_hidden,auto_hidden_reason,host_id,zip_code,host_lives_in,existing_roommates_count,rooms_available,price,available,boost_active,boost_expires_at,boost_duration,boost_used_freeboost,boost_includes_featured_badge,boost_badge_label,transit_info,walk_score_label,transit_score_label,host_name,host_profile_id,existing_roommates,rented_date,requires_background_check,average_rating,not_publicly_assisted_attested_at,not_publicly_assisted_attestation_version,hidden_by_account_deletion,walkscore_meta';
 
+async function hasSignedInSession(): Promise<boolean> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return !!data?.session?.user?.id;
+  } catch {
+    return false;
+  }
+}
+
+async function getListingPublic(id: string) {
+  // Signed out (shared listing link): public columns only, so select('*') never 401s for anon.
+  const gaps = MATCHING_GAPS_ENABLED ? ',lease_terms_offered,ideal_renter_prefs' : '';
+  const cols = (await depositColumnsExist()) ? `${LISTING_ANON_COLUMNS},deposit_mode,security_deposit${gaps}` : `${LISTING_ANON_COLUMNS}${gaps}`;
+  let retry = await supabase.from('listings').select(cols).eq('id', id).maybeSingle();
+  if (retry.error && cols !== LISTING_ANON_COLUMNS) {
+    retry = await supabase.from('listings').select(LISTING_ANON_COLUMNS).eq('id', id).maybeSingle();
+  }
+  if (retry.error) throw retry.error;
+  return retry.data as any;
+}
+
 export async function getListing(id: string) {
+  if (!(await hasSignedInSession())) return getListingPublic(id);
   const { data, error } = await supabase
     .from('listings')
     .select('*')
     .eq('id', id)
-    .single();
+    .maybeSingle();
 
   if (error && (error as any).code === '42501') {
     // Signed out (shared listing link): read the public columns only.
@@ -273,9 +295,9 @@ export async function getListing(id: string) {
     // Matching gaps (draft 193 grants anon SELECT on the two new columns): read them only once the flag says the migration is live.
     const gaps = MATCHING_GAPS_ENABLED ? ',lease_terms_offered,ideal_renter_prefs' : '';
     const cols = (await depositColumnsExist()) ? `${LISTING_ANON_COLUMNS},deposit_mode,security_deposit${gaps}` : `${LISTING_ANON_COLUMNS}${gaps}`;
-    let retry = await supabase.from('listings').select(cols).eq('id', id).single();
+    let retry = await supabase.from('listings').select(cols).eq('id', id).maybeSingle();
     if (retry.error && cols !== LISTING_ANON_COLUMNS) {
-      retry = await supabase.from('listings').select(LISTING_ANON_COLUMNS).eq('id', id).single();
+      retry = await supabase.from('listings').select(LISTING_ANON_COLUMNS).eq('id', id).maybeSingle();
     }
     if (retry.error) throw retry.error;
     return retry.data as any;
@@ -908,6 +930,9 @@ export async function uploadListingPhoto(userId: string, uriOrBlob: string | Blo
   } else {
     blob = uriOrBlob;
   }
+
+  // Pass 22: an empty upload still returns 200 and later renders as a broken image. Refuse it.
+  if (!blob || blob.size === 0) throw new Error('That photo file is empty. Choose the photo again.');
 
   const filePath = `${userId}/${fileName}`;
   const contentType = blob.type || 'image/jpeg';

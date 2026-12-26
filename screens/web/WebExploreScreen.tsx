@@ -136,6 +136,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const savedSearchId: string | undefined = route?.params?.savedSearchId;
   const { width } = useWindowDimensions();
   const isNarrow = width < 520;
+  // Pass 22: embedded in Discover on phones, the header/filters/listings flow in the outer Discover scroll.
+  const mobileFlow = embedded && width < 768;
   const showMap = !!(route.params as any)?.focusListingId && width >= 900;
   const marketCols = width >= 1100 ? 3 : 2;
   const showMarketRail = width >= 1200 && !showMap;
@@ -605,11 +607,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     <Wrap>
     <MoveBasicsNudge onPress={() => nav.navigate('WebProfileQuestionnaire' as any, { section: 'move' } as any)}
       colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, onPrimary: C.onPrimary }} />
-    <View style={[s.layout, !showMap && { flexDirection: showMarketRail ? 'row' : 'column' }]}>
+    <View style={[s.layout, !showMap && { flexDirection: showMarketRail ? 'row' : 'column' }, mobileFlow && s.layoutFlow]}>
       <View style={[
         showMap
           ? { width: 480, flexGrow: 0, flexShrink: 0, flexBasis: 480, borderRightWidth: 1, borderRightColor: C.lineLight }
-          : { flex: 1, width: '100%' },
+          : mobileFlow ? { flexGrow: 0, flexShrink: 0, width: '100%' } : { flex: 1, width: '100%' },
       ]}>
         <View style={[s.topBar, isNarrow && { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12 }]}>
           <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
@@ -715,7 +717,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
         {/* Pass 21: flex:1 + minHeight:0 keeps the listing scroller filling the space above the Discover commute Pi bar,
             so on mobile /explore it never collapses to a sliver at max scroll. */}
-        <ScrollView style={s.gridScroll} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom]}>
+        <ListingScroll mobileFlow={mobileFlow} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom]}>
           {canUseGroups ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -896,7 +898,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </View>
             );
           })}
-        </ScrollView>
+        </ListingScroll>
       </View>
 
       {showMap ? (
@@ -1155,6 +1157,15 @@ const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode
   </Pressable>
 );
 
+
+/** Pass 22: on mobile Discover the listing grid is a plain block so it grows with its cards inside the page scroll. */
+function ListingScroll({ mobileFlow, contentContainerStyle, children }: { mobileFlow: boolean; contentContainerStyle: any; children: React.ReactNode }) {
+  if (mobileFlow) {
+    return <View style={[{ width: '100%' }, ...(Array.isArray(contentContainerStyle) ? contentContainerStyle : [contentContainerStyle])]} testID="explore-mobile-flow">{children}</View>;
+  }
+  return <ScrollView style={s.gridScroll} contentContainerStyle={contentContainerStyle}>{children}</ScrollView>;
+}
+
 const s = StyleSheet.create({
   layout: { flex: 1, flexDirection: 'row', backgroundColor: LIGHT.bg, maxWidth: '100%', overflow: 'hidden' },
   listings: { flex: 1, minWidth: 0, maxWidth: '100%' },
@@ -1216,6 +1227,7 @@ const s = StyleSheet.create({
   // Pass 20: room under the last mobile card so the Discover commute Pi bar (and bottom nav) never covers it.
   gridEmbeddedNarrow: { paddingBottom: 112 },
   gridScroll: { flex: 1, minHeight: 0 },
+  layoutFlow: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' as any, overflow: 'visible' },
   // Pass 21: room under the last card on every narrow Explore/Discover view (bottom tab bar + commute Pi bar).
   gridNarrowBottom: { paddingBottom: 112 },
   sortHeader: { width: '100%', flexBasis: '100%' as any },

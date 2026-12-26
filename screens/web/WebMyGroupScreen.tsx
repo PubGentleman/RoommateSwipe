@@ -172,7 +172,7 @@ export default function WebMyGroupScreen() {
   }
 
   const loc = [group.city, group.state].filter(Boolean).join(', ');
-  const myMember = members.find((x: any) => x.user_id === user?.id);
+  const myMember = members.find((x: any) => (x.userId || x.user_id || x.user?.id) === user?.id);
   const isAdmin = myMember?.role === 'admin' || myMember?.role === 'leader' || group.created_by === user?.id;
 
   return (
@@ -304,7 +304,7 @@ export default function WebMyGroupScreen() {
             <Sub style={{ marginTop: 6 }}>Manage members, invites, and visibility.</Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <Button label="Open group page" variant="outline" onPress={() => navigation.navigate('WebGroupInfo' as any, groupInfoParams(group.id))} />
-              {isAdmin && members.filter((m: any) => m.user_id && m.user_id !== user?.id && !m.is_host).length > 0 ? (
+              {isAdmin && members.filter((m: any) => { const id = m.userId || m.user_id || m.user?.id; return !!id && id !== user?.id && !(m.isHost || m.is_host); }).length > 0 ? (
                 <Button
                   label="Transfer admin"
                   variant="outline"

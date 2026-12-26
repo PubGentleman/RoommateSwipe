@@ -150,7 +150,8 @@ const HOST_SIDE_ROUTES = names(`
   WebHostDashboard WebHostAnalytics WebHostInquiries WebHostListingDetail WebHostReviews WebMyListings WebApplications
   WebCreateListing WebBoostManagement WebBoostPacks WebListingBoost WebListingPerformance WebComparativeInsights
   WebInquiryTrends WebRevenueOverview WebInterestedUsers WebHostBrowseRenters WebGroupMatches WebGroupOutreach
-  WebBrowseRenterGroups WebPiGroups WebPiGroupDetail WebHostShowings WebHostInviteGroups
+  WebBrowseRenterGroups WebPiGroups WebPiGroupDetail WebHostShowings WebHostInviteGroups WebTeamManagement
+  WebRenterGroupDetail
 `);
 
 /** Roommate / group search tools. Hosts, agents and companies are turned away. */
@@ -161,12 +162,14 @@ const RENTER_ROUTES = names(`
   WebGroupApartmentSuggestions WebMatchPriorities WebProfileBoost WebGroupSwipe
 `);
 
-/** Agent-only and company-only screens (onboarding screens stay open: the account is not typed yet). */
+/** Agent-only and company-only screens. Pass 22: onboarding and company group invite are guarded too (hosts/renters saw the forms). */
 const AGENT_ROUTES = names(`
+  WebAgentOnboarding
   WebAgentGroups WebAgentBuildGroup WebAgentShortlists WebAgentBrowseRenters WebAgentChat WebAgentAIPairing WebAgentTopAgent
   WebAgentDashboard WebAgentSettings WebAgentGroupDetail WebAgentRevenue
 `);
 const COMPANY_ROUTES = names(`
+  WebCompanyOnboarding WebCompanyGroupInvite
   WebCompanyDashboard WebCompanyPipeline WebCompanyListings WebCompanyListingsLegacy WebCompanyTeam WebAssignListings
   WebCompanyAnalytics WebCompanyMessages WebCompanySettings WebCompanyBrowseRenters WebCompanyGroups WebCompanyRevenue
   WebCompanyAIPair WebCompanyProfile

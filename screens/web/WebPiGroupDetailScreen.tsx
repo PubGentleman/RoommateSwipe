@@ -7,6 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { HostShell, H4, H, R } from './host/_shell';
 import { notify, confirmAction } from './_actions';
 import { getGroupById, getGroupMembers, getShortlist } from '../../services/preformedGroupService';
+import { getOpenGroupPublic } from '../../services/groupService';
 import type { PreformedGroup, PreformedGroupMember, GroupShortlistItem } from '../../types/models';
 
 import { palette } from '../../constants/tokens';
@@ -148,11 +149,28 @@ export default function WebPiGroupDetailScreen() {
     if (!groupId) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [g, ms, sl] = await Promise.all([
-        getGroupById(groupId),
-        getGroupMembers(groupId),
+      let [g, ms, sl] = await Promise.all([
+        getGroupById(groupId).catch(() => null),
+        getGroupMembers(groupId).catch(() => []),
         getShortlist(groupId).catch(() => []),
       ]);
+      if (!g) {
+        // Pass 22: discoverable renter groups are not preformed_groups; show the public preview without member details.
+        const preview: any = await getOpenGroupPublic(groupId).catch(() => null);
+        if (preview) {
+          g = {
+            id: preview.id,
+            name: preview.name,
+            group_size: preview.memberLimit || preview.memberCount || 0,
+            combined_budget_min: preview.minBudget,
+            preferred_neighborhoods: preview.targetNeighborhood ? [preview.targetNeighborhood] : [],
+            city: preview.targetNeighborhood,
+            status: 'searching',
+          } as any;
+          ms = [];
+          sl = [];
+        }
+      }
       setGroup(g);
       setMembers(ms || []);
       setShortlist(sl || []);

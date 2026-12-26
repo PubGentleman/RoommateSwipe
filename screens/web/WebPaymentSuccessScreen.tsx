@@ -45,14 +45,19 @@ export default function WebPaymentSuccessScreen() {
       listingId: get('listingId'),
       boostType: get('boostType'),
       packId: get('packId'),
+      sessionId: get('session_id'),
+      paymentIntent: get('payment_intent'),
+      renterPlan: get('renter_plan'),
     };
   }, [route.params]);
 
+  // Pass 22: a direct visit has no checkout indicator. Never claim a payment was received.
+  const hasCheckout = !!(params.sessionId || params.paymentIntent || params.renterPlan || readQueryParam('kind') || route.params?.kind || params.plan || params.packId || params.listingId);
   const [polling, setPolling] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
 
   useEffect(() => {
-    if (!user?.id) { setPolling(false); return; }
+    if (!hasCheckout || !user?.id) { setPolling(false); return; }
     let cancelled = false;
     const start = Date.now();
 
@@ -124,7 +129,7 @@ export default function WebPaymentSuccessScreen() {
 
     tick();
     return () => { cancelled = true; };
-  }, [user?.id, params.kind, params.plan, params.listingId]);
+  }, [user?.id, params.kind, params.plan, params.listingId, hasCheckout]);
 
   const planLabel = params.plan ? (PLAN_LABELS[params.plan] || params.plan) : null;
   const cycleLabel = params.cycle === 'yearly' ? 'Yearly billing' : params.cycle === 'monthly' ? 'Monthly billing' : null;
@@ -158,6 +163,35 @@ export default function WebPaymentSuccessScreen() {
       }
     } catch {/* no-op */}
   };
+
+  if (!hasCheckout) {
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, alignItems: 'center', minHeight: '100vh' as any, justifyContent: 'center' }}>
+        <View testID="payment-no-session" style={{ width: '100%' as any, maxWidth: 520, backgroundColor: '#fff', borderRadius: 20, padding: 32, borderWidth: 1, borderColor: C.line, alignItems: 'center' }}>
+          <Text style={{ fontSize: 24, fontWeight: '800', color: C.ink, marginBottom: 8, textAlign: 'center' }}>No active checkout session found</Text>
+          <Text style={{ fontSize: 15, color: C.ink2, lineHeight: 22, textAlign: 'center', marginBottom: 24 }}>
+            This page only confirms a payment after checkout. Nothing was charged from opening it directly.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
+            <Pressable
+              onPress={() => { try { navigation.navigate('WebPlans' as any); } catch { /* no-op */ } }}
+              style={{ flex: 1, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: '#fff' }}
+              accessibilityRole="button"
+            >
+              <Text style={{ color: C.ink, fontWeight: '700', fontSize: 14 }}>View plans</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => { try { navigation.navigate('WebExplore' as any); } catch { /* no-op */ } }}
+              style={{ flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center', backgroundColor: C.primary }}
+              accessibilityRole="button"
+            >
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Back to Explore</Text>
+            </Pressable>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, alignItems: 'center', minHeight: '100vh' as any, justifyContent: 'center' }}>

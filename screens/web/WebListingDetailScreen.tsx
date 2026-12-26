@@ -76,6 +76,7 @@ export default function WebListingDetailScreen() {
   const [hostProfile, setHostProfile] = useState<{ id: string; name: string; photo?: string; rating?: number } | null>(null);
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; comment: string; author?: string; created_at?: string }>>([]);
   const [activePhoto, setActivePhoto] = useState(0);
+  const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
   const { isSaved, toggle } = useSavedListings();
   const groupSeeker = isGroupSeekerProfile(authUser);
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
@@ -234,7 +235,14 @@ export default function WebListingDetailScreen() {
 
   const photos = property.photos?.length ? property.photos : [];
   const hasRooms = ROOMS_FOR_RENT_ENABLED && rooms.length > 0;
-  const roomsPrice = hasRooms ? roomsCardPrice({ rooms }) : null;
+  const roomsPriceLoaded = hasRooms ? roomsCardPrice({ rooms }) : null;
+  // Pass 22: when rooms are not priced one by one, listings.price is the TOTAL for the open rooms.
+  // Show the per-room amount for a private/shared room listing with more than one open room.
+  const openRoomCount = Number((property as any)?.rooms_available ?? (property as any)?.openRoomsCount ?? 0);
+  const totalRent = Number(property?.price ?? 0);
+  const splitTotal = !roomsPriceLoaded && !isWholeUnit(property as any) && openRoomCount > 1 && totalRent > 0;
+  const roomsPrice = roomsPriceLoaded ?? (splitTotal ? `≈ $${Math.round(totalRent / openRoomCount).toLocaleString()}/room` : null);
+  const splitTotalNote = splitTotal ? `$${Math.round(totalRent).toLocaleString()}/mo total for ${openRoomCount} open rooms` : null;
   const roomsTotal = hasRooms ? roomsTotalText(rooms) : null;
   const fitListing = hasRooms ? { ...property, rooms } : property;
   const myFitResult = myFit.fitFor(fitListing);
@@ -282,8 +290,13 @@ export default function WebListingDetailScreen() {
         <View style={[st.left, narrow && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' }]}>
           <View style={[st.mosaic, narrow && { flexDirection: 'column', minHeight: 240 }]}>
             <Pressable style={[st.mosaicMain, { backgroundColor: LIGHT.surface2 }]} onPress={() => setActivePhoto(0)}>
-              {photos[0] ? (
-                <Image source={{ uri: photos[narrow ? activePhoto : 0] }} style={st.heroImg} resizeMode="cover" />
+              {photos[0] && !brokenPhotos[photos[narrow ? activePhoto : 0]] ? (
+                <Image
+                  source={{ uri: photos[narrow ? activePhoto : 0] }}
+                  style={st.heroImg}
+                  resizeMode="cover"
+                  onError={() => { const u = photos[narrow ? activePhoto : 0]; if (u) setBrokenPhotos((b) => ({ ...b, [u]: true })); }}
+                />
               ) : (
                 <Text style={st.heroEmpty}>No photo</Text>
               )}
@@ -339,7 +352,7 @@ export default function WebListingDetailScreen() {
             <Sub style={{ marginTop: 4 }}>{fmtLoc(property)}</Sub>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', marginTop: 12, gap: 12 }}>
               <Text style={st.price} testID={roomsPrice ? 'detail-rooms-from' : undefined}>{roomsPrice ?? fmtPrice(property.price)}</Text>
-              {roomsTotal ? <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }} testID="detail-rooms-total">{roomsTotal}</Text> : null}
+              {roomsTotal || splitTotalNote ? <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }} testID="detail-rooms-total">{roomsTotal || splitTotalNote}</Text> : null}
               <Sub>{fmtMeta(property)}</Sub>
             </View>
             {property.host_badge ? (

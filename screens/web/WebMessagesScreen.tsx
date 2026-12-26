@@ -24,7 +24,7 @@ import { supabase } from '../../lib/supabase';
 import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
-import { reportUser, blockUser, getBlockedUserIds } from '../../services/moderationService';
+import { reportUser, blockUser, getBlockedUserIds, reportGroup } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { notifySidebarRefresh, notifySidebarUnread } from '../../utils/sidebarRefresh';
 import { applyUnreadToSidebarCache } from '../../services/sidebarService';
@@ -155,6 +155,7 @@ export default function WebMessagesScreen() {
   const scrollRef = useRef<ScrollView | null>(null);
   const inputRef = useRef<TextInput | null>(null);
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [groupSafetyOpen, setGroupSafetyOpen] = useState(false);
 
   const convReqRef = useRef(0);
   const mountedRef = useRef(true);
@@ -768,7 +769,18 @@ export default function WebMessagesScreen() {
                     <Text style={s.safetyBtnText}>View profile</Text>
                   </Pressable>
                 ) : null}
-                {otherUserId ? (
+                {activeConv.isGroup && activeConv.groupId ? (
+                  <Pressable
+                    onPress={() => setGroupSafetyOpen(true)}
+                    style={s.safetyBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Report or block"
+                    testID="group-chat-report-block"
+                  >
+                    <Text style={s.safetyBtnText}>Report or block</Text>
+                  </Pressable>
+                ) : null}
+                {!activeConv.isGroup && otherUserId ? (
                   <Pressable
                     onPress={() => setSafetyOpen(true)}
                     style={s.safetyBtn}
@@ -880,6 +892,16 @@ export default function WebMessagesScreen() {
       </View>
       ) : null}
     </View>
+    <ReportBlockSheet
+      visible={groupSafetyOpen && !!activeConv?.isGroup && !!activeConv?.groupId}
+      onClose={() => setGroupSafetyOpen(false)}
+      userName={(activeConv as any)?.groupName || 'this group'}
+      type="group"
+      onReport={async (reason, details) => {
+        if (!user?.id || !activeConv?.groupId) throw new Error('Open a group chat first.');
+        await reportGroup(user.id, activeConv.groupId, reason, details);
+      }}
+    />
     <ReportBlockSheet
       visible={safetyOpen && !!otherUserId}
       onClose={() => setSafetyOpen(false)}

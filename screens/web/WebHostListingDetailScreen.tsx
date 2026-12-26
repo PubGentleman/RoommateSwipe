@@ -74,6 +74,7 @@ export default function WebHostListingDetailScreen() {
   const [property, setProperty] = useState<Property | null>(null);
   const { ensureStateTerms, stateTermsModal } = useStateTermsGate();
   const [loading, setLoading] = useState(true);
+  const [heroBroken, setHeroBroken] = useState(false);
   const [error, setError] = useState<LoadError | null>(null);
   const [activePhoto, setActivePhoto] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -280,8 +281,8 @@ export default function WebHostListingDetailScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 900, alignSelf: 'center', width: '100%' }}>
         <View style={[s.heroImg, !heroPhoto && (Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral })]}>
-          {heroPhoto ? (
-            <Image source={{ uri: heroPhoto }} style={s.heroImgInner} resizeMode="cover" />
+          {heroPhoto && !heroBroken ? (
+            <Image source={{ uri: heroPhoto }} style={s.heroImgInner} resizeMode="cover" onError={() => setHeroBroken(true)} />
           ) : (
             <Text style={{ fontSize: 80 }}>🏢</Text>
           )}

@@ -4,7 +4,7 @@ import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, TextInput, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
@@ -99,6 +99,8 @@ export default function WebGroupInfoScreen() {
   }, [groupId, user]);
 
   useEffect(() => { load(); }, [load]);
+  // Pass 22: reload when returning from Promote & Leave so stale admin controls are not shown.
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const isAdmin = useMemo(() => {
     if (!details || !user) return false;
