@@ -7,6 +7,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
+import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { getMyProfile } from '../../services/profileService';
 import {
   readStoredJson,
@@ -123,7 +124,7 @@ function applySavedFilters(
   return { advanced, quick, type, search };
 }
 
-export default function WebExploreScreen({ embedded = false }: { embedded?: boolean } = {}) {
+export default function WebExploreScreen({ embedded = false, hubScope = 'all', initialSearch }: { embedded?: boolean; hubScope?: 'all' | 'rooms' | 'whole'; initialSearch?: string } = {}) {
   const dc = getRhomeColors('light');
   const [passedIds, setPassedIds] = useState<string[]>([]);
   const [lastPassed, setLastPassed] = useState<{ id: string; title: string } | null>(null);
@@ -139,13 +140,20 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
   // Search text intentionally does NOT persist between visits — it always
   // starts blank so renters get a fresh search each time they return.
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => (typeof initialSearch === 'string' ? initialSearch : ''));
+  // D3 review fix: sidebar neighborhood links navigate here with { q }; apply it to the search box.
+  useEffect(() => {
+    if (typeof initialSearch === 'string' && initialSearch.trim()) setSearch(initialSearch);
+  }, [initialSearch]);
   // geo-city-browsing-1222: default to the renter's city when it is live, else New York. Typing a city name in search
   // is a manual choice and wins for the session; clearing that search goes back to the default.
   const { browseCity } = useBrowseCity();
   const { user: authUser } = useAuth();
   const wholeOrGroupOnly = isWholeOrGroupRenterProfile(authUser);
   const groupSeeker = isGroupSeekerProfile(authUser);
+  const viewerRole = resolveAppRole(authUser as any);
+  const canUseGroups = !!authUser && canAccessRoute(viewerRole, 'WebGroups');
+  const canUseSavedSearches = !!authUser && canAccessRoute(viewerRole, 'WebSavedSearches');
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
   const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
   const [shortlistBusyIds, setShortlistBusyIds] = useState<Set<string>>(new Set());
@@ -439,6 +447,10 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
       });
     }
     if (activeType) list = list.filter((l) => l.type === activeType);
+    // D3 review fix: Discover hub pills "Rooms" / "Whole Apts" scope the grid without touching the saved type filter.
+    const isWholeListing = (l: WebListing) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '');
+    if (hubScope === 'whole') list = list.filter(isWholeListing);
+    else if (hubScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
     // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
     // Effective max is min(userMax, 1999) when "Under $2k" is ON (strictly < $2,000) and userMax when OFF.
     const effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
@@ -465,7 +477,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
       list = list.filter((l) => !hidden.has(l.id));
     }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, hubScope]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);
@@ -655,21 +667,15 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
         ) : null}
 
         <ScrollView contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }]}>
+          {canUseGroups ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={s.groupCardTitle}>Place-With-My-Group</Text>
               <Text style={s.groupCardBody}>
                 {myGroupId
-                  ? `${shortlistedIds.size} vote${shortlistedIds.size === 1 ? '' : 's'} on your group shortlist`
+                  ? `${shortlistedIds.size} place${shortlistedIds.size === 1 ? '' : 's'} you shortlisted with your group`
                   : 'Shortlist places together, then invite friends to vote.'}
               </Text>
-            </View>
-            <View style={s.avatarStack}>
-              {['A', 'B', 'C'].map((ch, i) => (
-                <View key={ch} style={[s.avatarDot, { marginLeft: i === 0 ? 0 : -8, backgroundColor: i === 1 ? LIGHT.amber : LIGHT.coralTint }]}>
-                  <Text style={s.avatarDotText}>{ch}</Text>
-                </View>
-              ))}
             </View>
             <Pressable
               onPress={() => { try { nav.navigate(myGroupId ? 'WebMyGroup' : 'WebGroups'); } catch { /* no-op */ } }}
@@ -680,6 +686,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
               <Text style={s.groupCardBtnText}>{myGroupId ? 'Open Group' : '+ Invite'}</Text>
             </Pressable>
           </View>
+          ) : null}
           {loadState === 'loading' ? (
             <View style={{ padding: 32, alignItems: 'center', width: '100%' }}>
               <ActivityIndicator color={C.primary} />
@@ -851,6 +858,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
             ))}
             <Text style={s.railNote}>Pi learning is off by default</Text>
           </View>
+          {canUseGroups ? (
           <View style={s.railCard}>
             <Text style={s.railTitle}>Group shortlist</Text>
             <Text style={s.railBody}>{shortlistedIds.size ? `${shortlistedIds.size} places waiting on votes` : 'Invite your group to vote on places.'}</Text>
@@ -858,10 +866,16 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
               <Text style={s.railPromptText}>{myGroupId ? 'Open Group' : '+ Invite'}</Text>
             </Pressable>
           </View>
+          ) : null}
+          {canUseSavedSearches ? (
           <View style={s.railCard}>
-            <Text style={s.railTitle}>Growing in NYC</Text>
-            <Text style={s.railBody}>Growing in NYC — turn on alerts for new apartments</Text>
+            <Text style={s.railTitle}>New listing alerts</Text>
+            <Text style={s.railBody}>Save a search and turn on alerts to hear about new listings that match.</Text>
+            <Pressable onPress={() => { try { nav.navigate('WebSavedSearches' as any); } catch { /* no-op */ } }} style={s.railPrompt} accessibilityRole="button" accessibilityLabel="Manage saved search alerts">
+              <Text style={s.railPromptText}>Manage alerts</Text>
+            </Pressable>
           </View>
+          ) : null}
         </View>
       ) : null}
     </View>

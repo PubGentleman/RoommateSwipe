@@ -29,6 +29,15 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
   const roomsOnly = wholeOnly || !allowRoommates;
   const userId: string | undefined = (user as any)?.id;
   const paramTab: string | undefined = route?.params?.tab;
+  // D3 review fix: sidebar "NYC neighborhoods" links pass { q } and the hub pills scope the listing grid.
+  const paramQ: unknown = route?.params?.q;
+  const hubSearch = typeof paramQ === 'string' ? paramQ : undefined;
+  const paramScope: unknown = route?.params?.scope;
+  const [hubScope, setHubScope] = useState<'all' | 'rooms' | 'whole'>(paramScope === 'whole' || paramScope === 'rooms' ? paramScope : 'all');
+  useEffect(() => {
+    if (paramScope === 'whole' || paramScope === 'rooms' || paramScope === 'all') setHubScope(paramScope);
+  }, [paramScope]);
+  const allowGroups = canAccessRoute(resolveAppRole(user as any), 'WebGroups');
   const resolvedInitial = resolveDiscoverTab({ paramTab, initialTab, wholeOnly, allowRoommates });
 
   const [activeTab, setActiveTab] = useState<DiscoverTab>(resolvedInitial);
@@ -103,8 +112,8 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
               { id: 'rooms', label: wholeOnly ? 'Apartments' : 'Rooms', tab: 'rooms' as const },
               { id: 'whole', label: 'Whole Apts', tab: 'rooms' as const },
               { id: 'groups', label: 'Groups', tab: 'rooms' as const },
-            ]).map((pill) => {
-              const on = pill.id === 'all' ? activeTab === 'rooms' : pill.id === 'rooms' ? activeTab === 'rooms' : false;
+            ]).filter((pill) => (pill.id !== 'groups' || allowGroups) && (pill.id !== 'rooms' || !wholeOnly)).map((pill) => {
+              const on = pill.id !== 'groups' && activeTab === 'rooms' && hubScope === pill.id;
               return (
                 <Pressable
                   key={pill.id}
@@ -115,6 +124,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
                   testID={pill.id === 'rooms' ? 'discover-tab-rooms' : `discover-filter-${pill.id}`}
                   onPress={() => {
                     if (pill.id === 'groups') { try { navigation.navigate('WebGroups'); } catch { /* no-op */ } return; }
+                    setHubScope(pill.id as 'all' | 'rooms' | 'whole');
                     switchTab('rooms');
                   }}
                   style={[s.tabBtn, on ? { backgroundColor: c.coralTint } : { backgroundColor: c.surface }]}
@@ -142,7 +152,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
 
       <View style={s.content}>
         {activeTab === 'rooms' || roomsOnly ? (
-          <WebExploreScreen embedded />
+          <WebExploreScreen embedded hubScope={hubScope} initialSearch={hubSearch} />
         ) : (
           <WebRoommatesScreen embedded />
         )}

@@ -15,7 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useThemeContext } from '../../contexts/ThemeContext';
 import { webVar } from '../../constants/webThemeVars';
 import { useModeActions } from '../../hooks/useModeActions';
-import { resolveAppRole } from '../../utils/roleAccess';
+import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../WebBrandLogo';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
@@ -411,7 +411,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           ))}
           {isRenter ? (
             <>
-              <Row icon="home" label="Whole Apartments" active={activeKey === 'WebExplore'} onPress={() => go('WebExplore')} testID="sidebar-whole-apts" />
+              <Row icon="home" label="Whole Apartments" active={activeKey === 'WebExplore'} onPress={() => go('WebExplore', { scope: 'whole', tab: 'rooms' })} testID="sidebar-whole-apts" />
               {!items.some((it) => it.key === 'WebSavedListings') ? (
                 <Row icon="bookmark" label="Saved" active={activeKey === 'WebSavedListings'} onPress={() => go('WebSavedListings')} testID="sidebar-saved" />
               ) : null}
@@ -507,7 +507,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           <View style={{ marginTop: 12, gap: 6 }} testID="sidebar-neighborhoods">
             <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, paddingHorizontal: 10 }}>NYC neighborhoods</Text>
             {['Bushwick', 'Bed-Stuy', 'Williamsburg', 'Harlem', 'Astoria'].map((hood) => (
-              <Row key={hood} icon="map-pin" label={hood} onPress={() => go('WebExplore', { q: hood })} />
+              <Row key={hood} icon="map-pin" label={hood} onPress={() => go('WebExplore', { q: hood, tab: 'rooms' })} />
             ))}
           </View>
         ) : null}
@@ -578,6 +578,8 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   if (mode === 'hidden' || !user || insideTabSidebar) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
+  const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
+  const canSeeGroups = canAccessRoute(appRole, 'WebGroups');
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
 
   if (mode === 'wide') {
@@ -595,19 +597,21 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
               { key: 'WebExplore', label: 'Whole Apts', icon: 'home' as FeatherName },
               { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
               { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-            ].map((tab) => {
+            ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups).map((tab) => {
               const on = props.activeKey === tab.key;
               return (
-                <Pressable key={tab.key} onPress={() => go(tab.key)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label}>
+                <Pressable key={tab.key} onPress={() => go(tab.key, tab.key === 'WebExplore' ? { scope: 'whole', tab: 'rooms' } : undefined)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label}>
                   <Feather name={tab.icon} size={16} color={on ? C.primaryDark : C.ink2} />
                   <Text style={[ss.topTabText, on && { color: C.primaryDark, fontWeight: '700' }]}>{tab.label}</Text>
                 </Pressable>
               );
             })}
           </View>
-          <Pressable onPress={() => go(isRenter ? 'WebCreateListing' : 'WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
-            <Text style={ss.postCtaText}>Post a room</Text>
-          </Pressable>
+          {canPostListing ? (
+            <Pressable onPress={() => go('WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
+              <Text style={ss.postCtaText}>Post a room</Text>
+            </Pressable>
+          ) : null}
         </View>
         <View style={ss.sidebar}>
           <SidebarPanelBody {...props} />
@@ -623,9 +627,11 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
         </Pressable>
         <WebBrandLogo height={26} tone={isDark ? 'onDark' : 'onLight'} />
         <View style={{ flex: 1 }} />
-        <Pressable onPress={() => go('WebCreateListing')} style={ss.postCtaSm} accessibilityRole="button" accessibilityLabel="Post">
-          <Text style={ss.postCtaText}>Post</Text>
-        </Pressable>
+        {canPostListing ? (
+          <Pressable onPress={() => go('WebCreateListing')} style={ss.postCtaSm} accessibilityRole="button" accessibilityLabel="Post">
+            <Text style={ss.postCtaText}>Post</Text>
+          </Pressable>
+        ) : null}
       </View>
       {isRenter ? (
         <View style={ss.bottomBar} testID="marketplace-bottombar">
