@@ -20,6 +20,7 @@ import { RhomeAISheet, ScreenContext } from '../../components/RhomeAISheet';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
 import { useNotificationContext } from '../../contexts/NotificationContext';
 import { getMessages as getSupabaseMessages, sendMessage as sendSupabaseMessage, markMessagesAsRead as markSupabaseMessagesAsRead, subscribeToMessages, addReaction, removeReaction, getReactions, sendReplyMessage, deleteMessage as deleteMessageService, editMessage as editMessageService, sendVoiceMessage } from '../../services/messageService';
+import { appendMessageDedup, dedupeMessages } from '../../utils/messageDedup';
 import { joinConversationTyping, leaveConversationTyping, sendTypingIndicator, isUserOnline, subscribeToPresence, getTypingUsers, getLastSeen, formatLastSeen } from '../../services/presenceService';
 import { OnlineDot } from '../../components/OnlineDot';
 import { recordMessageActivity } from '../../utils/aiMemory';
@@ -705,10 +706,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           metadata: newMsg.metadata || undefined,
           read: true,
         } as any;
-        setMessages(prev => {
-          if (prev.some(m => m.id === newMsg.id)) return prev;
-          return [...prev, mapped];
-        });
+        setMessages(prev => appendMessageDedup(prev, mapped));
         if (isNearBottom.current) {
           setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
         }
@@ -739,11 +737,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           edited_at: newMsg.edited_at || undefined,
           deleted_at: newMsg.deleted_at || undefined,
         };
-        if (isOwnMsg) {
-          const optimistic = prev.filter(m => !(m.id.startsWith('voice-') && m.senderId === user?.id && m.message_type === 'voice'));
-          return [...optimistic, mapped];
-        }
-        return [...prev, mapped];
+        return appendMessageDedup(prev, mapped);
       });
       if (isNearBottom.current) {
         setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
@@ -1027,7 +1021,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           message_type: 'voice',
           metadata: { voice_url: result.uri, duration_ms: result.durationMs },
         };
-        setMessages(prev => [...prev, voiceMsg]);
+        setMessages(prev => appendMessageDedup(prev, voiceMsg));
         if (chatGroupId) throw new Error('Voice notes are not available in group chats yet');
         await sendVoiceMessage(user.id, matchIdFromConversation, result.uri, result.durationMs);
       } catch (err) {
@@ -1338,7 +1332,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
     if (!isMountedRef.current) return;
 
-    setMessages(loadedMessages);
+    setMessages(dedupeMessages(loadedMessages));
     setThreadLoaded(true);
 
     if (loadedMessages.length > 0) {
@@ -1574,19 +1568,20 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     try {
       if (isGroupSend) {
         const groupId = chatGroupId as string;
+        let sentGroupMsg: any = null;
         if (mentionedUserIds.length > 0 || replyToMessage) {
-          await sendGroupMessageWithMentions(user!.id, groupId, inputText.trim(), mentionedUserIds, replyToMessage?.id);
+          sentGroupMsg = await sendGroupMessageWithMentions(user!.id, groupId, inputText.trim(), mentionedUserIds, replyToMessage?.id);
         } else {
-          await sendGroupMessage(user!.id, groupId, inputText.trim());
+          sentGroupMsg = await sendGroupMessage(user!.id, groupId, inputText.trim());
         }
         setMentionedUserIds([]);
         newMessage = {
-          id: `msg_${Date.now()}`,
+          id: sentGroupMsg?.id || `msg_${Date.now()}`,
           senderId: user.id,
           senderName: user.name || user.email || 'You',
           text: inputText.trim(),
           content: inputText.trim(),
-          timestamp: new Date().toISOString(),
+          timestamp: sentGroupMsg?.createdAt || sentGroupMsg?.created_at || new Date().toISOString(),
           read: true,
         } as any;
         sentViaSupabase = true;
@@ -1624,7 +1619,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     if (!conversations[conversationIndex].messages) {
       conversations[conversationIndex].messages = [];
     }
-    conversations[conversationIndex].messages.push(newMessage);
+    conversations[conversationIndex].messages = appendMessageDedup(conversations[conversationIndex].messages, newMessage);
     conversations[conversationIndex].timestamp = new Date();
     conversations[conversationIndex].lastMessage = newMessage.text || '';
     await StorageService.setConversations(conversations);
@@ -1676,7 +1671,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       await refreshUnreadCount();
     }
 
-    setMessages(prev => [...prev, newMessage]);
+    setMessages(prev => appendMessageDedup(prev, newMessage));
     setInputText('');
     setReplyToMessage(null);
     const matchIdForPresence = conversationId || routeMatchId;

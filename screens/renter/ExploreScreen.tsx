@@ -1064,8 +1064,12 @@ export const ExploreScreen = () => {
       await refreshUnreadCount();
       setShowUnifiedInterestSheet(false);
       setConfirmationWasSuper(isSuperInterest);
-      // Let the interest sheet finish dismissing before presenting the confirmation Modal (iOS stuck-modal guard).
-      setTimeout(() => setShowInterestConfirmation(true), 400);
+      // Inline overlay inside showPropertyDetail needs no Modal dismiss delay; feed-card Modal keeps guard.
+      if (showPropertyDetail) {
+        setShowInterestConfirmation(true);
+      } else {
+        setTimeout(() => setShowInterestConfirmation(true), 400);
+      }
       loadInterestCards().catch(() => {});
     } catch (err) {
       await showAlert({ title: 'Error', message: 'Failed to send. Please try again.', variant: 'warning' });
@@ -2849,7 +2853,7 @@ export const ExploreScreen = () => {
         onDismiss={() => setShowPaywall(false)}
       />
 
-      {aptSheetMounted && aptSheetShown ? (
+      {!(showPropertyDetail && selectedProperty != null) && aptSheetMounted && aptSheetShown ? (
         <ApartmentInquirySheet
           visible={!!aptSheetFor}
           listingId={aptSheetShown.id}
@@ -2866,7 +2870,7 @@ export const ExploreScreen = () => {
         />
       ) : null}
 
-      {ROOMS_FOR_RENT_ENABLED && roomSheetMounted && roomSheetShown && selectedProperty && user ? (
+      {!(showPropertyDetail && selectedProperty != null) && ROOMS_FOR_RENT_ENABLED && roomSheetMounted && roomSheetShown && selectedProperty && user ? (
         <RoomInterestSheet
           p={isDark ? WA_DARK : WA_LIGHT}
           visible={!!roomSheet}
@@ -2883,13 +2887,17 @@ export const ExploreScreen = () => {
         />
       ) : null}
 
-      <Modal
-        visible={showUnifiedInterestSheet}
-        animationType="slide"
-        transparent
-        onRequestClose={() => { setShowUnifiedInterestSheet(false); setIsSuperInterest(false); }}
-      >
-        <KeyboardAvoidingView
+      {(() => {
+        const isDetailModalOpen = showPropertyDetail && selectedProperty != null;
+        if (isDetailModalOpen) return null;
+        return (
+          <Modal
+            visible={showUnifiedInterestSheet}
+            animationType="slide"
+            transparent
+            onRequestClose={() => { setShowUnifiedInterestSheet(false); setIsSuperInterest(false); }}
+          >
+<KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
@@ -2988,7 +2996,9 @@ export const ExploreScreen = () => {
           </View>
         </Pressable>
         </KeyboardAvoidingView>
-      </Modal>
+          </Modal>
+        );
+      })()}
 
       <Modal
         visible={showPropertyDetail && selectedProperty != null}
@@ -4012,6 +4022,154 @@ export const ExploreScreen = () => {
             </Pressable>
 
           </View>
+
+          {/* In-modal overlays so iOS UIKit never drops stacked sibling <Modal> sheets */}
+          {showUnifiedInterestSheet ? (
+            <View style={[StyleSheet.absoluteFillObject, { zIndex: 100 }]}>
+<KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+        <Pressable
+          style={styles.inquireModalOverlay}
+          onPress={() => { setShowUnifiedInterestSheet(false); setIsSuperInterest(false); }}
+          accessibilityLabel="Close interest sheet"
+          accessibilityRole="button"
+        >
+          <View style={styles.inquireSheet} onStartShouldSetResponder={() => true}>
+            <View style={styles.inquireSheetHandle} />
+            {isSuperInterest ? (
+              <View style={styles.superInterestSheetBadge}>
+                <Text style={styles.superInterestSheetBadgeText}>Super Interest</Text>
+              </View>
+            ) : null}
+            <Text style={styles.inquireSheetTitle}>
+              {isSuperInterest ? 'Send Super Interest' : "I'm Interested"}
+            </Text>
+            <Text style={styles.inquireSheetDesc}>
+              Your profile info will be shared with the host
+            </Text>
+            {selectedProperty ? (
+              <View style={styles.renterSnapshotCard}>
+                <View style={styles.renterSnapshotRow}>
+                  <View style={styles.renterSnapshotItem}>
+                    <Feather name="dollar-sign" size={13} color={theme.textSecondary} />
+                    <Text style={styles.renterSnapshotLabel}>Budget</Text>
+                    <Text style={styles.renterSnapshotValue}>
+                      {user?.profileData?.budget ? `${user.profileData.budget}/mo` : 'Not set'}
+                    </Text>
+                  </View>
+                  <View style={styles.renterSnapshotDivider} />
+                  <View style={styles.renterSnapshotItem}>
+                    <Feather name="calendar" size={13} color={theme.textSecondary} />
+                    <Text style={styles.renterSnapshotLabel}>Move-in</Text>
+                    <Text style={styles.renterSnapshotValue}>
+                      {user?.profileData?.preferences?.moveInDate || 'Flexible'}
+                    </Text>
+                  </View>
+                  <View style={styles.renterSnapshotDivider} />
+                  <View style={styles.renterSnapshotItem}>
+                    <Feather name="percent" size={13} color={theme.textSecondary} />
+                    <Text style={styles.renterSnapshotLabel}>Match</Text>
+                    <Text style={styles.renterSnapshotValue}>
+                      {getPropertyCompatibility(selectedProperty)}%
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : null}
+            <TextInput
+              style={styles.inquireNoteInput}
+              placeholder="Add a note to the host... (optional)"
+              placeholderTextColor={theme.surface3}
+              value={interestNote}
+              onChangeText={(t) => setInterestNote(t.slice(0, 150))}
+              multiline
+              maxLength={150}
+              blurOnSubmit
+              returnKeyType="done"
+              accessibilityLabel="Add a note to the host"
+              accessibilityRole="text"
+            />
+            <Text style={styles.charCount}>{interestNote?.length || 0}/150</Text>
+            <Pressable
+              style={[
+                styles.inquireSendBtn,
+                { opacity: sendingInterest ? 0.6 : 1 },
+                isSuperInterest ? { backgroundColor: '#FFD700' } : null,
+              ]}
+              onPress={() => handleSendUnifiedInterest(interestNote || '')}
+              disabled={sendingInterest}
+              accessibilityLabel={sendingInterest ? 'Sending interest' : isSuperInterest ? 'Send Super Interest' : 'Send Interest'}
+              accessibilityRole="button"
+            >
+              <LinearGradient
+                colors={isSuperInterest ? ['#FFD700', '#FFA500'] : [ACCENT, '#e83a2a']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.inquireSendBtnGrad}
+              >
+                <Text style={[styles.inquireSendBtnText, isSuperInterest ? { color: '#000' } : null]}>
+                  {sendingInterest ? 'Sending...' : isSuperInterest ? 'Send Super Interest' : 'Send Interest'}
+                </Text>
+              </LinearGradient>
+            </Pressable>
+            <Pressable
+              style={styles.inquireCancelBtn}
+              onPress={() => { setShowUnifiedInterestSheet(false); setIsSuperInterest(false); }}
+              accessibilityLabel="Cancel"
+              accessibilityRole="button"
+            >
+              <Text style={styles.inquireCancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+        </KeyboardAvoidingView>
+            </View>
+          ) : null}
+
+          {aptSheetMounted && aptSheetShown ? (
+            <ApartmentInquirySheet
+              inline
+              visible={!!aptSheetFor}
+              listingId={aptSheetShown.id}
+              listingTitle={aptSheetShown.title}
+              p={isDark ? WA_DARK : WA_LIGHT}
+              onClose={() => setAptSheetFor(null)}
+              onSent={async (r) => {
+                setAptSheetFor(null);
+                await showAlert({
+                  title: r.kind === 'tour' ? 'Tour request sent' : 'Message sent',
+                  message: 'The host will see it in their inbox. Track it in Messages, My apartments.',
+                });
+              }}
+            />
+          ) : null}
+
+          {ROOMS_FOR_RENT_ENABLED && roomSheetMounted && roomSheetShown && selectedProperty && user ? (
+            <RoomInterestSheet
+              inline
+              p={isDark ? WA_DARK : WA_LIGHT}
+              visible={!!roomSheet}
+              onClose={() => setRoomSheet(null)}
+              userId={user.id}
+              listing={{ id: selectedProperty.id, hostId: selectedProperty.hostId, title: selectedProperty.title }}
+              rooms={detailRooms}
+              initialRoomId={roomSheetShown.roomId}
+              onSent={(r) => {
+                setRoomSheet(null);
+                setMyRoomIds(r.roomIds);
+                showAlert({ title: r.alreadySent ? 'Room choice updated' : 'Interest sent', message: r.alreadySent ? 'The host already has your interest and now sees your room choice.' : r.forGroup ? 'Sent for your group. The host can see which rooms you want.' : 'The host can see which room you want.', variant: 'success' });
+              }}
+            />
+          ) : null}
+
+          <InterestConfirmationModal
+            inline
+            visible={showInterestConfirmation}
+            onClose={() => setShowInterestConfirmation(false)}
+            isSuperInterest={confirmationWasSuper}
+          />
         </View>
       </Modal>
 
@@ -4214,11 +4372,13 @@ export const ExploreScreen = () => {
         </KeyboardAvoidingView>
       </Modal>
 
-      <InterestConfirmationModal
-        visible={showInterestConfirmation}
-        onClose={() => setShowInterestConfirmation(false)}
-        isSuperInterest={confirmationWasSuper}
-      />
+      {!(showPropertyDetail && selectedProperty != null) ? (
+        <InterestConfirmationModal
+          visible={showInterestConfirmation}
+          onClose={() => setShowInterestConfirmation(false)}
+          isSuperInterest={confirmationWasSuper}
+        />
+      ) : null}
       <RhomeAISheet
         visible={showAISheet}
         onDismiss={() => setShowAISheet(false)}

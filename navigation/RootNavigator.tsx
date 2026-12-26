@@ -4,6 +4,7 @@ import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { peekOAuthError } from '../services/socialAuthService';
 import { consumePendingRedirect, readPendingRedirect, savePendingRedirect, resolveRedirectTarget, isPendingGroupInviteRedirect, normalizeGroupInvitePath } from '../utils/pendingRedirect';
+import { consumePendingNativeDeepLink, getNativeDeepLinkNavigationArgs, peekPendingNativeDeepLink, subscribePendingNativeDeepLink } from '../utils/nativeDeepLink';
 import { navigationRef } from './navigationRef';
 import { NewPasswordScreen } from '../screens/auth/NewPasswordScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
@@ -335,6 +336,54 @@ const RootNavigatorInner = () => {
       if (tries > 40) clearInterval(t);
     }, 100);
     return () => clearInterval(t);
+  }, [user?.id, waitingOnGate]);
+
+  // Flush queued native deep links (cold-start getInitialURL and warm-start 'url' events)
+  // once auth + onboarding gates finish and the authenticated Main navigator is mounted.
+  useEffect(() => {
+    if (Platform.OS === 'web' || !user?.id || waitingOnGate) return;
+    let cancelled = false;
+    let activeTimer: ReturnType<typeof setInterval> | null = null;
+
+    const flush = () => {
+      if (cancelled || !peekPendingNativeDeepLink()) return;
+      if (activeTimer) clearInterval(activeTimer);
+      let tries = 0;
+      activeTimer = setInterval(() => {
+        if (cancelled) {
+          if (activeTimer) clearInterval(activeTimer);
+          return;
+        }
+        tries += 1;
+        if (navigationRef.isReady()) {
+          const routeNames: string[] | undefined = (navigationRef as any).getRootState?.()?.routeNames;
+          if (Array.isArray(routeNames) && routeNames.includes('Main')) {
+            const target = consumePendingNativeDeepLink();
+            if (activeTimer) clearInterval(activeTimer);
+            activeTimer = null;
+            if (target) {
+              const [screenName, params] = getNativeDeepLinkNavigationArgs(target);
+              try {
+                (navigationRef as any).navigate(screenName, params);
+              } catch { /* ignore */ }
+            }
+            return;
+          }
+        }
+        if (tries > 50 && activeTimer) {
+          clearInterval(activeTimer);
+          activeTimer = null;
+        }
+      }, 100);
+    };
+
+    flush();
+    const unsub = subscribePendingNativeDeepLink(() => flush());
+    return () => {
+      cancelled = true;
+      unsub();
+      if (activeTimer) clearInterval(activeTimer);
+    };
   }, [user?.id, waitingOnGate]);
 
   // A social provider sent the visitor back with an error (cancelled, signup off, ...): show it on the login screen.

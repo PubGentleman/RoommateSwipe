@@ -17,6 +17,7 @@ interface InterestConfirmationModalProps {
   visible: boolean;
   onClose: () => void;
   isSuperInterest?: boolean;
+  inline?: boolean;
 }
 
 const CORAL = palette.coral;
@@ -27,6 +28,7 @@ export function InterestConfirmationModal({
   visible,
   onClose,
   isSuperInterest,
+  inline = false,
 }: InterestConfirmationModalProps) {
   const { theme } = useTheme();
 
@@ -63,14 +65,8 @@ export function InterestConfirmationModal({
     opacity: buttonOpacity.value,
   }));
 
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View style={styles.overlay}>
+  const body = (
+      <View style={[styles.overlay, inline ? StyleSheet.absoluteFillObject : null, inline ? { zIndex: 120 } : null]}>
         <View style={styles.content}>
           <Animated.View style={[styles.checkCircle, checkAnimatedStyle]}>
             <Feather name="check" size={48} color="#fff" />
@@ -99,6 +95,20 @@ export function InterestConfirmationModal({
           </Animated.View>
         </View>
       </View>
+  );
+
+  if (inline) {
+    return visible ? body : null;
+  }
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      {body}
     </Modal>
   );
 }

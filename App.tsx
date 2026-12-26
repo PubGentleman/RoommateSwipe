@@ -26,6 +26,7 @@ import { initSentry } from "./lib/sentry";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { UNLINKED_WEB_SCREEN_PATHS } from "./navigation/unlinkedWebScreenPaths";
 import { getLegalLinkingScreens, getLegalPathAliases } from "./utils/legalRoutes";
+import { parseNativeDeepLink, savePendingNativeDeepLink } from "./utils/nativeDeepLink";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
@@ -142,22 +143,13 @@ function ThemedNavigation() {
             }
           } else {
             // Native deep links: rhome://l/:id, https://rhomeapp.io/l/:id, rhome://groups/accept?code=...
-            const listingMatch = rawPathname.match(/^\/l\/([^/]+)\/?$/i);
-            if (listingMatch) {
-              const listingId = decodeURIComponent(listingMatch[1]).trim();
-              if (listingId) {
-                normalized = `/Explore/ExploreMain?viewListingId=${encodeURIComponent(listingId)}`;
-              }
-            }
-            if (/^\/groups\/accept\/?$/i.test(rawPathname)) {
-              const params = new URLSearchParams(rest.join('?'));
-              const code = (params.get('code') || params.get('inviteCode') || '').trim().toUpperCase();
-              normalized = code ? `/join/${encodeURIComponent(code)}` : '/GroupsList';
-            }
-            const nativeGiMatch = rawPathname.match(/^\/group-invite\/([^/]+)\/?$/i);
-            if (nativeGiMatch && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nativeGiMatch[1])) {
-              const code = decodeURIComponent(nativeGiMatch[1]).trim().toUpperCase();
-              normalized = code ? `/join/${encodeURIComponent(code)}` : '/GroupsList';
+            const nativeTarget = parseNativeDeepLink(path);
+            if (nativeTarget?.kind === 'listing') {
+              normalized = `/Explore/ExploreMain?viewListingId=${encodeURIComponent(nativeTarget.listingId)}`;
+            } else if (nativeTarget?.kind === 'group_invite') {
+              normalized = `/join/${encodeURIComponent(nativeTarget.code)}`;
+            } else if (nativeTarget?.kind === 'groups_list' || /^\/groups\/accept\/?$/i.test(rawPathname)) {
+              normalized = '/GroupsList';
             }
           }
           if (!ALIASES[lower]) {
@@ -216,7 +208,7 @@ function ThemedNavigation() {
             WebAiGroupInvite: 'ai-invite/:id',
             WebPiAutoMatchSettings: 'pi-auto-match',
             WebHostListingDetail: 'listing/:listingId',
-            WebListingDetail: 'l/:listingId',
+            ...(Platform.OS === 'web' ? { WebListingDetail: 'l/:listingId' } : {}),
             WebRoommateDetail: 'roommate/:userId',
             WebHostPricing: 'host/pricing',
             WebHostSubscription: 'host/subscription',
@@ -269,7 +261,7 @@ function ThemedNavigation() {
             WebDiagnostic: 'diagnostic',
             WebRoommateOnboarding: 'onboarding/roommate',
             WebPlaceSeekerOnboarding: 'onboarding/place-seeker',
-            WebAcceptGroupInvite: 'groups/accept',
+            ...(Platform.OS === 'web' ? { WebAcceptGroupInvite: 'groups/accept' } : {}),
             WebAdmin: 'admin',
             WebAdminDashboard: 'panel',
             WebAdminUsers: 'panel/users',
@@ -400,12 +392,25 @@ function App() {
           return;
         }
 
-        const match = initialUrl.match(/join\/([A-Za-z0-9]+)/);
-        if (match && match[1]) {
-          const inviteCode = match[1];
-          const { data: { user } } = await getAuthUser();
-          if (!user) {
-            await AsyncStorage.setItem('pending_invite_code', inviteCode);
+        if (Platform.OS !== 'web') {
+          const nativeTarget = parseNativeDeepLink(initialUrl);
+          if (nativeTarget) {
+            savePendingNativeDeepLink(nativeTarget);
+            if (nativeTarget.kind === 'group_invite') {
+              const { data: { user } } = await getAuthUser();
+              if (!user) {
+                await AsyncStorage.setItem('pending_invite_code', nativeTarget.code);
+              }
+            }
+          }
+        } else {
+          const match = initialUrl.match(/join\/([A-Za-z0-9]+)/);
+          if (match && match[1]) {
+            const inviteCode = match[1];
+            const { data: { user } } = await getAuthUser();
+            if (!user) {
+              await AsyncStorage.setItem('pending_invite_code', inviteCode);
+            }
           }
         }
 
@@ -420,6 +425,18 @@ function App() {
 
     const subscription = Linking.addEventListener('url', async (event: { url: string }) => {
       try {
+        if (Platform.OS !== 'web') {
+          const nativeTarget = parseNativeDeepLink(event.url);
+          if (nativeTarget) {
+            savePendingNativeDeepLink(nativeTarget);
+            if (nativeTarget.kind === 'group_invite') {
+              const { data: { user } } = await getAuthUser();
+              if (!user) {
+                await AsyncStorage.setItem('pending_invite_code', nativeTarget.code);
+              }
+            }
+          }
+        }
         const rm = event.url.match(/invite\/(RHOME-[A-Za-z0-9]+)/i);
         if (rm && rm[1]) {
           await AsyncStorage.setItem('pending_referral_code', rm[1].toUpperCase());

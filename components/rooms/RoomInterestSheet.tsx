@@ -25,9 +25,10 @@ export interface RoomInterestSheetProps {
   initialRoomId?: string | null;
   /** For tests/screenshots: skip the group lookup. */
   groupOverride?: { id: string; name?: string } | null;
+  inline?: boolean;
 }
 
-export default function RoomInterestSheet({ p, visible, onClose, onSent, userId, listing, rooms, initialRoomId, groupOverride }: RoomInterestSheetProps) {
+export default function RoomInterestSheet({ p, visible, onClose, onSent, userId, listing, rooms, initialRoomId, groupOverride, inline = false }: RoomInterestSheetProps) {
   const open = openRooms(rooms);
   const [group, setGroup] = useState<{ id: string; name?: string } | null>(groupOverride ?? null);
   const [forGroup, setForGroup] = useState(false);
@@ -82,9 +83,8 @@ export default function RoomInterestSheet({ p, visible, onClose, onSent, userId,
     }
   };
 
-  return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center' }}>
+  const content = (
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', ...(inline ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 110 } : {}) }}>
         <View testID="room-interest-sheet" style={{ width: '100%', maxWidth: 560, maxHeight: '92%', backgroundColor: p.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
           borderBottomLeftRadius: Platform.OS === 'web' ? 20 : 0, borderBottomRightRadius: Platform.OS === 'web' ? 20 : 0 }}>
           <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
@@ -130,6 +130,15 @@ export default function RoomInterestSheet({ p, visible, onClose, onSent, userId,
           </ScrollView>
         </View>
       </View>
+  );
+
+  if (inline) {
+    return visible ? content : null;
+  }
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      {content}
     </Modal>
   );
 }

@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
 import { BETA_MODE } from '../../constants/betaConfig';
+import { getHostPlanSummaryText } from '../../utils/hostPlanSummary';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { StorageService } from '../../utils/storage';
 import { Property, InterestCard, Message, Conversation, HostSubscriptionData } from '../../types/models';
@@ -663,26 +664,19 @@ export const HostDashboardScreen = () => {
             <Text style={styles.greetingSub}>{getGreeting()}{user?.city ? ` \u00B7 ${user.city}` : ''}</Text>
             {hostSub ? <HostPlanBadge plan={hostSub.plan} isVerifiedAgent={hostSub.isVerifiedAgent} /> : null}
           </View>
-          {hostSub ? (
-            <Text style={styles.planSummaryText}>
-              {isAgent
-                ? (agentPlanBase === 'pay_per_use' || !agentPlanBase || agentPlanBase === 'free' ? 'Agent Free \u00B7 Upgrade for more features' :
-                   agentPlanBase === 'starter' ? `Agent Solo \u00B7 ${monthlyPriceLabel('agent_starter', 'agent')}` :
-                   agentPlanBase === 'pro' ? `Agent Pro \u00B7 ${monthlyPriceLabel('agent_pro', 'agent')}` :
-                   `Agent Business \u00B7 ${monthlyPriceLabel('agent_business', 'agent')} \u00B7 ${activeCount} listings active`)
-                : isCompany
-                  ? (() => { const cp = (hostSub.plan || '').replace(/^company_/, ''); return (
-                     cp === 'starter' ? `Company Starter \u00B7 ${monthlyPriceLabel('company_starter', 'company')}` :
-                     cp === 'pro' ? `Company Pro \u00B7 ${monthlyPriceLabel('company_pro', 'company')}` :
-                     cp === 'enterprise' ? `Company Enterprise \u00B7 Custom \u00B7 ${activeCount} listings active` :
-                     'Company Free \u00B7 Upgrade to unlock all features'); })()
-                  : (() => { const bp = (hostSub.plan || '').replace(/^(agent_|company_)/, ''); return (
-                     isFreePlan(hostSub.plan) ? 'Free Plan \u00B7 Upgrade to unlock all features' :
-                     bp === 'starter' ? `Host Starter \u00B7 ${monthlyPriceLabel('starter', 'host')}` :
-                     bp === 'pro' ? `Host Pro \u00B7 ${monthlyPriceLabel('pro', 'host')}` :
-                     `Host Business \u00B7 ${monthlyPriceLabel('business', 'host')} \u00B7 ${activeCount} listings active`); })()}
-            </Text>
-          ) : null}
+          {(() => {
+            if (!hostSub) return null;
+            const summary = getHostPlanSummaryText({
+              plan: hostSub.plan,
+              isAgent,
+              isCompany,
+              activeCount,
+              betaMode: BETA_MODE,
+              isFreePlan,
+              monthlyPriceLabel,
+            });
+            return summary ? <Text style={styles.planSummaryText}>{summary}</Text> : null;
+          })()}
         </View>
       </Animated.View>
 

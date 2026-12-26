@@ -16,10 +16,10 @@ import {
 export interface InquirySent { inquiryId: string; matchId: string; kind: 'tour' | 'message'; upgraded: boolean }
 
 export default function ApartmentInquirySheet({
-  visible, initialKind = 'tour', listingId, listingTitle, p, onClose, onSent, onOpenPrefs,
+  visible, initialKind = 'tour', listingId, listingTitle, p, onClose, onSent, onOpenPrefs, inline = false,
 }: {
   visible: boolean; initialKind?: 'tour' | 'message'; listingId: string; listingTitle?: string | null; p: Palette;
-  onClose: () => void; onSent: (r: InquirySent) => void; onOpenPrefs?: () => void;
+  onClose: () => void; onSent: (r: InquirySent) => void; onOpenPrefs?: () => void; inline?: boolean;
 }) {
   const [kind, setKind] = useState<'tour' | 'message'>(initialKind);
   const [profile, setProfile] = useState<any>(null);
@@ -62,9 +62,8 @@ export default function ApartmentInquirySheet({
 
   if (!visible) return null;
   const now = Date.now();
-  return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center' }}>
+  const content = (
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', ...(inline ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 110 } : {}) }}>
         <View style={{ width: '100%', maxWidth: 560, maxHeight: '92%', backgroundColor: p.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
           borderBottomLeftRadius: Platform.OS === 'web' ? 20 : 0, borderBottomRightRadius: Platform.OS === 'web' ? 20 : 0 }}>
           <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
@@ -162,6 +161,15 @@ export default function ApartmentInquirySheet({
           </ScrollView>
         </View>
       </View>
+  );
+
+  if (inline) {
+    return content;
+  }
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      {content}
     </Modal>
   );
 }
