@@ -17,7 +17,7 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
     const chat = read('screens/shared/ChatScreen.tsx');
     expect(chat).toContain(".from('matches')");
     expect(chat).toContain('setIsColdMessage(false);');
-    expect(chat).toContain('markSupabaseMessagesAsRead(user.id, matchIdFromConversation).catch(');
+    expect(chat).toMatch(/markSupabaseMessagesAsRead\(user\.id, (matchIdFromConversation|activeMatchId)\)\.catch\(/);
 
     const msgSvc = read('services/messageService.ts');
     expect(msgSvc).toContain("Embedded select failed, retrying flat");

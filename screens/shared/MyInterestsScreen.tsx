@@ -13,6 +13,8 @@ import { useNotificationContext } from '../../contexts/NotificationContext';
 import { getSentInterestCards, getReceivedInterestCards, sendLike } from '../../services/discoverService';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
+import { startListingInquiry } from '../../services/listingInquiryService';
+import { chatParamsForMatch } from '../../utils/chatRoute';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
@@ -171,6 +173,17 @@ export const MyInterestsScreen = () => {
   };
 
   const handleMessage = async (card: InterestCard) => {
+    const tabNav = (navigation as any).getParent?.() || navigation;
+    if (user?.id && card.hostId && card.propertyId && user.id !== card.hostId) {
+      try {
+        const matchId = await startListingInquiry(user.id, card.hostId, card.propertyId);
+        const params = chatParamsForMatch(matchId, card.hostId, card.hostName || 'Host');
+        tabNav.navigate('Messages', { screen: 'Chat', params });
+        return;
+      } catch (err) {
+        console.warn('[MyInterests] Failed to open synced host inquiry chat:', err);
+      }
+    }
     const conversationId = `conv-interest-${card.id}`;
     const conversations = await StorageService.getConversations();
     const existing = conversations.find(c => c.id === conversationId);
@@ -181,8 +194,6 @@ export const MyInterestsScreen = () => {
           lastMessage: 'Interest accepted! You can now message each other.',
         });
       }
-
-      const tabNav = (navigation as any).getParent?.() || navigation;
       tabNav.navigate('Messages', { screen: 'MessagesList' });
       setTimeout(() => {
         tabNav.navigate('Messages', {

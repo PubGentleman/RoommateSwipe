@@ -32,6 +32,9 @@ import { findOpenSupportThread, SUPPORT_USER_ID } from '../../services/supportCh
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
+import { reconcileInquiryConversations, isLocalInterestConvId } from '../../utils/inquiryChatSync';
+import { startListingInquiry } from '../../services/listingInquiryService';
+import { chatParamsForMatch } from '../../utils/chatRoute';
 
 import { palette } from '../../constants/tokens';
 function safeDate(value: any): Date {
@@ -302,6 +305,9 @@ export const MessagesScreen = () => {
       recentMatchProfiles.sort((a, b) => new Date(b.match.matchedAt).getTime() - new Date(a.match.matchedAt).getTime());
       setNewMatches(recentMatchProfiles.slice(0, 10));
 
+      const reconciled = reconcileInquiryConversations(existingConversations, user.id);
+      existingConversations = reconciled.merged;
+
       const blockedIds = user.blockedUsers || [];
       const userConversations = existingConversations.filter(c => {
         if (blockedIds.includes(c.participant.id)) return false;
@@ -452,12 +458,38 @@ export const MessagesScreen = () => {
     return conv.lastMessage === 'You matched!' && (!conv.messages || conv.messages.length === 0);
   };
 
-  const navigateToChat = (conv: Conversation) => {
+  const navigateToChat = async (conv: Conversation) => {
     if (conv.unread > 0) {
       setConversations(prev =>
         prev.map(c => c.id === conv.id ? { ...c, unread: 0 } : c)
       );
       StorageService.updateConversation(conv.id, { unread: 0 });
+    }
+    const listingId = (conv as any).listingId || (conv as any).propertyId;
+    const hostId = conv.hostId || conv.participant?.id;
+    if (user?.id && isLocalInterestConvId(conv.id) && listingId && hostId && user.id !== hostId) {
+      try {
+        const matchId = await startListingInquiry(user.id, hostId, listingId);
+        const params = chatParamsForMatch(matchId, hostId, conv.hostName || conv.participant?.name);
+        const all = await StorageService.getConversations();
+        const next = all.filter(c => c.id !== conv.id);
+        if (!next.some(c => c.id === params.conversationId)) {
+          next.push({
+            ...conv,
+            id: params.conversationId,
+            matchId,
+            matchType: 'cold',
+            listingId,
+            propertyId: listingId,
+            hostId,
+          } as Conversation);
+        }
+        await StorageService.setConversations(next);
+        navigation.navigate('Chat', params as any);
+        return;
+      } catch (err) {
+        console.warn('[MessagesScreen] Failed to upgrade local inquiry chat:', err);
+      }
     }
     navigation.navigate('Chat', {
       conversationId: conv.id,

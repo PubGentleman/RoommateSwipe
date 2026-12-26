@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat, groupIdForChat } from '../../utils/chatRoute';
+import { isUuid, isLocalInterestConvId } from '../../utils/inquiryChatSync';
+import { startListingInquiry } from '../../services/listingInquiryService';
 import WebChatScreen from '../web/WebChatScreen';
 import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
@@ -216,7 +218,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const conversationId = rawConversationId || (routeMatchId ? `conv_${routeMatchId}` : '');
   // Declared up here (it was declared below hooks that already read it). Null only for conv-interest- chats, as before;
   // typed string like the old untyped expression so call sites are unchanged.
-  const matchIdFromConversation = matchIdFromConversationId(conversationId, routeMatchId) as string;
+  const initialMatchId = matchIdFromConversationId(conversationId, routeMatchId);
+  const [resolvedMatchId, setResolvedMatchId] = useState<string | null>(initialMatchId);
+  const matchIdFromConversation = (resolvedMatchId || initialMatchId) as string;
   const isInquiryChat = !!inquiryGroup || (conversationId && conversationId.startsWith('inquiry_'));
   // One store per chat: group and inquiry chats read and write group_messages (text, photos, files); others use messages.
   const chatGroupId = groupIdForChat(conversationId, inquiryGroup?.id);
@@ -1283,25 +1287,45 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           }
         }
       } else {
-        const supaMessages = await getSupabaseMessages(matchIdFromConversation);
-        if (supaMessages && supaMessages.length > 0) {
-          supabaseMessages = supaMessages.map((msg: any) => ({
-            id: msg.id,
-            senderId: msg.is_system_message ? 'system' : msg.sender_id,
-            text: msg.content,
-            content: msg.content,
-            timestamp: msg.created_at,
-            read: msg.read || false,
-            readAt: msg.read_at || undefined,
-            message_type: msg.message_type || 'text',
-            metadata: msg.metadata || undefined,
-            reply_to_id: msg.reply_to_id || undefined,
-            reply_to: msg.reply_to || undefined,
-            edited_at: msg.edited_at || undefined,
-            deleted_at: msg.deleted_at || undefined,
-          }));
-          loadedFromSupabase = true;
-          if (user?.id && matchIdFromConversation) { markSupabaseMessagesAsRead(user.id, matchIdFromConversation).catch((_e) => {}); }
+        let activeMatchId = matchIdFromConversation;
+        if (!isUuid(activeMatchId) && isLocalInterestConvId(conversationId) && user?.id) {
+          const allLocal = await StorageService.getConversations();
+          const localConv = allLocal.find(c => c.id === conversationId);
+          const listingId = (localConv as any)?.listingId || localConv?.propertyId;
+          const hostId = localConv?.hostId || localConv?.participant?.id;
+          if (listingId && hostId && user.id !== hostId) {
+            try {
+              const upgradedId = await startListingInquiry(user.id, hostId, listingId);
+              if (isUuid(upgradedId)) {
+                activeMatchId = upgradedId;
+                setResolvedMatchId(upgradedId);
+              }
+            } catch (upgradeErr) {
+              console.warn('[ChatScreen] Could not upgrade local inquiry thread:', upgradeErr);
+            }
+          }
+        }
+        if (isUuid(activeMatchId)) {
+          const supaMessages = await getSupabaseMessages(activeMatchId);
+          if (supaMessages && supaMessages.length > 0) {
+            supabaseMessages = supaMessages.map((msg: any) => ({
+              id: msg.id,
+              senderId: msg.is_system_message ? 'system' : msg.sender_id,
+              text: msg.content,
+              content: msg.content,
+              timestamp: msg.created_at,
+              read: msg.read || false,
+              readAt: msg.read_at || undefined,
+              message_type: msg.message_type || 'text',
+              metadata: msg.metadata || undefined,
+              reply_to_id: msg.reply_to_id || undefined,
+              reply_to: msg.reply_to || undefined,
+              edited_at: msg.edited_at || undefined,
+              deleted_at: msg.deleted_at || undefined,
+            }));
+            loadedFromSupabase = true;
+            if (user?.id) { markSupabaseMessagesAsRead(user.id, activeMatchId).catch((_e) => {}); }
+          }
         }
       }
     } catch (supaError) {
@@ -1586,11 +1610,27 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         } as any;
         sentViaSupabase = true;
       } else {
+        let activeSendMatchId = matchIdFromConversation;
+        if (!isUuid(activeSendMatchId) && isLocalInterestConvId(conversationId)) {
+          const localConv = conversations[conversationIndex];
+          const listingId = (localConv as any)?.listingId || localConv?.propertyId;
+          const hostId = localConv?.hostId || localConv?.participant?.id;
+          if (listingId && hostId && user.id !== hostId) {
+            const upgradedId = await startListingInquiry(user.id, hostId, listingId);
+            if (isUuid(upgradedId)) {
+              activeSendMatchId = upgradedId;
+              setResolvedMatchId(upgradedId);
+            }
+          }
+        }
+        if (!isUuid(activeSendMatchId)) {
+          throw new Error('Missing synced match id for inquiry thread');
+        }
         let supaMsg;
         if (replyToMessage) {
-          supaMsg = await sendReplyMessage(user!.id, matchIdFromConversation, inputText.trim(), replyToMessage.id);
+          supaMsg = await sendReplyMessage(user!.id, activeSendMatchId, inputText.trim(), replyToMessage.id);
         } else {
-          supaMsg = await sendSupabaseMessage(user!.id, matchIdFromConversation, inputText.trim());
+          supaMsg = await sendSupabaseMessage(user!.id, activeSendMatchId, inputText.trim());
         }
         newMessage = {
           id: supaMsg.id,

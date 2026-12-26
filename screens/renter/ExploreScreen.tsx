@@ -5,6 +5,11 @@ import { getSavedListingIds, saveListing, unsaveListing } from '../../services/s
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import { sendListingInterest } from '../../services/listingInterestService';
+import { startListingInquiry } from '../../services/listingInquiryService';
+import { sendMessage as sendSupabaseMessage } from '../../services/messageService';
+import { BETA_MODE } from '../../constants/betaConfig';
+import { conversationIdForMatch, chatParamsForMatch } from '../../utils/chatRoute';
+import { RENTER_INTEREST_CARDS_SELECT, mapRemoteInterestCard, formatRenterBudgetSnapshot, shouldShowUpgradeBanner, isLocalInterestConvId } from '../../utils/inquiryChatSync';
 import { roomKindOf, leaseKindOf } from '../../utils/listingKinds';
 import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -742,29 +747,13 @@ export const ExploreScreen = () => {
       try {
         const { data: remoteCards } = await supabase
           .from('interest_cards')
-          .select('id, listing_id, host_id, status, is_super_interest, created_at, note')
-          .eq('renter_id', user.id)
+          .select(RENTER_INTEREST_CARDS_SELECT)
+          .eq('sender_id', user.id)
           .order('created_at', { ascending: false })
           .limit(200);
         (remoteCards || []).forEach((r: any) => {
-          if (!r?.listing_id) return;
-          map.set(r.listing_id, {
-            id: r.id,
-            renterId: user.id,
-            renterName: user.name || '',
-            renterPhoto: user.profilePicture || '',
-            hostId: r.host_id || '',
-            propertyId: r.listing_id,
-            propertyTitle: '',
-            compatibilityScore: 0,
-            budgetRange: '',
-            moveInDate: '',
-            lifestyleTags: [],
-            personalNote: r.note || '',
-            status: (r.status || 'pending') as InterestCard['status'],
-            isSuperInterest: !!r.is_super_interest,
-            createdAt: r.created_at || new Date().toISOString(),
-          });
+          const mapped = mapRemoteInterestCard(r, user, map.get(r?.listing_id));
+          if (mapped) map.set(mapped.propertyId, mapped);
         });
       } catch (_remoteErr) {
         // Offline/RLS fallback keeps local cards.
@@ -792,6 +781,9 @@ export const ExploreScreen = () => {
       if (properties.length === 0 && !isLoading) {
         loadProperties();
       }
+      return () => {
+        setShowPropertyDetail(false);
+      };
     }, [loadInterestCards, properties.length, isLoading])
   );
 
@@ -924,9 +916,7 @@ export const ExploreScreen = () => {
     setSendingInterest(true);
     try {
       const interestId = `interest_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const conversationId = `conv-interest-${interestId}`;
-      const budgetMin = user.profileData?.budget || 0;
-      const budgetRange = budgetMin > 0 ? `$${budgetMin}/mo` : 'Not set';
+      const budgetRange = formatRenterBudgetSnapshot(user.profileData);
       const moveIn = user.profileData?.preferences?.moveInDate || 'Flexible';
       const compatibility = getPropertyCompatibility(selectedProperty);
       const tags: string[] = [];
@@ -1002,41 +992,89 @@ export const ExploreScreen = () => {
         rent: selectedProperty.price,
       });
 
+      // Create/reuse a real Supabase cold-inquiry match row so messaging syncs across iOS & web.
+      // RLS private.is_listing_host checks listings.host_id, so prefer selectedProperty.hostId.
+      const matchHostId = selectedProperty.hostId || effectiveHostId;
+      let syncedMatchId: string | null = null;
+      try {
+        syncedMatchId = await startListingInquiry(user.id, matchHostId, selectedProperty.id);
+      } catch (matchErr) {
+        console.warn('[Explore] startListingInquiry failed:', matchErr);
+      }
+
+      const trimmedNote = (note || '').trim();
+      let sentNoteMsg: any = null;
+      if (syncedMatchId && trimmedNote && !sent.alreadySent) {
+        try {
+          sentNoteMsg = await sendSupabaseMessage(user.id, syncedMatchId, trimmedNote);
+        } catch (msgErr) {
+          console.warn('[Explore] Initial inquiry note failed to send to Supabase:', msgErr);
+        }
+      }
+
+      const conversationId = syncedMatchId ? conversationIdForMatch(syncedMatchId) : `conv-interest-${sent.cardId || interestId}`;
       const systemMessageText = isSuperInterest
         ? 'You sent a Super Interest. The host will see this at the top of their list.'
         : 'You expressed interest in this listing. Waiting for the host to respond.';
+      const initialMessages: Conversation['messages'] = [{
+        id: `msg-${Date.now()}`,
+        senderId: 'system',
+        text: systemMessageText,
+        content: systemMessageText,
+        timestamp: new Date().toISOString(),
+        read: true,
+      }];
+      if (sentNoteMsg) {
+        initialMessages.push({
+          id: sentNoteMsg.id,
+          senderId: sentNoteMsg.sender_id,
+          text: sentNoteMsg.content,
+          content: sentNoteMsg.content,
+          timestamp: sentNoteMsg.created_at,
+          read: false,
+        });
+      }
       const conversation: Conversation = {
         id: conversationId,
+        ...(syncedMatchId ? { matchId: syncedMatchId, matchType: 'cold' as const } : {}),
         participant: {
-          id: effectiveHostId,
+          id: matchHostId,
           name: effectiveHostName,
           photo: effectiveHostPhoto,
           online: false,
         },
-        lastMessage: isSuperInterest ? 'Super Interest sent' : 'Interest sent — awaiting response',
-        timestamp: new Date().toISOString(),
+        lastMessage: sentNoteMsg?.content || (isSuperInterest ? 'Super Interest sent' : 'Interest sent — awaiting response'),
+        timestamp: sentNoteMsg?.created_at || new Date().toISOString(),
         unread: 0,
-        messages: [{
-          id: `msg-${Date.now()}`,
-          senderId: 'system',
-          text: systemMessageText,
-          content: systemMessageText,
-          timestamp: new Date().toISOString(),
-          read: true,
-        }],
+        messages: initialMessages,
         isInquiryThread: true,
         isSuperInterest,
         inquiryStatus: 'pending',
-        inquiryId: interestId,
+        inquiryId: sent.cardId || interestId,
+        listingId: selectedProperty.id,
         listingTitle: selectedProperty.title,
         listingPhoto: selectedProperty.photos?.[0] || '',
         listingPrice: selectedProperty.price,
         hostName: effectiveHostName,
-        hostId: effectiveHostId,
+        hostId: matchHostId,
         propertyId: selectedProperty.id,
         isSoloInquiry: true,
       };
-      await StorageService.addOrUpdateConversation(conversation);
+      if (syncedMatchId) {
+        const allConvs = await StorageService.getConversations();
+        const cleaned = allConvs.filter(
+          (c) => !(isLocalInterestConvId(c.id) && (c.hostId === matchHostId || c.participant?.id === matchHostId))
+        );
+        const existingIdx = cleaned.findIndex((c) => c.id === conversationId);
+        if (existingIdx >= 0) {
+          cleaned[existingIdx] = { ...cleaned[existingIdx], ...conversation };
+        } else {
+          cleaned.push(conversation);
+        }
+        await StorageService.setConversations(cleaned);
+      } else {
+        await StorageService.addOrUpdateConversation(conversation);
+      }
 
       await StorageService.addNotification({
         id: `notif_interest_${Date.now()}`,
@@ -2190,7 +2228,7 @@ export const ExploreScreen = () => {
               <Feather name="heart" size={14} color={ACCENT} />
               <Text style={styles.inquireTogetherText}>I'm Interested</Text>
             </Pressable>
-          ) : isBasic && (index % 4 === 3) ? (
+          ) : shouldShowUpgradeBanner(isBasic, BETA_MODE) && (index % 4 === 3) ? (
             <View style={styles.premiumRow}>
               <Feather name="lock" size={13} color="rgba(255,215,0,0.6)" />
               <Text style={styles.premiumText}>Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
@@ -2927,7 +2965,7 @@ export const ExploreScreen = () => {
                     <Feather name="dollar-sign" size={13} color={theme.textSecondary} />
                     <Text style={styles.renterSnapshotLabel}>Budget</Text>
                     <Text style={styles.renterSnapshotValue}>
-                      {user?.profileData?.budget ? `$${user.profileData.budget}/mo` : 'Not set'}
+                      {formatRenterBudgetSnapshot(user?.profileData)}
                     </Text>
                   </View>
                   <View style={styles.renterSnapshotDivider} />
@@ -3105,6 +3143,7 @@ export const ExploreScreen = () => {
               );
             })() : null}
 
+            <View style={{ flex: 1 }}>
             <ScrollView
               style={{ flex: 1 }}
               contentContainerStyle={styles.pdScrollContent}
@@ -3437,7 +3476,7 @@ export const ExploreScreen = () => {
                                 setPaywallPlan('plus');
                                 setShowPaywall(true);
                               }}
-                              accessibilityLabel="Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99."
+                              accessibilityLabel="Unlock Walk Score"
                               accessibilityRole="button"
                             >
                               <Feather name="lock" size={16} color={theme.textSecondary} />
@@ -3837,6 +3876,40 @@ export const ExploreScreen = () => {
               })() : null}
             </ScrollView>
 
+            <Pressable
+              style={styles.askPiFab}
+              accessibilityLabel="Ask Pi about this listing"
+              accessibilityRole="button"
+              onPress={() => {
+                if (!selectedProperty) return;
+                setShowPropertyDetail(false);
+                (navigation as any).navigate('Messages', {
+                  screen: 'AIMatchAssistant',
+                  params: {
+                    listingContext: {
+                      listingId: selectedProperty.id,
+                      title: selectedProperty.title,
+                      price: selectedProperty.price,
+                      location: formatLocation(selectedProperty),
+                      zipCode: selectedProperty.zip_code,
+                      city: selectedProperty.city || user?.city,
+                      bedrooms: selectedProperty.bedrooms,
+                      bathrooms: selectedProperty.bathrooms,
+                      sqft: selectedProperty.sqft,
+                      amenities: selectedProperty.amenities,
+                      description: selectedProperty.description,
+                      hostName: selectedProperty.hostName,
+                    },
+                    mode: 'listing_advisor',
+                  },
+                });
+              }}
+            >
+              <Feather name="message-circle" size={20} color="#111111" />
+              <Text style={styles.askPiFabLabel}>Ask Pi</Text>
+            </Pressable>
+            </View>
+
             {selectedProperty ? (
               <Modal visible={showReviewsModal} animationType="slide" presentationStyle="pageSheet">
                 <PropertyReviewsScreen
@@ -3860,13 +3933,47 @@ export const ExploreScreen = () => {
             {selectedProperty ? (() => {
               const interest = interestMap.get(selectedProperty.id);
 
+              const openSyncedHostChat = async () => {
+                if (!user?.id || !selectedProperty) return;
+                const matchHostId = selectedProperty.hostId || selectedProperty.assigned_agent_id;
+                if (!matchHostId) {
+                  setShowPropertyDetail(false);
+                  navigation.navigate('Messages' as never);
+                  return;
+                }
+                try {
+                  const matchId = await startListingInquiry(user.id, matchHostId, selectedProperty.id);
+                  setShowPropertyDetail(false);
+                  (navigation as any).navigate('Messages', {
+                    screen: 'Chat',
+                    params: chatParamsForMatch(matchId, matchHostId, selectedProperty.hostName || 'Host'),
+                  });
+                } catch (err) {
+                  console.warn('[Explore] openSyncedHostChat failed:', err);
+                  await showAlert({
+                    title: 'Could not open chat',
+                    message: 'Please try again from your Messages tab.',
+                    variant: 'warning',
+                  });
+                }
+              };
+
               if (interest?.status === 'pending') {
                 return (
                   <View style={styles.pdActionBar}>
-                    <View style={[styles.pdActionStatusBadge, { borderColor: '#FFA500', backgroundColor: 'rgba(255,165,0,0.08)' }]}>
+                    <View style={[styles.pdActionStatusBadge, { flex: 1.2, borderColor: '#FFA500', backgroundColor: 'rgba(255,165,0,0.08)' }]}>
                       <Feather name="clock" size={16} color="#FFA500" />
                       <Text style={[styles.pdActionStatusText, { color: '#FFA500' }]}>Pending Response</Text>
                     </View>
+                    <Pressable
+                      style={[styles.pdActionPrimary, { flex: 1, backgroundColor: palette.coral }]}
+                      onPress={openSyncedHostChat}
+                      accessibilityLabel="Message host"
+                      accessibilityRole="button"
+                    >
+                      <Feather name="message-circle" size={16} color="#fff" />
+                      <Text style={styles.pdActionPrimaryText}>Message</Text>
+                    </Pressable>
                   </View>
                 );
               }
@@ -3875,7 +3982,7 @@ export const ExploreScreen = () => {
                   <View style={styles.pdActionBar}>
                     <Pressable
                       style={[styles.pdActionPrimary, { backgroundColor: '#22c55e' }]}
-                      onPress={() => { setShowPropertyDetail(false); navigation.navigate('Messages' as never); }}
+                      onPress={openSyncedHostChat}
                       accessibilityLabel="Accepted, chat now"
                       accessibilityRole="button"
                     >
@@ -3969,7 +4076,7 @@ export const ExploreScreen = () => {
               );
             })() : null}
 
-            {isBasic && selectedProperty ? (
+            {shouldShowUpgradeBanner(isBasic, BETA_MODE) && selectedProperty ? (
               <Pressable
                 style={styles.pdUpgradeBanner}
                 onPress={() => {
@@ -3987,39 +4094,6 @@ export const ExploreScreen = () => {
                 <Feather name="chevron-right" size={16} color={theme.textMuted} />
               </Pressable>
             ) : null}
-
-            <Pressable
-              style={styles.askPiFab}
-              accessibilityLabel="Ask Pi about this listing"
-              accessibilityRole="button"
-              onPress={() => {
-                if (!selectedProperty) return;
-                setShowPropertyDetail(false);
-                (navigation as any).navigate('Messages', {
-                  screen: 'AIMatchAssistant',
-                  params: {
-                    listingContext: {
-                      listingId: selectedProperty.id,
-                      title: selectedProperty.title,
-                      price: selectedProperty.price,
-                      location: formatLocation(selectedProperty),
-                      zipCode: selectedProperty.zip_code,
-                      city: selectedProperty.city || user?.city,
-                      bedrooms: selectedProperty.bedrooms,
-                      bathrooms: selectedProperty.bathrooms,
-                      sqft: selectedProperty.sqft,
-                      amenities: selectedProperty.amenities,
-                      description: selectedProperty.description,
-                      hostName: selectedProperty.hostName,
-                    },
-                    mode: 'listing_advisor',
-                  },
-                });
-              }}
-            >
-              <Feather name="message-circle" size={20} color="#fff" />
-              <Text style={styles.askPiFabLabel}>Ask Pi</Text>
-            </Pressable>
 
           </View>
 
@@ -4056,7 +4130,7 @@ export const ExploreScreen = () => {
                     <Feather name="dollar-sign" size={13} color={theme.textSecondary} />
                     <Text style={styles.renterSnapshotLabel}>Budget</Text>
                     <Text style={styles.renterSnapshotValue}>
-                      {user?.profileData?.budget ? `${user.profileData.budget}/mo` : 'Not set'}
+                      {formatRenterBudgetSnapshot(user?.profileData)}
                     </Text>
                   </View>
                   <View style={styles.renterSnapshotDivider} />
@@ -6311,7 +6385,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   askPiFab: {
     position: 'absolute',
     right: 16,
-    bottom: 160,
+    bottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

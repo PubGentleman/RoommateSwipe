@@ -49,6 +49,18 @@ export async function fetchListingReviews(listingId: string, limit = 6): Promise
   }));
 }
 
+export async function findListingInquiryMatch(userId: string, hostId: string): Promise<string | null> {
+  if (!userId || !hostId || userId === hostId) return null;
+  const { data: existing, error: findErr } = await supabase
+    .from('matches')
+    .select('id')
+    .or(`and(user_id_1.eq.${userId},user_id_2.eq.${hostId}),and(user_id_1.eq.${hostId},user_id_2.eq.${userId})`)
+    .limit(1)
+    .maybeSingle();
+  if (findErr) throw findErr;
+  return (existing as any)?.id ? String((existing as any).id) : null;
+}
+
 /**
  * Find or create the conversation between the signed-in renter and a listing's host.
  * Returns the match id. Throws a real error (never swallowed) if it cannot.
@@ -57,17 +69,18 @@ export async function startListingInquiry(userId: string, hostId: string, listin
   if (!userId || !hostId) throw new Error('Missing user or host');
   if (userId === hostId) throw new Error('You cannot message your own listing');
 
-  const { data: existing, error: findErr } = await supabase
-    .from('matches')
-    .select('id')
-    .or(`and(user_id_1.eq.${userId},user_id_2.eq.${hostId}),and(user_id_1.eq.${hostId},user_id_2.eq.${userId})`)
-    .maybeSingle();
-  if (findErr) throw findErr;
-  if ((existing as any)?.id) return (existing as any).id as string;
+  const existingId = await findListingInquiryMatch(userId, hostId);
+  if (existingId) return existingId;
 
   const row: Record<string, any> = { user_id_1: userId, user_id_2: hostId, match_type: 'cold', status: 'matched' };
   if (listingId) row.listing_id = listingId;
   const { data: created, error } = await supabase.from('matches').insert(row).select('id').single();
-  if (error) throw error;
+  if (error) {
+    if ((error as any)?.code === '23505') {
+      const retryId = await findListingInquiryMatch(userId, hostId);
+      if (retryId) return retryId;
+    }
+    throw error;
+  }
   return (created as any).id as string;
 }
