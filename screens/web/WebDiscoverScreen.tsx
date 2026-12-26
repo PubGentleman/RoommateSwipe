@@ -9,6 +9,7 @@ import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { resolveDiscoverTab, type DiscoverTab } from '../../utils/discoverTab';
+import { PiBadge, PI_POWERED_LABEL } from '../../components/ui/PiBadge';
 
 export type { DiscoverTab };
 export { resolveDiscoverTab };
@@ -96,6 +97,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
             <Text style={[s.kicker, { color: c.muted }]}>NYC ONLY · 18+ · BETA</Text>
             <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>DISCOVER</Text>
           </View>
+          <Text style={[s.exampleKicker, { color: c.muted }]}>EXAMPLE LISTINGS</Text>
           <View style={[s.tabBar, { borderColor: c.rule, backgroundColor: c.bg }]} role="tablist" aria-label="Discover sections">
             <Pressable
               role="tab"
@@ -143,6 +145,20 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
           <WebRoommatesScreen embedded />
         )}
       </View>
+      <Pressable
+        onPress={() => { try { navigation.navigate('WebAIAssistant'); } catch { /* no-op */ } }}
+        accessibilityRole="button"
+        accessibilityLabel="Ask Pi"
+        testID="discover-pi-bar"
+        style={[s.piBar, { backgroundColor: c.inkBand, borderTopColor: c.rule }]}
+      >
+        <PiBadge size={22} mode="dark" />
+        <Text style={[s.piBarText, { color: c.onInk }]}>Not sure where your commute lands?</Text>
+        <Text style={[s.piBarMeta, { color: c.amber }]}>{PI_POWERED_LABEL}</Text>
+        <View style={[s.piAsk, { borderColor: c.onInk }]}>
+          <Text style={[s.piAskText, { color: c.onInk }]}>ASK PI</Text>
+        </View>
+      </Pressable>
     </WebPage>
   );
 }
@@ -177,7 +193,8 @@ const s = StyleSheet.create({
   },
   titleGroup: { gap: 1 },
   kicker: { fontSize: 10, fontWeight: '700', letterSpacing: 0.7, ...FONT_MONO },
-  title: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5, textTransform: 'uppercase', ...FONT_DISPLAY },
+  title: { fontSize: 32, fontWeight: '900', letterSpacing: -0.8, textTransform: 'uppercase', ...FONT_DISPLAY },
+  exampleKicker: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', ...FONT_MONO },
   tabBar: {
     flexDirection: 'row',
     borderWidth: 1,
@@ -200,4 +217,18 @@ const s = StyleSheet.create({
     textTransform: 'uppercase',
   },
   content: { flex: 1 },
+  piBar: {
+    minHeight: 48,
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flexWrap: 'wrap',
+  },
+  piBarText: { fontSize: 13, fontWeight: '700', flex: 1, ...FONT_DISPLAY },
+  piBarMeta: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6, ...FONT_MONO },
+  piAsk: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 6 },
+  piAskText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, ...FONT_MONO },
 });

@@ -37,12 +37,13 @@ import { fetchListingRooms, fetchMyRoomInterests } from '../../services/listingR
 import { roomsCardPrice, roomsNextAvailable, roomsTotalText, openRooms, type ListingRoom } from '../../utils/roomsForRent';
 import RoomsList from '../../components/rooms/RoomsList';
 import RoomInterestSheet from '../../components/rooms/RoomInterestSheet';
+import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
+import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
+import { PiTriggerStrip } from '../../components/ui/PiBadge';
+import { leaseTermLabel } from '../../utils/leaseTerm';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
-
-const PHOTO_GRADS: Array<[string, string]> = [
-  ['#FF6B6B', '#4ECDC4'], ['#4ECDC4', '#5B7FFF'], ['#FFA500', '#FF6B6B'], ['#A855F7', '#5B7FFF'],
-];
+const LIGHT = getRhomeColors('light');
 
 function fmtPrice(n?: number) {
   return typeof n === 'number' && n > 0 ? `$${n.toLocaleString()}/mo` : 'Price on request';
@@ -150,7 +151,7 @@ export default function WebListingDetailScreen() {
           recordListingView(authUser.id, listingId).catch(() => {});
           // Check if the renter already sent a listing inquiry/message so the CTA shows "sent" across reloads.
           if (authUser.id !== p.hostId) {
-            supabase.from('matches').select('id').eq('listing_id', listingId).or(`user_id_1.eq.${authUser.id},user_id_2.eq.${authUser.id}`).limit(1).maybeSingle()
+            void Promise.resolve(supabase.from('matches').select('id').eq('listing_id', listingId).or(`user_id_1.eq.${authUser.id},user_id_2.eq.${authUser.id}`).limit(1).maybeSingle())
               .then(({ data: m }) => { if (!cancelled && m?.id) { setInquirySent(true); setInquiryMatchId(m.id); } })
               .catch(() => {});
           }
@@ -228,43 +229,98 @@ export default function WebListingDetailScreen() {
   const bestRoomId = myFitResult && myFitResult.status === 'ok' ? myFitResult.bestRoomId ?? null : null;
   const nextRoomDate = hasRooms ? roomsNextAvailable(rooms) : null;
   const canPickRooms = hasRooms && openRooms(rooms).length > 0 && authUser?.id !== property.hostId;
-  const heroGrad = PHOTO_GRADS[activePhoto % PHOTO_GRADS.length];
   const saved = isSaved(property.id);
+  const typeTag = getListingTypeTagLabel(property.roomTypeRaw || property.roomType, isWholeUnit(property as any));
+  const mosaic = photos.slice(0, 4);
+  const transit = transitForCard({ coordinates: (property as any).coordinates, lat: (property as any).lat, lng: (property as any).lng, neighborhood: property.neighborhood, transitInfo: property.transitInfo }, myTransit);
+  const subwayLines = (property.transitInfo?.stops || []).flatMap((s) => s.lines || []).slice(0, 4);
+  const leaseLabel = property.leaseTerm ? leaseTermLabel(property.leaseTerm) : null;
+  const moveInLabel = (nextRoomDate || property.availableDate) ? formatFriendlyMoveInDate(nextRoomDate || property.availableDate) : null;
+  const typeFacts = [
+    property.roomType === 'entire' || isWholeUnit(property as any) ? 'WHOLE UNIT' : property.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM',
+    property.bathrooms != null ? (property.bathrooms === 1 ? '1 BATH' : `${property.bathrooms} BATH`) : null,
+  ].filter(Boolean).join(' · ');
 
   return (
     <WebPage>
-      <View style={{ paddingHorizontal: 24, paddingTop: 16, maxWidth: 1120, width: '100%', alignSelf: 'center' }}>
+      <View style={st.topBar}>
         <Pressable
           onPress={() => {
-            try { if (nav.canGoBack()) nav.goBack(); else nav.navigate('WebExplore' as any); }
-            catch { try { nav.navigate('WebExplore' as any); } catch { /* no-op */ } }
+            try { if (nav.canGoBack()) nav.goBack(); else nav.navigate('WebDiscover' as any); }
+            catch { try { nav.navigate('WebDiscover' as any); } catch { /* no-op */ } }
           }}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
           accessibilityRole="button"
-          accessibilityLabel="Back to Explore"
+          accessibilityLabel="Back to Discover"
         >
-          <Feather name="arrow-left" size={16} color={C.ink2} />
-          <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }}>Back to Explore</Text>
+          <Feather name="arrow-left" size={16} color={LIGHT.ink} />
+          <Text style={st.backText}>Back to Discover</Text>
         </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <ListingTypeTag label={typeTag} />
+          {property.hostLivesIn ? <Text style={st.hostLives}>HOST LIVES HERE</Text> : null}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel={saved ? 'Saved' : 'Save'} style={[st.iconBtn, saved ? { backgroundColor: LIGHT.coral } : null]}>
+            <Feather name="bookmark" size={16} color={LIGHT.ink} />
+          </Pressable>
+        </View>
       </View>
       <View style={[st.row, narrow && { flexDirection: 'column', gap: 16 }]}>
         <View style={[st.left, narrow && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' }]}>
-          <View style={[st.hero, { backgroundColor: heroGrad[0] } as any, { backgroundImage: `linear-gradient(135deg, ${heroGrad[0]}, ${heroGrad[1]})` } as any]}>
-            {photos[activePhoto] ? (
-              <Image source={{ uri: photos[activePhoto] }} style={st.heroImg} resizeMode="cover" />
-            ) : (
-              <Text style={st.heroEmpty}>No photo</Text>
-            )}
+          <View style={[st.mosaic, narrow && { flexDirection: 'column', minHeight: 240 }]}>
+            <Pressable style={[st.mosaicMain, { backgroundColor: LIGHT.surface2 }]} onPress={() => setActivePhoto(0)}>
+              {photos[0] ? (
+                <Image source={{ uri: photos[narrow ? activePhoto : 0] }} style={st.heroImg} resizeMode="cover" />
+              ) : (
+                <Text style={st.heroEmpty}>No photo</Text>
+              )}
+              {photos.length > 0 ? <Text style={st.photoCount}>{String((narrow ? activePhoto : 0) + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')}</Text> : null}
+            </Pressable>
+            {!narrow && mosaic.length > 1 ? (
+              <View style={st.mosaicSide}>
+                {mosaic.slice(1, 3).map((url, i) => (
+                  <Pressable key={url + i} onPress={() => setActivePhoto(i + 1)} style={st.mosaicTile}>
+                    <Image source={{ uri: url }} style={st.heroImg} resizeMode="cover" />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
           {photos.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 0, borderBottomWidth: 1, borderBottomColor: LIGHT.rule }}>
               {photos.map((url, i) => (
                 <Pressable key={i} onPress={() => setActivePhoto(i)} style={[st.thumb, i === activePhoto && st.thumbActive]}>
-                  <Image source={{ uri: url }} style={{ width: '100%', height: '100%', borderRadius: 8 }} />
+                  <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} />
                 </Pressable>
               ))}
             </ScrollView>
           ) : null}
+
+          <View style={st.ledger}>
+            <Text style={st.ledgerTitle}>THE ROOM</Text>
+            {[
+              ['RENT', roomsPrice ?? fmtPrice(property.price)],
+              moveInLabel ? ['MOVE-IN', moveInLabel.toUpperCase()] : null,
+              leaseLabel ? ['LEASE', leaseLabel.toUpperCase()] : null,
+              ['TYPE', typeFacts],
+              property.hostLivesIn ? ['HOST', 'HOST LIVES HERE'] : null,
+            ].filter(Boolean).map((row) => (
+              <View key={(row as string[])[0]} style={st.ledgerRow}>
+                <Text style={st.ledgerKey}>{(row as string[])[0]}</Text>
+                <Text style={st.ledgerVal}>{(row as string[])[1]}</Text>
+              </View>
+            ))}
+            {subwayLines.length ? <View style={{ paddingVertical: 10 }}><SubwayBullets lines={subwayLines} commuteText={transit.commuteMin ? `${transit.commuteMin} MIN TO MIDTOWN` : undefined} /></View> : null}
+            {property.amenities?.length ? <AttributeChips items={property.amenities.slice(0, 5).map((a) => amenityDisplayLabel(a))} /> : null}
+            <View style={{ marginTop: 12 }}>
+              <PiTriggerStrip title="ASK PI ABOUT THIS ROOM" onPress={() => nav.navigate('WebAIAssistant' as any)} />
+            </View>
+            <View style={st.fairBox}>
+              <Text style={st.fairTitle}>FAIR HOUSING NOTICE</Text>
+              <Text style={st.fairBody}>Equal Housing Opportunity. Rhome is a technology platform, not a real estate broker. No placement or broker fees.</Text>
+            </View>
+          </View>
 
           <Card style={{ padding: 20, marginTop: 16 }}>
             <H2>{property.title || 'Untitled listing'}</H2>
@@ -388,7 +444,11 @@ export default function WebListingDetailScreen() {
 
         <View style={[st.right, narrow && { width: '100%' }]}>
           <Card style={narrow ? { padding: 20 } : { padding: 20, position: 'sticky' as any, top: 88 }}>
-            <Text style={st.price}>{roomsPrice ?? fmtPrice(property.price)}</Text>
+            <ListingTypeTag label={typeTag} />
+            <Text style={[st.price, { marginTop: 10 }]}>{roomsPrice ?? fmtPrice(property.price)}</Text>
+            <Text style={st.railHood}>{(property.neighborhood || fmtLoc(property) || '').toUpperCase()}</Text>
+            {subwayLines.length ? <View style={{ marginTop: 8 }}><SubwayBullets lines={subwayLines} commuteText={transit.commuteMin ? `${transit.commuteMin} MIN TO MIDTOWN` : undefined} /></View> : null}
+            {moveInLabel ? <Sub style={{ marginTop: 8 }}>MOVE-IN {moveInLabel.toUpperCase()}</Sub> : null}
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
             <FitWithHostRow listing={property} fit={myFitResult} compact ink={C.ink2} muted={C.ink3} />
             {authUser ? <PiAskListingBreakdown listingId={property.id} listing={property} /> : null}
@@ -413,7 +473,7 @@ export default function WebListingDetailScreen() {
                 <Button label={inquirySent ? "Send another message" : "Message host"} onPress={() => (authUser ? setAptSheet('message') : nav.navigate('Login'))} variant="outline" />
               </>
             ) : (
-              <Button label={inquirySent ? "Message sent · View chat" : "Contact host"} variant={canPickRooms ? "outline" : "primary"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId, listingId: property.id, listingTitle: property.title }) : onContact())} />
+              <Button label={inquirySent ? "Message sent · View chat" : "Message host · Free"} variant={canPickRooms ? "outline" : "primary"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId, listingId: property.id, listingTitle: property.title }) : onContact())} />
             )}
             <View style={{ height: 8 }} />
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
@@ -491,22 +551,56 @@ export default function WebListingDetailScreen() {
 }
 
 const st = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
-  left: { flex: 2, minWidth: 0 },
-  right: { width: 340 },
-  hero: { aspectRatio: 16 / 10, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  topBar: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: LIGHT.rule,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    flexWrap: 'wrap',
+    backgroundColor: LIGHT.surface,
+  },
+  backText: { fontSize: 13, fontWeight: '700', color: LIGHT.ink },
+  hostLives: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.muted },
+  iconBtn: {
+    width: 40, height: 40, borderWidth: 1, borderColor: LIGHT.rule, borderRadius: 4,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: LIGHT.surface,
+  },
+  row: { flexDirection: 'row', gap: 0, alignItems: 'flex-start' },
+  left: { flex: 2, minWidth: 0, borderRightWidth: 1, borderRightColor: LIGHT.rule },
+  right: { width: 340, padding: 16 },
+  mosaic: { flexDirection: 'row', minHeight: 320, borderBottomWidth: 1, borderBottomColor: LIGHT.rule },
+  mosaicMain: { flex: 1.4, minHeight: 240, position: 'relative' as any, overflow: 'hidden' },
+  mosaicSide: { flex: 1, borderLeftWidth: 1, borderLeftColor: LIGHT.rule },
+  mosaicTile: { flex: 1, minHeight: 120, borderBottomWidth: 1, borderBottomColor: LIGHT.rule, overflow: 'hidden' },
+  photoCount: {
+    position: 'absolute' as any, left: 10, bottom: 10, backgroundColor: LIGHT.ink, color: LIGHT.onInk,
+    paddingHorizontal: 8, paddingVertical: 4, fontSize: 11, fontWeight: '700',
+  },
   heroImg: { width: '100%', height: '100%' },
-  heroEmpty: { color: '#fff', fontSize: 18, fontWeight: '600' },
-  thumb: { width: 96, height: 64, borderRadius: 8, marginRight: 8, borderWidth: 2, borderColor: 'transparent', overflow: 'hidden' },
-  thumbActive: { borderColor: C.primary },
-  price: { fontSize: 28, fontWeight: '700', color: C.ink },
+  heroEmpty: { color: LIGHT.muted, fontSize: 14, fontWeight: '700', textAlign: 'center', marginTop: 80 },
+  thumb: { width: 96, height: 64, marginRight: 0, borderRightWidth: 1, borderRightColor: LIGHT.rule, borderWidth: 0, overflow: 'hidden' },
+  thumbActive: { borderBottomWidth: 3, borderBottomColor: LIGHT.coral },
+  ledger: { padding: 20, gap: 0, backgroundColor: LIGHT.bg },
+  ledgerTitle: { fontSize: 22, fontWeight: '900', color: LIGHT.ink, marginBottom: 8 },
+  ledgerRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: LIGHT.rule },
+  ledgerKey: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, color: LIGHT.muted },
+  ledgerVal: { fontSize: 13, fontWeight: '700', color: LIGHT.ink, textAlign: 'right', flexShrink: 1 },
+  fairBox: { marginTop: 14, borderWidth: 1, borderColor: LIGHT.rule, padding: 12, backgroundColor: LIGHT.surface },
+  fairTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, color: LIGHT.ink, marginBottom: 4 },
+  fairBody: { fontSize: 13, lineHeight: 19, color: LIGHT.ink },
+  railHood: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.ink, marginTop: 4 },
+  price: { fontSize: 36, fontWeight: '800', color: LIGHT.ink },
   desc: { color: C.ink2, marginTop: 12, lineHeight: 22 },
   amenities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  amenity: { backgroundColor: C.bg2, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
-  amenityTxt: { color: C.ink, fontSize: 13 },
+  amenity: { backgroundColor: LIGHT.surface, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 2, borderWidth: 1, borderColor: LIGHT.rule },
+  amenityTxt: { color: LIGHT.ink, fontSize: 12, fontWeight: '700' },
   scoreNum: { fontSize: 32, fontWeight: '700', color: C.primary },
   stop: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line },
   review: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
-  div: { height: 1, backgroundColor: C.line, marginVertical: 16 },
+  div: { height: 1, backgroundColor: LIGHT.rule, marginVertical: 16 },
   center: { padding: 80, alignItems: 'center', justifyContent: 'center' },
 });

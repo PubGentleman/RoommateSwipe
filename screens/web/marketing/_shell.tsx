@@ -7,33 +7,40 @@ import { SOCIAL_LINKS, CONTACT_EMAIL } from '../../../constants/siteConfig';
 import { useAuth } from '../../../contexts/AuthContext';
 import { resolveAppRole, ROLE_HOME_WEB } from '../../../utils/roleAccess';
 import { MenuIcon, XIcon } from '../../../components/ui/LucideIcons';
+import { getRhomeColors } from '../../../theme/rhomeTokens';
+
+const LIGHT = getRhomeColors('light');
 
 export const M = {
-  bg: '#FFFFFF',
-  bg2: '#F4F4F2',
-  bg3: '#E8E8E4',
-  ink: '#111111',
-  ink2: '#4A4F55',
-  ink3: '#4A4F55',
-  line: '#111111',
-  line2: '#6B737C',
-  primary: '#FF5A4A',
-  primaryDark: '#E8402F',
-  primaryLight: '#FFE9E6',
-  primaryText: '#C62F28',
-  amber: '#FFB000',
-  amberTint: '#FFF1D6',
-  amberText: '#7A4B00',
+  bg: LIGHT.surface,
+  bg2: LIGHT.bg,
+  bg3: LIGHT.surface2,
+  ink: LIGHT.ink,
+  ink2: LIGHT.muted,
+  ink3: LIGHT.muted,
+  line: LIGHT.rule,
+  line2: LIGHT.borderStrong,
+  primary: LIGHT.coral,
+  primaryDark: LIGHT.coralPressed,
+  primaryLight: LIGHT.coralTint,
+  primaryText: LIGHT.coralText,
+  onPrimary: LIGHT.onCoral,
+  amber: LIGHT.amber,
+  amberTint: LIGHT.amberTint,
+  amberText: LIGHT.amberText,
+  inkBand: LIGHT.inkBand,
+  onInk: LIGHT.onInk,
+  onInkMuted: LIGHT.onInkMuted,
   secondary: '#4ECDC4',
   secondaryDark: '#0F766E',
   secondaryText: '#0F766E',
   secondaryLight: '#E6FAF8',
-  success: '#166534',
+  success: LIGHT.success,
   successLight: '#ECFDF3',
-  info: '#1D4ED8',
+  info: LIGHT.info,
   infoLight: '#EFF6FF',
-  warning: '#FFB000',
-  warningLight: '#FFF1D6',
+  warning: LIGHT.amber,
+  warningLight: LIGHT.amberTint,
 };
 
 const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
@@ -82,7 +89,7 @@ export function MarketingShell({
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: M.bg2 }} contentContainerStyle={{ flexGrow: 1 }}>
-      {/* Direction A Top Hairline Header */}
+      {/* Direction A+ Signal Coral header + dispatch */}
       <View style={s.navbar} role="navigation" aria-label="Main">
         <View style={s.wrap}>
           <View style={s.navRow}>
@@ -161,6 +168,11 @@ export function MarketingShell({
         </View>
       </View>
 
+      <View style={s.dispatch} accessibilityRole="text">
+        <View style={s.dispatchDot} />
+        <Text style={s.dispatchText}>NYC ONLY · 18+ · BETA · PAYWALL & BOOSTS OFF · FREE MESSAGING WITH HOSTS</Text>
+      </View>
+
       <View role="main" style={{ flexGrow: 1 }}>{children}</View>
 
       {/* Direction A Fair Housing & Tech-Platform Footer */}
@@ -174,7 +186,7 @@ export function MarketingShell({
           </View>
           <View style={s.footerGrid}>
             <View style={s.footerCol}>
-              <WebBrandLogo height={32} />
+              <WebBrandLogo height={32} tone="onDark" />
               <Text style={[s.footerSmall, { marginTop: 10 }]}>
                 NYC roommates, shared rooms, and apartments. Messaging hosts is free.
               </Text>
@@ -532,16 +544,27 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  footer: { backgroundColor: M.bg, paddingVertical: 36 },
+  dispatch: {
+    minHeight: 32,
+    backgroundColor: M.inkBand,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 6,
+  },
+  dispatchDot: { width: 8, height: 8, backgroundColor: M.amber },
+  dispatchText: { color: M.onInk, fontSize: 11, fontWeight: '600', letterSpacing: 1.1, textTransform: 'uppercase', ...FONT_MONO, flex: 1 },
+  footer: { backgroundColor: M.inkBand, paddingVertical: 36 },
   fairHousingBox: {
     borderWidth: 1,
-    borderColor: M.ink,
-    backgroundColor: M.bg2,
+    borderColor: M.onInk,
+    backgroundColor: M.inkBand,
     padding: 12,
     marginBottom: 28,
   },
-  fairHousingText: { fontSize: 12.5, lineHeight: 19, color: M.ink, ...FONT_BODY },
-  fairHousingBold: { fontWeight: '700', letterSpacing: 0.4, ...FONT_MONO },
+  fairHousingText: { fontSize: 12.5, lineHeight: 19, color: M.onInk, ...FONT_BODY },
+  fairHousingBold: { fontWeight: '700', letterSpacing: 0.4, color: M.onInk, ...FONT_MONO },
   footerGrid: {
     ...(Platform.OS === 'web'
       ? ({ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 24 } as any)
@@ -549,9 +572,9 @@ const s = StyleSheet.create({
     marginBottom: 20,
   },
   footerCol: { gap: 2 },
-  footerHead: { fontWeight: '700', fontSize: 11, letterSpacing: 0.8, color: M.ink, marginBottom: 4, ...FONT_MONO },
-  footerSmall: { fontSize: 13, color: M.ink2, lineHeight: 20, ...FONT_BODY },
-  rule: { height: 1, backgroundColor: M.line, marginVertical: 20 },
+  footerHead: { fontWeight: '700', fontSize: 11, letterSpacing: 0.8, color: M.onInk, marginBottom: 4, ...FONT_MONO },
+  footerSmall: { fontSize: 13, color: M.onInkMuted, lineHeight: 20, ...FONT_BODY },
+  rule: { height: 1, backgroundColor: M.onInk, marginVertical: 20 },
   footerBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
-  footerMeta: { fontSize: 11.5, color: M.ink2, letterSpacing: 0.4, ...FONT_MONO },
+  footerMeta: { fontSize: 11.5, color: M.onInkMuted, letterSpacing: 0.4, ...FONT_MONO },
 });

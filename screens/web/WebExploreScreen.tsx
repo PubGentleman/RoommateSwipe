@@ -46,6 +46,7 @@ import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicCo
 import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
 import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCities';
 import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
+const LIGHT = getRhomeColors('light');
 import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
 import { getGroupVotes, setGroupVote } from '../../services/groupFeaturesService';
@@ -553,7 +554,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
               <Feather name="map-pin" size={12} color={C.primary} />
               <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
             </View>
-            <Text style={s.title}>{embedded ? (wholeOrGroupOnly ? 'Apartments' : 'Rooms') : 'Explore'}</Text>
+            {embedded ? null : <Text style={s.title}>Explore</Text>}
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
@@ -667,7 +668,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
             <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
               <Text style={{ fontSize: 14, color: C.ink3 }}>
                 {tab === 'saved'
-                  ? 'You haven\u2019t saved any listings yet. Tap the heart on a listing to save it here.'
+                  ? 'You haven\u2019t saved any listings yet. Tap Save on a listing to keep it here.'
                   : listings.length === 0
                     ? 'No listings available yet.'
                     : 'No listings match those filters.'}
@@ -1068,7 +1069,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center',
   },
   filterCountPillText: { fontSize: 11, fontWeight: '800', color: '#111111' },
-  primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 4, borderWidth: 1, borderColor: LIGHT.ink, backgroundColor: LIGHT.coral, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
   primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#111111' },
   tabsRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -1111,7 +1112,7 @@ const s = StyleSheet.create({
   cardMo: { fontSize: 12, fontWeight: '500', color: '#4A4F55' },
   cardNeigh: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: '#4A4F55', flexShrink: 1 },
   cardTitle: { fontSize: 13.5, fontWeight: '700', color: '#111111' },
-  cardImg: { width: '100%', aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: '#111111' },
+  cardImg: { width: '100%', aspectRatio: 4 / 3, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: '#111111' },
   cardImgPhoto: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   saveBtn: {
     position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,

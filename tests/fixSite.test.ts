@@ -100,7 +100,7 @@ describe('accessibility', () => {
   });
   it('brand colors are unchanged', () => {
     const shell = read('screens/web/marketing/_shell.tsx');
-    expect(shell).toContain("primary: '#FF5A4A'");
+    expect(shell).toContain('primary: LIGHT.coral');
     expect(shell).toContain("secondary: '#4ECDC4'");
   });
   it('marketing shell uses real links, landmarks and headings', () => {
