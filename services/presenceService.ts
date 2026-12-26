@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { ACTIVITY_WRITE_THROTTLE_MS, shouldRunThrottled } from '../utils/requestThrottle';
+import { ACTIVITY_WRITE_THROTTLE_MS, shouldWritePresence } from '../utils/requestThrottle';
 
 type PresenceState = {
   onlineUsers: Set<string>;
@@ -74,7 +74,7 @@ export function startPresenceHeartbeat(userId: string) {
   if (heartbeatInterval) clearInterval(heartbeatInterval);
 
   const sendHeartbeat = () => {
-    if (!shouldRunThrottled(`presence_online:${userId}`, ACTIVITY_WRITE_THROTTLE_MS)) return;
+    if (!shouldWritePresence(userId, true)) return;
     Promise.resolve(
       supabase
         .from('users')
@@ -92,6 +92,8 @@ export function stopPresenceHeartbeat(userId: string) {
     clearInterval(heartbeatInterval);
     heartbeatInterval = null;
   }
+  // Pass 19: only write when is_online actually transitions to offline (or the 5-minute refresh is due).
+  if (!shouldWritePresence(userId, false)) return;
   Promise.resolve(
     supabase
       .from('users')

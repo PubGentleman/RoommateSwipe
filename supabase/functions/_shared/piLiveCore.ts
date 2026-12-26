@@ -438,7 +438,8 @@ export function buildQaPrompt(args: {
   } else if (args.chip === 'compare_saved') {
     task = 'TASK: Compare my saved rooms side by side on rent, room type, neighborhood and transit, move-in and lease terms. ' + (question ? 'Renter note: ' + question : '');
   } else if (args.chip === 'write_intro') {
-    system += ' Write a short, friendly intro message (max 80 words) the renter can send, based only on their lifestyle and logistics preferences. Do not include names or contact details.';
+    system += ' Write a short, friendly intro message (max 80 words) the renter can send, based only on their lifestyle and logistics preferences. Do not include names or contact details.' +
+      ' Use ONLY facts that are explicitly present and non-empty in RENTER PREFERENCES. Never invent or assume smoking, pets, drinking, cleanliness, schedule, guests or any other lifestyle trait that is not listed there; if a trait is missing, leave it out entirely. Do not describe the renter as a non-smoker, pet-free or similar unless that exact preference is listed.';
     task = 'TASK: Help me write an intro. ' + (question ? 'Renter note: ' + question : '');
   }
   const history = (args.history ?? []).slice(-MAX_HISTORY_TURNS).map((h) => ({

@@ -16,7 +16,8 @@ describe('CTO-130: Pass 16 QA fixes', () => {
 
     const explore = read('screens/web/WebExploreScreen.tsx');
     expect(explore).toContain('getGroupVotes(myGroupId, authUser.id)');
-    expect(explore).toContain("t?.mine === 'yes'");
+    // Pass 19: Discover aggregates the shortlist by group_id (any member's yes), not only the viewer's own vote.
+    expect(explore).toContain('groupShortlistFromTallies(tallies)');
     expect(explore).toContain('toggleGroupShortlist');
     expect(explore).toContain('Removed from your group shortlist');
     expect(explore).toContain('Could not update group shortlist:');

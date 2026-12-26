@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
@@ -51,7 +51,8 @@ import { palette } from '../../constants/tokens';
 const LIGHT = getRhomeColors('light');
 import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
-import { getGroupVotes, setGroupVote } from '../../services/groupFeaturesService';
+import { getGroupVotes, setGroupVote, groupShortlistFromTallies, groupShortlistCountLabel } from '../../services/groupFeaturesService';
+import { piPrefillParams, PI_DRAFT_INTRO_PROMPT } from '../../utils/piPrefill';
 import { ListingTypeTag, SaveBookmarkButton, CardFooterActions } from '../../components/ui/DirectionACard';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
@@ -156,16 +157,18 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const canUseSavedSearches = !!authUser && canAccessRoute(viewerRole, 'WebSavedSearches');
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
   const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
+  // Pass 19: listings the viewer personally added (only those can be removed by the viewer).
+  const [myShortlistedIds, setMyShortlistedIds] = useState<Set<string>>(new Set());
   const [shortlistBusyIds, setShortlistBusyIds] = useState<Set<string>>(new Set());
   useEffect(() => {
-    if (!groupSeeker || !authUser?.id) { setMyGroupId(null); setShortlistedIds(new Set()); return; }
+    if (!groupSeeker || !authUser?.id) { setMyGroupId(null); setShortlistedIds(new Set()); setMyShortlistedIds(new Set()); return; }
     let alive = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     const loadGroup = (attempt: number) => {
       getMyGroups(authUser.id).then((gs: any[]) => {
         if (!alive) return;
         if (Array.isArray(gs) && gs[0]?.id) setMyGroupId(gs[0].id);
-        else { setMyGroupId(null); setShortlistedIds(new Set()); }
+        else { setMyGroupId(null); setShortlistedIds(new Set()); setMyShortlistedIds(new Set()); }
       }).catch(() => {
         if (!alive) return;
         // Preserve existing myGroupId on transient 504/network errors and retry once.
@@ -181,15 +184,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     };
   }, [groupSeeker, authUser?.id]);
   useEffect(() => {
-    if (!myGroupId || !authUser?.id) { setShortlistedIds(new Set()); return; }
+    if (!myGroupId || !authUser?.id) { setShortlistedIds(new Set()); setMyShortlistedIds(new Set()); return; }
     let alive = true;
     getGroupVotes(myGroupId, authUser.id).then((tallies) => {
       if (!alive) return;
-      const next = new Set<string>();
-      for (const [lid, t] of Object.entries(tallies)) {
-        if (t?.mine === 'yes') next.add(lid);
-      }
-      setShortlistedIds(next);
+      // Pass 19: aggregate by group_id so joined members see places their group shortlisted, not only their own.
+      const { group, mine } = groupShortlistFromTallies(tallies);
+      setShortlistedIds(group);
+      setMyShortlistedIds(mine);
     }).catch((e: any) => {
       if (alive) notify(e?.message ? `Could not load group shortlist: ${e.message}` : 'Could not load group shortlist.');
     });
@@ -201,11 +203,21 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       return;
     }
     if (shortlistBusyIds.has(listingId)) return;
-    const removing = shortlistedIds.has(listingId);
+    if (shortlistedIds.has(listingId) && !myShortlistedIds.has(listingId)) {
+      notify('Already on your group shortlist (added by a group member).');
+      return;
+    }
+    const removing = myShortlistedIds.has(listingId);
     setShortlistBusyIds((prev) => new Set(prev).add(listingId));
     try {
       await setGroupVote(myGroupId, listingId, authUser.id, removing ? null : 'yes');
       setShortlistedIds((prev) => {
+        const next = new Set(prev);
+        if (removing) next.delete(listingId);
+        else next.add(listingId);
+        return next;
+      });
+      setMyShortlistedIds((prev) => {
         const next = new Set(prev);
         if (removing) next.delete(listingId);
         else next.add(listingId);
@@ -224,6 +236,19 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   }, [myGroupId, authUser?.id, shortlistedIds, shortlistBusyIds]);
   const onSearchChange = (text: string) => {
     setSearch(text);
+    // Pass 19: clearing the search box also drops ?q=… (sidebar neighborhood links) from the route and URL.
+    if (!text.trim()) {
+      try { if ((route.params as any)?.q !== undefined) nav.setParams?.({ q: undefined }); } catch { /* no-op */ }
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('q')) {
+            url.searchParams.delete('q');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+          }
+        } catch { /* no-op */ }
+      }
+    }
     const named = cityNamedInSearch(text);
     if (named) setManualBrowseCity(named);
     else if (citySearchRef.current) setManualBrowseCity(undefined); // edited away from the city name: back to the default
@@ -528,21 +553,38 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const focusListingId: string | undefined = (route.params as any)?.focusListingId;
   const focusCenter = useMemo(() => {
     if (!focusListingId) return undefined;
-    const l: any = (filteredListings as any[]).find((x: any) => x.id === focusListingId);
+    const l: any = (listings as any[]).find((x: any) => x.id === focusListingId)
+      ?? (filteredListings as any[]).find((x: any) => x.id === focusListingId);
     return l && typeof l.lat === 'number' && typeof l.lng === 'number' ? { lat: l.lat, lng: l.lng } : undefined;
-  }, [focusListingId, filteredListings]);
+  }, [focusListingId, filteredListings, listings]);
 
   const realMapPins = useMemo(
-    () => displayListings
-      .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
-      .map((l) => ({
-        id: l.id,
-        lat: l.lat as number,
-        lng: l.lng as number,
-        label: l.price.replace('/mo', ''),
-        onPress: () => onCardPress(l.id),
-      })),
-    [filteredListings],
+    () => {
+      const pins: Array<{ id: string; lat: number; lng: number; label: string; onPress: () => void; focused?: boolean; popup?: string }> = displayListings
+        .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
+        .map((l) => ({
+          id: l.id,
+          lat: l.lat as number,
+          lng: l.lng as number,
+          label: l.price.replace('/mo', ''),
+          onPress: () => onCardPress(l.id),
+        }));
+      // Pass 19: always show the focused listing ("View on map") with a highlighted pin + label, even if filters hide it.
+      if (focusListingId) {
+        const f: any = (listings as any[]).find((x: any) => x.id === focusListingId);
+        if (f && typeof f.lat === 'number' && typeof f.lng === 'number' && !pins.some((p) => p.id === f.id)) {
+          pins.push({ id: f.id, lat: f.lat, lng: f.lng, label: String(f.price || '').replace('/mo', ''), onPress: () => onCardPress(f.id) });
+        }
+        return pins.map((p) => {
+          if (p.id !== focusListingId) return p;
+          const l: any = (listings as any[]).find((x: any) => x.id === p.id) ?? {};
+          const popup = [l.title || l.neighborhood, l.price].filter(Boolean).join(' · ');
+          return { ...p, focused: true, popup };
+        });
+      }
+      return pins;
+    },
+    [filteredListings, focusListingId, listings],
   );
 
   const onCardPress = (id: string) => {
@@ -550,6 +592,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   };
   const openFilters = () => setFiltersOpen(true);
   const openAi = () => nav.navigate('WebAIAssistant' as any);
+  // Pass 19: rail prompts open Pi with the prompt prefilled in the composer (never auto-sent).
+  const openAiWithPrompt = (label: string) => {
+    try { nav.navigate('WebAIAssistant' as any, piPrefillParams(label === 'Draft intro note' ? PI_DRAFT_INTRO_PROMPT : label)); } catch { /* no-op */ }
+  };
   const openNotifications = () => nav.navigate('WebNotifications' as any);
   const openProfile = () => nav.navigate('WebProfile' as any);
 
@@ -570,7 +616,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               <Feather name="map-pin" size={12} color={C.primary} />
               <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
             </View>
-            <Text style={s.title}>{embedded ? (wholeOrGroupOnly ? 'Apartments' : 'Rooms') : 'Explore'}</Text>
+            <Text style={s.title}>{embedded ? (hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Rooms') : 'Explore'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
@@ -579,9 +625,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         </View>
 
         <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: 12 }]}>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%' }}>
             <TextInput
-              placeholder="Search neighborhoods or areas"
+              placeholder={isNarrow ? "Search neighborhoods" : "Search neighborhoods or areas"}
               placeholderTextColor={C.ink4}
               value={search}
               onChangeText={onSearchChange}
@@ -610,7 +656,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             <Chip dashed onPress={openFilters}>+ Add</Chip>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-            {(wholeOrGroupOnly ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS).map((f) => (
+            {(wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS).map((f) => (
               <Chip key={f} active={activeType === f} onPress={() => setActiveType((cur) => (cur === f ? null : f))}>{f}</Chip>
             ))}
           </View>
@@ -673,8 +719,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               <Text style={s.groupCardTitle}>Place-With-My-Group</Text>
               <Text style={s.groupCardBody}>
                 {myGroupId
-                  ? `${shortlistedIds.size} place${shortlistedIds.size === 1 ? '' : 's'} you shortlisted with your group`
-                  : 'Shortlist places together, then invite friends to vote.'}
+                  ? groupShortlistCountLabel(shortlistedIds.size)
+                  : 'Shortlist places together, then invite friends to shortlist.'}
               </Text>
             </View>
             <Pressable
@@ -852,7 +898,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           <View style={s.railCardAmber}>
             <Text style={s.railTitle}>Pi Daily Feed</Text>
             {['Compare top 2', 'Estimate rent split', 'Draft intro note'].map((label) => (
-              <Pressable key={label} onPress={openAi} style={s.railPrompt} accessibilityRole="button">
+              <Pressable key={label} onPress={() => openAiWithPrompt(label)} style={s.railPrompt} accessibilityRole="button">
                 <Text style={s.railPromptText}>{label}</Text>
               </Pressable>
             ))}
@@ -861,7 +907,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           {canUseGroups ? (
           <View style={s.railCard}>
             <Text style={s.railTitle}>Group shortlist</Text>
-            <Text style={s.railBody}>{shortlistedIds.size ? `${shortlistedIds.size} places waiting on votes` : 'Invite your group to vote on places.'}</Text>
+            <Text style={s.railBody}>{shortlistedIds.size ? `${shortlistedIds.size} place${shortlistedIds.size === 1 ? '' : 's'} waiting on votes` : 'Invite your group to shortlist places.'}</Text>
             <Pressable onPress={() => { try { nav.navigate(myGroupId ? 'WebMyGroup' : 'WebGroups'); } catch {} }} style={s.railPrompt}>
               <Text style={s.railPromptText}>{myGroupId ? 'Open Group' : '+ Invite'}</Text>
             </Pressable>
@@ -1115,7 +1161,7 @@ const s = StyleSheet.create({
   },
   search: { paddingHorizontal: 24, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight, backgroundColor: C.bg },
   input: {
-    flex: 1, minWidth: 0, height: 40, paddingHorizontal: 12, borderRadius: 16, borderWidth: 0,
+    flex: 1, flexBasis: 140, maxWidth: '100%', minWidth: 0, height: 40, paddingHorizontal: 12, borderRadius: 16, borderWidth: 0,
     backgroundColor: LIGHT.surface2, fontSize: 16, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },

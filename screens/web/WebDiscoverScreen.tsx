@@ -195,6 +195,8 @@ const s = StyleSheet.create({
     paddingVertical: 16,
   },
   hubInner: {
+    width: '100%',
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -206,6 +208,8 @@ const s = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4, ...FONT_DISPLAY },
   exampleKicker: { fontSize: 14, fontWeight: '600', ...FONT_MONO },
   tabBar: {
+    maxWidth: '100%',
+    flexShrink: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,

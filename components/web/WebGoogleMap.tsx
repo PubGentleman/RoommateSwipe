@@ -17,6 +17,10 @@ export type MapPin = {
   lng: number;
   label?: string;
   onPress?: () => void;
+  /** Pass 19: the listing opened via "View on map" — drawn larger with a ring and a label popup. */
+  focused?: boolean;
+  /** Text for the focused pin's popup (e.g. title · price). */
+  popup?: string;
 };
 
 type Props = {
@@ -76,6 +80,25 @@ function loadLeaflet(): Promise<any> {
     document.head.appendChild(s);
   });
   return w.__rhomeLeafletPromise;
+}
+
+const escapeHtml = (v: string) => String(v ?? '').replace(/[<>&"]/g, '');
+
+/**
+ * Pass 19: inline HTML/SVG pin for the OpenStreetMap (Leaflet) fallback. Never uses Leaflet's default PNG marker
+ * images (their bundled URLs break), and uses the real Signal Coral color value (a template literal previously wrote
+ * the literal text "palette.coral", so pins had no background and were invisible).
+ */
+export function osmPinHtml(pin: { label?: string; focused?: boolean; popup?: string }, coral: string = palette.coral): string {
+  const safe = escapeHtml(pin.label ?? '');
+  if (pin.focused) {
+    const popup = escapeHtml(pin.popup || pin.label || '');
+    return `<div class="rhome-osm-pin-focused" data-focused="true" style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translateY(-14px)">` +
+      (popup ? `<div style="position:absolute;bottom:46px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#111111;color:#fff;font:700 12px Inter,sans-serif;padding:5px 9px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.3)">${popup}</div>` : '') +
+      `<div style="width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${coral};border:3px solid #fff;box-shadow:0 0 0 6px rgba(17,17,17,.18),0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center">` +
+      `<span style="transform:rotate(45deg);color:#111111;font:800 10px Inter,sans-serif">${safe}</span></div></div>`;
+  }
+  return `<div style="min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:${coral};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);color:#111111;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap">${safe}</div>`;
 }
 
 export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Props) {
@@ -157,18 +180,24 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
       const marker = new g.maps.Marker({
         position: { lat: p.lat, lng: p.lng },
         map,
+        zIndex: p.focused ? 999 : undefined,
         label: p.label
-          ? { text: p.label, color: '#fff', fontSize: '11px', fontWeight: '700' }
+          ? { text: p.label, color: '#111111', fontSize: '11px', fontWeight: '700' }
           : undefined,
         icon: {
           path: g.maps.SymbolPath.CIRCLE,
           fillColor: palette.coral,
           fillOpacity: 1,
           strokeColor: '#fff',
-          strokeWeight: 2,
-          scale: 14,
+          strokeWeight: p.focused ? 4 : 2,
+          scale: p.focused ? 20 : 14,
         },
       });
+      if (p.focused && (p.popup || p.label)) {
+        const info = new g.maps.InfoWindow({ content: `<div style="font:700 12px Inter,sans-serif;color:#111111">${escapeHtml(p.popup || p.label || '')}</div>` });
+        info.open({ map, anchor: marker });
+        markersRef.current.push({ setMap: () => info.close() });
+      }
       if (p.onPress) marker.addListener('click', p.onPress);
       markersRef.current.push(marker);
     });
@@ -182,14 +211,18 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
     osmMarkersRef.current.forEach((m) => map.removeLayer(m));
     osmMarkersRef.current = [];
     pins.forEach((p) => {
-      const safe = String(p.label ?? '').replace(/[<>&"]/g, '');
       const icon = L.divIcon({
         className: 'rhome-osm-pin',
-        html: `<div style="width:28px;height:28px;border-radius:50%;background:palette.coral;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);color:#fff;font:700 11px sans-serif;display:flex;align-items:center;justify-content:center">${safe}</div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
+        html: osmPinHtml(p),
+        iconSize: p.focused ? [40, 48] : [28, 28],
+        iconAnchor: p.focused ? [20, 48] : [14, 14],
       });
-      const m = L.marker([p.lat, p.lng], { icon }).addTo(map);
+      const m = L.marker([p.lat, p.lng], { icon, zIndexOffset: p.focused ? 1000 : 0, keyboard: true, title: p.popup || p.label || 'Listing' }).addTo(map);
+      if (p.focused && (p.popup || p.label)) {
+        try {
+          m.bindPopup(`<div style="font:700 12px Inter,sans-serif;color:#111111">${escapeHtml(p.popup || p.label || '')}</div>`, { closeButton: false, autoClose: false, closeOnClick: false, offset: [0, -36] }).openPopup();
+        } catch { /* popup optional */ }
+      }
       if (p.onPress) m.on('click', p.onPress);
       osmMarkersRef.current.push(m);
     });
@@ -200,6 +233,15 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
     if (engine !== 'osm' || !map || !center) return;
     map.panTo([center.lat, center.lng]);
   }, [center?.lat, center?.lng, engine]);
+
+  // Leaflet measures its container when created; the pane can still be laying out then (blank/offset tiles).
+  useEffect(() => {
+    const map = osmMapRef.current;
+    if (engine !== 'osm' || !map) return;
+    const t = setTimeout(() => { try { map.invalidateSize(); if (center) map.setView([center.lat, center.lng], zoom); } catch { /* ignore */ } }, 200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine]);
 
   if (Platform.OS !== 'web') {
     return <View style={[{ flex: 1, backgroundColor: '#eef2f5' }, style]} />;

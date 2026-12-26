@@ -13,6 +13,8 @@ import { getMyGroupsForActions, inviteToGroup, suggestMember } from '../../servi
 import { getMatchedRoommates, getGroupInviteState, type MatchedRoommate } from '../../services/matchedRoommateInviteService';
 import { pickerGroups, pickerRowState, type PickerGroup } from '../../utils/matchedRoommatePicker';
 
+export const NON_ADMIN_INVITE_NOTE = 'Only your group admin can generate or manage the invite link. Ask your admin to share it with the people you want to add.';
+
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).clipboard) {
@@ -34,6 +36,8 @@ export default function WebInviteRoommatesScreen() {
   const [loading, setLoading] = useState(true);
   const [referrals, setReferrals] = useState<any[]>([]);
   const [linkNote, setLinkNote] = useState<string | null>(null);
+  // Pass 19: non-admins never call manage_group_invite_code (it returns HTTP 400 for them).
+  const [notGroupAdmin, setNotGroupAdmin] = useState(false);
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
   const load = useCallback(async () => {
@@ -45,11 +49,20 @@ export default function WebInviteRoommatesScreen() {
         // fixes-1215b: a group invite shows the GROUP link (/groups/accept?code=…), never the personal referral link
         // (the old code checked a stale `link` and always replaced it with the referral link).
         let inviteErr: string | null = null;
-        const [grp, code] = await Promise.all([
-          getGroup(groupId).catch(() => null),
-          getInviteCode(groupId).catch((e: any) => { inviteErr = e?.message || null; return null; }),
-        ]);
-        setGroupName((grp as any)?.name || null);
+        const grp: any = await getGroup(groupId).catch(() => null);
+        setGroupName(grp?.name || null);
+        const me = (grp?.members || []).find((m: any) => (m.user_id ?? m.user?.id) === user.id);
+        const role = String(me?.role || '');
+        const viewerIsAdmin = !!grp && (role === 'admin' || role === 'leader' || grp.created_by === user.id);
+        if (grp && !viewerIsAdmin) {
+          setNotGroupAdmin(true);
+          setLink('');
+          setLinkNote(NON_ADMIN_INVITE_NOTE);
+          return;
+        }
+        setNotGroupAdmin(false);
+        const code = grp ? await getInviteCode(groupId).catch((e: any) => { inviteErr = e?.message || null; return null; }) : null;
+        if (!grp) inviteErr = 'Could not load this group. Please try again.';
         if (code) {
           const origin = (typeof window !== 'undefined' && window.location?.origin) || null;
           setLink(groupInviteUrl(origin, code));
@@ -168,7 +181,7 @@ export default function WebInviteRoommatesScreen() {
       ) : matesError ? (
         <Text style={s.pickerEmpty} testID="matched-roommate-error">{matesError}</Text>
       ) : mates.length === 0 ? (
-        <Text style={s.pickerEmpty} testID="matched-roommate-empty">No matched roommates yet. When you match with someone in Roommates, they'll show up here. Until then, share your link above.</Text>
+        <Text style={s.pickerEmpty} testID="matched-roommate-empty">No matched roommates yet. When you match with someone in Roommates, they'll show up here. {notGroupAdmin || (groupId && !link) ? '' : 'Until then, share your link above.'}</Text>
       ) : !targetGroup ? (
         <>
           <Text style={s.pickerEmpty} testID="matched-roommate-no-group">Create or join a group first, then you can invite your matches to it.</Text>
@@ -220,7 +233,7 @@ export default function WebInviteRoommatesScreen() {
           <Text style={s.introTitle}>{groupId ? `Add roommates to ${groupName || 'your group'}` : 'Invite friends to Rhome'}</Text>
           <Text style={s.introText}>
             {groupId
-              ? "Share this link — anyone who joins will land in your group instantly."
+              ? (notGroupAdmin ? "Your group admin manages the invite link for this group." : "Share this link — anyone who joins will land in your group instantly.")
               : "Share your link. You earn credits when friends sign up and complete their profile."}
           </Text>
         </Card>
@@ -229,9 +242,11 @@ export default function WebInviteRoommatesScreen() {
           <View style={{ padding: 32, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : (
           <>
+            {notGroupAdmin ? null : (
             <View style={s.linkBox}>
               <Text style={s.linkText} numberOfLines={1} testID="invite-link-text">{link || '—'}</Text>
             </View>
+            )}
             {linkNote ? <Text style={[s.introText, { marginBottom: 12 }]} testID="invite-link-note">{linkNote}</Text> : null}
 
             {link ? <View style={s.actionRow}>

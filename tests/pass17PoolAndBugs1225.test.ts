@@ -111,7 +111,8 @@ describe('Pass 17 pool resilience & bug fixes', () => {
 
       const presence = read('services/presenceService.ts');
       expect(presence).toContain('ACTIVITY_WRITE_THROTTLE_MS');
-      expect(presence).toContain('shouldRunThrottled');
+      // Pass 19: presence writes go through the transition-aware, persisted shouldWritePresence gate.
+      expect(presence).toContain('shouldWritePresence');
       expect(presence).not.toContain('}, 60000);');
 
       const app = read('App.tsx');
@@ -136,8 +137,9 @@ describe('Pass 17 pool resilience & bug fixes', () => {
 
     it('Item 4 & 8: WebExploreScreen retries getMyGroups, preserves myGroupId on error, and adapts Apartments heading/chips', () => {
       const src = read('screens/web/WebExploreScreen.tsx');
-      expect(src).toContain("wholeOrGroupOnly ? 'Apartments' : 'Rooms'");
-      expect(src).toContain("wholeOrGroupOnly ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS");
+      // Pass 19: scope=whole shows "Whole Apartments" and hides Private/Shared Room chips too.
+      expect(src).toContain("hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Rooms'");
+      expect(src).toContain("wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS");
       expect(src).toContain('1200');
       expect(src).not.toMatch(/\.catch\(\(\) => \{\s*if \(alive\) setMyGroupId\(null\);\s*\}\)/);
 

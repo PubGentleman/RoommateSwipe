@@ -208,6 +208,25 @@ export async function getGroupVotes(groupId: string, userId: string): Promise<Re
   return t;
 }
 
+/**
+ * Pass 19: the GROUP shortlist = every listing any member of the group marked "yes" (aggregated by group_id,
+ * the same rule /WebMyGroup uses: votes[id].yes > 0). `mine` tracks whether the viewer added it themselves.
+ */
+export function groupShortlistFromTallies(tallies: Record<string, VoteTally>): { group: Set<string>; mine: Set<string> } {
+  const group = new Set<string>();
+  const mine = new Set<string>();
+  for (const [lid, t] of Object.entries(tallies || {})) {
+    if ((t?.yes ?? 0) > 0 || t?.mine === 'yes') group.add(lid);
+    if (t?.mine === 'yes') mine.add(lid);
+  }
+  return { group, mine };
+}
+
+/** "1 place shortlisted with your group" / "2 places shortlisted with your group". */
+export function groupShortlistCountLabel(n: number): string {
+  return `${n} place${n === 1 ? '' : 's'} shortlisted with your group`;
+}
+
 export async function setGroupVote(groupId: string, listingId: string, userId: string, vote: VoteValue | null): Promise<void> {
   if (!vote) {
     const { error } = await supabase.from('group_apartment_votes').delete().eq('group_id', groupId).eq('listing_id', listingId).eq('user_id', userId);

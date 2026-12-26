@@ -12,7 +12,7 @@ import {
   useWindowDimensions, type ViewStyle,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { PiBadge, PI_POWERED_LABEL } from '../ui/PiBadge';
@@ -33,6 +33,7 @@ import {
 } from '../../services/piLiveAiService';
 import { getPiColors, piSize } from '../../theme/piTokens';
 import { getSubwayColor } from '../../theme/rhomeTokens';
+import { readPiPrefill, PI_WRITE_INTRO_PROMPT } from '../../utils/piPrefill';
 
 const PI = getPiColors('light');
 const MONO = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif", fontVariantNumeric: 'tabular-nums' } as any) : {};
@@ -56,6 +57,7 @@ const SPEC_RAIL_PROMPTS = [
 export default function PiDailyFeedView() {
   const { user } = useAuth() as any;
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const { width } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && width >= 1024;
   const showRail = Platform.OS === 'web' && width >= 1200;
@@ -78,6 +80,20 @@ export default function PiDailyFeedView() {
   const [asking, setAsking] = useState(false);
   const [turns, setTurns] = useState<QaTurn[]>([]);
   const scrollRef = useRef<ScrollView>(null);
+  const composerRef = useRef<TextInput>(null);
+
+  // Pass 19: shortcuts ("Draft intro note", "Ask Pi about this room") open the feed with ?initialPrompt=…
+  // Prefill the composer only. Never auto-send.
+  const routePrefill = readPiPrefill(
+    route?.params,
+    Platform.OS === 'web' && typeof window !== 'undefined' ? window.location?.search : null,
+  );
+  useEffect(() => {
+    if (!routePrefill) return;
+    setDraft(routePrefill);
+    const t = setTimeout(() => { try { composerRef.current?.focus(); } catch { /* ignore */ } }, 150);
+    return () => clearTimeout(t);
+  }, [routePrefill]);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const uid: string | undefined = user?.id;
@@ -216,18 +232,28 @@ export default function PiDailyFeedView() {
     }
   };
 
+  const [iceNote, setIceNote] = useState<string | null>(null);
+
   const useIcebreaker = async (c: PiActionCard) => {
     if (!c.icebreaker || !c.targetUserId) return;
     const text = iceText ?? c.icebreaker.starter;
+    // Pass 19: "Use opener in chat · Free" ("It will not be sent") never sends interest, a swipe or a push.
+    // Matched already: open that chat with the opener in the composer (not sent).
+    // Not matched yet: copy the opener so the renter can paste it once matched. No mutation either way.
     const convId = await matchConversationWith(c.targetUserId);
-    // Prefill only: puts the starter in the chat composer (or copies it nowhere else). Never sends.
     if (convId) {
       await storeComposerPrefill(convId, text);
       openChat(convId, { id: c.targetUserId, name: c.targetName ?? 'Roommate' }, text);
-    } else {
-      if (uid) { try { await sendLike(uid, c.targetUserId); } catch { /* ignore */ } }
-      setState(c.kind, 'applied');
+      return;
     }
+    let copied = false;
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as any).clipboard?.writeText) {
+      try { await (navigator as any).clipboard.writeText(text); copied = true; } catch { copied = false; }
+    }
+    setIceNote(copied
+      ? 'Opener copied. Paste it into the chat once you match. Nothing was sent.'
+      : 'Opener ready. Copy it and paste it into the chat once you match. Nothing was sent.');
+    setState(c.kind, 'applied');
   };
 
   const proposeSplit = (c: PiActionCard) => {
@@ -273,8 +299,14 @@ export default function PiDailyFeedView() {
     return true;
   });
 
+  // Pass 19: "Help me write an intro" only prefills the composer; the renter reviews and presses Send.
+  const prefillIntro = () => {
+    setDraft(PI_WRITE_INTRO_PROMPT);
+    try { composerRef.current?.focus(); } catch { /* ignore */ }
+  };
+  const chipPress = (id: PiLiveChip) => (id === 'write_intro' ? prefillIntro() : ask('', id));
   const composerChips = [
-    ...PI_LIVE_CHIPS.map((chip) => ({ key: chip.id, label: chipLabel(chip), onPress: () => ask('', chip.id) })),
+    ...PI_LIVE_CHIPS.map((chip) => ({ key: chip.id, label: chipLabel(chip), onPress: () => chipPress(chip.id) })),
     ...SPEC_RAIL_PROMPTS.slice(0, 3).map((label) => ({ key: label, label, onPress: () => ask(label) })),
   ];
 
@@ -358,6 +390,11 @@ export default function PiDailyFeedView() {
                     onPreferences={openPreferences}
                   />
                 ))}
+                {iceNote ? (
+                  <View style={[s.card, { padding: 12 }]} testID="pi-opener-note" accessibilityLiveRegion="polite">
+                    <Text style={s.secondary}>{iceNote}</Text>
+                  </View>
+                ) : null}
               </>
             ) : null}
 
@@ -384,6 +421,7 @@ export default function PiDailyFeedView() {
             <View style={s.inputRow}>
               <PiBadge size={piSize.badgeComposer} />
               <TextInput
+                ref={composerRef}
                 value={draft}
                 onChangeText={setDraft}
                 placeholder="Ask Pi about a listing"
@@ -421,7 +459,7 @@ export default function PiDailyFeedView() {
               </Pressable>
             ))}
             {PI_LIVE_CHIPS.map((chip) => (
-              <Pressable key={chip.id} onPress={() => ask('', chip.id)} style={s.railPrompt} accessibilityRole="button">
+              <Pressable key={chip.id} onPress={() => chipPress(chip.id)} style={s.railPrompt} accessibilityRole="button">
                 <Text style={s.railPromptText}>{chipLabel(chip)}</Text>
               </Pressable>
             ))}
@@ -637,7 +675,7 @@ function ActionCard(props: {
         {c.kind === 'shared_habit_icebreaker' ? (
           <Pressable onPress={props.onUseIcebreaker} style={[applied ? s.appliedBtn : s.piBtn, { flex: 1 }]} accessibilityRole="button" accessibilityLabel="Use this opener in chat. It will not be sent." testID="pi-use-opener">
             {applied ? <CheckIcon size={20} color={PI.success} /> : <SendIcon size={20} color={PI.text} />}
-            <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? 'Interest sent · opener ready once matched' : 'Use opener in chat · Free'}</Text>
+            <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? 'Opener ready · nothing sent' : 'Use opener in chat · Free'}</Text>
           </Pressable>
         ) : null}
         {c.kind === 'nyc_beta_empty_rescue' ? (

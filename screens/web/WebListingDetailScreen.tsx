@@ -28,7 +28,8 @@ import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
 import { isWholeUnit, isGroupSeekerProfile } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
-import { getGroupVotes, setGroupVote } from '../../services/groupFeaturesService';
+import { getGroupVotes, setGroupVote, groupShortlistFromTallies } from '../../services/groupFeaturesService';
+import { piPrefillParams, piAskListingPrompt } from '../../utils/piPrefill';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import { Feather } from '../../components/VectorIcons';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
@@ -79,6 +80,7 @@ export default function WebListingDetailScreen() {
   const groupSeeker = isGroupSeekerProfile(authUser);
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
   const [onGroupShortlist, setOnGroupShortlist] = useState(false);
+  const [myShortlistVote, setMyShortlistVote] = useState(false);
   const [shortlistBusy, setShortlistBusy] = useState(false);
   useEffect(() => {
     if (!groupSeeker || !authUser?.id) { setMyGroupId(null); setOnGroupShortlist(false); return; }
@@ -100,17 +102,27 @@ export default function WebListingDetailScreen() {
     if (!myGroupId || !authUser?.id || !property?.id) { setOnGroupShortlist(false); return; }
     let alive = true;
     getGroupVotes(myGroupId, authUser.id).then((tallies) => {
-      if (alive) setOnGroupShortlist(tallies[property.id]?.mine === 'yes');
+      if (alive) {
+        // Pass 19: "on group shortlist" = any group member shortlisted it (by group_id), matching /WebMyGroup.
+        const { group, mine } = groupShortlistFromTallies(tallies);
+        setOnGroupShortlist(group.has(property.id));
+        setMyShortlistVote(mine.has(property.id));
+      }
     }).catch(() => { /* keep previous state on transient error */ });
     return () => { alive = false; };
   }, [myGroupId, authUser?.id, property?.id]);
   const onToggleGroupShortlist = useCallback(async () => {
     if (!myGroupId || !authUser?.id || !property?.id || shortlistBusy) return;
-    const removing = onGroupShortlist;
+    if (onGroupShortlist && !myShortlistVote) {
+      notify('Already on your group shortlist (added by a group member).');
+      return;
+    }
+    const removing = myShortlistVote;
     setShortlistBusy(true);
     try {
       await setGroupVote(myGroupId, property.id, authUser.id, removing ? null : 'yes');
       setOnGroupShortlist(!removing);
+      setMyShortlistVote(!removing);
       notify(removing ? 'Removed from your group shortlist' : 'Added to your group shortlist');
     } catch (e: any) {
       notify(e?.message ? `Could not update group shortlist: ${e.message}` : 'Could not update group shortlist right now.');
@@ -298,7 +310,7 @@ export default function WebListingDetailScreen() {
           ) : null}
 
           <View style={st.ledger}>
-            <Text style={st.ledgerTitle}>THE ROOM</Text>
+            <Text style={st.ledgerTitle}>{isWholeUnit(property as any) ? "THE APARTMENT" : "THE ROOM"}</Text>
             {[
               ['RENT', roomsPrice ?? fmtPrice(property.price)],
               moveInLabel ? ['MOVE-IN', moveInLabel.toUpperCase()] : null,
@@ -314,7 +326,7 @@ export default function WebListingDetailScreen() {
             {subwayLines.length ? <View style={{ paddingVertical: 10 }}><SubwayBullets lines={subwayLines} commuteText={transit.commuteMin ? `${transit.commuteMin} MIN TO MIDTOWN` : undefined} /></View> : null}
             {property.amenities?.length ? <AttributeChips items={property.amenities.slice(0, 5).map((a) => amenityDisplayLabel(a))} /> : null}
             <View style={{ marginTop: 12 }}>
-              <PiTriggerStrip title="ASK PI ABOUT THIS ROOM" onPress={() => nav.navigate('WebAIAssistant' as any)} />
+              <PiTriggerStrip title={isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"} onPress={() => nav.navigate('WebAIAssistant' as any, piPrefillParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole: isWholeUnit(property as any) })))} />
             </View>
             <View style={st.fairBox}>
               <Text style={st.fairTitle}>FAIR HOUSING NOTICE</Text>

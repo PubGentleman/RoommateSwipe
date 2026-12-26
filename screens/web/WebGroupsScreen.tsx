@@ -15,6 +15,7 @@ import {
 import type { GroupFit } from '../../utils/groupFit';
 import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 import { parseLocalDate } from '../../utils/dateUtils';
+import { formatGroupBudget } from '../../utils/groupBudget';
 
 import { palette } from '../../constants/tokens';
 type GroupRow = any;
@@ -289,9 +290,7 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
   const members = group.members || [];
   const budgetMin = group.budget_min;
   const budgetMax = group.budget_max;
-  const combined = (budgetMin != null && budgetMax != null)
-    ? `$${Number(budgetMin).toLocaleString()} - $${Number(budgetMax).toLocaleString()}`
-    : '—';
+  const combined = formatGroupBudget({ budget_min: budgetMin, budget_max: budgetMax });
   const moveIn = fmtDate(group.move_in_date);
 
   return (
