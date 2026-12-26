@@ -17,8 +17,8 @@ export default function WebHomeScreen() {
   const isWide = width >= 960;
   const isMid = width >= 720;
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
-  const posterSize = isWide ? rhomeTokens.layout.displayPoster : width >= 480 ? 56 : 42;
-  const posterLh = isWide ? Math.round(rhomeTokens.layout.displayPoster * rhomeTokens.layout.displayPosterLineHeight) : posterSize;
+  const posterSize = isWide ? rhomeTokens.layout.displayPoster : width >= 480 ? 56 : 44;
+  const posterLh = isWide ? Math.round(rhomeTokens.layout.displayPoster * rhomeTokens.layout.displayPosterLineHeight) : Math.round(posterSize * 0.92);
 
   const steps = [
     { num: '01', title: 'PROFILE', body: 'Set your budget, neighborhoods, move-in date, and lifestyle.' },
@@ -31,7 +31,7 @@ export default function WebHomeScreen() {
       <View style={s.heroSection}>
         <View style={[s.heroWrap, { flexDirection: isWide ? 'row' : 'column' }]}>
           <View style={{ flex: 1.05, gap: 14, minWidth: 0 }}>
-            <Text style={[s.poster, { fontSize: posterSize, lineHeight: posterLh }]}>
+            <Text style={[s.poster, { fontSize: posterSize, lineHeight: posterLh, letterSpacing: isWide ? -2.4 : -1.2 }]}>
               FIND YOUR{'\n'}PEOPLE.{'\n'}FIND YOUR{'\n'}
               <Text style={{ color: LIGHT.coralText }}>BLOCK.</Text>
             </Text>
@@ -44,8 +44,8 @@ export default function WebHomeScreen() {
             </View>
           </View>
 
-          <View style={[s.previewGrid, { flexDirection: isMid ? 'row' : 'column', flex: 1.15 }]}>
-            <View style={s.exCard}>
+          <View style={[s.previewGrid, { flexDirection: isMid ? 'row' : 'column', flex: isMid ? 1.15 : undefined, width: '100%' }]}>
+            <View style={[s.exCard, !isMid && s.exCardStack]}>
               <View style={s.exTop}>
                 <ListingTypeTag label="ROOMMATE · EXAMPLE" />
                 <Text style={s.exNeigh}>BED-STUY</Text>
@@ -62,7 +62,7 @@ export default function WebHomeScreen() {
               </View>
             </View>
 
-            <View style={s.exCard}>
+            <View style={[s.exCard, !isMid && s.exCardStack, isMid ? null : { borderRightWidth: 0 }]}>
               <View style={s.exTop}>
                 <ListingTypeTag label="ROOM IN SHARED APT" />
                 <Text style={s.exHost}>HOST LIVES HERE</Text>
@@ -159,6 +159,7 @@ const s = StyleSheet.create({
   lead: { fontSize: 16, lineHeight: 24, color: M.ink, maxWidth: 460, ...FONT_BODY },
   previewGrid: { gap: 0, borderWidth: 1, borderColor: M.ink, backgroundColor: M.bg },
   exCard: { flex: 1, backgroundColor: M.bg, borderRightWidth: 1, borderRightColor: M.ink },
+  exCardStack: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: M.ink },
   exTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -193,7 +194,7 @@ const s = StyleSheet.create({
     marginHorizontal: 'auto' as any,
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 4,
+    paddingBottom: 12,
   },
   howBand: { backgroundColor: M.primary, borderBottomWidth: 1, borderBottomColor: M.ink },
   bandHead: {
