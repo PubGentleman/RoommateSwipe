@@ -13,6 +13,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
+import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { PiBadge, PI_POWERED_LABEL } from '../ui/PiBadge';
 import { ListingPhoto } from '../ListingPhoto';
 import {
@@ -66,6 +67,8 @@ export default function PiDailyFeedView() {
   const scrollRef = useRef<ScrollView>(null);
 
   const uid: string | undefined = user?.id;
+  const wholeOnly = isWholeOrGroupRenterProfile(user);
+  const chipLabel = (chip: { id: PiLiveChip; label: string }) => (wholeOnly && chip.id === 'compare_saved' ? 'Compare my saved apartments' : chip.label);
 
   const load = useCallback(async () => {
     if (!uid) { setLoading(false); return; }
@@ -225,7 +228,8 @@ export default function PiDailyFeedView() {
     setAsking(true);
     setDraft('');
     const id = String(Date.now());
-    const label = chip ? (PI_LIVE_CHIPS.find((c) => c.id === chip)?.label ?? q) : q;
+    const foundChip = chip ? PI_LIVE_CHIPS.find((c) => c.id === chip) : undefined;
+    const label = foundChip ? chipLabel(foundChip) : q;
     setTurns((t) => [...t, { id: id + 'u', role: 'user', text: label }]);
     const history: PiChatTurn[] = turns.slice(-6).map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }));
     const res = await askPiLive({ question: q, chip, history });
@@ -240,7 +244,12 @@ export default function PiDailyFeedView() {
   };
 
   // ---------------- render ----------------
-  const picks = data?.picks ?? [];
+  const picks = (data?.picks ?? []).filter((p) => {
+    if (!wholeOnly) return true;
+    if (p.kind === 'roommate') return false;
+    if (p.kind === 'listing' && /room in shared|shared room|private room/i.test(String(p.tag || ''))) return false;
+    return true;
+  });
 
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID="pi-daily-feed">
@@ -310,6 +319,7 @@ export default function PiDailyFeedView() {
                     onWiden={() => openExplore(true)}
                     onUseIcebreaker={() => useIcebreaker(c)}
                     onProposeSplit={() => proposeSplit(c)}
+                    wholeOnly={wholeOnly}
                     onPreferences={openPreferences}
                   />
                 ))}
@@ -331,8 +341,8 @@ export default function PiDailyFeedView() {
           <View style={s.composer} testID="pi-qa-bar">
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
               {PI_LIVE_CHIPS.map((chip) => (
-                <Pressable key={chip.id} onPress={() => ask('', chip.id)} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.id}`}>
-                  <Text style={s.chipText}>{chip.label}</Text>
+                <Pressable key={chip.id} onPress={() => ask('', chip.id)} style={s.chip} accessibilityRole="button" accessibilityLabel={chipLabel(chip)} testID={`pi-chip-${chip.id}`}>
+                  <Text style={s.chipText}>{chipLabel(chip)}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -372,7 +382,7 @@ export default function PiDailyFeedView() {
             </View>
             {PI_LIVE_CHIPS.map((chip) => (
               <Pressable key={chip.id} onPress={() => ask('', chip.id)} style={s.railPrompt} accessibilityRole="button">
-                <Text style={s.secondary}>{chip.label}</Text>
+                <Text style={s.secondary}>{chipLabel(chip)}</Text>
               </Pressable>
             ))}
             <View style={s.note}>
@@ -438,7 +448,7 @@ function ActionCard(props: {
   splitEdit: number[] | null; setSplitEdit: (v: number[] | null) => void;
   iceText: string | null; setIceText: (v: string | null) => void;
   onDismiss: () => void; onApplyNudge: () => void; onAlertMe: () => void; onWiden: () => void;
-  onUseIcebreaker: () => void; onProposeSplit: () => void; onPreferences: () => void;
+  onUseIcebreaker: () => void; onProposeSplit: () => void; onPreferences: () => void; wholeOnly?: boolean;
 }) {
   const { card: c, state } = props;
   const busy = state === 'loading';
@@ -531,7 +541,7 @@ function ActionCard(props: {
             <Pressable onPress={props.onWiden} style={[s.piBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button" testID="pi-widen"><Text style={s.btnText}>Widen by 1 subway stop</Text></Pressable>
             <Pressable onPress={props.onAlertMe} disabled={busy || applied} style={[applied ? s.appliedBtn : s.secondaryBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button" accessibilityState={{ busy }}>
               {applied ? <CheckIcon size={20} color={PI.success} /> : null}
-              <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{busy ? 'Saving…' : applied ? 'Alerts on' : 'Alert me on new rooms'}</Text>
+              <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{busy ? 'Saving…' : applied ? 'Alerts on' : (props.wholeOnly ? 'Alert me on new apartments' : 'Alert me on new rooms')}</Text>
             </Pressable>
           </>
         ) : null}

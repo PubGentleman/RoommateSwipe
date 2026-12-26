@@ -26,3 +26,18 @@ export function saveRenterIntent(userId: string, updates: RenterIntentUpdates): 
     AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates)),
   ]);
 }
+
+/** Strict single-path intent save: throws if either users or profiles update fails on the server. */
+export async function saveRenterIntentStrict(userId: string, updates: RenterIntentUpdates): Promise<void> {
+  const [userRes, profileRes] = await Promise.all([
+    supabase.from('users').update(updates).eq('id', userId),
+    supabase.from('profiles').update(updates).eq('user_id', userId),
+  ]);
+  const err = (userRes as any)?.error || (profileRes as any)?.error;
+  if (err) {
+    throw new Error(err?.message || 'Could not save search mode');
+  }
+  try {
+    await AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates));
+  } catch { /* non-fatal local mirror */ }
+}

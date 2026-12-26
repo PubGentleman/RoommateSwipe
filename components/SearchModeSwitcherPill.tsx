@@ -24,7 +24,7 @@ import {
   type SearchChoice,
 } from '../utils/wholeApartment';
 export { shortSearchModeLabel, needsLifestyleAfterSwitch };
-import { saveRenterIntent } from '../utils/renterIntent';
+import { saveRenterIntentStrict } from '../utils/renterIntent';
 
 export type SwitcherVariant = 'sidebar' | 'compact' | 'card';
 
@@ -48,7 +48,7 @@ export function SearchModeSwitcherPill({
   variant?: SwitcherVariant;
   onSwitched?: (choice: SearchChoice) => void;
 }) {
-  const { user, updateUser } = useAuth();
+  const { user, applyLocalProfileData } = useAuth();
   const navigation = useNavigation<any>();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState<SearchChoice | null>(null);
@@ -73,14 +73,16 @@ export function SearchModeSwitcherPill({
     setSaving(choice);
     setErr(null);
     const prevChoice = activeChoice;
+    const prevUpdates = {
+      apartment_search_type: pd?.apartment_search_type ?? (user as any)?.apartment_search_type ?? null,
+      listing_type_preference: pd?.listing_type_preference ?? (user as any)?.listing_type_preference ?? 'any',
+    };
     const updates = searchTypeUpdate(choice);
+    // Single server write via saveRenterIntentStrict; optimistic local mirror rolls back cleanly on error.
+    await applyLocalProfileData(updates);
     try {
-      // Optimistically update AuthContext so sidebar, Discover tabs, and route guards refresh immediately.
-      await updateUser({
-        profileData: { ...(pd || {}), ...updates },
-      } as any);
       if (user.id) {
-        await saveRenterIntent(user.id, updates);
+        await saveRenterIntentStrict(user.id, updates);
       }
       setOpen(false);
       onSwitched?.(choice);
@@ -121,6 +123,7 @@ export function SearchModeSwitcherPill({
         } catch { /* ignore */ }
       }
     } catch {
+      await applyLocalProfileData(prevUpdates);
       setErr('Could not switch right now. Please try again.');
     } finally {
       setSaving(null);

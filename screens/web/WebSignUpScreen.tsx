@@ -11,6 +11,7 @@ import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { UserIcon, HomeIcon, UsersIcon, GridIcon } from '../../components/ui/LucideIcons';
 import { AA } from '../../constants/a11yColors';
 import { readPendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
+import { formatAuthErrorMessage, SIGNUP_BUSY_MESSAGE } from '../../utils/authErrorMessage';
 import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, type NameFieldErrors } from '../../utils/signupValidation';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
@@ -108,7 +109,7 @@ export default function WebSignUpScreen() {
       }
       // Renters: RootNavigator auto-routes to the intent picker (WhatAreYouLookingFor) once user is loaded.
     } catch (e: any) {
-      setFormError(e?.message || 'Could not sign up');
+      setFormError(formatAuthErrorMessage(e, SIGNUP_BUSY_MESSAGE));
     } finally {
       setBusy(false);
     }

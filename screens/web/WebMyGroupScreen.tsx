@@ -5,9 +5,10 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getMyGroups, getGroupMembers, leaveGroup } from '../../services/groupService';
+import { getMyGroups, getGroupMembers, leaveGroup, getInviteCode, regenerateInviteCode, groupSupportsInviteCode } from '../../services/groupService';
 import { listGroupInvites } from '../../services/groupInviteService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
+import { formatGroupBudget } from '../../utils/groupBudget';
 import { groupInfoParams } from '../../utils/groupAdmin';
 
 const GRADS: [string, string][] = [
@@ -33,12 +34,7 @@ function fmtMoveIn(v: any): string {
   return formatted === 'Flexible' ? 'Flexible' : `Move-in ${formatted}`;
 }
 
-function fmtBudget(g: any): string {
-  if (g?.budget_min != null && g?.budget_max != null) {
-    return `$${Number(g.budget_min).toLocaleString()}–$${Number(g.budget_max).toLocaleString()}`;
-  }
-  return 'Budget TBD';
-}
+const fmtBudget = formatGroupBudget;
 
 export default function WebMyGroupScreen() {
   const navigation = useNavigation<any>();
@@ -52,11 +48,27 @@ export default function WebMyGroupScreen() {
   const [members, setMembers] = useState<any[]>([]);
   const [pendingInvites, setPendingInvites] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [generatingCode, setGeneratingCode] = useState(false);
   const [leaving, setLeaving] = useState(false);
+
+  const ensureInviteCode = useCallback(async (groupId: string, forceRegen = false) => {
+    setGeneratingCode(true);
+    try {
+      const code = forceRegen ? await regenerateInviteCode(groupId) : await getInviteCode(groupId);
+      setGroup((cur: any) => (cur && cur.id === groupId ? { ...cur, invite_code: code } : cur));
+      if (forceRegen) notify('Invite link created!');
+    } catch (e: any) {
+      if (forceRegen) notify(e?.message || 'Could not generate invite link');
+    } finally {
+      setGeneratingCode(false);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
+    setLoadError(null);
     try {
       const groups = await getMyGroups(user.id);
       const list = groups || [];
@@ -69,16 +81,23 @@ export default function WebMyGroupScreen() {
         ]);
         setMembers(m || []);
         setPendingInvites((invs || []).filter((x: any) => x.status === 'pending'));
+        if (!picked.invite_code && groupSupportsInviteCode(picked)) {
+          void getInviteCode(picked.id)
+            .then((code) => { if (code) setGroup((cur: any) => (cur && cur.id === picked.id ? { ...cur, invite_code: code } : cur)); })
+            .catch(() => { /* show Generate invite link button */ });
+        }
       } else {
         setMembers([]);
         setPendingInvites([]);
       }
     } catch (e: any) {
-      notify(e?.message || 'Could not load your group');
+      const msg = e?.message || 'Could not load your group. Please try again.';
+      setLoadError(msg);
+      notify(msg);
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, targetGroupId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -105,6 +124,21 @@ export default function WebMyGroupScreen() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
           <ActivityIndicator color={C.primary} />
         </View>
+      </WebPage>
+    );
+  }
+
+  if (loadError && !group) {
+    return (
+      <WebPage>
+        <ScrollView contentContainerStyle={{ padding: 48, alignItems: 'center' }} testID="my-group-load-error">
+          <Feather name="alert-circle" size={32} color="#B91C1C" />
+          <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink, fontSize: 16 }}>Couldn't load your group</Text>
+          <Sub style={{ marginTop: 4, textAlign: 'center', maxWidth: 420 }}>{loadError}</Sub>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+            <Button label="Try again" onPress={load} />
+          </View>
+        </ScrollView>
       </WebPage>
     );
   }
@@ -223,6 +257,22 @@ export default function WebMyGroupScreen() {
               />
             </View>
           </Card>
+        ) : groupSupportsInviteCode(group) ? (
+          <View testID="my-group-generate-invite-card">
+            <Card style={{ marginBottom: 16 }}>
+              <H3>Invite friends to join</H3>
+              <Sub style={{ marginTop: 4 }}>
+                Generate a shareable link so your friends can sign up and land straight in your group.
+              </Sub>
+              <View style={{ marginTop: 12, alignSelf: 'flex-start' }}>
+                <Button
+                  label={generatingCode ? 'Generating…' : 'Generate invite link'}
+                  onPress={() => { void ensureInviteCode(group.id, true); }}
+                  disabled={generatingCode}
+                />
+              </View>
+            </Card>
+          </View>
         ) : null}
 
         {tab === 'overview' ? (

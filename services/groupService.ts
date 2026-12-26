@@ -372,7 +372,14 @@ export async function createGroup(userId: string, group: GroupData) {
     if (RENTER_PAYWALL_ENABLED && isRenterGroupLimitError(error)) requestRenterPaywall('group_limit');
     throw new Error(friendlyGroupCreateError(error));
   }
-  return data as any;
+  const created = data as any;
+  if (created?.id && !created.invite_code && groupSupportsInviteCode(created)) {
+    try {
+      const code = await getInviteCode(created.id);
+      if (code) created.invite_code = code;
+    } catch { /* group page will offer Generate invite link */ }
+  }
+  return created;
 }
 
 export const GROUP_CREATE_FALLBACK_ERROR = "We couldn't create your group. Please try again.";

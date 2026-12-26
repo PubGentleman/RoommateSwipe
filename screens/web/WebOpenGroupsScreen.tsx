@@ -7,6 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { formatGroupBudget } from '../../utils/groupBudget';
 import { getOpenGroupsPublic, getMyGroups, joinGroup } from '../../services/groupService';
 import { listMyDeclinedInviteGroupIds } from '../../services/groupInviteService';
 import { filterGroups, areaOptions, sizeOptions, activeFilterCount, openSpots, parseMoney, parseDateInput, DEFAULT_GROUP_FILTERS, type GroupFilters } from '../../utils/groupBrowse';
@@ -26,12 +27,7 @@ function fmtDate(v: any): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function fmtBudget(g: any): string {
-  if (g.budget_min != null && g.budget_max != null) {
-    return `$${Number(g.budget_min).toLocaleString()}–$${Number(g.budget_max).toLocaleString()}`;
-  }
-  return 'Budget TBD';
-}
+const fmtBudget = formatGroupBudget;
 
 export default function WebOpenGroupsScreen() {
   const { user } = useAuth();

@@ -1,6 +1,8 @@
 import { consentFieldsFromRow } from '../utils/legalConsent';
 import { scheduleOutsideAuthLock, isDeletedAuthUserInsertError } from '../utils/authBootstrap';
 import { isInvalidAuthError } from '../utils/authErrors';
+import { formatAuthErrorMessage, SIGNUP_BUSY_MESSAGE, SIGNIN_BUSY_MESSAGE } from '../utils/authErrorMessage';
+import { ACTIVITY_WRITE_THROTTLE_MS, AUTH_LOAD_COOLDOWN_MS, shouldRunThrottled, shouldSkipAuthLoad, clearThrottleKey } from '../utils/requestThrottle';
 import { extendRepersistGuard, forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
 import { clearAccountDeletedNotice, peekAccountDeletedNotice, storeAccountDeletedNotice } from '../utils/postDeleteNotice';
 import { pickAvatar, avatarForPhotos } from '../utils/avatar';
@@ -77,6 +79,8 @@ interface AuthContextType {
    * submit_my_birthday ('ok' or 'already_set'). Never writes users.birthday, so the set-once server rule stays intact.
    */
   applyServerBirthday: (birthday: string) => Promise<void>;
+  /** Local-only mirror of profileData updates already persisted elsewhere (e.g. saveRenterIntentStrict). Zero server write. */
+  applyLocalProfileData: (partial: Record<string, any>) => Promise<void>;
   blockUser: (blockedUserId: string) => Promise<void>;
   unblockUser: (blockedUserId: string) => Promise<void>;
   reportUser: (reportedUserId: string, reason: string) => Promise<void>;
@@ -143,7 +147,7 @@ interface AuthContextType {
   canManageBilling: boolean;
   canDeleteListings: boolean;
   canRespondToInquiries: boolean;
-  refreshSession: (session: any) => Promise<void>;
+  refreshSession: (session: any, epoch?: number, opts?: { force?: boolean }) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -162,6 +166,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // under an older value (initial load, background sync, TOKEN_REFRESHED, ...) must not put the signed-out user back.
   const authEpochRef = useRef(0);
   const staleUserSignOutRef = useRef(false);
+  // In-flight dedupe & cooldown for loadUserFromSupabase so rapid auth events cannot storm the pool.
+  const inFlightAuthLoadsRef = useRef<Map<string, Promise<void>>>(new Map());
+  const lastAuthLoadAtRef = useRef<Map<string, number>>(new Map());
   const beginSignOut = () => { authEpochRef.current += 1; };
   const endSignOut = () => { authEpochRef.current += 1; };
 
@@ -184,7 +191,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const t = scheduleOutsideAuthLock(() => {
             pendingTimers.delete(t);
             if (epochAtEvent !== authEpochRef.current) return;
-            void loadUserFromSupabase(session, epochAtEvent).then(() => {
+            void loadUserFromSupabase(session, epochAtEvent, { force: false }).then(() => {
               if (event === 'SIGNED_IN') {
                 if (epochAtEvent !== authEpochRef.current) return;
                 // bugfix-batch-1222: referral links. Claims a stored invite code after email confirmation or social sign-in.
@@ -514,7 +521,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   };
 
-  const loadUserFromSupabase = async (session: Session | null, epoch: number = authEpochRef.current) => {
+  const loadUserFromSupabase = useCallback(async (session: Session | null, epoch: number = authEpochRef.current, opts?: { force?: boolean }) => {
+    const uid = session?.user?.id;
+    if (uid) {
+      const existing = inFlightAuthLoadsRef.current.get(uid);
+      if (existing) return existing;
+      if (opts?.force === false && shouldSkipAuthLoad(lastAuthLoadAtRef.current.get(uid), AUTH_LOAD_COOLDOWN_MS)) {
+        return;
+      }
+    }
+    const run = async () => {
     const signedOutSince = () => epoch !== authEpochRef.current;
     try {
       if (!session?.user) {
@@ -699,8 +715,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIsLoading(false);
           return;
         }
-      } else {
-        supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', session.user.id).then(() => {}).catch(createErrorHandler('AuthContext', 'updateLastActiveAt'));
+      } else if (shouldRunThrottled(`last_active:${session.user.id}`, ACTIVITY_WRITE_THROTTLE_MS)) {
+        Promise.resolve(supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', session.user.id)).catch(createErrorHandler('AuthContext', 'updateLastActiveAt'));
       }
 
       const savedMode = await AsyncStorage.getItem(`@rhome/active_mode:${mappedUser.id}`);
@@ -919,7 +935,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsLoading(false);
     }
-  };
+    };
+    const promise = run().finally(() => {
+      if (uid) {
+        lastAuthLoadAtRef.current.set(uid, Date.now());
+        if (inFlightAuthLoadsRef.current.get(uid) === promise) {
+          inFlightAuthLoadsRef.current.delete(uid);
+        }
+      }
+    });
+    if (uid) inFlightAuthLoadsRef.current.set(uid, promise);
+    return promise;
+  }, []);
 
   const loadUserFromStorage = async (opts?: { expectedUserId?: string; deferLoading?: boolean; epoch?: number }): Promise<boolean> => {
     const epoch = opts?.epoch ?? authEpochRef.current;
@@ -1161,11 +1188,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(formatAuthErrorMessage(error, SIGNIN_BUSY_MESSAGE));
     }
 
     if (data.session) {
-      await loadUserFromSupabase(data.session);
+      await loadUserFromSupabase(data.session, authEpochRef.current, { force: true });
       if (data.session.user?.id) {
         setSentryUser(data.session.user.id);
       }
@@ -1231,7 +1258,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(formatAuthErrorMessage(error, SIGNUP_BUSY_MESSAGE));
     }
 
     if (!data.user) {
@@ -1430,6 +1457,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateLastActive = async () => {
     if (!user) return;
+    if (!shouldRunThrottled(`last_active:${user.id}`, ACTIVITY_WRITE_THROTTLE_MS)) return;
     const now = new Date();
     const updatedUser: User = { ...user, lastActiveAt: now };
     await StorageService.setCurrentUser(updatedUser);
@@ -1451,6 +1479,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logoutInner = async () => {
+    clearThrottleKey('last_active:');
+    clearThrottleKey('presence_online:');
+    lastAuthLoadAtRef.current.clear();
     setPasswordRecoveryActive(false);
     setPasswordRecoveryMode(false);
     if (user?.id) {
@@ -1739,6 +1770,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createErrorHandler('AuthContext', 'applyServerBirthday')(err);
     }
   };
+
+  const applyLocalProfileData = useCallback(async (partial: Record<string, any>) => {
+    const cur = userRef.current;
+    if (!cur || !partial) return;
+    const next: User = {
+      ...cur,
+      profileData: { ...(cur.profileData || {}), ...partial },
+    };
+    userRef.current = next;
+    setUser((prev) => (prev && prev.id === cur.id ? { ...prev, profileData: { ...(prev.profileData || {}), ...partial } } : prev));
+    try {
+      await StorageService.setCurrentUser(next);
+      await StorageService.addOrUpdateUser(next);
+    } catch (err) {
+      createErrorHandler('AuthContext', 'applyLocalProfileData')(err);
+    }
+  }, []);
 
   const updateUser = async (updates: Partial<User>) => {
     if (!user) return;
@@ -3269,7 +3317,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user, isLoading, login, register, logout, abandonSignup, resetPassword,
     passwordRecoveryMode, clearPasswordRecovery, upgradeToPlus, upgradeToElite,
     downgradeToPlan, cancelSubscription, cancelSubscriptionAtPeriodEnd,
-    reactivateSubscription, getSubscriptionDetails, updateUser, applyServerBirthday,
+    reactivateSubscription, getSubscriptionDetails, updateUser, applyServerBirthday, applyLocalProfileData,
     blockUser: blockUserAction, unblockUser: unblockUserAction,
     reportUser: reportUserAction, isUserBlocked: isUserBlockedCheck,
     incrementMessageCount, canSendMessage, activateBoost, canBoost,
@@ -3291,7 +3339,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resendTeamInvite, removeTeamMember, updateTeamMemberRole, getTeamSeatLimit,
     teamRole, canInviteMembers, canManageBilling, canDeleteListings,
     canRespondToInquiries, refreshSession: loadUserFromSupabase,
-  }), [user, isLoading, effectiveMode, teamRole, canInviteMembers, canManageBilling, canDeleteListings, canRespondToInquiries]);
+  }), [user, isLoading, effectiveMode, teamRole, canInviteMembers, canManageBilling, canDeleteListings, canRespondToInquiries, loadUserFromSupabase, applyLocalProfileData]);
 
   return (
     <AuthContext.Provider value={authValue}>

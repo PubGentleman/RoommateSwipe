@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { inviteToGroup } from '../../services/groupInviteService';
@@ -31,6 +31,7 @@ export default function WebNewGroupScreen() {
   const [couple, setCouple] = useState(false);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [saving, setSaving] = useState(false);
+  const creatingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const back = () => {
@@ -39,9 +40,11 @@ export default function WebNewGroupScreen() {
   };
 
   const onCreate = async () => {
+    if (creatingRef.current) return;
     setError(null);
     if (!name.trim()) { setError('Please enter a group name'); return; }
     if (!user) { notify('Please log in to create a group'); return; }
+    creatingRef.current = true;
     setSaving(true);
     try {
       const payload: GroupData = {
@@ -65,6 +68,7 @@ export default function WebNewGroupScreen() {
     } catch (e: any) {
       setError(friendlyGroupCreateError(e));
     } finally {
+      creatingRef.current = false;
       setSaving(false);
     }
   };

@@ -320,7 +320,7 @@ export default function WebMyListingsScreen() {
 
       {loading ? (
         <Card><ActivityIndicator color={H.primary} /></Card>
-      ) : listings.length === 0 ? (
+      ) : error && listings.length === 0 ? null : listings.length === 0 ? (
         <Card>
           <View style={{ alignItems: 'center', paddingVertical: 32 }}>
             <Feather name="home" size={36} color={H.ink4} />

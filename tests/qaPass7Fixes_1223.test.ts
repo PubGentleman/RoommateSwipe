@@ -129,7 +129,7 @@ describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
   it('17. WebSignUpScreen shows inline form error banner instead of window.alert fallback', () => {
     const src = read('screens/web/WebSignUpScreen.tsx');
     expect(src).toContain('setFormError(problem)');
-    expect(src).toContain("setFormError(e?.message || 'Could not sign up')");
+    expect(src).toContain("setFormError(formatAuthErrorMessage(e, SIGNUP_BUSY_MESSAGE))");
     expect(src).toContain('accessibilityRole="alert"');
   });
 

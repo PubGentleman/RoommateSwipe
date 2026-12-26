@@ -147,14 +147,25 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   useEffect(() => {
     if (!groupSeeker || !authUser?.id) { setMyGroupId(null); setShortlistedIds(new Set()); return; }
     let alive = true;
-    getMyGroups(authUser.id).then((gs: any[]) => {
-      if (!alive) return;
-      if (Array.isArray(gs) && gs[0]?.id) setMyGroupId(gs[0].id);
-      else { setMyGroupId(null); setShortlistedIds(new Set()); }
-    }).catch(() => {
-      if (alive) { setMyGroupId(null); setShortlistedIds(new Set()); }
-    });
-    return () => { alive = false; };
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const loadGroup = (attempt: number) => {
+      getMyGroups(authUser.id).then((gs: any[]) => {
+        if (!alive) return;
+        if (Array.isArray(gs) && gs[0]?.id) setMyGroupId(gs[0].id);
+        else { setMyGroupId(null); setShortlistedIds(new Set()); }
+      }).catch(() => {
+        if (!alive) return;
+        // Preserve existing myGroupId on transient 504/network errors and retry once.
+        if (attempt < 1) {
+          retryTimer = setTimeout(() => loadGroup(attempt + 1), 1200);
+        }
+      });
+    };
+    loadGroup(0);
+    return () => {
+      alive = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [groupSeeker, authUser?.id]);
   useEffect(() => {
     if (!myGroupId || !authUser?.id) { setShortlistedIds(new Set()); return; }
@@ -542,7 +553,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
               <Feather name="map-pin" size={12} color={C.primary} />
               <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
             </View>
-            <Text style={s.title}>{embedded ? 'Rooms' : 'Explore'}</Text>
+            <Text style={s.title}>{embedded ? (wholeOrGroupOnly ? 'Apartments' : 'Rooms') : 'Explore'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
@@ -582,7 +593,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
             <Chip dashed onPress={openFilters}>+ Add</Chip>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-            {TYPE_FILTERS.map((f) => (
+            {(wholeOrGroupOnly ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS).map((f) => (
               <Chip key={f} active={activeType === f} onPress={() => setActiveType((cur) => (cur === f ? null : f))}>{f}</Chip>
             ))}
           </View>

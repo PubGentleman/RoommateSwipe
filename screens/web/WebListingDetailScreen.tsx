@@ -26,7 +26,9 @@ import ApartmentFitRow from '../../components/ApartmentFitRow';
 import { FitWithHostRow } from '../../components/HostMatchScore';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
-import { isWholeUnit } from '../../utils/wholeApartment';
+import { isWholeUnit, isGroupSeekerProfile } from '../../utils/wholeApartment';
+import { getMyGroups } from '../../services/groupService';
+import { getGroupVotes, setGroupVote } from '../../services/groupFeaturesService';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import { Feather } from '../../components/VectorIcons';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
@@ -73,6 +75,48 @@ export default function WebListingDetailScreen() {
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; comment: string; author?: string; created_at?: string }>>([]);
   const [activePhoto, setActivePhoto] = useState(0);
   const { isSaved, toggle } = useSavedListings();
+  const groupSeeker = isGroupSeekerProfile(authUser);
+  const [myGroupId, setMyGroupId] = useState<string | null>(null);
+  const [onGroupShortlist, setOnGroupShortlist] = useState(false);
+  const [shortlistBusy, setShortlistBusy] = useState(false);
+  useEffect(() => {
+    if (!groupSeeker || !authUser?.id) { setMyGroupId(null); setOnGroupShortlist(false); return; }
+    let alive = true;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const loadGroup = (attempt: number) => {
+      getMyGroups(authUser.id).then((gs: any[]) => {
+        if (!alive) return;
+        if (Array.isArray(gs) && gs[0]?.id) setMyGroupId(gs[0].id);
+        else { setMyGroupId(null); setOnGroupShortlist(false); }
+      }).catch(() => {
+        if (alive && attempt < 1) retryTimer = setTimeout(() => loadGroup(attempt + 1), 1200);
+      });
+    };
+    loadGroup(0);
+    return () => { alive = false; if (retryTimer) clearTimeout(retryTimer); };
+  }, [groupSeeker, authUser?.id]);
+  useEffect(() => {
+    if (!myGroupId || !authUser?.id || !property?.id) { setOnGroupShortlist(false); return; }
+    let alive = true;
+    getGroupVotes(myGroupId, authUser.id).then((tallies) => {
+      if (alive) setOnGroupShortlist(tallies[property.id]?.mine === 'yes');
+    }).catch(() => { /* keep previous state on transient error */ });
+    return () => { alive = false; };
+  }, [myGroupId, authUser?.id, property?.id]);
+  const onToggleGroupShortlist = useCallback(async () => {
+    if (!myGroupId || !authUser?.id || !property?.id || shortlistBusy) return;
+    const removing = onGroupShortlist;
+    setShortlistBusy(true);
+    try {
+      await setGroupVote(myGroupId, property.id, authUser.id, removing ? null : 'yes');
+      setOnGroupShortlist(!removing);
+      notify(removing ? 'Removed from your group shortlist' : 'Added to your group shortlist');
+    } catch (e: any) {
+      notify(e?.message ? `Could not update group shortlist: ${e.message}` : 'Could not update group shortlist right now.');
+    } finally {
+      setShortlistBusy(false);
+    }
+  }, [myGroupId, authUser?.id, property?.id, onGroupShortlist, shortlistBusy]);
   const myTransit = useMyTransit();
   const myFit = useMyApartmentFit();
   // Rooms for rent (draft 195, flag on): each room's own price / date / status, and the renter's own room picks.
@@ -373,6 +417,17 @@ export default function WebListingDetailScreen() {
             )}
             <View style={{ height: 8 }} />
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
+            {groupSeeker && myGroupId ? (
+              <>
+                <View style={{ height: 8 }} />
+                <Button
+                  label={onGroupShortlist ? "On group shortlist" : "Add to group shortlist"}
+                  onPress={() => { void onToggleGroupShortlist(); }}
+                  disabled={shortlistBusy}
+                  variant="outline"
+                />
+              </>
+            ) : null}
             <View style={{ height: 8 }} />
             <Button label="View on map" onPress={() => nav.navigate('WebExplore', { focusListingId: property.id })} variant="ghost" />
             <View style={{ height: 8 }} />

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { ACTIVITY_WRITE_THROTTLE_MS, shouldRunThrottled } from '../utils/requestThrottle';
 
 type PresenceState = {
   onlineUsers: Set<string>;
@@ -72,21 +73,18 @@ let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 export function startPresenceHeartbeat(userId: string) {
   if (heartbeatInterval) clearInterval(heartbeatInterval);
 
-  supabase
-    .from('users')
-    .update({ last_seen_at: new Date().toISOString(), is_online: true })
-    .eq('id', userId)
-    .then(() => {})
-    .catch((e: any) => console.warn('[Presence] heartbeat start failed:', e));
+  const sendHeartbeat = () => {
+    if (!shouldRunThrottled(`presence_online:${userId}`, ACTIVITY_WRITE_THROTTLE_MS)) return;
+    Promise.resolve(
+      supabase
+        .from('users')
+        .update({ last_seen_at: new Date().toISOString(), is_online: true })
+        .eq('id', userId)
+    ).catch((e: any) => console.warn('[Presence] heartbeat failed:', e));
+  };
 
-  heartbeatInterval = setInterval(() => {
-    supabase
-      .from('users')
-      .update({ last_seen_at: new Date().toISOString(), is_online: true })
-      .eq('id', userId)
-      .then(() => {})
-      .catch((e: any) => console.warn('[Presence] heartbeat tick failed:', e));
-  }, 60000);
+  sendHeartbeat();
+  heartbeatInterval = setInterval(sendHeartbeat, ACTIVITY_WRITE_THROTTLE_MS);
 }
 
 export function stopPresenceHeartbeat(userId: string) {
@@ -94,12 +92,12 @@ export function stopPresenceHeartbeat(userId: string) {
     clearInterval(heartbeatInterval);
     heartbeatInterval = null;
   }
-  supabase
-    .from('users')
-    .update({ is_online: false, last_seen_at: new Date().toISOString() })
-    .eq('id', userId)
-    .then(() => {})
-    .catch((e: any) => console.warn('[Presence] stop heartbeat failed:', e));
+  Promise.resolve(
+    supabase
+      .from('users')
+      .update({ is_online: false, last_seen_at: new Date().toISOString() })
+      .eq('id', userId)
+  ).catch((e: any) => console.warn('[Presence] stop heartbeat failed:', e));
 }
 
 const typingChannels = new Map<string, any>();

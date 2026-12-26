@@ -47,6 +47,7 @@ import { useResponseTracking } from "./hooks/useResponseTracking";
 import { supabase } from "./lib/supabase";
 import { addNotificationResponseListener } from "./services/pushNotificationService";
 import { joinGlobalPresence, leaveGlobalPresence, startPresenceHeartbeat, stopPresenceHeartbeat } from "./services/presenceService";
+import { ACTIVITY_WRITE_THROTTLE_MS, shouldRunThrottled } from "./utils/requestThrottle";
 
 SplashScreen.preventAutoHideAsync();
 initSentry();
@@ -432,7 +433,9 @@ function App() {
           const { data: { user } } = await getAuthUser();
           if (user) {
             currentUserId = user.id;
-            await supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', user.id);
+            if (shouldRunThrottled(`last_active:${user.id}`, ACTIVITY_WRITE_THROTTLE_MS)) {
+              await supabase.from('users').update({ last_active_at: new Date().toISOString() }).eq('id', user.id);
+            }
             joinGlobalPresence(user.id);
             startPresenceHeartbeat(user.id);
           }

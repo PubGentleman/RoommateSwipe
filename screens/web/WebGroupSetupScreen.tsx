@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -27,6 +27,7 @@ export default function WebGroupSetupScreen() {
   const [maxMembers, setMaxMembers] = useState('4');
   const [vibes, setVibes] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const creatingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const toggleVibe = (v: string) => setVibes((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]));
@@ -37,6 +38,8 @@ export default function WebGroupSetupScreen() {
     if (step === 2 && !city.trim()) { setError('Tell us which city you’re searching'); return; }
     if (step < 4) { setStep(step + 1); return; }
     if (!user) { notify('Please log in to create a group'); return; }
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setSaving(true);
     try {
       const payload: GroupData = {
@@ -56,6 +59,7 @@ export default function WebGroupSetupScreen() {
     } catch (e: any) {
       setError(friendlyGroupCreateError(e));
     } finally {
+      creatingRef.current = false;
       setSaving(false);
     }
   };
