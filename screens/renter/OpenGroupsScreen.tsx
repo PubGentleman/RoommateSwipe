@@ -15,6 +15,7 @@ import { needsRoommates } from '../../utils/renterIntentUtils';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportGroup } from '../../services/moderationService';
 
+import { palette } from '../../constants/tokens';
 export default function OpenGroupsScreen() {
   if (Platform.OS === 'web') return <WebOpenGroupsScreen />;
   const insets = useSafeAreaInsets();
@@ -67,7 +68,7 @@ export default function OpenGroupsScreen() {
 
   const renderGroupCard = ({ item }: { item: OpenGroupListing }) => {
     const typeBadge = item.groupType === 'pi_auto'
-      ? { label: 'Pi Matched', color: '#8B5CF6' }
+      ? { label: 'Pi Matched', color: palette.amber }
       : item.groupType === 'agent'
       ? { label: 'Agent Matched', color: '#7B5EA7' }
       : { label: 'Friends', color: '#22C55E' };
@@ -237,7 +238,7 @@ export default function OpenGroupsScreen() {
         </View>
       ) : error ? (
         <View style={styles.centered}>
-          <Feather name="alert-circle" size={48} color="#FF6B6B" />
+          <Feather name="alert-circle" size={48} color={palette.coral} />
           <Text style={[styles.emptyTitle, { color: theme.text, marginTop: 12 }]}>{error}</Text>
           <Pressable onPress={loadGroups} style={{ marginTop: 16, backgroundColor: theme.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Try Again</Text>

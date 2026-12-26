@@ -4,9 +4,10 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 
+import { palette } from '../../constants/tokens';
 const C = {
   bg: '#F8FAFC', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
-  primary: '#FF6B6B', primaryLight: '#FFEEEE', line: '#E2E8F0',
+  primary: palette.coral, primaryLight: '#FFEEEE', line: '#E2E8F0',
   success: '#10B981', successLight: '#ECFDF5', successBorder: '#A7F3D0',
 };
 

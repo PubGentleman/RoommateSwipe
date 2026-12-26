@@ -17,6 +17,7 @@ import { MoneyField } from './MoneyField';
 import { checkRent, checkDeposit, NY_DEPOSIT_CAP_NOTE, formatMoney } from '@/utils/money';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 const LEASE_OPTIONS = [
   { value: 'month-to-month', label: 'Month-to-Month' },
   { value: '3 months', label: '3 Months' },
@@ -95,7 +96,7 @@ export const BookingOfferModal: React.FC<BookingOfferModalProps> = ({ visible,
 
         <Text style={styles.label}>Move-in Date</Text>
         <Pressable style={styles.pickerBtn} onPress={() => setShowDatePicker(true)}>
-          <Feather name="calendar" size={16} color="#ff6b5b" />
+          <Feather name="calendar" size={16} color={palette.coral} />
           <Text style={styles.pickerBtnText}>{formatDate(moveInDate)}</Text>
         </Pressable>
         {showDatePicker ? (
@@ -217,13 +218,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
   },
-  leaseChipActive: { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: '#ff6b5b' },
+  leaseChipActive: { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: palette.coral },
   leaseChipText: { fontSize: 13, color: theme.textSecondary },
-  leaseChipTextActive: { color: '#ff6b5b', fontWeight: '600' },
+  leaseChipTextActive: { color: palette.coral, fontWeight: '600' },
   moneyRow: { flexDirection: 'row', gap: 12 },
   moneyField: { flex: 1 },
   moneyDisplay: {
-    fontSize: 16, fontWeight: '700', color: '#FF6B6B',
+    fontSize: 16, fontWeight: '700', color: palette.coral,
     textAlign: 'center', marginBottom: 6,
   },
   textInput: {
@@ -232,7 +233,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 14, color: theme.text, fontSize: 14, minHeight: 50,
   },
   submitBtn: {
-    backgroundColor: '#ff6b5b', borderRadius: 14,
+    backgroundColor: palette.coral, borderRadius: 14,
     paddingVertical: 16, alignItems: 'center', marginTop: 20,
   },
   submitBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },

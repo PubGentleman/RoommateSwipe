@@ -9,12 +9,13 @@ import { getUserPreformedGroup } from '../../services/preformedGroupService';
 import { getMyGroups } from '../../services/groupService';
 import { getShortlistWithVotes, castVote, ShortlistItemWithVotes } from '../../services/groupVotingService';
 
+import { palette } from '../../constants/tokens';
 const GRADS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'],
+  [palette.coral, '#FFA500'],
   ['#4ECDC4', '#5B7FFF'],
   ['#3ECF8E', '#4ECDC4'],
-  ['#5B7FFF', '#A855F7'],
-  ['#A855F7', '#FF6B6B'],
+  ['#5B7FFF', palette.amber],
+  [palette.amber, palette.coral],
 ];
 
 function fmtPrice(n?: number | null): string {

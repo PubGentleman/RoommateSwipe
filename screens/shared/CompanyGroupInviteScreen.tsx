@@ -10,7 +10,8 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 export const CompanyGroupInviteScreen = () => {
   const { theme } = useTheme();

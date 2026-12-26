@@ -9,12 +9,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getInterestCardsForHost } from '../../services/discoverService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 type Tab = 'all' | 'new' | 'reviewing' | 'accepted' | 'declined';
 const TABS: Tab[] = ['all', 'new', 'reviewing', 'accepted', 'declined'];
 
 const PALETTE: [string, string][] = [
-  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
-  ['#3ECF8E', '#4ECDC4'], ['#FFA500', '#FF6B6B'], ['#5B7FFF', '#A855F7'],
+  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], [palette.amber, palette.coral],
+  ['#3ECF8E', '#4ECDC4'], ['#FFA500', palette.coral], ['#5B7FFF', palette.amber],
 ];
 function gradFor(seed: string) {
   let h = 0;

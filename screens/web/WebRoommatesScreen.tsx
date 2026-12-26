@@ -25,7 +25,7 @@ import { displayNameOf, endSentence } from '../../utils/displayName';
 import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { getRhomeColors } from '../../theme/rhomeTokens';
-import { ListingTypeTag, SubwayBullets, AttributeChips, CardFooterActions } from '../../components/ui/DirectionACard';
+import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
 type RoommateCard = {
@@ -672,14 +672,27 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                       />
                     </View>
 
-                    <CardFooterActions
-                      passLabel="Pass"
-                      primaryLabel={isLiked ? 'Interested' : 'Interested'}
-                      onPass={() => onPass(c)}
-                      onPrimary={() => { if (!isLiked) onLike(c); }}
-                      passTestID={`pass-${c.id}`}
-                      primaryTestID={`like-${c.id}`}
-                    />
+                    <View style={{ flexDirection: 'row', gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: '#111111' }}>
+                      <Pressable
+                        onPress={() => onPass(c)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Pass on ${c.name}`}
+                        testID={`pass-${c.id}`}
+                        style={{ flex: 1, minHeight: 46, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111' }}>Pass</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => { if (!isLiked) onLike(c); }}
+                        disabled={isLiked}
+                        accessibilityRole="button"
+                        accessibilityLabel={isLiked ? `Interested in ${c.name}` : `Interested in ${c.name}`}
+                        testID={`like-${c.id}`}
+                        style={{ flex: 1.6, minHeight: 46, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', opacity: isLiked ? 0.65 : 1 }}
+                      >
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111' }}>{isLiked ? 'Interested ✓' : 'Interested'}</Text>
+                      </Pressable>
+                    </View>
                   </View>
                 );
               })}

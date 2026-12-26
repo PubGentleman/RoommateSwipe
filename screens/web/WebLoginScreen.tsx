@@ -17,9 +17,10 @@ import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SELFIE_CHECK_ACTIVE } from '../../constants/verificationFlags';
 
+import { palette } from '../../constants/tokens';
 const C = {
   bg: '#F4F4F2', card: '#FFFFFF', ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55',
-  primary: '#FF5A4A', secondary: '#FFB000', line: '#111111',
+  primary: palette.coral, secondary: '#FFB000', line: '#111111',
 };
 
 // Plain statements about how Rhome works. No people, quotes, ratings or numbers.
@@ -238,7 +239,7 @@ const s = StyleSheet.create({
   right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#111111', borderLeftWidth: 1, borderLeftColor: '#111111' },
   panelTitle: { color: '#F4F4F2', fontSize: 28, fontWeight: '900', lineHeight: 32, marginBottom: 28, textAlign: 'center', textTransform: 'uppercase' as any, letterSpacing: -0.5 },
   pointRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  pointIcon: { width: 38, height: 38, borderRadius: 4, backgroundColor: '#FF5A4A', borderWidth: 1, borderColor: '#F4F4F2', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  pointIcon: { width: 38, height: 38, borderRadius: 4, backgroundColor: palette.coral, borderWidth: 1, borderColor: '#F4F4F2', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   pointTitle: { color: '#F4F4F2', fontWeight: '800', fontSize: 14, marginBottom: 2, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
   pointBody: { color: '#B8B8B8', fontSize: 13.5, lineHeight: 20 },
   panelNote: { color: '#B8B8B8', fontSize: 12, marginTop: 28 },

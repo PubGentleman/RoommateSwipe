@@ -8,6 +8,7 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { roomsCardPrice, roomsNextAvailable, type ListingRoom } from '../../utils/roomsForRent';
 import { fetchRoomsForListings } from '../../services/listingRoomsService';
 
+import { palette } from '../../constants/tokens';
 export type WebListingBeds = 'studio' | '1' | '2' | '3+';
 
 export type WebListing = {
@@ -67,13 +68,13 @@ export type WebListing = {
 };
 
 const GRADIENTS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'],
+  [palette.coral, '#FFA500'],
   ['#4ECDC4', '#5B7FFF'],
   ['#3ECF8E', '#4ECDC4'],
-  ['#5B7FFF', '#A855F7'],
-  ['#FFA500', '#FF6B6B'],
-  ['#E85555', '#A855F7'],
-  ['#A855F7', '#FF6B6B'],
+  ['#5B7FFF', palette.amber],
+  ['#FFA500', palette.coral],
+  ['#E85555', palette.amber],
+  [palette.amber, palette.coral],
   ['#5B7FFF', '#3ECF8E'],
 ];
 

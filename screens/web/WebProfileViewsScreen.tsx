@@ -8,9 +8,10 @@ import { getProfileViews } from '../../services/profileService';
 import { getSubscription } from '../../services/subscriptionService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 const AV_GRADIENTS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'],
-  ['#3ECF8E', '#4ECDC4'], ['#A855F7', '#FF6B6B'],
+  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'],
+  ['#3ECF8E', '#4ECDC4'], [palette.amber, palette.coral],
 ];
 
 function timeAgo(iso?: string | null): string {

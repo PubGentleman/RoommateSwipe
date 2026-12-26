@@ -12,6 +12,7 @@ import { calculateCompatibility } from '../utils/matchingAlgorithm';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   onAccepted?: (groupId: string) => void;
   onDismissed?: () => void;
@@ -221,7 +222,7 @@ export function AIGroupSuggestionCard({ onAccepted, onDismissed }: Props) {
         style={styles.card}
       >
         <View style={styles.header}>
-          <Feather name="zap" size={14} color="#ff6b5b" />
+          <Feather name="zap" size={14} color={palette.coral} />
           <Text style={styles.headerLabel}>AI ROOMMATE MATCH</Text>
           <Pressable onPress={handleDecline} style={styles.dismissBtn}>
             <Feather name="x" size={16} color="#555" />
@@ -285,7 +286,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#ff6b5b33',
+    borderColor: 'palette.coral33',
   },
   header: {
     flexDirection: 'row',
@@ -294,7 +295,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 14,
   },
   headerLabel: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -321,7 +322,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 12,
@@ -344,7 +345,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   actions: { gap: 8 },
   acceptButton: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 12,
     padding: 14,
     flexDirection: 'row',

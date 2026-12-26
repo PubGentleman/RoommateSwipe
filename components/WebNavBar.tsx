@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { confirmAction } from '../screens/web/_actions';
 import { WebBrandLogo } from './WebBrandLogo';
 
+import { palette } from '../constants/tokens';
 interface NavItem {
   key: string;
   icon: string;
@@ -42,7 +43,7 @@ export function WebNavBar({ items, activeKey, onSelect }: WebNavBarProps) {
         <View style={styles.navItems}>
           {items.map((item) => {
             const isActive = activeKey === item.key;
-            const color = isActive ? '#ff6b5b' : '#A0A0A0';
+            const color = isActive ? palette.coral : '#A0A0A0';
             const showBadge = item.key === 'Messages' && unreadCount > 0;
 
             return (
@@ -100,7 +101,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   logo: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#ff6b5b',
+    color: palette.coral,
     letterSpacing: -1,
   },
   navItems: {

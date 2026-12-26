@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, StyleSheet, Modal, Pressable, Image, Dimensions } from 'react-native';
 import Animated, {
+import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -86,7 +87,7 @@ const Particle = ({ index, visible }: { index: number; visible: boolean }) => {
     opacity: opacity.value,
   }));
 
-  const particleColors = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#FF6B9D', '#C490E4', '#FF9671', '#FFC75F'];
+  const particleColors = [palette.coral, '#FFD93D', '#6BCB77', '#4D96FF', '#FF6B9D', '#C490E4', '#FF9671', '#FFC75F'];
   const color = particleColors[index % particleColors.length];
   const size = 6 + Math.random() * 8;
   const isCircle = index % 3 !== 0;
@@ -263,7 +264,7 @@ export const MatchCelebrationModal = ({
 
           <Animated.View style={[styles.heartIconContainer, heartAnimStyle]}>
             <View style={styles.heartCircle}>
-              <Feather name="heart" size={28} color="#FF6B6B" />
+              <Feather name="heart" size={28} color={palette.coral} />
             </View>
           </Animated.View>
 
@@ -316,7 +317,7 @@ export const MatchCelebrationModal = ({
             style={styles.sendMessageButton}
             onPress={onSendMessage}
           >
-            <Feather name="message-circle" size={20} color="#FF6B6B" />
+            <Feather name="message-circle" size={20} color={palette.coral} />
             <ThemedText style={styles.sendMessageText}>
               Send Message
             </ThemedText>
@@ -337,7 +338,7 @@ export const MatchCelebrationModal = ({
               style={styles.askAIButton}
               onPress={onAskAI}
             >
-              <Feather name="cpu" size={16} color="#FF6B6B" />
+              <Feather name="cpu" size={16} color={palette.coral} />
               <ThemedText style={styles.askAIButtonText}>
                 Ask AI about {matchedUserName}
               </ThemedText>
@@ -499,7 +500,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   sendMessageText: {
-    color: '#FF6B6B',
+    color: palette.coral,
     fontSize: 17,
     fontWeight: '700',
     marginLeft: Spacing.sm,
@@ -512,10 +513,10 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.full,
     borderWidth: 1.5,
-    borderColor: '#FF6B6B',
+    borderColor: palette.coral,
   },
   askAIButtonText: {
-    color: '#FF6B6B',
+    color: palette.coral,
     fontSize: 15,
     fontWeight: '700',
   },

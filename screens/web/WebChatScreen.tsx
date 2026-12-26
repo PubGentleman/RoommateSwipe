@@ -36,6 +36,7 @@ import { notifySidebarRefresh } from '../../utils/sidebarRefresh';
 import { RenterFeatureLock } from '../../components/renterPaywall/RenterFeatureLock';
 import { supabase } from '../../lib/supabase';
 
+import { palette } from '../../constants/tokens';
 type DBMessage = {
   id: string;
   match_id: string;
@@ -59,11 +60,11 @@ type Conversation = {
 
 const GRADIENTS: Array<[string, string]> = [
   ['#4ECDC4', '#5B7FFF'],
-  ['#FFA500', '#FF6B6B'],
-  ['#A855F7', '#FF6B6B'],
+  ['#FFA500', palette.coral],
+  [palette.amber, palette.coral],
   ['#3ECF8E', '#4ECDC4'],
-  ['#5B7FFF', '#A855F7'],
-  ['#FF6B6B', '#FFA500'],
+  ['#5B7FFF', palette.amber],
+  [palette.coral, '#FFA500'],
 ];
 
 function pickGradient(seed: string): [string, string] {

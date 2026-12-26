@@ -3,6 +3,7 @@ import { View, Text, Pressable, Modal, StyleSheet, FlatList } from 'react-native
 import { Feather } from './VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface PinnedMessage {
   id: string;
   pinned_at: string;
@@ -166,7 +167,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   jumpText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   unpinBtn: {
     padding: 4,

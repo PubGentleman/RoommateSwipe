@@ -13,6 +13,7 @@ import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { liveInHostGenderActive } from '../../utils/liveInHostGenderAccess';
 import { fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders, fetchMyListingsForGenderGate } from '../../services/liveInHostGenderService';
 
+import { palette } from '../../constants/tokens';
 function initialsOf(name?: string | null) {
   return safeInitials(name);
 }
@@ -112,7 +113,7 @@ export default function WebRenterProfileDetailScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
-          <Avatar initials={initialsOf(displayNameOf(user, ''))} size={88} gradient={['#FF6B6B', '#FFA500']} />
+          <Avatar initials={initialsOf(displayNameOf(user, ''))} size={88} gradient={[palette.coral, '#FFA500']} />
           <View style={{ flex: 1, minWidth: 200 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{displayNameOf(user, 'Renter')}</Text>

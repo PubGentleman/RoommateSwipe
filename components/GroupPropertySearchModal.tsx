@@ -13,6 +13,7 @@ import { StorageService } from '../utils/storage';
 import { useAuth } from '../contexts/AuthContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { palette } from '../constants/tokens';
 interface ListingResult {
   id: string;
   title: string;
@@ -639,7 +640,7 @@ const styles = StyleSheet.create({
   },
   savedBadge: {
     position: 'absolute', top: 4, right: 4,
-    backgroundColor: '#ff6b5b', borderRadius: 10,
+    backgroundColor: palette.coral, borderRadius: 10,
     width: 20, height: 20, alignItems: 'center', justifyContent: 'center',
   },
 });

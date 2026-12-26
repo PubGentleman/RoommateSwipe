@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Platform } from 'react-native';
 import MapView, { Marker, Callout } from 'react-native-maps';
 import { Property } from '../types/models';
 
+import { palette } from '../constants/tokens';
 interface ListingsMapProps {
   listings: Property[];
   onListingPress: (listing: Property) => void;
@@ -46,7 +47,7 @@ export const ListingsMap = ({ listings, onListingPress, cityCoords }: ListingsMa
 
 const styles = StyleSheet.create({
   pricePin: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 16,
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
   },
   calloutLink: {
     fontSize: 12,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
 });

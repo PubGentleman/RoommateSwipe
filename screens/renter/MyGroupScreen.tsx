@@ -46,6 +46,7 @@ import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportGroup, reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
 import { createErrorHandler } from '../../utils/errorLogger';
 
+import { palette } from '../../constants/tokens';
 type Tab = 'members' | 'shortlist' | 'tours' | 'settings';
 
 export default function MyGroupScreen() {
@@ -263,7 +264,7 @@ export default function MyGroupScreen() {
   if (error) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60, alignItems: 'center', justifyContent: 'center' }]}>
-        <Feather name="alert-circle" size={48} color="#FF6B6B" />
+        <Feather name="alert-circle" size={48} color={palette.coral} />
         <Text style={{ color: theme.text, fontSize: 16, marginTop: 16, textAlign: 'center', paddingHorizontal: 32 }}>{error}</Text>
         <Pressable onPress={loadData} style={{ marginTop: 20, backgroundColor: '#22C55E', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
           <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Try Again</Text>
@@ -442,7 +443,7 @@ export default function MyGroupScreen() {
                   }}
                 >
                   <View style={styles.needRoommateIcon}>
-                    <Feather name="user-plus" size={18} color="#ff6b5b" />
+                    <Feather name="user-plus" size={18} color={palette.coral} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.needRoommateTitle}>
@@ -521,8 +522,8 @@ export default function MyGroupScreen() {
                   setCompareItems([]);
                 }}
               >
-                <Feather name="columns" size={14} color={compareMode ? '#ff6b5b' : theme.surface3} />
-                <Text style={[styles.compareModeText, compareMode ? { color: '#ff6b5b' } : null]}>
+                <Feather name="columns" size={14} color={compareMode ? palette.coral : theme.surface3} />
+                <Text style={[styles.compareModeText, compareMode ? { color: palette.coral } : null]}>
                   {compareMode ? 'Cancel' : 'Compare'}
                 </Text>
               </Pressable>
@@ -1211,7 +1212,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center' as const,
   },
   needRoommateTitle: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 14,
     fontWeight: '700' as const,
   },
@@ -1274,7 +1275,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   compareGoBtnText: {
     fontSize: 13,
@@ -1308,7 +1309,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 4,

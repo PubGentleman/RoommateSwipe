@@ -15,6 +15,7 @@ import { getGroupCard, type GroupCard } from '../../services/groupInviteService'
 import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup, groupSupportsInviteCode, removeMember, listGroupBans, unbanGroupMember } from '../../services/groupService';
 import { cleanRouteId, canManageMember } from '../../utils/groupAdmin';
 
+import { palette } from '../../constants/tokens';
 const RED = '#EF4444';
 const GREEN = '#4ADE80';
 
@@ -22,7 +23,7 @@ const GRADIENTS: [string, string][] = [
   ['#667EEA', '#764BA2'],
   ['#F59E0B', '#EF4444'],
   ['#4ADE80', '#3B82F6'],
-  ['#EC4899', '#A855F7'],
+  ['#EC4899', palette.amber],
   ['#06B6D4', '#3B82F6'],
 ];
 
@@ -46,7 +47,7 @@ function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: b
       onPress={() => !disabled && onChange(!value)}
       style={[s.toggle, { backgroundColor: value ? 'rgba(255,107,91,0.5)' : C.line, opacity: disabled ? 0.5 : 1 }]}
     >
-      <View style={[s.knob, { backgroundColor: value ? '#FF6B5B' : '#888', left: value ? 22 : 2 }]} />
+      <View style={[s.knob, { backgroundColor: value ? palette.coral : '#888', left: value ? 22 : 2 }]} />
     </Pressable>
   );
 }

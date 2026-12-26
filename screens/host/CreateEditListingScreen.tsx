@@ -1344,7 +1344,7 @@ export const CreateEditListingScreen = () => {
       {...a11yState({ checked: selected, selected })}
     >
       <View style={wiz.selectionCardIconWrap}>
-        <Feather name={icon as any} size={24} color={selected ? '#ff6b5b' : theme.textFaint} />
+        <Feather name={icon as any} size={24} color={selected ? palette.coral : theme.textFaint} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[wiz.selectionCardLabel, selected && { color: theme.text }]}>{label}</Text>
@@ -1769,13 +1769,13 @@ export const CreateEditListingScreen = () => {
           {MATCHING_GAPS_ENABLED ? (
             <View style={styles.fieldContainer}>
               <LeaseTermsOfferedField mainTerm={leaseTerm} value={leaseTermsOffered} onChange={setLeaseTermsOffered}
-                colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+                colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
             </View>
           ) : null}
           {MATCHING_GAPS_ENABLED ? (
             <View style={styles.fieldContainer}>
               <IdealRenterPrefsFields value={idealRenterPrefs} onChange={setIdealRenterPrefs}
-                colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+                colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
             </View>
           ) : null}
 
@@ -1951,10 +1951,10 @@ export const CreateEditListingScreen = () => {
       {MATCHING_GAPS_ENABLED ? (
         <View style={{ marginTop: 24, gap: 20 }}>
           <LeaseTermsOfferedField mainTerm={leaseTerm} value={leaseTermsOffered} onChange={setLeaseTermsOffered}
-            colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+            colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
           {!hostLivesIn ? (
             <IdealRenterPrefsFields value={idealRenterPrefs} onChange={setIdealRenterPrefs}
-              colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#ff6b5b', onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
+              colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', line: theme.surface2 ?? '#DDD', bg: 'transparent' }} />
           ) : null}
         </View>
       ) : null}
@@ -1972,7 +1972,7 @@ export const CreateEditListingScreen = () => {
           accessibilityRole="checkbox" accessibilityLabel={NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT} {...a11yState({ checked: notPubliclyAssistedAttested })}
           style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 20 }}
         >
-          <Feather name={notPubliclyAssistedAttested ? 'check-square' : 'square'} size={18} color={notPubliclyAssistedAttested ? '#ff6b5b' : theme.textFaint} />
+          <Feather name={notPubliclyAssistedAttested ? 'check-square' : 'square'} size={18} color={notPubliclyAssistedAttested ? palette.coral : theme.textFaint} />
           <Text style={{ flex: 1, color: theme.textMuted, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
         </Pressable>
       ) : null}
@@ -2469,7 +2469,7 @@ export const CreateEditListingScreen = () => {
               wiz.progressSegment,
               {
                 flex: 1,
-                backgroundColor: i <= currentStep ? '#ff6b5b' : theme.border,
+                backgroundColor: i <= currentStep ? palette.coral : theme.border,
                 marginRight: i < steps.length - 1 ? 3 : 0,
               },
             ]}
@@ -2632,9 +2632,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
   },
   chipSelected: {
-    backgroundColor: palette.coralDeep, // M1: white text 5.47:1 (was #ff6b5b, 2.78:1)
+    backgroundColor: palette.coralDeep, // M1: white text 5.47:1 (was palette.coral, 2.78:1)
     borderColor: palette.coralDeep,
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 5,
@@ -2784,9 +2784,9 @@ const createWiz = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   selectionCardSelected: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     borderWidth: 2,
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 4,
@@ -2922,7 +2922,7 @@ const createWiz = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   amenityBadge: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -2970,7 +2970,7 @@ const createWiz = (theme: any) => StyleSheet.create({
   publishBtn: {
     flex: 1,
     marginLeft: 16,
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.45,
     shadowRadius: 14,
     elevation: 8,

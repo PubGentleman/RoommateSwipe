@@ -23,7 +23,7 @@
     }
     .container { max-width: 480px; margin: 0 auto; }
     .header {
-      background: #FF6B6B;
+      background: var(--rhome-coral);
       color: white;
       padding: 24px;
       border-radius: 16px;
@@ -59,7 +59,7 @@
       border-radius: 10px; font-size: 15px; outline: none;
       transition: border-color 0.2s;
     }
-    .field input[type="text"]:focus { border-color: #FF6B6B; }
+    .field input[type="text"]:focus { border-color: var(--rhome-coral); }
     .options { display: flex; gap: 8px; flex-wrap: wrap; }
     .option {
       padding: 10px 16px; border: 1.5px solid #e0e0e0;
@@ -67,7 +67,7 @@
       cursor: pointer; transition: all 0.15s; color: #666;
       background: white; user-select: none;
     }
-    .option.selected { border-color: #FF6B6B; background: rgba(255,107,107,0.06); color: #FF6B6B; font-weight: 600; }
+    .option.selected { border-color: var(--rhome-coral); background: rgba(255,107,107,0.06); color: var(--rhome-coral); font-weight: 600; }
     .scale { display: flex; gap: 8px; }
     .scale-item {
       flex: 1; aspect-ratio: 1; border: 1.5px solid #e0e0e0;
@@ -76,15 +76,15 @@
       transition: all 0.15s; font-size: 11px; color: #999; gap: 4px;
     }
     .scale-item .num { font-size: 18px; font-weight: 700; color: #1a1a1a; }
-    .scale-item.selected { border-color: #FF6B6B; background: rgba(255,107,107,0.06); }
-    .scale-item.selected .num { color: #FF6B6B; }
+    .scale-item.selected { border-color: var(--rhome-coral); background: rgba(255,107,107,0.06); }
+    .scale-item.selected .num { color: var(--rhome-coral); }
     .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
     .toggle-label { font-size: 15px; color: #1a1a1a; }
     .toggle {
       width: 50px; height: 28px; background: #e0e0e0; border-radius: 14px;
       cursor: pointer; transition: background 0.2s; position: relative;
     }
-    .toggle.on { background: #FF6B6B; }
+    .toggle.on { background: var(--rhome-coral); }
     .toggle-thumb {
       position: absolute; width: 22px; height: 22px; background: white;
       border-radius: 11px; top: 3px; left: 3px; transition: left 0.2s;
@@ -92,7 +92,7 @@
     }
     .toggle.on .toggle-thumb { left: 25px; }
     .submit-btn {
-      width: 100%; padding: 16px; background: #FF6B6B; color: white;
+      width: 100%; padding: 16px; background: var(--rhome-coral); color: white;
       border: none; border-radius: 12px; font-size: 16px; font-weight: 700;
       cursor: pointer; margin-top: 8px; transition: opacity 0.2s;
     }

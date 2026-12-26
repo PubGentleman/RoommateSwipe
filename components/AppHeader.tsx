@@ -118,7 +118,7 @@ interface HeaderIconButtonProps {
 
 export function HeaderIconButton({ icon, onPress, badge, color, activeColor, active, label }: HeaderIconButtonProps) {
   const { theme } = useTheme();
-  const iconColor = active ? (activeColor || '#ff6b5b') : (color || theme.textSecondary);
+  const iconColor = active ? (activeColor || palette.coral) : (color || theme.textSecondary);
   const iconBtnBg = theme.surface2;
   const iconBtnBorder = theme.borderSubtle;
 
@@ -163,7 +163,7 @@ export function HeaderActionButton({ label, icon, onPress, variant = 'primary', 
       {icon ? <Feather name={icon as any} size={14} color="#fff" /> : null}
       <Text style={[
         styles.actionBtnText,
-        variant === 'ghost' && { color: '#ff6b5b' },
+        variant === 'ghost' && { color: palette.coral },
       ]}>
         {label}
       </Text>
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderWidth: 1.5,
   },
   actionBtn: {
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   actionBtnPrimary: {
-    backgroundColor: palette.coralDeep, // M1: white text 5.47:1 (was #ff6b5b, 2.80:1)
+    backgroundColor: palette.coralDeep, // M1: white text 5.47:1 (was palette.coral, 2.80:1)
   },
   actionBtnSecondary: {
     borderWidth: 1,

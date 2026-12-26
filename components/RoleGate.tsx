@@ -6,6 +6,7 @@ import { ROLE_HOME_WEB, canAccessRoute, resolveAppRole } from '../utils/roleAcce
 import { listingIdFromPath } from '../utils/listingPath';
 
 /** Shown when a signed-in user opens a screen that belongs to another role (typed URL, old link, stale tab). */
+import { palette } from '../constants/tokens';
 function WrongRole({ home }: { home: string }) {
   const navigation = useNavigation<any>();
   const go = () => { try { navigation.reset({ index: 0, routes: [{ name: home }] }); } catch { /* no-op */ } };
@@ -19,7 +20,7 @@ function WrongRole({ home }: { home: string }) {
         onPress={go}
         accessibilityRole="button"
         accessibilityLabel="Go to your home page"
-        style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 20, justifyContent: 'center', borderRadius: 10, backgroundColor: '#FF6B6B' }}
+        style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 20, justifyContent: 'center', borderRadius: 10, backgroundColor: palette.coral }}
       >
         <Text style={{ color: '#0F172A', fontWeight: '700' }}>Go to my home page</Text>
       </Pressable>

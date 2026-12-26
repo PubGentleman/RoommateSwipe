@@ -19,9 +19,10 @@ import {
   type HostRenterSearch,
 } from '../supabase/functions/_shared/liveInHost';
 
+import { palette } from '../constants/tokens';
 const NYC = 'New York';
 // Same look as the "Show my roommate profile" card and its sheets (white, slate ink, coral accent).
-const C = { bg: '#FFFFFF', ink: '#0F172A', muted: '#64748B', line: '#CBD5E1', accent: '#FF6B5B', chipBg: 'rgba(255,107,91,0.10)' };
+const C = { bg: '#FFFFFF', ink: '#0F172A', muted: '#64748B', line: '#CBD5E1', accent: palette.coral, chipBg: 'rgba(255,107,91,0.10)' };
 
 type Step = 'choose' | 'prefs' | 'roommates_done';
 

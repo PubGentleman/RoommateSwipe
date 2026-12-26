@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { displayNameOf } from '../utils/displayName';
 
+import { palette } from '../constants/tokens';
 export interface EventData {
   title: string;
   description?: string;
@@ -46,8 +47,8 @@ export interface RhomeEvent {
 }
 
 export const EVENT_TYPES = [
-  { key: 'apartment_viewing', label: 'Apartment Viewing', icon: 'home' as const, color: '#ff6b5b' },
-  { key: 'roommate_meetup', label: 'Roommate Meetup', icon: 'coffee' as const, color: '#6C5CE7' },
+  { key: 'apartment_viewing', label: 'Apartment Viewing', icon: 'home' as const, color: palette.coral },
+  { key: 'roommate_meetup', label: 'Roommate Meetup', icon: 'coffee' as const, color: palette.amber },
   { key: 'neighborhood_tour', label: 'Neighborhood Tour', icon: 'map' as const, color: '#22C55E' },
   { key: 'social_hangout', label: 'Social Hangout', icon: 'music' as const, color: '#FCCC0A' },
   { key: 'open_house', label: 'Open House', icon: 'key' as const, color: '#3b82f6' },

@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-na
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Feather } from './VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 interface TourScheduleFormProps {
   listingAddress?: string;

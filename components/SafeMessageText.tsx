@@ -3,6 +3,7 @@ import { View, Pressable, StyleSheet, TextStyle, StyleProp } from 'react-native'
 import { Feather } from './VectorIcons'
 import { ThemedText } from './ThemedText'
 
+import { palette } from '../constants/tokens';
 interface Props {
   text: string
   safetyMode: boolean
@@ -44,7 +45,7 @@ export const SafeMessageText: React.FC<Props> = ({ text, safetyMode, style, onUp
           {text.replace(/./g, '\u2022')}
         </ThemedText>
         <View style={styles.lockBanner}>
-          <Feather name="lock" size={13} color="#FF6B6B" />
+          <Feather name="lock" size={13} color={palette.coral} />
           <ThemedText style={styles.lockText}>Contact info hidden</ThemedText>
         </View>
         <View style={styles.ctaRow}>
@@ -83,7 +84,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   lockText: {
-    color: '#FF6B6B',
+    color: palette.coral,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(102, 126, 234, 0.12)',
   },
   ctaText: {
-    color: '#FF6B6B',
+    color: palette.coral,
     fontSize: 12,
     fontWeight: '600',
   },

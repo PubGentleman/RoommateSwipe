@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { createErrorHandler } from '../utils/errorLogger';
 import { pathOfRef, resolveMediaUrls } from '../services/signedMediaService';
 
+import { palette } from '../constants/tokens';
 interface ChatFileMessageProps {
   url?: string;
   /** Storage path in the private chat-attachments bucket; the link is signed when the file is opened (so it never expires on screen). */
@@ -41,7 +42,7 @@ const ChatFileMessage: React.FC<ChatFileMessageProps> = ({
     <Pressable onPress={handleOpen}>
       <View style={[styles.container, isMine ? styles.mine : styles.theirs]}>
         <View style={styles.iconBox}>
-          <Feather name={getFileIcon(mimeType) as any} size={20} color="#ff6b5b" />
+          <Feather name={getFileIcon(mimeType) as any} size={20} color={palette.coral} />
         </View>
         <View style={styles.info}>
           <Text style={styles.filename} numberOfLines={1}>{filename}</Text>

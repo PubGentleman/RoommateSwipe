@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getUsers, updateUserStatus, grantPremium, revokePremium } from '../../services/adminService';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
+import { palette } from '../../constants/tokens';
 export default function AdminUsersScreen({ navigation }: any) {
   const { theme } = useTheme();
   const { user: admin } = useAuth();
@@ -62,8 +63,8 @@ export default function AdminUsersScreen({ navigation }: any) {
           <Text style={[styles.userName, { color: theme.text }]} numberOfLines={1}>{item.full_name || 'No Name'}</Text>
           <Text style={[styles.userEmail, { color: theme.textSecondary }]} numberOfLines={1}>{item.email}</Text>
           <View style={styles.tags}>
-            <View style={[styles.tag, { backgroundColor: item.role === 'host' ? '#8b5cf620' : '#3b82f620' }]}>
-              <Text style={[styles.tagText, { color: item.role === 'host' ? '#8b5cf6' : '#3b82f6' }]}>{item.role}</Text>
+            <View style={[styles.tag, { backgroundColor: item.role === 'host' ? 'palette.amber20' : '#3b82f620' }]}>
+              <Text style={[styles.tagText, { color: item.role === 'host' ? palette.amber : '#3b82f6' }]}>{item.role}</Text>
             </View>
             {isPremium ? (
               <View style={[styles.tag, { backgroundColor: '#f59e0b20' }]}>

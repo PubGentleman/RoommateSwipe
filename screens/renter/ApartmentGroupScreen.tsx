@@ -35,6 +35,7 @@ import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const ACCENT = '#4a9eff';
 
 type Tab = 'members' | 'shortlist' | 'tours';
@@ -337,7 +338,7 @@ export default function ApartmentGroupScreen() {
           }}
         >
           <View style={styles.needRoommateIcon}>
-            <Feather name="user-plus" size={18} color="#ff6b5b" />
+            <Feather name="user-plus" size={18} color={palette.coral} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.needRoommateTitle}>
@@ -377,7 +378,7 @@ export default function ApartmentGroupScreen() {
           }}
         >
           <View style={styles.needRoommateIcon}>
-            <Feather name="user-plus" size={18} color="#ff6b5b" />
+            <Feather name="user-plus" size={18} color={palette.coral} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.needRoommateTitle}>
@@ -683,7 +684,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center' as const,
   },
   needRoommateTitle: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 14,
     fontWeight: '700',
   },

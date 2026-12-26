@@ -20,6 +20,7 @@ import {
   sendAgentInvites,
 } from '../../../services/agentMatchmakerService';
 
+import { palette } from '../../../constants/tokens';
 const PAIR_COLORS = {
   high: { bg: 'rgba(34,197,94,0.15)', fg: '#15803d' },
   medium: { bg: 'rgba(255,193,7,0.15)', fg: '#9C5500' },
@@ -34,7 +35,7 @@ const STATUS_BADGE: Record<string, { label: string; bg: string; fg: string; icon
   dissolved: { label: 'Dissolved', bg: 'rgba(239,68,68,0.15)', fg: '#b91c1c', icon: 'x-circle' },
 };
 
-const PALETTE = ['#3b82f6', '#f59e0b', '#ef4444', '#22c55e', '#a855f7', '#0ea5e9'];
+const PALETTE = ['#3b82f6', '#f59e0b', '#ef4444', '#22c55e', palette.amber, '#0ea5e9'];
 function colorFor(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;

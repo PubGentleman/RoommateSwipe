@@ -33,7 +33,7 @@ export const rhomeTokens = {
       "onCoral": "#111111"
     },
     "retired": {
-      "piAccent": "Replaced by flat amber Pi badge. No purple or blue AI styling."
+      "piAccent": "Replaced by flat amber Pi badge. No retired Pi accent or blue AI styling."
     }
   },
   "activeMode": "light",

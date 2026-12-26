@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { QuickInsight } from '../services/quickInsightService';
 import InsightChip from './InsightChip';
 
+import { palette } from '../constants/tokens';
 interface Props {
   insights: QuickInsight[];
   maxVisible?: number;
@@ -20,7 +21,7 @@ export default function InsightStack({ insights, maxVisible = 3, onSeeAll, isPre
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Feather name="zap" size={14} color="#ff6b5b" />
+        <Feather name="zap" size={14} color={palette.coral} />
         <Text style={styles.headerText}>Compatibility Insights</Text>
       </View>
 
@@ -31,13 +32,13 @@ export default function InsightStack({ insights, maxVisible = 3, onSeeAll, isPre
       {remaining > 0 && onSeeAll ? (
         <Pressable style={styles.seeAllButton} onPress={onSeeAll}>
           <Text style={styles.seeAllText}>See full breakdown (+{remaining} more)</Text>
-          <Feather name="chevron-right" size={14} color="#6C5CE7" />
+          <Feather name="chevron-right" size={14} color={palette.amber} />
         </Pressable>
       ) : null}
 
       {!isPremium ? (
         <View style={styles.premiumHint}>
-          <Feather name="cpu" size={12} color="#6C5CE7" />
+          <Feather name="cpu" size={12} color={palette.amber} />
           <Text style={styles.premiumHintText}>Upgrade for AI-powered insights</Text>
         </View>
       ) : null}
@@ -50,7 +51,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   headerText: { color: '#999', fontSize: 12, fontWeight: '600' },
   seeAllButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8 },
-  seeAllText: { color: '#6C5CE7', fontSize: 12, fontWeight: '600' },
+  seeAllText: { color: palette.amber, fontSize: 12, fontWeight: '600' },
   premiumHint: { flexDirection: 'row', alignItems: 'center', gap: 4, justifyContent: 'center', paddingTop: 6 },
-  premiumHintText: { color: '#6C5CE7', fontSize: 11 },
+  premiumHintText: { color: palette.amber, fontSize: 11 },
 });

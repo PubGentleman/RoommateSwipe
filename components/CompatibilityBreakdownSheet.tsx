@@ -10,6 +10,7 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../utils/displayName';
 
+import { palette } from '../constants/tokens';
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 const STATUS_COLORS: Record<string, string> = {
@@ -100,7 +101,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
             {loading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#6C5CE7" />
+                <ActivityIndicator size="large" color={palette.amber} />
                 <Text style={styles.loadingText}>Analyzing compatibility...</Text>
               </View>
             ) : breakdown ? (
@@ -156,7 +157,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
 
                   {!isPremium && breakdown.categories.length > (categoryLimit ?? 3) ? (
                     <View style={styles.lockedCategories}>
-                      <Feather name="lock" size={16} color="#6C5CE7" />
+                      <Feather name="lock" size={16} color={palette.amber} />
                       <Text style={styles.lockedText}>
                         Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
                       </Text>
@@ -167,7 +168,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                 {isPremium && breakdown.aiInsight ? (
                   <View style={styles.aiSection}>
                     <View style={styles.aiHeader}>
-                      <Feather name="zap" size={14} color="#6C5CE7" />
+                      <Feather name="zap" size={14} color={palette.amber} />
                       <Text style={styles.aiTitle}>Pi's Take</Text>
                       <View style={[styles.confidenceBadge, {
                         backgroundColor: breakdown.aiInsight.confidence === 'strong' ? '#3ECF8E'
@@ -193,7 +194,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                   </View>
                 ) : !isPremium ? (
                   <View style={styles.aiLockedSection}>
-                    <Feather name="lock" size={18} color="#6C5CE7" />
+                    <Feather name="lock" size={18} color={palette.amber} />
                     <Text style={styles.aiLockedText}>Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
                   </View>
                 ) : null}
@@ -281,7 +282,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     marginTop: 4,
   },
-  lockedText: { color: '#6C5CE7', fontSize: 13, flex: 1 },
+  lockedText: { color: palette.amber, fontSize: 13, flex: 1 },
   aiSection: {
     backgroundColor: theme.border,
     borderRadius: 12,
@@ -289,7 +290,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 16,
   },
   aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  aiTitle: { color: '#6C5CE7', fontSize: 14, fontWeight: '700', flex: 1 },
+  aiTitle: { color: palette.amber, fontSize: 14, fontWeight: '700', flex: 1 },
   confidenceBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
   confidenceText: { color: theme.text, fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   aiSummary: { color: '#ccc', fontSize: 13, lineHeight: 18, marginBottom: 8 },
@@ -304,7 +305,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     marginBottom: 16,
   },
-  aiLockedText: { color: '#6C5CE7', fontSize: 13, flex: 1 },
+  aiLockedText: { color: palette.amber, fontSize: 13, flex: 1 },
   closeButton: {
     alignItems: 'center',
     paddingVertical: 14,

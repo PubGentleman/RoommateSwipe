@@ -7,6 +7,7 @@ import { A, R, AgentShell, Card, H1, H4, Sub, Small, Badge, Btn, Avatar, Progres
 import { useAuth } from '../../../contexts/AuthContext';
 import { getAgentGroups, AgentGroup } from '../../../services/agentMatchmakerService';
 
+import { palette } from '../../../constants/tokens';
 type Stage = 'assembling' | 'invited' | 'active';
 
 const COLS: { key: Stage; label: string; tint: string }[] = [
@@ -15,7 +16,7 @@ const COLS: { key: Stage; label: string; tint: string }[] = [
   { key: 'active', label: 'Active', tint: A.success },
 ];
 
-const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E'];
+const PALETTE = [palette.coral, '#4ECDC4', '#FFA500', palette.amber, '#5B7FFF', '#3ECF8E'];
 function colorFor(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;

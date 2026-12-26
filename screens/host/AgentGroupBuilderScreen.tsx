@@ -29,7 +29,8 @@ import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
 import { useAgentPairing } from '../../hooks/useAgentPairing';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
 const YELLOW = '#f39c12';
@@ -548,8 +549,8 @@ export const AgentGroupBuilderScreen = () => {
               onPress={() => setAgentMessage(generatePiInviteMessage())}
               style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, backgroundColor: '#2a1f3d', borderRadius: 8 }}
             >
-              <Feather name="zap" size={13} color="#a78bfa" />
-              <Text style={{ color: '#a78bfa', fontSize: 12, fontWeight: '600', marginLeft: 4 }}>Rewrite with Pi</Text>
+              <Feather name="zap" size={13} color={palette.amber} />
+              <Text style={{ color: palette.amber, fontSize: 12, fontWeight: '600', marginLeft: 4 }}>Rewrite with Pi</Text>
             </Pressable>
           </View>
           <TextInput

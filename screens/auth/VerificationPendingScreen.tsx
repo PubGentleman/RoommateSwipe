@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 interface Props {
   email: string;
   onVerified: () => void;
@@ -82,7 +83,7 @@ export const VerificationPendingScreen: React.FC<Props> = ({ email, onVerified, 
     <View style={[styles.container, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 }]}>
       <View style={styles.iconWrap}>
         <View style={styles.iconCircle}>
-          <Feather name="mail" size={40} color="#ff6b5b" />
+          <Feather name="mail" size={40} color={palette.coral} />
         </View>
       </View>
 
@@ -107,7 +108,7 @@ export const VerificationPendingScreen: React.FC<Props> = ({ email, onVerified, 
         style={{ opacity: resendCooldown > 0 ? 0.5 : 1, width: '100%' }}
       >
         <LinearGradient
-          colors={['#ff6b5b', '#e83a2a']}
+          colors={[palette.coral, '#e83a2a']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.primaryBtn}
@@ -120,7 +121,7 @@ export const VerificationPendingScreen: React.FC<Props> = ({ email, onVerified, 
       </Pressable>
 
       <Pressable onPress={handleOpenEmail} style={styles.secondaryBtn}>
-        <Feather name="external-link" size={16} color="#ff6b5b" />
+        <Feather name="external-link" size={16} color={palette.coral} />
         <Text style={styles.secondaryBtnText}>Open Email App</Text>
       </Pressable>
 
@@ -188,7 +189,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   messageText: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '500',
     textAlign: 'center',
   },
@@ -222,7 +223,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   secondaryBtnText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   hintText: {
     fontSize: 12,
@@ -232,7 +233,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 18,
   },
   linkText: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   backBtn: {

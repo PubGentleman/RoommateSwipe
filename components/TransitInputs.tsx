@@ -4,6 +4,7 @@ import { resolveDestination, getMyCommutePrefs, saveMyCommutePrefs, type Resolve
 import SubwayLineBadge from './SubwayLineBadge';
 
 /** Subway lines a renter can pick. */
+import { palette } from '../constants/tokens';
 export const PICKABLE_LINES = ['1', '2', '3', '4', '5', '6', '7', 'A', 'C', 'E', 'B', 'D', 'F', 'M', 'G', 'J', 'Z', 'L', 'N', 'Q', 'R', 'W'];
 const COMMUTE_OPTIONS = [20, 30, 40, 50, 60];
 const WALK_OPTIONS = [5, 10, 15, 20];
@@ -47,7 +48,7 @@ export function useCommuteDraft() {
 }
 
 type Theme = { ink: string; ink2: string; line: string; primary: string; primaryLight: string; bg: string };
-const defaultTheme: Theme = { ink: '#1A1A2E', ink2: '#4A4A5A', line: '#E5E5EA', primary: '#FF6B5B', primaryLight: '#FFF0EE', bg: '#fff' };
+const defaultTheme: Theme = { ink: '#1A1A2E', ink2: '#4A4A5A', line: '#E5E5EA', primary: palette.coral, primaryLight: '#FFF0EE', bg: '#fff' };
 
 function Pill({ label, on, onPress, t }: { label: string; on: boolean; onPress: () => void; t: Theme }) {
   return (

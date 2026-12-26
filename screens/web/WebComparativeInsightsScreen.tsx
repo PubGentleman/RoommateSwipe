@@ -8,9 +8,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getMarketPosition, getAreaSnapshot, getImprovementTips, MarketPosition, AreaSnapshot, ImprovementTip } from '../../services/comparativeService';
 import { getMyListings } from '../../services/listingService';
 
+import { palette } from '../../constants/tokens';
 const GREEN_BRIGHT = '#4ADE80';
 const GREEN = '#3ECF8E';
-const VIOLET = '#A855F7';
+const PI_ACCENT = palette.amber;
 const AMBER = '#F59E0B';
 const RED = '#EF4444';
 const MUTED = '#888888';
@@ -157,7 +158,7 @@ export default function WebComparativeInsightsScreen() {
 
               <Section title="Views (per day)">
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <MetricCard icon="user" iconColor={VIOLET} value={position.yourViewsPerDay.toFixed(1)} label="You" pillText={`Top ${100 - pct(position.engagementPercentile)}%`} pillColor={GREEN_BRIGHT} pillBg="rgba(78,173,80,0.12)" />
+                  <MetricCard icon="user" iconColor={PI_ACCENT} value={position.yourViewsPerDay.toFixed(1)} label="You" pillText={`Top ${100 - pct(position.engagementPercentile)}%`} pillColor={GREEN_BRIGHT} pillBg="rgba(78,173,80,0.12)" />
                   <MetricCard icon="users" iconColor={MUTED} value={position.areaAvgViewsPerDay.toFixed(1)} label="Area Avg" />
                 </View>
               </Section>
@@ -166,7 +167,7 @@ export default function WebComparativeInsightsScreen() {
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <MetricCard
                     icon="user"
-                    iconColor={VIOLET}
+                    iconColor={PI_ACCENT}
                     value={position.yourResponseHours != null ? `${position.yourResponseHours.toFixed(1)}h` : '—'}
                     label="You"
                     pillText={position.yourResponseHours != null ? `Top ${100 - pct(position.responsePercentile)}%` : undefined}
@@ -268,8 +269,8 @@ function Tip({ tip }: { tip: ImprovementTip }) {
   return (
     <Card style={{ padding: 14, marginBottom: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <View style={[s.tipIconBg, { backgroundColor: 'rgba(168,85,247,0.12)' }]}>
-          <Feather name={(tip.icon as any) || 'zap'} size={14} color={VIOLET} />
+        <View style={[s.tipIconBg, { backgroundColor: 'rgba(255,176,0,0.12)' }]}>
+          <Feather name={(tip.icon as any) || 'zap'} size={14} color={PI_ACCENT} />
         </View>
         <View style={[s.impactBadge, { backgroundColor: c.bg }]}>
           <Text style={{ color: c.color, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }}>{tip.impact.toUpperCase()}</Text>

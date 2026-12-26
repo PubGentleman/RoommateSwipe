@@ -4,7 +4,8 @@ import { webVar } from '@/constants/webThemeVars';
 import { useTheme } from '@/hooks/useTheme';
 import { formatMoneyDigits, parseMoneyInput } from '@/utils/money';
 
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 export interface MoneyFieldProps {
   value: number | null | undefined;

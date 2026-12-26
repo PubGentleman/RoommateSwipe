@@ -12,6 +12,7 @@ import { openBillingPortal } from '../../services/billingPortalService';
 import { HOST_PLANS } from '../../utils/hostPricing';
 import { RENTER_PLAN_LIMITS } from '../../constants/renterPlanLimits';
 
+import { palette } from '../../constants/tokens';
 function formatPortalError(e: any): string {
   const msg = String(e?.message || '');
   if (/approved rhome domain/i.test(msg)) {
@@ -22,7 +23,7 @@ function formatPortalError(e: any): string {
 
 const GREEN = '#3ECF8E';
 const BLUE = '#3B82F6';
-const PURPLE = '#6C5CE7';
+const AMBER_PI = palette.amber;
 
 function describeTx(t: Transaction): string {
   if (t.description) return t.description;
@@ -227,7 +228,7 @@ export default function WebBillingHistoryScreen() {
                       key={t.id}
                       style={[s.txRow, idx !== txs.length - 1 && { borderBottomWidth: 1, borderBottomColor: H.line }]}
                     >
-                      <View style={[s.txDot, { backgroundColor: isRevenue ? GREEN : PURPLE }]} />
+                      <View style={[s.txDot, { backgroundColor: isRevenue ? GREEN : AMBER_PI }]} />
                       <View style={{ flex: 1 }}>
                         <Text style={s.txLabel} numberOfLines={1}>{describeTx(t)}</Text>
                         <Text style={s.txDate}>{fmtDate(t.createdAt) || ''}</Text>

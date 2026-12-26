@@ -10,6 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getWeightProfile, updateWeightProfile, MatchWeightProfile } from '../../services/matchWeightService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const PRIORITY_FACTORS = [
   { key: 'weight_location', label: 'Location Match', icon: 'map-pin' as const, description: 'How important is living in the same area?' },
   { key: 'weight_budget', label: 'Budget Alignment', icon: 'dollar-sign' as const, description: 'How close should your budgets be?' },
@@ -85,7 +86,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
   if (loading || !profile) {
     return (
       <View style={[styles.center, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color="#6C5CE7" />
+        <ActivityIndicator size="large" color={palette.amber} />
       </View>
     );
   }
@@ -120,7 +121,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
             <View key={factor.key} style={styles.factorCard}>
               <View style={styles.factorHeader}>
                 <View style={styles.iconCircle}>
-                  <Feather name={factor.icon} size={16} color="#6C5CE7" />
+                  <Feather name={factor.icon} size={16} color={palette.amber} />
                 </View>
                 <Text style={styles.factorLabel}>{factor.label}</Text>
                 <Text style={[styles.factorValue, {
@@ -137,9 +138,9 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
                 step={1}
                 value={value}
                 onValueChange={(v) => handleSliderChange(factor.key, v)}
-                minimumTrackTintColor="#6C5CE7"
+                minimumTrackTintColor={palette.amber}
                 maximumTrackTintColor={theme.borderLight}
-                thumbTintColor="#6C5CE7"
+                thumbTintColor={palette.amber}
               />
               <Text style={styles.weightLabel}>{getWeightLabel(value)}</Text>
             </View>
@@ -244,7 +245,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopColor: theme.border,
   },
   saveButton: {
-    backgroundColor: '#6C5CE7',
+    backgroundColor: palette.amber,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',

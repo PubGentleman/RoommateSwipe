@@ -5,6 +5,7 @@ import { Feather } from './VectorIcons';
 import { HostChecklistStatus, dismissHostChecklist } from '../utils/hostOnboardingChecklist';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   status: HostChecklistStatus;
   userId: string;
@@ -46,7 +47,7 @@ const HostOnboardingChecklist: React.FC<Props> = ({ status, userId, onAction, on
       <Pressable style={styles.header} onPress={() => setExpanded(!expanded)}>
         <View style={styles.headerLeft}>
           <View style={styles.headerIcon}>
-            <Feather name="home" size={18} color="#ff6b5b" />
+            <Feather name="home" size={18} color={palette.coral} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle}>Get Your First Listing Live</Text>
@@ -144,7 +145,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden',
   },
   progressFill: {
-    height: '100%', borderRadius: 2, backgroundColor: '#ff6b5b',
+    height: '100%', borderRadius: 2, backgroundColor: palette.coral,
   },
   progressText: { fontSize: 11, color: theme.textSecondary, fontWeight: '600' },
   stepsList: { paddingHorizontal: 16, paddingBottom: 16 },
@@ -167,7 +168,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   actionSection: { marginTop: 8, gap: 10 },
   actionBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    backgroundColor: '#ff6b5b', borderRadius: 12,
+    backgroundColor: palette.coral, borderRadius: 12,
     paddingVertical: 12,
   },
   actionBtnText: { fontSize: 14, fontWeight: '700', color: theme.text },

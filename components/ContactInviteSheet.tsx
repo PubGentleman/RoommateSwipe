@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { createErrorHandler } from '../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -130,7 +131,7 @@ export function ContactInviteSheet({ visible, onClose, referralCode, onInvitesSe
   };
 
   const getInitialColor = (name: string): string => {
-    const colors = ['#ff6b5b', '#3b82f6', '#22C55E', '#6C5CE7', '#f59e0b', '#ec4899'];
+    const colors = [palette.coral, '#3b82f6', '#22C55E', palette.amber, '#f59e0b', '#ec4899'];
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
     return colors[Math.abs(hash) % colors.length];
@@ -233,7 +234,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 20, marginBottom: 12,
   },
   sheetTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
-  selectAllText: { fontSize: 13, fontWeight: '600', color: '#ff6b5b' },
+  selectAllText: { fontSize: 13, fontWeight: '600', color: palette.coral },
   searchRow: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     marginHorizontal: 20, backgroundColor: theme.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
@@ -257,14 +258,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: theme.borderLight,
     justifyContent: 'center', alignItems: 'center',
   },
-  checkboxSelected: { backgroundColor: '#ff6b5b', borderColor: '#ff6b5b' },
+  checkboxSelected: { backgroundColor: palette.coral, borderColor: palette.coral },
   emptyState: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: theme.text },
   emptyDesc: { fontSize: 13, color: theme.textSecondary, textAlign: 'center', lineHeight: 18 },
   footer: { padding: 20, paddingBottom: 36 },
   sendBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#ff6b5b', borderRadius: 14, padding: 16,
+    backgroundColor: palette.coral, borderRadius: 14, padding: 16,
   },
   sendBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
 });

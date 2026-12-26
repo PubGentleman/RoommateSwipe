@@ -17,6 +17,7 @@ import { respondToInvite, getAgentInvitesForRenter } from '../../services/agentM
 import { AgentGroupInvite } from '../../types/models';
 import * as Haptics from 'expo-haptics';
 
+import { palette } from '../../constants/tokens';
 const mapSupabaseNotification = (row: any): Notification => ({
   id: row.id,
   userId: row.user_id,
@@ -440,7 +441,7 @@ export const NotificationsScreen = () => {
       >
         <View style={styles.notificationContent}>
           <View style={[styles.iconContainer, { backgroundColor: 'rgba(255,107,91,0.2)' }]}>
-            <Feather name="briefcase" size={20} color="#ff6b5b" />
+            <Feather name="briefcase" size={20} color={palette.coral} />
           </View>
           <View style={styles.textContainer}>
             <ThemedText style={[Typography.body, { fontWeight: '700' }]}>
@@ -476,7 +477,7 @@ export const NotificationsScreen = () => {
         {!alreadyResponded ? (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, paddingLeft: 52 }}>
             <Pressable
-              style={{ flex: 1, backgroundColor: '#ff6b5b', borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+              style={{ flex: 1, backgroundColor: palette.coral, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
               onPress={() => handleAgentInviteResponse(item, true)}
             >
               <ThemedText style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Accept</ThemedText>

@@ -22,6 +22,7 @@ import { ContactInviteSheet } from '../../components/ContactInviteSheet';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   invited: { label: 'Invited', color: '#A0A0A0', bg: 'rgba(160,160,160,0.12)' },
   signed_up: { label: 'Signed Up', color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
@@ -30,11 +31,11 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }
 };
 
 const INVITE_METHODS = [
-  { key: 'contacts', icon: 'users', label: 'Contacts', color: '#ff6b5b' },
+  { key: 'contacts', icon: 'users', label: 'Contacts', color: palette.coral },
   { key: 'sms', icon: 'message-circle', label: 'SMS', color: '#22C55E' },
   { key: 'copy', icon: 'copy', label: 'Copy Link', color: '#3b82f6' },
   { key: 'whatsapp', icon: 'phone', label: 'WhatsApp', color: '#25D366' },
-  { key: 'share', icon: 'share-2', label: 'Share', color: '#6C5CE7' },
+  { key: 'share', icon: 'share-2', label: 'Share', color: palette.amber },
   { key: 'twitter', icon: 'globe', label: 'Twitter/X', color: '#1DA1F2' },
 ];
 
@@ -42,8 +43,8 @@ const REWARD_ICONS: Record<string, { icon: string; color: string }> = {
   first_signup: { icon: 'user-plus', color: '#3b82f6' },
   first_onboarded: { icon: 'check-circle', color: '#22C55E' },
   first_subscribed: { icon: 'star', color: '#f59e0b' },
-  '5_referrals': { icon: 'zap', color: '#ff6b5b' },
-  '10_referrals': { icon: 'award', color: '#6C5CE7' },
+  '5_referrals': { icon: 'zap', color: palette.coral },
+  '10_referrals': { icon: 'award', color: palette.amber },
   '25_referrals': { icon: 'shield', color: '#3ECF8E' },
   '50_referrals': { icon: 'gift', color: '#ec4899' },
 };
@@ -152,7 +153,7 @@ export default function InviteFriendsScreen() {
         </Pressable>
         <Text style={styles.headerTitle}>Invite Friends</Text>
         <View style={styles.creditsBadge}>
-          <Feather name="gift" size={12} color="#ff6b5b" />
+          <Feather name="gift" size={12} color={palette.coral} />
           <Text style={styles.creditsText}>${stats?.currentCredits || 0}</Text>
         </View>
       </View>
@@ -179,7 +180,7 @@ export default function InviteFriendsScreen() {
           <View style={styles.codeRow}>
             <Text style={styles.codeText}>{code || '...'}</Text>
             <Pressable onPress={handleCopyLink} style={styles.codeCopyBtn}>
-              <Feather name="copy" size={14} color="#ff6b5b" />
+              <Feather name="copy" size={14} color={palette.coral} />
             </Pressable>
           </View>
           <Text style={styles.codeLinkText} numberOfLines={1}>{link}</Text>
@@ -211,7 +212,7 @@ export default function InviteFriendsScreen() {
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
-                <Text style={[styles.statValue, { color: '#ff6b5b' }]}>${stats.totalCreditsEarned}</Text>
+                <Text style={[styles.statValue, { color: palette.coral }]}>${stats.totalCreditsEarned}</Text>
                 <Text style={styles.statLabel}>Earned</Text>
               </View>
             </View>
@@ -325,7 +326,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: 'rgba(255,107,91,0.12)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
   },
-  creditsText: { fontSize: 13, fontWeight: '700', color: '#ff6b5b' },
+  creditsText: { fontSize: 13, fontWeight: '700', color: palette.coral },
   scroll: { flex: 1 },
   scrollContent: { padding: 16, paddingTop: 4 },
   heroCard: {
@@ -336,7 +337,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   heroSubtitle: { fontSize: 14, color: theme.textMuted, lineHeight: 20, marginBottom: 20 },
   heroShareBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#ff6b5b', borderRadius: 14, padding: 14,
+    backgroundColor: palette.coral, borderRadius: 14, padding: 14,
   },
   heroShareText: { fontSize: 15, fontWeight: '700', color: theme.text },
   codeCard: {
@@ -377,7 +378,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   progressTrack: {
     height: 6, backgroundColor: theme.surface2, borderRadius: 3, overflow: 'hidden',
   },
-  progressFill: { height: '100%', backgroundColor: '#ff6b5b', borderRadius: 3 },
+  progressFill: { height: '100%', backgroundColor: palette.coral, borderRadius: 3 },
   referralsCard: {
     backgroundColor: theme.card, borderRadius: 16, padding: 16, marginBottom: 16,
     borderWidth: 1, borderColor: theme.borderFaint,
@@ -390,7 +391,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   referralAvatarFallback: {
     backgroundColor: 'rgba(255,107,91,0.12)', justifyContent: 'center', alignItems: 'center',
   },
-  referralAvatarText: { fontSize: 14, fontWeight: '700', color: '#ff6b5b' },
+  referralAvatarText: { fontSize: 14, fontWeight: '700', color: palette.coral },
   referralInfo: { flex: 1 },
   referralName: { fontSize: 14, fontWeight: '600', color: theme.text },
   referralMethod: { fontSize: 11, color: '#555', marginTop: 1, textTransform: 'capitalize' },

@@ -32,7 +32,7 @@ export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', siz
       }}
     >
       <LinearGradient
-        colors={['#FFB000', '#FFB000']} // Dec 25 2026: Pi is flat amber #FFB000 everywhere (violet and coral retired)
+        colors={['#FFB000', '#FFB000']} // Dec 25 2026: Pi is flat amber #FFB000 everywhere (PI_ACCENT and coral retired)
         style={styles.gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}

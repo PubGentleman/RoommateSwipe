@@ -7,6 +7,7 @@ import { Property } from '../types/models';
 import { RecommendationSection as RecSection } from '../utils/recommendationEngine';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.7;
 const COMPACT_CARD_WIDTH = SCREEN_WIDTH * 0.42;
@@ -152,7 +153,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   title: { fontSize: 15, fontWeight: '700', color: theme.text },
   subtitle: { fontSize: 11, color: theme.textMuted, marginTop: 1 },
-  seeAll: { fontSize: 13, fontWeight: '600', color: '#ff6b5b' },
+  seeAll: { fontSize: 13, fontWeight: '600', color: palette.coral },
 
   card: {
     backgroundColor: theme.card,

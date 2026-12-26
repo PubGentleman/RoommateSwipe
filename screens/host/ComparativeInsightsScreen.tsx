@@ -13,12 +13,13 @@ import {
   getImprovementTips, ImprovementTip,
 } from '../../services/comparativeService';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';
 const RED = '#ef4444';
-const PURPLE = '#6C5CE7';
+const AMBER_PI = palette.amber;
 const SCREEN_W = Dimensions.get('window').width;
 
 export const ComparativeInsightsScreen = () => {
@@ -182,7 +183,7 @@ export const ComparativeInsightsScreen = () => {
         <Text style={styles.sectionTitle}>{title}</Text>
         <View style={styles.metricRow}>
           <View style={styles.metricCard}>
-            <Feather name="user" size={14} color={PURPLE} />
+            <Feather name="user" size={14} color={AMBER_PI} />
             <Text style={styles.metricValue}>{yourValue}</Text>
             <Text style={styles.metricLabel}>You</Text>
             <View style={[styles.percentileBadge, { backgroundColor: pColor + '22' }]}>
@@ -271,8 +272,8 @@ export const ComparativeInsightsScreen = () => {
         {tips.map((tip, i) => (
           <View key={i} style={styles.tipCard}>
             <View style={styles.tipHeader}>
-              <View style={[styles.tipIconBg, { backgroundColor: PURPLE + '22' }]}>
-                <Feather name={tip.icon as any} size={16} color={PURPLE} />
+              <View style={[styles.tipIconBg, { backgroundColor: AMBER_PI + '22' }]}>
+                <Feather name={tip.icon as any} size={16} color={AMBER_PI} />
               </View>
               <View style={[styles.impactBadge, { backgroundColor: impactColors[tip.impact] + '22' }]}>
                 <Text style={[styles.impactText, { color: impactColors[tip.impact] }]}>

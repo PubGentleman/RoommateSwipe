@@ -30,6 +30,7 @@ import {
   type AffiliatePayoutVoidRow,
 } from '../../services/affiliateService';
 
+import { palette } from '../../constants/tokens';
 type ScreenView = 'list' | 'detail';
 type ListTab = 'active' | 'voided';
 
@@ -918,7 +919,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
     alignItems: 'center',
   },
-  methodBtnActive: { backgroundColor: '#ff6b5b' },
+  methodBtnActive: { backgroundColor: palette.coral },
   methodBtnText: { fontSize: 13, fontWeight: '600', color: theme.textMuted },
   fieldLabel: { fontSize: 13, fontWeight: '600', color: theme.text, marginTop: Spacing.md, marginBottom: 6 },
   input: {

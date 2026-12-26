@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View, Text, Pressable, StyleProp, ViewStyle } from 'react-native';
 
+import { palette } from '../../constants/tokens';
 declare global {
   interface Window {
     google?: any;
@@ -161,7 +162,7 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
           : undefined,
         icon: {
           path: g.maps.SymbolPath.CIRCLE,
-          fillColor: '#FF6B6B',
+          fillColor: palette.coral,
           fillOpacity: 1,
           strokeColor: '#fff',
           strokeWeight: 2,
@@ -184,7 +185,7 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
       const safe = String(p.label ?? '').replace(/[<>&"]/g, '');
       const icon = L.divIcon({
         className: 'rhome-osm-pin',
-        html: `<div style="width:28px;height:28px;border-radius:50%;background:#FF6B6B;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);color:#fff;font:700 11px sans-serif;display:flex;align-items:center;justify-content:center">${safe}</div>`,
+        html: `<div style="width:28px;height:28px;border-radius:50%;background:palette.coral;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);color:#fff;font:700 11px sans-serif;display:flex;align-items:center;justify-content:center">${safe}</div>`,
         iconSize: [28, 28],
         iconAnchor: [14, 14],
       });

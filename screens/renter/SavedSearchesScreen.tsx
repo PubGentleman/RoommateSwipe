@@ -10,6 +10,7 @@ import {
 } from '../../services/savedSearchService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 export default function SavedSearchesScreen({ navigation }: any) {
   if (Platform.OS === 'web') return <WebSavedSearchesScreen />;
   const { theme } = useTheme();
@@ -165,9 +166,9 @@ export default function SavedSearchesScreen({ navigation }: any) {
             disabled={isChecking}
           >
             {isChecking ? (
-              <ActivityIndicator size="small" color="#6C5CE7" />
+              <ActivityIndicator size="small" color={palette.amber} />
             ) : (
-              <Feather name="refresh-cw" size={16} color="#6C5CE7" />
+              <Feather name="refresh-cw" size={16} color={palette.amber} />
             )}
             <Text style={styles.actionText}>Check Now</Text>
           </Pressable>
@@ -195,7 +196,7 @@ export default function SavedSearchesScreen({ navigation }: any) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#6C5CE7" />
+        <ActivityIndicator size="large" color={palette.amber} />
       </View>
     );
   }
@@ -208,7 +209,7 @@ export default function SavedSearchesScreen({ navigation }: any) {
         renderItem={renderSearch}
         contentContainerStyle={styles.list}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadSearches(); }} tintColor="#6C5CE7" />
+          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadSearches(); }} tintColor={palette.amber} />
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
@@ -238,7 +239,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cardHeader: { marginBottom: 10 },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   searchName: { fontSize: 17, fontWeight: '700', color: theme.text, flex: 1 },
-  newBadge: { backgroundColor: '#ff6b5b', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  newBadge: { backgroundColor: palette.coral, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
   newBadgeText: { color: theme.text, fontSize: 11, fontWeight: '700' },
   lastChecked: { color: theme.textSecondary, fontSize: 12 },
   filterChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
@@ -255,6 +256,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   emptyContainer: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
   emptyTitle: { color: theme.text, fontSize: 20, fontWeight: '700', marginTop: 16 },
   emptySubtitle: { color: theme.textSecondary, fontSize: 14, textAlign: 'center', lineHeight: 20, marginTop: 8, marginBottom: 24 },
-  exploreButton: { backgroundColor: '#6C5CE7', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 20 },
+  exploreButton: { backgroundColor: palette.amber, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 20 },
   exploreButtonText: { color: theme.text, fontSize: 15, fontWeight: '600' },
 });

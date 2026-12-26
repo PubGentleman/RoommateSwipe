@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
  * In-app toast instead of window.alert (Designer S6). A <WebToastHost/> (mounted by WebPage)
  * subscribes; if none is mounted, falls back to window.alert so nothing is silently lost.
  */
+import { palette } from '../../constants/tokens';
 type ToastListener = (t: { id: number; message: string }) => void;
 const toastListeners = new Set<ToastListener>();
 let toastSeq = 0;
@@ -259,7 +260,7 @@ export type RenterGroup = {
 // conversations rendered by WebMessagesScreen (matching ids so messages posted
 // to a group land in the right thread) and WebGroupsScreen.
 export const RENTER_GROUPS: RenterGroup[] = [
-  { id: '3', name: 'Team Brooklyn 🏠', gradient: ['#FF6B6B', '#FFA500'] },
+  { id: '3', name: 'Team Brooklyn 🏠', gradient: [palette.coral, '#FFA500'] },
 ];
 
 export function getRenterGroups(): RenterGroup[] {

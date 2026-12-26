@@ -17,9 +17,10 @@ import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { palette } from '../../constants/tokens';
 const C = {
   bg: '#F4F4F2', card: '#FFFFFF', ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55',
-  primary: '#FF5A4A', primaryLight: '#FFE9E6', secondary: '#FFB000', line: '#111111',
+  primary: palette.coral, primaryLight: '#FFE9E6', secondary: '#FFB000', line: '#111111',
   primaryText: '#C62F28',
 };
 
@@ -231,9 +232,9 @@ export default function WebSignUpScreen() {
                     accessibilityRole="radio"
                     accessibilityLabel={`${r.title}: ${r.l1} ${r.l2}`}
                     aria-checked={sel}
-                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: '#111111', borderLeftWidth: 4, borderLeftColor: '#FF5A4A', backgroundColor: '#FFE9E6' }]}
+                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: '#111111', borderLeftWidth: 4, borderLeftColor: palette.coral, backgroundColor: '#FFE9E6' }]}
                   >
-                    <View style={{ width: 42, height: 42, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: sel ? '#FF5A4A' : '#F4F4F2', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                    <View style={{ width: 42, height: 42, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: sel ? palette.coral : '#F4F4F2', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
                       <RoleIcon roleKey={r.key} />
                     </View>
                     <Text style={s.roleTitle}>{r.title}</Text>

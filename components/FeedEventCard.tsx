@@ -8,6 +8,7 @@ import type { FeedEvent } from '../services/activityFeedService';
 import { createErrorHandler } from '../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   event: FeedEvent;
   onPress: () => void;
@@ -15,20 +16,20 @@ interface Props {
 }
 
 const EVENT_CONFIG: Record<string, { icon: string; iconColor: string; iconBg: string; cardBg?: string }> = {
-  new_match: { icon: 'heart', iconColor: '#ff6b5b', iconBg: 'rgba(255,107,91,0.15)', cardBg: 'rgba(255,107,91,0.04)' },
+  new_match: { icon: 'heart', iconColor: palette.coral, iconBg: 'rgba(255,107,91,0.15)', cardBg: 'rgba(255,107,91,0.04)' },
   listing_price_drop: { icon: 'trending-down', iconColor: '#22C55E', iconBg: 'rgba(34,197,94,0.15)' },
-  group_member_added: { icon: 'users', iconColor: '#6C5CE7', iconBg: 'rgba(108,92,231,0.15)' },
-  group_joined: { icon: 'user-plus', iconColor: '#6C5CE7', iconBg: 'rgba(108,92,231,0.15)' },
-  group_formed: { icon: 'users', iconColor: '#6C5CE7', iconBg: 'rgba(108,92,231,0.15)' },
+  group_member_added: { icon: 'users', iconColor: palette.amber, iconBg: 'rgba(108,92,231,0.15)' },
+  group_joined: { icon: 'user-plus', iconColor: palette.amber, iconBg: 'rgba(108,92,231,0.15)' },
+  group_formed: { icon: 'users', iconColor: palette.amber, iconBg: 'rgba(108,92,231,0.15)' },
   group_property_linked: { icon: 'link', iconColor: '#3b82f6', iconBg: 'rgba(59,130,246,0.15)' },
-  profile_view: { icon: 'eye', iconColor: '#A855F7', iconBg: 'rgba(168,85,247,0.15)' },
+  profile_view: { icon: 'eye', iconColor: palette.amber, iconBg: 'rgba(255,176,0,0.15)' },
   match_milestone: { icon: 'award', iconColor: '#F59E0B', iconBg: 'rgba(245,158,11,0.15)', cardBg: 'rgba(245,158,11,0.03)' },
   super_interest_received: { icon: 'star', iconColor: '#F59E0B', iconBg: 'rgba(245,158,11,0.15)', cardBg: 'rgba(245,158,11,0.03)' },
-  listing_saved: { icon: 'bookmark', iconColor: '#ff6b5b', iconBg: 'rgba(255,107,91,0.15)' },
+  listing_saved: { icon: 'bookmark', iconColor: palette.coral, iconBg: 'rgba(255,107,91,0.15)' },
   listing_new_in_area: { icon: 'map-pin', iconColor: '#3ECF8E', iconBg: 'rgba(62,207,142,0.15)' },
   compatibility_update: { icon: 'bar-chart-2', iconColor: '#3b82f6', iconBg: 'rgba(59,130,246,0.15)' },
   roommate_moved: { icon: 'home', iconColor: '#A0A0A0', iconBg: 'rgba(160,160,160,0.15)' },
-  weekly_digest: { icon: 'calendar', iconColor: '#ff6b5b', iconBg: 'rgba(255,107,91,0.15)' },
+  weekly_digest: { icon: 'calendar', iconColor: palette.coral, iconBg: 'rgba(255,107,91,0.15)' },
 };
 
 function getTimeAgo(dateStr: string): string {
@@ -129,7 +130,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   unreadCard: {
     borderLeftWidth: 3,
-    borderLeftColor: '#ff6b5b',
+    borderLeftColor: palette.coral,
   },
   unreadDot: {
     position: 'absolute',
@@ -138,7 +139,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   avatar: {
     width: 48,
@@ -189,7 +190,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   scoreText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   priceRow: {
     flexDirection: 'row',

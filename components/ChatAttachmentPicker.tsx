@@ -3,6 +3,7 @@ import { View, Text, Pressable, Modal, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface ChatAttachmentPickerProps {
   visible: boolean;
   onClose: () => void;
@@ -43,7 +44,7 @@ const ChatAttachmentPicker: React.FC<ChatAttachmentPickerProps> = ({ visible, on
 
           <Pressable style={styles.option} onPress={() => { onPickDocument(); onClose(); }}>
             <View style={[styles.iconCircle, { backgroundColor: 'rgba(255,107,91,0.1)' }]}>
-              <Feather name="file-text" size={20} color="#ff6b5b" />
+              <Feather name="file-text" size={20} color={palette.coral} />
             </View>
             <View style={styles.optionText}>
               <Text style={styles.optionTitle}>Document</Text>

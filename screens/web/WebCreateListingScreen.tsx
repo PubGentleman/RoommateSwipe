@@ -43,6 +43,7 @@ import { fetchListingRooms, saveListingRooms } from '../../services/listingRooms
 import { PiSmartPricingCard } from '../../components/pi/PiSmartPricingCard';
 import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomsRangeText, roomToDraft, roomDateToIso, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 
+import { palette } from '../../constants/tokens';
 const STEPS = ['Basics', 'Location', 'Details', 'Amenities', 'Photos', 'Availability', 'Review'];
 
 function formatDateInput(raw: string): string {
@@ -1111,7 +1112,7 @@ export default function WebCreateListingScreen() {
                             width: 20, height: 20, borderRadius: 4, marginTop: 1, flexShrink: 0,
                             alignItems: 'center', justifyContent: 'center',
                             borderWidth: 2, borderColor: form.attested ? '#111111' : C.ink4,
-                            backgroundColor: form.attested ? '#FF5A4A' : '#FFFFFF',
+                            backgroundColor: form.attested ? palette.coral : '#FFFFFF',
                           }}
                         >
                           {form.attested ? <Feather name="check" size={14} color="#FFFFFF" /> : null}
@@ -1570,7 +1571,7 @@ export default function WebCreateListingScreen() {
                       ) : null}
                     </View>
                   ) : (
-                    <View style={[s.reviewHero, Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #FFA500)' } as any) : { backgroundColor: C.primary }]}>
+                    <View style={[s.reviewHero, Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral, #FFA500)' } as any) : { backgroundColor: C.primary }]}>
                       <Feather name="home" size={56} color="#fff" />
                     </View>
                   )}

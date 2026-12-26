@@ -35,8 +35,9 @@ import {
 } from '../../constants/transitData';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 
+import { palette } from '../../constants/tokens';
 const TOTAL_STEPS = 7;
-const CORAL = '#ff6b5b';
+const CORAL = palette.coral;
 const BEDROOM_OPTIONS = [
   { label: 'Studio', value: 0, hint: 'Just you' },
   { label: '1BR', value: 1, hint: 'Just you or 1 roommate' },
@@ -485,16 +486,16 @@ function RoomApartmentPreferencesScreen() {
         Describe your ideal living situation in your own words. Pi uses this to find better matches.
       </ThemedText>
       <View style={{
-        backgroundColor: 'rgba(168,85,247,0.06)',
+        backgroundColor: 'rgba(255,176,0,0.06)',
         borderRadius: 14,
         borderLeftWidth: 3,
-        borderLeftColor: '#a855f7',
+        borderLeftColor: palette.amber,
         padding: 14,
         marginTop: 16,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-          <Feather name="cpu" size={12} color="#a855f7" />
-          <ThemedText style={{ color: '#a855f7', fontSize: 12, fontWeight: '700' }}>Pi reads this</ThemedText>
+          <Feather name="cpu" size={12} color={palette.amber} />
+          <ThemedText style={{ color: palette.amber, fontSize: 12, fontWeight: '700' }}>Pi reads this</ThemedText>
         </View>
         <TextInput
           style={{

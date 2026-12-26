@@ -33,6 +33,7 @@ import { chatParamsForMatch, acceptedInterestChatParams } from '../../utils/chat
 import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartment/ui';
 import { useHostRoomWants } from '../../hooks/useHostRoomWants';
 
+import { palette } from '../../constants/tokens';
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
 export const HostInquiriesScreen = () => {
@@ -484,7 +485,7 @@ export const HostInquiriesScreen = () => {
             <Text style={styles.statLabel}>Total</Text>
           </View>
           <View style={[styles.statCard, styles.statCardAccent]}>
-            <Text style={[styles.statNum, { color: '#ff6b5b' }]}>{pendingCount}</Text>
+            <Text style={[styles.statNum, { color: palette.coral }]}>{pendingCount}</Text>
             <Text style={styles.statLabel}>Pending</Text>
           </View>
           <View style={styles.statCard}>
@@ -557,7 +558,7 @@ export const HostInquiriesScreen = () => {
             {empty.ctaLabel ? (
               <Pressable style={styles.emptyCta} onPress={empty.ctaAction ?? undefined}>
                 <Text style={styles.emptyCtaText}>{empty.ctaLabel}</Text>
-                <Feather name="arrow-right" size={14} color="#ff6b5b" />
+                <Feather name="arrow-right" size={14} color={palette.coral} />
               </Pressable>
             ) : null}
           </View>
@@ -683,7 +684,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   filterTabActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderColor: 'transparent',
   },
   filterTabText: {
@@ -760,7 +761,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   emptyCtaText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   inquiryCard: {
     flexDirection: 'column',
@@ -871,7 +872,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
   },

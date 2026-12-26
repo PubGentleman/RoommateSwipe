@@ -4,7 +4,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { MoneyField } from './MoneyField';
 import { DepositValue, DepositMode, checkDeposit, formatMoney, NY_DEPOSIT_CAP_NOTE } from '@/utils/money';
 
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 const CHOICES: { mode: DepositMode; label: string; sub: string }[] = [
   { mode: 'none', label: 'No deposit', sub: 'Renters pay no security deposit' },

@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../hooks/useTheme';
 import { supabase } from '../lib/supabase';
 
+import { palette } from '../constants/tokens';
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -201,7 +202,7 @@ export function AskAboutPersonModal({
           )}
           ListFooterComponent={loading ? (
             <View style={[styles.messageBubble, styles.aiBubble]}>
-              <ActivityIndicator size="small" color="#ff6b5b" />
+              <ActivityIndicator size="small" color={palette.coral} />
             </View>
           ) : null}
         />
@@ -242,7 +243,7 @@ export function AskAboutPersonModal({
           <TouchableOpacity
             onPress={() => sendMessage()}
             disabled={!input.trim() || loading}
-            style={[styles.sendBtn, { backgroundColor: input.trim() ? '#ff6b5b' : 'rgba(255,255,255,0.15)' }]}
+            style={[styles.sendBtn, { backgroundColor: input.trim() ? palette.coral : 'rgba(255,255,255,0.15)' }]}
             activeOpacity={0.7}
           >
             <Feather name="arrow-up" size={18} color="#fff" />
@@ -265,7 +266,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  aiDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff6b5b' },
+  aiDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.coral },
   headerTitle: { fontSize: 16, fontWeight: '700', color: '#fff' },
   headerSubtitle: { fontSize: 12, marginTop: 2, color: theme.textSecondary },
   closeBtn: { padding: 4 },
@@ -274,7 +275,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   userBubble: {
     alignSelf: 'flex-end',
     borderBottomRightRadius: 4,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   aiBubble: {
     alignSelf: 'flex-start',

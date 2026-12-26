@@ -4,12 +4,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../components/VectorIcons';
 import { WebBrandLogo } from '../components/WebBrandLogo';
 
+import { palette } from '../constants/tokens';
 interface WebLandingScreenProps {
   onLogin: () => void;
 }
 
 const C = {
-  coral: '#FF6B6B',
+  coral: palette.coral,
   coralDark: '#E85555',
   coralSoft: '#FFE5E5',
   teal: '#4ECDC4',

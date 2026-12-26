@@ -30,6 +30,7 @@ import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../component
 import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
+import { palette } from '../constants/tokens';
 export type RenterTabParamList = {
   Explore: { viewListingId?: string } | undefined;
   Roommates: undefined;
@@ -260,7 +261,7 @@ function TypeOnboardingNudge() {
     <View style={[StyleSheet.absoluteFill, nudgeStyles.overlay, { zIndex: 1000 }]} accessibilityViewIsModal>
         <View style={nudgeStyles.card}>
           <View style={nudgeStyles.iconWrap}>
-            <Feather name="zap" size={28} color="#ff6b5b" />
+            <Feather name="zap" size={28} color={palette.coral} />
           </View>
           <Text style={nudgeStyles.title}>
             Quick setup — {searchType === 'with_roommates' ? '2 minutes' : '1 minute'}
@@ -321,7 +322,7 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
     marginBottom: 24,
   },
   setupBtn: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 28,

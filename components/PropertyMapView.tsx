@@ -9,6 +9,7 @@ import { Property, User, RoommateProfile } from '../types/models';
 import { Feather } from './VectorIcons';
 import { formatLocation, getMatchQualityColor, calculateCompatibility } from '../utils/matchingAlgorithm';
 
+import { palette } from '../constants/tokens';
 interface PropertyMapViewProps {
   properties: Property[];
   saved: Set<string>;
@@ -126,9 +127,9 @@ loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',function(){
         }
         var chip = marker.getElement().querySelector('[data-id]');
         if (chip) {
-          chip.style.background = '#ff6b5b';
+          chip.style.background = palette.coral;
           chip.style.color = '#fff';
-          chip.style.borderColor = '#ff6b5b';
+          chip.style.borderColor = palette.coral;
           chip.style.transform = 'scale(1.08)';
           window._activeChip = chip;
         }
@@ -363,7 +364,7 @@ export const PropertyMapView = ({
     <View style={[styles.mapContainer, { paddingBottom: bottomInset }]}>
       {!mapLoaded ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }]}>
-          <ActivityIndicator color="#ff6b5b" size="large" />
+          <ActivityIndicator color={palette.coral} size="large" />
           <Text style={{ color: theme.textSecondary, marginTop: 12, fontSize: 13 }}>Loading map...</Text>
         </View>
       ) : null}

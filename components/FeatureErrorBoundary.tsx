@@ -2,6 +2,7 @@ import React, { Component, ReactNode } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 
+import { palette } from '../constants/tokens';
 type Props = {
   children: ReactNode;
   fallback?: ReactNode;
@@ -37,7 +38,7 @@ export class FeatureErrorBoundary extends Component<Props, State> {
       return (
         <View style={styles.container}>
           <View style={styles.iconWrap}>
-            <Feather name="alert-triangle" size={32} color="#ff6b5b" />
+            <Feather name="alert-triangle" size={32} color={palette.coral} />
           </View>
           <Text style={styles.title}>Something went wrong</Text>
           <Text style={styles.message}>
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   button: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 12,

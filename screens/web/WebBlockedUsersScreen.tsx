@@ -7,8 +7,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getBlockedUsers, unblockUser } from '../../services/moderationService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 const GRADS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'], ['#A855F7', '#FF6B6B'],
+  [palette.coral, '#FFA500'], [palette.amber, palette.coral],
   ['#4ECDC4', '#5B7FFF'], ['#3ECF8E', '#4ECDC4'],
 ];
 

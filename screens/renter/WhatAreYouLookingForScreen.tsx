@@ -18,6 +18,7 @@ import { saveRenterIntent } from '../../utils/renterIntent';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 type SearchType = 'solo' | 'with_partner' | 'with_roommates' | 'have_group' | 'entire_apartment';
 type ListingPref = 'room' | 'entire_apartment' | 'any';
 
@@ -26,7 +27,7 @@ const PATHS = [
     id: 'roommates',
     label: 'Roommates',
     icon: 'users' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
     description: 'Find compatible people to share a place with',
     searchType: 'with_roommates' as SearchType,
     listingPref: 'room' as ListingPref,
@@ -357,7 +358,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
   },
   confirmOkText: {

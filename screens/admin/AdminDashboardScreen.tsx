@@ -7,6 +7,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useTheme } from '../../hooks/useTheme';
 import { getDashboardStats } from '../../services/adminService';
 
+import { palette } from '../../constants/tokens';
 export default function AdminDashboardScreen({ navigation }: any) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -30,9 +31,9 @@ export default function AdminDashboardScreen({ navigation }: any) {
     { label: 'Active (7d)', value: stats.activeUsers, icon: 'activity', color: '#22c55e' },
     { label: 'New Today', value: stats.newToday, icon: 'user-plus', color: '#f59e0b' },
     { label: 'New This Week', value: stats.newWeek, icon: 'trending-up', color: '#3b82f6' },
-    { label: 'New This Month', value: stats.newMonth, icon: 'calendar', color: '#8b5cf6' },
+    { label: 'New This Month', value: stats.newMonth, icon: 'calendar', color: palette.amber },
     { label: 'Total Matches', value: stats.totalMatches, icon: 'heart', color: '#ef4444' },
-    { label: 'Open Support', value: stats.openSupport, icon: 'headphones', color: '#ff6b5b' },
+    { label: 'Open Support', value: stats.openSupport, icon: 'headphones', color: palette.coral },
   ] : [];
 
   const quickLinks = [

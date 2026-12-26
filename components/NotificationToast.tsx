@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Pressable, Platform } from 'react-native';
 import Animated, {
+import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -49,14 +50,14 @@ const getIconForType = (type: string): string => {
 
 const getColorForType = (type: string): string => {
   switch (type) {
-    case 'match': return '#FF6B6B';
+    case 'match': return palette.coral;
     case 'super_like': return '#FFD700';
     case 'message': return '#4ECDC4';
     case 'group_invite':
-    case 'group_accepted': return '#9B59B6';
+    case 'group_accepted': return palette.amber;
     case 'property_update':
     case 'property_rented': return '#3498DB';
-    case 'interest_received': return '#ff6b5b';
+    case 'interest_received': return palette.coral;
     case 'interest_accepted': return '#3ECF8E';
     case 'interest_passed': return '#999999';
     case 'interest_expired': return '#666666';

@@ -15,6 +15,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface InquiryModalProps {
   visible: boolean;
   onClose: () => void;
@@ -84,7 +85,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
 
           {listingPrice ? (
             <View style={styles.priceRow}>
-              <Feather name="dollar-sign" size={14} color="#ff6b5b" />
+              <Feather name="dollar-sign" size={14} color={palette.coral} />
               <Text style={styles.priceText}>${listingPrice.toLocaleString()}/mo</Text>
             </View>
           ) : null}
@@ -92,7 +93,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
           <Text style={styles.label}>Desired Move-in Date</Text>
           {Platform.OS === 'android' && !showDatePicker ? (
             <Pressable style={styles.dateBtn} onPress={() => setShowDatePicker(true)}>
-              <Feather name="calendar" size={16} color="#ff6b5b" />
+              <Feather name="calendar" size={16} color={palette.coral} />
               <Text style={styles.dateBtnText}>{moveInDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Text>
             </Pressable>
           ) : null}
@@ -135,7 +136,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ visible,
             </>
           ) : (
             <View style={styles.groupBadge}>
-              <Feather name="users" size={14} color="#ff6b5b" />
+              <Feather name="users" size={14} color={palette.coral} />
               <Text style={styles.groupBadgeText}>Inquiring as {groupName || 'your group'} ({groupSize} member{groupSize !== 1 ? 'styles' : ''})</Text>
             </View>
           )}
@@ -187,20 +188,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   title: { color: theme.text, fontSize: 20, fontWeight: '700' },
   subtitle: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,107,91,0.1)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 16 },
-  priceText: { color: '#ff6b5b', fontSize: 16, fontWeight: '700' },
+  priceText: { color: palette.coral, fontSize: 16, fontWeight: '700' },
   label: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', marginBottom: 8, marginTop: 16 },
   dateBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   dateBtnText: { color: theme.text, fontSize: 15 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  chipActive: { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: '#ff6b5b' },
+  chipActive: { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: palette.coral },
   chipText: { color: theme.textSecondary, fontSize: 13 },
-  chipTextActive: { color: '#ff6b5b', fontWeight: '600' },
+  chipTextActive: { color: palette.coral, fontWeight: '600' },
   counterRow: { flexDirection: 'row', alignItems: 'center', gap: 20, alignSelf: 'flex-start' },
   counterBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
   counterValue: { color: theme.text, fontSize: 20, fontWeight: '700', minWidth: 30, textAlign: 'center' },
   groupBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,107,91,0.08)', borderRadius: 10, padding: 12, marginTop: 16, borderWidth: 1, borderColor: 'rgba(255,107,91,0.15)' },
-  groupBadgeText: { color: '#ff6b5b', fontSize: 13, fontWeight: '500' },
+  groupBadgeText: { color: palette.coral, fontSize: 13, fontWeight: '500' },
   textInput: {
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: 12,
@@ -218,7 +219,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 16,
     marginTop: 20,

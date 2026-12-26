@@ -5,6 +5,7 @@ import { Feather } from './VectorIcons';
 import { ThemedText } from './ThemedText';
 import { useNavigation } from '@react-navigation/native';
 
+import { palette } from '../constants/tokens';
 interface LockedFeatureOverlayProps {
   requiredPlan: 'Plus' | 'Elite';
   children: React.ReactNode;
@@ -34,7 +35,7 @@ export function LockedFeatureOverlay({ requiredPlan, children, style, compact, o
           onPress={handlePress}
         >
           <View style={[styles.badge, compact ? styles.badgeCompact : null]}>
-            <Feather name="lock" size={compact ? 10 : 14} color="#a855f7" />
+            <Feather name="lock" size={compact ? 10 : 14} color={palette.amber} />
             <ThemedText style={[styles.badgeText, compact ? styles.badgeTextCompact : null]}>
               {requiredPlan.toUpperCase()}
             </ThemedText>
@@ -75,7 +76,7 @@ export function LockedRowItem({ requiredPlan, featureLabel, iconName, onPress }:
       </View>
       <View style={styles.lockedRowRight}>
         <View style={styles.rowBadge}>
-          <Feather name="lock" size={9} color="#a855f7" />
+          <Feather name="lock" size={9} color={palette.amber} />
           <ThemedText style={styles.rowBadgeText}>{requiredPlan.toUpperCase()}</ThemedText>
         </View>
       </View>
@@ -86,7 +87,7 @@ export function LockedRowItem({ requiredPlan, featureLabel, iconName, onPress }:
 export function PlanBadgeInline({ plan, locked }: { plan: 'Plus' | 'Elite'; locked?: boolean }) {
   return (
     <View style={[styles.inlineBadge, locked ? styles.inlineBadgeLocked : null]}>
-      {locked ? <Feather name="lock" size={8} color="#a855f7" /> : null}
+      {locked ? <Feather name="lock" size={8} color={palette.amber} /> : null}
       <ThemedText style={styles.inlineBadgeText}>{plan.toUpperCase()}</ThemedText>
     </View>
   );
@@ -107,12 +108,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.3)',
+    borderColor: 'rgba(255,176,0,0.3)',
   },
   badgeCompact: {
     paddingHorizontal: 10,
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#a855f7',
+    color: palette.amber,
     letterSpacing: 0.5,
   },
   badgeTextCompact: {
@@ -166,38 +167,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.25)',
+    borderColor: 'rgba(255,176,0,0.25)',
   },
   rowBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#a855f7',
+    color: palette.amber,
     letterSpacing: 0.5,
   },
   inlineBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(168,85,247,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.2)',
     borderRadius: 8,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.35)',
+    borderColor: 'rgba(255,176,0,0.35)',
   },
   inlineBadgeLocked: {
-    backgroundColor: 'rgba(168,85,247,0.1)',
-    borderColor: 'rgba(168,85,247,0.25)',
+    backgroundColor: 'rgba(255,176,0,0.1)',
+    borderColor: 'rgba(255,176,0,0.25)',
   },
   inlineBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#a855f7',
+    color: palette.amber,
     letterSpacing: 0.5,
   },
 });

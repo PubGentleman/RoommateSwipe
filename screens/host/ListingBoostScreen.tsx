@@ -21,17 +21,18 @@ import { BOOST_TIERS, type BoostType } from '../../supabase/functions/_shared/bo
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 const GOLD = '#ffd700';
-const ROOMDR_PURPLE = '#7B5EA7';
+const ROOMDR_AMBER_PI = '#7B5EA7';
 const GREEN = '#22c55e';
 const BLUE = '#60a5fa';
 
 const CREDIT_COLORS: Record<string, string> = {
   quick: BLUE,
-  standard: PURPLE,
+  standard: AMBER_PI,
   extended: GREEN,
 };
 
@@ -127,7 +128,7 @@ export const ListingBoostScreen = () => {
       <View style={{ flex: 1, backgroundColor: theme.background }}>
         <AppHeader title="Boost Listing" mode="back" role="host" />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 }}>
-          <Feather name="info" size={40} color={PURPLE} />
+          <Feather name="info" size={40} color={AMBER_PI} />
           <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 16, textAlign: 'center' }}>Boosts are for host accounts</Text>
           <Text style={{ fontSize: 14, color: theme.textFaint, marginTop: 8, textAlign: 'center', lineHeight: 20 }}>
             Switch to your host account to boost a listing.
@@ -280,7 +281,7 @@ export const ListingBoostScreen = () => {
 
         {isBoosted && listing.listingBoost ? (
           <View style={styles.activeBoostCard}>
-            <LinearGradient colors={[PURPLE, '#7c3aed']} style={styles.activeBoostGradient}>
+            <LinearGradient colors={[AMBER_PI, palette.amber]} style={styles.activeBoostGradient}>
               <Feather name="zap" size={24} color={theme.text} />
               <Text style={styles.activeBoostTitle}>
                 {listing.listingBoost.includesFeaturedBadge ? 'Featured Boost Active' : 'Boost Active'}
@@ -333,10 +334,10 @@ export const ListingBoostScreen = () => {
               if (freeOption) applyBoost(freeOption.id, true);
             }}
           >
-            <LinearGradient colors={['rgba(168,85,247,0.15)', 'rgba(168,85,247,0.05)']} style={styles.freeBoostGradient}>
+            <LinearGradient colors={['rgba(255,176,0,0.15)', 'rgba(255,176,0,0.05)']} style={styles.freeBoostGradient}>
               <View style={styles.freeBoostContent}>
                 <View style={styles.freeBoostIcon}>
-                  <Feather name="gift" size={18} color={PURPLE} />
+                  <Feather name="gift" size={18} color={AMBER_PI} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.freeBoostTitle}>Use Free Boost</Text>
@@ -344,7 +345,7 @@ export const ListingBoostScreen = () => {
                     {hostSub.freeBoostsRemaining} free {hostSub.freeBoostDuration} boost{hostSub.freeBoostsRemaining > 1 ? 's' : ''} remaining
                   </Text>
                 </View>
-                <Feather name="chevron-right" size={18} color={PURPLE} />
+                <Feather name="chevron-right" size={18} color={AMBER_PI} />
               </View>
             </LinearGradient>
           </Pressable>
@@ -352,10 +353,10 @@ export const ListingBoostScreen = () => {
 
         {canPayPerBoost && !isBoosted ? (
           <View style={styles.payPerBoostBanner}>
-            <LinearGradient colors={['rgba(168,85,247,0.12)', 'rgba(168,85,247,0.04)']} style={styles.payPerBoostGradient}>
+            <LinearGradient colors={['rgba(255,176,0,0.12)', 'rgba(255,176,0,0.04)']} style={styles.payPerBoostGradient}>
               <View style={styles.payPerBoostContent}>
                 <View style={styles.payPerBoostIcon}>
-                  <Feather name="zap" size={16} color={PURPLE} />
+                  <Feather name="zap" size={16} color={AMBER_PI} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.payPerBoostTitle}>Pay-Per-Boost</Text>
@@ -388,8 +389,8 @@ export const ListingBoostScreen = () => {
                   key={option.id}
                   style={[
                     styles.optionCard,
-                    isSelected ? { borderColor: PURPLE, borderWidth: 2 } : null,
-                    option.highlight ? { borderColor: 'rgba(168,85,247,0.3)', borderWidth: 1.5 } : null,
+                    isSelected ? { borderColor: AMBER_PI, borderWidth: 2 } : null,
+                    option.highlight ? { borderColor: 'rgba(255,176,0,0.3)', borderWidth: 1.5 } : null,
                     hasReachedBoostLimit ? { opacity: 0.5 } : null,
                   ]}
                   onPress={() => {
@@ -399,7 +400,7 @@ export const ListingBoostScreen = () => {
                 >
                   {option.highlight ? (
                     <View style={styles.bestValueBadge}>
-                      <Feather name="star" size={9} color={PURPLE} />
+                      <Feather name="star" size={9} color={AMBER_PI} />
                       <Text style={styles.bestValueText}>Best Value</Text>
                     </View>
                   ) : null}
@@ -415,13 +416,13 @@ export const ListingBoostScreen = () => {
                       {option.popularBadge ? (
                         <View style={[
                           styles.popularBadge,
-                          { backgroundColor: option.highlight ? '#FF6B6B' : '#22C55E' }
+                          { backgroundColor: option.highlight ? palette.coral : '#22C55E' }
                         ]}>
                           <Text style={styles.popularBadgeText}>{option.popularBadge}</Text>
                         </View>
                       ) : null}
                     </View>
-                    <Text style={[styles.optionPrice, isSelected ? { color: PURPLE } : null]}>
+                    <Text style={[styles.optionPrice, isSelected ? { color: AMBER_PI } : null]}>
                       ${option.price}
                     </Text>
                   </View>
@@ -430,7 +431,7 @@ export const ListingBoostScreen = () => {
 
                   <View style={styles.optionPerks}>
                     <View style={styles.perkRow}>
-                      <Feather name="map-pin" size={12} color={ROOMDR_PURPLE} />
+                      <Feather name="map-pin" size={12} color={ROOMDR_AMBER_PI} />
                       <Text style={styles.perkText}>Top placement in search</Text>
                     </View>
                     {option.includesFeaturedBadge ? (
@@ -505,7 +506,7 @@ export const ListingBoostScreen = () => {
                             <Text style={styles.previewItemLabel}>Boosted Listings carousel</Text>
                           </View>
                           <View style={styles.previewItem}>
-                            <Feather name="award" size={12} color={PURPLE} />
+                            <Feather name="award" size={12} color={AMBER_PI} />
                             <Text style={styles.previewItemLabel}>Top Picks section</Text>
                           </View>
                         </View>
@@ -527,7 +528,7 @@ export const ListingBoostScreen = () => {
 
             {selectedId && !hasReachedBoostLimit ? (
               <Pressable onPress={() => applyBoost(selectedId, false)}>
-                <LinearGradient colors={[PURPLE, '#7c3aed']} style={styles.purchaseBtn}>
+                <LinearGradient colors={[AMBER_PI, palette.amber]} style={styles.purchaseBtn}>
                   <Feather name="zap" size={16} color={theme.text} />
                   <Text style={styles.purchaseBtnText}>
                     {paidBoostsLive
@@ -663,7 +664,7 @@ function BoostAnalyticsCard({ listing, isBoosted }: { listing: Property; isBoost
             };
             const sectionColors: Record<string, string> = {
               main_feed: ACCENT,
-              top_picks: PURPLE,
+              top_picks: AMBER_PI,
               boosted_carousel: BLUE,
               search: GREEN,
             };
@@ -937,7 +938,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   freeBoostGradient: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.2)',
+    borderColor: 'rgba(255,176,0,0.2)',
   },
   freeBoostContent: {
     flexDirection: 'row',
@@ -947,10 +948,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   freeBoostIcon: {
     width: 40, height: 40, borderRadius: 12,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     alignItems: 'center', justifyContent: 'center',
   },
-  freeBoostTitle: { fontSize: 15, fontWeight: '700', color: PURPLE },
+  freeBoostTitle: { fontSize: 15, fontWeight: '700', color: AMBER_PI },
   freeBoostSub: { fontSize: 12, color: theme.textFaint, marginTop: 1 },
   creditsSection: { marginBottom: 16 },
   creditsSectionTitle: {
@@ -996,13 +997,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 3,
     marginBottom: 10,
   },
-  bestValueText: { fontSize: 10, fontWeight: '700', color: PURPLE },
+  bestValueText: { fontSize: 10, fontWeight: '700', color: AMBER_PI },
   optionTopRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -1088,7 +1089,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.15)',
+    borderColor: 'rgba(255,176,0,0.15)',
   },
   payPerBoostContent: {
     flexDirection: 'row',
@@ -1097,10 +1098,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   payPerBoostIcon: {
     width: 36, height: 36, borderRadius: 10,
-    backgroundColor: 'rgba(168,85,247,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.2)',
     alignItems: 'center', justifyContent: 'center',
   },
-  payPerBoostTitle: { fontSize: 14, fontWeight: '700', color: PURPLE },
+  payPerBoostTitle: { fontSize: 14, fontWeight: '700', color: AMBER_PI },
   payPerBoostSub: { fontSize: 12, color: theme.textFaint, marginTop: 2, lineHeight: 16 },
   payPerBoostUpgrade: {
     flexDirection: 'row',

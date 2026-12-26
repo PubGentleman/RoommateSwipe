@@ -5,6 +5,7 @@ import { A, R, AgentShell, Card, H1, H3, H4, Sub, Small, Btn } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
 import { supabase } from '../../../lib/supabase';
 
+import { palette } from '../../../constants/tokens';
 const MIN_ACCOUNT_AGE_MONTHS = 2;
 const MIN_PLACEMENTS = 3;
 const MIN_REVIEWS = 5;
@@ -17,7 +18,7 @@ const MIN_PLACEMENTS_FOR_CANCELLATION_RATE = 5;
 type Req = { name: string; details: string; met: boolean; pending?: boolean };
 
 const BENEFITS = [
-  { icon: 'award' as const, title: 'Purple badge', desc: 'Displayed on your profile' },
+  { icon: 'award' as const, title: 'Top Agent badge', desc: 'Displayed on your profile' },
   { icon: 'arrow-up' as const, title: 'Priority placement', desc: 'Higher visibility in renter searches' },
   { icon: 'tag' as const, title: '"Top Agent" label', desc: 'On all your group invites' },
   { icon: 'trending-up' as const, title: 'Higher acceptance', desc: 'Increased renter response rate' },
@@ -168,8 +169,8 @@ export default function WebAgentTopAgentScreen() {
           <View style={{ height: 12, borderRadius: 6, backgroundColor: A.bg2, overflow: 'hidden', marginBottom: 24 }}>
             <View
               style={[
-                { height: '100%', width: `${pct}%`, borderRadius: 6, backgroundColor: '#A855F7' },
-                Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(90deg, #a855f7 0%, #c084fc 100%)' } as any) : null,
+                { height: '100%', width: `${pct}%`, borderRadius: 6, backgroundColor: palette.amber },
+                Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(90deg, palette.amber 0%, #c084fc 100%)' } as any) : null,
               ]}
             />
           </View>
@@ -205,7 +206,7 @@ export default function WebAgentTopAgentScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
             {BENEFITS.map((b) => (
               <View key={b.title} style={[s.benefit, b.title.includes('Featured') ? { width: '100%' as any } : { width: 'calc(50% - 8px)' as any }]}>
-                <Feather name={b.icon} size={22} color="#A855F7" />
+                <Feather name={b.icon} size={22} color={palette.amber} />
                 <View style={{ flex: 1 }}>
                   <H4 style={{ marginBottom: 2 }}>{b.title}</H4>
                   <Small>{b.desc}</Small>
@@ -220,7 +221,7 @@ export default function WebAgentTopAgentScreen() {
           <View style={{ gap: 12 }}>
             {TIPS.map((t) => (
               <View key={t.text} style={s.tipItem}>
-                <Feather name={t.icon} size={16} color="#A855F7" />
+                <Feather name={t.icon} size={16} color={palette.amber} />
                 <Text style={{ flex: 1, fontSize: 13, color: A.ink, lineHeight: 19 }}>{t.text}</Text>
               </View>
             ))}
@@ -235,14 +236,14 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 24, marginBottom: 32, padding: 32, backgroundColor: A.bg, borderRadius: R.lg, borderWidth: 1, borderColor: A.line },
   award: {
     width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#a855f7',
+    backgroundColor: palette.amber,
     ...(Platform.OS === 'web' ? ({
-      backgroundImage: 'linear-gradient(135deg, #a855f7 0%, #c084fc 100%)',
-      boxShadow: '0 8px 24px rgba(168, 85, 247, 0.3)',
+      backgroundImage: 'linear-gradient(135deg, palette.amber 0%, #c084fc 100%)',
+      boxShadow: '0 8px 24px rgba(255, 176, 0, 0.3)',
     } as any) : {}),
   },
   reqItem: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: R.md, borderWidth: 1 },
-  statusMsg: { padding: 16, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: R.md, borderLeftWidth: 4, borderLeftColor: '#A855F7' },
+  statusMsg: { padding: 16, backgroundColor: 'rgba(255,176,0,0.1)', borderRadius: R.md, borderLeftWidth: 4, borderLeftColor: palette.amber },
   benefit: { flexDirection: 'row', gap: 12, padding: 16, backgroundColor: A.bg, borderWidth: 1, borderColor: A.line, borderRadius: R.md },
-  tipItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12, backgroundColor: A.bg2, borderRadius: R.sm, borderLeftWidth: 3, borderLeftColor: '#A855F7' },
+  tipItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12, backgroundColor: A.bg2, borderRadius: R.sm, borderLeftWidth: 3, borderLeftColor: palette.amber },
 });

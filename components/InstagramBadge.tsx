@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, Linking, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 
+import { palette } from '../constants/tokens';
 interface InstagramBadgeProps {
   verified: boolean;
   handle?: string;
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
   lockBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FF6B6B',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 2,

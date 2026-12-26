@@ -5,6 +5,7 @@ import { Feather } from './VectorIcons';
 import { getTraitEmoji, type PublicProfile } from '../services/socialProfileService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   profile: PublicProfile;
 }
@@ -138,7 +139,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#ff6b5b',
+    color: palette.coral,
     letterSpacing: 2,
   },
   profileRow: {
@@ -226,7 +227,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   traitText: {
     fontSize: 12,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   verifyRow: {

@@ -5,7 +5,7 @@ import { ThemedText } from '../ThemedText';
 import { BorderRadius } from '../../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { palette, opaque } from '../../constants/tokens';
-const ACCENT = '#FF6B6B';
+const ACCENT = palette.coral;
 // Designer R1 / M1: the dialog card is always opaque, and the confirm label always reaches 4.5:1.
 const CARD_FALLBACK = '#1E1E1E';
 

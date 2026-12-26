@@ -16,6 +16,7 @@ import { getRenterPreferenceAmenities } from '../../../constants/amenities';
 import OnboardingHeader from '../../../components/OnboardingHeader';
 import { BudgetRangeSlider } from '../../../components/BudgetRangeSlider';
 
+import { palette } from '../../../constants/tokens';
 const TOTAL_STEPS = 3;
 
 const ROOM_TYPES: { id: string; icon: keyof typeof Feather.glyphMap; label: string; desc: string }[] = [
@@ -64,7 +65,7 @@ function SectionLabel({ text }: { text: string }) {
 }
 
 function SelectionCard({
-  icon, label, subtitle, selected, onPress, accentColor = '#ff6b5b',
+  icon, label, subtitle, selected, onPress, accentColor = palette.coral,
 }: {
   icon: keyof typeof Feather.glyphMap; label: string; subtitle?: string; selected: boolean; onPress: () => void; accentColor?: string;
 }) {
@@ -203,7 +204,7 @@ export default function PlaceSeekerOnboardingScreen() {
                 <View key={hood} style={styles.selectedChip}>
                   <Text style={styles.selectedChipText}>{hood}</Text>
                   <Pressable onPress={() => setSelectedNeighborhoods(prev => prev.filter(n => n !== hood))} hitSlop={8}>
-                    <Feather name="x" size={12} color="#ff6b5b" />
+                    <Feather name="x" size={12} color={palette.coral} />
                   </Pressable>
                 </View>
               ))}
@@ -238,7 +239,7 @@ export default function PlaceSeekerOnboardingScreen() {
                           onPress={() => toggleNeighborhood(hood)}
                           style={[styles.hoodChip, isActive ? styles.hoodChipActive : null, disabled ? { opacity: 0.3 } : null]}
                         >
-                          <Text style={{ fontSize: 12, color: isActive ? '#ff6b5b' : '#ccc' }}>{hood}</Text>
+                          <Text style={{ fontSize: 12, color: isActive ? palette.coral : '#ccc' }}>{hood}</Text>
                         </Pressable>
                       );
                     })}
@@ -264,10 +265,10 @@ export default function PlaceSeekerOnboardingScreen() {
             return (
               <Pressable
                 key={option.value}
-                style={[styles.bedroomChip, isActive ? { borderColor: '#ff6b5b', backgroundColor: 'rgba(255,107,91,0.12)' } : null]}
+                style={[styles.bedroomChip, isActive ? { borderColor: palette.coral, backgroundColor: 'rgba(255,107,91,0.12)' } : null]}
                 onPress={() => { setBedrooms(option.value); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
               >
-                <Text style={[styles.bedroomChipText, isActive ? { color: '#ff6b5b' } : null]}>{option.label}</Text>
+                <Text style={[styles.bedroomChipText, isActive ? { color: palette.coral } : null]}>{option.label}</Text>
               </Pressable>
             );
           })}
@@ -282,10 +283,10 @@ export default function PlaceSeekerOnboardingScreen() {
             return (
               <Pressable
                 key={amenity.id}
-                style={[styles.amenityChip, isSelected ? { borderColor: '#ff6b5b', backgroundColor: 'rgba(255,107,91,0.12)' } : null]}
+                style={[styles.amenityChip, isSelected ? { borderColor: palette.coral, backgroundColor: 'rgba(255,107,91,0.12)' } : null]}
                 onPress={() => toggleAmenity(amenity.id)}
               >
-                <Feather name={amenity.icon as any} size={14} color={isSelected ? '#ff6b5b' : theme.surface3} />
+                <Feather name={amenity.icon as any} size={14} color={isSelected ? palette.coral : theme.surface3} />
                 <Text style={[styles.amenityChipText, isSelected ? { color: theme.text } : null]}>{amenity.label}</Text>
               </Pressable>
             );
@@ -313,10 +314,10 @@ export default function PlaceSeekerOnboardingScreen() {
                 style={[styles.timelineCard, isActive ? styles.timelineCardActive : null]}
               >
                 <View style={[styles.timelineIcon, isActive ? { backgroundColor: 'rgba(255,107,91,0.15)' } : null]}>
-                  <Feather name={option.icon} size={16} color={isActive ? '#ff6b5b' : theme.surface3} />
+                  <Feather name={option.icon} size={16} color={isActive ? palette.coral : theme.surface3} />
                 </View>
-                <Text style={[styles.timelineLabel, isActive ? { color: '#ff6b5b' } : null]}>{option.label}</Text>
-                {isActive ? <Feather name="check" size={16} color="#ff6b5b" /> : null}
+                <Text style={[styles.timelineLabel, isActive ? { color: palette.coral } : null]}>{option.label}</Text>
+                {isActive ? <Feather name="check" size={16} color={palette.coral} /> : null}
               </Pressable>
             );
           })}
@@ -498,7 +499,7 @@ export default function PlaceSeekerOnboardingScreen() {
         <Animated.View entering={FadeInDown.duration(250)} key={step}>
           <View style={styles.stepHeader}>
             <View style={styles.stepIconWrap}>
-              <Feather name={STEP_ICONS[step - 1]} size={24} color="#ff6b5b" />
+              <Feather name={STEP_ICONS[step - 1]} size={24} color={palette.coral} />
             </View>
             <Text style={styles.stepTitle}>{STEP_TITLES[step - 1]}</Text>
             <Text style={styles.stepSubtitle}>{STEP_SUBTITLES[step - 1]}</Text>
@@ -538,7 +539,7 @@ export default function PlaceSeekerOnboardingScreen() {
           disabled={loading}
         >
           <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
+            colors={[palette.coral, '#e83a2a']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.nextBtn}
@@ -607,7 +608,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 3,
     height: 16,
     borderRadius: 2,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   sectionLabelText: {
     fontSize: 16,
@@ -665,12 +666,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     gap: 6,
   },
   selectedChipText: {
     fontSize: 12,
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   boroughSection: {
     marginBottom: 4,
@@ -689,7 +690,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boroughLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   boroughBadge: {
     backgroundColor: 'rgba(255,107,91,0.2)',
@@ -700,7 +701,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boroughBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   boroughChips: {
     flexDirection: 'row',
@@ -718,7 +719,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hoodChipActive: {
     backgroundColor: 'rgba(255,107,91,0.15)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   bedroomRow: {
     flexDirection: 'row',
@@ -767,7 +768,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 12,
   },
   timelineCardActive: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     backgroundColor: 'rgba(255,107,91,0.08)',
   },
   timelineIcon: {

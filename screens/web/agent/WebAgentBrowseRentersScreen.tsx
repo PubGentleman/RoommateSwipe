@@ -13,6 +13,7 @@ import {
   removeFromShortlist,
 } from '../../../services/agentMatchmakerService';
 
+import { palette } from '../../../constants/tokens';
 const AREAS = ['All areas', 'Brooklyn', 'Manhattan', 'Queens', 'Bronx', 'Jersey City'];
 const BUDGET: { label: string; min?: number; max?: number }[] = [
   { label: 'Any budget' },
@@ -21,7 +22,7 @@ const BUDGET: { label: string; min?: number; max?: number }[] = [
   { label: '$2,200+', min: 2200 },
 ];
 
-const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E'];
+const PALETTE = [palette.coral, '#4ECDC4', '#FFA500', palette.amber, '#5B7FFF', '#3ECF8E'];
 function colorFor(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;

@@ -6,7 +6,8 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
-const READ = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const READ = palette.coral;
 const SENT = '#9CA3AF';
 
 export function webReceiptsVisible(enabled: boolean, isGroup: boolean, loading: boolean, eliteLocked: boolean): boolean {

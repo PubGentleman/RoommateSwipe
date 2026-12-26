@@ -27,6 +27,7 @@ import {
   LICENSE_DOC_MIME_TYPES, resolveUploadType,
 } from '../../lib/storageBuckets';
 
+import { palette } from '../../constants/tokens';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 80;
 
@@ -453,7 +454,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       icon: 'users' as const,
       label: 'Roommates',
       description: 'Find compatible people to share a place with',
-      color: '#ff6b5b',
+      color: palette.coral,
       searchType: 'with_roommates' as const,
       listingPref: 'room' as const,
     },
@@ -713,13 +714,13 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           </View>
           {error ? (
             <View style={styles.errorBox}>
-              <Feather name="alert-circle" size={14} color="#ff6b5b" />
+              <Feather name="alert-circle" size={14} color={palette.coral} />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           ) : null}
               <Pressable onPress={handleCredentialsSubmit}>
                 <LinearGradient
-                  colors={['#ff6b5b', '#e83a2a']}
+                  colors={[palette.coral, '#e83a2a']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={styles.continueBtn}
@@ -797,7 +798,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               onPress={() => updateState({ propertyType: pt.id })}
             >
               <View style={styles.optionIconWrap}>
-                <Feather name={pt.icon as any} size={20} color={state.propertyType === pt.id ? '#ff6b5b' : theme.textMuted} />
+                <Feather name={pt.icon as any} size={20} color={state.propertyType === pt.id ? palette.coral : theme.textMuted} />
               </View>
               <Text style={[styles.optionLabel, state.propertyType === pt.id ? styles.optionLabelActive : null]}>{pt.label}</Text>
             </Pressable>
@@ -856,7 +857,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               </Pressable>
               {state.licensePhotoValidation === 'scanning' ? (
                 <View style={licenseStyles.statusBadge}>
-                  <ActivityIndicator size="small" color="#ff6b5b" />
+                  <ActivityIndicator size="small" color={palette.coral} />
                   <Text style={licenseStyles.statusText}>Pi is scanning your license...</Text>
                 </View>
               ) : state.licensePhotoValidation === 'valid' ? (
@@ -934,13 +935,13 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
             </View>
             {error ? (
               <View style={styles.errorBox}>
-                <Feather name="alert-circle" size={14} color="#ff6b5b" />
+                <Feather name="alert-circle" size={14} color={palette.coral} />
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             ) : null}
             <Pressable onPress={handleDetailsSubmit}>
               <LinearGradient
-                colors={['#ff6b5b', '#e83a2a']}
+                colors={[palette.coral, '#e83a2a']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.continueBtn}
@@ -1004,7 +1005,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           </View>
           <Pressable onPress={handleComplete} disabled={isLoading} style={{ width: '100%', opacity: isLoading ? 0.5 : 1 }}>
             <LinearGradient
-              colors={['#ff6b5b', '#e83a2a']}
+              colors={[palette.coral, '#e83a2a']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={[styles.continueBtn, { marginTop: 32 }]}
@@ -1330,7 +1331,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   errorText: {
     fontSize: 12.5,
     fontWeight: '500',
-    color: '#ff6b5b',
+    color: palette.coral,
     flex: 1,
   },
   continueBtn: {
@@ -1390,7 +1391,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   switchLinkBold: {
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   switchRowCenter: {
     alignItems: 'center',
@@ -1413,7 +1414,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   optionCardActive: {
     backgroundColor: 'rgba(255,107,91,0.15)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   optionIconWrap: {
     width: 44,
@@ -1448,7 +1449,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   countChipActive: {
     backgroundColor: 'rgba(255,107,91,0.2)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   countChipText: {
     fontSize: 13,
@@ -1546,7 +1547,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,

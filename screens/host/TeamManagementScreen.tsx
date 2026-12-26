@@ -12,6 +12,7 @@ import { TeamMember } from '../../types/models';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 
+import { palette } from '../../constants/tokens';
 type InviteRole = 'admin' | 'member' | 'agent';
 
 export function TeamManagementScreen() {
@@ -372,7 +373,7 @@ export function TeamManagementScreen() {
           <Pressable onPress={() => navigation.navigate('HostSubscription')}>
             <Text style={styles.upgradeText}>
               Seat limit reached —{' '}
-              <Text style={{ fontWeight: '700', color: '#ff6b5b' }}>Upgrade Plan</Text>
+              <Text style={{ fontWeight: '700', color: palette.coral }}>Upgrade Plan</Text>
             </Text>
           </Pressable>
         ) : null}
@@ -439,7 +440,7 @@ export function TeamManagementScreen() {
                   onPress={() => { if (!atSeatLimit) setShowInvite(true); }}
                 >
                   <LinearGradient
-                    colors={['#ff6b5b', '#e83a2a']}
+                    colors={[palette.coral, '#e83a2a']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.emptyInviteBtnGrad}
@@ -532,7 +533,7 @@ export function TeamManagementScreen() {
               disabled={!inviteName.trim() || !inviteEmail.trim() || sending}
             >
               <LinearGradient
-                colors={['#ff6b5b', '#e83a2a']}
+                colors={[palette.coral, '#e83a2a']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.sendBtnGrad}

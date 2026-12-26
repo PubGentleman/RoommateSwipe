@@ -18,7 +18,8 @@ import type { AdvancedPropertyFilter } from '../types/models';
 import { LEASE_TERM_OPTIONS } from '../utils/leaseTerm';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 interface Props {
   visible: boolean;
@@ -406,7 +407,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                   <Switch
                     value={temp.hostLivesIn === true}
                     onValueChange={(v) => set('hostLivesIn', v ? true : null)}
-                    trackColor={{ false: 'rgba(255,255,255,0.1)', true: '#6C5CE7' }}
+                    trackColor={{ false: 'rgba(255,255,255,0.1)', true: palette.amber }}
                     thumbColor="#fff"
                   />
                 </View>
@@ -444,7 +445,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
   );
 }
 
-const PURPLE = '#6C5CE7';
+const AMBER_PI = palette.amber;
 
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.background },
@@ -461,7 +462,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   subLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 12, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  chipActive: { backgroundColor: PURPLE, borderColor: PURPLE },
+  chipActive: { backgroundColor: AMBER_PI, borderColor: AMBER_PI },
   chipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
   chipTextActive: { color: '#FFFFFF' },
   transitRow: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
@@ -473,11 +474,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   amenityCatHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
   amenityCatLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   amenityCatLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
-  catBadge: { backgroundColor: PURPLE, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1, minWidth: 18, alignItems: 'center' },
+  catBadge: { backgroundColor: AMBER_PI, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1, minWidth: 18, alignItems: 'center' },
   catBadgeText: { color: theme.text, fontSize: 10, fontWeight: '700' },
   amenityWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   amenityChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  amenityChipActive: { backgroundColor: PURPLE, borderColor: PURPLE },
+  amenityChipActive: { backgroundColor: AMBER_PI, borderColor: AMBER_PI },
   amenityText: { color: theme.textSecondary, fontSize: 12 },
   amenityTextActive: { color: '#FFFFFF' },
   footer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: theme.background, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 16, paddingTop: 12 },

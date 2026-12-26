@@ -5,6 +5,7 @@ import { Feather } from './VectorIcons';
 import { getTraitEmoji, type PublicProfile } from '../services/socialProfileService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   profile: PublicProfile;
   compact?: boolean;
@@ -226,7 +227,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
   },
   traitText: {
     fontSize: 12,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   footer: {
@@ -269,7 +270,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
   },
   compactTrait: {
     fontSize: 11,
-    color: '#ff6b5b',
+    color: palette.coral,
     marginTop: 3,
   },
 });

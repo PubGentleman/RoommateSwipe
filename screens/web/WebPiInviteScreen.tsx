@@ -10,14 +10,15 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getGroupById, getGroupMembers, acceptGroupInvite, declineGroupInvite } from '../../services/preformedGroupService';
 import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
-const PI_PURPLE = '#A855F7';
+import { palette } from '../../constants/tokens';
+const PI_AMBER = palette.amber;
 const SCORE_GREEN = '#4ADE80';
 const RED = '#F87171';
 const GRADIENTS: [string, string][] = [
   ['#667EEA', '#764BA2'],
   ['#F59E0B', '#EF4444'],
   ['#4ADE80', '#3B82F6'],
-  ['#EC4899', '#8B5CF6'],
+  ['#EC4899', palette.amber],
 ];
 
 function fmtDate(v?: string) {
@@ -172,7 +173,7 @@ export default function WebPiInviteScreen() {
           ]}
         >
           <View style={s.heroIcon}>
-            <Text style={{ fontSize: 28, color: '#FF6B5B', fontWeight: '800' }}>π</Text>
+            <Text style={{ fontSize: 28, color: palette.coral, fontWeight: '800' }}>π</Text>
           </View>
           <Text style={s.heroTitle}>{group.name || 'Pi found you a group!'}</Text>
           <Text style={s.heroSub}>
@@ -279,8 +280,8 @@ const s = StyleSheet.create({
   tag: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: C.bg2 },
   tagText: { fontSize: 12, color: C.ink2, fontWeight: '500' },
 
-  piCard: { backgroundColor: 'rgba(168,85,247,0.06)', borderRadius: R.lg, paddingVertical: 16, paddingHorizontal: 18, marginBottom: 24 },
-  piLabel: { fontSize: 12, fontWeight: '700', color: PI_PURPLE, marginBottom: 6 },
+  piCard: { backgroundColor: 'rgba(255,176,0,0.06)', borderRadius: R.lg, paddingVertical: 16, paddingHorizontal: 18, marginBottom: 24 },
+  piLabel: { fontSize: 12, fontWeight: '700', color: PI_AMBER, marginBottom: 6 },
   piText: { fontSize: 13, color: C.ink2, lineHeight: 21 },
 
   actionBar: { flexDirection: 'row', gap: 12, paddingVertical: 16 },

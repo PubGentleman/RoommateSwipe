@@ -9,14 +9,15 @@ import { getGroupById, getGroupMembers } from '../../services/preformedGroupServ
 import { requestToJoin } from '../../services/groupJoinService';
 import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
-const PI_PURPLE = '#8B5CF6';
+import { palette } from '../../constants/tokens';
+const PI_AMBER = palette.amber;
 const FRIENDS_GREEN = '#22C55E';
 
 const GRADIENTS: [string, string][] = [
   ['#667EEA', '#764BA2'],
   ['#F59E0B', '#EF4444'],
   ['#4ADE80', '#3B82F6'],
-  ['#EC4899', '#A855F7'],
+  ['#EC4899', palette.amber],
   ['#06B6D4', '#3B82F6'],
 ];
 
@@ -141,8 +142,8 @@ export default function WebRequestJoinGroupScreen() {
           <>
             <View style={s.card}>
               <View style={s.cardTop}>
-                <View style={[s.typeBadge, { backgroundColor: 'rgba(139,92,246,0.15)' }]}>
-                  <Text style={[s.typeBadgeText, { color: PI_PURPLE }]}>
+                <View style={[s.typeBadge, { backgroundColor: 'rgba(255,176,0,0.15)' }]}>
+                  <Text style={[s.typeBadgeText, { color: PI_AMBER }]}>
                     {group.name || 'Roommate group'}
                   </Text>
                 </View>

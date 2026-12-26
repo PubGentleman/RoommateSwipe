@@ -51,7 +51,7 @@ export default function AdminAuditTab() {
         return (
           <Card key={r.id} style={{ padding: 14, gap: 6 }}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Badge variant="purple">{r.action}</Badge>
+              <Badge variant="amber">{r.action}</Badge>
               <Small>{new Date(r.created_at).toLocaleString()}</Small>
               <Small>by {r.actor_email || r.actor_id} ({r.actor_role})</Small>
             </View>

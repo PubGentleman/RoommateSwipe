@@ -13,6 +13,7 @@ import { Feather } from '../../../components/VectorIcons';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../../constants/tokens';
 type AccountType = 'renter' | 'individual' | 'agent' | 'company';
 
 interface LocationStepProps {
@@ -305,7 +306,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
             autoFocus
           />
           {loading ? (
-            <ActivityIndicator style={styles.inputIcon} color="#ff6b5b" size="small" />
+            <ActivityIndicator style={styles.inputIcon} color={palette.coral} size="small" />
           ) : query.length > 0 ? (
             <Pressable onPress={handleClear} hitSlop={8} style={styles.inputIcon}>
               <Feather name="x" size={16} color={theme.textFaint} />
@@ -331,7 +332,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
 
       {loading ? (
         <View style={styles.searchingRow}>
-          <ActivityIndicator size="small" color="#ff6b5b" />
+          <ActivityIndicator size="small" color={palette.coral} />
           <Text style={styles.searchingText}>Searching...</Text>
         </View>
       ) : null}
@@ -351,7 +352,7 @@ export const LocationStep: React.FC<LocationStepProps> = ({
       {selected ? (
         <View style={styles.selectedCard}>
           <View style={styles.selectedInfo}>
-            <Feather name="map-pin" size={18} color="#ff6b5b" />
+            <Feather name="map-pin" size={18} color={palette.coral} />
             <Text style={styles.selectedText}>{selectedDisplay}</Text>
           </View>
           <Pressable onPress={handleClear} hitSlop={8}>
@@ -492,7 +493,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   selectedText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
     flex: 1,
   },
   hintContainer: {
@@ -507,7 +508,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   nextButton: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',

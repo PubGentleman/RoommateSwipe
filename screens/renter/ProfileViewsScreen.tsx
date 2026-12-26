@@ -12,6 +12,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useNavigation } from '@react-navigation/native';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 
+import { palette } from '../../constants/tokens';
 interface LikeItem {
   likerId: string;
   likerName: string;
@@ -115,14 +116,14 @@ export const ProfileViewsScreen = () => {
       {item.isSuperLike ? (
         <Feather name="star" size={20} color="#FFD700" />
       ) : (
-        <Feather name="heart" size={20} color="#ff6b5b" />
+        <Feather name="heart" size={20} color={palette.coral} />
       )}
     </View>
   );
 
   const renderUpgradePrompt = () => (
     <View style={[styles.upgradeContainer, { backgroundColor: theme.card }]}>
-      <View style={[styles.upgradeIcon, { backgroundColor: '#ff6b5b' }]}>
+      <View style={[styles.upgradeIcon, { backgroundColor: palette.coral }]}>
         <Feather name="heart" size={32} color={theme.text} />
       </View>
       <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
@@ -152,12 +153,12 @@ export const ProfileViewsScreen = () => {
         </View>
       </View>
       {likes.length > 0 ? (
-        <ThemedText style={[Typography.body, { color: '#ff6b5b', fontWeight: '700', marginBottom: Spacing.md }]}>
+        <ThemedText style={[Typography.body, { color: palette.coral, fontWeight: '700', marginBottom: Spacing.md }]}>
           {likes.length} {likes.length === 1 ? 'person has' : 'people have'} liked you!
         </ThemedText>
       ) : null}
       <Pressable
-        style={[styles.upgradeButton, { backgroundColor: '#ff6b5b' }]}
+        style={[styles.upgradeButton, { backgroundColor: palette.coral }]}
         onPress={() => navigation.navigate('Plans' as never)}
       >
         <ThemedText style={[Typography.h3, { color: theme.text }]}>

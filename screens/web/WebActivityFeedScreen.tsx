@@ -7,14 +7,15 @@ import { C, Avatar, H2, Sub, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFeedEvents, markFeedRead, resolveActivityAction, FeedEvent } from '../../services/activityFeedService';
 
+import { palette } from '../../constants/tokens';
 type Tab = 'all' | 'matches' | 'groups' | 'listings';
 
 const TYPE_META: Record<string, { icon: keyof typeof Feather.glyphMap; grad: [string, string] }> = {
-  new_match: { icon: 'heart', grad: ['#FF6B6B', '#FFA500'] },
-  super_interest_received: { icon: 'star', grad: ['#A855F7', '#FF6B6B'] },
-  match_milestone: { icon: 'award', grad: ['#FFA500', '#FF6B6B'] },
+  new_match: { icon: 'heart', grad: [palette.coral, '#FFA500'] },
+  super_interest_received: { icon: 'star', grad: [palette.amber, palette.coral] },
+  match_milestone: { icon: 'award', grad: ['#FFA500', palette.coral] },
   compatibility_update: { icon: 'trending-up', grad: ['#4ECDC4', '#5B7FFF'] },
-  group_invite: { icon: 'users', grad: ['#5B7FFF', '#A855F7'] },
+  group_invite: { icon: 'users', grad: ['#5B7FFF', palette.amber] },
   group_join: { icon: 'user-plus', grad: ['#4ECDC4', '#5B7FFF'] },
   group_joined: { icon: 'user-check', grad: ['#3ECF8E', '#4ECDC4'] },
   group_declined: { icon: 'user-x', grad: ['#94A3B8', '#64748B'] },
@@ -22,8 +23,8 @@ const TYPE_META: Record<string, { icon: keyof typeof Feather.glyphMap; grad: [st
   group_message: { icon: 'message-circle', grad: ['#4ECDC4', '#3ECF8E'] },
   price_drop: { icon: 'trending-down', grad: ['#3ECF8E', '#4ECDC4'] },
   listing_match: { icon: 'home', grad: ['#5B7FFF', '#3ECF8E'] },
-  profile_view: { icon: 'eye', grad: ['#A855F7', '#FF6B6B'] },
-  testimonial_received: { icon: 'message-square', grad: ['#FFA500', '#FF6B6B'] },
+  profile_view: { icon: 'eye', grad: [palette.amber, palette.coral] },
+  testimonial_received: { icon: 'message-square', grad: ['#FFA500', palette.coral] },
 };
 
 function metaFor(t: string) {

@@ -6,6 +6,7 @@ import { useTheme } from '../hooks/useTheme';
 import * as Haptics from 'expo-haptics';
 import type { RefinementQuestion } from '../utils/refinementQuestions';
 
+import { palette } from '../constants/tokens';
 interface Props {
   question: RefinementQuestion;
   onAnswer: (questionId: string, value: string) => void;
@@ -66,21 +67,21 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
                 styles.option,
                 {
                   backgroundColor: isSelected ? 'rgba(255,107,91,0.15)' : theme.card,
-                  borderColor: isSelected ? '#ff6b5b' : (theme.borderSubtle ?? theme.border),
+                  borderColor: isSelected ? palette.coral : (theme.borderSubtle ?? theme.border),
                   opacity: isOther ? 0.4 : 1,
                 },
               ]}
               activeOpacity={0.75}
             >
-              <Feather name={opt.icon as any} size={18} color={isSelected ? '#ff6b5b' : theme.textSecondary} />
+              <Feather name={opt.icon as any} size={18} color={isSelected ? palette.coral : theme.textSecondary} />
               <Text style={[
                 styles.optionLabel,
-                { color: isSelected ? '#ff6b5b' : theme.text, fontWeight: isSelected ? '700' : '500' }
+                { color: isSelected ? palette.coral : theme.text, fontWeight: isSelected ? '700' : '500' }
               ]}>
                 {opt.label}
               </Text>
               {isSelected ? (
-                <Feather name="check-circle" size={18} color="#ff6b5b" />
+                <Feather name="check-circle" size={18} color={palette.coral} />
               ) : null}
             </TouchableOpacity>
           );
@@ -89,7 +90,7 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
 
       {answered ? (
         <View style={styles.followUp}>
-          <Feather name="check-circle" size={16} color="#ff6b5b" />
+          <Feather name="check-circle" size={16} color={palette.coral} />
           <Text style={styles.followUpText}>
             {question.followUpMessage}
           </Text>

@@ -11,6 +11,7 @@ import { useEventsBadge } from '../../contexts/EventsBadgeContext';
 import { createEvent, EVENT_TYPES } from '../../services/eventService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const TOTAL_STEPS = 4;
 
 export function CreateEventScreen() {
@@ -188,7 +189,7 @@ export function CreateEventScreen() {
                 style={styles.dateButton}
                 onPress={() => setShowStartPicker(true)}
               >
-                <Feather name="calendar" size={16} color="#ff6b5b" />
+                <Feather name="calendar" size={16} color={palette.coral} />
                 <Text style={styles.dateButtonText}>{formatDateForDisplay(startDate)}</Text>
               </Pressable>
               {showStartPicker ? (
@@ -218,7 +219,7 @@ export function CreateEventScreen() {
                     style={[styles.dateButton, { flex: 1 }]}
                     onPress={() => setShowEndPicker(true)}
                   >
-                    <Feather name="calendar" size={16} color="#ff6b5b" />
+                    <Feather name="calendar" size={16} color={palette.coral} />
                     <Text style={styles.dateButtonText}>{formatDateForDisplay(endDate)}</Text>
                   </Pressable>
                   <Pressable
@@ -237,7 +238,7 @@ export function CreateEventScreen() {
                     setShowEndPicker(true);
                   }}
                 >
-                  <Feather name="plus" size={16} color="#ff6b5b" />
+                  <Feather name="plus" size={16} color={palette.coral} />
                   <Text style={styles.dateButtonText}>Add end time</Text>
                 </Pressable>
               )}
@@ -292,7 +293,7 @@ export function CreateEventScreen() {
               <Switch
                 value={isPublic}
                 onValueChange={setIsPublic}
-                trackColor={{ false: theme.borderLight, true: '#ff6b5b' }}
+                trackColor={{ false: theme.borderLight, true: palette.coral }}
                 thumbColor={theme.text}
               />
             </View>
@@ -357,7 +358,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderLight,
   },
   dotActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   content: {
     padding: 20,
@@ -443,7 +444,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   errorText: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   settingRow: {
@@ -479,7 +480,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 14,
   },

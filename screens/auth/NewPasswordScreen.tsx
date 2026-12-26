@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { forceLocalSignOut } from '../../utils/authSignOut';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 interface Props {
   onComplete: () => void;
 }
@@ -122,14 +123,14 @@ export const NewPasswordScreen: React.FC<Props> = ({ onComplete }) => {
 
         {error ? (
           <View style={styles.errorBox}>
-            <Feather name="alert-circle" size={14} color="#ff6b5b" />
+            <Feather name="alert-circle" size={14} color={palette.coral} />
             <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : null}
 
         <Pressable onPress={handleReset} disabled={!canSubmit} style={{ opacity: canSubmit ? 1 : 0.4 }}>
           <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
+            colors={[palette.coral, '#e83a2a']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.submitBtn}
@@ -231,7 +232,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   errorText: {
     fontSize: 12.5,
     fontWeight: '500',
-    color: '#ff6b5b',
+    color: palette.coral,
     flex: 1,
   },
   submitBtn: {

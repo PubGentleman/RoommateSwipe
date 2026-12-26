@@ -10,6 +10,7 @@ import {
 } from '../services/savedSearchService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -125,7 +126,7 @@ export default function SaveSearchSheet({ visible, onClose, filters, userId, cur
               <Switch
                 value={notifyEnabled}
                 onValueChange={setNotifyEnabled}
-                trackColor={{ true: '#6C5CE7', false: theme.borderLight }}
+                trackColor={{ true: palette.amber, false: theme.borderLight }}
                 thumbColor="#fff"
               />
             </View>
@@ -214,7 +215,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   frequencyLabel: { color: theme.textSecondary, fontSize: 12, marginBottom: 8 },
   frequencyOptions: { flexDirection: 'row', gap: 8 },
   frequencyChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: theme.border, borderWidth: 1, borderColor: theme.borderLight, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  frequencyChipSelected: { backgroundColor: '#6C5CE7', borderColor: '#6C5CE7' },
+  frequencyChipSelected: { backgroundColor: palette.amber, borderColor: palette.amber },
   frequencyChipLocked: { opacity: 0.5 },
   frequencyChipText: { color: '#ccc', fontSize: 13 },
   frequencyChipTextSelected: { color: '#FFFFFF', fontWeight: '600' },
@@ -223,7 +224,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   actions: { flexDirection: 'row', gap: 12 },
   cancelButton: { flex: 1, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: theme.borderLight, alignItems: 'center' },
   cancelText: { color: theme.textSecondary, fontSize: 15, fontWeight: '600' },
-  saveButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: '#6C5CE7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  saveButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: palette.amber, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   saveButtonDisabled: { opacity: 0.5 },
   saveButtonText: { color: theme.text, fontSize: 15, fontWeight: '700' },
 });

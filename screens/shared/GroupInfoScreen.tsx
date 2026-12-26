@@ -53,6 +53,7 @@ import { getGroupEvents, type RhomeEvent } from '../../services/eventService';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { displayNameOf } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface Props {
@@ -889,7 +890,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 </ThemedText>
                 {group.linkedListing.status === 'rented' ? (
                   <View style={styles.rentedBadge}>
-                    <ThemedText style={[Typography.small, { color: '#FF6B6B', fontWeight: '700', fontSize: 10 }]}>
+                    <ThemedText style={[Typography.small, { color: palette.coral, fontWeight: '700', fontSize: 10 }]}>
                       RENTED
                     </ThemedText>
                   </View>
@@ -897,7 +898,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               </View>
               {isAdmin ? (
                 <Pressable onPress={handleRemoveProperty} hitSlop={8} accessibilityLabel="Remove linked property" accessibilityRole="button">
-                  <ThemedText style={[Typography.small, { color: '#FF6B6B' }]}>Remove</ThemedText>
+                  <ThemedText style={[Typography.small, { color: palette.coral }]}>Remove</ThemedText>
                 </Pressable>
               ) : null}
             </View>
@@ -1022,13 +1023,13 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 </Pressable>
               ) : (
                 <Pressable
-                  style={[styles.searchCTA, { backgroundColor: 'rgba(168,85,247,0.12)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.25)' }]}
+                  style={[styles.searchCTA, { backgroundColor: 'rgba(255,176,0,0.12)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.25)' }]}
                   onPress={() => navigation.navigate('Plans' as never)}
                   accessibilityLabel="Upgrade for AI apartment suggestions"
                   accessibilityRole="button"
                 >
-                  <Feather name="lock" size={14} color="#a855f7" />
-                  <ThemedText style={[styles.searchCTAText, { color: '#a855f7' }]}>AI Apartment Suggestions</ThemedText>
+                  <Feather name="lock" size={14} color={palette.amber} />
+                  <ThemedText style={[styles.searchCTAText, { color: palette.amber }]}>AI Apartment Suggestions</ThemedText>
                   <PlanBadgeInline plan="Plus" locked />
                 </Pressable>
               )
@@ -1113,7 +1114,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                   </View>
                   {!isCurrentUser && memberPiSummaries[member.id] ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, marginTop: 4 }}>
-                      <Feather name="cpu" size={10} color="#a855f7" />
+                      <Feather name="cpu" size={10} color={palette.amber} />
                       <ThemedText style={{ fontSize: 11, color: theme.textMuted, flex: 1, fontStyle: 'italic' }} numberOfLines={1}>
                         {memberPiSummaries[member.id]}
                       </ThemedText>
@@ -1153,16 +1154,16 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                       <Feather name="arrow-up" size={13} color={theme.primary} />
                     </Pressable>
                     <Pressable
-                      style={[styles.iconBtn, { borderColor: '#FF6B6B' }]}
+                      style={[styles.iconBtn, { borderColor: palette.coral }]}
                       onPress={() => handleRemoveMember(member.id, member.name)}
                       disabled={isRemoving}
                       accessibilityLabel={`Remove ${member.name} from group`}
                       accessibilityRole="button"
                     >
                       {isRemoving ? (
-                        <ActivityIndicator size="small" color="#FF6B6B" />
+                        <ActivityIndicator size="small" color={palette.coral} />
                       ) : (
-                        <Feather name="x" size={13} color="#FF6B6B" />
+                        <Feather name="x" size={13} color={palette.coral} />
                       )}
                     </Pressable>
                   </View>
@@ -1446,14 +1447,14 @@ export function GroupInfoScreen({ route, navigation }: Props) {
           canSeeAI ? (
             <Animated.View entering={FadeInDown.duration(400)} style={styles.suggestionsSection}>
               <View style={styles.suggestionsSectionHeader}>
-                <Feather name="cpu" size={16} color="#ff6b5b" />
+                <Feather name="cpu" size={16} color={palette.coral} />
                 <ThemedText style={styles.suggestionsSectionTitle}>AI Suggestions</ThemedText>
               </View>
               <ThemedText style={styles.suggestionsSectionSub}>
                 Your group needs {spotsNeeded} more {spotsNeeded === 1 ? 'person' : 'people'}
               </ThemedText>
               {loadingSuggestions ? (
-                <ActivityIndicator color="#ff6b5b" style={{ marginVertical: 20 }} />
+                <ActivityIndicator color={palette.coral} style={{ marginVertical: 20 }} />
               ) : suggestions.length > 0 ? (
                 <>
                   {suggestions.map(({ profile, groupScore, reason }) => {
@@ -1502,7 +1503,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             </Animated.View>
           ) : (
             <View style={[styles.lockedSuggestions, { borderColor: theme.border }]}>
-              <Feather name="lock" size={18} color="#ff6b5b" />
+              <Feather name="lock" size={18} color={palette.coral} />
               <ThemedText style={styles.lockedText}>
                 Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </ThemedText>
@@ -1516,26 +1517,26 @@ export function GroupInfoScreen({ route, navigation }: Props) {
         <View style={[styles.section, { marginTop: Spacing.sm }]}>
           {isAdmin ? (
             <Pressable
-              style={[styles.dangerBtn, { borderColor: '#FF6B6B', marginBottom: 10 }]}
+              style={[styles.dangerBtn, { borderColor: palette.coral, marginBottom: 10 }]}
               onPress={handleDeleteGroup}
               accessibilityLabel="Delete group"
               accessibilityRole="button"
             >
-              <Feather name="trash-2" size={16} color="#FF6B6B" />
-              <ThemedText style={[Typography.body, { color: '#FF6B6B', fontWeight: '600', marginLeft: 8 }]}>
+              <Feather name="trash-2" size={16} color={palette.coral} />
+              <ThemedText style={[Typography.body, { color: palette.coral, fontWeight: '600', marginLeft: 8 }]}>
                 Delete Group
               </ThemedText>
             </Pressable>
           ) : null}
 
           <Pressable
-            style={[styles.dangerBtn, { borderColor: '#FF6B6B' }]}
+            style={[styles.dangerBtn, { borderColor: palette.coral }]}
             onPress={handleLeaveGroup}
             accessibilityLabel="Leave group"
             accessibilityRole="button"
           >
-            <Feather name="log-out" size={16} color="#FF6B6B" />
-            <ThemedText style={[Typography.body, { color: '#FF6B6B', fontWeight: '600', marginLeft: 8 }]}>
+            <Feather name="log-out" size={16} color={palette.coral} />
+            <ThemedText style={[Typography.body, { color: palette.coral, fontWeight: '600', marginLeft: 8 }]}>
               Leave Group
             </ThemedText>
           </Pressable>
@@ -1716,7 +1717,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rentedBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#FF6B6B20',
+    backgroundColor: 'palette.coral20',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1896,11 +1897,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   suggestionScore: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
     marginTop: 2,
   },
   suggestionInviteBtn: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 10,
@@ -1941,7 +1942,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   lockedUpgradeText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   healthSection: {
     marginHorizontal: Spacing.md,
@@ -2032,12 +2033,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 4,
   },
   prefsCTAText: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 13,
     fontWeight: '600',
   },
   searchCTA: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     padding: 14,
     flexDirection: 'row',

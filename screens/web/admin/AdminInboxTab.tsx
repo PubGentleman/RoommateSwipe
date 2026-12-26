@@ -188,7 +188,7 @@ function TicketsSection({ onJumpToUser }: { onJumpToUser?: (q: string) => void }
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             <Badge variant={selected.ticket.status === 'resolved' ? 'success' : selected.ticket.status === 'waiting' ? 'info' : 'warning'}>{selected.ticket.status.toUpperCase()}</Badge>
             <Badge variant={selected.ticket.priority === 'urgent' ? 'danger' : 'neutral'}>{selected.ticket.priority.toUpperCase()}</Badge>
-            <Badge variant="purple">{selected.ticket.category}</Badge>
+            <Badge variant="amber">{selected.ticket.category}</Badge>
             {(() => { const age = ticketAgeMeta(selected.ticket.age_hours); return <Badge variant={age.level === 'danger' ? 'danger' : age.level === 'warning' ? 'warning' : 'neutral'}>age {age.label}</Badge>; })()}
           </View>
           {selected.ticket.page_url || selected.ticket.platform || selected.ticket.app_version || selected.ticket.device_summary ? (
@@ -379,7 +379,7 @@ function TicketsSection({ onJumpToUser }: { onJumpToUser?: (q: string) => void }
               <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Badge variant={age.level === 'danger' ? 'danger' : age.level === 'warning' ? 'warning' : 'neutral'}>{age.label}</Badge>
                 {t.priority === 'urgent' ? <Badge variant="danger">URGENT</Badge> : null}
-                <Badge variant="purple">{t.category}</Badge>
+                <Badge variant="amber">{t.category}</Badge>
                 <Badge variant={t.status === 'resolved' ? 'success' : t.status === 'waiting' ? 'info' : 'warning'}>{t.status.toUpperCase()}</Badge>
                 <Btn label="Open" size="sm" variant="outline" onPress={() => openTicket(t.id)} />
               </View>

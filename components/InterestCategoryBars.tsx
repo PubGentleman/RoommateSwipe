@@ -8,7 +8,8 @@ import { INTEREST_TAGS, getTagLabel } from '../constants/interestTags';
 import { validateInterestTags } from '../utils/profileReminderUtils';
 import { Spacing } from '../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 const CATEGORY_ORDER = ['lifestyle', 'habits', 'hobbies', 'social', 'diet'] as const;
 const REQUIRED_CATEGORIES = ['lifestyle', 'habits', 'hobbies', 'social', 'diet'];
@@ -168,7 +169,7 @@ export const InterestCategoryBars = ({ selectedTags: rawSelectedTags, onChange, 
                   const isSelected = tempSelection.includes(tag.id);
                   return isSelected ? (
                     <Pressable key={tag.id} onPress={() => toggleTempTag(tag.id)}>
-                      <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tagPill}>
+                      <LinearGradient colors={[palette.coral, '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tagPill}>
                         <Feather name="check" size={12} color="#fff" style={{ marginRight: 4 }} />
                         <Text style={styles.tagTextSelected}>{tag.label}</Text>
                       </LinearGradient>
@@ -186,7 +187,7 @@ export const InterestCategoryBars = ({ selectedTags: rawSelectedTags, onChange, 
             <View style={styles.sheetFooter}>
               <Pressable onPress={confirmSelection} disabled={doneDisabled}>
                 <LinearGradient
-                  colors={['#ff6b5b', '#e83a2a']}
+                  colors={[palette.coral, '#e83a2a']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={[styles.doneButton, doneDisabled && { opacity: 0.4 }]}

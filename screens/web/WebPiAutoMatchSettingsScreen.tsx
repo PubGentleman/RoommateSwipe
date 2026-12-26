@@ -23,7 +23,8 @@ import { needsRoommates } from '../../utils/renterIntentUtils';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 
-const PI_PURPLE = '#7A4B00';
+import { palette } from '../../constants/tokens';
+const PI_AMBER = '#7A4B00';
 const BLUE = '#60A5FA';
 const GREEN = '#4ADE80';
 const GOLD = '#F59E0B';
@@ -45,7 +46,7 @@ const GENDER_KEYS: Record<string, string> = {
 const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
   forming: { bg: 'rgba(251,191,36,0.15)', color: GOLD, label: 'Forming' },
   ready: { bg: 'rgba(74,222,128,0.15)', color: GREEN, label: 'Ready' },
-  claimed: { bg: 'rgba(167,139,250,0.15)', color: PI_PURPLE, label: 'Claimed' },
+  claimed: { bg: 'rgba(167,139,250,0.15)', color: PI_AMBER, label: 'Claimed' },
   dissolved: { bg: 'rgba(148,163,184,0.18)', color: '#64748B', label: 'Dissolved' },
 };
 
@@ -211,7 +212,7 @@ export default function WebPiAutoMatchSettingsScreen() {
 
         <View style={[s.hero, Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any) : null]}>
           <View style={s.heroIcon}>
-            <Text style={{ fontSize: 28, color: '#FF6B5B', fontWeight: '800' }}>π</Text>
+            <Text style={{ fontSize: 28, color: palette.coral, fontWeight: '800' }}>π</Text>
           </View>
           <Text style={s.heroTitle}>Pi Auto-Match</Text>
           <Text style={s.heroSub}>

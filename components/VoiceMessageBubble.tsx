@@ -4,6 +4,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Feather } from './VectorIcons';
 import { useSignedMediaUrls } from '../hooks/useSignedMediaUrls';
 
+import { palette } from '../constants/tokens';
 type Props = {
   audioUrl: string;
   /** Path in the private chat-media bucket; the audio link is signed from it (the stored audioUrl expires after 7 days). */
@@ -70,7 +71,7 @@ function VoiceMessageBubbleInner({ audioUrl, durationMs, isOwnMessage }: Props) 
 
   return (
     <View style={[localStyles.container, { backgroundColor: isOwnMessage ? 'rgba(255,107,91,0.15)' : 'rgba(255,255,255,0.06)' }]}>
-      <Pressable onPress={togglePlay} style={[localStyles.playBtn, { backgroundColor: isOwnMessage ? '#ff6b5b' : 'rgba(255,255,255,0.12)' }]}>
+      <Pressable onPress={togglePlay} style={[localStyles.playBtn, { backgroundColor: isOwnMessage ? palette.coral : 'rgba(255,255,255,0.12)' }]}>
         <Feather name={isPlaying ? 'pause' : 'play'} size={16} color="#FFF" />
       </Pressable>
       <View style={localStyles.waveContainer}>
@@ -84,7 +85,7 @@ function VoiceMessageBubbleInner({ audioUrl, durationMs, isOwnMessage }: Props) 
                 {
                   height: 4 + h * 20,
                   backgroundColor: active
-                    ? (isOwnMessage ? '#ff6b5b' : '#fff')
+                    ? (isOwnMessage ? palette.coral : '#fff')
                     : (isOwnMessage ? 'rgba(255,107,91,0.3)' : 'rgba(255,255,255,0.2)'),
                 },
               ]}

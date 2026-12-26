@@ -3,6 +3,7 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
+import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSequence,
@@ -57,7 +58,7 @@ const TagPill = React.memo(({
     return (
       <AnimatedPressable onPress={handlePress} style={animatedStyle}>
         <LinearGradient
-          colors={['#ff6b5b', '#e83a2a']}
+          colors={[palette.coral, '#e83a2a']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.tagPill}
@@ -124,7 +125,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
   const counterColor = belowMin
     ? theme.error
     : atMax
-    ? '#ff6b5b'
+    ? palette.coral
     : theme.text;
 
   const categories = Object.entries(tags || INTEREST_TAGS);
@@ -144,7 +145,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                 styles.progressFill,
                 {
                   width: `${Math.min(progress * 100, 100)}%`,
-                  backgroundColor: belowMin ? theme.error : '#ff6b5b',
+                  backgroundColor: belowMin ? theme.error : palette.coral,
                 },
               ]}
             />

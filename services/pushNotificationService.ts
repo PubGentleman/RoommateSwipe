@@ -4,6 +4,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 
+import { palette } from '../constants/tokens';
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -42,7 +43,7 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       name: 'Messages',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#ff6b5b',
+      lightColor: palette.coral,
       sound: 'default',
     });
   }

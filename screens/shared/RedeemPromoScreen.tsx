@@ -10,6 +10,7 @@ import { Spacing, BorderRadius } from '../../constants/theme';
 import { redeemPromoCode } from '../../services/promoCodeService';
 import { AppHeader } from '../../components/AppHeader';
 
+import { palette } from '../../constants/tokens';
 export const RedeemPromoScreen = () => {
   if (Platform.OS === 'web') return <WebRedeemPromoScreen />;
   const { theme } = useTheme();
@@ -64,7 +65,7 @@ export const RedeemPromoScreen = () => {
       <View style={styles.content}>
         <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.surface2 }]}>
           <View style={styles.iconWrap}>
-            <Feather name="gift" size={32} color="#ff6b5b" />
+            <Feather name="gift" size={32} color={palette.coral} />
           </View>
           <ThemedText style={[styles.title, { color: theme.text }]}>
             {redeemed ? 'Code Redeemed' : 'Have a promo code?'}
@@ -137,7 +138,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: '100%',
     height: 50,
     borderRadius: BorderRadius.lg,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
   },

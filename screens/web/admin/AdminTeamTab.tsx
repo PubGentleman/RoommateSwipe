@@ -7,8 +7,8 @@ import {
 } from '../../../services/adminConsoleService';
 import { ADMIN_ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSION_MATRIX } from '../../../utils/adminPermissions';
 
-const ROLE_BADGE: Record<AdminRole, 'purple' | 'info' | 'success' | 'neutral'> = {
-  super_admin: 'purple',
+const ROLE_BADGE: Record<AdminRole, 'amber' | 'info' | 'success' | 'neutral'> = {
+  super_admin: 'amber',
   moderator: 'info',
   support: 'success',
   read_only: 'neutral',

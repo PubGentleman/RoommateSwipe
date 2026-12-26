@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ThemedText } from '../ThemedText';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 interface SelectionCardProps {
   icon: keyof typeof Feather.glyphMap;
   title: string;
@@ -34,7 +35,7 @@ export const SelectionCard: React.FC<SelectionCardProps> = ({ icon,
         onPress={onPress}
       >
         <View style={[styles.iconContainer, isSelected && styles.iconContainerSelected]}>
-          <Feather name={icon} size={20} color={isSelected ? '#ff6b5b' : 'rgba(255,255,255,0.5)'} />
+          <Feather name={icon} size={20} color={isSelected ? palette.coral : 'rgba(255,255,255,0.5)'} />
         </View>
         <View style={styles.textContainer}>
           <ThemedText style={styles.cardTitle}>{title}</ThemedText>
@@ -43,7 +44,7 @@ export const SelectionCard: React.FC<SelectionCardProps> = ({ icon,
           ) : null}
         </View>
         {isSelected ? (
-          <Feather name="check-circle" size={20} color="#ff6b5b" />
+          <Feather name="check-circle" size={20} color={palette.coral} />
         ) : null}
       </Pressable>
     </Animated.View>
@@ -64,8 +65,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   cardSelected: {
     backgroundColor: 'rgba(255,107,91,0.1)',
-    borderColor: '#ff6b5b',
-    shadowColor: '#ff6b5b',
+    borderColor: palette.coral,
+    shadowColor: palette.coral,
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 3,

@@ -11,6 +11,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const RELATIONSHIPS = ['Roommate', 'Group Member', 'Matched', 'Co-searcher'];
 const RATING_LABELS = ['Terrible', 'Bad', 'OK', 'Good', 'Great'];
 const TRAITS = [
@@ -161,7 +162,7 @@ export default function WriteTestimonialScreen() {
                     onPress={() => { setRating(i); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(createErrorHandler('WriteTestimonialScreen', 'setRating')); }}
                     style={styles.starBtn}
                   >
-                    <Feather name="star" size={36} color={i <= rating ? '#ff6b5b' : theme.borderLight} />
+                    <Feather name="star" size={36} color={i <= rating ? palette.coral : theme.borderLight} />
                   </Pressable>
                 ))}
               </View>
@@ -256,7 +257,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderLight,
   },
   dotActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   body: {
     flex: 1,
@@ -292,7 +293,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pillSelected: {
     backgroundColor: 'rgba(255,107,91,0.15)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   pillText: {
     fontSize: 15,
@@ -300,7 +301,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   pillTextSelected: {
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   starsRow: {
     flexDirection: 'row',
@@ -315,7 +316,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlign: 'center',
     fontSize: 16,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
     marginTop: 16,
   },
   traitGrid: {
@@ -333,7 +334,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   traitPillSelected: {
     backgroundColor: 'rgba(255,107,91,0.15)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   traitPillText: {
     fontSize: 13,
@@ -341,7 +342,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   traitPillTextSelected: {
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   input: {
     backgroundColor: theme.background,
@@ -366,7 +367,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 36,
   },
   nextBtn: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     padding: 16,
     alignItems: 'center',

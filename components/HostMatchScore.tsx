@@ -14,6 +14,7 @@ import {
 } from '../services/liveInHostService';
 import { isLiveInHostListing, type HouseholdScorePayload } from '../supabase/functions/_shared/liveInHost';
 
+import { palette } from '../constants/tokens';
 type ListingLike = { id: string; hostLivesIn?: boolean | null; host_lives_in?: boolean | null; roomType?: string | null; roomTypeRaw?: string | null; room_type?: string | null };
 
 export function listingIsLiveIn(l: ListingLike | null | undefined): boolean {
@@ -99,7 +100,7 @@ export function HouseholdBreakdownSheet({
                   <Text style={[st.btnText, { color: muted }]}>Not my kind of household</Text>
                 </Pressable>
               ) : null}
-              <Pressable onPress={onClose} accessibilityRole="button" style={[st.btn, { backgroundColor: '#FF6B5B' }]}>
+              <Pressable onPress={onClose} accessibilityRole="button" style={[st.btn, { backgroundColor: palette.coral }]}>
                 <Text style={[st.btnText, { color: '#FFFFFF' }]}>Done</Text>
               </Pressable>
             </View>

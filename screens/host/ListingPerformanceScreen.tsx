@@ -11,7 +11,8 @@ import { getListingPerformance, ListingPerformanceData } from '../../services/li
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
 import { Property } from '../../types/models';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';
@@ -138,7 +139,7 @@ export const ListingPerformanceScreen = () => {
           <>
             <View style={styles.statsGrid}>
               <StatCard label="Views" value={data.totalViews} icon="eye" color={BLUE} />
-              <StatCard label="Unique" value={data.uniqueViews} icon="users" color="#8b5cf6" />
+              <StatCard label="Unique" value={data.uniqueViews} icon="users" color={palette.amber} />
               <StatCard label="Saves" value={data.totalSaves} icon="heart" color={ACCENT} />
               <StatCard label="Inquiries" value={data.totalInquiries} icon="message-circle" color={GREEN} />
             </View>
@@ -195,7 +196,7 @@ export const ListingPerformanceScreen = () => {
             {data.boostImpact && canSeeBoostImpact ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Feather name="zap" size={16} color="#a855f7" />
+                  <Feather name="zap" size={16} color={palette.amber} />
                   <Text style={styles.sectionTitle}>Boost Impact</Text>
                 </View>
                 <View style={styles.card}>
@@ -245,7 +246,7 @@ export const ListingPerformanceScreen = () => {
               style={styles.compareCta}
               onPress={() => navigation.navigate('ComparativeInsights', { listingId })}
             >
-              <Feather name="bar-chart" size={16} color="#6C5CE7" />
+              <Feather name="bar-chart" size={16} color={palette.amber} />
               <Text style={styles.compareCtaText}>Compare to Area</Text>
             </Pressable>
           </>
@@ -395,7 +396,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   trendText: { fontSize: 11, fontWeight: '700' },
   boostCta: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#a855f7', borderRadius: 14, paddingVertical: 14,
+    backgroundColor: palette.amber, borderRadius: 14, paddingVertical: 14,
     marginHorizontal: 16, marginTop: 20,
   },
   boostCtaText: { fontSize: 15, fontWeight: '700', color: theme.text },
@@ -404,7 +405,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(108,92,231,0.12)', borderRadius: 14, paddingVertical: 14,
     marginHorizontal: 16, marginTop: 10,
   },
-  compareCtaText: { fontSize: 15, fontWeight: '700', color: '#6C5CE7' },
+  compareCtaText: { fontSize: 15, fontWeight: '700', color: palette.amber },
   chartCard: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: theme.borderSubtle,

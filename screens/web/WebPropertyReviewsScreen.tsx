@@ -9,10 +9,11 @@ import { withTimeout } from '../../utils/asyncHelpers';
 import { getReviewsForListingResult, summarizeReviews, PropertyReview, ReviewSummary } from '../../services/reviewService';
 import { C, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
 
+import { palette } from '../../constants/tokens';
 const GRADIENTS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'],
+  [palette.coral, '#FFA500'],
   ['#4ECDC4', '#5B7FFF'],
-  ['#A855F7', '#FF6B6B'],
+  [palette.amber, palette.coral],
   ['#3ECF8E', '#4ECDC4'],
 ];
 

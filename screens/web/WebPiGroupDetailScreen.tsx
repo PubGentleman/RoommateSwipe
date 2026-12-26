@@ -9,7 +9,8 @@ import { notify, confirmAction } from './_actions';
 import { getGroupById, getGroupMembers, getShortlist } from '../../services/preformedGroupService';
 import type { PreformedGroup, PreformedGroupMember, GroupShortlistItem } from '../../types/models';
 
-const PI_PURPLE = '#A855F7';
+import { palette } from '../../constants/tokens';
+const PI_AMBER = palette.amber;
 const SCORE_GREEN = '#4ADE80';
 const RED = '#E04848';
 
@@ -17,7 +18,7 @@ const GRADIENTS: [string, string][] = [
   ['#667EEA', '#764BA2'],
   ['#F59E0B', '#EF4444'],
   ['#4ADE80', '#3B82F6'],
-  ['#EC4899', '#A855F7'],
+  ['#EC4899', palette.amber],
   ['#06B6D4', '#3B82F6'],
 ];
 
@@ -48,7 +49,7 @@ function StatusTracker({ status }: { status: PreformedGroup['status'] }) {
                 style={[
                   s.dot,
                   state === 'done' && { backgroundColor: SCORE_GREEN, borderColor: SCORE_GREEN },
-                  state === 'active' && { backgroundColor: PI_PURPLE, borderColor: PI_PURPLE },
+                  state === 'active' && { backgroundColor: PI_AMBER, borderColor: PI_AMBER },
                 ]}
               >
                 <Text
@@ -64,7 +65,7 @@ function StatusTracker({ status }: { status: PreformedGroup['status'] }) {
               <Text
                 style={[
                   s.stepLabel,
-                  state === 'active' && { color: PI_PURPLE, fontWeight: '700' },
+                  state === 'active' && { color: PI_AMBER, fontWeight: '700' },
                   state === 'done' && { color: SCORE_GREEN, fontWeight: '600' },
                 ]}
               >
@@ -217,12 +218,12 @@ export default function WebPiGroupDetailScreen() {
         <View style={s.left}>
           <View style={s.card}>
             <View style={s.summaryHeader}>
-              <Text style={{ fontSize: 18, color: PI_PURPLE, fontWeight: '700' }}>π</Text>
+              <Text style={{ fontSize: 18, color: PI_AMBER, fontWeight: '700' }}>π</Text>
               <Text style={s.cardTitle}>{group.name || 'Group Summary'}</Text>
             </View>
 
             <View style={s.statsRow}>
-              <StatBox value={`${joined}/${group.group_size}`} label="Members" color={PI_PURPLE} />
+              <StatBox value={`${joined}/${group.group_size}`} label="Members" color={PI_AMBER} />
               <StatBox value={budgetLabel} label="Budget / mo" color="#3B82F6" />
               <StatBox value={group.desired_bedroom_count ? `${group.desired_bedroom_count} BR` : 'Any'} label="Target" color={H.primary} />
               <StatBox value={STATUS_LABELS[group.status]} label="Stage" color={SCORE_GREEN} />
@@ -297,13 +298,13 @@ export default function WebPiGroupDetailScreen() {
           ) : null}
 
           <View style={s.actionStack}>
-            <Pressable style={[s.actionBtn, { backgroundColor: PI_PURPLE }]} onPress={onIntro}>
+            <Pressable style={[s.actionBtn, { backgroundColor: PI_AMBER }]} onPress={onIntro}>
               <Feather name="mail" size={14} color="#fff" />
               <Text style={[s.actionBtnText, { color: '#fff' }]}>Send Introduction</Text>
             </Pressable>
-            <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 2, borderColor: PI_PURPLE }]} onPress={onMatch}>
-              <Feather name="home" size={14} color={PI_PURPLE} />
-              <Text style={[s.actionBtnText, { color: PI_PURPLE }]}>Manage Shortlist</Text>
+            <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 2, borderColor: PI_AMBER }]} onPress={onMatch}>
+              <Feather name="home" size={14} color={PI_AMBER} />
+              <Text style={[s.actionBtnText, { color: PI_AMBER }]}>Manage Shortlist</Text>
             </Pressable>
             <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 2, borderColor: RED }]} onPress={onRelease}>
               <Feather name="unlock" size={14} color={RED} />
@@ -359,10 +360,10 @@ const s = StyleSheet.create({
   tagPillText: { fontSize: 12, color: H.ink2, fontWeight: '500' },
 
   piBox: {
-    backgroundColor: 'rgba(168,85,247,0.06)', borderRadius: R.md,
+    backgroundColor: 'rgba(255,176,0,0.06)', borderRadius: R.md,
     paddingVertical: 14, paddingHorizontal: 16, marginBottom: 16,
   },
-  piBoxLabel: { fontSize: 12, fontWeight: '700', color: PI_PURPLE, marginBottom: 6 },
+  piBoxLabel: { fontSize: 12, fontWeight: '700', color: PI_AMBER, marginBottom: 6 },
   piBoxText: { fontSize: 13, color: H.ink2, lineHeight: 21 },
 
   detailsList: { gap: 8 },

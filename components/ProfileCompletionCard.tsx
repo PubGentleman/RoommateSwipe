@@ -2,6 +2,7 @@ import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
 import React from 'react';
 import { View, StyleSheet, Pressable, Text } from 'react-native';
 import Animated, {
+import { palette } from '../constants/tokens';
   useAnimatedStyle,
   withDelay,
   withSpring,
@@ -426,7 +427,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textSecondary,
   },
   boostText: {
-    color: '#ff8070',
+    color: palette.coral,
     fontWeight: '600',
   },
   moreLink: {
@@ -437,7 +438,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   moreLinkText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   completeRow: {
     flexDirection: 'row',

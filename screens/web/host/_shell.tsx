@@ -9,6 +9,7 @@ import { navKeyEnabled } from '../../../constants/noLicenseFlags';
 import { HOST_WEB_NAV } from '../../../utils/roleAccess';
 import { SidebarFrame, useSidebarInsets } from '../../../components/web/SidebarPanel';
 
+import { palette } from '../../../constants/tokens';
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const H = {
@@ -19,7 +20,7 @@ export const H = {
   ink2: '#4A4F55',
   ink3: '#4A4F55',
   ink4: '#6B737C',
-  primary: '#FF5A4A',
+  primary: palette.coral,
   primaryDark: '#E8402F',
   primaryLight: '#FFE9E6',
   secondary: '#4ECDC4',

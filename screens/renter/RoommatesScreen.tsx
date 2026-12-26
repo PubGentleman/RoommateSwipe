@@ -99,6 +99,7 @@ import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCounter';
 
+import { palette } from '../../constants/tokens';
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
 const PROFILE_PROMPT_DISMISS_KEY = 'profile_prompt_dismissed_date';
 const PROFILE_PROMPT_COOLDOWN_DAYS = 7;
@@ -170,7 +171,7 @@ const MatchInsights = ({ score }: { score: MatchScore }) => {
                   insightStyles.barFill,
                   {
                     width: `${Math.max(5, cat.pct)}%`,
-                    backgroundColor: cat.pct >= 80 ? '#3ECF8E' : cat.pct >= 50 ? '#ff6b5b' : '#f59e0b',
+                    backgroundColor: cat.pct >= 80 ? '#3ECF8E' : cat.pct >= 50 ? palette.coral : '#f59e0b',
                   },
                 ]}
               />
@@ -1203,13 +1204,13 @@ const RoommatesScreenInner = () => {
     <View style={styles.citySelectorRow}>
       <CityPillButton activeCity={activeCity} activeSubArea={activeSubArea} onPress={() => setShowCityPicker(true)} />
       <Pressable
-        style={[styles.filterIconButton, getActiveFilterCount(matchFilters) > 0 ? { borderColor: '#ff6b5b' } : null]}
+        style={[styles.filterIconButton, getActiveFilterCount(matchFilters) > 0 ? { borderColor: palette.coral } : null]}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           setShowFilterSheet(true);
         }}
       >
-        <Feather name="sliders" size={18} color={getActiveFilterCount(matchFilters) > 0 ? '#ff6b5b' : '#FFFFFF'} />
+        <Feather name="sliders" size={18} color={getActiveFilterCount(matchFilters) > 0 ? palette.coral : '#FFFFFF'} />
         {getActiveFilterCount(matchFilters) > 0 ? (
           <View style={styles.filterBadge}>
             <ThemedText style={styles.filterBadgeText}>{getActiveFilterCount(matchFilters)}</ThemedText>
@@ -1272,7 +1273,7 @@ const RoommatesScreenInner = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={styles.boostSheetIconWrap}>
-                      <Feather name="zap" size={28} color="#ff6b5b" />
+                      <Feather name="zap" size={28} color={palette.coral} />
                     </View>
                     <Text style={styles.boostSheetTitle}>Boost Your Profile</Text>
                     <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks</Text>
@@ -1291,7 +1292,7 @@ const RoommatesScreenInner = () => {
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Text style={styles.boostTierLabel}>{option.label}</Text>
                             {option.badge ? (
-                              <View style={[styles.boostTierBadge, { backgroundColor: option.highlight ? '#FF6B6B' : '#22C55E' }]}>
+                              <View style={[styles.boostTierBadge, { backgroundColor: option.highlight ? palette.coral : '#22C55E' }]}>
                                 <Text style={styles.boostTierBadgeText}>{option.badge}</Text>
                               </View>
                             ) : null}
@@ -1307,7 +1308,7 @@ const RoommatesScreenInner = () => {
                     onPress={() => handleBoostConfirm(true)}
                     disabled={processingBoost}
                   >
-                    <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
+                    <LinearGradient colors={[palette.coral, '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
                       <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : 'Not available in the app yet'}</Text>
                     </LinearGradient>
                   </Pressable>
@@ -1362,7 +1363,7 @@ const RoommatesScreenInner = () => {
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Text style={styles.boostTierLabel}>{option.label}</Text>
                                 {option.badge ? (
-                                  <View style={[styles.boostTierBadge, { backgroundColor: option.highlight ? '#FF6B6B' : '#22C55E' }]}>
+                                  <View style={[styles.boostTierBadge, { backgroundColor: option.highlight ? palette.coral : '#22C55E' }]}>
                                     <Text style={styles.boostTierBadgeText}>{option.badge}</Text>
                                   </View>
                                 ) : null}
@@ -1378,7 +1379,7 @@ const RoommatesScreenInner = () => {
                         onPress={() => handleBoostConfirm(true)}
                         disabled={processingBoost}
                       >
-                        <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
+                        <LinearGradient colors={[palette.coral, '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
                           <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : 'Not available in the app yet'}</Text>
                         </LinearGradient>
                       </Pressable>
@@ -1533,7 +1534,7 @@ const RoommatesScreenInner = () => {
           </ThemedText>
           {getActiveFilterCount(matchFilters) > 0 ? (
             <Pressable
-              style={[styles.resetButton, { backgroundColor: '#ff6b5b' }]}
+              style={[styles.resetButton, { backgroundColor: palette.coral }]}
               onPress={handleRelaxFilters}
             >
               <Feather name="x-circle" size={20} color="#FFFFFF" />
@@ -1814,7 +1815,7 @@ const RoommatesScreenInner = () => {
             style={styles.bestMatchCard}
           >
             <View style={styles.bestMatchHeader}>
-              <Feather name="zap" size={14} color="#ff6b5b" />
+              <Feather name="zap" size={14} color={palette.coral} />
               <ThemedText style={styles.bestMatchLabel}>YOUR BEST MATCH TODAY</ThemedText>
             </View>
             <View style={styles.bestMatchContent}>
@@ -1850,7 +1851,7 @@ const RoommatesScreenInner = () => {
               }}
             >
               <ThemedText style={styles.findInDeckText}>Find in deck</ThemedText>
-              <Feather name="arrow-right" size={14} color="#ff6b5b" />
+              <Feather name="arrow-right" size={14} color={palette.coral} />
             </Pressable>
           </LinearGradient>
         </Animated.View>
@@ -1859,7 +1860,7 @@ const RoommatesScreenInner = () => {
           onPress={() => setShowPaywall(true)}
           style={styles.lockedBestMatchBanner}
         >
-          <Feather name="zap" size={14} color="#ff6b5b" />
+          <Feather name="zap" size={14} color={palette.coral} />
           <ThemedText style={styles.lockedBestMatchText}>
             Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
           </ThemedText>
@@ -2038,7 +2039,7 @@ const RoommatesScreenInner = () => {
                   </View>
                 ) : null}
                 <View style={styles.tagMatch}>
-                  <Feather name="heart" size={12} color="#ff8070" />
+                  <Feather name="heart" size={12} color={palette.coral} />
                   <ThemedText style={styles.tagMatchText}>{currentProfile.compatibility ?? 50}% Match</ThemedText>
                 </View>
                 {renterLimits.hasPiDeckReranking && piBoostedIds.has(currentProfile.id) ? (
@@ -2092,7 +2093,7 @@ const RoommatesScreenInner = () => {
                     <View style={{ flexDirection: 'row', gap: 6 }}>
                       {shared.map(tagId => (
                         <View key={tagId} style={{ backgroundColor: 'rgba(255,107,91,0.15)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>
-                          <ThemedText style={{ fontSize: 11, color: '#ff6b5b', fontWeight: '600' }}>{getTagLabel(tagId)}</ThemedText>
+                          <ThemedText style={{ fontSize: 11, color: palette.coral, fontWeight: '600' }}>{getTagLabel(tagId)}</ThemedText>
                         </View>
                       ))}
                     </View>
@@ -2125,7 +2126,7 @@ const RoommatesScreenInner = () => {
                   }}
                 >
                   <View style={styles.pairListingHeader}>
-                    <Feather name="home" size={11} color="#ff6b5b" />
+                    <Feather name="home" size={11} color={palette.coral} />
                     <Text style={styles.pairListingHeaderText}>
                       Perfect listing for you two
                     </Text>
@@ -2404,7 +2405,7 @@ const RoommatesScreenInner = () => {
               <Feather name="x" size={20} color={theme.text} />
             </Pressable>
             <View style={styles.firstSessionIconWrap}>
-              <Feather name="user-check" size={36} color="#ff6b5b" />
+              <Feather name="user-check" size={36} color={palette.coral} />
             </View>
             <ThemedText style={styles.firstSessionTitle}>Let's set up your profile</ThemedText>
             <ThemedText style={styles.firstSessionSub}>
@@ -2419,7 +2420,7 @@ const RoommatesScreenInner = () => {
               }}
             >
               <LinearGradient
-                colors={['#ff6b5b', '#e83a2a']}
+                colors={[palette.coral, '#e83a2a']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.firstSessionPrimaryGrad}
@@ -2679,13 +2680,13 @@ const RoommatesScreenInner = () => {
                 Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </ThemedText>
               <Pressable
-                style={[styles.vipUpgradeButton, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#ff6b5b', marginBottom: Spacing.sm }]}
+                style={[styles.vipUpgradeButton, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: palette.coral, marginBottom: Spacing.sm }]}
                 onPress={() => {
                   setShowSuperInterestUpsell(false);
                   (navigation as any).navigate('Plans');
                 }}
               >
-                <ThemedText style={[Typography.h3, { color: '#ff6b5b' }]}>
+                <ThemedText style={[Typography.h3, { color: palette.coral }]}>
                   Get more with Plus
                 </ThemedText>
               </Pressable>
@@ -2851,7 +2852,7 @@ const RoommatesScreenInner = () => {
                       { icon: 'home' as const, label: 'Rooms', value: `${currentProfile.preferences?.bedrooms ?? 1} bd` },
                     ].map((stat, i) => (
                       <View key={i} style={[styles.pdStat, i < 3 && styles.pdStatBorder]}>
-                        <Feather name={stat.icon} size={16} color="#ff6b5b" />
+                        <Feather name={stat.icon} size={16} color={palette.coral} />
                         <Text style={styles.pdStatValue}>{stat.value}</Text>
                         <Text style={styles.pdStatLabel}>{stat.label}</Text>
                       </View>
@@ -2883,10 +2884,10 @@ const RoommatesScreenInner = () => {
                         backgroundColor: 'rgba(255,255,255,0.04)',
                         borderRadius: 14,
                         borderLeftWidth: 3,
-                        borderLeftColor: '#ff6b5b',
+                        borderLeftColor: palette.coral,
                       }}>
                         <Text style={{
-                          color: '#ff6b5b',
+                          color: palette.coral,
                           fontSize: 11,
                           fontWeight: '700',
                           letterSpacing: 0.5,
@@ -2916,7 +2917,7 @@ const RoommatesScreenInner = () => {
                     <View style={styles.pdSection}>
                       <View style={{
                         padding: 14,
-                        backgroundColor: 'rgba(168,85,247,0.06)',
+                        backgroundColor: 'rgba(255,176,0,0.06)',
                         borderRadius: 14,
                         borderLeftWidth: 3,
                         borderLeftColor: '#FFB000',
@@ -2959,7 +2960,7 @@ const RoommatesScreenInner = () => {
                             if (v >= 1.5) return 'Relaxed about mess';
                             return 'Very laid-back about cleanliness';
                           })(),
-                          color: '#ff6b5b',
+                          color: palette.coral,
                         },
                         {
                           icon: 'users' as const,
@@ -2972,7 +2973,7 @@ const RoommatesScreenInner = () => {
                             if (v >= 1.5) return 'Prefers a quieter home';
                             return 'Needs a very quiet environment';
                           })(),
-                          color: '#ff6b5b',
+                          color: palette.coral,
                         },
                         {
                           icon: 'briefcase' as const,
@@ -2988,7 +2989,7 @@ const RoommatesScreenInner = () => {
                             if (s === 'freelance') return 'Works from home on flexible hours';
                             return 'Schedule varies';
                           })(),
-                          color: '#ff6b5b',
+                          color: palette.coral,
                         },
                         currentProfile.lifestyle?.pets
                           ? { icon: 'heart' as const, value: 'Has Pets', sub: 'Will bring a pet to the apartment', color: '#f39c12' }
@@ -2997,7 +2998,7 @@ const RoommatesScreenInner = () => {
                           ? { icon: 'wind' as const, value: 'Smoking OK', sub: 'Open to smoking in shared spaces', color: theme.textSecondary }
                           : { icon: 'x' as const, value: 'No Smoking', sub: 'Prefers a smoke-free home', color: theme.textSecondary },
                         currentProfile.preferences?.privateBathroom
-                          ? { icon: 'droplet' as const, value: 'Needs Private Bath', sub: 'Requires their own bathroom', color: '#ff6b5b' }
+                          ? { icon: 'droplet' as const, value: 'Needs Private Bath', sub: 'Requires their own bathroom', color: palette.coral }
                           : null,
                       ] as (null | { icon: any; value: string; sub: string; color: string })[])
                         .filter(Boolean)
@@ -3063,7 +3064,7 @@ const RoommatesScreenInner = () => {
                                       borderWidth: isShared ? 0 : 1,
                                       borderColor: 'rgba(255,255,255,0.15)',
                                     }}>
-                                      <Text style={{ fontSize: 12, fontWeight: '500', color: isShared ? '#ff6b5b' : '#FFFFFF' }}>
+                                      <Text style={{ fontSize: 12, fontWeight: '500', color: isShared ? palette.coral : '#FFFFFF' }}>
                                         {tag.label}
                                       </Text>
                                     </View>
@@ -3085,7 +3086,7 @@ const RoommatesScreenInner = () => {
                           <Text style={{ fontSize: 22, marginRight: 8 }}>
                             {getZodiacSymbol(user.zodiacSign)}
                           </Text>
-                          <Feather name="heart" size={16} color="#ff6b5b" />
+                          <Feather name="heart" size={16} color={palette.coral} />
                           <Text style={{ fontSize: 22, marginLeft: 8 }}>
                             {getZodiacSymbol(currentProfile.zodiacSign)}
                           </Text>
@@ -3122,8 +3123,8 @@ const RoommatesScreenInner = () => {
                       }}
                       onPress={() => setShowWhyModal(true)}
                     >
-                      <Feather name="zap" size={14} color="#ff6b5b" />
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#ff6b5b' }}>
+                      <Feather name="zap" size={14} color={palette.coral} />
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: palette.coral }}>
                         Why this match?
                       </Text>
                     </Pressable>
@@ -3137,9 +3138,9 @@ const RoommatesScreenInner = () => {
                         gap: 6,
                         paddingVertical: 11,
                         borderRadius: 12,
-                        backgroundColor: 'rgba(168,85,247,0.1)',
+                        backgroundColor: 'rgba(255,176,0,0.1)',
                         borderWidth: 1,
-                        borderColor: 'rgba(168,85,247,0.2)',
+                        borderColor: 'rgba(255,176,0,0.2)',
                       }}
                       onPress={() => {
                         setShowProfileDetail(false);
@@ -3147,8 +3148,8 @@ const RoommatesScreenInner = () => {
                         setTimeout(() => (navigation as any).navigate('Plans'), 200);
                       }}
                     >
-                      <Feather name="lock" size={13} color="#a855f7" />
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#a855f7' }}>
+                      <Feather name="lock" size={13} color={palette.amber} />
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: palette.amber }}>
                         Why this match?
                       </Text>
                     </Pressable>
@@ -3330,7 +3331,7 @@ const RoommatesScreenInner = () => {
                         borderRadius: 4,
                         overflow: 'hidden',
                         borderWidth: photoGridIndex === i ? 2 : 0,
-                        borderColor: '#ff6b5b',
+                        borderColor: palette.coral,
                       }}
                     >
                       <Image
@@ -3484,7 +3485,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -3516,7 +3517,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   filterChipDismissibleText: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   lowProfileBanner: {
     flexDirection: 'row',
@@ -3553,7 +3554,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.card,
   },
   cardBoostedGlow: {
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.6,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
@@ -3564,7 +3565,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cardHighlightedGlow: {
     borderWidth: 2,
     borderColor: 'rgba(255,107,91,0.5)',
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.4,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
@@ -3761,11 +3762,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   tagMatchText: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#ff8070',
+    color: palette.coral,
   },
   piLookingFor: {
     fontSize: 12,
-    color: 'rgba(168,85,247,0.8)',
+    color: 'rgba(255,176,0,0.8)',
     fontStyle: 'italic',
     marginTop: 4,
     marginBottom: 2,
@@ -3791,19 +3792,19 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   piSkeletonBar: {
     height: 10,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     borderRadius: 5,
   },
   piPickBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.3)',
+    borderColor: 'rgba(255,176,0,0.3)',
   },
   piPickText: {
     color: '#FFB000',
@@ -3814,15 +3815,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.3)',
+    borderColor: 'rgba(255,176,0,0.3)',
   },
   whyMatchText: {
-    color: '#FF6B6B',
+    color: palette.coral,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -3838,7 +3839,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(255,107,107,0.25)',
   },
   askAIPillText: {
-    color: '#FF6B6B',
+    color: palette.coral,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -4109,9 +4110,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#2ecc71',
   },
   pdZodiacPill: {
-    backgroundColor: 'rgba(168,85,247,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.35)',
+    borderColor: 'rgba(255,176,0,0.35)',
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -4256,7 +4257,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 16,
     paddingVertical: 15,
   },
@@ -4336,7 +4337,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostSheetPrice: {
     fontSize: 26,
     fontWeight: '800' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
     marginBottom: 2,
   },
   boostSheetPriceSub: {
@@ -4379,7 +4380,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1.5, borderColor: theme.border,
   },
   boostTierRowSelected: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     backgroundColor: 'rgba(255,107,91,0.08)',
   },
   boostTierLabel: {
@@ -4395,7 +4396,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostTierPrice: {
     fontSize: 16,
     fontWeight: '800' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   boostTierBadge: {
     paddingHorizontal: 7,
@@ -4424,7 +4425,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   bestMatchLabel: {
     fontSize: 11,
     fontWeight: '800' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
     letterSpacing: 1,
   },
   bestMatchContent: {
@@ -4457,7 +4458,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   bestMatchScoreNum: {
     fontSize: 22,
     fontWeight: '800' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   bestMatchScoreLabel: {
     fontSize: 10,
@@ -4477,7 +4478,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   findInDeckText: {
     fontSize: 13,
     fontWeight: '700' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   lockedBestMatchBanner: {
     flexDirection: 'row' as const,
@@ -4647,7 +4648,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   swipeLimitTimer: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600' as const,
     marginBottom: 24,
   },
@@ -4655,7 +4656,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: '100%' as any,
     height: 52,
     borderRadius: 16,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,

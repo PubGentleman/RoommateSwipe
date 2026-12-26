@@ -111,7 +111,7 @@ describe('Products & Pricing helpers', () => {
     expect(canMutate('read_only', 'flag.write')).toBe(false);
     const ui = read('screens/web/admin/AdminProductsPricingTab.tsx');
     expect(ui).toContain('#111111');
-    expect(ui).toContain('#FF5A4A');
+    expect(ui).toContain('palette.coral');
     expect(ui).toContain('confirmEnable');
     expect(read('screens/web/admin/WebAdminConsoleScreen.tsx')).toContain('AdminProductsPricingTab');
   });

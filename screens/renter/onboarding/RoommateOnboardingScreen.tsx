@@ -94,7 +94,7 @@ function SelectionCard({
   subtitle,
   selected,
   onPress,
-  accentColor = '#ff6b5b',
+  accentColor = palette.coral,
   danger = false,
   role = 'checkbox',
 }: {
@@ -132,7 +132,7 @@ function SelectionCard({
 }
 
 function OptionCard({
-  icon, label, subtitle, selected, onPress, accentColor = '#ff6b5b',
+  icon, label, subtitle, selected, onPress, accentColor = palette.coral,
 }: {
   icon: keyof typeof Feather.glyphMap; label: string; subtitle?: string; selected: boolean; onPress: () => void; accentColor?: string;
 }) {
@@ -151,7 +151,7 @@ function OptionCard({
 }
 
 function ScaleSelector({
-  levels, selected, onSelect, accentColor = '#ff6b5b',
+  levels, selected, onSelect, accentColor = palette.coral,
 }: {
   levels: { value: string; icon: keyof typeof Feather.glyphMap; label: string; desc?: string }[];
   selected: string; onSelect: (v: string) => void; accentColor?: string;
@@ -284,7 +284,7 @@ export default function RoommateOnboardingScreen() {
                 subtitle={rt.desc}
                 selected={roomTypes.includes(rt.id)}
                 onPress={() => toggleRoomType(rt.id)}
-                accentColor="#ff6b5b"
+                accentColor={palette.coral}
               />
             ))}
           </View>
@@ -401,7 +401,7 @@ export default function RoommateOnboardingScreen() {
           </Pressable>
         ))}
       </View>
-      <View style={[styles.letterInput, idealRoommate.length > 0 ? { borderColor: '#A855F7' } : null]}>
+      <View style={[styles.letterInput, idealRoommate.length > 0 ? { borderColor: palette.amber } : null]}>
         <TextInput
           style={styles.letterTextInput}
           placeholder="e.g. Someone who's tidy, respectful of quiet hours, and enjoys cooking together occasionally..."
@@ -727,7 +727,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 3,
     height: 16,
     borderRadius: 2,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   sectionLabelText: {
     fontSize: 16,
@@ -915,7 +915,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     padding: 14,
-    backgroundColor: 'rgba(168,85,247,0.08)',
+    backgroundColor: 'rgba(255,176,0,0.08)',
     borderRadius: 14,
     marginTop: 12,
     alignItems: 'center',

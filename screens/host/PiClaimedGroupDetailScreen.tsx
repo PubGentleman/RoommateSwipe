@@ -19,10 +19,11 @@ import {
 import { sendGroupMessage } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 const GOLD = '#ffd700';
 
 type ClaimProgress = 'Claimed' | 'Contacted' | 'Applied' | 'Moved in';
@@ -226,7 +227,7 @@ export const PiClaimedGroupDetailScreen = () => {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={PURPLE} />
+          <ActivityIndicator size="large" color={AMBER_PI} />
           <Text style={styles.loadingText}>Loading group details...</Text>
         </View>
       </View>
@@ -266,7 +267,7 @@ export const PiClaimedGroupDetailScreen = () => {
                   <Pressable
                     style={[
                       styles.stepDot,
-                      isActive ? { backgroundColor: PURPLE, borderColor: PURPLE } : null,
+                      isActive ? { backgroundColor: AMBER_PI, borderColor: AMBER_PI } : null,
                     ]}
                     onPress={() => {
                       if (idx <= currentIdx + 1) {
@@ -278,11 +279,11 @@ export const PiClaimedGroupDetailScreen = () => {
                       <Feather name="check" size={10} color={theme.text} />
                     ) : null}
                   </Pressable>
-                  <Text style={[styles.stepLabel, isActive ? { color: PURPLE } : null]}>
+                  <Text style={[styles.stepLabel, isActive ? { color: AMBER_PI } : null]}>
                     {step}
                   </Text>
                   {!isLast ? (
-                    <View style={[styles.stepLine, isActive ? { backgroundColor: PURPLE } : null]} />
+                    <View style={[styles.stepLine, isActive ? { backgroundColor: AMBER_PI } : null]} />
                   ) : null}
                 </View>
               );
@@ -294,7 +295,7 @@ export const PiClaimedGroupDetailScreen = () => {
           <Text style={styles.sectionLabel}>GROUP SUMMARY</Text>
           <View style={styles.summaryRow}>
             <View style={styles.summaryItem}>
-              <Feather name="users" size={16} color={PURPLE} />
+              <Feather name="users" size={16} color={AMBER_PI} />
               <Text style={styles.summaryValue}>{members.length}</Text>
               <Text style={styles.summaryLabel}>Members</Text>
             </View>
@@ -334,7 +335,7 @@ export const PiClaimedGroupDetailScreen = () => {
 
           {group.pi_rationale ? (
             <View style={styles.rationaleBox}>
-              <Feather name="cpu" size={13} color={PURPLE} />
+              <Feather name="cpu" size={13} color={AMBER_PI} />
               <Text style={styles.rationaleText}>{group.pi_rationale}</Text>
             </View>
           ) : null}
@@ -355,7 +356,7 @@ export const PiClaimedGroupDetailScreen = () => {
                 const icon = iconMap[amenity.toLowerCase()] || 'check';
                 return (
                   <View key={amenity} style={styles.amenityTag}>
-                    <Feather name={icon as string} size={12} color={PURPLE} />
+                    <Feather name={icon as string} size={12} color={AMBER_PI} />
                     <Text style={styles.amenityTagText}>{amenity}</Text>
                   </View>
                 );
@@ -420,7 +421,7 @@ export const PiClaimedGroupDetailScreen = () => {
 
             {member.pi_reason ? (
               <View style={styles.memberPiRow}>
-                <Feather name="cpu" size={11} color={PURPLE} />
+                <Feather name="cpu" size={11} color={AMBER_PI} />
                 <Text style={styles.memberPiText} numberOfLines={2}>{member.pi_reason}</Text>
               </View>
             ) : null}
@@ -455,7 +456,7 @@ export const PiClaimedGroupDetailScreen = () => {
             style={styles.secondaryBtn}
             onPress={() => setShowListingPicker(true)}
           >
-            <Feather name="home" size={16} color={PURPLE} />
+            <Feather name="home" size={16} color={AMBER_PI} />
             <Text style={styles.secondaryBtnText}>
               {matchedListingId ? 'Change Listing' : 'Match to Listing'}
             </Text>
@@ -513,7 +514,7 @@ export const PiClaimedGroupDetailScreen = () => {
                       </Text>
                     </View>
                     {matchedListingId === item.id ? (
-                      <Feather name="check-circle" size={18} color={PURPLE} />
+                      <Feather name="check-circle" size={18} color={AMBER_PI} />
                     ) : null}
                   </Pressable>
                 )}
@@ -576,7 +577,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   neighborhoodText: { color: theme.textMuted, fontSize: 12, flex: 1 },
   rationaleBox: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 8,
-    backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, marginTop: 4,
+    backgroundColor: AMBER_PI + '10', borderRadius: 10, padding: 12, marginTop: 4,
   },
   rationaleText: {
     color: theme.textFaint, fontSize: 12, lineHeight: 17, flex: 1,
@@ -610,7 +611,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   memberScoreText: { fontSize: 12, fontWeight: '700' },
   memberBio: { color: theme.textFaint, fontSize: 12, lineHeight: 17, marginBottom: 6 },
   memberPiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  memberPiText: { color: PURPLE, fontSize: 11, flex: 1, lineHeight: 15 },
+  memberPiText: { color: AMBER_PI, fontSize: 11, flex: 1, lineHeight: 15 },
   matchedListingCard: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: theme.borderSubtle,
@@ -623,15 +624,15 @@ const createStyles = (theme: any) => StyleSheet.create({
   actionSection: { marginTop: 24, gap: 10 },
   primaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 14,
+    backgroundColor: AMBER_PI, borderRadius: 12, paddingVertical: 14,
   },
   primaryBtnText: { color: theme.text, fontSize: 15, fontWeight: '600' },
   secondaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: PURPLE + '15', borderRadius: 12, paddingVertical: 14,
-    borderWidth: 1, borderColor: PURPLE + '30',
+    backgroundColor: AMBER_PI + '15', borderRadius: 12, paddingVertical: 14,
+    borderWidth: 1, borderColor: AMBER_PI + '30',
   },
-  secondaryBtnText: { color: PURPLE, fontSize: 15, fontWeight: '600' },
+  secondaryBtnText: { color: AMBER_PI, fontSize: 15, fontWeight: '600' },
   releaseBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: 'rgba(255,107,91,0.1)', borderRadius: 12, paddingVertical: 14,
@@ -655,7 +656,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 10, marginBottom: 6, backgroundColor: theme.surface1,
   },
   listingOptionActive: {
-    backgroundColor: PURPLE + '15', borderWidth: 1, borderColor: PURPLE + '30',
+    backgroundColor: AMBER_PI + '15', borderWidth: 1, borderColor: AMBER_PI + '30',
   },
   listingOptionThumb: {
     width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center',

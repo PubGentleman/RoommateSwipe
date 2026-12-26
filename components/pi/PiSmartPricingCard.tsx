@@ -1,7 +1,7 @@
 /**
  * Pi Smart Pricing card for host listing create/edit price steps (CTO-124, Dec 25 2026). iOS + web.
  *
- * Amber #FFB000 Pi badge, 1px #111111 keylines, >= 14px text, no violet, flat design.
+ * Amber #FFB000 Pi badge, 1px #111111 keylines, >= 14px text, no PI_ACCENT, flat design.
  * Shows the suggested monthly range, the real comp count / honest confidence badge, plain-English reasons, the
  * NYC reference disclosure when live comps are thin, and a one-tap "Apply $X/mo" that only fills the rent input.
  * It never saves, publishes, or changes listing status.

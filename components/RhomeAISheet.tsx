@@ -18,14 +18,15 @@ import type { RefinementQuestion } from '../utils/refinementQuestions';
 import type { RoommateProfile, User, Message, Group, Conversation } from '../types/models';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
-/** Pi brand accent: flat amber #FFB000 (Direction A). Coral and violet are retired for Pi. */
+/** Pi brand accent: flat amber #FFB000 (Direction A). Coral and PI_ACCENT are retired for Pi. */
+import { palette } from '../constants/tokens';
 export const PI_ACCENT = '#FFB000';
 const ACCENT = PI_ACCENT;
 /** Ink for text/icons drawn on the amber accent (white on amber fails contrast). */
 const PI_INK = '#111111';
 
 const GREEN = '#2ecc71';
-const URGENCY_RED = '#FF6B6B';
+const URGENCY_RED = palette.coral;
 const URGENCY_GREEN = '#4CAF50';
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SHEET_HEIGHT = SCREEN_HEIGHT * 0.8;
@@ -172,7 +173,7 @@ const FeedbackThumbs = ({ id, onFeedback }: { id: string; onFeedback?: (id: stri
 
 const INSIGHT_COLORS = {
   warning:  { color: '#f39c12', bg: 'rgba(243,156,18,0.1)',  border: 'rgba(243,156,18,0.2)',  icon: 'alert-triangle' as const },
-  tip:      { color: '#ff6b5b', bg: 'rgba(255,107,91,0.08)', border: 'rgba(255,107,91,0.15)', icon: 'zap' as const },
+  tip:      { color: palette.coral, bg: 'rgba(255,107,91,0.08)', border: 'rgba(255,107,91,0.15)', icon: 'zap' as const },
   positive: { color: '#2ecc71', bg: 'rgba(46,204,113,0.08)', border: 'rgba(46,204,113,0.15)', icon: 'trending-up' as const },
 };
 
@@ -1121,9 +1122,9 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
     if (plan === 'free' || plan === 'none') {
       return (
         <>
-          <View style={{ backgroundColor: 'rgba(168,85,247,0.08)', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(168,85,247,0.15)' }}>
+          <View style={{ backgroundColor: 'rgba(255,176,0,0.08)', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,176,0,0.15)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <Feather name="lock" size={16} color="#a855f7" />
+              <Feather name="lock" size={16} color={palette.amber} />
               <Text style={{ fontSize: 15, fontWeight: '700', color: theme.text }}>AI Insights Locked</Text>
             </View>
             <Text style={{ fontSize: 13, color: theme.textSecondary, lineHeight: 19, marginBottom: 12 }}>
@@ -1131,9 +1132,9 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
             </Text>
             <Pressable
               onPress={() => { onDismiss(); onNavigate?.('HostSubscription'); }}
-              style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(168,85,247,0.2)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 }}
+              style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,176,0,0.2)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 }}
             >
-              <Text style={{ fontSize: 13, fontWeight: '700', color: '#a855f7' }}>Upgrade</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: palette.amber }}>Upgrade</Text>
             </Pressable>
           </View>
         </>

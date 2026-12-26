@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isAtLeast18 } from '../utils/dateUtils';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface DatePickerModalProps {
   visible: boolean;
   onClose: () => void;
@@ -291,7 +292,7 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
               <Switch
                 value={isFlexible}
                 onValueChange={setIsFlexible}
-                trackColor={{ false: theme.borderLight, true: '#ff6b5b' }}
+                trackColor={{ false: theme.borderLight, true: palette.coral }}
                 thumbColor="#fff"
               />
             </View>
@@ -299,7 +300,7 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
 
           {isFlexible ? (
             <View style={styles.flexContent}>
-              <Feather name="calendar" size={32} color="#ff6b5b" style={{ marginBottom: 12 }} />
+              <Feather name="calendar" size={32} color={palette.coral} style={{ marginBottom: 12 }} />
               <Text style={styles.flexText}>
                 Showing all listings regardless of move-in date
               </Text>
@@ -323,13 +324,13 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
 
               <View style={styles.monthNav}>
                 <Pressable onPress={goToPrevMonth} hitSlop={12}>
-                  <Feather name="chevron-left" size={24} color="#ff6b5b" />
+                  <Feather name="chevron-left" size={24} color={palette.coral} />
                 </Pressable>
                 <Text style={styles.monthText}>
                   {MONTHS[viewMonth]} {viewYear}
                 </Text>
                 <Pressable onPress={goToNextMonth} hitSlop={12}>
-                  <Feather name="chevron-right" size={24} color="#ff6b5b" />
+                  <Feather name="chevron-right" size={24} color={palette.coral} />
                 </Pressable>
               </View>
 
@@ -398,7 +399,7 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
 
           {showUpsell ? (
             <View style={styles.upsellRow}>
-              <Feather name="lock" size={14} color="#ff6b5b" />
+              <Feather name="lock" size={14} color={palette.coral} />
               <Text style={styles.upsellText}>{getUpsellText()}</Text>
               {onUpgrade ? (
                 <Pressable onPress={() => { onClose(); onUpgrade(); }}>
@@ -423,7 +424,7 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
             style={{ opacity: (!isFlexible && (!selectedDate || !!ageError)) ? 0.5 : 1, marginTop: 16 }}
           >
             <LinearGradient
-              colors={['#ff6b5b', '#e83a2a']}
+              colors={[palette.coral, '#e83a2a']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.confirmBtn}
@@ -514,7 +515,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   yearPillSelected: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   yearPillText: {
     color: theme.text,
@@ -568,10 +569,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dayCircleToday: {
     borderWidth: 1.5,
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   dayCircleSelected: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   dayText: {
     color: theme.text,
@@ -626,7 +627,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
   },
   upsellLink: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 13,
     fontWeight: '700',
   },

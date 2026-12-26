@@ -27,6 +27,7 @@ import { getMyIdentityCheck, recordConsent, startIdentityCheck } from '../../ser
 import { getVerificationBadges } from '../../utils/verificationBadges';
 
 import { fetchMyUserRow } from '../../lib/publicColumns';
+import { palette } from '../../constants/tokens';
 type Props = NativeStackScreenProps<ProfileStackParamList, 'Verification'>;
 
 export function VerificationScreen({ navigation, route }: Props) {
@@ -304,10 +305,10 @@ export function VerificationScreen({ navigation, route }: Props) {
         </View>
 
         {isDev && (
-          <View style={[styles.verificationItem, { backgroundColor: theme.card, borderColor: '#ff6b5b' }]}>
-            <ThemedText style={[Typography.body, { fontWeight: '700', color: '#ff6b5b', marginBottom: 8 }]}>[DEV] Quick Actions</ThemedText>
+          <View style={[styles.verificationItem, { backgroundColor: theme.card, borderColor: palette.coral }]}>
+            <ThemedText style={[Typography.body, { fontWeight: '700', color: palette.coral, marginBottom: 8 }]}>[DEV] Quick Actions</ThemedText>
             <Pressable
-              style={[styles.actionButton, { backgroundColor: '#ff6b5b' }]}
+              style={[styles.actionButton, { backgroundColor: palette.coral }]}
               onPress={async () => {
                 const newVerification = {
                   ...verification,

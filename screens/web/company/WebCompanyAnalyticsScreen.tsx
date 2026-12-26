@@ -8,10 +8,11 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { getCompanyAgents, getListingViewStats, getAgentStats } from '../../../services/listingService';
 
+import { palette } from '../../../constants/tokens';
 type Listing = { id: string; address: string; neighborhood: string | null; created_at: string; rented_date?: string | null; is_active?: boolean; is_rented?: boolean; is_paused?: boolean };
 type Placement = { id: string; agent_id: string; listing_id: string; completed_at: string };
 
-const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
+const PALETTE = [palette.coral, '#4ECDC4', '#FFA500', palette.amber, '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
 function colorFor(seed: string) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length]; }
 function initialsOf(name?: string | null) {
   return safeInitials(name);

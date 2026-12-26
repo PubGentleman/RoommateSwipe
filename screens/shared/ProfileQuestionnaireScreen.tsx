@@ -12,6 +12,7 @@ import { useAuth as useAuthForWebEntry } from '../../contexts/AuthContext';
 import { shouldUseFirstProfileWizard } from '../../utils/firstProfileWizard';
 import { splitFullName } from '../../utils/signupValidation';
 
+import { palette } from '../../constants/tokens';
 function WebProfileEntry() {
   const { user } = useAuthForWebEntry();
   return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : <WebProfileQuestionnaireScreen />;
@@ -204,7 +205,7 @@ const STEP_ACCENT_COLORS: Record<StepId, string[]> = {
   budgetLocation: ['rgba(39,174,96,0.10)', 'rgba(39,174,96,0)'],
   dealbreakers: ['rgba(231,76,60,0.10)', 'rgba(231,76,60,0)'],
   houseRules: ['rgba(52,152,219,0.10)', 'rgba(52,152,219,0)'],
-  lifestyle: ['rgba(168,85,247,0.10)', 'rgba(168,85,247,0)'],
+  lifestyle: ['rgba(255,176,0,0.10)', 'rgba(255,176,0,0)'],
   yourSetup: ['rgba(46,204,113,0.10)', 'rgba(46,204,113,0)'],
   interests: ['rgba(241,196,15,0.10)', 'rgba(241,196,15,0)'],
   personality: ['rgba(155,89,182,0.10)', 'rgba(155,89,182,0)'],
@@ -256,7 +257,7 @@ function SelectionCard({
   subtitle,
   selected,
   onPress,
-  accentColor = '#ff6b5b',
+  accentColor = palette.coral,
   danger = false,
 }: {
   icon: keyof typeof Feather.glyphMap;
@@ -305,7 +306,7 @@ function OptionCard({
   subtitle,
   selected,
   onPress,
-  accentColor = '#ff6b5b',
+  accentColor = palette.coral,
   wide = false,
 }: {
   icon: keyof typeof Feather.glyphMap;
@@ -344,7 +345,7 @@ function ScaleSelector({
   levels,
   selected,
   onSelect,
-  accentColor = '#ff6b5b',
+  accentColor = palette.coral,
 }: {
   levels: { value: string; icon: keyof typeof Feather.glyphMap; label: string; desc?: string }[];
   selected: string;
@@ -387,12 +388,12 @@ function MilestoneToast({ text }: { text: string }) {
   return (
     <Animated.View entering={BounceIn.duration(400)} style={styles.milestoneToast}>
       <LinearGradient
-        colors={['rgba(255,107,91,0.15)', 'rgba(168,85,247,0.1)']}
+        colors={['rgba(255,107,91,0.15)', 'rgba(255,176,0,0.1)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.milestoneGradient}
       >
-        <Feather name="award" size={16} color="#ff6b5b" />
+        <Feather name="award" size={16} color={palette.coral} />
         <Text style={styles.milestoneText}>{text}</Text>
       </LinearGradient>
     </Animated.View>
@@ -1231,15 +1232,15 @@ export const ProfileQuestionnaireScreen = () => {
                             if (!result.canceled && result.assets[0]) { setLicensePhoto(result.assets[0].uri); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }
                           }}
                         >
-                          <Feather name="refresh-cw" size={14} color="#a855f7" />
-                          <Text style={{ fontSize: 13, color: '#a855f7', fontWeight: '600' }}>Replace</Text>
+                          <Feather name="refresh-cw" size={14} color={palette.amber} />
+                          <Text style={{ fontSize: 13, color: palette.amber, fontWeight: '600' }}>Replace</Text>
                         </Pressable>
                         <Pressable
                           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 8, paddingVertical: 10, borderWidth: 1, borderColor: theme.borderLight }}
                           onPress={() => { setLicensePhoto(null); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
                         >
-                          <Feather name="trash-2" size={14} color="#ff6b5b" />
-                          <Text style={{ fontSize: 13, color: '#ff6b5b', fontWeight: '600' }}>Remove</Text>
+                          <Feather name="trash-2" size={14} color={palette.coral} />
+                          <Text style={{ fontSize: 13, color: palette.coral, fontWeight: '600' }}>Remove</Text>
                         </Pressable>
                       </View>
                     </View>
@@ -1251,10 +1252,10 @@ export const ProfileQuestionnaireScreen = () => {
                         if (!result.canceled && result.assets[0]) { setLicensePhoto(result.assets[0].uri); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }
                       }}
                     >
-                      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(168,85,247,0.15)', alignItems: 'center', justifyContent: 'center' }}>
-                        <Feather name="upload" size={22} color="#a855f7" />
+                      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,176,0,0.15)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Feather name="upload" size={22} color={palette.amber} />
                       </View>
-                      <Text style={{ fontSize: 14, color: '#a855f7', fontWeight: '600' }}>Upload License Photo</Text>
+                      <Text style={{ fontSize: 14, color: palette.amber, fontWeight: '600' }}>Upload License Photo</Text>
                     </Pressable>
                   )}
                 </View>
@@ -1278,7 +1279,7 @@ export const ProfileQuestionnaireScreen = () => {
               savedMoveIn={savedMoveIn || null}
               dateOnly={!MATCHING_GAPS_ENABLED}
               colors={{
-                ink: theme.text, muted: theme.textSecondary, primary: '#FF6B6B', onPrimary: '#FFFFFF',
+                ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF',
                 line: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)', bg: isDark ? 'rgba(255,255,255,0.04)' : '#FFFFFF',
               }}
             />
@@ -1323,7 +1324,7 @@ export const ProfileQuestionnaireScreen = () => {
                   <View key={hood} style={styles.neighborhoodChip}>
                     <Text style={styles.neighborhoodChipText}>{hood}</Text>
                     <Pressable onPress={() => setPreferredNeighborhoods(prev => prev.filter(x => x !== hood))} hitSlop={8}>
-                      <Feather name="x" size={12} color="#ff6b5b" />
+                      <Feather name="x" size={12} color={palette.coral} />
                     </Pressable>
                   </View>
                 ))}
@@ -1339,10 +1340,10 @@ export const ProfileQuestionnaireScreen = () => {
                     style={styles.boroughHeader}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#ff6b5b' }}>{borough}</Text>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: palette.coral }}>{borough}</Text>
                       {selectedCount > 0 ? (
                         <View style={styles.boroughCount}>
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#ff6b5b' }}>{selectedCount}</Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: palette.coral }}>{selectedCount}</Text>
                         </View>
                       ) : null}
                     </View>
@@ -1361,7 +1362,7 @@ export const ProfileQuestionnaireScreen = () => {
                             onPress={() => setPreferredNeighborhoods(prev => prev.includes(hood) ? prev.filter(x => x !== hood) : prev.length >= 3 ? prev : [...prev, hood])}
                             style={[styles.hoodChip, isSelected ? styles.hoodChipActive : null, disabled ? { opacity: 0.3 } : null]}
                           >
-                            <Text style={{ fontSize: 12, color: isSelected ? '#ff6b5b' : '#ccc' }}>{hood}</Text>
+                            <Text style={{ fontSize: 12, color: isSelected ? palette.coral : '#ccc' }}>{hood}</Text>
                           </Pressable>
                         );
                       })}
@@ -1491,7 +1492,7 @@ export const ProfileQuestionnaireScreen = () => {
             {renderSectionLabel('Work Style')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               <OptionCard icon="briefcase" label="At the Office" subtitle="Out all day" selected={workLocation === 'office_fulltime'} onPress={() => setWorkLocation('office_fulltime')} accentColor="#3b82f6" />
-              <OptionCard icon="monitor" label="Working from Home" subtitle="Home most days" selected={workLocation === 'wfh_fulltime'} onPress={() => setWorkLocation('wfh_fulltime')} accentColor="#A855F7" />
+              <OptionCard icon="monitor" label="Working from Home" subtitle="Home most days" selected={workLocation === 'wfh_fulltime'} onPress={() => setWorkLocation('wfh_fulltime')} accentColor={palette.amber} />
               <OptionCard icon="repeat" label="Hybrid" subtitle="Mix of both" selected={workLocation === 'hybrid'} onPress={() => setWorkLocation('hybrid')} accentColor="#3ECF8E" />
               <OptionCard icon="clock" label="It Varies" subtitle="Shift work / varies" selected={workLocation === 'irregular'} onPress={() => setWorkLocation('irregular')} accentColor="#F59E0B" />
             </View>
@@ -1501,7 +1502,7 @@ export const ProfileQuestionnaireScreen = () => {
                 <View style={{ height: 16 }} />
                 <View style={{ backgroundColor: theme.borderFaint, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: theme.surface2 }}>
                   <TransitInputs lines={[]} onLines={() => {}} hideLines draft={commute}
-                    theme={{ ink: theme.text, ink2: theme.textFaint, line: theme.surface3, primary: '#FF6B5B', primaryLight: theme.surface2, bg: theme.surface2 }} />
+                    theme={{ ink: theme.text, ink2: theme.textFaint, line: theme.surface3, primary: palette.coral, primaryLight: theme.surface2, bg: theme.surface2 }} />
                 </View>
               </>
             ) : null}
@@ -1545,9 +1546,9 @@ export const ProfileQuestionnaireScreen = () => {
                 style={[styles.bigCard, lookingFor === 'room' ? styles.bigCardActive : null]}
               >
                 <View style={[styles.bigCardIcon, { backgroundColor: 'rgba(255,107,91,0.12)' }]}>
-                  <Feather name="layout" size={28} color={lookingFor === 'room' ? '#ff6b5b' : theme.textFaint} />
+                  <Feather name="layout" size={28} color={lookingFor === 'room' ? palette.coral : theme.textFaint} />
                 </View>
-                <Text style={[styles.bigCardLabel, lookingFor === 'room' ? { color: '#ff6b5b' } : null]}>A Room</Text>
+                <Text style={[styles.bigCardLabel, lookingFor === 'room' ? { color: palette.coral } : null]}>A Room</Text>
                 <Text style={styles.bigCardDesc}>In a shared place</Text>
               </Pressable>
               <Pressable
@@ -1609,7 +1610,7 @@ export const ProfileQuestionnaireScreen = () => {
                   label={opt.label}
                   selected={desiredRoommateCount === opt.v}
                   onPress={() => setDesiredRoommateCount(opt.v)}
-                  accentColor="#A855F7"
+                  accentColor={palette.amber}
                 />
               ))}
             </View>
@@ -1633,10 +1634,10 @@ export const ProfileQuestionnaireScreen = () => {
               style={[styles.piAutoCard, piAutoMatchEnabled ? styles.piAutoCardActive : null]}
             >
               <View style={styles.piAutoIcon}>
-                <Feather name="cpu" size={22} color="#A855F7" />
+                <Feather name="cpu" size={22} color={palette.amber} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.piAutoLabel, piAutoMatchEnabled ? { color: '#A855F7' } : null]}>
+                <Text style={[styles.piAutoLabel, piAutoMatchEnabled ? { color: palette.amber } : null]}>
                   Let Pi find your perfect group
                 </Text>
                 <Text style={styles.piAutoDesc}>
@@ -1656,7 +1657,7 @@ export const ProfileQuestionnaireScreen = () => {
             <InterestCategoryBars selectedTags={interests} onChange={setInterests} maxTags={10} />
             {interests.length >= 3 ? (
               <Animated.View entering={FadeInDown.duration(300)} style={styles.vibeSummary}>
-                <Feather name="zap" size={14} color="#A855F7" />
+                <Feather name="zap" size={14} color={palette.amber} />
                 <Text style={styles.vibeSummaryText}>{generateVibeSummary(interests)}</Text>
               </Animated.View>
             ) : null}
@@ -1732,10 +1733,10 @@ export const ProfileQuestionnaireScreen = () => {
                         style={[styles.personalityOption, active ? styles.personalityOptionActive : null]}
                       >
                         <View style={[styles.personalityOptIcon, active ? { backgroundColor: 'rgba(255,107,91,0.15)' } : null]}>
-                          <Feather name={opt.icon} size={16} color={active ? '#ff6b5b' : theme.textFaint} />
+                          <Feather name={opt.icon} size={16} color={active ? palette.coral : theme.textFaint} />
                         </View>
-                        <Text style={[styles.personalityOptLabel, active ? { color: '#ff6b5b' } : null]}>{opt.label}</Text>
-                        {active ? <Feather name="check" size={14} color="#ff6b5b" /> : null}
+                        <Text style={[styles.personalityOptLabel, active ? { color: palette.coral } : null]}>{opt.label}</Text>
+                        {active ? <Feather name="check" size={14} color={palette.coral} /> : null}
                       </Pressable>
                     );
                   })}
@@ -1760,7 +1761,7 @@ export const ProfileQuestionnaireScreen = () => {
                 </Pressable>
               ))}
             </View>
-            <View style={[styles.letterInput, profileNote.length > 0 ? { borderColor: '#ff6b5b' } : null]}>
+            <View style={[styles.letterInput, profileNote.length > 0 ? { borderColor: palette.coral } : null]}>
               <TextInput
                 style={styles.letterTextInput}
                 value={profileNote}
@@ -1775,7 +1776,7 @@ export const ProfileQuestionnaireScreen = () => {
               </Text>
             </View>
             <View style={styles.piHint}>
-              <Feather name="zap" size={14} color="#ff6b5b" />
+              <Feather name="zap" size={14} color={palette.coral} />
               <Text style={styles.piHintText}>Pi reads this when roommates ask about you</Text>
             </View>
 
@@ -1791,7 +1792,7 @@ export const ProfileQuestionnaireScreen = () => {
                 </Pressable>
               ))}
             </View>
-            <View style={[styles.letterInput, idealRoommateText.length > 0 ? { borderColor: '#A855F7' } : null]}>
+            <View style={[styles.letterInput, idealRoommateText.length > 0 ? { borderColor: palette.amber } : null]}>
               <TextInput
                 style={styles.letterTextInput}
                 value={idealRoommateText}
@@ -1805,8 +1806,8 @@ export const ProfileQuestionnaireScreen = () => {
                 {idealRoommateText.length}/{idealRoommateCharLimit}
               </Text>
             </View>
-            <View style={[styles.piHint, { backgroundColor: 'rgba(168,85,247,0.08)' }]}>
-              <Feather name="cpu" size={14} color="#A855F7" />
+            <View style={[styles.piHint, { backgroundColor: 'rgba(255,176,0,0.08)' }]}>
+              <Feather name="cpu" size={14} color={palette.amber} />
               <Text style={styles.piHintText}>Pi reads this to find people who actually fit</Text>
             </View>
             <TouchableOpacity onPress={() => isLastStep ? handleSave() : goNext()} style={{ alignItems: 'center', marginTop: 16 }}>
@@ -1924,7 +1925,7 @@ export const ProfileQuestionnaireScreen = () => {
         >
           <View style={styles.stepHeader}>
             <View style={styles.stepIconWrap}>
-              <Feather name={STEP_ICONS[currentStepId]} size={28} color="#ff6b5b" />
+              <Feather name={STEP_ICONS[currentStepId]} size={28} color={palette.coral} />
             </View>
             <Text style={styles.stepTitle}>
               {isPlaceSeekerUser ? (PLACE_SEEKER_TITLES[currentStepId] || STEP_TITLES[currentStepId]) : STEP_TITLES[currentStepId]}
@@ -1946,7 +1947,7 @@ export const ProfileQuestionnaireScreen = () => {
               disabled={isSaving}
             >
               <LinearGradient
-                colors={isStepValid ? ['#ff6b5b', '#e83a2a'] : [theme.borderLight, theme.border]}
+                colors={isStepValid ? [palette.coral, '#e83a2a'] : [theme.borderLight, theme.border]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.nextButton}
@@ -1969,7 +1970,7 @@ export const ProfileQuestionnaireScreen = () => {
               onPress={goNext}
             >
               <LinearGradient
-                colors={isStepValid ? ['#ff6b5b', '#e83a2a'] : [theme.borderLight, theme.border]}
+                colors={isStepValid ? [palette.coral, '#e83a2a'] : [theme.borderLight, theme.border]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.nextButton}
@@ -2206,17 +2207,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(168,85,247,0.12)',
+    backgroundColor: 'rgba(255,176,0,0.12)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.25)',
+    borderColor: 'rgba(255,176,0,0.25)',
   },
   zodiacText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#A855F7',
+    color: palette.amber,
   },
 
   sectionLabel: {
@@ -2230,7 +2231,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 3,
     height: 16,
     borderRadius: 2,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   sectionLabelText: {
     fontSize: 16,
@@ -2387,11 +2388,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   neighborhoodChipText: {
     fontSize: 12,
-    color: '#ff6b5b',
+    color: palette.coral,
     marginRight: 6,
   },
   boroughSection: {
@@ -2430,7 +2431,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hoodChipActive: {
     backgroundColor: 'rgba(255,107,91,0.15)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
 
   dealbreakersHint: {
@@ -2473,7 +2474,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
   },
   bigCardActive: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     backgroundColor: 'rgba(255,107,91,0.08)',
   },
   bigCardIcon: {
@@ -2503,14 +2504,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 14,
   },
   piAutoCardActive: {
-    borderColor: '#A855F7',
-    backgroundColor: 'rgba(168,85,247,0.08)',
+    borderColor: palette.amber,
+    backgroundColor: 'rgba(255,176,0,0.08)',
   },
   piAutoIcon: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2533,7 +2534,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   piAutoToggleOn: {
-    backgroundColor: '#A855F7',
+    backgroundColor: palette.amber,
   },
   piAutoToggleDot: {
     width: 20,
@@ -2552,15 +2553,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     marginTop: 16,
     padding: 14,
-    backgroundColor: 'rgba(168,85,247,0.08)',
+    backgroundColor: 'rgba(255,176,0,0.08)',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.2)',
+    borderColor: 'rgba(255,176,0,0.2)',
   },
   vibeSummaryText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#A855F7',
+    color: palette.amber,
     flex: 1,
   },
 
@@ -2583,10 +2584,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
   },
   personalityOptionActive: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     backgroundColor: 'rgba(255,107,91,0.08)',
     borderLeftWidth: 4,
-    borderLeftColor: '#ff6b5b',
+    borderLeftColor: palette.coral,
   },
   personalityOptIcon: {
     width: 32,

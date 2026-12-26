@@ -14,6 +14,7 @@ import {
   getEliteBoost, claimEliteBoost, nextBoostLabel, EliteBoostError, NO_ELITE_BOOST, type EliteBoostState,
 } from '../../services/renterEliteService';
 
+import { palette } from '../../constants/tokens';
 export type EliteBoostCardMode = 'teaser' | 'ready' | 'used' | 'loading';
 
 export function eliteBoostCardMode(isElite: boolean, state: EliteBoostState | null): EliteBoostCardMode {
@@ -32,14 +33,14 @@ export function EliteBoostCardView({
   return (
     <View style={s.card} testID={'elite-boost-card-' + mode}>
       <View style={s.row}>
-        <Feather name="gift" size={18} color="#7C3AED" />
+        <Feather name="gift" size={18} color={palette.amber} />
         <Text style={s.title}>{mode === 'teaser' ? 'Free monthly boost with Elite' : 'Your free Elite boost'}</Text>
       </View>
       {mode === 'teaser' ? (
         <>
           <Text style={s.body}>Rhome Elite includes one free 24-hour profile boost every month.</Text>
           <Pressable style={[s.btn, s.btnGhost]} onPress={onSeePlans} accessibilityRole="button" testID="elite-boost-see-plans">
-            <Text style={[s.btnText, { color: '#7C3AED' }]}>See Elite</Text>
+            <Text style={[s.btnText, { color: palette.amber }]}>See Elite</Text>
           </Pressable>
         </>
       ) : mode === 'loading' ? (
@@ -111,8 +112,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 16, fontWeight: '800', color: '#1F2937' },
   body: { marginTop: 6, fontSize: 14, color: '#4B5563', lineHeight: 20 },
-  btn: { marginTop: 12, alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, backgroundColor: '#7C3AED' },
-  btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#7C3AED' },
+  btn: { marginTop: 12, alignSelf: 'flex-start', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, backgroundColor: palette.amber },
+  btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: palette.amber },
   btnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   msg: { marginTop: 8, fontSize: 13, color: '#B42318' },
 });

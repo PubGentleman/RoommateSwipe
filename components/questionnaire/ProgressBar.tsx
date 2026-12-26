@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ThemedText } from '../ThemedText';
 import { Spacing, Typography } from '../../constants/theme';
 
+import { palette } from '../../constants/tokens';
 interface ProgressBarProps {
   currentStep: number;
   totalSteps: number;
@@ -35,7 +36,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ currentStep, totalStep
       <View style={styles.track}>
         <Animated.View style={[styles.fillWrap, animatedWidth]}>
           <LinearGradient
-            colors={['#ff6b5b', '#A855F7', '#6C5CE7']}
+            colors={[palette.coral, palette.amber, palette.amber]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.gradient}

@@ -114,7 +114,8 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { fetchRoomsForListings, fetchMyRoomInterests } from '../../services/listingRoomsService';
 import { roomsCardPrice, anyRoomInBudget, openRooms } from '../../utils/roomsForRent';
 import { isWholeRenterProfile, isWholeUnit } from '../../utils/wholeApartment';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 
@@ -148,10 +149,10 @@ const LISTING_TYPE_OPTIONS = [
 const AVATAR_GRADIENTS: [string, string][] = [
   ['#4a9eff', '#1e6fd4'],
   ['#e83a7a', '#9b1fad'],
-  ['#ff6b5b', '#e83a2a'],
+  [palette.coral, '#e83a2a'],
   ['#2ecc71', '#1aa355'],
   ['#ffd700', '#ff9500'],
-  ['#9b59b6', '#6c3483'],
+  [palette.amber, '#6c3483'],
 ];
 
 const getInitials = (name: string) => {
@@ -1809,7 +1810,7 @@ export const ExploreScreen = () => {
               <View style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                backgroundColor: '#a855f7',
+                backgroundColor: palette.amber,
                 paddingHorizontal: 7,
                 paddingVertical: 3,
                 borderRadius: 5,
@@ -1946,7 +1947,7 @@ export const ExploreScreen = () => {
               accessibilityLabel="View area info"
               {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
             >
-              <Feather name="cpu" size={11} color="#ff6b5b" />
+              <Feather name="cpu" size={11} color={palette.coral} />
               <Text style={styles.areaInfoPillText}>Area info</Text>
             </Pressable>
           </View>
@@ -1964,7 +1965,7 @@ export const ExploreScreen = () => {
                 {displayLines.map((line) => (
                   <View
                     key={line.line}
-                    style={[styles.transitLineBadge, { backgroundColor: line.color }, (myTransit.preferredLines || []).includes(line.line) ? { borderWidth: 2, borderColor: '#ff6b5b' } : null]}
+                    style={[styles.transitLineBadge, { backgroundColor: line.color }, (myTransit.preferredLines || []).includes(line.line) ? { borderWidth: 2, borderColor: palette.coral } : null]}
                   >
                     <Text style={[styles.transitLineText, { color: line.textColor }]}>
                       {line.line}
@@ -2051,8 +2052,8 @@ export const ExploreScreen = () => {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {hostUser?.hostReviewCount && hostUser.hostReviewCount > 0 ? (
                   <View style={[styles.respBadge, { backgroundColor: 'rgba(167,139,250,0.12)', borderColor: 'rgba(167,139,250,0.25)' }]}>
-                    <Feather name="star" size={9} color="#a78bfa" />
-                    <Text style={[styles.respBadgeText, { color: '#a78bfa' }]}>{hostUser.hostAvgRating}</Text>
+                    <Feather name="star" size={9} color={palette.amber} />
+                    <Text style={[styles.respBadgeText, { color: palette.amber }]}>{hostUser.hostAvgRating}</Text>
                   </View>
                 ) : null}
                 {(hostUser?.licenseVerified || hostUser?.verifiedBusiness || (hostUser?.hostPlan && hostUser.hostPlan !== 'free' && hostUser.hostPlan !== 'none') || itemHostType === 'company' || itemHostType === 'agent') ? (
@@ -2077,7 +2078,7 @@ export const ExploreScreen = () => {
               accessibilityLabel={`${discoverableGroups.get(item.id)} ${discoverableGroups.get(item.id) === 1 ? 'person' : 'people'} forming a group for this listing`}
               {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
             >
-              <Feather name="users" size={12} color="#ff6b5b" />
+              <Feather name="users" size={12} color={palette.coral} />
               <Text style={styles.groupDiscoveryText}>
                 {discoverableGroups.get(item.id)} {discoverableGroups.get(item.id) === 1 ? 'person' : 'people'} forming a group
               </Text>
@@ -2232,7 +2233,7 @@ export const ExploreScreen = () => {
       />
       <MoveBasicsNudge
         onPress={() => (navigation as any).navigate('Main', { screen: 'Profile', params: { screen: 'ProfileQuestionnaire', params: { missingSteps: ['moveBasics'] } } })}
-        colors={{ ink: theme.text, muted: theme.textSecondary, primary: '#FF6B6B', onPrimary: '#FFFFFF', bg: isDark ? 'rgba(255,107,107,0.10)' : '#FFF7F5', line: isDark ? 'rgba(255,107,107,0.35)' : '#FFD9D2' }}
+        colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', bg: isDark ? 'rgba(255,107,107,0.10)' : '#FFF7F5', line: isDark ? 'rgba(255,107,107,0.35)' : '#FFD9D2' }}
       />
       <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: theme.background }]}>
         <View style={isWebDesktop ? { maxWidth: 1200, width: '100%', alignSelf: 'center' } : null}>
@@ -2361,7 +2362,7 @@ export const ExploreScreen = () => {
                 <View key={chip.key} style={styles.activeChip}>
                   <Text style={styles.activeChipText}>{chip.label}</Text>
                   <Pressable onPress={() => removeAdvancedFilter(chip.key)} hitSlop={6} accessibilityLabel={`Remove ${chip.label} filter`} accessibilityRole="button">
-                    <Feather name="x-circle" size={14} color="#6C5CE7" />
+                    <Feather name="x-circle" size={14} color={palette.amber} />
                   </Pressable>
                 </View>
               ))}
@@ -2376,7 +2377,7 @@ export const ExploreScreen = () => {
           {viewMode === 'forYou' ? (
             forYouLoading ? (
               <View style={styles.forYouLoadingContainer}>
-                <ActivityIndicator size="large" color="#6C5CE7" />
+                <ActivityIndicator size="large" color={palette.amber} />
                 <Text style={styles.forYouLoadingText}>Finding your best matches...</Text>
               </View>
             ) : forYouListings.length > 0 ? (
@@ -2484,7 +2485,7 @@ export const ExploreScreen = () => {
             <View key={chip.key} style={styles.activeChip}>
               <Text style={styles.activeChipText}>{chip.label}</Text>
               <Pressable onPress={() => removeAdvancedFilter(chip.key)} hitSlop={6} accessibilityLabel={`Remove ${chip.label} filter`} accessibilityRole="button">
-                <Feather name="x-circle" size={14} color="#6C5CE7" />
+                <Feather name="x-circle" size={14} color={palette.amber} />
               </Pressable>
             </View>
           ))}
@@ -2496,7 +2497,7 @@ export const ExploreScreen = () => {
       {viewMode === 'forYou' ? (
         forYouLoading ? (
           <View style={styles.forYouLoadingContainer}>
-            <ActivityIndicator size="large" color="#6C5CE7" />
+            <ActivityIndicator size="large" color={palette.amber} />
             <Text style={styles.forYouLoadingText}>Finding your best matches...</Text>
           </View>
         ) : forYouListings.length > 0 ? (
@@ -2511,7 +2512,7 @@ export const ExploreScreen = () => {
                 return (
                   <View key={`locked-${index}`} style={styles.forYouLockedCard}>
                     <View style={styles.forYouLockedOverlay}>
-                      <Feather name="lock" size={24} color="#6C5CE7" />
+                      <Feather name="lock" size={24} color={palette.amber} />
                       <Text style={styles.forYouLockedTitle}>Upgrade to see more</Text>
                       <Text style={styles.forYouLockedSubtitle}>Get personalized recommendations with Plus</Text>
                       <Pressable
@@ -2538,7 +2539,7 @@ export const ExploreScreen = () => {
             ListHeaderComponent={() => (
               <View style={styles.forYouHeader}>
                 <LinearGradient colors={['rgba(108,92,231,0.15)', 'transparent']} style={styles.forYouHeaderGradient}>
-                  <Feather name="zap" size={20} color="#6C5CE7" />
+                  <Feather name="zap" size={20} color={palette.amber} />
                   <Text style={styles.forYouHeaderTitle}>Picked for you</Text>
                   <Text style={styles.forYouHeaderSubtitle}>Based on your browsing patterns and preferences</Text>
                 </LinearGradient>
@@ -2650,7 +2651,7 @@ export const ExploreScreen = () => {
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}>
-                      <Feather name="user-plus" size={20} color="#ff6b5b" />
+                      <Feather name="user-plus" size={20} color={palette.coral} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>
@@ -2661,7 +2662,7 @@ export const ExploreScreen = () => {
                       </Text>
                     </View>
                     <View style={{
-                      backgroundColor: '#ff6b5b',
+                      backgroundColor: palette.coral,
                       borderRadius: 8,
                       paddingHorizontal: 12,
                       paddingVertical: 6,
@@ -2686,7 +2687,7 @@ export const ExploreScreen = () => {
                       accessibilityLabel="Dismiss profile completion nudge"
                       accessibilityRole="button"
                     >
-                      <Feather name="x" size={16} color="#ff6b5b" />
+                      <Feather name="x" size={16} color={palette.coral} />
                     </Pressable>
                   </Pressable>
                 ) : null}
@@ -3025,25 +3026,25 @@ export const ExploreScreen = () => {
                   <>
                     <View style={styles.pdStatStrip}>
                       <View style={styles.pdStat}>
-                        <Feather name="home" size={15} color="#ff6b5b" />
+                        <Feather name="home" size={15} color={palette.coral} />
                         <Text style={styles.pdStatValue}>{selectedProperty.bedrooms}</Text>
                         <Text style={styles.pdStatLabel}>Bed{selectedProperty.bedrooms !== 1 ? 's' : ''}</Text>
                       </View>
                       <View style={styles.pdStatDivider} />
                       <View style={styles.pdStat}>
-                        <Feather name="droplet" size={15} color="#ff6b5b" />
+                        <Feather name="droplet" size={15} color={palette.coral} />
                         <Text style={styles.pdStatValue}>{selectedProperty.bathrooms}</Text>
                         <Text style={styles.pdStatLabel}>Bath{selectedProperty.bathrooms !== 1 ? 's' : ''}</Text>
                       </View>
                       <View style={styles.pdStatDivider} />
                       <View style={styles.pdStat}>
-                        <Feather name="maximize" size={15} color="#ff6b5b" />
+                        <Feather name="maximize" size={15} color={palette.coral} />
                         <Text style={styles.pdStatValue}>{selectedProperty.sqft?.toLocaleString()}</Text>
                         <Text style={styles.pdStatLabel}>sqft</Text>
                       </View>
                       <View style={styles.pdStatDivider} />
                       <View style={styles.pdStat}>
-                        <Feather name={selectedProperty.roomType === 'entire' ? 'key' : selectedProperty.roomType === 'shared_room' ? 'users' : 'user'} size={15} color="#ff6b5b" />
+                        <Feather name={selectedProperty.roomType === 'entire' ? 'key' : selectedProperty.roomType === 'shared_room' ? 'users' : 'user'} size={15} color={palette.coral} />
                         <Text style={[styles.pdStatValue, { fontSize: 11 }]} numberOfLines={1}>
                           {selectedProperty.roomType === 'entire' ? 'Entire' : selectedProperty.roomType === 'shared_room' ? 'Shared' : 'Room'}
                         </Text>
@@ -3116,11 +3117,11 @@ export const ExploreScreen = () => {
                               accessibilityLabel={`Host reviews: ${detailHostUser?.hostAvgRating} rating, ${detailHostUser?.hostReviewCount} reviews`}
                               accessibilityRole="button"
                             >
-                              <Feather name="star" size={10} color="#a78bfa" />
-                              <Text style={{ fontSize: 10, fontWeight: '700', color: '#a78bfa' }}>
+                              <Feather name="star" size={10} color={palette.amber} />
+                              <Text style={{ fontSize: 10, fontWeight: '700', color: palette.amber }}>
                                 {detailHostUser.hostAvgRating} ({detailHostUser.hostReviewCount} review{detailHostUser.hostReviewCount !== 1 ? 's' : ''})
                               </Text>
-                              <Feather name="chevron-right" size={10} color="#a78bfa" />
+                              <Feather name="chevron-right" size={10} color={palette.amber} />
                             </Pressable>
                           ) : null}
                         </View>
@@ -3226,10 +3227,10 @@ export const ExploreScreen = () => {
                           accessibilityLabel={`${detailCompatibility}% match, tap for breakdown`}
                           accessibilityRole="button"
                         >
-                          <Feather name="heart" size={13} color="#ff6b5b" />
+                          <Feather name="heart" size={13} color={palette.coral} />
                           <Text style={styles.pdMatchPillText}>{detailCompatibility}% Match</Text>
                           {renterLimits.hasMatchBreakdown ? (
-                            <Feather name="chevron-right" size={14} color="#ff6b5b" />
+                            <Feather name="chevron-right" size={14} color={palette.coral} />
                           ) : (
                             <PlanBadgeInline plan="Elite" locked />
                           )}
@@ -3343,7 +3344,7 @@ export const ExploreScreen = () => {
                               <Feather name="lock" size={16} color={theme.textSecondary} />
                               <View style={{ flex: 1, marginLeft: 10 }}>
                                 <Text style={styles.pdWalkLabel}>Walk Score</Text>
-                                <Text style={[styles.pdWalkSub, { color: '#ff6b5b' }]}>Optional upgrades</Text>
+                                <Text style={[styles.pdWalkSub, { color: palette.coral }]}>Optional upgrades</Text>
                               </View>
                             </Pressable>
                           );
@@ -3355,7 +3356,7 @@ export const ExploreScreen = () => {
                     {selectedProperty?.transitInfo?.stops && selectedProperty.transitInfo.stops.length > 0 ? (
                       <View style={styles.pdTransitSection}>
                         <View style={styles.pdTransitHeader}>
-                          <Feather name="navigation" size={14} color="#ff6b5b" />
+                          <Feather name="navigation" size={14} color={palette.coral} />
                           <Text style={styles.pdTransitTitle}>Nearby Transit</Text>
                         </View>
                         {selectedProperty.transitInfo.stops.slice(0, 4).map((stop, idx) => {
@@ -3557,7 +3558,7 @@ export const ExploreScreen = () => {
                       accessibilityLabel="Get detailed neighborhood insights"
                       accessibilityRole="button"
                     >
-                      <Feather name="cpu" size={16} color="#ff6b5b" />
+                      <Feather name="cpu" size={16} color={palette.coral} />
                       <View style={{ flex: 1 }}>
                         <Text style={styles.pdNeighborhoodBtnTitle}>
                           Get detailed neighborhood insights
@@ -3626,7 +3627,7 @@ export const ExploreScreen = () => {
                           accessibilityLabel={`See all ${detailReviewSummary.reviewCount} reviews`}
                           accessibilityRole="button"
                         >
-                          <Feather name="message-square" size={16} color="#ff6b5b" />
+                          <Feather name="message-square" size={16} color={palette.coral} />
                           <Text style={styles.pdReviewsBtnText}>
                             See all {detailReviewSummary.reviewCount} review{detailReviewSummary.reviewCount !== 1 ? 's' : ''}
                           </Text>
@@ -3642,7 +3643,7 @@ export const ExploreScreen = () => {
                             accessibilityLabel={detailReviewSummary && detailReviewSummary.reviewCount > 0 ? 'Write a review' : 'Be the first to review'}
                             accessibilityRole="button"
                           >
-                            <Feather name="edit-3" size={16} color="#ff6b5b" />
+                            <Feather name="edit-3" size={16} color={palette.coral} />
                             <Text style={styles.pdReviewsBtnText}>
                               {detailReviewSummary && detailReviewSummary.reviewCount > 0
                                 ? 'Write a review'
@@ -3714,7 +3715,7 @@ export const ExploreScreen = () => {
                         accessibilityLabel="Schedule Tour"
                         accessibilityRole="button"
                       >
-                        <Feather name="calendar" size={16} color="#ff6b5b" />
+                        <Feather name="calendar" size={16} color={palette.coral} />
                         <Text style={styles.pdQuickActionText}>Schedule Tour</Text>
                       </Pressable>
                       <Pressable
@@ -3726,7 +3727,7 @@ export const ExploreScreen = () => {
                         accessibilityLabel="Send Inquiry"
                         accessibilityRole="button"
                       >
-                        <Feather name="mail" size={16} color="#ff6b5b" />
+                        <Feather name="mail" size={16} color={palette.coral} />
                         <Text style={styles.pdQuickActionText}>Send Inquiry</Text>
                       </Pressable>
                     </View>
@@ -3799,7 +3800,7 @@ export const ExploreScreen = () => {
               return (
                 <View style={styles.pdActionBar}>
                   <Pressable
-                    style={[styles.pdActionPrimary, { backgroundColor: isSuperInterest ? '#FFD700' : '#ff6b5b', flex: eligibleGroups.length > 0 ? 1.4 : 1 }]}
+                    style={[styles.pdActionPrimary, { backgroundColor: isSuperInterest ? '#FFD700' : palette.coral, flex: eligibleGroups.length > 0 ? 1.4 : 1 }]}
                     onPress={() => handleInterestPress()}
                     accessibilityLabel={isSuperInterest ? 'Send Super Interest' : "I'm Interested"}
                     accessibilityRole="button"
@@ -3860,7 +3861,7 @@ export const ExploreScreen = () => {
                           }
                         }}
                       >
-                        <Feather name="users" size={17} color={blocked ? '#888' : '#ff6b5b'} />
+                        <Feather name="users" size={17} color={blocked ? '#888' : palette.coral} />
                         <Text style={[styles.pdActionSecondaryText, blocked ? { color: '#888' } : undefined]}>Group</Text>
                       </Pressable>
                     );
@@ -4323,7 +4324,7 @@ export const ExploreScreen = () => {
                   >
                     <View style={styles.groupPickerItemLeft}>
                       <View style={[styles.groupPickerIcon, { backgroundColor: isBlocked ? 'rgba(136,136,136,0.12)' : 'rgba(255,107,91,0.12)' }]}>
-                        <Feather name="users" size={16} color={isBlocked ? '#888' : '#ff6b5b'} />
+                        <Feather name="users" size={16} color={isBlocked ? '#888' : palette.coral} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <ThemedText style={{ fontWeight: '700', fontSize: 15 }}>{g.name}</ThemedText>
@@ -4532,7 +4533,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface3,
   },
   locCityChipActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderColor: 'transparent',
   },
   locCityText: {
@@ -4560,7 +4561,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   locHoodChipActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderColor: 'transparent',
   },
   locHoodChipAll: {
@@ -4757,7 +4758,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 5,
   },
   savedBadge: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     minWidth: 18,
     height: 18,
@@ -4787,7 +4788,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 30,
     paddingHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderWidth: 1,
     borderColor: 'transparent',
     gap: 5,
@@ -4829,7 +4830,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(108,92,231,0.3)',
   },
   activeChipText: {
-    color: '#6C5CE7',
+    color: palette.amber,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -4839,7 +4840,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 16,
   },
   clearAllText: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -5072,7 +5073,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginLeft: 'auto',
   },
   areaInfoPillText: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -5267,7 +5268,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlign: 'center',
   },
   forYouUpgradeButton: {
-    backgroundColor: '#6C5CE7',
+    backgroundColor: palette.amber,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 10,
@@ -5302,7 +5303,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   fmClearText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   fmScroll: {
     flex: 1,
@@ -5332,7 +5333,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'relative' as const,
   },
   fmTypeCardActive: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     backgroundColor: 'rgba(255,107,91,0.1)',
   },
   fmTypeIcon: {
@@ -5344,7 +5345,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center' as const,
   },
   fmTypeIconActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   fmTypeLabel: {
     fontSize: 13,
@@ -5362,7 +5363,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
@@ -5451,7 +5452,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
   fmCategoryBadge: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -5475,8 +5476,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   fmAmenityChipActive: {
-    backgroundColor: '#ff6b5b',
-    borderColor: '#ff6b5b',
+    backgroundColor: palette.coral,
+    borderColor: palette.coral,
   },
   fmAmenityText: {
     fontSize: 13,
@@ -5489,10 +5490,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   fmLockedSection: {
     marginTop: 8,
     padding: 16,
-    backgroundColor: 'rgba(168,85,247,0.06)',
+    backgroundColor: 'rgba(255,176,0,0.06)',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.15)',
+    borderColor: 'rgba(255,176,0,0.15)',
   },
   fmLockedRow: {
     flexDirection: 'row' as const,
@@ -5510,7 +5511,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 14,
   },
   fmApplyBtn: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center' as const,
@@ -5808,7 +5809,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdMatchPillText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
     flex: 1,
   },
   pdChipRow: {
@@ -6021,7 +6022,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdAmenityChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#ff8070',
+    color: palette.coral,
   },
   pdRoommateRow: {
     flexDirection: 'row',
@@ -6067,7 +6068,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    backgroundColor: '#FFB000', // Direction A: flat amber Pi badge (violet retired)
+    backgroundColor: '#FFB000', // Direction A: flat amber Pi badge
     borderWidth: 1,
     borderColor: '#111111',
     borderRadius: 4,
@@ -6124,7 +6125,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdActionSecondaryText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   pdActionStatusBadge: {
     flex: 1,
@@ -6155,7 +6156,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   groupDiscoveryText: {
     fontSize: 12,
     fontWeight: '600' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
     marginLeft: 4,
   },
   inquireTogetherBtn: {
@@ -6173,7 +6174,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inquireTogetherText: {
     fontSize: 13,
     fontWeight: '600' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   groupPickerOverlay: {
     flex: 1,
@@ -6466,7 +6467,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 10,
   },
   pdNearbyPrice: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -6498,7 +6499,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(255,107,91,0.15)',
   },
   pdQuickActionText: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 14,
     fontWeight: '600',
   },

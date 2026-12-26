@@ -5,6 +5,7 @@ import { Feather } from './VectorIcons';
 import { RecommendedListing } from '../services/recommendationService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   item: RecommendedListing;
   onPress: () => void;
@@ -39,14 +40,14 @@ export default function ForYouCard({ item, onPress, onSave, isSaved }: Props) {
       )}
 
       <View style={[styles.scoreBadge, {
-        backgroundColor: score >= 80 ? '#3ECF8E' : score >= 60 ? '#F39C12' : '#6C5CE7',
+        backgroundColor: score >= 80 ? '#3ECF8E' : score >= 60 ? '#F39C12' : palette.amber,
       }]}>
         <Text style={styles.scoreText}>{score}% match</Text>
       </View>
 
       {onSave ? (
         <Pressable style={styles.saveButton} onPress={onSave} hitSlop={8}>
-          <Feather name="heart" size={20} color={isSaved ? '#ff6b5b' : '#fff'} />
+          <Feather name="heart" size={20} color={isSaved ? palette.coral : '#fff'} />
         </Pressable>
       ) : null}
 
@@ -66,7 +67,7 @@ export default function ForYouCard({ item, onPress, onSave, isSaved }: Props) {
             {reasons.map((reason, i) => (
               <View key={i} style={styles.reasonChip}>
                 {reason.icon && REASON_ICONS[reason.icon] ? (
-                  <Feather name={REASON_ICONS[reason.icon] as any} size={11} color="#6C5CE7" />
+                  <Feather name={REASON_ICONS[reason.icon] as any} size={11} color={palette.amber} />
                 ) : null}
                 <Text style={styles.reasonText}>{reason.text}</Text>
               </View>
@@ -128,5 +129,5 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
   },
-  reasonText: { color: '#6C5CE7', fontSize: 11, fontWeight: '500' },
+  reasonText: { color: palette.amber, fontSize: 11, fontWeight: '500' },
 });

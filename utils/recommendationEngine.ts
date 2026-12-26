@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Property, User } from '../types/models';
 
+import { palette } from '../constants/tokens';
 const PRICE_HISTORY_KEY = '@rhome/listing_price_history';
 
 export interface RecommendationSection {
@@ -99,7 +100,7 @@ export async function generateRecommendations(
         title: 'In Your Neighborhoods',
         subtitle: userNeighborhoods.slice(0, 3).join(', '),
         icon: 'map-pin',
-        iconColor: '#ff6b5b',
+        iconColor: palette.coral,
         listings: neighborhoodListings,
         type: 'horizontal',
       });

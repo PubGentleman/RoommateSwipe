@@ -22,7 +22,8 @@ import { BUNDLE_LABELS } from '../../utils/entitlements';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
 import { BOOST_TIERS, formatCents } from '../../supabase/functions/_shared/boosts.ts';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GOLD = '#ffd700';
 
@@ -503,7 +504,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: 0.4,
   },
   tNameActive: {
-    color: '#ff8070',
+    color: palette.coral,
   },
   tPrice: {
     fontSize: 17,
@@ -684,7 +685,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '500',
   },
   savingsTag: {
-    color: '#ff8070',
+    color: palette.coral,
     fontWeight: '700',
   },
   planDivider: {

@@ -16,6 +16,7 @@ import {
 } from '../../services/eventService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const FILTER_TABS = [
   { key: 'all', label: 'All' },
   ...EVENT_TYPES.map(t => ({ key: t.key, label: t.label.split(' ')[0] })),
@@ -166,7 +167,7 @@ export function EventsScreen() {
           </ScrollView>
           {loading ? (
             <View style={styles.center}>
-              <ActivityIndicator color="#ff6b5b" />
+              <ActivityIndicator color={palette.coral} />
             </View>
           ) : events.length === 0 ? (
             <View style={styles.center}>
@@ -186,7 +187,7 @@ export function EventsScreen() {
               keyExtractor={item => item.id}
               contentContainerStyle={styles.list}
               refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#ff6b5b" />
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.coral} />
               }
             />
           )}
@@ -195,12 +196,12 @@ export function EventsScreen() {
         <ScrollView
           contentContainerStyle={styles.list}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#ff6b5b" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.coral} />
           }
         >
           {loading ? (
             <View style={styles.center}>
-              <ActivityIndicator color="#ff6b5b" />
+              <ActivityIndicator color={palette.coral} />
             </View>
           ) : (
             <>
@@ -266,7 +267,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -290,7 +291,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   tabTextActive: {
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   filterScroll: {
     flexGrow: 0,
@@ -316,7 +317,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   filterChipTextActive: {
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   list: {
     padding: 16,
@@ -336,7 +337,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyBtn: {
     borderWidth: 1,
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     borderRadius: 10,
     paddingHorizontal: 20,
     paddingVertical: 10,
@@ -345,7 +346,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   emptyBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   section: {
     marginBottom: 24,

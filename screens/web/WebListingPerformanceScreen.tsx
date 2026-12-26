@@ -7,9 +7,10 @@ import { getListing, getMyListings } from '../../services/listingService';
 import { getListingPerformance, type ListingPerformanceData } from '../../services/listingAnalyticsService';
 import { useAuth } from '../../contexts/AuthContext';
 
-const PURPLE = '#6C5CE7';
+import { palette } from '../../constants/tokens';
+const AMBER_PI = palette.amber;
 const BLUE = '#3B82F6';
-const VIOLET = '#A855F7';
+const PI_ACCENT = palette.amber;
 const AMBER = '#F59E0B';
 const GREEN = '#3ECF8E';
 const RED = '#EF4444';
@@ -200,7 +201,7 @@ export default function WebListingPerformanceScreen() {
           <>
             <View style={s.statsGrid}>
               <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label="Total Views" trend={viewTrend} />
-              <StatCard iconColor={VIOLET} value={perf.uniqueViews.toLocaleString()} label="Unique Visitors" trend={null} />
+              <StatCard iconColor={PI_ACCENT} value={perf.uniqueViews.toLocaleString()} label="Unique Visitors" trend={null} />
               <StatCard iconColor={AMBER} value={perf.totalSaves.toLocaleString()} label="Saves" trend={saveTrend} />
               <StatCard iconColor={GREEN} value={perf.totalInquiries.toLocaleString()} label="Inquiries" trend={inquiryTrend} />
             </View>
@@ -226,7 +227,7 @@ export default function WebListingPerformanceScreen() {
             </Section>
 
             {perf.boostImpact ? (
-              <Section iconColor={VIOLET} title="Boost Impact">
+              <Section iconColor={PI_ACCENT} title="Boost Impact">
                 <Card style={{ padding: 16 }}>
                   <View style={s.boostRow}>
                     <Text style={s.boostLabel}>Views during boost</Text>
@@ -266,9 +267,9 @@ export default function WebListingPerformanceScreen() {
             </Pressable>
             <Pressable
               onPress={() => { try { navigation.navigate('WebComparativeInsights' as any, { listingId }); } catch { notify('Opening comparison'); } }}
-              style={[s.ctaBtn, { backgroundColor: H.bg, borderWidth: 1.5, borderColor: PURPLE }]}
+              style={[s.ctaBtn, { backgroundColor: H.bg, borderWidth: 1.5, borderColor: AMBER_PI }]}
             >
-              <Text style={[s.ctaText, { color: PURPLE }]}>Compare to Area</Text>
+              <Text style={[s.ctaText, { color: AMBER_PI }]}>Compare to Area</Text>
             </Pressable>
           </>
         ) : null}

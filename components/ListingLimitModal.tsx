@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface ListingLimitModalProps {
   visible: boolean;
   message: string;
@@ -19,7 +20,7 @@ export function ListingLimitModal({ visible, message, onCancel, onUpgrade }: Lis
       <Pressable style={styles.overlay} onPress={onCancel}>
         <View style={styles.sheet} onStartShouldSetResponder={() => true}>
           <View style={styles.iconWrap}>
-            <Feather name="lock" size={28} color="#ff6b5b" />
+            <Feather name="lock" size={28} color={palette.coral} />
           </View>
 
           <Text style={styles.title}>Listing Limit Reached</Text>
@@ -27,7 +28,7 @@ export function ListingLimitModal({ visible, message, onCancel, onUpgrade }: Lis
 
           <Pressable onPress={onUpgrade}>
             <LinearGradient
-              colors={['#ff6b5b', '#e83a2a']}
+              colors={[palette.coral, '#e83a2a']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={[styles.upgradeBtn, styles.upgradeBtnInner]}
@@ -126,7 +127,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: '100%',
     borderRadius: 14,
     marginBottom: 10,
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 5,

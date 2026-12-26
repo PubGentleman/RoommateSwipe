@@ -4,10 +4,11 @@ import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../../components/VectorIcons';
 import { C, R, CompanyShell, Card, Btn, Badge, H1, H2, H3, H4, Sub, Small, Avatar, ProgressBar } from './_shell';
 
-const PI_PURPLE = '#A855F7';
+import { palette } from '../../../constants/tokens';
+const PI_AMBER = palette.amber;
 
 const MEMBERS = [
-  { i: 'AK', n: 'Alex K.', age: 27, job: 'Designer · $85k/yr', match: 94, c: '#FF6B6B', tags: ['Quiet', 'Pets ok', 'Verified'], note: 'Strong credit, has prior NYC tenant references.' },
+  { i: 'AK', n: 'Alex K.', age: 27, job: 'Designer · $85k/yr', match: 94, c: palette.coral, tags: ['Quiet', 'Pets ok', 'Verified'], note: 'Strong credit, has prior NYC tenant references.' },
   { i: 'JT', n: 'Jordan T.', age: 29, job: 'Engineer · $120k/yr', match: 91, c: '#4ECDC4', tags: ['Clean', 'Cooks', 'Verified'], note: 'Long-term renter, works hybrid (3 days/week WFH).' },
   { i: 'MR', n: 'Maya R.', age: 26, job: 'Marketing · $72k/yr', match: 88, c: '#FFA500', tags: ['Plants', 'Quiet', 'Verified'], note: 'Stable employment, vouched by current landlord.' },
 ];
@@ -107,7 +108,7 @@ export default function WebCompanyGroupInviteScreen() {
                       ))}
                     </View>
                     <View style={s.insightBox}>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: PI_PURPLE }}>π Insight</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: PI_AMBER }}>π Insight</Text>
                       <Text style={{ fontSize: 12, color: C.ink2, marginTop: 2, lineHeight: 18 }}>{m.note}</Text>
                     </View>
                   </View>
@@ -121,7 +122,7 @@ export default function WebCompanyGroupInviteScreen() {
             <Text style={s.piHeader}>π Why Pi recommended this group</Text>
             {PI_REASONS.map((r, i) => (
               <View key={i} style={s.reasonRow}>
-                <Feather name="check-circle" size={14} color={PI_PURPLE} />
+                <Feather name="check-circle" size={14} color={PI_AMBER} />
                 <Text style={s.reasonText}>{r}</Text>
               </View>
             ))}
@@ -205,10 +206,10 @@ const s = StyleSheet.create({
 
   memberRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
-  insightBox: { marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: C.purpleLight + '60' },
+  insightBox: { marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: C.amberTint + '60' },
 
-  piCard: { padding: 18, borderRadius: R.lg, backgroundColor: 'rgba(168,85,247,0.06)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.15)' },
-  piHeader: { fontSize: 13, fontWeight: '700', color: PI_PURPLE, marginBottom: 10 },
+  piCard: { padding: 18, borderRadius: R.lg, backgroundColor: 'rgba(255,176,0,0.06)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.15)' },
+  piHeader: { fontSize: 13, fontWeight: '700', color: PI_AMBER, marginBottom: 10 },
   reasonRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 6 },
   reasonText: { flex: 1, fontSize: 13, color: C.ink2, lineHeight: 19 },
 

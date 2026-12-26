@@ -59,6 +59,7 @@ import { ShareProfileSheet } from '../../components/ShareProfileSheet';
 import { getReceivedTestimonials, refreshProfileStats, updateTagline, getTraitEmoji, type PublicProfile, type Testimonial } from '../../services/socialProfileService';
 import { createErrorHandler } from '../../utils/errorLogger';
 
+import { palette } from '../../constants/tokens';
 type ProfileScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'ProfileMain'>;
 
 const AnimatedScrollView = Animated.ScrollView;
@@ -387,7 +388,7 @@ export const ProfileScreen = () => {
     if (pets) {
       cards.push({
         icon: pets === 'no_pets' ? 'slash' : 'heart',
-        iconColor: pets === 'have_pets' ? '#ff6b5b' : pets === 'love_pets' ? '#ec4899' : '#888',
+        iconColor: pets === 'have_pets' ? palette.coral : pets === 'love_pets' ? '#ec4899' : '#888',
         label: pets === 'have_pets' ? 'Has Pet' : pets === 'love_pets' ? 'Pet Lover' : 'No Pets',
         value: 'Pets',
       });
@@ -679,7 +680,7 @@ export const ProfileScreen = () => {
                   <Text style={styles.boostActiveBtnText}>Boosted — {boostTimeLabel}</Text>
                 </View>
               ) : (
-                <View style={[styles.boostBtn, { backgroundColor: '#ff6b5b' }]}>
+                <View style={[styles.boostBtn, { backgroundColor: palette.coral }]}>
                   <Feather name="zap" size={14} color={theme.text} />
                   <Text style={styles.boostBtnText}>Boost Profile</Text>
                 </View>
@@ -687,9 +688,9 @@ export const ProfileScreen = () => {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity activeOpacity={0.7} onPress={() => navigateToSub('Plans')} style={styles.boostBtnWrap}>
-              <View style={[styles.boostBtn, { backgroundColor: 'rgba(168,85,247,0.15)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.3)' }]}>
-                <Feather name="lock" size={12} color="#a855f7" />
-                <Text style={[styles.boostBtnText, { color: '#a855f7' }]}>Boost Profile</Text>
+              <View style={[styles.boostBtn, { backgroundColor: 'rgba(255,176,0,0.15)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.3)' }]}>
+                <Feather name="lock" size={12} color={palette.amber} />
+                <Text style={[styles.boostBtnText, { color: palette.amber }]}>Boost Profile</Text>
               </View>
             </TouchableOpacity>
           )}
@@ -705,7 +706,7 @@ export const ProfileScreen = () => {
                 {headerPhoto ? (
                   <Image source={{ uri: headerPhoto }} style={styles.rpMainPhotoImg} contentFit="cover" />
                 ) : (
-                  <LinearGradient colors={['#ff6b5b', '#ff8e53']} style={styles.rpMainPhotoImg}>
+                  <LinearGradient colors={[palette.coral, '#ff8e53']} style={styles.rpMainPhotoImg}>
                     <Text style={styles.rpMainPhotoInitial}>
                       {ownProfileDisplayName(user as any, 'U').charAt(0).toUpperCase()}
                     </Text>
@@ -732,7 +733,7 @@ export const ProfileScreen = () => {
                 {ownProfileDisplayName(user as any, 'Your Name')}{user?.profileData?.age ? `, ${user.profileData.age}` : ''}
               </Text>
               <View style={styles.rpInfoRow}>
-                <Feather name="map-pin" size={12} color="#ff6b5b" />
+                <Feather name="map-pin" size={12} color={palette.coral} />
                 <Text style={styles.rpInfoText}>
                   {user?.profileData?.neighborhood || user?.profileData?.city || user?.city || 'Add your location'}
                 </Text>
@@ -774,7 +775,7 @@ export const ProfileScreen = () => {
               </View>
             ) : (
               <Pressable style={styles.rpAddBioPrompt} onPress={() => navigateToSub('ProfileQuestionnaire')}>
-                <Feather name="edit-2" size={14} color="#ff6b5b" />
+                <Feather name="edit-2" size={14} color={palette.coral} />
                 <Text style={styles.rpAddBioText}>Add a bio to help roommates get to know you</Text>
               </Pressable>
             )}
@@ -848,7 +849,7 @@ export const ProfileScreen = () => {
                   <View key={t.id} style={styles.spTestimonialPreview}>
                     <View style={styles.spTestimonialStars}>
                       {[1, 2, 3, 4, 5].map(i => (
-                        <Feather key={i} name="star" size={10} color={i <= (t.rating || 0) ? '#ff6b5b' : theme.borderLight} />
+                        <Feather key={i} name="star" size={10} color={i <= (t.rating || 0) ? palette.coral : theme.borderLight} />
                       ))}
                     </View>
                     <Text style={styles.spTestimonialContent} numberOfLines={2}>"{t.content}"</Text>
@@ -859,7 +860,7 @@ export const ProfileScreen = () => {
             ) : null}
 
             <Pressable style={styles.spShareBtn} onPress={() => setShowShareSheet(true)}>
-              <Feather name="share-2" size={16} color="#ff6b5b" />
+              <Feather name="share-2" size={16} color={palette.coral} />
               <Text style={styles.spShareBtnText}>Share Profile</Text>
             </Pressable>
 
@@ -919,7 +920,7 @@ export const ProfileScreen = () => {
             </View>
             {(isHost ? hostPlanInfo.isFree : (RENTER_PAID_PLANS_ENABLED && user?.subscription?.plan === 'basic')) ? (
               <Pressable onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
-                <LinearGradient colors={['#ff6b5b', '#e83a2a']} style={styles.upgradeBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                <LinearGradient colors={[palette.coral, '#e83a2a']} style={styles.upgradeBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <Text style={styles.upgradeBtnText}>Upgrade</Text>
                 </LinearGradient>
               </Pressable>
@@ -927,7 +928,7 @@ export const ProfileScreen = () => {
           </Pressable>
           {user?.subscription?.status === 'cancelling' ? (
             <View style={styles.cancellingBanner}>
-              <Feather name="info" size={14} color="#ff6b5b" />
+              <Feather name="info" size={14} color={palette.coral} />
               <Text style={styles.cancellingText}>
                 Your plan ends on {user?.subscription?.expiresAt ? new Date(user.subscription.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'end of period'}. Resubscribe anytime.
               </Text>
@@ -990,7 +991,7 @@ export const ProfileScreen = () => {
             />
             <SettingsItem
               iconName="columns"
-              iconColor="#6C5CE7"
+              iconColor={palette.amber}
               iconBgColor="rgba(108,92,231,0.12)"
               iconBorderColor="rgba(108,92,231,0.18)"
               title="Compare Plans"
@@ -1008,7 +1009,7 @@ export const ProfileScreen = () => {
             />
             <SettingsItem
               iconName="gift"
-              iconColor="#ff6b5b"
+              iconColor={palette.coral}
               iconBgColor="rgba(255,107,91,0.12)"
               iconBorderColor="rgba(255,107,91,0.18)"
               title="Redeem Code"
@@ -1073,7 +1074,7 @@ export const ProfileScreen = () => {
             {!isHost ? (
               <SettingsItem
                 iconName="sliders"
-                iconColor="#6C5CE7"
+                iconColor={palette.amber}
                 iconBgColor="rgba(108,92,231,0.12)"
                 iconBorderColor="rgba(108,92,231,0.18)"
                 title="Match Priorities"
@@ -1247,7 +1248,7 @@ export const ProfileScreen = () => {
             {!isHost ? (
               <SettingsItem
                 iconName="heart"
-                iconColor="#ff6b5b"
+                iconColor={palette.coral}
                 iconBgColor="rgba(255,107,91,0.12)"
                 iconBorderColor="rgba(255,107,91,0.18)"
                 title="My Interests"
@@ -1284,7 +1285,7 @@ export const ProfileScreen = () => {
           <View style={styles.settingsCard}>
             <SettingsItem
               iconName={user?.emailVerified ? 'check-circle' : 'alert-circle'}
-              iconColor={user?.emailVerified ? '#22c55e' : '#ff6b5b'}
+              iconColor={user?.emailVerified ? '#22c55e' : palette.coral}
               iconBgColor={user?.emailVerified ? 'rgba(34,197,94,0.12)' : 'rgba(255,107,91,0.12)'}
               iconBorderColor={user?.emailVerified ? 'rgba(34,197,94,0.18)' : 'rgba(255,107,91,0.18)'}
               title="Email Verification"
@@ -1302,7 +1303,7 @@ export const ProfileScreen = () => {
             />
             <SettingsItem
               iconName="gift"
-              iconColor="#ff6b5b"
+              iconColor={palette.coral}
               iconBgColor="rgba(255,107,91,0.12)"
               iconBorderColor="rgba(255,107,91,0.18)"
               title="Invite Friends"
@@ -1473,7 +1474,7 @@ export const ProfileScreen = () => {
                   <>
                     <View style={styles.boostSheetHeader}>
                       <View style={styles.boostSheetIconWrap}>
-                        <Feather name="zap" size={28} color="#ff6b5b" />
+                        <Feather name="zap" size={28} color={palette.coral} />
                       </View>
                       <Text style={styles.boostSheetTitle}>Boost Your Profile</Text>
                       <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks</Text>
@@ -1494,7 +1495,7 @@ export const ProfileScreen = () => {
                               {option.badge ? (
                                 <View style={[
                                   styles.boostTierBadge,
-                                  { backgroundColor: option.highlight ? '#FF6B6B' : '#22C55E' }
+                                  { backgroundColor: option.highlight ? palette.coral : '#22C55E' }
                                 ]}>
                                   <Text style={styles.boostTierBadgeText}>{option.badge}</Text>
                                 </View>
@@ -1511,7 +1512,7 @@ export const ProfileScreen = () => {
                       onPress={() => handleBoostConfirm(true)}
                       disabled={processingBoost}
                     >
-                      <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
+                      <LinearGradient colors={[palette.coral, '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
                         <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : 'Not available in the app yet'}</Text>
                       </LinearGradient>
                     </Pressable>
@@ -1566,7 +1567,7 @@ export const ProfileScreen = () => {
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                   <Text style={styles.boostTierLabel}>{option.label}</Text>
                                   {option.badge ? (
-                                    <View style={[styles.boostTierBadge, { backgroundColor: option.highlight ? '#FF6B6B' : '#22C55E' }]}>
+                                    <View style={[styles.boostTierBadge, { backgroundColor: option.highlight ? palette.coral : '#22C55E' }]}>
                                       <Text style={styles.boostTierBadgeText}>{option.badge}</Text>
                                     </View>
                                   ) : null}
@@ -1582,7 +1583,7 @@ export const ProfileScreen = () => {
                           onPress={() => handleBoostConfirm(true)}
                           disabled={processingBoost}
                         >
-                          <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
+                          <LinearGradient colors={[palette.coral, '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.boostSheetCtaGrad}>
                             <Text style={styles.boostSheetCtaText}>{processingBoost ? 'Processing...' : 'Not available in the app yet'}</Text>
                           </LinearGradient>
                         </Pressable>
@@ -1628,7 +1629,7 @@ export const ProfileScreen = () => {
         visible={emailSheetOpen}
         onClose={() => setEmailSheetOpen(false)}
         fallbackEmail={user?.email}
-        colors={{ bg: theme.backgroundRoot || theme.background, card: theme.card, ink: theme.text, muted: theme.textSecondary, line: theme.border, accent: '#ff6b5b', good: '#22c55e', bad: '#ef4444' }}
+        colors={{ bg: theme.backgroundRoot || theme.background, card: theme.card, ink: theme.text, muted: theme.textSecondary, line: theme.border, accent: palette.coral, good: '#22c55e', bad: '#ef4444' }}
       />
       <ShareProfileSheet
         visible={showShareSheet}
@@ -1939,7 +1940,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   spSeeAll: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
     marginTop: 4,
   },
@@ -1959,7 +1960,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   spShareBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   rpLifestyleGrid: {
     flexDirection: 'row',
@@ -2022,12 +2023,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   rpCompletionFill: {
     height: '100%',
     borderRadius: 3,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   rpCompletionPct: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   rpImprovementHint: {
     flexDirection: 'row',
@@ -2079,10 +2080,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.4,
     shadowRadius: 8,
   },
@@ -2121,7 +2122,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 45,
     padding: 3,
     borderWidth: 2.5,
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -2153,7 +2154,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderWidth: 2.5,
     borderColor: theme.background,
     alignItems: 'center',
@@ -2175,7 +2176,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   roleBadgeText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#ff8070',
+    color: palette.coral,
   },
   roleBadgeTextHost: {
     color: '#a68dd4',
@@ -2259,7 +2260,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   statCoral: {
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   statPurple: {
     color: '#7B5EA7',
@@ -2290,7 +2291,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 3,
     height: 16,
     borderRadius: 2,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   sectionTitle: {
     fontSize: 16,
@@ -2301,7 +2302,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionAction: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   subCard: {
     backgroundColor: theme.card,
@@ -2439,7 +2440,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
   },
   themeSegmentBtnActive: {
-    backgroundColor: '#FF6B5B',
+    backgroundColor: palette.coral,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
@@ -2531,7 +2532,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2644,7 +2645,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 5,
@@ -2731,7 +2732,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostSheetPrice: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#ff6b5b',
+    color: palette.coral,
     marginBottom: 2,
   },
   boostSheetPriceSub: {
@@ -2774,7 +2775,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1.5, borderColor: theme.border,
   },
   boostTierRowSelected: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     backgroundColor: 'rgba(255,107,91,0.08)',
   },
   boostTierLabel: {
@@ -2790,7 +2791,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostTierPrice: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   boostTierBadge: {
     paddingHorizontal: 7,
@@ -2839,7 +2840,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 17,
   },
   bgCheckBtn: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 9,

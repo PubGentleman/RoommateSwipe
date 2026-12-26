@@ -5,6 +5,7 @@ import { Feather } from './VectorIcons';
 import { RhomeEvent, getEventTypeInfo, formatEventDate } from '../services/eventService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface EventCardProps {
   event: RhomeEvent;
   onPress: () => void;
@@ -42,7 +43,7 @@ export function EventCard({ event, onPress, compact, onRsvp }: EventCardProps) {
         <View style={styles.compactRight}>
           {event.myRsvp === 'going' ? (
             <View style={[styles.compactRsvpBadge, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-              <Feather name="check" size={10} color="#ff6b5b" />
+              <Feather name="check" size={10} color={palette.coral} />
             </View>
           ) : (
             <Text style={styles.compactAttendees}>{event.attendeeCount}</Text>
@@ -99,7 +100,7 @@ export function EventCard({ event, onPress, compact, onRsvp }: EventCardProps) {
           {onRsvp ? (
             event.myRsvp === 'going' ? (
               <View style={styles.rsvpGoingBtn}>
-                <Feather name="check" size={12} color="#ff6b5b" />
+                <Feather name="check" size={12} color={palette.coral} />
                 <Text style={styles.rsvpGoingText}>Going</Text>
               </View>
             ) : (
@@ -218,7 +219,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rsvpBtn: {
     borderWidth: 1,
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 6,
@@ -226,7 +227,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   rsvpBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   rsvpGoingBtn: {
     flexDirection: 'row',
@@ -240,7 +241,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   rsvpGoingText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   compactCard: {
     flexDirection: 'row',

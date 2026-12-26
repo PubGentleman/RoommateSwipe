@@ -3,7 +3,8 @@ import { View, StyleSheet, Pressable, Text } from 'react-native';
 import { Feather } from '../VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
 
-const CORAL = '#ff6b5b';
+import { palette } from '../../constants/tokens';
+const CORAL = palette.coral;
 
 interface LockedFeatureWallProps {
   icon: string;

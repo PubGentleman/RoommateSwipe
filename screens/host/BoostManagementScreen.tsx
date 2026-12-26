@@ -26,17 +26,18 @@ import {
 } from '../../services/boostManagementService';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
 const RED = '#ef4444';
 const BLUE = '#3b82f6';
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 const GOLD = '#ffd700';
 
 const BOOST_COLORS: Record<string, string> = {
   quick: BLUE,
-  standard: PURPLE,
+  standard: AMBER_PI,
   extended: GREEN,
 };
 

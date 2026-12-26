@@ -13,7 +13,8 @@ import { listMyInvites, respondToInvite, type InviteRow } from '../services/invi
 import { daysLeft, inviteNotificationText } from '../utils/inviteToApply';
 import { useAuth } from '../contexts/AuthContext';
 
-const C = { ink: '#0f172a', ink2: '#334155', ink3: '#64748b', line: '#e2e8f0', bg: '#ffffff', primary: '#FF6B6B', gold: '#b8860b' };
+import { palette } from '../constants/tokens';
+const C = { ink: '#0f172a', ink2: '#334155', ink3: '#64748b', line: '#e2e8f0', bg: '#ffffff', primary: palette.coral, gold: '#b8860b' };
 
 export function RenterInvitesPanel({ compact }: { compact?: boolean }) {
   const navigation = useNavigation<any>();

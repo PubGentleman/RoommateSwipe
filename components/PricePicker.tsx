@@ -4,7 +4,8 @@ import { ThemedText } from './ThemedText';
 import { Feather } from './VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 export const STANDARD_MIN_OPTIONS = [
   { label: '$500', value: 500 },

@@ -15,6 +15,7 @@ import { HostReviewsScreen } from '../shared/HostReviewsScreen';
 import { useTheme } from '@/hooks/useTheme';
 
 import { USER_PUBLIC_SELECT, PROFILE_PUBLIC_SELECT } from '../../lib/publicColumns';
+import { palette } from '../../constants/tokens';
 const ACCENT = '#f59e0b';
 
 type HostPublicProfileParams = {
@@ -28,10 +29,10 @@ type RouteType = RouteProp<{ HostPublicProfile: HostPublicProfileParams }, 'Host
 const AVATAR_GRADIENTS: [string, string][] = [
   ['#4a9eff', '#1e6fd4'],
   ['#e83a7a', '#9b1fad'],
-  ['#ff6b5b', '#e83a2a'],
+  [palette.coral, '#e83a2a'],
   ['#2ecc71', '#1aa355'],
   ['#ffd700', '#ff9500'],
-  ['#9b59b6', '#6c3483'],
+  [palette.amber, '#6c3483'],
 ];
 
 const getAvatarGradient = (id: string): [string, string] => {
@@ -159,7 +160,7 @@ export const HostPublicProfileScreen = () => {
           key={i}
           name="star"
           size={14}
-          color={i <= Math.round(rating) ? '#a78bfa' : theme.surface3}
+          color={i <= Math.round(rating) ? palette.amber : theme.surface3}
         />
       );
     }
@@ -353,7 +354,7 @@ export const HostPublicProfileScreen = () => {
                 onPress={() => setShowAllReviews(true)}
               >
                 <Text style={profileStyles.seeAllText}>See All Reviews</Text>
-                <Feather name="chevron-right" size={14} color="#a78bfa" />
+                <Feather name="chevron-right" size={14} color={palette.amber} />
               </Pressable>
             ) : null}
           </View>
@@ -473,7 +474,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   },
   ratingText: {
     fontSize: 13,
-    color: '#a78bfa',
+    color: palette.amber,
     fontWeight: '600',
   },
   card: {
@@ -556,7 +557,7 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   listingPrice: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
     marginBottom: 2,
   },
   listingMeta: {
@@ -628,6 +629,6 @@ const createProfileStyles = (theme: any) => StyleSheet.create({
   seeAllText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#a78bfa',
+    color: palette.amber,
   },
 });

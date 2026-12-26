@@ -3,12 +3,13 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import { QuickInsight } from '../services/quickInsightService';
 
+import { palette } from '../constants/tokens';
 const TYPE_STYLES: Record<string, { bg: string; text: string; iconColor: string }> = {
   strength: { bg: 'rgba(39,174,96,0.12)', text: '#27AE60', iconColor: '#27AE60' },
-  shared: { bg: 'rgba(108,92,231,0.12)', text: '#6C5CE7', iconColor: '#6C5CE7' },
+  shared: { bg: 'rgba(108,92,231,0.12)', text: palette.amber, iconColor: palette.amber },
   complementary: { bg: 'rgba(52,152,219,0.12)', text: '#3498DB', iconColor: '#3498DB' },
   heads_up: { bg: 'rgba(243,156,18,0.12)', text: '#F39C12', iconColor: '#F39C12' },
-  fun: { bg: 'rgba(255,107,91,0.12)', text: '#ff6b5b', iconColor: '#ff6b5b' },
+  fun: { bg: 'rgba(255,107,91,0.12)', text: palette.coral, iconColor: palette.coral },
 };
 
 interface Props {

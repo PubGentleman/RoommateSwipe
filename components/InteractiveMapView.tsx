@@ -8,6 +8,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 import { calculateCompatibility, getMatchQualityColor } from '../utils/matchingAlgorithm';
 
+import { palette } from '../constants/tokens';
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
 interface Props {
@@ -92,8 +93,8 @@ function buildInteractiveLeafletHtml(
   const markerText = isDark ? '#fff' : '#1a1a1a';
   const markerBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.12)';
   const markerShadow = isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.18)';
-  const accentColor = '#ff6b5b';
-  const purpleColor = '#6C5CE7';
+  const accentColor = palette.coral;
+  const purpleColor = palette.amber;
 
   return `<!DOCTYPE html>
 <html><head>
@@ -544,7 +545,7 @@ export default function InteractiveMapView({
 
   const countBadge = (
     <View style={styles.countBadge}>
-      <Feather name="map-pin" size={14} color="#ff6b5b" />
+      <Feather name="map-pin" size={14} color={palette.coral} />
       <Text style={styles.countBadgeText}>
         {drawCount !== null ? `${drawCount} in area` : `${propertiesWithCoords.length} listings`}
       </Text>
@@ -592,7 +593,7 @@ export default function InteractiveMapView({
     <View style={styles.container}>
       {!mapLoaded ? (
         <View style={[StyleSheet.absoluteFill, styles.loadingContainer]}>
-          <ActivityIndicator color="#ff6b5b" size="large" />
+          <ActivityIndicator color={palette.coral} size="large" />
           <Text style={styles.loadingText}>Loading map...</Text>
         </View>
       ) : null}
@@ -708,8 +709,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
   },
   controlBtnActive: {
-    backgroundColor: '#6C5CE7',
-    borderColor: '#6C5CE7',
+    backgroundColor: palette.amber,
+    borderColor: palette.amber,
   },
   previewCard: {
     position: 'absolute',

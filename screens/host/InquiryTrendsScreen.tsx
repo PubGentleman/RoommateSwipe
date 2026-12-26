@@ -11,7 +11,8 @@ import {
   getInquiryTrends, InquiryTrendData,
 } from '../../services/listingAnalyticsService';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
 const AMBER = '#f59e0b';
@@ -26,7 +27,7 @@ const PERIODS = [
 
 const FUNNEL_COLORS = [
   '#3b82f6',
-  '#8b5cf6',
+  palette.amber,
   '#f59e0b',
   '#22c55e',
   '#10b981',
@@ -114,7 +115,7 @@ export const InquiryTrendsScreen = () => {
             {funnel ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Feather name="filter" size={16} color="#8b5cf6" />
+                  <Feather name="filter" size={16} color={palette.amber} />
                   <Text style={styles.sectionTitle}>Conversion Funnel</Text>
                 </View>
                 <View style={styles.card}>
@@ -209,7 +210,7 @@ export const InquiryTrendsScreen = () => {
                           <Text style={styles.sectionTitle}>Response Time Trend</Text>
                         </View>
                         <View style={styles.card}>
-                          <MiniLineChart data={trends.avgResponseTimeByDay} color="#8b5cf6" />
+                          <MiniLineChart data={trends.avgResponseTimeByDay} color={palette.amber} />
                           <View style={styles.responseAvg}>
                             <Text style={styles.responseAvgText}>
                               Average: {avgResponseHours !== null ? `${avgResponseHours} hours` : 'N/A'}

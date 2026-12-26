@@ -50,11 +50,12 @@ import { useTheme } from '@/hooks/useTheme';
 import { notifyMatchAccepted } from '../../services/notificationService';
 import { displayNameOf } from '../../utils/displayName';
 import { fetchDirectUnreadCounts, sumCounts } from '../../services/renterEliteService';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
 const GOLD = '#ffd700';
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 const UPGRADE_BANNER_KEY = 'hostFreeBannerDismissedAt';
 
 const AVATAR_GRADIENTS: [string, string][] = [
@@ -695,14 +696,14 @@ export const HostDashboardScreen = () => {
         <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 }}>
           <HostPlanUsageCard
             user={user}
-            colors={{ card: theme.card, ink: theme.text, muted: theme.textMuted, line: theme.border, accent: '#7C3AED' }}
+            colors={{ card: theme.card, ink: theme.text, muted: theme.textMuted, line: theme.border, accent: palette.amber }}
             onOpen={(t) => navigation.navigate(t === 'claims' ? 'PiMatchedGroups' : t === 'analytics' ? 'Analytics' : 'BoostManagement')}
           />
         </View>
         {showUpgradeBanner ? (
           <View style={styles.upgradeBanner}>
             <View style={styles.upgradeBannerContent}>
-              <Feather name="zap" size={16} color={PURPLE} />
+              <Feather name="zap" size={16} color={AMBER_PI} />
               <Text style={styles.upgradeBannerText}>
                 {isAgent
                   ? "You're on Agent Free. Upgrade for AI tools, more listings, and priority support."
@@ -792,7 +793,7 @@ export const HostDashboardScreen = () => {
             <Pressable
               onPress={() => navigation.navigate('CreateEditListing')}
               style={{
-                backgroundColor: '#ff6b5b',
+                backgroundColor: palette.coral,
                 borderRadius: 12,
                 paddingVertical: 14,
                 alignItems: 'center',
@@ -870,8 +871,8 @@ export const HostDashboardScreen = () => {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
               onPress={() => navigation.navigate('InquiryTrends')}
             >
-              <Feather name="trending-up" size={13} color="#8b5cf6" />
-              <Text style={[styles.sectionLink, { color: '#8b5cf6' }]}>Trends</Text>
+              <Feather name="trending-up" size={13} color={palette.amber} />
+              <Text style={[styles.sectionLink, { color: palette.amber }]}>Trends</Text>
             </Pressable>
             <Pressable onPress={() => navigation.navigate('Inquiries')}>
               <Text style={styles.sectionLink}>View all</Text>
@@ -944,8 +945,8 @@ export const HostDashboardScreen = () => {
             }}
           >
             <View style={styles.groupMatchLeft}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: PURPLE + '20' }]}>
-                <Feather name="cpu" size={18} color={PURPLE} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
+                <Feather name="cpu" size={18} color={AMBER_PI} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>{'\u03C0'} Pi Matchmaker</Text>
@@ -1005,7 +1006,7 @@ export const HostDashboardScreen = () => {
         >
           <View style={styles.groupMatchLeft}>
             <View style={[styles.groupMatchIconWrap, { backgroundColor: 'rgba(167,139,250,0.15)' }]}>
-              <Feather name="message-circle" size={18} color="#a78bfa" />
+              <Feather name="message-circle" size={18} color={palette.amber} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.groupMatchTitle}>My Reviews</Text>
@@ -1019,8 +1020,8 @@ export const HostDashboardScreen = () => {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {hostReviewCount > 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                <Feather name="star" size={13} color="#a78bfa" />
-                <Text style={{ color: '#a78bfa', fontSize: 13, fontWeight: '700' }}>{hostAvgRating}</Text>
+                <Feather name="star" size={13} color={palette.amber} />
+                <Text style={{ color: palette.amber, fontSize: 13, fontWeight: '700' }}>{hostAvgRating}</Text>
               </View>
             ) : null}
             <Feather name="chevron-right" size={18} color="#888" />
@@ -1033,8 +1034,8 @@ export const HostDashboardScreen = () => {
             onPress={() => navigation.navigate('PiMatchedGroups')}
           >
             <View style={styles.groupMatchLeft}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: PURPLE + '20' }]}>
-                <Feather name="users" size={18} color={PURPLE} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
+                <Feather name="users" size={18} color={AMBER_PI} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>{'\u03C0'} Pi Matched Groups</Text>
@@ -1047,7 +1048,7 @@ export const HostDashboardScreen = () => {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {piAvailableGroups > 0 ? (
-                <View style={{ backgroundColor: PURPLE, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 }}>
+                <View style={{ backgroundColor: AMBER_PI, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 }}>
                   <Text style={{ color: theme.text, fontSize: 11, fontWeight: '700' }}>{piAvailableGroups}</Text>
                 </View>
               ) : null}
@@ -1100,7 +1101,7 @@ export const HostDashboardScreen = () => {
               style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
               onPress={() => navigation.navigate('BrowseRenters')}
             >
-              <Text style={{ color: PURPLE, fontSize: 22, fontWeight: '800' }}>{agentShortlistCount}</Text>
+              <Text style={{ color: AMBER_PI, fontSize: 22, fontWeight: '800' }}>{agentShortlistCount}</Text>
               <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Shortlisted</Text>
             </Pressable>
             <View style={{ width: 1, backgroundColor: theme.border }} />
@@ -1120,8 +1121,8 @@ export const HostDashboardScreen = () => {
             onPress={() => navigation.navigate('CompanyFillPipeline')}
           >
             <View style={styles.groupMatchLeft}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: PURPLE + '20' }]}>
-                <Feather name="zap" size={18} color={PURPLE} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
+                <Feather name="zap" size={18} color={AMBER_PI} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>AI Fill Pipeline</Text>
@@ -1135,8 +1136,8 @@ export const HostDashboardScreen = () => {
         {(user?.hostType === 'company' || user?.hostType === 'agent') && activeCount > 0 ? (
           <View style={[styles.groupMatchCard, { flexDirection: 'column' as const }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: PURPLE + '20' }]}>
-                <Feather name="cpu" size={18} color={PURPLE} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
+                <Feather name="cpu" size={18} color={AMBER_PI} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>{'\u03C0'} Pi Matchmaker Summary</Text>
@@ -1144,16 +1145,16 @@ export const HostDashboardScreen = () => {
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 10, marginBottom: piTopPicks.length > 0 ? 12 : 0 }}>
-              <View style={{ flex: 1, backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: PURPLE, fontSize: 20, fontWeight: '700' }}>{piMatchCount}</Text>
+              <View style={{ flex: 1, backgroundColor: AMBER_PI + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: AMBER_PI, fontSize: 20, fontWeight: '700' }}>{piMatchCount}</Text>
                 <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Total Matches</Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: PURPLE, fontSize: 20, fontWeight: '700' }}>{piUsedThisMonth}</Text>
+              <View style={{ flex: 1, backgroundColor: AMBER_PI + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: AMBER_PI, fontSize: 20, fontWeight: '700' }}>{piUsedThisMonth}</Text>
                 <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Calls Used</Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: PURPLE + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: PURPLE, fontSize: 20, fontWeight: '700' }}>
+              <View style={{ flex: 1, backgroundColor: AMBER_PI + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: AMBER_PI, fontSize: 20, fontWeight: '700' }}>
                   {piMonthlyLimit === -1 ? '\u221E' : Math.max(0, piMonthlyLimit - piUsedThisMonth)}
                 </Text>
                 <Text style={{ color: theme.textFaint, fontSize: 11, marginTop: 2 }}>Remaining</Text>
@@ -1195,7 +1196,7 @@ export const HostDashboardScreen = () => {
           <>
             <View style={[styles.sectionHeader, { marginTop: 6 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Feather name="bell" size={14} color="#ff6b5b" />
+                <Feather name="bell" size={14} color={palette.coral} />
                 <Text style={styles.sectionTitle}>RESPONSE ALERTS</Text>
               </View>
               <Text style={{ color: theme.textFaint, fontSize: 12 }}>{responseAlerts.length} alert{responseAlerts.length !== 1 ? 's' : ''}</Text>
@@ -1457,7 +1458,7 @@ export const HostDashboardScreen = () => {
             onPress={() => navigation.navigate('Verification' as any)}
           >
             <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(108,92,231,0.15)', alignItems: 'center', justifyContent: 'center' }}>
-              <Feather name="shield" size={18} color="#6C5CE7" />
+              <Feather name="shield" size={18} color={palette.amber} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>Verify your identity</Text>
@@ -1511,7 +1512,7 @@ export const HostDashboardScreen = () => {
             })()}
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigation.navigate('BoostManagement')}>
-            <Feather name="zap" size={15} color={PURPLE} />
+            <Feather name="zap" size={15} color={AMBER_PI} />
             <Text style={styles.qaSecondaryText}>Boosts</Text>
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigation.navigate('HostSubscription')}>
@@ -1693,7 +1694,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 14,
   },
-  hostBadgeText: { fontSize: 12, fontWeight: '700', color: '#ff8070' },
+  hostBadgeText: { fontSize: 12, fontWeight: '700', color: palette.coral },
   periodPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1858,7 +1859,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: 8,
   },
-  inqTagMatchText: { fontSize: 10, fontWeight: '600', color: '#ff8070' },
+  inqTagMatchText: { fontSize: 10, fontWeight: '600', color: palette.coral },
   inqTagBudget: {
     backgroundColor: theme.borderFaint,
     borderWidth: 1,
@@ -1937,9 +1938,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: ACCENT,
   },
   upgradeBanner: {
-    backgroundColor: 'rgba(168,85,247,0.08)',
+    backgroundColor: 'rgba(255,176,0,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.2)',
+    borderColor: 'rgba(255,176,0,0.2)',
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -1972,9 +1973,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 10,
-    backgroundColor: 'rgba(168,85,247,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.2)',
   },
-  seePlansBtnText: { fontSize: 12, fontWeight: '700', color: '#a855f7' },
+  seePlansBtnText: { fontSize: 12, fontWeight: '700', color: palette.amber },
   groupMatchCard: {
     flexDirection: 'row',
     alignItems: 'center',

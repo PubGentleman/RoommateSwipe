@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { getAIMemory } from '../utils/aiMemory';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   onPress: () => void;
   rightSwipeCount: number;
@@ -80,7 +81,7 @@ export function AIInsightBanner({ onPress, rightSwipeCount, totalSwipeCount }: P
       styles.banner,
       { transform: [{ translateY: slideAnim }] }
     ]}>
-      <Feather name="cpu" size={14} color="#ff6b5b" />
+      <Feather name="cpu" size={14} color={palette.coral} />
       <Text
         style={styles.text}
         numberOfLines={1}
@@ -122,7 +123,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 100,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   actionText: {
     color: theme.text,

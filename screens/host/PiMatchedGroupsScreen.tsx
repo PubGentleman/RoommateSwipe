@@ -26,10 +26,11 @@ import { StorageService } from '../../utils/storage';
 import { Property } from '../../types/models';
 import { PrivateImage as Image } from '../../components/PrivateImage';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 const GOLD = '#ffd700';
 
 type SortOption = 'score' | 'budget' | 'newest';
@@ -374,9 +375,9 @@ export const PiMatchedGroupsScreen = () => {
       <View style={[styles.card, isForming ? { borderColor: FORMING_COLOR + '30', borderWidth: 1 } : null]}>
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderLeft}>
-            <View style={[styles.sizeBadge, { backgroundColor: PURPLE + '20' }]}>
-              <Feather name="users" size={14} color={PURPLE} />
-              <Text style={[styles.sizeBadgeText, { color: PURPLE }]}>
+            <View style={[styles.sizeBadge, { backgroundColor: AMBER_PI + '20' }]}>
+              <Feather name="users" size={14} color={AMBER_PI} />
+              <Text style={[styles.sizeBadgeText, { color: AMBER_PI }]}>
                 {isForming && item.member_count < item.max_members
                   ? `${item.member_count}/${item.max_members} people`
                   : `${item.max_members} ${item.max_members === 1 ? 'person' : 'people'}`}
@@ -566,7 +567,7 @@ export const PiMatchedGroupsScreen = () => {
         </View>
       ) : freeClaimsTotal !== 0 ? (
         <View style={styles.allowanceBanner}>
-          <Feather name="info" size={14} color={PURPLE} />
+          <Feather name="info" size={14} color={AMBER_PI} />
           <Text style={styles.allowanceText}>
             {freeRemaining === -1
               ? 'Unlimited claims on your plan'
@@ -610,8 +611,8 @@ export const PiMatchedGroupsScreen = () => {
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
-      <View style={[styles.emptyIconWrap, { backgroundColor: PURPLE + '15' }]}>
-        <Feather name="cpu" size={36} color={PURPLE} />
+      <View style={[styles.emptyIconWrap, { backgroundColor: AMBER_PI + '15' }]}>
+        <Feather name="cpu" size={36} color={AMBER_PI} />
       </View>
       <Text style={styles.emptyTitle}>No matched groups available</Text>
       <Text style={styles.emptySubtitle}>
@@ -638,13 +639,13 @@ export const PiMatchedGroupsScreen = () => {
             setShowFilterModal(true);
           }}
         >
-          <Feather name="sliders" size={18} color={hasActiveFilters ? PURPLE : '#888'} />
+          <Feather name="sliders" size={18} color={hasActiveFilters ? AMBER_PI : '#888'} />
         </Pressable>
       } />
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={PURPLE} />
+          <ActivityIndicator size="large" color={AMBER_PI} />
           <Text style={styles.loadingText}>Loading matched groups...</Text>
         </View>
       ) : loadError && groups.length === 0 ? (
@@ -769,7 +770,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   loadingText: { color: theme.textFaint, fontSize: 14 },
   allowanceBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: PURPLE + '12', borderRadius: 10, padding: 12, marginBottom: 12,
+    backgroundColor: AMBER_PI + '12', borderRadius: 10, padding: 12, marginBottom: 12,
   },
   allowanceText: { flex: 1, color: theme.textMuted, fontSize: 12 },
   sortRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
@@ -778,9 +779,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderSubtle, borderWidth: 1,
     borderColor: theme.surface2,
   },
-  sortChipActive: { backgroundColor: PURPLE + '20', borderColor: PURPLE + '40' },
+  sortChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI + '40' },
   sortChipText: { color: theme.textFaint, fontSize: 12, fontWeight: '600' },
-  sortChipTextActive: { color: PURPLE },
+  sortChipTextActive: { color: AMBER_PI },
   card: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 12,
     borderWidth: 1, borderColor: theme.borderSubtle,
@@ -810,7 +811,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   claimBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: PURPLE, borderRadius: 10, paddingVertical: 11, marginTop: 4,
+    backgroundColor: AMBER_PI, borderRadius: 10, paddingVertical: 11, marginTop: 4,
   },
   claimBtnText: { color: theme.text, fontSize: 14, fontWeight: '600' },
   amenityRow: {
@@ -867,9 +868,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderSubtle, borderWidth: 1,
     borderColor: theme.surface2,
   },
-  sizeChipActive: { backgroundColor: PURPLE + '20', borderColor: PURPLE },
+  sizeChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI },
   sizeChipText: { color: theme.textFaint, fontSize: 13 },
-  sizeChipTextActive: { color: PURPLE, fontWeight: '600' },
+  sizeChipTextActive: { color: AMBER_PI, fontWeight: '600' },
   modalActions: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   modalClearBtn: {
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
@@ -878,7 +879,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   modalClearText: { color: theme.textMuted, fontSize: 14, fontWeight: '600' },
   modalApplyBtn: {
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-    backgroundColor: PURPLE,
+    backgroundColor: AMBER_PI,
   },
   modalApplyText: { color: theme.text, fontSize: 14, fontWeight: '600' },
   modalCloseBtn: { alignItems: 'center', paddingVertical: 10 },

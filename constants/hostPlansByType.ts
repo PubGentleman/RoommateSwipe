@@ -1,6 +1,7 @@
 import { Linking } from 'react-native';
 import { canonicalPlan } from '../utils/planPrice';
 
+import { palette } from './tokens';
 export type HostType = 'individual' | 'agent' | 'company';
 
 export interface HostPlanFeature {
@@ -298,7 +299,7 @@ const INDIVIDUAL_DISPLAY: HostPlanDisplayInfo[] = [
     id: 'pro',
     subtitle: 'Own 2-5 units or rooms',
     badge: 'Small Landlord',
-    badgeColor: '#A78BFA',
+    badgeColor: palette.amber,
     ctaLabel: 'Get Started',
     isPopular: true,
     ctaStyle: 'primary',
@@ -345,7 +346,7 @@ const AGENT_DISPLAY: HostPlanDisplayInfo[] = [
     id: 'agent_pro',
     subtitle: 'Established agent with active roster',
     badge: 'Agent Pro',
-    badgeColor: '#A78BFA',
+    badgeColor: palette.amber,
     ctaLabel: 'Go Agent Pro',
     isPopular: true,
     ctaStyle: 'primary',
@@ -392,7 +393,7 @@ const COMPANY_DISPLAY: HostPlanDisplayInfo[] = [
     id: 'company_pro',
     subtitle: 'Growing property management firm',
     badge: 'Company Pro',
-    badgeColor: '#A78BFA',
+    badgeColor: palette.amber,
     ctaLabel: 'Go Company Pro',
     isPopular: true,
     ctaStyle: 'primary',

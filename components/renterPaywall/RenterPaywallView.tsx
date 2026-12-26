@@ -11,7 +11,8 @@ import {
 import type { PaidRenterTier, RenterTier } from '../../supabase/functions/_shared/renterPaywall.ts';
 import type { PaywallReason } from '../../utils/renterPaywallEvents';
 
-const CORAL = '#ff6b5b';
+import { palette } from '../../constants/tokens';
+const CORAL = palette.coral;
 const INK = '#1f2430';
 const SUB = '#5b6170';
 

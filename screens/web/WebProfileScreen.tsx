@@ -23,6 +23,7 @@ import { formatBudgetDisplay } from '../../utils/money';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { parseLocalDate } from '../../utils/dateUtils';
 
+import { palette } from '../../constants/tokens';
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
 const titleCase = (v: unknown) => String(v).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -143,7 +144,7 @@ function WebRenterProfile() {
                     accessibilityLabel="Your profile photo"
                   />
                 ) : (
-                  <Avatar initials={initials} size={96} gradient={['#FF6B6B', '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
+                  <Avatar initials={initials} size={96} gradient={[palette.coral, '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
                 )}
                 <View style={{ paddingTop: 56, flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -280,7 +281,7 @@ function WebRenterProfile() {
 const s = StyleSheet.create({
   avatarPhoto: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#E2E8F0' },
   layout: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
-  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any) : { backgroundColor: '#FF6B6B' }), position: 'relative' as any },
+  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #4ECDC4 100%)' } as any) : { backgroundColor: palette.coral }), position: 'relative' as any },
   coverEdit: { position: 'absolute' as any, top: 16, right: 16, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
   headerRow: { flexDirection: 'row', gap: 20, alignItems: 'flex-start', marginTop: -40, paddingHorizontal: 4 },
   statsRow: { flexDirection: 'row', gap: 16 },

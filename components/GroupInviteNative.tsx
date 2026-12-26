@@ -12,7 +12,8 @@ import {
   type InviteStatus, type MyGroupRow,
 } from '../utils/groupInvite';
 
-const ACCENT = '#ff6b5b';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 const first = (n: string) => (n || '').split(' ')[0] || n;
 const say = (title: string, msg?: string) => Alert.alert(title, msg);
 

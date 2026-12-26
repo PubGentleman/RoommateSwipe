@@ -10,6 +10,7 @@ import { PLAN_LIMITS } from '../constants/planLimits';
 import { Spacing, BorderRadius } from '../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   role: 'renter' | 'host';
   currentPlan: string;
@@ -193,27 +194,27 @@ const createStyles = (theme: any) => StyleSheet.create({
   headerRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.borderLight, paddingBottom: 8 },
   featureLabelCell: { width: 130, paddingHorizontal: 12, justifyContent: 'center' },
   planHeaderCell: { width: 90, alignItems: 'center', paddingVertical: 8 },
-  highlightedHeader: { backgroundColor: '#6C5CE715', borderRadius: 8 },
-  currentPlanHeader: { borderWidth: 1, borderColor: '#6C5CE730', borderRadius: 8 },
+  highlightedHeader: { backgroundColor: 'palette.amber15', borderRadius: 8 },
+  currentPlanHeader: { borderWidth: 1, borderColor: 'palette.amber30', borderRadius: 8 },
   planName: { fontSize: 14, fontWeight: '700' },
-  highlightedText: { color: '#6C5CE7' },
+  highlightedText: { color: palette.amber },
   planPrice: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
   currentLabel: { fontSize: 9, color: '#3ECF8E', fontWeight: '600', marginTop: 2 },
   featureRow: { flexDirection: 'row', paddingVertical: 8 },
   featureRowAlt: { backgroundColor: '#14141480' },
   featureLabel: { fontSize: 12 },
   featureValueCell: { width: 90, alignItems: 'center', justifyContent: 'center' },
-  highlightedCell: { backgroundColor: '#6C5CE708' },
+  highlightedCell: { backgroundColor: 'palette.amber08' },
   featureValue: { fontSize: 13, fontWeight: '600' },
-  highlightedValue: { color: '#6C5CE7' },
+  highlightedValue: { color: palette.amber },
   ctaRow: { flexDirection: 'row', paddingVertical: 12 },
   ctaCell: { width: 90, alignItems: 'center' },
   selectButton: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6,
-    borderWidth: 1, borderColor: '#6C5CE7',
+    borderWidth: 1, borderColor: palette.amber,
   },
-  highlightedButton: { backgroundColor: '#6C5CE7', borderColor: '#6C5CE7' },
-  selectButtonText: { fontSize: 12, fontWeight: '600', color: '#6C5CE7' },
+  highlightedButton: { backgroundColor: palette.amber, borderColor: palette.amber },
+  selectButtonText: { fontSize: 12, fontWeight: '600', color: palette.amber },
   highlightedButtonText: { color: theme.text },
   currentPlanText: { fontSize: 11, color: '#3ECF8E', fontWeight: '600' },
 });

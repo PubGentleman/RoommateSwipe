@@ -90,6 +90,7 @@ import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 
+import { palette } from '../../constants/tokens';
 const QUICK_REACTIONS = ['\uD83D\uDC4D', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25'];
 const EXTENDED_EMOJIS = [
   '\uD83D\uDC4D', '\uD83D\uDC4E', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25',
@@ -103,9 +104,9 @@ type DateSeparatorItem = { type: 'date_separator'; id: string; date: string };
 type ChatListItem = (Message & { type?: 'message'; isLastInCluster?: boolean; isFirstInCluster?: boolean }) | DateSeparatorItem;
 
 const GROUP_NAME_COLORS = [
-  '#ff6b5b', '#3ECF8E', '#3b82f6', '#F59E0B', '#8B5CF6',
+  palette.coral, '#3ECF8E', '#3b82f6', '#F59E0B', palette.amber,
   '#EC4899', '#14B8A6', '#F97316', '#6366F1', '#EF4444',
-  '#06B6D4', '#84CC16', '#A855F7', '#FB923C', '#2DD4BF',
+  '#06B6D4', '#84CC16', palette.amber, '#FB923C', '#2DD4BF',
 ];
 function getNameColor(userId: string): string {
   let hash = 0;
@@ -2083,7 +2084,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             chatHostInfo?.hostType === 'agent'
               ? { borderLeftColor: '#3b82f6' }
               : chatHostInfo?.hostType === 'company'
-                ? { borderLeftColor: '#a855f7' }
+                ? { borderLeftColor: palette.amber }
                 : null,
           ]}>
             <Feather
@@ -2095,8 +2096,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               size={10}
               color={
                 chatHostInfo?.hostType === 'agent' ? '#3b82f6'
-                : chatHostInfo?.hostType === 'company' ? '#a855f7'
-                : '#ff6b5b'
+                : chatHostInfo?.hostType === 'company' ? palette.amber
+                : palette.coral
               }
             />
             <ThemedText style={[
@@ -2104,7 +2105,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               chatHostInfo?.hostType === 'agent'
                 ? { color: '#3b82f6' }
                 : chatHostInfo?.hostType === 'company'
-                  ? { color: '#a855f7' }
+                  ? { color: palette.amber }
                   : null,
             ]}>
               {chatHostInfo?.hostType === 'agent' ? 'Agent'
@@ -2159,7 +2160,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 <Text style={{ color: theme.textFaint, fontSize: 12 }}>Cancel</Text>
               </Pressable>
               <Pressable onPress={handleSaveEdit} accessibilityLabel="Save edit" accessibilityRole="button">
-                <Text style={{ color: '#ff6b5b', fontSize: 12, fontWeight: '600' }}>Save</Text>
+                <Text style={{ color: palette.coral, fontSize: 12, fontWeight: '600' }}>Save</Text>
               </Pressable>
             </View>
           </View>
@@ -2191,15 +2192,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     ? chatHostInfo?.hostType === 'agent'
                       ? 'rgba(59,130,246,0.12)'
                       : chatHostInfo?.hostType === 'company'
-                        ? 'rgba(168,85,247,0.12)'
+                        ? 'rgba(255,176,0,0.12)'
                         : 'rgba(255,107,91,0.15)'
                     : theme.backgroundSecondary,
               },
               isHostMessage && !isOwnMessage ? {
                 borderLeftWidth: 3,
                 borderLeftColor: chatHostInfo?.hostType === 'agent' ? '#3b82f6'
-                  : chatHostInfo?.hostType === 'company' ? '#a855f7'
-                  : '#ff6b5b',
+                  : chatHostInfo?.hostType === 'company' ? palette.amber
+                  : palette.coral,
               } : null,
             ]}
           >
@@ -2313,9 +2314,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               <Feather name="arrow-left" size={24} color={theme.text} />
             </Pressable>
             <View style={[styles.headerCenter, { flex: 1 }]}>
-              <Feather name={inquiryGroup?.isSuperInterest ? 'star' : 'home'} size={18} color={inquiryGroup?.isSuperInterest ? '#FFD700' : '#ff6b5b'} />
+              <Feather name={inquiryGroup?.isSuperInterest ? 'star' : 'home'} size={18} color={inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral} />
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <ThemedText style={{ fontSize: 11, color: inquiryGroup?.isSuperInterest ? '#FFD700' : '#ff6b5b', fontWeight: '600' }}>
+                <ThemedText style={{ fontSize: 11, color: inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral, fontWeight: '600' }}>
                   {inquiryGroup?.isSuperInterest ? 'Super Interest' : 'Listing Inquiry'}
                 </ThemedText>
                 <ThemedText style={[Typography.h3]} numberOfLines={1}>
@@ -2377,7 +2378,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 <Image source={{ uri: inquiryGroup.listingPhoto }} style={styles.pinnedListingThumb} accessibilityLabel="Listing photo" accessibilityRole="image" />
               ) : (
                 <View style={styles.pinnedListingThumbWrap}>
-                  <Feather name="home" size={20} color="#ff6b5b" />
+                  <Feather name="home" size={20} color={palette.coral} />
                 </View>
               )}
               <View style={{ flex: 1 }}>
@@ -2388,7 +2389,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   <Feather
                     name={addressRevealed ? 'unlock' : 'lock'}
                     size={10}
-                    color={addressRevealed ? '#ff6b5b' : theme.textFaint}
+                    color={addressRevealed ? palette.coral : theme.textFaint}
                     style={{ marginRight: 4 }}
                   />
                   <ThemedText style={{ fontSize: 12, color: addressRevealed ? theme.text : theme.textMuted }} numberOfLines={1}>
@@ -2404,8 +2405,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 ) : null}
                 {addressRevealed ? (
                   <Pressable onPress={openDirections} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }} accessibilityLabel="Get directions" accessibilityRole="button">
-                    <ThemedText style={{ fontSize: 11, color: '#ff6b5b', fontWeight: '600' }}>Get Directions</ThemedText>
-                    <Feather name="arrow-right" size={11} color="#ff6b5b" style={{ marginLeft: 2 }} />
+                    <ThemedText style={{ fontSize: 11, color: palette.coral, fontWeight: '600' }}>Get Directions</ThemedText>
+                    <Feather name="arrow-right" size={11} color={palette.coral} style={{ marginLeft: 2 }} />
                   </Pressable>
                 ) : null}
               </View>
@@ -2417,7 +2418,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   }
                 }
               }} style={{ paddingLeft: 8 }} accessibilityLabel="View listing" accessibilityRole="button">
-                <ThemedText style={{ fontSize: 12, color: '#ff6b5b', fontWeight: '600' }}>View Listing</ThemedText>
+                <ThemedText style={{ fontSize: 12, color: palette.coral, fontWeight: '600' }}>View Listing</ThemedText>
               </Pressable>
             </Animated.View>
           ) : null}
@@ -2442,8 +2443,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 borderColor: 'rgba(255,107,91,0.2)',
               }}
             >
-              <Feather name="calendar" size={14} color="#ff6b5b" />
-              <ThemedText style={{ fontSize: 13, fontWeight: '600', color: '#ff6b5b' }}>
+              <Feather name="calendar" size={14} color={palette.coral} />
+              <ThemedText style={{ fontSize: 13, fontWeight: '600', color: palette.coral }}>
                 Schedule a Tour
               </ThemedText>
             </Pressable>
@@ -2509,8 +2510,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                         </>
                       ) : chatHostInfo.hostType === 'company' ? (
                         <>
-                          <Feather name="briefcase" size={10} color="#a855f7" />
-                          <Text style={{ fontSize: 10, fontWeight: '600', color: '#a855f7' }}>
+                          <Feather name="briefcase" size={10} color={palette.amber} />
+                          <Text style={{ fontSize: 10, fontWeight: '600', color: palette.amber }}>
                             {chatHostInfo.companyName || 'Property Management'}
                           </Text>
                         </>
@@ -2868,7 +2869,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <Image source={{ uri: linkedListing.photos[0] }} style={styles.pinnedListingThumb} accessibilityLabel={`Linked property: ${linkedListing.title}`} accessibilityRole="image" />
           ) : (
             <View style={[styles.pinnedListingThumbWrap, { backgroundColor: theme.backgroundSecondary }]}>
-              <Feather name="home" size={20} color="#ff6b5b" />
+              <Feather name="home" size={20} color={palette.coral} />
             </View>
           )}
           <View style={{ flex: 1, marginLeft: Spacing.sm }}>
@@ -2918,8 +2919,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
       {leakageDetected ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,107,107,0.1)', paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: BorderRadius.md, marginHorizontal: Spacing.md, marginBottom: Spacing.sm, gap: Spacing.sm }}>
-          <Feather name="shield" size={16} color="#FF6B6B" />
-          <ThemedText style={[Typography.caption, { color: '#FF6B6B', flex: 1 }]}>
+          <Feather name="shield" size={16} color={palette.coral} />
+          <ThemedText style={[Typography.caption, { color: palette.coral, flex: 1 }]}>
             Careful: never send money, a deposit or ID before you see the place in person. Keep chatting here so you can report problems.
           </ThemedText>
         </View>
@@ -2950,7 +2951,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
       {messageLoadError ? (
         <View style={{ padding: 20, alignItems: 'center' }}>
-          <Feather name="alert-circle" size={32} color="#FF6B6B" />
+          <Feather name="alert-circle" size={32} color={palette.coral} />
           <ThemedText style={[Typography.body, { marginTop: 12, fontWeight: '600' }]}>Couldn't load messages</ThemedText>
           <Pressable
             onPress={() => { setMessageLoadError(false); loadMessages(); }}
@@ -3136,7 +3137,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       {replyToMessage && !messagingLocked ? (
         <View style={styles.replyInputBar}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#ff6b5b', fontSize: 12, fontWeight: '600' }}>
+            <Text style={{ color: palette.coral, fontSize: 12, fontWeight: '600' }}>
               Replying to {replyToMessage.senderId === user?.id ? 'yourself' : (otherUser?.name?.split(' ')[0] || 'Them')}
             </Text>
             <Text style={{ color: theme.textMuted, fontSize: 13 }} numberOfLines={1}>
@@ -3182,7 +3183,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               accessibilityRole="button"
             >
               {uploadingAttachment ? (
-                <ActivityIndicator size="small" color="#ff6b5b" />
+                <ActivityIndicator size="small" color={palette.coral} />
               ) : (
                 <Feather name="paperclip" size={20} color={theme.textMuted} />
               )}
@@ -3194,7 +3195,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 accessibilityLabel="Chat actions"
                 accessibilityRole="button"
               >
-                <Feather name="plus" size={22} color="#ff6b5b" />
+                <Feather name="plus" size={22} color={palette.coral} />
               </Pressable>
             ) : null}
             {conversationId.startsWith('group-') && !isInquiryChat && groupChatSettings.adminOnlyMessages && myGroupRole !== 'admin' ? (
@@ -3333,7 +3334,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               accessibilityRole="button"
             >
               <View style={[styles.menuIconCircle, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-                <Feather name="home" size={18} color="#ff6b5b" />
+                <Feather name="home" size={18} color={palette.coral} />
               </View>
               <View style={{ flex: 1 }}>
                 <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Schedule Visit</ThemedText>
@@ -3494,7 +3495,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           <View style={{ backgroundColor: theme.backgroundSecondary, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, paddingBottom: insets.bottom + 24 }}>
             <View style={{ alignItems: 'center', marginBottom: 16 }}>
               <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: theme.border, marginBottom: 16 }} />
-              <Feather name="users" size={32} color="#ff6b5b" />
+              <Feather name="users" size={32} color={palette.coral} />
             </View>
             <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: 8 }]}>
               Active Chat Limit
@@ -3827,7 +3828,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   hostBadgeText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
     marginLeft: 4,
   },
   hostActionBar: {
@@ -3842,7 +3843,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   acceptButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
@@ -4158,7 +4159,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   replyPreview: {
     borderLeftWidth: 3,
-    borderLeftColor: '#ff6b5b',
+    borderLeftColor: palette.coral,
     paddingLeft: 10,
     paddingVertical: 4,
     marginBottom: 4,
@@ -4168,7 +4169,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   replyPreviewName: {
     fontSize: 11,
     fontWeight: '600' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   replyPreviewText: {
     fontSize: 12,
@@ -4182,7 +4183,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderLeftWidth: 3,
-    borderLeftColor: '#ff6b5b',
+    borderLeftColor: palette.coral,
   },
   recordingOverlay: {
     flexDirection: 'row' as const,

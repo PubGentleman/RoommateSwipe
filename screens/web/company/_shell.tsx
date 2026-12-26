@@ -6,6 +6,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { navKeyEnabled } from '../../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
 
+import { palette } from '../../../constants/tokens';
 export const C = {
   bg: '#FFFFFF',
   bg2: '#F7F8FA',
@@ -14,7 +15,7 @@ export const C = {
   ink2: '#334155',
   ink3: '#64748B',
   ink4: '#94A3B8',
-  primary: '#FF6B6B',
+  primary: palette.coral,
   primaryDark: '#E8444A',
   primaryLight: '#FFEEEE',
   secondary: '#4ECDC4',
@@ -30,9 +31,9 @@ export const C = {
   dangerLight: '#FFE5E5',
   line: '#E2E8F0',
   lineLight: '#EDF1F5',
-  purple: '#A855F7',
-  purpleLight: '#F0E5FF',
-  purpleDark: '#7C3AED',
+  amber: palette.amber,
+  amberTint: '#F0E5FF',
+  amberText: palette.amber,
 };
 
 export const R = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 };

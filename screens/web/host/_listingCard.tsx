@@ -12,11 +12,12 @@ import { roomListingChipLabel } from '../../../utils/roomsForRent';
 import SubwayLineBadge from '../../../components/SubwayLineBadge';
 import type { Property } from '../../../types/models';
 
+import { palette } from '../../../constants/tokens';
 export type Status = 'active' | 'draft' | 'paused' | 'rented' | 'archived';
 
 const COLORS = {
-  green: '#22C55E', orange: '#F59E0B', blue: '#3B82F6', purple: '#A855F7',
-  gold: '#EAB308', archived: '#6B7280', coral: '#FF6B6B',
+  green: '#22C55E', orange: '#F59E0B', blue: '#3B82F6', amber: palette.amber,
+  gold: '#EAB308', archived: '#6B7280', coral: palette.coral,
 };
 
 export function getStatus(p: Property): Status {
@@ -111,7 +112,7 @@ export function ListingCard({
         </View>
         {boosted ? (
           <View style={s.boostedPill}>
-            <Feather name="zap" size={10} color={COLORS.purple} />
+            <Feather name="zap" size={10} color={COLORS.amber} />
             <Text style={s.boostedPillText}>Boosted</Text>
           </View>
         ) : featured ? (
@@ -207,7 +208,7 @@ export function ListingCard({
                 : openRooms === 1 && hasRooms
                   ? '1 room'
                   : label;
-            return <Chip icon={icon} tint={!hasRooms ? 'purple' : 'blue'}>{chipLabel}</Chip>;
+            return <Chip icon={icon} tint={!hasRooms ? 'amber' : 'blue'}>{chipLabel}</Chip>;
           })()}
         </View>
 
@@ -275,13 +276,13 @@ export function ListingCard({
           ) : status === 'active' ? (
             <>
               <Pressable style={s.actGhost} onPress={() => go('WebHostBrowseRenters', { listingId: p.id })}>
-                <Feather name="cpu" size={11} color={COLORS.purple} />
-                <Text style={[s.actGhostText, { color: COLORS.purple }]}>π Pi&apos;s Picks</Text>
+                <Feather name="cpu" size={11} color={COLORS.amber} />
+                <Text style={[s.actGhostText, { color: COLORS.amber }]}>π Pi&apos;s Picks</Text>
               </Pressable>
               {TOP_UPS_ENABLED ? (
                 <Pressable style={s.actGhost} onPress={() => go('WebListingBoost', { listingId: p.id })}>
-                  <Feather name="zap" size={11} color={COLORS.purple} />
-                  <Text style={[s.actGhostText, { color: COLORS.purple }]}>Boost</Text>
+                  <Feather name="zap" size={11} color={COLORS.amber} />
+                  <Text style={[s.actGhostText, { color: COLORS.amber }]}>Boost</Text>
                 </Pressable>
               ) : null}
               {canFeature ? (
@@ -337,11 +338,11 @@ export function ListingCard({
   );
 }
 
-function Chip({ icon, children, tint }: { icon: any; children: React.ReactNode; tint?: 'coral' | 'green' | 'purple' | 'blue' }) {
+function Chip({ icon, children, tint }: { icon: any; children: React.ReactNode; tint?: 'coral' | 'green' | 'amber' | 'blue' }) {
   const map: Record<string, { bg: string; fg: string }> = {
     coral: { bg: 'rgba(255,107,107,0.12)', fg: COLORS.coral },
     green: { bg: 'rgba(34,197,94,0.12)', fg: COLORS.green },
-    purple: { bg: 'rgba(168,85,247,0.12)', fg: COLORS.purple },
+    amber: { bg: 'rgba(255,176,0,0.16)', fg: COLORS.amber },
     blue: { bg: 'rgba(59,130,246,0.12)', fg: COLORS.blue },
   };
   const c = tint ? map[tint] : { bg: H.bg2, fg: H.ink3 };
@@ -364,8 +365,8 @@ const s = StyleSheet.create({
   priceOnPhoto: { position: 'absolute' as any, left: 14, bottom: 12 },
   priceText: { fontSize: 22, fontWeight: '900', color: '#fff' },
   pricePeriod: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
-  boostedPill: { position: 'absolute' as any, top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(168,85,247,0.18)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.4)' },
-  boostedPillText: { fontSize: 10, fontWeight: '800', color: COLORS.purple, letterSpacing: 0.3 },
+  boostedPill: { position: 'absolute' as any, top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,176,0,0.18)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.4)' },
+  boostedPillText: { fontSize: 10, fontWeight: '800', color: COLORS.amber, letterSpacing: 0.3 },
 
   cardBody: { padding: 14, gap: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

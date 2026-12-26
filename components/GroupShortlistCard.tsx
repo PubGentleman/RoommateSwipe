@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 interface GroupShortlistCardProps {
   listing: {

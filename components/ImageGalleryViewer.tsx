@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Feather } from './VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { palette } from '../constants/tokens';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface GalleryImage {
@@ -83,7 +84,7 @@ export function ImageGalleryViewer({ visible, images, initialIndex, onClose }: P
           keyExtractor={(_, i) => String(i)}
           renderItem={({ item, index }) => (
             <View style={styles.imageContainer}>
-              {!loadedImages.has(index) ? <ActivityIndicator size="large" color="#ff6b5b" style={styles.loader} /> : null}
+              {!loadedImages.has(index) ? <ActivityIndicator size="large" color={palette.coral} style={styles.loader} /> : null}
               <Image
                 source={{ uri: item.url }}
                 style={styles.image}

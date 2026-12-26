@@ -24,6 +24,7 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 export function EventDetailScreen() {
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -112,7 +113,7 @@ export function EventDetailScreen() {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.loadingCenter}>
-          <ActivityIndicator color="#ff6b5b" />
+          <ActivityIndicator color={palette.coral} />
         </View>
       </View>
     );
@@ -193,18 +194,18 @@ export function EventDetailScreen() {
 
           {event.groupName ? (
             <View style={styles.groupRow}>
-              <Feather name="users" size={12} color="#6C5CE7" />
+              <Feather name="users" size={12} color={palette.amber} />
               <Text style={styles.groupText}>In {event.groupName}</Text>
             </View>
           ) : null}
 
           <View style={styles.infoCard}>
             <View style={styles.infoRow}>
-              <Feather name="calendar" size={16} color="#ff6b5b" />
+              <Feather name="calendar" size={16} color={palette.coral} />
               <Text style={styles.infoText}>{formatEventDateLong(event.startsAt)}</Text>
             </View>
             <View style={styles.infoRow}>
-              <Feather name="clock" size={16} color="#ff6b5b" />
+              <Feather name="clock" size={16} color={palette.coral} />
               <Text style={styles.infoText}>
                 {formatEventTime(event.startsAt)}
                 {event.endsAt ? ` - ${formatEventTime(event.endsAt)}` : ''}
@@ -290,7 +291,7 @@ export function EventDetailScreen() {
                 disabled={posting || !commentText.trim()}
                 style={[styles.commentSendBtn, (!commentText.trim() || posting) && { opacity: 0.4 }]}
               >
-                <Feather name="send" size={16} color="#ff6b5b" />
+                <Feather name="send" size={16} color={palette.coral} />
               </Pressable>
             </View>
           </View>
@@ -309,7 +310,7 @@ export function EventDetailScreen() {
               style={[styles.rsvpButton, event.myRsvp === 'going' && styles.rsvpButtonActive]}
               onPress={() => handleRsvp('going')}
             >
-              <Feather name="check" size={14} color={event.myRsvp === 'going' ? theme.text : '#ff6b5b'} />
+              <Feather name="check" size={14} color={event.myRsvp === 'going' ? theme.text : palette.coral} />
               <Text style={[styles.rsvpButtonText, event.myRsvp === 'going' && styles.rsvpButtonTextActive]}>
                 Going
               </Text>
@@ -435,7 +436,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   avatarLetter: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   creatorLabel: {
     fontSize: 11,
@@ -453,7 +454,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   groupText: {
     fontSize: 13,
-    color: '#6C5CE7',
+    color: palette.amber,
     fontWeight: '600',
   },
   infoCard: {
@@ -520,7 +521,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   attendeeAvatarLetter: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   attendeeName: {
     fontSize: 10,
@@ -552,7 +553,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   commentAvatarLetter: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   commentAuthor: {
     fontSize: 12,
@@ -614,12 +615,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.borderLight,
   },
   rsvpButtonActive: {
-    backgroundColor: '#ff6b5b',
-    borderColor: '#ff6b5b',
+    backgroundColor: palette.coral,
+    borderColor: palette.coral,
   },
   rsvpMaybeActive: {
-    backgroundColor: '#6C5CE7',
-    borderColor: '#6C5CE7',
+    backgroundColor: palette.amber,
+    borderColor: palette.amber,
   },
   rsvpButtonText: {
     fontSize: 14,

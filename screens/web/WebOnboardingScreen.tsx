@@ -5,6 +5,7 @@ import { C } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { resolveAppRole, ROLE_HOME_WEB } from '../../utils/roleAccess';
 
+import { palette } from '../../constants/tokens';
 const SUCCESS = '#3ECF8E';
 
 type SlideKey = 'welcome' | 'matching' | 'together' | 'verified' | 'ready';
@@ -84,7 +85,7 @@ export default function WebOnboardingScreen() {
             onPress={next}
             style={[
               s.ctaBtn,
-              { backgroundImage: 'linear-gradient(90deg, #FF8E53, #FF6B6B)' } as any,
+              { backgroundImage: 'linear-gradient(90deg, #FF8E53, palette.coral)' } as any,
             ]}
           >
             <Text style={s.ctaText}>{isLast ? 'Get Started' : 'Next'}</Text>
@@ -104,7 +105,7 @@ function renderVisual(key: SlideKey) {
           <View
             style={[
               s.logoBig,
-              { backgroundImage: 'linear-gradient(135deg, #FF8E53, #FF6B6B)' } as any,
+              { backgroundImage: 'linear-gradient(135deg, #FF8E53, palette.coral)' } as any,
             ]}
           >
             <Text style={{ fontSize: 44, color: '#fff' }}>🏠</Text>
@@ -121,7 +122,7 @@ function renderVisual(key: SlideKey) {
         <View style={[s.matchCard, { backgroundColor: C.bg, borderColor: C.line }]} accessibilityLabel="Example match breakdown, not a real person">
           {/* Errol 7:02 PM ET: illustrative numbers must be labeled "Example". */}
           <Text style={{ alignSelf: 'flex-start', fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 8 }}>Example</Text>
-          <Bar label="Sleep" pct={92} color="#FF6B6B" />
+          <Bar label="Sleep" pct={92} color={palette.coral} />
           <Bar label="Clean" pct={88} color="#4ECDC4" />
           <Bar label="Budget" pct={85} color="#5B7FFF" />
           <Bar label="Social" pct={78} color="#F59E0B" />
@@ -155,7 +156,7 @@ function renderVisual(key: SlideKey) {
         <View
           style={[
             s.ready,
-            { backgroundImage: 'linear-gradient(135deg, #FF8E53, #FF6B6B)' } as any,
+            { backgroundImage: 'linear-gradient(135deg, #FF8E53, palette.coral)' } as any,
           ]}
         >
           <Text style={{ fontSize: 52, color: '#fff' }}>🏠</Text>
@@ -191,7 +192,7 @@ const s = StyleSheet.create({
   logoBig: {
     width: 100, height: 100, borderRadius: 50,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FF6B6B',
+    backgroundColor: palette.coral,
   },
   orbitDot: { width: 14, height: 14, borderRadius: 7, position: 'absolute' },
 
@@ -213,7 +214,7 @@ const s = StyleSheet.create({
   ready: {
     width: 120, height: 120, borderRadius: 60,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FF6B6B',
+    backgroundColor: palette.coral,
   },
 
   headline: {

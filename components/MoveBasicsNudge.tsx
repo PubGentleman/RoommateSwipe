@@ -10,6 +10,7 @@ import { fetchMyProfileRow } from '../lib/publicColumns';
 import { moveBasicsMissing, type MoveBasicsMissing } from '../supabase/functions/_shared/matching/moveBasics';
 import { MATCHING_GAPS_ENABLED } from '../constants/matchingGapsFlags';
 
+import { palette } from '../constants/tokens';
 const SNOOZE_MS = 3 * 24 * 3600_000;
 const snoozeKey = (uid: string) => `rhome.moveBasicsNudge.snoozedAt.${uid}`;
 
@@ -25,7 +26,7 @@ export default function MoveBasicsNudge({ onPress, colors }: {
 }) {
   const { user } = useAuth();
   const [missing, setMissing] = useState<MoveBasicsMissing[]>([]);
-  const c = { ink: '#111', muted: '#666', primary: '#FF6B6B', bg: '#FFF7F5', line: '#FFD9D2', onPrimary: '#1A1A1A', ...colors };
+  const c = { ink: '#111', muted: '#666', primary: palette.coral, bg: '#FFF7F5', line: '#FFD9D2', onPrimary: '#1A1A1A', ...colors };
 
   useEffect(() => {
     if (!MATCHING_GAPS_ENABLED || !user?.id || user.role !== 'renter') { setMissing([]); return; }

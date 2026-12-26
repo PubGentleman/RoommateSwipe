@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
+import { palette } from '../../../constants/tokens';
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const A = {
@@ -12,7 +13,7 @@ export const A = {
   ink2: '#334155',
   ink3: '#64748B',
   ink4: '#94A3B8',
-  primary: '#FF6B6B',
+  primary: palette.coral,
   primaryDark: '#E8444A',
   primaryLight: '#FFEEEE',
   secondary: '#4ECDC4',
@@ -24,8 +25,8 @@ export const A = {
   warningLight: '#FFF4E0',
   danger: '#EF4444',
   dangerLight: '#FEE2E2',
-  purple: '#A855F7',
-  purpleLight: '#F3E8FF',
+  amber: palette.amber,
+  amberTint: palette.amber,
   line: '#E2E8F0',
   lineLight: '#EDF1F5',
 };
@@ -102,14 +103,14 @@ export function Btn({
 
 export function Badge({
   children, variant = 'info',
-}: { children: React.ReactNode; variant?: 'info' | 'success' | 'warning' | 'neutral' | 'danger' | 'purple' }) {
+}: { children: React.ReactNode; variant?: 'info' | 'success' | 'warning' | 'neutral' | 'danger' | 'amber' }) {
   const map = {
     info: { bg: A.infoLight, fg: A.info },
     success: { bg: A.successLight, fg: '#1B7B4F' },
     warning: { bg: A.warningLight, fg: '#9C5500' },
     neutral: { bg: A.bg2, fg: A.ink2 },
     danger: { bg: A.dangerLight, fg: '#B91C1C' },
-    purple: { bg: A.purpleLight, fg: '#7C3AED' },
+    amber: { bg: A.amberTint, fg: palette.amber },
   } as const;
   const { bg, fg } = map[variant];
   return (

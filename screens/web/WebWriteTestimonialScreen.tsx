@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { writeTestimonial, canWriteTestimonial } from '../../services/socialProfileService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 const TAGS = ['Clean', 'Quiet', 'Communicative', 'Friendly', 'Respectful', 'On time'];
 
 const RELATIONSHIPS: { v: string; label: string }[] = [
@@ -112,7 +113,7 @@ export default function WebWriteTestimonialScreen() {
         <Sub>Help others know what it's like to live with this person</Sub>
 
         <Card style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar initials={initialsOf(displayNameOf(recipient, ''))} size={48} gradient={['#FF6B6B', '#FFA500']} />
+          <Avatar initials={initialsOf(displayNameOf(recipient, ''))} size={48} gradient={[palette.coral, '#FFA500']} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{displayNameOf(recipient, 'This person')}</Text>
             {allowed === false ? (

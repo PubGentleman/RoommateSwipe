@@ -13,6 +13,7 @@ import * as WebBrowser from 'expo-web-browser'
 import { ID_VERIFIED_BADGE_LABEL, ENHANCED_CHECK_ENABLED, sandboxMayAwardBadge } from '../../constants/verification'
 import WebBackgroundCheckScreen from '../web/WebBackgroundCheckScreen';
 
+import { palette } from '../../constants/tokens';
 export const BackgroundCheckScreen = ({ navigation }: any) => {
   if (Platform.OS === 'web') return <WebBackgroundCheckScreen />;
   const { theme } = useTheme()
@@ -278,7 +279,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'transparent',
   },
   planCardSelected: {
-    borderColor: '#FF6B6B',
+    borderColor: palette.coral,
   },
   planHeader: {
     flexDirection: 'row',
@@ -286,7 +287,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.md,
   },
   popularBadge: {
-    backgroundColor: '#FF6B6B',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -308,7 +309,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'flex-start',
   },
   startButton: {
-    backgroundColor: '#FF6B6B',
+    backgroundColor: palette.coral,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     alignItems: 'center',

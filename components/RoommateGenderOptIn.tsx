@@ -17,6 +17,7 @@ import { gateGenderPreferenceChange } from '../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../utils/genderPreferenceConfirmStore';
 import { SETTINGS_TOGGLE_COLORS } from '../constants/settingsToggleColors';
 
+import { palette } from '../constants/tokens';
 export type GenderOptInState = { optedIn: boolean; preference: string };
 
 /** Saved values for a toggle state. OFF always saves 'any' + false. */
@@ -45,7 +46,7 @@ type Props = {
 export function RoommateGenderOptIn({ value, onChange, userId, ask, colors, title = 'Use gender in my roommate matches', testIDPrefix = 'gender-opt-in' }: Props) {
   const ink = colors?.ink ?? '#111827';
   const muted = colors?.muted ?? '#6B7280';
-  const primary = colors?.primary ?? '#FF6B6B';
+  const primary = colors?.primary ?? palette.coral;
   const border = colors?.border ?? '#E5E7EB';
 
   const setOn = async (on: boolean) => {

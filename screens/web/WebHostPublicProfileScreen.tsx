@@ -8,12 +8,13 @@ import { getUserProfile } from '../../services/profileService';
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 const GRADIENTS: Array<[string, string]> = [
-  ['#FF6B6B', '#FFA500'],
+  [palette.coral, '#FFA500'],
   ['#4ECDC4', '#5B7FFF'],
   ['#3ECF8E', '#4ECDC4'],
-  ['#A855F7', '#FF6B6B'],
-  ['#3B82F6', '#A855F7'],
+  [palette.amber, palette.coral],
+  ['#3B82F6', palette.amber],
 ];
 
 function initialsOf(name?: string): string {

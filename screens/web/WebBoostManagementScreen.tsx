@@ -18,6 +18,7 @@ import { StorageService } from '../../utils/storage';
 import { BOOST_TIERS, boostTypeForDuration, isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
 import { C, Card, Button, WebPage } from './_shell';
 
+import { palette } from '../../constants/tokens';
 type ActiveBoost = {
   listingId: string;
   listingTitle: string;
@@ -37,11 +38,11 @@ const TIER_META: Record<Tier, { label: string; duration: string; accent: [string
   },
   standard: {
     label: 'Standard Boost', duration: `${BOOST_TIERS.standard.durationText} · Featured badge`,
-    accent: ['#FF6B6B', '#e83a2a'], iconBg: 'rgba(255,107,91,0.10)', iconColor: '#FF6B6B',
+    accent: [palette.coral, '#e83a2a'], iconBg: 'rgba(255,107,91,0.10)', iconColor: palette.coral,
   },
   extended: {
     label: 'Extended Boost', duration: `${BOOST_TIERS.extended.durationText} · Featured badge`,
-    accent: ['#A855F7', '#7C3AED'], iconBg: 'rgba(168,85,247,0.10)', iconColor: '#A855F7',
+    accent: [palette.amber, palette.amber], iconBg: 'rgba(255,176,0,0.10)', iconColor: palette.amber,
   },
 };
 
@@ -292,7 +293,7 @@ export default function WebBoostManagementScreen() {
               <>
                 <View style={[s.sectionHead, { marginTop: 32 }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Feather name="repeat" size={18} color="#A855F7" />
+                    <Feather name="repeat" size={18} color={palette.amber} />
                     <Text style={s.sectionTitle}>Auto-Boost Schedules</Text>
                     <View style={s.countBadge}><Text style={s.countText}>{schedules.length}</Text></View>
                   </View>
@@ -496,7 +497,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingVertical: 10, paddingHorizontal: 22,
     borderRadius: 10,
-    backgroundImage: 'linear-gradient(135deg, #FF6B6B, #e83a2a)' as any,
+    backgroundImage: 'linear-gradient(135deg, palette.coral, #e83a2a)' as any,
     backgroundColor: C.primary,
   },
   btnBuyText: { color: '#fff', fontSize: 14, fontWeight: '700' },
@@ -530,7 +531,7 @@ const s = StyleSheet.create({
   quickCtaIcon: {
     width: 48, height: 48, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
-    backgroundImage: 'linear-gradient(135deg, #FF6B6B, #e83a2a)' as any,
+    backgroundImage: 'linear-gradient(135deg, palette.coral, #e83a2a)' as any,
     backgroundColor: C.primary,
   },
   quickCtaTitle: { fontSize: 15, fontWeight: '700', color: C.ink },

@@ -33,6 +33,7 @@ import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 function safeDate(value: any): Date {
   if (value instanceof Date && !isNaN(value.getTime())) return value;
   if (typeof value === 'string' || typeof value === 'number') {
@@ -50,7 +51,7 @@ function highlightSearchText(text: string, query: string): React.ReactNode {
     <Text>
       {parts.map((part, i) =>
         part.toLowerCase() === query.toLowerCase() ? (
-          <Text key={i} style={{ color: '#ff6b5b', fontWeight: '700' }}>{part}</Text>
+          <Text key={i} style={{ color: palette.coral, fontWeight: '700' }}>{part}</Text>
         ) : (
           <Text key={i}>{part}</Text>
         )
@@ -777,7 +778,7 @@ export const MessagesScreen = () => {
             <View style={styles.convTagRow}>
               {compatibility !== null ? (
                 <View style={styles.matchTag}>
-                  <Feather name="heart" size={9} color="#ff6b5b" />
+                  <Feather name="heart" size={9} color={palette.coral} />
                   <Text style={styles.matchTagText}>{compatibility}% match</Text>
                 </View>
               ) : null}
@@ -829,7 +830,7 @@ export const MessagesScreen = () => {
           <Image source={{ uri: photo }} style={styles.inquiryThumb} />
         ) : (
           <View style={styles.inquiryIconWrap}>
-            <Feather name="home" size={18} color="#ff6b5b" />
+            <Feather name="home" size={18} color={palette.coral} />
           </View>
         )}
         <View style={{ flex: 1 }}>
@@ -842,7 +843,7 @@ export const MessagesScreen = () => {
             <Feather
               name={group.addressRevealed ? 'unlock' : 'lock'}
               size={9}
-              color={group.addressRevealed ? '#ff6b5b' : theme.textFaint}
+              color={group.addressRevealed ? palette.coral : theme.textFaint}
               style={{ marginRight: 4 }}
             />
             <Text style={{ fontSize: 12, color: theme.textMuted }} numberOfLines={1}>
@@ -854,7 +855,7 @@ export const MessagesScreen = () => {
         </View>
         {group.inquiryStatus === 'accepted' ? (
           <View style={[styles.inquiryStatusPill, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-            <Text style={{ fontSize: 10, color: '#ff6b5b', fontWeight: '600' }}>Accepted</Text>
+            <Text style={{ fontSize: 10, color: palette.coral, fontWeight: '600' }}>Accepted</Text>
           </View>
         ) : group.inquiryStatus === 'declined' ? (
           <View style={[styles.inquiryStatusPill, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
@@ -923,7 +924,7 @@ export const MessagesScreen = () => {
               <View style={styles.convTopRow}>
                 <Text style={styles.aiConvName}>Rhome Support</Text>
                 {(supportThread.unread || 0) > 0 ? (
-                  <View style={{ backgroundColor: '#ff6b5b', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 }}>
+                  <View style={{ backgroundColor: palette.coral, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 }}>
                     <Text style={{ color: theme.text, fontSize: 10, fontWeight: '700' }}>{supportThread.unread}</Text>
                   </View>
                 ) : null}
@@ -976,7 +977,7 @@ export const MessagesScreen = () => {
     return (
       <View style={styles.nudgeContainer}>
         <View style={styles.nudgeIcon}>
-          <Feather name="message-square" size={26} color="#ff6b5b" />
+          <Feather name="message-square" size={26} color={palette.coral} />
         </View>
         <Text style={styles.nudgeTitle}>Keep the momentum going</Text>
         <Text style={styles.nudgeSubtitle}>
@@ -1005,7 +1006,7 @@ export const MessagesScreen = () => {
       </Text>
       <Pressable style={styles.chatEmptyCta} onPress={() => (navigation as any).navigate('Explore')}>
         <Text style={styles.chatEmptyCtaText}>Browse Listings</Text>
-        <Feather name="arrow-right" size={14} color="#ff6b5b" />
+        <Feather name="arrow-right" size={14} color={palette.coral} />
       </Pressable>
     </View>
   );
@@ -1146,7 +1147,7 @@ export const MessagesScreen = () => {
         <ScrollView style={styles.searchResults} contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
           {isSearching ? (
             <View style={styles.searchLoading}>
-              <ActivityIndicator size="small" color="#ff6b5b" />
+              <ActivityIndicator size="small" color={palette.coral} />
               <Text style={styles.searchLoadingText}>Searching messages...</Text>
             </View>
           ) : (
@@ -1283,7 +1284,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.5,
   },
   chatHeaderBadge: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 12,
     minWidth: 24,
     height: 24,
@@ -1346,7 +1347,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   chatFilterTabActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderColor: 'transparent',
   },
   chatFilterText: {
@@ -1408,24 +1409,24 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   proBadge: {
-    backgroundColor: 'rgba(168,85,247,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.2)',
     borderRadius: 8,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.35)',
+    borderColor: 'rgba(255,176,0,0.35)',
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 3,
   },
   lockedBadge: {
-    backgroundColor: 'rgba(168,85,247,0.1)',
-    borderColor: 'rgba(168,85,247,0.25)',
+    backgroundColor: 'rgba(255,176,0,0.1)',
+    borderColor: 'rgba(255,176,0,0.25)',
   },
   proBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#a855f7',
+    color: palette.amber,
     letterSpacing: 0.5,
   },
   sectionLabelWrap: {
@@ -1463,7 +1464,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   matchAvatarNewRing: {
     borderWidth: 0,
-    shadowColor: '#ff6b5b',
+    shadowColor: palette.coral,
     shadowOpacity: 0.6,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 0 },
@@ -1477,7 +1478,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     bottom: 2,
     right: 2,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderWidth: 2,
     borderColor: theme.background,
     borderRadius: 10,
@@ -1564,7 +1565,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexShrink: 0,
   },
   convTimeUnread: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '700',
   },
   convMidRow: {
@@ -1583,7 +1584,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontStyle: 'italic',
   },
   unreadBadge: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 12,
     minWidth: 22,
     height: 22,
@@ -1614,7 +1615,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   matchTagText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   directTag: {
     flexDirection: 'row',
@@ -1725,7 +1726,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   chatEmptyCtaText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   inquiryItem: {
     flexDirection: 'row',
@@ -1939,7 +1940,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   searchAvatarText: {
     fontSize: 16,
     fontWeight: '700' as const,
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   searchResultContent: {
     flex: 1,

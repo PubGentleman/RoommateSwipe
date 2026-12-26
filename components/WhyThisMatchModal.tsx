@@ -22,7 +22,7 @@ interface Props {
   onSendMessage?: (text: string) => void;
 }
 
-const PI_PURPLE = '#FFB000'; // Pi brand accent: flat amber (violet retired, Dec 25 2026)
+const PI_AMBER = '#FFB000'; // Pi brand accent: flat amber (PI_ACCENT, Dec 25 2026)
 
 export const WhyThisMatchModal: React.FC<Props> = ({
   visible, profileId, profileName, compatibilityScore, onClose, onSendMessage,
@@ -140,7 +140,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
 
           <ScrollView showsVerticalScrollIndicator={false}>
             <View style={styles.scoreRow}>
-              <View style={[styles.scoreBadge, { backgroundColor: PI_PURPLE }]}>
+              <View style={[styles.scoreBadge, { backgroundColor: PI_AMBER }]}>
                 <ThemedText style={styles.scoreNumber}>{compatibilityScore}%</ThemedText>
                 <ThemedText style={styles.scoreLabel}>Match</ThemedText>
               </View>
@@ -149,9 +149,9 @@ export const WhyThisMatchModal: React.FC<Props> = ({
                   Why {profileName}?
                 </ThemedText>
                 <View style={styles.piTagRow}>
-                  <View style={[styles.piBadge, { backgroundColor: PI_PURPLE + '20' }]}>
-                    <Feather name="cpu" size={11} color={PI_PURPLE} />
-                    <ThemedText style={[styles.piBadgeText, { color: PI_PURPLE }]}>Pi Analysis</ThemedText>
+                  <View style={[styles.piBadge, { backgroundColor: PI_AMBER + '20' }]}>
+                    <Feather name="cpu" size={11} color={PI_AMBER} />
+                    <ThemedText style={[styles.piBadgeText, { color: PI_AMBER }]}>Pi Analysis</ThemedText>
                   </View>
                   {piInsight?.confidence && limits.piInsightLevel === 'full' ? (
                     <View style={[styles.confidencePill, { backgroundColor: confidenceColor(piInsight.confidence) + '20' }]}>
@@ -168,7 +168,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
             {piLocked ? <RenterFeatureLock reason="pi" testID="why-match-renter-lock" /> : null}
             {!piLocked && loading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator color={PI_PURPLE} size="large" />
+                <ActivityIndicator color={PI_AMBER} size="large" />
                 <ThemedText style={[styles.loadingText, { color: theme.textSecondary }]}>
                   Pi is analyzing your compatibility...
                 </ThemedText>
@@ -178,7 +178,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
             {error ? (
               <View style={styles.errorContainer}>
                 <ThemedText style={[styles.errorText, { color: theme.error }]}>{error}</ThemedText>
-                <Pressable style={[styles.retryButton, { backgroundColor: PI_PURPLE }]} onPress={fetchExplanation}>
+                <Pressable style={[styles.retryButton, { backgroundColor: PI_AMBER }]} onPress={fetchExplanation}>
                   <ThemedText style={styles.retryText}>Try Again</ThemedText>
                 </Pressable>
               </View>
@@ -187,25 +187,25 @@ export const WhyThisMatchModal: React.FC<Props> = ({
             {!piLocked && result && !loading ? (
               <>
                 {piInsight?.summary ? (
-                  <View style={[styles.piSummaryCard, { backgroundColor: PI_PURPLE + '10', borderLeftColor: PI_PURPLE }]}>
+                  <View style={[styles.piSummaryCard, { backgroundColor: PI_AMBER + '10', borderLeftColor: PI_AMBER }]}>
                     <View style={styles.piSummaryHeader}>
-                      <Feather name="cpu" size={14} color={PI_PURPLE} />
-                      <ThemedText style={[styles.piSummaryTitle, { color: PI_PURPLE }]}>Pi's Take</ThemedText>
+                      <Feather name="cpu" size={14} color={PI_AMBER} />
+                      <ThemedText style={[styles.piSummaryTitle, { color: PI_AMBER }]}>Pi's Take</ThemedText>
                     </View>
                     <ThemedText style={[styles.headline, { color: theme.text }]}>
                       "{piInsight.summary}"
                     </ThemedText>
                     {limits.piInsightLevel === 'summary' ? (
-                      <View style={[styles.upgradeBanner, { backgroundColor: PI_PURPLE + '10', borderColor: PI_PURPLE + '30', marginTop: Spacing.sm }]}>
-                        <Feather name="lock" size={12} color={PI_PURPLE} />
-                        <ThemedText style={[styles.upgradeText, { color: PI_PURPLE }]}>
+                      <View style={[styles.upgradeBanner, { backgroundColor: PI_AMBER + '10', borderColor: PI_AMBER + '30', marginTop: Spacing.sm }]}>
+                        <Feather name="lock" size={12} color={PI_AMBER} />
+                        <ThemedText style={[styles.upgradeText, { color: PI_AMBER }]}>
                           Detailed Pi insights are included for renters during the preview
                         </ThemedText>
                       </View>
                     ) : null}
                   </View>
                 ) : (
-                  <View style={[styles.headlineCard, { backgroundColor: theme.background, borderLeftColor: PI_PURPLE }]}>
+                  <View style={[styles.headlineCard, { backgroundColor: theme.background, borderLeftColor: PI_AMBER }]}>
                     <ThemedText style={[styles.headline, { color: theme.text }]}>
                       "{result.headline}"
                     </ThemedText>
@@ -224,9 +224,9 @@ export const WhyThisMatchModal: React.FC<Props> = ({
                       </View>
                     ))}
                     {limits.piInsightLevel === 'highlights' && (piInsight?.highlights?.length ?? 0) > 3 ? (
-                      <View style={[styles.upgradeBanner, { backgroundColor: PI_PURPLE + '10', borderColor: PI_PURPLE + '30' }]}>
-                        <Feather name="lock" size={12} color={PI_PURPLE} />
-                        <ThemedText style={[styles.upgradeText, { color: PI_PURPLE }]}>
+                      <View style={[styles.upgradeBanner, { backgroundColor: PI_AMBER + '10', borderColor: PI_AMBER + '30' }]}>
+                        <Feather name="lock" size={12} color={PI_AMBER} />
+                        <ThemedText style={[styles.upgradeText, { color: PI_AMBER }]}>
                           Full Pi analysis is included for renters during the preview
                         </ThemedText>
                       </View>
@@ -281,7 +281,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
                       "{result.conversationStarter}"
                     </ThemedText>
                     <TouchableOpacity
-                      style={[styles.useStarterButton, { backgroundColor: PI_PURPLE }]}
+                      style={[styles.useStarterButton, { backgroundColor: PI_AMBER }]}
                       onPress={() => {
                         onSendMessage(result.conversationStarter);
                         onClose();

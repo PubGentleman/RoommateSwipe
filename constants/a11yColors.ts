@@ -2,11 +2,11 @@ import { palette } from './tokens';
 
 /**
  * WCAG AA (4.5:1 for normal text) replacements for brand colors, used ONLY where the brand color carried text or sat behind white text.
- * Brand colors themselves (coral #FF6B6B, teal #4ECDC4) are unchanged and still used for gradients, icons, borders and decoration.
+ * Brand colors themselves (coral palette.coral, teal #4ECDC4) are unchanged and still used for gradients, icons, borders and decoration.
  * This is a minimal fix, not Designer's recolor.
  *
  * old -> new (ratio against the background it is used on):
- *  white text on #FF6B6B button   2.78  -> same coral fill, dark ink text (#0F172A)  6.43  (matches the in-app Button)
+ *  white text on palette.coral button   2.78  -> same coral fill, dark ink text (#0F172A)  6.43  (matches the in-app Button)
  *  coral text/links on white      2.78  -> #C2281F (tokens.coralText) on white 5.81
  *  teal-dark text on white        2.86  -> #1F7A72 on white/#EEF1F5  5.14 / 4.54
  *  gray text #9CA3AF on white     2.54  -> #636B7A on white/#EEF1F5  5.36 / 4.74

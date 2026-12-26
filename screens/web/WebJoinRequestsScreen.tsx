@@ -9,11 +9,12 @@ import { getMyGroups } from '../../services/groupService';
 import { getGroupRequests, decideOnRequest } from '../../services/groupJoinService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 const GREEN = '#22C55E';
 const AMBER = '#F59E0B';
 
 const GRADS: [string, string][] = [
-  ['#667EEA', '#764BA2'], ['#F59E0B', '#EF4444'], ['#4ADE80', '#3B82F6'], ['#A855F7', '#FF6B6B'],
+  ['#667EEA', '#764BA2'], ['#F59E0B', '#EF4444'], ['#4ADE80', '#3B82F6'], [palette.amber, palette.coral],
 ];
 
 function initialsOf(name?: string | null) {

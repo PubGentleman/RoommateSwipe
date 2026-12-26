@@ -30,10 +30,11 @@ import {
   askPiLive, PI_LIVE_CHIPS, PI_PAUSED_MESSAGE, type PiLiveChip, type PiLiveResponse, type PiChatTurn,
 } from '../../services/piLiveAiService';
 
+import { palette } from '../../constants/tokens';
 export const PI = {
   amber: '#FFB000', onAmber: '#111111', amberText: '#7A4B00', amberTint: '#FFF1D6',
   border: '#111111', bg: '#F4F4F2', surface: '#FFFFFF', surfaceMuted: '#E8E8E4',
-  text: '#111111', muted: '#4A4F55', action: '#FF5A4A', success: '#166534', error: '#B91C1C',
+  text: '#111111', muted: '#4A4F55', action: palette.coral, success: '#166534', error: '#B91C1C',
 };
 const MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {};
 const DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};

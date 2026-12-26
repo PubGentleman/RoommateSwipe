@@ -22,6 +22,7 @@ import { HostRenterScorePill } from '../../components/HostMatchScore';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { useHostRoomWants } from '../../hooks/useHostRoomWants';
 
+import { palette } from '../../constants/tokens';
 type Status = 'pending' | 'accepted' | 'passed';
 type FilterStatus = 'all' | Status;
 
@@ -41,8 +42,8 @@ type Inquiry = {
 };
 
 const GRADIENTS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
-  ['#3ECF8E', '#4ECDC4'], ['#FFA500', '#FF6B6B'],
+  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], [palette.amber, palette.coral],
+  ['#3ECF8E', '#4ECDC4'], ['#FFA500', palette.coral],
 ];
 
 const FILTER_LABELS: Record<FilterStatus, string> = {

@@ -21,6 +21,7 @@ import {
 } from '../../services/promoCodeService';
 import { AppHeader } from '../../components/AppHeader';
 
+import { palette } from '../../constants/tokens';
 type ScreenView = 'list' | 'create' | 'detail';
 
 export const PromotionsScreen = () => {
@@ -224,7 +225,7 @@ export const PromotionsScreen = () => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadPromotions(); }} tintColor={theme.text} />}
     >
       <Pressable
-        style={[styles.createBtn, { backgroundColor: '#ff6b5b' }]}
+        style={[styles.createBtn, { backgroundColor: palette.coral }]}
         onPress={() => setView('create')}
       >
         <Feather name="plus" size={16} color={theme.text} />
@@ -456,7 +457,7 @@ export const PromotionsScreen = () => {
               <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Available</ThemedText>
             </View>
             <View style={styles.statItem}>
-              <ThemedText style={[styles.statValue, { color: '#ff6b5b' }]}>{rate}%</ThemedText>
+              <ThemedText style={[styles.statValue, { color: palette.coral }]}>{rate}%</ThemedText>
               <ThemedText style={[styles.statLabel, { color: theme.textFaint }]}>Rate</ThemedText>
             </View>
           </View>
@@ -537,7 +538,7 @@ export const PromotionsScreen = () => {
                       <Feather name="check" size={14} color={theme.text} />
                     </Pressable>
                     <Pressable style={styles.assignCancelBtn} onPress={() => setEditingAssignment(null)}>
-                      <Feather name="x" size={14} color="#ff6b5b" />
+                      <Feather name="x" size={14} color={palette.coral} />
                     </Pressable>
                   </View>
                 ) : (
@@ -653,7 +654,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     height: 50,
     borderRadius: BorderRadius.lg,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     marginTop: Spacing.lg,
   },
   submitBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },

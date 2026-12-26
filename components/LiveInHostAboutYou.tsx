@@ -15,6 +15,7 @@ import {
 } from '../supabase/functions/_shared/liveInHost';
 
 /** Load / edit / save the host's About you answers. save() is called by the listing form after the listing itself saved. */
+import { palette } from '../constants/tokens';
 export function useLiveInAboutYou(active: boolean, enabled: boolean = LIVE_IN_HOST_MATCHING_ENABLED) {
   const [answers, setAnswers] = React.useState<AboutYouAnswers>({ dealbreakers: [] });
   const [loaded, setLoaded] = React.useState(false);
@@ -34,7 +35,7 @@ export function useLiveInAboutYou(active: boolean, enabled: boolean = LIVE_IN_HO
 }
 
 type Colors = { ink: string; muted: string; line: string; accent: string; chipBg: string };
-const DARK: Colors = { ink: '#F2F2F2', muted: '#A0A4AA', line: 'rgba(255,255,255,0.14)', accent: '#FF6B5B', chipBg: 'rgba(255,107,91,0.14)' };
+const DARK: Colors = { ink: '#F2F2F2', muted: '#A0A4AA', line: 'rgba(255,255,255,0.14)', accent: palette.coral, chipBg: 'rgba(255,107,91,0.14)' };
 
 export default function LiveInHostAboutYou({
   value, onChange, colors = DARK, enabled = LIVE_IN_HOST_MATCHING_ENABLED, userId,

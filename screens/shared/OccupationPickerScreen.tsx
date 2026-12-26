@@ -8,7 +8,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { OCCUPATION_TAGS, getTagLabel } from '../../constants/interestTags';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 export const OccupationPickerScreen = () => {
   const { theme } = useTheme();
@@ -95,7 +96,7 @@ export const OccupationPickerScreen = () => {
           </View>
           <Pressable onPress={handleSave} disabled={saving} style={{ opacity: saving ? 0.5 : 1 }}>
             <LinearGradient
-              colors={['#ff6b5b', '#e83a2a']}
+              colors={[palette.coral, '#e83a2a']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.saveBtn}

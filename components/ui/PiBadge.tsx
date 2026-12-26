@@ -10,7 +10,7 @@ export const PI_POWERED_LABEL = 'PI · POWERED BY GROK/xAI';
 
 /**
  * Locked Direction A flat amber Pi badge (#FFB000, ink π, 1px #111111 outline on light, radius 4).
- * Zero violet, zero glow, zero gradient.
+ * Zero PI_ACCENT, zero glow, zero gradient.
  */
 export function PiBadge({ size = 24, mode = 'light' }: { size?: number; mode?: RhomeThemeMode }) {
   const stroke = mode === 'light' ? '#111111' : 'none';

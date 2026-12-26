@@ -1,3 +1,4 @@
+import { palette } from './tokens';
 export type PurchaseType = 'subscription' | 'one_time' | 'credits';
 
 export interface PurchaseConfig {
@@ -47,14 +48,14 @@ function planConfig(id: string, planId: PlanId, icon: string, iconColor: string,
 
 /** Generated from pricing.ts (one source of truth). Keys unchanged for callers. */
 export const HOST_PLAN_CONFIGS: Record<string, PurchaseConfig> = {
-  starter: planConfig('host_starter', 'host_starter', 'zap', '#FF6B6B', 'Subscribe Now'),
+  starter: planConfig('host_starter', 'host_starter', 'zap', palette.coral, 'Subscribe Now'),
   pro: planConfig('host_pro', 'host_pro', 'trending-up', '#6C63FF', 'Subscribe Now'),
   business: planConfig('host_business', 'host_business', 'briefcase', '#F59E0B', 'Subscribe Now'),
   agent_starter: planConfig('host_agent_starter', 'agent_solo', 'shield', '#34D399', 'Subscribe Now'),
-  agent_pro: planConfig('host_agent_pro', 'agent_pro', 'trending-up', '#A78BFA', 'Subscribe Now'),
+  agent_pro: planConfig('host_agent_pro', 'agent_pro', 'trending-up', palette.amber, 'Subscribe Now'),
   agent_business: planConfig('host_agent_business', 'agent_business', 'briefcase', '#FBBF24', 'Subscribe Now'),
   company_starter: planConfig('host_company_starter', 'company_starter', 'home', '#60A5FA', 'Subscribe Now'),
-  company_pro: planConfig('host_company_pro', 'company_pro', 'trending-up', '#A78BFA', 'Subscribe Now'),
+  company_pro: planConfig('host_company_pro', 'company_pro', 'trending-up', palette.amber, 'Subscribe Now'),
 };
 
 export const HOST_DOWNGRADE_CONFIG: PurchaseConfig = {
@@ -84,7 +85,7 @@ export const OUTREACH_PACKAGE_CONFIGS: Record<string, PurchaseConfig> = {
     price: '$2.99',
     priceNote: 'one-time \u00B7 1 group message',
     icon: 'message-circle',
-    iconColor: '#FF6B6B',
+    iconColor: palette.coral,
     confirmLabel: 'Pay Now',
     disclaimer: 'One-time charge of $2.99.\nNo recurring fees. Message sent immediately after payment.',
     perks: [
@@ -100,7 +101,7 @@ export const OUTREACH_PACKAGE_CONFIGS: Record<string, PurchaseConfig> = {
     price: '$6.99',
     priceNote: 'one-time \u00B7 3 group messages',
     icon: 'message-circle',
-    iconColor: '#FF6B6B',
+    iconColor: palette.coral,
     confirmLabel: 'Pay Now',
     disclaimer: 'One-time charge of $6.99.\nNo recurring fees. Messages sent immediately after payment.',
     perks: [
@@ -117,7 +118,7 @@ export const OUTREACH_PACKAGE_CONFIGS: Record<string, PurchaseConfig> = {
     price: '$9.99',
     priceNote: 'one-time \u00B7 unlimited group messages',
     icon: 'send',
-    iconColor: '#FF6B6B',
+    iconColor: palette.coral,
     confirmLabel: 'Pay Now',
     disclaimer: 'One-time charge of $9.99.\nNo recurring fees. Messages sent immediately after payment.',
     perks: [

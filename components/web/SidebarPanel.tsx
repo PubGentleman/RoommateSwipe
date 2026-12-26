@@ -30,6 +30,7 @@ import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { subscribeSidebarRefresh, subscribeSidebarUnread, subscribeSidebarActiveListings, getActiveListingsGeneration, resolveRefreshedActiveListings } from '../../utils/sidebarRefresh';
 import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, clearSidebarWeekCaches, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
+import { palette } from '../../constants/tokens';
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
 export const SIDEBAR_PANEL_WIDTH = 240;
@@ -39,7 +40,7 @@ export const SIDEBAR_TOPBAR_HEIGHT = 52;
 const C = {
   bg: webVar('bg'), bg2: webVar('bg2'), bg3: webVar('bg3'),
   ink: webVar('ink'), ink2: webVar('ink2'), ink3: webVar('ink3'), ink4: webVar('ink4'),
-  primary: '#FF5A4A', primaryDark: webVar('primaryDark'), primaryLight: webVar('primaryLight'),
+  primary: palette.coral, primaryDark: webVar('primaryDark'), primaryLight: webVar('primaryLight'),
   success: '#3ECF8E', line: webVar('line'), lineLight: webVar('lineLight'),
 };
 
@@ -606,7 +607,7 @@ const ss = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 4, gap: 10 },
   rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 14, flex: 1 },
-  badge: { backgroundColor: '#FF5A4A', borderWidth: 1, borderColor: '#111111', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 2, minWidth: 20, alignItems: 'center' },
+  badge: { backgroundColor: palette.coral, borderWidth: 1, borderColor: '#111111', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 2, minWidth: 20, alignItems: 'center' },
   badgeText: { color: '#111111', fontSize: 11, fontWeight: '700' },
   modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 4, padding: 2, borderWidth: 1, borderColor: C.line },
   modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 2 },
@@ -625,7 +626,7 @@ const ss = StyleSheet.create({
   upgradeCard: { marginTop: 12, padding: 12, borderRadius: 0, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFE9E6' },
   upgradeTitle: { fontSize: 14, fontWeight: '800', color: C.primaryDark },
   upgradeBody: { fontSize: 12, color: C.ink2, marginTop: 4, lineHeight: 16 },
-  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FF5A4A', alignItems: 'center' },
+  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: palette.coral, alignItems: 'center' },
   upgradeBtnText: { color: '#111111', fontWeight: '700', fontSize: 13 },
   accountPinned: { marginHorizontal: 12, marginBottom: 12, marginTop: 8 },
   account: { marginTop: 10, padding: 10, borderRadius: 0, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },

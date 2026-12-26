@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-nati
 import { Feather } from './VectorIcons';
 import { PrivateImage as Image } from './PrivateImage';
 
+import { palette } from '../constants/tokens';
 interface Props {
   uploading: boolean;
   sent: number;
@@ -30,7 +31,7 @@ export function MediaUploadProgress({ uploading, sent, total, imageUri, onCancel
       <Pressable style={styles.cancelBtn} onPress={onCancel}>
         <Feather name="x" size={16} color="rgba(255,255,255,0.5)" />
       </Pressable>
-      <ActivityIndicator size="small" color="#ff6b5b" style={{ marginLeft: 6 }} />
+      <ActivityIndicator size="small" color={palette.coral} style={{ marginLeft: 6 }} />
     </View>
   );
 }
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 2,
   },
   cancelBtn: {

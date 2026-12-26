@@ -27,10 +27,11 @@ import { OUTREACH_CREDIT_CONFIGS } from '../../constants/purchaseConfig';
 import FeatureGate from '../../components/FeatureGate';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
-const PURPLE = '#a855f7';
-const ROOMDR_PURPLE = '#7B5EA7';
+const AMBER_PI = palette.amber;
+const ROOMDR_AMBER_PI = '#7B5EA7';
 const MIN_MSG_LENGTH = 50;
 
 interface RenterGroupCard {
@@ -385,7 +386,7 @@ export const BrowseRenterGroupsScreen = () => {
             </View>
           ) : (
             <View style={[styles.spotPill, { backgroundColor: 'rgba(255,107,91,0.1)', borderColor: 'rgba(255,107,91,0.2)' }]}>
-              <Text style={[styles.spotPillText, { color: '#ff6b5b' }]}>Full</Text>
+              <Text style={[styles.spotPillText, { color: palette.coral }]}>Full</Text>
             </View>
           )}
         </View>
@@ -466,7 +467,7 @@ export const BrowseRenterGroupsScreen = () => {
         role="host"
         rightActions={
           <View style={styles.headerBadge}>
-            <Feather name="users" size={14} color={PURPLE} />
+            <Feather name="users" size={14} color={AMBER_PI} />
             <Text style={styles.headerBadgeText}>{groups.length}</Text>
           </View>
         }
@@ -505,7 +506,7 @@ export const BrowseRenterGroupsScreen = () => {
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={PURPLE} />
+          <ActivityIndicator size="large" color={AMBER_PI} />
           <Text style={styles.loadingText}>Finding renter groups...</Text>
         </View>
       ) : (
@@ -664,7 +665,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  headerBadgeText: { fontSize: 13, fontWeight: '700', color: PURPLE },
+  headerBadgeText: { fontSize: 13, fontWeight: '700', color: AMBER_PI },
 
   quotaBar: {
     flexDirection: 'row',
@@ -824,14 +825,14 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   lifestyleChip: {
-    backgroundColor: 'rgba(168,85,247,0.08)',
+    backgroundColor: 'rgba(255,176,0,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.35)',
+    borderColor: 'rgba(255,176,0,0.35)',
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  lifestyleText: { fontSize: 11, fontWeight: '600', color: 'rgba(168,85,247,0.75)' },
+  lifestyleText: { fontSize: 11, fontWeight: '600', color: 'rgba(255,176,0,0.75)' },
 
   moveInRow: {
     flexDirection: 'row',
@@ -846,7 +847,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 14,
     marginTop: 16,
@@ -933,7 +934,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 16,
   },

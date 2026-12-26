@@ -18,7 +18,8 @@ import { GroupPropertySearchModal } from '../../components/GroupPropertySearchMo
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 
-const ACCENT = '#ff6b5b';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 interface InviteEntry {
   id: string;

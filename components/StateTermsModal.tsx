@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import type { StateListingTerms } from '../constants/stateTerms';
 import { acceptStateListingTerms } from '../services/stateTermsService';
 
+import { palette } from '../constants/tokens';
 export const STATE_TERMS_MODAL_COPY = {
   agree: 'Agree & Publish',
   cancel: 'Cancel',
@@ -136,10 +137,10 @@ const st = StyleSheet.create({
   link: { fontSize: 15, fontWeight: '600', color: '#C62F28', textDecorationLine: 'underline' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  boxOn: { borderColor: '#111111', backgroundColor: '#FF5A4A' },
+  boxOn: { borderColor: '#111111', backgroundColor: palette.coral },
   label: { flex: 1, fontSize: 15, lineHeight: 21, color: '#0F172A' },
   error: { color: '#DC2626', fontSize: 14 },
-  btn: { height: 50, borderRadius: 4, borderWidth: 1, borderColor: '#111111', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF5A4A', marginTop: 4 },
+  btn: { height: 50, borderRadius: 4, borderWidth: 1, borderColor: '#111111', alignItems: 'center', justifyContent: 'center', backgroundColor: palette.coral, marginTop: 4 },
   btnText: { color: '#111111', fontSize: 16, fontWeight: '700' },
   cancel: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16 },
   cancelText: { color: '#475569', fontSize: 15, fontWeight: '600' },

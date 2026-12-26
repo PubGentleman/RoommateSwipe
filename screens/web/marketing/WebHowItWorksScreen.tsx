@@ -6,6 +6,7 @@ import { UserIcon, CompassIcon, UsersIcon, HomeIcon, MessageIcon, BookmarkIcon }
 import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../../components/ui/DirectionACard';
 import { PiBadge, PI_POWERED_LABEL } from '../../../components/ui/PiBadge';
 
+import { palette } from '../../../constants/tokens';
 const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
 const FONT_BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
 const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantNumeric: 'tabular-nums' } as any) : {};
@@ -98,7 +99,7 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
       <View style={ds.frame}>
         <View style={ds.frameHead}>
           <Text style={ds.frameLabel}>02 · DISCOVER CARD</Text>
-          <BookmarkIcon size={16} color="#111111" filled fillColor="#FF5A4A" />
+          <BookmarkIcon size={16} color="#111111" filled fillColor={palette.coral} />
         </View>
         <View style={ds.frameBody}>
           <ListingTypeTag label="ROOM IN SHARED APT" />
@@ -260,7 +261,7 @@ const ds = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#111111',
     borderLeftWidth: 4,
-    borderLeftColor: '#FF5A4A',
+    borderLeftColor: palette.coral,
   },
   asideHead: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#111111', marginBottom: 6, ...FONT_MONO },
   asideBody: { fontSize: 13.5, color: M.ink2, lineHeight: 21, ...FONT_BODY },

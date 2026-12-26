@@ -11,6 +11,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 
 import { getReasonsForType, getLabelsForType, type ReportType } from '../constants/reportBlock';
 
+import { palette } from '../constants/tokens';
 interface ReportBlockModalProps {
   visible: boolean;
   onClose: () => void;
@@ -198,7 +199,7 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
                       style={[styles.addEvidenceButton, { borderColor: theme.border }]}
                       onPress={addEvidence}
                     >
-                      <Feather name="plus" size={24} color="#6C5CE7" />
+                      <Feather name="plus" size={24} color={palette.amber} />
                     </Pressable>
                   ) : null}
                 </View>

@@ -1,5 +1,6 @@
 import type { VerificationStatus, TrustScore } from '../types/models';
 
+import { palette } from '../constants/tokens';
 export function calculateTrustScore(
   verification: VerificationStatus | undefined,
   backgroundCheckStatus: string | undefined,
@@ -25,7 +26,7 @@ export function calculateTrustScore(
   let badgeColor = '#95A5A6';
   if (overall >= 80) { level = 'fully_trusted'; badgeColor = '#27AE60'; }
   else if (overall >= 65) { level = 'trusted'; badgeColor = '#2563EB'; }
-  else if (overall >= 40) { level = 'verified'; badgeColor = '#6C5CE7'; }
+  else if (overall >= 40) { level = 'verified'; badgeColor = palette.amber; }
   else if (overall >= 15) { level = 'basic'; badgeColor = '#F39C12'; }
 
   return { overall, breakdown, level, badgeColor };

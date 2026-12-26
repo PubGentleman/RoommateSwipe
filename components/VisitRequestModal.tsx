@@ -15,6 +15,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface VisitRequestModalProps {
   visible: boolean;
   onClose: () => void;
@@ -90,7 +91,7 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
 
         <Text style={styles.label}>Date</Text>
         <Pressable style={styles.pickerBtn} onPress={() => setShowDatePicker(true)}>
-          <Feather name="calendar" size={16} color="#ff6b5b" />
+          <Feather name="calendar" size={16} color={palette.coral} />
           <Text style={styles.pickerBtnText}>{formatDate(date)}</Text>
         </Pressable>
         {showDatePicker ? (
@@ -109,7 +110,7 @@ export const VisitRequestModal: React.FC<VisitRequestModalProps> = ({ visible,
 
         <Text style={styles.label}>Time</Text>
         <Pressable style={styles.pickerBtn} onPress={() => setShowTimePicker(true)}>
-          <Feather name="clock" size={16} color="#ff6b5b" />
+          <Feather name="clock" size={16} color={palette.coral} />
           <Text style={styles.pickerBtnText}>{formatTime(time)}</Text>
         </Pressable>
         {showTimePicker ? (
@@ -186,7 +187,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 14, color: theme.text, fontSize: 14, minHeight: 60,
   },
   submitBtn: {
-    backgroundColor: '#ff6b5b', borderRadius: 14,
+    backgroundColor: palette.coral, borderRadius: 14,
     paddingVertical: 16, alignItems: 'center', marginTop: 20,
   },
   submitBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },

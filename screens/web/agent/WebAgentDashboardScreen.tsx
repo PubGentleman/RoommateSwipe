@@ -12,6 +12,7 @@ import {
 } from '../../../services/agentMatchmakerService';
 import { supabase, isSupabaseConfigured } from '../../../lib/supabase';
 
+import { palette } from '../../../constants/tokens';
 type Activity = { icon: any; text: string; time: string };
 
 function timeAgo(iso?: string | null): string {
@@ -136,7 +137,7 @@ export default function WebAgentDashboardScreen() {
                 <PipelineRow label="Assembling" count={counts.assembling} pct={(counts.assembling / total) * 100} color={A.warning} variant="warning" />
                 <PipelineRow label="Invited" count={counts.invited} pct={(counts.invited / total) * 100} color={A.info} variant="info" />
                 <PipelineRow label="Active" count={counts.active} pct={(counts.active / total) * 100} color={A.success} variant="success" />
-                <PipelineRow label="Completed" count={counts.placed} pct={(counts.placed / total) * 100} color="#A855F7" variant="neutral" />
+                <PipelineRow label="Completed" count={counts.placed} pct={(counts.placed / total) * 100} color={palette.amber} variant="neutral" />
               </View>
             </Card>
 

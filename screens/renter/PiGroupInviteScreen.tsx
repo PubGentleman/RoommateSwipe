@@ -27,6 +27,7 @@ import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
 import { withTimeout } from '../../utils/asyncHelpers';
 
+import { palette } from '../../constants/tokens';
 type ScreenNavProp = NativeStackNavigationProp<GroupsStackParamList, 'PiGroupInvite'>;
 
 interface MemberProfile {
@@ -485,7 +486,7 @@ export const PiGroupInviteScreen = () => {
           </ThemedText>
           {isReplacement ? (
             <View style={styles.replacementBanner}>
-              <Feather name="repeat" size={14} color="#a855f7" />
+              <Feather name="repeat" size={14} color={palette.amber} />
               <ThemedText style={styles.replacementBannerText}>
                 You're joining as a replacement -- the group already has members who are excited to meet you.
               </ThemedText>
@@ -718,7 +719,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
-  piIcon: { fontSize: 28, fontWeight: '700', color: '#ff6b5b' },
+  piIcon: { fontSize: 28, fontWeight: '700', color: palette.coral },
   heroTitle: {
     fontSize: 22,
     fontWeight: '700',
@@ -736,7 +737,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(168,85,247,0.12)',
+    backgroundColor: 'rgba(255,176,0,0.12)',
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -844,7 +845,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 10,
     borderRadius: 8,
   },
-  piInsightIcon: { fontSize: 14, fontWeight: '700', color: '#ff6b5b' },
+  piInsightIcon: { fontSize: 14, fontWeight: '700', color: palette.coral },
   piInsightText: { fontSize: 13, lineHeight: 18, flex: 1 },
   summaryCard: {
     borderRadius: BorderRadius.md,
@@ -878,7 +879,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: BorderRadius.md,
     marginBottom: 16,
   },
-  piRationaleIcon: { fontSize: 16, fontWeight: '700', color: '#ff6b5b' },
+  piRationaleIcon: { fontSize: 16, fontWeight: '700', color: palette.coral },
   piRationaleText: { fontSize: 13, lineHeight: 18, flex: 1 },
   actionBar: {
     position: 'absolute',

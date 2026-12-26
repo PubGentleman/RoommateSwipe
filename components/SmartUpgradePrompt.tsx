@@ -9,6 +9,7 @@ import {
   recordPromptShown,
 } from '../services/upgradePromptService';
 
+import { palette } from '../constants/tokens';
 interface Props {
   data: UpgradePromptData;
   onUpgrade: () => void;
@@ -17,7 +18,7 @@ interface Props {
 }
 
 const URGENCY_ACCENTS = {
-  low: '#6C5CE7',
+  low: palette.amber,
   medium: '#f59e0b',
   high: '#ef4444',
 };

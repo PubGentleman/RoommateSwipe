@@ -26,8 +26,8 @@ const ALL_TABS: [AdminTabKey, string][] = [
   ['team', 'Team'],
 ];
 
-const ROLE_BADGE_VARIANT: Record<AdminRole, 'purple' | 'info' | 'success' | 'neutral'> = {
-  super_admin: 'purple',
+const ROLE_BADGE_VARIANT: Record<AdminRole, 'amber' | 'info' | 'success' | 'neutral'> = {
+  super_admin: 'amber',
   moderator: 'info',
   support: 'success',
   read_only: 'neutral',

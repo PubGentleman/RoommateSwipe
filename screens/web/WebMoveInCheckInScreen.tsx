@@ -4,6 +4,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import Feather from '@expo/vector-icons/Feather';
 import { C, R, Card, Button, H2, Sub, WebPage } from './_shell';
 
+import { palette } from '../../constants/tokens';
 const STEPS = ['Move-in date', 'Experience', 'Roommates', 'Property'] as const;
 
 const SCALE = [
@@ -200,7 +201,7 @@ function TagRow({ tags, selected, onToggle }: { tags: string[]; selected: string
             onPress={() => onToggle(t)}
             style={[s.tag, active && { backgroundColor: 'rgba(255,107,91,0.15)', borderColor: 'rgba(255,107,91,0.3)' }]}
           >
-            <Text style={{ fontSize: 12, fontWeight: '600', color: active ? '#ff6b5b' : C.ink2 }}>{t}</Text>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: active ? palette.coral : C.ink2 }}>{t}</Text>
           </Pressable>
         );
       })}

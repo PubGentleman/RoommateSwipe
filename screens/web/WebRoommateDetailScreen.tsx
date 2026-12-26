@@ -24,6 +24,7 @@ import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 
+import { palette } from '../../constants/tokens';
 const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
   excellent: '#3ECF8E',
   good: '#3ECF8E',
@@ -31,7 +32,7 @@ const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
   poor: '#e74c3c',
   dealbreaker: '#e74c3c',
 };
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 const AMBER = '#f59e0b';
 const GREEN = '#2ecc71';
 const RED = '#e74c3c';
@@ -56,10 +57,10 @@ function matchLabel(score: number): string {
 
 const GRADIENTS: Array<[string, string]> = [
   ['#667eea', '#764ba2'],
-  ['#FF6B6B', '#ff5252'],
+  [palette.coral, '#ff5252'],
   ['#4ECDC4', '#44A08D'],
   ['#f59e0b', '#ef4444'],
-  ['#a855f7', '#667eea'],
+  [palette.amber, '#667eea'],
 ];
 
 export default function WebRoommateDetailScreen() {
@@ -461,7 +462,7 @@ export default function WebRoommateDetailScreen() {
       {piText ? (
         <View style={s.piSection}>
           <View style={s.piHeader}>
-            <Feather name="cpu" size={12} color={PURPLE} />
+            <Feather name="cpu" size={12} color={AMBER_PI} />
             <Text style={s.piHeaderText}>π Looking for…</Text>
           </View>
           <Text style={s.piText}>"{piText}"</Text>
@@ -625,8 +626,8 @@ const s = StyleSheet.create({
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 14, borderRadius: 14,
     ...(Platform.OS === 'web'
-      ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B, #ff5252)' } as any)
-      : { backgroundColor: '#FF6B6B' }),
+      ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral, #ff5252)' } as any)
+      : { backgroundColor: palette.coral }),
   },
   btnInterestedText: { fontSize: 16, fontWeight: '700', color: '#fff' },
   superBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(59,130,246,0.08)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.2)' },
@@ -651,9 +652,9 @@ const s = StyleSheet.create({
 
   bioText: { fontSize: 15, lineHeight: 25, color: C.ink },
 
-  piSection: { marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: 'rgba(168,85,247,0.05)', borderLeftWidth: 3, borderLeftColor: PURPLE },
+  piSection: { marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: 'rgba(255,176,0,0.05)', borderLeftWidth: 3, borderLeftColor: AMBER_PI },
   piHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  piHeaderText: { fontSize: 11, fontWeight: '700', color: PURPLE, letterSpacing: 0.5 },
+  piHeaderText: { fontSize: 11, fontWeight: '700', color: AMBER_PI, letterSpacing: 0.5 },
   piText: { fontSize: 14, lineHeight: 22, color: C.ink2, fontStyle: 'italic' },
 
   lifestyleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.lineLight },
@@ -666,7 +667,7 @@ const s = StyleSheet.create({
   interestTagShared: { backgroundColor: 'rgba(255,107,91,0.12)', borderColor: 'rgba(255,107,91,0.25)' },
   interestTagTextShared: { color: C.primary, fontWeight: '700' },
 
-  ownWordsCard: { marginTop: 12, padding: 14, backgroundColor: 'rgba(255,107,91,0.04)', borderRadius: 14, borderLeftWidth: 3, borderLeftColor: '#ff6b5b' },
+  ownWordsCard: { marginTop: 12, padding: 14, backgroundColor: 'rgba(255,107,91,0.04)', borderRadius: 14, borderLeftWidth: 3, borderLeftColor: palette.coral },
   ownWordsHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   ownWordsLabel: { fontSize: 11, fontWeight: '700', color: C.primary, letterSpacing: 0.5, textTransform: 'uppercase' },
   ownWordsText: { fontSize: 14, lineHeight: 21, color: C.ink2, fontStyle: 'italic' },

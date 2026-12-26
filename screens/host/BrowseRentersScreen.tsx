@@ -1100,7 +1100,7 @@ export const BrowseRentersScreen = () => {
 
         {HOST_PI_RANKING_ENABLED && piRecommendedIds.has(item.id) ? (
           <View style={{ marginHorizontal: 16, marginTop: 6, alignSelf: 'flex-start' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(168,85,247,0.1)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,176,0,0.1)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
               <Feather name="cpu" size={10} color={theme.pi} />
               <Text style={{ color: theme.pi, fontSize: MIN_TEXT, fontWeight: '600' }}>{'\u03C0'} Pi suggestion</Text>
             </View>
@@ -1436,7 +1436,7 @@ export const BrowseRentersScreen = () => {
 
       {HOST_PI_RANKING_ENABLED && selectedListing && piRecommendedIds.size > 0 && piRevealedCount >= piRecommendedOrder.length ? (
         <Pressable
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.1)', borderRadius: 10, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: piSortActive ? '#a855f7' : 'rgba(168,85,247,0.3)' }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: piSortActive ? palette.amber : 'rgba(255,176,0,0.1)', borderRadius: 10, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: piSortActive ? palette.amber : 'rgba(255,176,0,0.3)' }}
           onPress={() => setPiSortActive(!piSortActive)}
         >
           <Feather name="cpu" size={12} color={piSortActive ? '#fff' : theme.pi} />
@@ -1672,25 +1672,25 @@ export const BrowseRentersScreen = () => {
             <Pressable
               onPress={triggerPiCall}
               disabled={piLoading}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: hasCallsLeft ? 'rgba(168,85,247,0.15)' : 'rgba(168,85,247,0.05)', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: hasCallsLeft ? 'rgba(168,85,247,0.4)' : 'rgba(168,85,247,0.15)' }}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: hasCallsLeft ? 'rgba(255,176,0,0.15)' : 'rgba(255,176,0,0.05)', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: hasCallsLeft ? 'rgba(255,176,0,0.4)' : 'rgba(255,176,0,0.15)' }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {piLoading ? (
                   <ActivityIndicator color={theme.pi} size="small" />
                 ) : (
-                  <Feather name="cpu" size={14} color={hasCallsLeft ? '#a855f7' : MUTED} />
+                  <Feather name="cpu" size={14} color={hasCallsLeft ? palette.amber : MUTED} />
                 )}
                 <View>
-                  <Text style={{ color: hasCallsLeft ? '#a855f7' : MUTED, fontSize: MIN_TEXT, fontWeight: '700' }}>
+                  <Text style={{ color: hasCallsLeft ? palette.amber : MUTED, fontSize: MIN_TEXT, fontWeight: '700' }}>
                     {piLoading ? 'Pi is analyzing...' : hasCallsLeft ? 'Ask Pi for Recommendations' : 'No Pi calls left'}
                   </Text>
-                  <Text style={{ color: hasCallsLeft ? 'rgba(168,85,247,0.6)' : MUTED, fontSize: MIN_TEXT, marginTop: 2 }}>
+                  <Text style={{ color: hasCallsLeft ? 'rgba(255,176,0,0.6)' : MUTED, fontSize: MIN_TEXT, marginTop: 2 }}>
                     {subtitleText}
                   </Text>
                 </View>
               </View>
               {!piLoading ? (
-                <View style={{ backgroundColor: hasCallsLeft ? '#a855f7' : 'rgba(168,85,247,0.3)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <View style={{ backgroundColor: hasCallsLeft ? palette.amber : 'rgba(255,176,0,0.3)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
                   <Text style={{ color: theme.text, fontSize: MIN_TEXT, fontWeight: '700' }}>{hasCallsLeft ? 'Run' : 'Buy'}</Text>
                 </View>
               ) : null}
@@ -1892,7 +1892,7 @@ export const BrowseRentersScreen = () => {
         <Pressable style={st.modalOverlay} onPress={() => setShowPiPurchase(false)}>
           <View style={{ backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }} onStartShouldSetResponder={() => true}>
             <View style={{ alignItems: 'center', marginBottom: 16 }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(168,85,247,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,176,0,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
                 <Feather name="cpu" size={24} color={theme.pi} />
               </View>
               <Text style={{ color: theme.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>Buy More Pi Calls</Text>
@@ -1920,7 +1920,7 @@ export const BrowseRentersScreen = () => {
                       setPiPurchasing(null);
                     }
                   }}
-                  style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.cardElevated, borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: piPurchasing === pkg.id ? 'rgba(168,85,247,0.5)' : theme.border }}
+                  style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.cardElevated, borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: piPurchasing === pkg.id ? 'rgba(255,176,0,0.5)' : theme.border }}
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700' }}>{pkg.label}</Text>
@@ -1929,7 +1929,7 @@ export const BrowseRentersScreen = () => {
                   {piPurchasing === pkg.id ? (
                     <ActivityIndicator size="small" color={theme.pi} />
                   ) : (
-                    <View style={{ backgroundColor: '#a855f7', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
+                    <View style={{ backgroundColor: palette.amber, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
                       <Text style={{ color: theme.text, fontSize: 14, fontWeight: '800' }}>${(pkg.priceCents / 100).toFixed(2)}</Text>
                     </View>
                   )}
@@ -1969,8 +1969,8 @@ const createSt = (theme: any) => StyleSheet.create({
 
   listingSelector: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: theme.cardElevated, padding: 12, marginBottom: 14 },
 
-  piGroupsBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(168,85,247,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(168,85,247,0.3)', padding: 14, marginBottom: 14 },
-  piGroupsIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(168,85,247,0.2)', alignItems: 'center', justifyContent: 'center' },
+  piGroupsBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,176,0,0.08)', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,176,0,0.3)', padding: 14, marginBottom: 14 },
+  piGroupsIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,176,0,0.2)', alignItems: 'center', justifyContent: 'center' },
 
   controlsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   roomToggle: { flexDirection: 'row', backgroundColor: theme.card, borderRadius: 10, padding: 3 },

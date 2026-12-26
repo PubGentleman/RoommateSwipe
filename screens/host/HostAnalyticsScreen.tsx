@@ -24,7 +24,8 @@ import FeatureGate from '../../components/FeatureGate';
 import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { getOutreachLogForHost } from '../../services/hostOutreachService';
 import { displayNameOf } from '../../utils/displayName';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const ACCENT2 = '#5B7FFF';
 const GREEN   = '#3ECF8E';
@@ -376,8 +377,8 @@ const LegacyHostAnalyticsScreen = () => {
         style={[styles.card, { backgroundColor: theme.card, marginBottom: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
         onPress={() => navigation.navigate('InquiryTrends')}
       >
-        <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(139,92,246,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-          <Feather name="filter" size={18} color="#8b5cf6" />
+        <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(255,176,0,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+          <Feather name="filter" size={18} color={palette.amber} />
         </View>
         <View style={{ flex: 1 }}>
           <ThemedText type="h3">Inquiry Funnel</ThemedText>
@@ -391,7 +392,7 @@ const LegacyHostAnalyticsScreen = () => {
         onPress={() => navigation.navigate('RevenueOverview')}
       >
         <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(108,92,231,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-          <Feather name="credit-card" size={18} color="#6C5CE7" />
+          <Feather name="credit-card" size={18} color={palette.amber} />
         </View>
         <View style={{ flex: 1 }}>
           <ThemedText type="h3">Revenue & Spending</ThemedText>
@@ -405,7 +406,7 @@ const LegacyHostAnalyticsScreen = () => {
         onPress={() => navigation.navigate('ComparativeInsights')}
       >
         <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(108,92,231,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-          <Feather name="bar-chart" size={18} color="#6C5CE7" />
+          <Feather name="bar-chart" size={18} color={palette.amber} />
         </View>
         <View style={{ flex: 1 }}>
           <ThemedText type="h3">How You Compare</ThemedText>
@@ -707,7 +708,7 @@ const LegacyHostAnalyticsScreen = () => {
       {showAgentExtras ? (
         <>
           <View style={styles.advancedHeader}>
-            <View style={[styles.advancedBadge, { backgroundColor: '#9b59b6' }]}>
+            <View style={[styles.advancedBadge, { backgroundColor: palette.amber }]}>
               <Feather name="award" size={11} color={theme.text} />
               <ThemedText style={styles.advancedBadgeText}>Agent</ThemedText>
             </View>
@@ -789,9 +790,9 @@ const LegacyHostAnalyticsScreen = () => {
             })
           )}
 
-          <Pressable style={[styles.exportBtn, { borderColor: '#9b59b644', marginTop: Spacing.md }]} onPress={handleAgentExport}>
-            <Feather name="file-text" size={16} color="#9b59b6" style={{ marginRight: 8 }} />
-            <ThemedText style={{ color: '#9b59b6', fontWeight: '600' }}>Export Client Report (CSV)</ThemedText>
+          <Pressable style={[styles.exportBtn, { borderColor: 'palette.amber44', marginTop: Spacing.md }]} onPress={handleAgentExport}>
+            <Feather name="file-text" size={16} color={palette.amber} style={{ marginRight: 8 }} />
+            <ThemedText style={{ color: palette.amber, fontWeight: '600' }}>Export Client Report (CSV)</ThemedText>
           </Pressable>
         </>
       ) : null}

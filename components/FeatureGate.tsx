@@ -7,6 +7,7 @@ import { useTheme } from '../hooks/useTheme';
 import { Spacing, BorderRadius } from '../constants/theme';
 import InlinePlanCompare from './InlinePlanCompare';
 
+import { palette } from '../constants/tokens';
 interface FeatureGateProps {
   isUnlocked: boolean;
   requiredPlan: string;
@@ -42,8 +43,8 @@ export default function FeatureGate({
   if (lockStyle === 'replace') {
     return (
       <View style={styles.replaceContainer}>
-        <View style={[styles.lockIconCircle, { backgroundColor: '#6C5CE715' }]}>
-          <Feather name="lock" size={28} color="#6C5CE7" />
+        <View style={[styles.lockIconCircle, { backgroundColor: 'palette.amber15' }]}>
+          <Feather name="lock" size={28} color={palette.amber} />
         </View>
         <ThemedText style={styles.replaceTitle}>{featureName}</ThemedText>
         <ThemedText style={[styles.replaceDescription, { color: theme.textSecondary }]}>
@@ -89,8 +90,8 @@ export default function FeatureGate({
       {lockStyle === 'blur' ? (
         <BlurView intensity={15} tint="dark" style={StyleSheet.absoluteFill}>
           <View style={styles.overlayContent}>
-            <View style={[styles.lockIconCircle, { backgroundColor: '#6C5CE715' }]}>
-              <Feather name="lock" size={24} color="#6C5CE7" />
+            <View style={[styles.lockIconCircle, { backgroundColor: 'palette.amber15' }]}>
+              <Feather name="lock" size={24} color={palette.amber} />
             </View>
             <ThemedText style={styles.overlayTitle}>{featureName}</ThemedText>
             <ThemedText style={[styles.overlayDescription, { color: theme.textSecondary }]}>
@@ -109,8 +110,8 @@ export default function FeatureGate({
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.dimOverlay]}>
           <View style={styles.overlayContent}>
-            <View style={[styles.lockIconCircle, { backgroundColor: '#6C5CE715' }]}>
-              <Feather name="lock" size={24} color="#6C5CE7" />
+            <View style={[styles.lockIconCircle, { backgroundColor: 'palette.amber15' }]}>
+              <Feather name="lock" size={24} color={palette.amber} />
             </View>
             <ThemedText style={styles.overlayTitle}>{featureName}</ThemedText>
             <ThemedText style={[styles.overlayDescription, { color: theme.textSecondary }]}>
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
     fontSize: 13, textAlign: 'center', marginBottom: Spacing.lg, lineHeight: 18,
   },
   overlayUpgradeButton: {
-    backgroundColor: '#6C5CE7',
+    backgroundColor: palette.amber,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: BorderRadius.small,
@@ -181,10 +182,10 @@ const styles = StyleSheet.create({
   },
   planBadgeText: { fontSize: 12, color: '#f59e0b', fontWeight: '600' },
   upgradeButton: {
-    backgroundColor: '#6C5CE7',
+    backgroundColor: palette.amber,
     paddingHorizontal: 24, paddingVertical: 12,
     borderRadius: BorderRadius.small, marginBottom: Spacing.sm,
   },
   upgradeButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  comparePlansLink: { color: '#6C5CE7', fontSize: 13, textDecorationLine: 'underline' },
+  comparePlansLink: { color: palette.amber, fontSize: 13, textDecorationLine: 'underline' },
 });

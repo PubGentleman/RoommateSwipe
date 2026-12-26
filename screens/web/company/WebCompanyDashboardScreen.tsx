@@ -9,6 +9,7 @@ import { supabase } from '../../../lib/supabase';
 import { getFillPipeline, FillPipelineItem } from '../../../services/companyMatchmakerService';
 import { getConversations } from '../../../services/messageService';
 
+import { palette } from '../../../constants/tokens';
 type Conv = {
   matchId: string;
   matchType?: string | null;
@@ -19,7 +20,7 @@ type Conv = {
   unreadCount?: number;
 };
 
-const TEAM_COLORS = ['#FFB366', C.info, C.success, '#E85A5A', C.purpleDark || '#A855F7'];
+const TEAM_COLORS = ['#FFB366', C.info, C.success, palette.coral, C.amberText || palette.amber];
 
 function initialsOf(name?: string | null) {
   return safeInitials(name);
@@ -191,7 +192,7 @@ export default function WebCompanyDashboardScreen() {
             {[
               { value: String(pipelineStats.total), label: 'Active Listings' },
               { value: String(convs.length), label: 'Total Inquiries' },
-              { value: String(pipelineStats.piMatches), label: 'Pi Matches', color: C.purpleDark },
+              { value: String(pipelineStats.piMatches), label: 'Pi Matches', color: C.amberText },
               { value: String(team.length), label: 'Team Members' },
             ].map((s) => (
               <View key={s.label} style={{ flex: 1, padding: 18, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.line }}>

@@ -12,7 +12,8 @@ import { StorageService } from '../../utils/storage';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 export function AIGroupInviteScreen() {
   const { theme } = useTheme();

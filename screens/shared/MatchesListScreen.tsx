@@ -11,6 +11,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography, Spacing } from '../../constants/theme';
 
+import { palette } from '../../constants/tokens';
 export const MatchesListScreen = () => {
   if (Platform.OS === 'web') return <WebMatchesListScreen />;
   const { user } = useAuth();
@@ -133,8 +134,8 @@ export const MatchesListScreen = () => {
                   Matched {formatDate(item.matchedAt)}
                 </ThemedText>
               </View>
-              <View style={[styles.msgBtn, { backgroundColor: '#ff6b5b22' }]}>
-                <Feather name="message-circle" size={18} color="#ff6b5b" />
+              <View style={[styles.msgBtn, { backgroundColor: 'palette.coral22' }]}>
+                <Feather name="message-circle" size={18} color={palette.coral} />
               </View>
             </Pressable>
           )}

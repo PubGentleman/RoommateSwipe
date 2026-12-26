@@ -13,7 +13,8 @@ import {
   getShortlistedRenters,
 } from '../../../services/companyMatchmakerService';
 
-const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
+import { palette } from '../../../constants/tokens';
+const PALETTE = [palette.coral, '#4ECDC4', '#FFA500', palette.amber, '#5B7FFF', '#3ECF8E', '#FFB366', '#6C9AD1'];
 function colorFor(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;

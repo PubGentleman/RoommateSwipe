@@ -46,6 +46,7 @@ import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicCo
 import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
 import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCities';
 import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
+import { palette } from '../../constants/tokens';
 const LIGHT = getRhomeColors('light');
 import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
@@ -554,7 +555,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
               <Feather name="map-pin" size={12} color={C.primary} />
               <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
             </View>
-            {embedded ? null : <Text style={s.title}>Explore</Text>}
+            <Text style={s.title}>{embedded ? (wholeOrGroupOnly ? 'Apartments' : 'Rooms') : 'Explore'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
@@ -1012,7 +1013,7 @@ const fs = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
     borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
   },
-  choiceActive: { backgroundColor: '#FF5A4A', borderColor: '#111111' },
+  choiceActive: { backgroundColor: palette.coral, borderColor: '#111111' },
   choiceText: { fontSize: 13, color: C.ink2, fontWeight: '600' },
   choiceTextActive: { color: '#111111' },
   footer: {
@@ -1034,7 +1035,7 @@ const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode
     style={[
       { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
       dashed && { borderStyle: 'dashed', backgroundColor: 'transparent' as any, borderColor: C.line },
-      active && { backgroundColor: '#ff6b5b', borderColor: 'transparent' },
+      active && { backgroundColor: palette.coral, borderColor: 'transparent' },
     ]}
   >
     <Text style={{ fontSize: 13, color: active ? '#FFFFFF' : C.ink3, fontWeight: '600' }}>{children}</Text>
@@ -1127,7 +1128,7 @@ const s = StyleSheet.create({
   verifiedBadgeText: { fontSize: 9, fontWeight: '700', color: '#3ECF8E', letterSpacing: 0.4 },
   hotBadge: {
     position: 'absolute' as any, bottom: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3,
-    borderRadius: 6, backgroundColor: '#FF6B5B',
+    borderRadius: 6, backgroundColor: palette.coral,
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
   hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
@@ -1139,7 +1140,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
-  matchPillText: { fontSize: 11, fontWeight: '700', color: '#ff8070' },
+  matchPillText: { fontSize: 11, fontWeight: '700', color: palette.coral },
 
   mapPane: { flex: 1, backgroundColor: C.bg2, position: 'relative' as any },
   mapInner: {

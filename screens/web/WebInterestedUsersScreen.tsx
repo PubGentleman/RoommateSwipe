@@ -8,12 +8,13 @@ import { getSentInterestCards } from '../../services/discoverService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 
+import { palette } from '../../constants/tokens';
 const GRADIENTS: Array<[string, string]> = [
-  ['#FF6B6B', '#FFA500'],
+  [palette.coral, '#FFA500'],
   ['#4ECDC4', '#5B7FFF'],
-  ['#A855F7', '#FF6B6B'],
+  [palette.amber, palette.coral],
   ['#3ECF8E', '#4ECDC4'],
-  ['#3B82F6', '#A855F7'],
+  ['#3B82F6', palette.amber],
 ];
 
 type Tab = 'all' | 'liked' | 'super' | 'matched';
@@ -127,7 +128,7 @@ export default function WebInterestedUsersScreen() {
         <View style={s.summaryRow}>
           <StatCard num={counts.total} label="Total Likes" color={C.primary} />
           <StatCard num={counts.matched} label="Mutual Matches" color="#3ECF8E" />
-          <StatCard num={counts.supers} label="Super Interests" color="#A855F7" />
+          <StatCard num={counts.supers} label="Super Interests" color={palette.amber} />
           <StatCard num={counts.waiting} label="Waiting" color="#3B82F6" />
         </View>
 
@@ -257,7 +258,7 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
     score == null ? null :
     score >= 80 ? { backgroundImage: 'linear-gradient(135deg, #4ADE80, #22C55E)', backgroundColor: '#22C55E' } :
     score >= 60 ? { backgroundImage: 'linear-gradient(135deg, #FBBF24, #F59E0B)', backgroundColor: '#F59E0B' } :
-                  { backgroundImage: 'linear-gradient(135deg, #FF6B5B, #EF4444)', backgroundColor: '#EF4444' };
+                  { backgroundImage: 'linear-gradient(135deg, palette.coral, #EF4444)', backgroundColor: '#EF4444' };
 
   const statusStyle =
     matched ? s.statusMatched : passed ? s.statusPassed : s.statusWaiting;
@@ -265,7 +266,7 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
 
   const borderStyle =
     matched ? { borderLeftWidth: 4, borderLeftColor: '#3ECF8E' } :
-    isSuper ? { borderLeftWidth: 4, borderLeftColor: '#A855F7' } : null;
+    isSuper ? { borderLeftWidth: 4, borderLeftColor: palette.amber } : null;
 
   return (
     <View style={[s.renterCard, borderStyle, passed && { opacity: 0.6 }]}>

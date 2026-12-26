@@ -6,12 +6,13 @@ import { C, R, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { openUrl } from './_actions';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
+import { palette } from '../../constants/tokens';
 const FEATURES: { icon: string; title: string; desc: string; tint: string }[] = [
   { icon: 'users', title: 'Roommate matching', desc: 'Swipe through compatible roommates with Pi-powered scores.', tint: C.primary },
   { icon: 'home', title: 'Listings', desc: 'Browse apartments shared by hosts and agents on Rhome.', tint: C.secondary },
   { icon: 'message-circle', title: 'Built-in chat', desc: 'Message matches, plan tours, and share listings instantly.', tint: C.info },
   { icon: 'shield', title: 'Optional ID checks', desc: 'Identity only. Rhome does not run background checks. Badges show what was checked, not that a person is safe.', tint: C.success },
-  { icon: 'zap', title: 'Pi AI matchmaker', desc: 'Our AI assembles compatible groups so you don\'t have to.', tint: '#A855F7' },
+  { icon: 'zap', title: 'Pi AI matchmaker', desc: 'Our AI assembles compatible groups so you don\'t have to.', tint: palette.amber },
   { icon: 'heart', title: 'Built for community', desc: 'Find roommates who share your lifestyle and values.', tint: C.warning },
 ];
 
@@ -130,7 +131,7 @@ const s = StyleSheet.create({
     borderRadius: R.xl, padding: 36, alignItems: 'center',
     backgroundColor: C.primary,
     ...(Platform.OS === 'web'
-      ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%)' } as any)
+      ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #4ECDC4 100%)' } as any)
       : null),
   },
   heroLogo: { fontSize: 36, fontWeight: '900', color: '#fff', letterSpacing: -1 },

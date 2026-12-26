@@ -15,7 +15,8 @@ import {
   INVITE_NOTE_MAX, INVITE_NOT_LIVE_TEXT, INVITE_UPSELL_BODY, INVITE_UPSELL_TITLE, remainingLabel, scrubInviteNote,
 } from '../utils/inviteToApply';
 
-const C = { ink: '#0f172a', ink2: '#334155', ink3: '#64748b', line: '#e2e8f0', bg: '#ffffff', bg2: '#f8fafc', primary: '#FF6B6B', ok: '#16a34a' };
+import { palette } from '../constants/tokens';
+const C = { ink: '#0f172a', ink2: '#334155', ink3: '#64748b', line: '#e2e8f0', bg: '#ffffff', bg2: '#f8fafc', primary: palette.coral, ok: '#16a34a' };
 
 type Sent = Set<string>; // `${renterId}:${listingId}`
 

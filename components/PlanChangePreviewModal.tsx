@@ -3,11 +3,12 @@ import { View, StyleSheet, Pressable, Text, Modal } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
 const GOLD = '#ffd700';
-const PURPLE = '#6C5CE7';
+const AMBER_PI = palette.amber;
 
 interface Props {
   visible: boolean;
@@ -56,10 +57,10 @@ export default function PlanChangePreviewModal({ visible, currentPlanLabel, newP
               <Text style={styles.planBoxName}>{currentPlanLabel}</Text>
               <Text style={styles.planBoxPrice}>${currentMonthlyPrice.toFixed(2)}/mo</Text>
             </View>
-            <Feather name="arrow-right" size={18} color={PURPLE} />
+            <Feather name="arrow-right" size={18} color={AMBER_PI} />
             <View style={[styles.planBox, styles.newPlanBox]}>
               <Text style={styles.planBoxLabel}>New</Text>
-              <Text style={[styles.planBoxName, { color: PURPLE }]}>{newPlanLabel}</Text>
+              <Text style={[styles.planBoxName, { color: AMBER_PI }]}>{newPlanLabel}</Text>
               <Text style={styles.planBoxPrice}>${newMonthlyPrice.toFixed(2)}/mo</Text>
             </View>
           </View>
@@ -156,7 +157,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 14,
     alignItems: 'center',
   },
-  newPlanBox: { borderWidth: 1, borderColor: PURPLE + '40' },
+  newPlanBox: { borderWidth: 1, borderColor: AMBER_PI + '40' },
   planBoxLabel: { fontSize: 10, fontWeight: '600', color: theme.textSecondary, textTransform: 'uppercase', marginBottom: 4 },
   planBoxName: { fontSize: 15, fontWeight: '700', color: theme.text },
   planBoxPrice: { fontSize: 12, color: theme.textSecondary, marginTop: 4 },

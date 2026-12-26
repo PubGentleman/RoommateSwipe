@@ -16,6 +16,7 @@ import type { GroupFit } from '../../utils/groupFit';
 import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 import { parseLocalDate } from '../../utils/dateUtils';
 
+import { palette } from '../../constants/tokens';
 type GroupRow = any;
 
 /** Active members in join order, the same order /WebMyGroup shows (getGroupMembers orders by joined_at). */
@@ -31,8 +32,8 @@ function initialsOf(name?: string) {
 }
 
 const AV_GRADIENTS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#3ECF8E', '#4ECDC4'],
-  ['#A855F7', '#FF6B6B'], ['#5B7FFF', '#A855F7'], ['#FFA500', '#FF6B6B'],
+  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#3ECF8E', '#4ECDC4'],
+  [palette.amber, palette.coral], ['#5B7FFF', palette.amber], ['#FFA500', palette.coral],
 ];
 
 export default function WebGroupsScreen() {

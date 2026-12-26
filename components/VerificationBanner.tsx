@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
+import { palette } from '../constants/tokens';
 export const VerificationBanner: React.FC = () => {
   const { user } = useAuth();
   const [sending, setSending] = useState(false);
@@ -26,14 +27,14 @@ export const VerificationBanner: React.FC = () => {
     <View style={styles.banner}>
       <View style={styles.bannerContent}>
         <View style={styles.iconWrap}>
-          <Feather name="alert-circle" size={16} color="#ff6b5b" />
+          <Feather name="alert-circle" size={16} color={palette.coral} />
         </View>
         <Text style={styles.bannerText} numberOfLines={2}>
           Verify your email to unlock all features
         </Text>
         <Pressable onPress={handleResend} style={styles.resendBtn} disabled={sending || sent}>
           {sending ? (
-            <ActivityIndicator size="small" color="#ff6b5b" />
+            <ActivityIndicator size="small" color={palette.coral} />
           ) : (
             <Text style={styles.resendText}>
               {sent ? 'Sent' : 'Resend'}
@@ -81,6 +82,6 @@ const styles = StyleSheet.create({
   resendText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
 });

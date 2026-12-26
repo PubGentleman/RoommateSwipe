@@ -14,6 +14,7 @@ import { normalizeRenterPlan } from '../constants/renterPlanLimits';
 import { createErrorHandler } from '../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -24,11 +25,11 @@ interface Props {
 
 const SHARE_OPTIONS = [
   { key: 'copy', icon: 'copy', label: 'Copy Link', color: '#3b82f6', gated: false },
-  { key: 'card', icon: 'image', label: 'Share Card', color: '#ff6b5b', gated: true, minPlan: 'plus' },
+  { key: 'card', icon: 'image', label: 'Share Card', color: palette.coral, gated: true, minPlan: 'plus' },
   { key: 'sms', icon: 'message-circle', label: 'iMessage', color: '#22C55E', gated: false },
   { key: 'whatsapp', icon: 'phone', label: 'WhatsApp', color: '#25D366', gated: false },
   { key: 'twitter', icon: 'globe', label: 'Twitter/X', color: '#1DA1F2', gated: false },
-  { key: 'resume', icon: 'file-text', label: 'Resume', color: '#6C5CE7', gated: true, minPlan: 'plus' },
+  { key: 'resume', icon: 'file-text', label: 'Resume', color: palette.amber, gated: true, minPlan: 'plus' },
 ];
 
 function isPlanAtLeast(current: string, required: string): boolean {
@@ -180,7 +181,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
           <View style={styles.linkRow}>
             <Text style={styles.linkText} numberOfLines={1}>{shareLink}</Text>
             <Pressable onPress={handleCopyLink} style={styles.copyBtn}>
-              <Feather name="copy" size={14} color="#ff6b5b" />
+              <Feather name="copy" size={14} color={palette.coral} />
             </Pressable>
           </View>
 
@@ -212,7 +213,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
               value={publicEnabled}
               onValueChange={handleTogglePublic}
               trackColor={{ false: theme.borderLight, true: 'rgba(255,107,91,0.4)' }}
-              thumbColor={publicEnabled ? '#ff6b5b' : '#666'}
+              thumbColor={publicEnabled ? palette.coral : '#666'}
             />
           </View>
 

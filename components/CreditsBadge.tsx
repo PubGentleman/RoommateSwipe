@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, Text, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 
+import { palette } from '../constants/tokens';
 interface Props {
   credits: number;
   onPress: () => void;
@@ -14,7 +15,7 @@ export function CreditsBadge({ credits, onPress }: Props) {
       style={[styles.badge, hasCredits ? styles.badgeActive : styles.badgeInactive]}
       onPress={onPress}
     >
-      <Feather name="gift" size={12} color={hasCredits ? '#ff6b5b' : '#A0A0A0'} />
+      <Feather name="gift" size={12} color={hasCredits ? palette.coral : '#A0A0A0'} />
       <Text style={[styles.text, hasCredits ? styles.textActive : styles.textInactive]}>
         ${credits}
       </Text>
@@ -34,6 +35,6 @@ const styles = StyleSheet.create({
   badgeActive: { backgroundColor: 'rgba(255,107,91,0.12)' },
   badgeInactive: { backgroundColor: 'rgba(160,160,160,0.08)' },
   text: { fontSize: 13, fontWeight: '700' },
-  textActive: { color: '#ff6b5b' },
+  textActive: { color: palette.coral },
   textInactive: { color: '#A0A0A0' },
 });

@@ -5,17 +5,18 @@
 import React from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 
+import { palette } from '../../constants/tokens';
 export interface Palette {
   bg: string; card: string; ink: string; ink2: string; muted: string; line: string;
   primary: string; onPrimary: string; primaryLight: string; danger: string; success: string; warning: string;
 }
 export const LIGHT: Palette = {
   bg: '#F6F6F8', card: '#FFFFFF', ink: '#1A1A2E', ink2: '#4A4A5A', muted: '#6B6B7B', line: '#E5E5EA',
-  primary: '#FF6B5B', onPrimary: '#1A1A2E', primaryLight: '#FFF0EE', danger: '#C0392B', success: '#1E8E5A', warning: '#B26A00',
+  primary: palette.coral, onPrimary: '#1A1A2E', primaryLight: '#FFF0EE', danger: '#C0392B', success: '#1E8E5A', warning: '#B26A00',
 };
 export const DARK: Palette = {
   bg: '#0F0F12', card: '#1A1A1F', ink: '#F2F2F5', ink2: '#C9C9D1', muted: '#9AA0A6', line: '#2C2C33',
-  primary: '#FF6B5B', onPrimary: '#1A1A2E', primaryLight: 'rgba(255,107,91,0.15)', danger: '#FF7A6B', success: '#3ECF8E', warning: '#F5A623',
+  primary: palette.coral, onPrimary: '#1A1A2E', primaryLight: 'rgba(255,107,91,0.15)', danger: '#FF7A6B', success: '#3ECF8E', warning: '#F5A623',
 };
 
 export function Chip({ label, on, onPress, p, testID, disabled }: { label: string; on: boolean; onPress: () => void; p: Palette; testID?: string; disabled?: boolean }) {

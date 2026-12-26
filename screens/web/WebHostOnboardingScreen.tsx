@@ -9,9 +9,10 @@ import { supabase } from '../../lib/supabase';
 import { requestListingWalkScore } from '../../services/listingWalkScore';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
+import { palette } from '../../constants/tokens';
 const C = {
   bg: '#FFFFFF', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
-  primary: '#FF6B6B', primaryLight: '#FFEEEE', line: '#E2E8F0', danger: '#EF4444',
+  primary: palette.coral, primaryLight: '#FFEEEE', line: '#E2E8F0', danger: '#EF4444',
   success: '#10B981', successLight: '#ECFDF5',
 };
 
@@ -375,7 +376,7 @@ const st = StyleSheet.create({
   sumRow: { fontSize: 13, color: C.ink2 },
   sumVal: { color: C.ink, fontWeight: '700' },
   callout: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#F8FAFC' },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #FF8787 100%)' } as any) : { backgroundColor: '#FF6B6B' }) },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral }) },
   heroOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   rTitle: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 14, textAlign: 'center' },
   rSub: { fontSize: 16, color: 'rgba(255,255,255,0.9)', lineHeight: 24, textAlign: 'center' },

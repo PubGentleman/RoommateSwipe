@@ -24,10 +24,11 @@ import { isFreePlan } from '../../utils/hostPricing';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
-const PURPLE = '#a855f7';
-const ROOMDR_PURPLE = '#7B5EA7';
+const AMBER_PI = palette.amber;
+const ROOMDR_AMBER_PI = '#7B5EA7';
 const MIN_MSG_LENGTH = 50;
 
 interface MemberDetail {
@@ -220,7 +221,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
     <View style={{ flex: 1 }}>
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={PURPLE} />
+          <ActivityIndicator size="large" color={AMBER_PI} />
         </View>
       ) : (
         <ScrollView
@@ -280,8 +281,8 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
                 </Text>
               </View>
               <View style={styles.detailCard}>
-                <View style={[styles.detailIcon, { backgroundColor: 'rgba(168,85,247,0.12)' }]}>
-                  <Feather name="map-pin" size={18} color={PURPLE} />
+                <View style={[styles.detailIcon, { backgroundColor: 'rgba(255,176,0,0.12)' }]}>
+                  <Feather name="map-pin" size={18} color={AMBER_PI} />
                 </View>
                 <Text style={styles.detailLabel}>Preferred Area</Text>
                 <Text style={styles.detailValue}>{group.location || group.neighborhoods?.[0] || 'Flexible'}</Text>
@@ -432,7 +433,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
         ) : (
           <Pressable onPress={openCompose} style={styles.messageBtn}>
             <LinearGradient
-              colors={[ROOMDR_PURPLE, '#6a4d96']}
+              colors={[ROOMDR_AMBER_PI, '#6a4d96']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.messageBtnGradient}
@@ -482,7 +483,7 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
               onPress={handleSend}
               disabled={message.trim().length < MIN_MSG_LENGTH || sending}
             >
-              <LinearGradient colors={[ROOMDR_PURPLE, '#6a4d96']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.sendBtnGradient}>
+              <LinearGradient colors={[ROOMDR_AMBER_PI, '#6a4d96']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.sendBtnGradient}>
                 {sending ? <ActivityIndicator size="small" color={theme.text} /> : (
                   <>
                     <Feather name="send" size={15} color={theme.text} />
@@ -715,7 +716,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pagerDotActive: {
     width: 20,
-    backgroundColor: PURPLE,
+    backgroundColor: AMBER_PI,
     borderRadius: 4,
   },
 
@@ -787,7 +788,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(123,94,167,0.25)',
   },
-  lifestyleText: { fontSize: 13, fontWeight: '500', color: PURPLE },
+  lifestyleText: { fontSize: 13, fontWeight: '500', color: AMBER_PI },
 
   memberCard: {
     backgroundColor: theme.card,
@@ -827,7 +828,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   traitValue: { fontSize: 12, color: theme.textMuted, fontWeight: '600' },
   levelDots: { flexDirection: 'row', gap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  dotFilled: { backgroundColor: PURPLE },
+  dotFilled: { backgroundColor: AMBER_PI },
   dotEmpty: { backgroundColor: theme.surface3 },
 
   interestRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

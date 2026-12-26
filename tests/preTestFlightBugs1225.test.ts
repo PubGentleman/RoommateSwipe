@@ -71,7 +71,7 @@ describe('native Terms contrast + parity copy', () => {
   const s = read('screens/shared/TermsOfServiceScreen.tsx');
   it('uses brand coral for fills and no #FF6B6B', () => {
     expect(s).not.toMatch(/'#FF6B6B'/i);
-    expect(s).toContain("const ACCENT = '#FF5A4A';");
+    expect(s).toContain('const ACCENT = palette.coral;');
   });
   it('small accent text uses accessible colors', () => {
     expect(s).toContain('const accentText = isDark ? ACCENT : ACCENT_TEXT_LIGHT;');

@@ -16,6 +16,7 @@ import { displayNameOf } from '../../utils/displayName';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
+import { palette } from '../../constants/tokens';
 type TabType = 'sent' | 'received';
 
 export const MyInterestsScreen = () => {
@@ -286,7 +287,7 @@ export const MyInterestsScreen = () => {
 
         {item.status === 'expired' ? (
           <Pressable style={styles.resendBtn} onPress={() => handleResend(item)}>
-            <Feather name="refresh-cw" size={14} color="#ff6b5b" />
+            <Feather name="refresh-cw" size={14} color={palette.coral} />
             <Text style={styles.resendBtnText}>Send Again</Text>
           </Pressable>
         ) : null}
@@ -368,7 +369,7 @@ export const MyInterestsScreen = () => {
         </View>
         {index === 0 ? (
           <View style={styles.lockOverlay}>
-            <Feather name="lock" size={20} color="#ff6b5b" />
+            <Feather name="lock" size={20} color={palette.coral} />
             <Text style={styles.lockText}>Upgrade to see who liked you</Text>
           </View>
         ) : null}
@@ -421,7 +422,7 @@ export const MyInterestsScreen = () => {
           style={[styles.tab, activeTab === 'received' ? styles.tabActive : null]}
           onPress={() => handleTabPress('received')}
         >
-          <Feather name="heart" size={14} color={activeTab === 'received' ? '#ff6b5b' : theme.textFaint} style={{ marginRight: 4 }} />
+          <Feather name="heart" size={14} color={activeTab === 'received' ? palette.coral : theme.textFaint} style={{ marginRight: 4 }} />
           <Text style={[styles.tabText, activeTab === 'received' ? styles.tabTextActive : null]}>Who Liked You</Text>
           {receivedCount > 0 ? (
             <View style={[styles.tabCount, activeTab === 'received' ? styles.tabCountActive : null]}>
@@ -485,7 +486,7 @@ export const MyInterestsScreen = () => {
             />
             <View style={styles.upgradePrompt}>
               <View style={styles.upgradeIconWrap}>
-                <Feather name="eye" size={24} color="#ff6b5b" />
+                <Feather name="eye" size={24} color={palette.coral} />
               </View>
               <Text style={styles.upgradeTitle}>See Who Liked You</Text>
               <Text style={styles.upgradeSubtitle}>
@@ -542,7 +543,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.3,
   },
   headerBadge: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -601,7 +602,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   tabCountTextActive: {
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   listContent: {
     paddingHorizontal: 18,
@@ -728,7 +729,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   resendBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   emptyState: {
     alignItems: 'center',
@@ -868,7 +869,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 28,

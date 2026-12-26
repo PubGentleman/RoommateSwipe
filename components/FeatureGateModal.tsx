@@ -4,6 +4,7 @@ import { Feather } from './VectorIcons';
 import { ProfileTier, TIER_INFO } from '../utils/profileGate';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -104,11 +105,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,107,91,0.15)',
     alignItems: 'center', justifyContent: 'center',
   },
-  todoNumber: { fontSize: 11, fontWeight: '700', color: '#ff6b5b' },
+  todoNumber: { fontSize: 11, fontWeight: '700', color: palette.coral },
   todoText: { fontSize: 14, color: theme.textSecondary, flex: 1 },
   completeBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#ff6b5b', borderRadius: 14,
+    backgroundColor: palette.coral, borderRadius: 14,
     paddingVertical: 14, width: '100%',
     marginTop: 20,
   },

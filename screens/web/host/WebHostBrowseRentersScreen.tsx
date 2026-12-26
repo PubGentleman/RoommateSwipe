@@ -36,6 +36,7 @@ import { useVerificationStatuses } from '../../../hooks/useVerificationStatuses'
 import { VerificationStatusChips } from '../../../components/verification/VerificationStatusBadges';
 import { VerifiedOnlyToggle } from '../../../components/verification/VerifiedOnlyToggle';
 import { isVerifiedStatus } from '../../../utils/verificationBadges';
+import { palette } from '../../../constants/tokens';
 const BUDGETS: { label: string; min: number; max: number }[] = [
   { label: 'Any budget', min: 0, max: 99999 },
   { label: 'Under $1.5K', min: 0, max: 1500 },
@@ -45,7 +46,7 @@ const BUDGETS: { label: string; min: number; max: number }[] = [
 ];
 const SORTS = ['Match score', 'Budget (high → low)', 'Most recent'] as const;
 
-const COLORS = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E', '#FB7185', '#22D3EE'];
+const COLORS = [palette.coral, '#4ECDC4', '#FFA500', palette.amber, '#5B7FFF', '#3ECF8E', '#FB7185', '#22D3EE'];
 const initials = (name: string) => (name || '?').split(/\s+/).map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 const colorFor = (id: string) => COLORS[Math.abs(Array.from(id).reduce((a, c) => a + c.charCodeAt(0), 0)) % COLORS.length];
 
@@ -661,6 +662,6 @@ const s = StyleSheet.create({
   statPillText: { fontSize: 12, fontWeight: '700', color: H.ink },
   tagPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
   tagPillText: { fontSize: 12, fontWeight: '600', color: H.ink2 },
-  boostedPill: { backgroundColor: 'rgba(168,85,247,0.9)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
+  boostedPill: { backgroundColor: 'rgba(255,176,0,0.9)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
   boostedPillText: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
 });

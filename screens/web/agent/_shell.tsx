@@ -6,6 +6,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { navKeyEnabled } from '../../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
 
+import { palette } from '../../../constants/tokens';
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const A = {
@@ -16,7 +17,7 @@ export const A = {
   ink2: '#334155',
   ink3: '#64748B',
   ink4: '#94A3B8',
-  primary: '#FF6B6B',
+  primary: palette.coral,
   primaryDark: '#E8444A',
   primaryLight: '#FFEEEE',
   secondary: '#4ECDC4',

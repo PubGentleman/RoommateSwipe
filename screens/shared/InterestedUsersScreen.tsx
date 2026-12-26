@@ -18,6 +18,7 @@ import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 
+import { palette } from '../../constants/tokens';
 interface Liker {
   likeId: string;
   userId: string;
@@ -133,7 +134,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
       {!item.adminLikedBack ? (
         <View style={{ gap: 8 }}>
           <Pressable
-            style={[styles.actionBtn, { backgroundColor: '#ff6b5b' }]}
+            style={[styles.actionBtn, { backgroundColor: palette.coral }]}
             onPress={() => handleLikeBack(item.userId, item.name)}
             disabled={actingOn === item.userId}
           >
@@ -162,7 +163,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <ActivityIndicator color="#ff6b5b" />
+        <ActivityIndicator color={palette.coral} />
       </View>
     );
   }

@@ -9,6 +9,7 @@ import { notify } from './_actions';
 import { getGroupById, getGroupMembers } from '../../services/preformedGroupService';
 import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
+import { palette } from '../../constants/tokens';
 const GREEN = '#4ADE80';
 const RED = '#E04848';
 const AMBER = '#B45309';
@@ -17,7 +18,7 @@ const GRADIENTS: [string, string][] = [
   ['#667EEA', '#764BA2'],
   ['#F59E0B', '#EF4444'],
   ['#4ADE80', '#3B82F6'],
-  ['#EC4899', '#A855F7'],
+  ['#EC4899', palette.amber],
   ['#06B6D4', '#3B82F6'],
 ];
 

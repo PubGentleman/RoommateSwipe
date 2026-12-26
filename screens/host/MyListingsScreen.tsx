@@ -35,7 +35,7 @@ import { ActionMenuSheet } from '../../components/ActionMenuSheet';
 import { displayNameOf } from '../../utils/displayName';
 import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import { listingWasPublished } from '../../services/stateTermsService';
-const ACCENT = '#FF6B6B';
+const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
 const GOLD = '#ffd700';
@@ -534,7 +534,7 @@ export const MyListingsScreen = () => {
                   ) : null}
                 </View>
                 <Text style={styles.inquiryRowText}>
-                  <Text style={{ color: '#ff8070' }}>{listingInquiries.length} renter{listingInquiries.length !== 1 ? 's' : ''}</Text>
+                  <Text style={{ color: palette.coral }}>{listingInquiries.length} renter{listingInquiries.length !== 1 ? 's' : ''}</Text>
                   {' '}interested{pendingInquiries.length > 0 ? ` · ${pendingInquiries.length} pending review` : ''}
                 </Text>
               </View>
@@ -548,7 +548,7 @@ export const MyListingsScreen = () => {
               <View style={styles.inquiryRowLeft}>
                 <Feather name="message-square" size={16} color={theme.textSecondary} />
                 <Text style={styles.inquiryRowTextEmpty}>
-                  {TOP_UPS_ENABLED ? <>No inquiries yet — <Text style={{ color: '#ff8070' }}>Boost to get noticed</Text></> : 'No inquiries yet'}
+                  {TOP_UPS_ENABLED ? <>No inquiries yet — <Text style={{ color: palette.coral }}>Boost to get noticed</Text></> : 'No inquiries yet'}
                 </Text>
               </View>
               <Feather name="chevron-right" size={14} color="rgba(255,107,91,0.4)" />
@@ -570,7 +570,7 @@ export const MyListingsScreen = () => {
               <Text style={styles.chipMutedText}>{views} views</Text>
             </View>
             <View style={listingInquiries.length > 0 ? styles.chipCoral : styles.chipMuted}>
-              <Feather name="heart" size={12} color={listingInquiries.length > 0 ? '#ff8070' : theme.textFaint} />
+              <Feather name="heart" size={12} color={listingInquiries.length > 0 ? palette.coral : theme.textFaint} />
               <Text style={listingInquiries.length > 0 ? styles.chipCoralText : styles.chipMutedText}>
                 {listingInquiries.length} inquiries
               </Text>
@@ -587,7 +587,7 @@ export const MyListingsScreen = () => {
               </View>
             )}
             <View style={listing.roomType === 'entire' ? styles.chipEntire : styles.chipRoom}>
-              <Feather name={listing.roomType === 'entire' ? 'home' : listing.roomType === 'shared_room' ? 'users' : 'key'} size={12} color={listing.roomType === 'entire' ? '#a78bfa' : '#60a5fa'} />
+              <Feather name={listing.roomType === 'entire' ? 'home' : listing.roomType === 'shared_room' ? 'users' : 'key'} size={12} color={listing.roomType === 'entire' ? palette.amber : '#60a5fa'} />
               <Text style={listing.roomType === 'entire' ? styles.chipEntireText : styles.chipRoomText}>
                 {listing.roomType === 'entire' ? 'Entire' : listing.roomType === 'shared_room' ? 'Shared' : 'Room'}
               </Text>
@@ -1077,7 +1077,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     left: 12,
     backgroundColor: 'rgba(30,10,50,0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.6)',
+    borderColor: 'rgba(255,176,0,0.6)',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1242,7 +1242,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipCoralText: { fontSize: 11, fontWeight: '600', color: '#ff8070' },
+  chipCoralText: { fontSize: 11, fontWeight: '600', color: palette.coral },
   chipGreen: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1278,7 +1278,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipEntireText: { fontSize: 11, fontWeight: '600' as const, color: '#a78bfa' },
+  chipEntireText: { fontSize: 11, fontWeight: '600' as const, color: palette.amber },
 
   statsButton: {
     flexDirection: 'row',
@@ -1296,7 +1296,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '600',
-    color: '#ff8070',
+    color: palette.coral,
   },
   cardDivider: {
     height: 1,
@@ -1341,9 +1341,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: 'rgba(168,85,247,0.1)',
+    backgroundColor: 'rgba(255,176,0,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.2)',
+    borderColor: 'rgba(255,176,0,0.2)',
   },
   actBoostText: { fontSize: 11, fontWeight: '700', color: theme.pi },
   actPause: {

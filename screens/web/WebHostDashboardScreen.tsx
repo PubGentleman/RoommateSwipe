@@ -20,6 +20,7 @@ import { getHostChecklist, type HostChecklistStatus } from '../../utils/hostOnbo
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { countListingInquiries } from '../../utils/hostInbox';
 
+import { palette } from '../../constants/tokens';
 interface ListingRow {
   id: string;
   title: string;
@@ -309,7 +310,7 @@ export default function WebHostDashboardScreen() {
       <View style={{ marginBottom: 20 }}>
         <HostPlanUsageCard
           user={user}
-          colors={{ card: H.bg, ink: H.ink, muted: H.ink3, line: H.bg3, accent: '#7C3AED' }}
+          colors={{ card: H.bg, ink: H.ink, muted: H.ink3, line: H.bg3, accent: palette.amber }}
           onOpen={(t) => go(t === 'claims' ? 'WebGroupMatches' : t === 'analytics' ? 'WebHostAnalytics' : 'WebBoostManagement')}
         />
       </View>

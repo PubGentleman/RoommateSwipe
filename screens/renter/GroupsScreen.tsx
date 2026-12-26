@@ -47,6 +47,7 @@ import { getGroupFit, getGroupCard, listGroupSuggestions, respondToSuggestion, t
 import type { GroupFit } from '../../utils/groupFit';
 import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 
+import { palette } from '../../constants/tokens';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH - Spacing.xxl;
 
@@ -914,7 +915,7 @@ export const GroupsScreen = () => {
             <Image source={{ uri: (group as any).listingPhoto }} style={[styles.groupIcon, { borderRadius: 12 }]} />
           ) : (
             <View style={[styles.groupIcon, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-              <Feather name="home" size={20} color="#ff6b5b" />
+              <Feather name="home" size={20} color={palette.coral} />
             </View>
           )}
           <View style={styles.groupInfo}>
@@ -934,7 +935,7 @@ export const GroupsScreen = () => {
               </View>
             ) : group.inquiryStatus === 'accepted' ? (
               <View style={[styles.inquiryBadge, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-                <ThemedText style={[Typography.small, { color: '#ff6b5b' }]}>Address Unlocked 🔓</ThemedText>
+                <ThemedText style={[Typography.small, { color: palette.coral }]}>Address Unlocked 🔓</ThemedText>
               </View>
             ) : group.inquiryStatus === 'declined' ? (
               <View style={[styles.inquiryBadge, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
@@ -1105,9 +1106,9 @@ export const GroupsScreen = () => {
                 if (ci) navigation.navigate('CompanyGroupInvite', { listingId: ci.listingId, groupId: ci.groupId });
               }}
             >
-              <Feather name="briefcase" size={12} color="#ff6b5b" />
+              <Feather name="briefcase" size={12} color={palette.coral} />
               <Text style={styles.companyInviteBadgeText}>A property manager selected your group</Text>
-              <Feather name="chevron-right" size={12} color="#ff6b5b" />
+              <Feather name="chevron-right" size={12} color={palette.coral} />
             </Pressable>
           ) : null}
 
@@ -1139,7 +1140,7 @@ export const GroupsScreen = () => {
                   style={styles.quickStatChip}
                   onPress={() => navigation.navigate('GroupInfo', { groupId: group.id, scrollTo: 'suggestions' })}
                 >
-                  <Feather name="user-plus" size={11} color="#ff6b5b" />
+                  <Feather name="user-plus" size={11} color={palette.coral} />
                   <Text style={styles.quickStatText}>
                     {groupQuickStats[group.id].suggestedMemberCount} suggested
                   </Text>
@@ -1156,8 +1157,8 @@ export const GroupsScreen = () => {
                     }
                   }}
                 >
-                  <Feather name={renterLimits.hasAIApartmentSuggestions ? "home" : "lock"} size={11} color={renterLimits.hasAIApartmentSuggestions ? "#3498db" : "rgba(168,85,247,0.6)"} />
-                  <Text style={[styles.quickStatText, { color: renterLimits.hasAIApartmentSuggestions ? '#3498db' : 'rgba(168,85,247,0.6)' }]}>
+                  <Feather name={renterLimits.hasAIApartmentSuggestions ? "home" : "lock"} size={11} color={renterLimits.hasAIApartmentSuggestions ? "#3498db" : "rgba(255,176,0,0.6)"} />
+                  <Text style={[styles.quickStatText, { color: renterLimits.hasAIApartmentSuggestions ? '#3498db' : 'rgba(255,176,0,0.6)' }]}>
                     {groupQuickStats[group.id].matchingApartmentCount} apt{groupQuickStats[group.id].matchingApartmentCount !== 1 ? 's' : ''} match
                   </Text>
                   {!renterLimits.hasAIApartmentSuggestions ? <PlanBadgeInline plan="Plus" locked /> : null}
@@ -1223,7 +1224,7 @@ export const GroupsScreen = () => {
           {companyInvites.length > 0 ? (
             <View style={styles.invitesSection}>
               <View style={styles.sectionHeader}>
-                <Feather name="home" size={16} color="#ff6b5b" />
+                <Feather name="home" size={16} color={palette.coral} />
                 <ThemedText style={[Typography.h3, { marginLeft: 8 }]}>Property Invites</ThemedText>
               </View>
               {companyInvites.map(invite => (
@@ -1236,7 +1237,7 @@ export const GroupsScreen = () => {
                   })}
                 >
                   <View style={styles.inviteInfo}>
-                    <Feather name="zap" size={16} color="#ff6b5b" />
+                    <Feather name="zap" size={16} color={palette.coral} />
                     <View style={{ marginLeft: 10, flex: 1 }}>
                       <ThemedText style={styles.inviteGroupName}>
                         {invite.bedrooms}BR in {invite.neighborhood || 'Available Area'}
@@ -1245,7 +1246,7 @@ export const GroupsScreen = () => {
                         {invite.companyName} selected {invite.groupName} · {invite.matchScore}% match
                       </ThemedText>
                       {invite.price ? (
-                        <ThemedText style={{ fontSize: 12, color: '#ff6b5b', marginTop: 2 }}>
+                        <ThemedText style={{ fontSize: 12, color: palette.coral, marginTop: 2 }}>
                           ${invite.price.toLocaleString()}/mo
                         </ThemedText>
                       ) : null}
@@ -1260,13 +1261,13 @@ export const GroupsScreen = () => {
           {suggestions.length > 0 ? (
             <View style={styles.invitesSection}>
               <View style={styles.sectionHeader}>
-                <Feather name="user-plus" size={16} color="#ff6b5b" />
+                <Feather name="user-plus" size={16} color={palette.coral} />
                 <ThemedText style={[Typography.h3, { marginLeft: 8 }]}>Member suggestions</ThemedText>
               </View>
               {suggestions.map((sg) => (
                 <View key={sg.id} style={styles.inviteCard}>
                   <View style={styles.inviteInfo}>
-                    <Feather name="users" size={16} color="#ff6b5b" />
+                    <Feather name="users" size={16} color={palette.coral} />
                     <View style={{ marginLeft: 10, flex: 1 }}>
                       <ThemedText style={styles.inviteGroupName}>{sg.invitee_name}</ThemedText>
                       <ThemedText style={styles.inviteFrom}>{`Suggested by ${sg.suggester_name} for ${sg.group_name}`}</ThemedText>
@@ -1288,13 +1289,13 @@ export const GroupsScreen = () => {
           {pendingInvites.length > 0 ? (
             <View style={styles.invitesSection}>
               <View style={styles.sectionHeader}>
-                <Feather name="mail" size={16} color="#ff6b5b" />
+                <Feather name="mail" size={16} color={palette.coral} />
                 <ThemedText style={[Typography.h3, { marginLeft: 8 }]}>Group Invites</ThemedText>
               </View>
               {pendingInvites.map(invite => (
                 <View key={invite.id} style={styles.inviteCard}>
                   <View style={styles.inviteInfo}>
-                    <Feather name="users" size={16} color="#ff6b5b" />
+                    <Feather name="users" size={16} color={palette.coral} />
                     <View style={{ marginLeft: 10, flex: 1 }}>
                       <ThemedText style={styles.inviteGroupName}>{invite.groupName}</ThemedText>
                       <ThemedText style={styles.inviteFrom}>
@@ -1331,7 +1332,7 @@ export const GroupsScreen = () => {
                 style={styles.bestGroupGradient}
               >
                 <View style={styles.bestGroupHeader}>
-                  <Feather name="zap" size={13} color="#ff6b5b" />
+                  <Feather name="zap" size={13} color={palette.coral} />
                   <Text style={styles.bestGroupLabel}>BEST GROUP TO SEARCH WITH</Text>
                 </View>
                 <Text style={styles.bestGroupName}>
@@ -1379,7 +1380,7 @@ export const GroupsScreen = () => {
                   {piPendingCount} pending {piPendingCount === 1 ? 'invite' : 'invites'} from Pi Auto-Match
                 </ThemedText>
               </View>
-              <View style={[styles.piCtaBadge, { backgroundColor: '#ff6b5b' }]}>
+              <View style={[styles.piCtaBadge, { backgroundColor: palette.coral }]}>
                 <Text style={styles.piCtaBadgeText}>{piPendingCount}</Text>
               </View>
             </Pressable>
@@ -1396,7 +1397,7 @@ export const GroupsScreen = () => {
               {piAutoMatchActive ? (
                 piPendingCount > 0 ? (
                   <Pressable
-                    style={[styles.piCtaBtn, { backgroundColor: '#ff6b5b', marginTop: 16 }]}
+                    style={[styles.piCtaBtn, { backgroundColor: palette.coral, marginTop: 16 }]}
                     onPress={() => navigation.navigate('PiGroupInvite', {})}
                   >
                     <Text style={styles.piCtaIcon}>π</Text>
@@ -1404,7 +1405,7 @@ export const GroupsScreen = () => {
                   </Pressable>
                 ) : (
                   <Pressable
-                    style={[styles.piCtaBtn, { backgroundColor: '#ff6b5b', marginTop: 16 }]}
+                    style={[styles.piCtaBtn, { backgroundColor: palette.coral, marginTop: 16 }]}
                     onPress={() => navigation.navigate('Profile', { screen: 'PiAutoMatchSettings' })}
                   >
                     <Text style={styles.piCtaIcon}>π</Text>
@@ -1413,7 +1414,7 @@ export const GroupsScreen = () => {
                 )
               ) : (
                 <Pressable
-                  style={[styles.piCtaBtn, { backgroundColor: '#ff6b5b', marginTop: 16 }]}
+                  style={[styles.piCtaBtn, { backgroundColor: palette.coral, marginTop: 16 }]}
                   onPress={() => navigation.navigate('Profile', { screen: 'PiAutoMatchSettings' })}
                 >
                   <Text style={styles.piCtaIcon}>π</Text>
@@ -1563,7 +1564,7 @@ export const GroupsScreen = () => {
                     </View>
                   ) : (
                     <View style={[styles.dkSpotPill, { backgroundColor: 'rgba(255,107,91,0.1)', borderColor: 'rgba(255,107,91,0.2)' }]}>
-                      <Text style={[styles.dkSpotPillText, { color: '#ff6b5b' }]}>Full</Text>
+                      <Text style={[styles.dkSpotPillText, { color: palette.coral }]}>Full</Text>
                     </View>
                   )}
                 </View>
@@ -1571,7 +1572,7 @@ export const GroupsScreen = () => {
                 {/* CTO-67: the % shows only when real member data is loaded (it used to show for empty groups). */}
                 {((Array.isArray(currentGroup.members) && currentGroup.members.length > 0) || fitByGroup[currentGroup.id]?.overall != null) && typeof compatibility === 'number' ? (
                   <View style={styles.dkMatchBadge}>
-                    <Feather name="heart" size={12} color="#ff8070" />
+                    <Feather name="heart" size={12} color={palette.coral} />
                     <Text style={styles.dkMatchBadgeText}>{compatibility}% Group Match</Text>
                   </View>
                 ) : null}
@@ -1588,7 +1589,7 @@ export const GroupsScreen = () => {
                 <View style={styles.dkStatsRow}>
                   <View style={styles.dkStatCard}>
                     <View style={styles.dkStatIcon}>
-                      <Feather name="dollar-sign" size={16} color="#ff6b5b" />
+                      <Feather name="dollar-sign" size={16} color={palette.coral} />
                     </View>
                     <View>
                       <Text style={styles.dkStatLabel}>BUDGET</Text>
@@ -1597,7 +1598,7 @@ export const GroupsScreen = () => {
                   </View>
                   <View style={styles.dkStatCard}>
                     <View style={styles.dkStatIcon}>
-                      <Feather name="map-pin" size={16} color="#ff6b5b" />
+                      <Feather name="map-pin" size={16} color={palette.coral} />
                     </View>
                     <View>
                       <Text style={styles.dkStatLabel}>LOCATION</Text>
@@ -1680,8 +1681,8 @@ export const GroupsScreen = () => {
             </View>
             {mutualGroupIds.has(currentGroup?.id ?? '') ? (
               <Pressable style={styles.swipeHintItem} onPress={() => currentGroup && handleRequestToJoin(currentGroup)}>
-                <Text style={[styles.dkHintText, { color: '#ff6b5b', fontWeight: '700' }]}>Join group</Text>
-                <Feather name="arrow-right" size={12} color="#ff6b5b" />
+                <Text style={[styles.dkHintText, { color: palette.coral, fontWeight: '700' }]}>Join group</Text>
+                <Feather name="arrow-right" size={12} color={palette.coral} />
               </Pressable>
             ) : (
               <View style={styles.swipeHintItem}>
@@ -1727,7 +1728,7 @@ export const GroupsScreen = () => {
               <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{label}</Text>
               {isActive ? (
                 <LinearGradient
-                  colors={['#ff6b5b', '#e83a2a']}
+                  colors={[palette.coral, '#e83a2a']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.tabIndicator}
@@ -2024,11 +2025,11 @@ export const GroupsScreen = () => {
                         <Feather
                           name="heart"
                           size={11}
-                          color={compatibility >= 80 ? '#2ecc71' : '#ff8070'}
+                          color={compatibility >= 80 ? '#2ecc71' : palette.coral}
                         />
                         <Text style={[
                           styles.gdMatchBadgeText,
-                          { color: compatibility >= 80 ? '#2ecc71' : '#ff8070' }
+                          { color: compatibility >= 80 ? '#2ecc71' : palette.coral }
                         ]}>
                           {compatibility}% Match
                         </Text>
@@ -2047,7 +2048,7 @@ export const GroupsScreen = () => {
                         ]}>
                           <Text style={[
                             styles.gdSpotPillText,
-                            spotsLeft === 0 && { color: '#ff6b5b' }
+                            spotsLeft === 0 && { color: palette.coral }
                           ]}>
                             {spotsLeft > 0 ? `${spotsLeft} spot${spotsLeft > 1 ? 's' : ''} left` : 'Full'}
                           </Text>
@@ -2062,14 +2063,14 @@ export const GroupsScreen = () => {
                     <View style={styles.gdInfoRow}>
                       <View style={styles.gdInfoCard}>
                         <View style={styles.gdInfoIconWrap}>
-                          <Feather name="dollar-sign" size={15} color="#ff6b5b" />
+                          <Feather name="dollar-sign" size={15} color={palette.coral} />
                         </View>
                         <Text style={styles.gdInfoLabel}>BUDGET</Text>
                         <Text style={styles.gdInfoValue}>${currentGroup.budget?.toLocaleString()}/mo</Text>
                       </View>
                       <View style={styles.gdInfoCard}>
                         <View style={styles.gdInfoIconWrap}>
-                          <Feather name="map-pin" size={15} color="#ff6b5b" />
+                          <Feather name="map-pin" size={15} color={palette.coral} />
                         </View>
                         <Text style={styles.gdInfoLabel}>LOCATION</Text>
                         <Text style={styles.gdInfoValue} numberOfLines={1}>{currentGroup.preferredLocation}</Text>
@@ -2081,7 +2082,7 @@ export const GroupsScreen = () => {
                         {currentGroup.bedrooms ? (
                           <View style={styles.gdInfoCard}>
                             <View style={styles.gdInfoIconWrap}>
-                              <Feather name="grid" size={15} color="#ff6b5b" />
+                              <Feather name="grid" size={15} color={palette.coral} />
                             </View>
                             <Text style={styles.gdInfoLabel}>BEDROOMS</Text>
                             <Text style={styles.gdInfoValue}>{currentGroup.bedrooms} bed</Text>
@@ -2090,7 +2091,7 @@ export const GroupsScreen = () => {
                         {currentGroup.apartmentPrice ? (
                           <View style={styles.gdInfoCard}>
                             <View style={styles.gdInfoIconWrap}>
-                              <Feather name="home" size={15} color="#ff6b5b" />
+                              <Feather name="home" size={15} color={palette.coral} />
                             </View>
                             <Text style={styles.gdInfoLabel}>TOTAL RENT</Text>
                             <Text style={styles.gdInfoValue}>${currentGroup.apartmentPrice?.toLocaleString()}/mo</Text>
@@ -2151,8 +2152,8 @@ export const GroupsScreen = () => {
                                     </View>
                                   ) : null}
                                   {zodiacText ? (
-                                    <View style={[styles.gdMemberTag, { backgroundColor: 'rgba(168,85,247,0.12)', borderColor: 'rgba(168,85,247,0.2)' }]}>
-                                      <Text style={[styles.gdMemberTagText, { color: '#a855f7' }]}>
+                                    <View style={[styles.gdMemberTag, { backgroundColor: 'rgba(255,176,0,0.12)', borderColor: 'rgba(255,176,0,0.2)' }]}>
+                                      <Text style={[styles.gdMemberTagText, { color: palette.amber }]}>
                                         {zodiacText}
                                       </Text>
                                     </View>
@@ -2648,7 +2649,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dkMatchBadgeText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#ff8070',
+    color: palette.coral,
   },
   dkGroupName: {
     fontSize: 22,
@@ -3212,7 +3213,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     paddingVertical: 14,
     borderRadius: 16,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   gdActionMessageText: {
     fontSize: 15,
@@ -3339,7 +3340,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
   },
   inviteAccept: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 8,
@@ -3453,7 +3454,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     right: -4,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 10,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -3525,7 +3526,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   healthRow: {
     flexDirection: 'row',
@@ -3567,7 +3568,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 6,
   },
   bestGroupLabel: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1,
@@ -3612,7 +3613,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   quickStatText: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -3634,7 +3635,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   piCtaIcon: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   piCtaTitle: {
     fontSize: 15,

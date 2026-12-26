@@ -7,6 +7,7 @@ import { getConversationMedia } from '../../services/chatAttachmentService';
 import { ImageGalleryViewer } from '../../components/ImageGalleryViewer';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const NUM_COLUMNS = 3;
 const GAP = 2;
@@ -62,7 +63,7 @@ export default function ConversationMediaScreen({ route, navigation }: any) {
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#ff6b5b" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={palette.coral} style={{ marginTop: 40 }} />
       ) : media.length === 0 ? (
         <View style={styles.emptyContainer}>
           <Feather name="image" size={48} color={theme.textSecondary} />

@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Linking from 'expo-linking';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 interface PropertyReviewsScreenProps {
   listingId: string;
   listingTitle: string;
@@ -165,7 +166,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
     return (
       <View key={star} style={styles.starBarRow}>
         <Text style={styles.starBarLabel}>{star}</Text>
-        <Feather name="star" size={12} color="#ff6b5b" />
+        <Feather name="star" size={12} color={palette.coral} />
         <View style={styles.starBarTrack}>
           <View style={[styles.starBarFill, { width: `${fillPct}%` }]} />
         </View>
@@ -217,7 +218,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
           <View style={{ width: 22 }} />
         </View>
         <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color="#ff6b5b" />
+          <ActivityIndicator size="large" color={palette.coral} />
         </View>
       </View>
     );
@@ -245,7 +246,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                       key={star}
                       name="star"
                       size={18}
-                      color={star <= Math.round(summary.averageRating || 0) ? '#ff6b5b' : theme.surface3}
+                      color={star <= Math.round(summary.averageRating || 0) ? palette.coral : theme.surface3}
                     />
                   ))}
                 </View>
@@ -268,7 +269,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
 
         {canWrite ? (
           <Pressable style={styles.writeBtn} onPress={() => setShowWriteReview(true)}>
-            <Feather name="edit-3" size={16} color="#ff6b5b" />
+            <Feather name="edit-3" size={16} color={palette.coral} />
             <Text style={styles.writeBtnText}>Write a Review</Text>
           </Pressable>
         ) : null}
@@ -293,7 +294,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                     key={star}
                     name="star"
                     size={14}
-                    color={star <= review.rating ? '#ff6b5b' : theme.surface3}
+                    color={star <= review.rating ? palette.coral : theme.surface3}
                   />
                 ))}
               </View>
@@ -324,8 +325,8 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                       style={[styles.helpfulBtn, helpedIds.has(review.id) ? styles.helpfulBtnActive : null]}
                       onPress={() => handleHelpful(review.id)}
                     >
-                      <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? '#ff6b5b' : theme.textFaint} />
-                      <Text style={[styles.helpfulText, helpedIds.has(review.id) ? { color: '#ff6b5b' } : null]}>
+                      <Feather name="thumbs-up" size={14} color={helpedIds.has(review.id) ? palette.coral : theme.textFaint} />
+                      <Text style={[styles.helpfulText, helpedIds.has(review.id) ? { color: palette.coral } : null]}>
                         Helpful{review.helpful_count > 0 ? ` (${review.helpful_count})` : ''}
                       </Text>
                     </Pressable>
@@ -375,7 +376,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                   </View>
                 ) : (
                   <Pressable style={styles.addReplyBtn} onPress={() => setReplyingTo(review.id)}>
-                    <Feather name="corner-down-right" size={14} color="#ff6b5b" />
+                    <Feather name="corner-down-right" size={14} color={palette.coral} />
                     <Text style={styles.addReplyText}>Reply to this review</Text>
                   </Pressable>
                 )
@@ -475,7 +476,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   starBarFill: {
     height: '100%',
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 4,
   },
   starBarCount: {
@@ -516,7 +517,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   writeBtnText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   reviewCard: {
     backgroundColor: theme.borderFaint,
@@ -541,7 +542,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewerInitial: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   reviewerInfo: {
     flex: 1,
@@ -625,7 +626,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   hostReplyBox: {
     marginTop: 12,
     borderLeftWidth: 3,
-    borderLeftColor: '#ff6b5b',
+    borderLeftColor: palette.coral,
     paddingLeft: 12,
     paddingVertical: 8,
     backgroundColor: 'rgba(255,107,91,0.05)',
@@ -636,7 +637,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   hostReplyLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#ff6b5b',
+    color: palette.coral,
     marginBottom: 4,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -655,7 +656,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   addReplyText: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '500',
   },
   replyInputWrap: {
@@ -684,7 +685,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   replySendBtn: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,

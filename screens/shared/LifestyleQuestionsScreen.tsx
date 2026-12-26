@@ -7,7 +7,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 interface QuestionOption {
   id: string;
@@ -171,7 +172,7 @@ export const LifestyleQuestionsScreen = () => {
           style={{ opacity: (saving || answeredCount === 0) ? 0.4 : 1 }}
         >
           <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
+            colors={[palette.coral, '#e83a2a']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.saveBtn}

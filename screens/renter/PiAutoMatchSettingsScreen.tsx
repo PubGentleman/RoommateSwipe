@@ -31,6 +31,7 @@ import * as Haptics from 'expo-haptics';
 import { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 
+import { palette } from '../../constants/tokens';
 type ScreenNavProp = NativeStackNavigationProp<ProfileStackParamList, 'PiAutoMatchSettings'>;
 
 type AutoMatchStatusType = 'forming' | 'pending_acceptance' | 'partial' | 'ready' | 'invited' | 'claimed' | 'placed' | 'expired' | 'dissolved';
@@ -41,7 +42,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: string
   partial: { label: 'Partial', color: '#fb923c', icon: 'users' },
   ready: { label: 'Ready', color: '#4ade80', icon: 'check-circle' },
   invited: { label: 'Invited', color: '#60a5fa', icon: 'send' },
-  claimed: { label: 'Claimed', color: '#a78bfa', icon: 'home' },
+  claimed: { label: 'Claimed', color: palette.amber, icon: 'home' },
   placed: { label: 'Moved in', color: '#34d399', icon: 'award' },
   expired: { label: 'Expired', color: '#6b7280', icon: 'x-circle' },
   dissolved: { label: 'Dissolved', color: '#ef4444', icon: 'slash' },
@@ -322,8 +323,8 @@ const PiAutoMatchSettingsScreenInner = () => {
               value={enabled}
               onValueChange={handleToggle}
               disabled={toggling}
-              trackColor={{ false: '#3e3e3e', true: '#ff6b5b80' }}
-              thumbColor={enabled ? '#ff6b5b' : '#888'}
+              trackColor={{ false: '#3e3e3e', true: 'palette.coral80' }}
+              thumbColor={enabled ? palette.coral : '#888'}
             />
           </View>
         </View>
@@ -566,7 +567,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
-  piIcon: { fontSize: 28, fontWeight: '700', color: '#ff6b5b' },
+  piIcon: { fontSize: 28, fontWeight: '700', color: palette.coral },
   heroTitle: {
     fontSize: 22,
     fontWeight: '700',

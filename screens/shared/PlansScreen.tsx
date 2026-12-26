@@ -24,11 +24,12 @@ import { RenterPlansPanel } from '../../components/renterPaywall/RenterPlansPane
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { RENTER_PAID_PLANS_ENABLED, RHOME_FREE_TO_USE_COPY, RENTER_FREE_NOW_COPY } from '../../supabase/functions/_shared/pricing.ts';
 import { RENTER_PLAN_FEATURES } from '../../supabase/functions/_shared/renterPaywall.ts';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 type PlansScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'Plans'>;
 
-const ROOMDR_CORAL = '#ff6b5b';
+const ROOMDR_CORAL = palette.coral;
 const ACCENT_DARK = '#e83a2a';
 
 type BillingCycle = 'monthly' | '3month' | 'annual';

@@ -9,13 +9,14 @@ import { useTheme } from '@/hooks/useTheme';
 import { tokens } from '../../constants/tokens';
 import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
 // Brand coral, used only for fills/decoration (section badges, bullet dots, highlight border).
-const ACCENT = '#FF5A4A';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const ACCENT_DARK = '#e83a2a';
 
 /**
  * Small accent text (LEGAL label, contents numbers, contact email) must meet WCAG AA (>= 4.5:1).
- * #FF6B6B / #FF5A4A are only ~2.5-2.8:1 on the light backgrounds, so light mode uses a dark coral;
+ * palette.coral / palette.coral are only ~2.5-2.8:1 on the light backgrounds, so light mode uses a dark coral;
  * dark mode keeps the bright brand coral, which is strong on dark backgrounds.
  */
 const ACCENT_TEXT_LIGHT = '#BD2B24'; // palette.coralText: 5.39:1 on #F4F4F2, 5.94:1 on #FFFFFF

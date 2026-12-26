@@ -23,12 +23,13 @@ import {
   openEnterpriseSalesContact,
 } from '../../constants/hostPlansByType';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const isDev = __DEV__;
 const GOLD = '#ffd700';
-const PURPLE = '#a855f7';
-const ROOMDR_PURPLE = '#7B5EA7';
+const AMBER_PI = palette.amber;
+const ROOMDR_AMBER_PI = '#7B5EA7';
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
 
@@ -71,7 +72,7 @@ const DEFAULT_PLAN_DISPLAY: PlanDisplayInfo[] = [
     id: 'pro',
     subtitle: 'Own 2-5 units or rooms',
     badge: 'Small Landlord',
-    badgeColor: '#A78BFA',
+    badgeColor: palette.amber,
     ctaLabel: 'Get Started',
     isPopular: true,
     ctaStyle: 'primary',
@@ -359,8 +360,8 @@ export const HostSubscriptionScreen = () => {
         key={planKey}
         style={[
           styles.planCard,
-          isCurrentPlan ? { borderColor: ROOMDR_PURPLE, borderWidth: 2 } : null,
-          display.isPopular ? { borderColor: ROOMDR_PURPLE, borderWidth: 1.5 } : null,
+          isCurrentPlan ? { borderColor: ROOMDR_AMBER_PI, borderWidth: 2 } : null,
+          display.isPopular ? { borderColor: ROOMDR_AMBER_PI, borderWidth: 1.5 } : null,
         ]}
       >
         {display.isPopular ? (
@@ -495,7 +496,7 @@ export const HostSubscriptionScreen = () => {
               <Feather
                 name="check"
                 size={14}
-                color={isFreePlan(planKey as HostPlanType) ? '#555' : planKey.includes('business') || planKey.includes('enterprise') ? GOLD : ROOMDR_PURPLE}
+                color={isFreePlan(planKey as HostPlanType) ? '#555' : planKey.includes('business') || planKey.includes('enterprise') ? GOLD : ROOMDR_AMBER_PI}
               />
               <Text style={[styles.featureText, isFreePlan(planKey as HostPlanType) ? { color: theme.textFaint } : null]}>{f}</Text>
             </View>
@@ -510,7 +511,7 @@ export const HostSubscriptionScreen = () => {
 
         {isFreePlan(planKey as HostPlanType) && currentPlanIsFree ? (
           <View style={styles.upgradeNudge}>
-            <Feather name="info" size={14} color={ROOMDR_PURPLE} />
+            <Feather name="info" size={14} color={ROOMDR_AMBER_PI} />
             <Text style={styles.upgradeNudgeText}>
               Starter adds renter group access
             </Text>
@@ -531,7 +532,7 @@ export const HostSubscriptionScreen = () => {
           </View>
           <Text style={styles.heroTitle}>
             Find great tenants.{'\n'}
-            <Text style={{ color: ROOMDR_PURPLE }}>Flat monthly plans.</Text>
+            <Text style={{ color: ROOMDR_AMBER_PI }}>Flat monthly plans.</Text>
           </Text>
           <Text style={styles.heroSubtitle}>
             {HOST_TYPE_LABELS[hostType] ? `Plans for ${HOST_TYPE_LABELS[hostType]}` : 'From filling one spare room to managing a full portfolio'} - a plan built for how you operate.
@@ -742,7 +743,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 16,
   },
   heroEyebrowText: {
-    fontSize: 11, fontWeight: '700', color: ROOMDR_PURPLE,
+    fontSize: 11, fontWeight: '700', color: ROOMDR_AMBER_PI,
     letterSpacing: 1.5,
   },
   heroTitle: {
@@ -769,7 +770,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center' as const,
   },
   billingChipActive: {
-    backgroundColor: ROOMDR_PURPLE,
+    backgroundColor: ROOMDR_AMBER_PI,
   },
   billingChipText: { fontSize: 14, fontWeight: '500', color: theme.textFaint },
   billingChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
@@ -805,7 +806,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: ROOMDR_PURPLE,
+    backgroundColor: ROOMDR_AMBER_PI,
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 4,
@@ -894,7 +895,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ROOMDR_PURPLE,
+    backgroundColor: ROOMDR_AMBER_PI,
     marginBottom: 20,
   },
   ctaBtnGold: {
@@ -948,7 +949,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(123,94,167,0.2)',
   },
-  upgradeNudgeText: { fontSize: 12, color: ROOMDR_PURPLE, flex: 1, lineHeight: 17 },
+  upgradeNudgeText: { fontSize: 12, color: ROOMDR_AMBER_PI, flex: 1, lineHeight: 17 },
 
   agentCard: {
     backgroundColor: theme.background,
@@ -1027,7 +1028,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cancelledBannerTitle: { fontSize: 14, fontWeight: '700', color: '#f59e0b' },
   cancelledBannerDesc: { fontSize: 13, color: theme.textSecondary, lineHeight: 18 },
   reactivateBtn: {
-    backgroundColor: ROOMDR_PURPLE,
+    backgroundColor: ROOMDR_AMBER_PI,
     borderRadius: 10,
     height: 40,
     alignItems: 'center',

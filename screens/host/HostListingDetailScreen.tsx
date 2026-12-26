@@ -26,6 +26,7 @@ import { LIGHT as WA_LIGHT, DARK as WA_DARK } from '../../components/wholeApartm
 import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import { listingWasPublished } from '../../services/stateTermsService';
 
+import { palette } from '../../constants/tokens';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 type RouteParams = {
@@ -150,7 +151,7 @@ export function HostListingDetailScreen() {
         <Feather name="alert-circle" size={40} color={theme.textSecondary} />
         <Text style={{ color: theme.textSecondary, fontSize: 16, marginTop: 12 }}>Listing not found</Text>
         <Pressable onPress={() => navigation.goBack()} style={{ marginTop: 16 }}>
-          <Text style={{ color: '#ff6b5b', fontSize: 14, fontWeight: '600' }}>Go Back</Text>
+          <Text style={{ color: palette.coral, fontSize: 14, fontWeight: '600' }}>Go Back</Text>
         </Pressable>
       </View>
     );
@@ -239,7 +240,7 @@ export function HostListingDetailScreen() {
         <View style={styles.section}>
           <Text style={[styles.title, { color: theme.text }]}>{property.title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-            <Feather name="map-pin" size={13} color="#ff6b5b" />
+            <Feather name="map-pin" size={13} color={palette.coral} />
             <Text style={[styles.location, { color: theme.textSecondary }]}>
               {property.neighborhood ? `${property.neighborhood}, ` : ''}{property.city}, {property.state}
               {property.zip_code ? ` ${property.zip_code}` : ''}
@@ -254,25 +255,25 @@ export function HostListingDetailScreen() {
 
         <View style={[styles.statsStrip, { borderColor: theme.border }]}>
           <View style={styles.stat}>
-            <Feather name="home" size={16} color="#ff6b5b" />
+            <Feather name="home" size={16} color={palette.coral} />
             <Text style={[styles.statValue, { color: theme.text }]}>{property.bedrooms}</Text>
             <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Beds</Text>
           </View>
           <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.stat}>
-            <Feather name="droplet" size={16} color="#ff6b5b" />
+            <Feather name="droplet" size={16} color={palette.coral} />
             <Text style={[styles.statValue, { color: theme.text }]}>{property.bathrooms}</Text>
             <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Baths</Text>
           </View>
           <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.stat}>
-            <Feather name="maximize" size={16} color="#ff6b5b" />
+            <Feather name="maximize" size={16} color={palette.coral} />
             <Text style={[styles.statValue, { color: theme.text }]}>{property.sqft ? property.sqft.toLocaleString() : '\u2014'}</Text>
             <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Sqft</Text>
           </View>
           <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.stat}>
-            <Feather name={property.roomType === 'entire' ? 'key' : property.roomType === 'shared_room' ? 'users' : 'user'} size={16} color="#ff6b5b" />
+            <Feather name={property.roomType === 'entire' ? 'key' : property.roomType === 'shared_room' ? 'users' : 'user'} size={16} color={palette.coral} />
             <Text style={[styles.statValue, { color: theme.text, fontSize: 12 }]}>
               {property.roomType === 'entire' ? 'Entire' : property.roomType === 'shared_room' ? 'Shared' : 'Room'}
             </Text>
@@ -420,7 +421,7 @@ export function HostListingDetailScreen() {
           onPress={() => navigation.navigate('CreateEditListing', { propertyId: property.id })}
         >
           <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
+            colors={[palette.coral, '#e83a2a']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.editBtnGrad}
@@ -450,7 +451,7 @@ export function HostListingDetailScreen() {
           style={[styles.quickAction, { borderColor: theme.border }]}
           onPress={() => navigation.navigate('ListingBoost', { listingId: property.id })}
         >
-          <Feather name="zap" size={16} color="#a855f7" />
+          <Feather name="zap" size={16} color={palette.amber} />
         </Pressable>
       </View>
 

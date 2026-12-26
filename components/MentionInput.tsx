@@ -4,6 +4,7 @@ import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
+import { palette } from '../constants/tokens';
 interface MentionMember {
   id: string;
   name: string;
@@ -119,13 +120,13 @@ export function MentionInput({
               <Pressable style={styles.suggestionRow} onPress={() => selectMention(item)}>
                 {item.id === 'everyone' ? (
                   <View style={styles.everyoneAvatar}>
-                    <Feather name="users" size={14} color="#ff6b5b" />
+                    <Feather name="users" size={14} color={palette.coral} />
                   </View>
                 ) : item.avatarUrl ? (
                   <Image source={{ uri: item.avatarUrl }} style={styles.avatar} />
                 ) : (
                   <View style={styles.avatarPlaceholder}>
-                    <Feather name="user" size={14} color="#ff6b5b" />
+                    <Feather name="user" size={14} color={palette.coral} />
                   </View>
                 )}
                 <Text style={styles.memberName} numberOfLines={1}>{item.name}</Text>
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
   },
   adminText: {
     fontSize: 9,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   input: {

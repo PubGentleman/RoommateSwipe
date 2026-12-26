@@ -12,6 +12,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 type Tab = 'received' | 'written';
 
 function relativeDate(d: string): string {
@@ -70,7 +71,7 @@ function TestimonialCard({ item, tab, onApprove, onHide }: {
 
       <View style={cardStyles.starsRow}>
         {[1, 2, 3, 4, 5].map(i => (
-          <Feather key={i} name="star" size={14} color={i <= (item.rating || 0) ? '#ff6b5b' : '#333'} />
+          <Feather key={i} name="star" size={14} color={i <= (item.rating || 0) ? palette.coral : '#333'} />
         ))}
       </View>
 
@@ -221,14 +222,14 @@ export default function TestimonialsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => { setRefreshing(true); loadData(); }}
-            tintColor="#ff6b5b"
+            tintColor={palette.coral}
           />
         }
         ListFooterComponent={
           <>
             {tab === 'received' && gatedCount > 0 ? (
               <View style={styles.gatedBanner}>
-                <Feather name="lock" size={14} color="#ff6b5b" />
+                <Feather name="lock" size={14} color={palette.coral} />
                 <Text style={styles.gatedText}>
                   {gatedCount} more testimonial{gatedCount > 1 ? 's' : ''} visible with {plan === 'basic' ? 'Plus' : 'Elite'}
                 </Text>
@@ -236,7 +237,7 @@ export default function TestimonialsScreen() {
             ) : null}
             {tab === 'received' ? (
               <Pressable style={styles.requestBtn} onPress={handleRequestTestimonial}>
-                <Feather name="send" size={16} color="#ff6b5b" />
+                <Feather name="send" size={16} color={palette.coral} />
                 <Text style={styles.requestBtnText}>Request a Testimonial</Text>
               </Pressable>
             ) : null}
@@ -307,7 +308,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textSecondary,
   },
   tabTextActive: {
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   list: {
     padding: 16,
@@ -344,7 +345,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   gatedText: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   requestBtn: {
@@ -361,7 +362,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   requestBtnText: {
     fontSize: 15,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '700',
   },
 });
@@ -448,7 +449,7 @@ const createCardStyles = (theme: any) => StyleSheet.create({
   },
   traitText: {
     fontSize: 11,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   content: {

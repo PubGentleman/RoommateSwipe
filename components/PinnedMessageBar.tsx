@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from './VectorIcons';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 
+import { palette } from '../constants/tokens';
 interface PinnedMessage {
   id: string;
   pinned_at: string;
@@ -29,7 +30,7 @@ export function PinnedMessageBar({ pinnedMessages, onPress }: Props) {
   return (
     <Animated.View entering={FadeInUp.duration(200)} exiting={FadeOutUp.duration(150)}>
       <Pressable style={styles.container} onPress={onPress}>
-        <Feather name="bookmark" size={14} color="#ff6b5b" />
+        <Feather name="bookmark" size={14} color={palette.coral} />
         <Text style={styles.content} numberOfLines={1}>
           {count > 1 ? `${count} pinned messages` : preview}
         </Text>

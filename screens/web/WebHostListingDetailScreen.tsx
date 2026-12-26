@@ -26,6 +26,7 @@ import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import { listingWasPublished } from '../../services/stateTermsService';
 
 
+import { palette } from '../../constants/tokens';
 type WebListingRouteParams = {
   WebHostListingDetail: { listingId?: string; propertyId?: string };
 };
@@ -38,7 +39,7 @@ const PHOTO_GRADS: Array<[string, string]> = [
   ['#4ECDC4', '#44A08D'],
   ['#FFA500', '#FFB84D'],
   ['#5B7FFF', '#7FA1FF'],
-  ['#FF6B6B', '#FF8787'],
+  [palette.coral, '#FF8787'],
 ];
 
 function initialsFromName(name?: string): string {
@@ -278,7 +279,7 @@ export default function WebHostListingDetailScreen() {
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 900, alignSelf: 'center', width: '100%' }}>
-        <View style={[s.heroImg, !heroPhoto && (Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF6B6B 0%, #FF8787 100%)' } as any) : { backgroundColor: '#FF6B6B' })]}>
+        <View style={[s.heroImg, !heroPhoto && (Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral })]}>
           {heroPhoto ? (
             <Image source={{ uri: heroPhoto }} style={s.heroImgInner} resizeMode="cover" />
           ) : (

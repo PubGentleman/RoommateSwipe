@@ -20,7 +20,8 @@ import { canUseProactiveOutreach, getAutoClaimLimits, type HostPlan, type AgentP
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
 
-const VIOLET = '#A855F7';
+import { palette } from '../../constants/tokens';
+const PI_ACCENT = palette.amber;
 const BLUE = '#3B82F6';
 const GREEN = '#3ECF8E';
 const GRAY = '#D1D5DB';
@@ -49,13 +50,13 @@ type Group = {
   createdDaysAgo: number;
 };
 
-const AVATAR_GRADIENTS = ['#FF6B6B', '#4ECDC4', '#A855F7', '#3ECF8E', '#FBBF24'];
+const AVATAR_GRADIENTS = [palette.coral, '#4ECDC4', palette.amber, '#3ECF8E', '#FBBF24'];
 
 const ringColorsFor = (score: number | null): [string, string] => {
   if (score == null) return ['#9CA3AF', '#6B7280'];
   if (score >= 85) return ['#4ADE80', '#22C55E'];
   if (score >= 70) return ['#FBBF24', '#F59E0B'];
-  return ['#FF6B5B', '#EF4444'];
+  return [palette.coral, '#EF4444'];
 };
 
 const daysSince = (iso?: string | null) => {
@@ -146,7 +147,7 @@ function mapRenterGroup(g: any): Group {
 const initialsOf = (name: string) => safeInitials(name);
 
 const borderColorFor = (origin: Origin) =>
-  origin === 'pi' ? VIOLET : origin === 'renter' ? BLUE : origin === 'preformed' ? GREEN : GRAY;
+  origin === 'pi' ? PI_ACCENT : origin === 'renter' ? BLUE : origin === 'preformed' ? GREEN : GRAY;
 
 const MIN_MSG_LENGTH = 50;
 
@@ -298,9 +299,9 @@ export default function WebGroupMatchesScreen() {
             <Text style={s.pageSubtitle}>Renter groups looking for apartments in your area</Text>
           </View>
           <View style={s.unlocksPill}>
-            <Feather name="unlock" size={16} color={VIOLET} />
+            <Feather name="unlock" size={16} color={PI_ACCENT} />
             <Text style={s.unlocksPillText}>
-              Plan unlocks: <Text style={{ fontWeight: '800', color: VIOLET }}>{claimsPill(freeUnlocks.used, freeUnlocks.total)}</Text>{isUnlimited(freeUnlocks.total) || freeUnlocks.total <= 0 ? '' : ' this month'}
+              Plan unlocks: <Text style={{ fontWeight: '800', color: PI_ACCENT }}>{claimsPill(freeUnlocks.used, freeUnlocks.total)}</Text>{isUnlimited(freeUnlocks.total) || freeUnlocks.total <= 0 ? '' : ' this month'}
             </Text>
           </View>
         </View>
@@ -308,7 +309,7 @@ export default function WebGroupMatchesScreen() {
         {/* Summary stats */}
         <View style={s.summaryStrip}>
           <StatCard num={String(summary.total)} label="Total Groups" />
-          <StatCard num={String(summary.piCount)} label="Pi Matched" color={VIOLET} />
+          <StatCard num={String(summary.piCount)} label="Pi Matched" color={PI_ACCENT} />
           <StatCard num={`${summary.avg}%`} label="Avg Compatibility" color={H.primary} />
           <StatCard num={String(summary.ready)} label="Ready to Move" color={GREEN} />
         </View>
@@ -461,7 +462,7 @@ function StatCard({ num, label, color }: { num: string; label: string; color?: s
 
 function OriginBadge({ origin }: { origin: Origin }) {
   const map: Record<Origin, { bg: string; color: string; text: string; icon: any }> = {
-    pi: { bg: 'rgba(168,85,247,0.10)', color: VIOLET, text: 'Pi Matched', icon: 'cpu' },
+    pi: { bg: 'rgba(255,176,0,0.10)', color: PI_ACCENT, text: 'Pi Matched', icon: 'cpu' },
     renter: { bg: 'rgba(59,130,246,0.10)', color: BLUE, text: 'Renter Group', icon: 'users' },
     preformed: { bg: 'rgba(62,207,142,0.10)', color: GREEN, text: 'Pre-formed', icon: 'link' },
     forming: { bg: 'rgba(156,163,175,0.15)', color: '#6B7280', text: 'Forming', icon: 'clock' },
@@ -579,7 +580,7 @@ function GroupCard({
         {g.rationale ? (
           <View style={s.rationale}>
             <View style={s.rationaleHead}>
-              <Feather name="cpu" size={12} color={VIOLET} />
+              <Feather name="cpu" size={12} color={PI_ACCENT} />
               <Text style={s.rationaleLabel}>PI'S RATIONALE</Text>
             </View>
             <Text style={s.rationaleText}>{g.rationale}</Text>
@@ -591,7 +592,7 @@ function GroupCard({
         <View style={s.cardActions}>
           <Pressable
             onPress={onUnlock}
-            style={[s.unlockBtn, allowanceLeft ? { backgroundColor: VIOLET } : { backgroundColor: H.primary }]}
+            style={[s.unlockBtn, allowanceLeft ? { backgroundColor: PI_ACCENT } : { backgroundColor: H.primary }]}
           >
             <Feather name="unlock" size={16} color="#fff" />
             <Text style={s.unlockBtnText}>
@@ -631,8 +632,8 @@ const s = StyleSheet.create({
   unlocksPill: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingVertical: 8, paddingHorizontal: 16, borderRadius: 99,
-    backgroundColor: 'rgba(168,85,247,0.08)',
-    borderWidth: 1, borderColor: 'rgba(168,85,247,0.15)',
+    backgroundColor: 'rgba(255,176,0,0.08)',
+    borderWidth: 1, borderColor: 'rgba(255,176,0,0.15)',
   },
   unlocksPillText: { fontSize: 13, color: H.ink2 },
 
@@ -706,11 +707,11 @@ const s = StyleSheet.create({
 
   rationale: {
     paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10,
-    backgroundColor: 'rgba(168,85,247,0.04)',
-    borderWidth: 1, borderColor: 'rgba(168,85,247,0.10)',
+    backgroundColor: 'rgba(255,176,0,0.04)',
+    borderWidth: 1, borderColor: 'rgba(255,176,0,0.10)',
   },
   rationaleHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  rationaleLabel: { fontSize: 11, fontWeight: '800', color: VIOLET, letterSpacing: 0.3 },
+  rationaleLabel: { fontSize: 11, fontWeight: '800', color: PI_ACCENT, letterSpacing: 0.3 },
   rationaleText: { fontSize: 13, color: H.ink2, lineHeight: 19 },
 
   cardActions: {

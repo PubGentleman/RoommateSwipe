@@ -8,6 +8,7 @@ import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { requestRenterPaywall, type PaywallReason } from '../../utils/renterPaywallEvents';
 import { paywallReasonLabel, RENTER_FREE_LINE } from '../../constants/renterPaywall';
 
+import { palette } from '../../constants/tokens';
 export function RenterFeatureLock({ reason, variant = 'inline', title, testID }: { reason: PaywallReason; variant?: 'inline' | 'overlay' | 'bar'; title?: string; testID?: string }) {
   const open = () => requestRenterPaywall(reason);
   if (variant === 'bar') {
@@ -47,8 +48,8 @@ const s = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800', color: '#1f2430' },
   body: { marginTop: 8, fontSize: 15, color: '#1f2430', lineHeight: 21 },
   free: { marginTop: 8, fontSize: 13, color: '#5b6170', lineHeight: 18 },
-  btn: { marginTop: 16, backgroundColor: '#ff6b5b', borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
-  btnSm: { backgroundColor: '#ff6b5b', borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14, marginLeft: 10 },
+  btn: { marginTop: 16, backgroundColor: palette.coral, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  btnSm: { backgroundColor: palette.coral, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14, marginLeft: 10 },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   bar: { flexDirection: 'row', alignItems: 'center', padding: 12, borderTopWidth: 1, borderTopColor: '#eceef2', backgroundColor: '#fff8f7' },
   barText: { flex: 1, fontSize: 13, color: '#1f2430' },

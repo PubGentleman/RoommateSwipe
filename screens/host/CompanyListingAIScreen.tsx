@@ -19,7 +19,8 @@ import {
   CompanyShortlistedRenter,
 } from '../../services/companyMatchmakerService';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 export const CompanyListingAIScreen = () => {
   const { theme } = useTheme();

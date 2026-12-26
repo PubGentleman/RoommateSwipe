@@ -7,8 +7,9 @@ import type { ListingTransitView } from '../../utils/transitFit';
  * Train lines (colored badges), the closest stop with walk time, and "About X min to work" for web listing cards.
  * Lines the renter asked for get a ring. The work time is private to the viewer (it comes from their own private commute prefs).
  */
+import { palette } from '../../constants/tokens';
 export default function WebTransitRow({
-  view, myLines = [], commuteMin, commuteApprox, ink = '#4A4A5A', muted = '#8A8A95', accent = '#FF6B5B', maxBadges = 7,
+  view, myLines = [], commuteMin, commuteApprox, ink = '#4A4A5A', muted = '#8A8A95', accent = palette.coral, maxBadges = 7,
 }: {
   view: ListingTransitView | null;
   myLines?: string[];

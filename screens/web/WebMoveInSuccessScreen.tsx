@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import Feather from '@expo/vector-icons/Feather';
 import { C, R, Card, Button, H1, Sub, WebPage } from './_shell';
 
+import { palette } from '../../constants/tokens';
 export default function WebMoveInSuccessScreen() {
   const nav = useNavigation<any>();
 
@@ -85,7 +86,7 @@ export default function WebMoveInSuccessScreen() {
         </Card>
 
         <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center', marginBottom: 12 }}>
-          <Row icon="gift" tint="rgba(168,85,247,0.14)" iconColor="#a855f7" />
+          <Row icon="gift" tint="rgba(255,176,0,0.14)" iconColor={palette.amber} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Invite a friend</Text>
             <Sub style={{ marginTop: 2 }}>Refer renters or hosts and earn credits.</Sub>

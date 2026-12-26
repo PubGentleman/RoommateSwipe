@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BudgetRangeSlider } from '../../../components/BudgetRangeSlider';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../../constants/tokens';
 const ROOM_TYPES = [
   { id: 'private', icon: 'lock' as const, label: 'Private Room', desc: 'Your own space with shared common areas' },
   { id: 'shared', icon: 'users' as const, label: 'Shared Room', desc: 'Share a bedroom to save on rent' },
@@ -65,7 +66,7 @@ export const PreferencesStep: React.FC<PreferencesStepProps> = ({ onSubmit }) =>
                 onPress={() => toggleRoomType(rt.id)}
               >
                 <View style={[s.roomIconWrap, isActive ? s.roomIconWrapActive : null]}>
-                  <Feather name={rt.icon} size={20} color={isActive ? '#ff6b5b' : theme.textFaint} />
+                  <Feather name={rt.icon} size={20} color={isActive ? palette.coral : theme.textFaint} />
                 </View>
                 <View style={s.roomTextWrap}>
                   <Text style={[s.roomLabel, isActive ? s.roomLabelActive : null]}>
@@ -75,7 +76,7 @@ export const PreferencesStep: React.FC<PreferencesStepProps> = ({ onSubmit }) =>
                 </View>
                 {isActive ? (
                   <View style={s.roomCheck}>
-                    <Feather name="check" size={16} color="#ff6b5b" />
+                    <Feather name="check" size={16} color={palette.coral} />
                   </View>
                 ) : null}
               </Pressable>
@@ -86,7 +87,7 @@ export const PreferencesStep: React.FC<PreferencesStepProps> = ({ onSubmit }) =>
 
       <Pressable onPress={handleContinue}>
         <LinearGradient
-          colors={['#ff6b5b', '#e83a2a']}
+          colors={[palette.coral, '#e83a2a']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={s.continueBtn}
@@ -145,7 +146,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   roomCardActive: {
     backgroundColor: 'rgba(255,107,91,0.12)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   roomIconWrap: {
     width: 44,

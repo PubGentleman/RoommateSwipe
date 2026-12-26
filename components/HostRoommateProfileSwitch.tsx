@@ -18,6 +18,7 @@ import {
 import { HOST_LIVES_IN_TIP, type RoommateProfileStep } from '../supabase/functions/_shared/hostRoommate';
 import { useHostRenterSearchLocal } from '../services/liveInHostService';
 
+import { palette } from '../constants/tokens';
 const STEP_LABEL: Record<RoommateProfileStep, string> = {
   photo: 'a photo',
   budget: 'your budget',
@@ -145,7 +146,7 @@ function HostRoommateProfileSwitchInner({ userId, initialState, style }: Props &
           accessibilityState={{ checked: state.visible, disabled: busy }}
           accessibilityLabel="Show my roommate profile"
           testID="host-roommate-switch"
-          style={[s.toggle, { backgroundColor: state.visible ? '#FF6B5B' : '#D1D5DB', opacity: busy ? 0.6 : 1 }]}
+          style={[s.toggle, { backgroundColor: state.visible ? palette.coral : '#D1D5DB', opacity: busy ? 0.6 : 1 }]}
         >
           {busy ? <ActivityIndicator size="small" color="#fff" style={{ alignSelf: 'center', marginTop: 4 }} /> : <View style={[s.knob, state.visible ? { right: 2 } : { left: 2 }]} />}
         </Pressable>
@@ -201,7 +202,7 @@ const s = StyleSheet.create({
   sheet: { backgroundColor: '#fff', borderRadius: 16, padding: 20, width: '100%', maxWidth: 420, gap: 10 },
   sheetTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
   sheetBody: { fontSize: 14, color: '#475569', lineHeight: 20, marginBottom: 6 },
-  primary: { backgroundColor: '#FF6B5B', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  primary: { backgroundColor: palette.coral, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   primaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   secondary: { borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: '#CBD5E1' },
   secondaryText: { color: '#0F172A', fontWeight: '600', fontSize: 15 },

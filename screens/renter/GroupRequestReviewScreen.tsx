@@ -22,6 +22,7 @@ import { GroupJoinRequest } from '../../types/models';
 import { PrivateImage as Image } from '../../components/PrivateImage';
 import { Spacing } from '../../constants/theme';
 
+import { palette } from '../../constants/tokens';
 export default function GroupRequestReviewScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
@@ -142,7 +143,7 @@ export default function GroupRequestReviewScreen() {
 
         {req.pi_take ? (
           <View style={[styles.piTakeBox, { backgroundColor: theme.background }]}>
-            <Text style={[styles.piTakeLabel, { color: '#8B5CF6' }]}>Pi's Take</Text>
+            <Text style={[styles.piTakeLabel, { color: palette.amber }]}>Pi's Take</Text>
             <Text style={[styles.piTakeText, { color: theme.text }]}>{req.pi_take}</Text>
           </View>
         ) : null}

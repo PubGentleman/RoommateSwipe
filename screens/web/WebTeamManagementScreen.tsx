@@ -8,10 +8,11 @@ import { notify, confirmAction } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import type { TeamMember } from '../../types/models';
 
+import { palette } from '../../constants/tokens';
 const GRADS: [string, string][] = [
-  ['#FF6B6B', '#4ECDC4'], ['#A855F7', '#FF6B6B'],
+  [palette.coral, '#4ECDC4'], [palette.amber, palette.coral],
   ['#4ECDC4', '#5B7FFF'], ['#3ECF8E', '#4ECDC4'],
-  ['#FFA500', '#FF6B6B'], ['#5B7FFF', '#A855F7'],
+  ['#FFA500', palette.coral], ['#5B7FFF', palette.amber],
 ];
 
 function gradFor(seed: string): [string, string] {

@@ -5,6 +5,7 @@ import { Feather } from './VectorIcons';
 import { ShortlistItemWithVotes } from '../services/groupVotingService';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface Props {
   item: ShortlistItemWithVotes;
   totalMembers: number;
@@ -117,7 +118,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 14,
   },
   cardSelected: {
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     borderWidth: 2,
   },
   photoRow: { position: 'relative' },
@@ -164,13 +165,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     overflow: 'hidden',
   },
   miniAvatarImg: { width: 22, height: 22, borderRadius: 11 },
-  miniAvatarText: { fontSize: 9, fontWeight: '700', color: '#ff6b5b' },
+  miniAvatarText: { fontSize: 9, fontWeight: '700', color: palette.coral },
   moreVoters: { fontSize: 10, color: theme.textSecondary, marginLeft: 4 },
   addedBy: { fontSize: 10, color: 'rgba(255,255,255,0.25)', marginTop: 4 },
   selectedCheck: {
     position: 'absolute', top: 10, right: 10,
     width: 26, height: 26, borderRadius: 13,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center', justifyContent: 'center',
   },
 });

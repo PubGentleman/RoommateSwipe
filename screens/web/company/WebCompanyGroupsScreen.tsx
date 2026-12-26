@@ -3,6 +3,7 @@ import { View, Text, Pressable } from 'react-native';
 import { notify, confirmAction } from '../_actions';
 import { CompanyShell, Card, Btn, Badge, H1, H3, H4, Sub, Small, Avatar, Chip, C } from './_shell';
 
+import { palette } from '../../../constants/tokens';
 type Invite = {
   id: string;
   group: string;
@@ -56,8 +57,8 @@ const INVITES: Invite[] = [
       'Move-in matches your June availability',
     ],
     members: [
-      { initials: 'TB', color: '#E85A5A' },
-      { initials: 'PS', color: C.purple },
+      { initials: 'TB', color: palette.coral },
+      { initials: 'PS', color: C.amber },
       { initials: 'MJ', color: '#6C9AD1' },
       { initials: 'AL', color: '#6C9AD1' },
     ],
@@ -120,7 +121,7 @@ export default function WebCompanyGroupsScreen() {
             <Card key={inv.id} style={{ padding: 0, overflow: 'hidden' }}>
               <View style={{ padding: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.bg2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.purpleLight, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.amberTint, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontSize: 20 }}>👥</Text>
                   </View>
                   <View>
@@ -151,15 +152,15 @@ export default function WebCompanyGroupsScreen() {
                   </View>
                 </View>
 
-                <View style={{ flex: 1.4, padding: 16, borderRadius: 12, backgroundColor: C.purpleLight, borderWidth: 1, borderColor: '#E0CCFF' }}>
+                <View style={{ flex: 1.4, padding: 16, borderRadius: 12, backgroundColor: C.amberTint, borderWidth: 1, borderColor: '#E0CCFF' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                     <Text style={{ fontSize: 16 }}>🔮</Text>
-                    <H4 style={{ color: C.purpleDark }}>Why Pi recommends this match</H4>
+                    <H4 style={{ color: C.amberText }}>Why Pi recommends this match</H4>
                   </View>
                   <View style={{ gap: 6 }}>
                     {inv.reasoning.map((r, i) => (
                       <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-                        <Text style={{ color: C.purpleDark, fontWeight: '700' }}>✓</Text>
+                        <Text style={{ color: C.amberText, fontWeight: '700' }}>✓</Text>
                         <Text style={{ flex: 1, fontSize: 12, color: C.ink2, lineHeight: 18 }}>{r}</Text>
                       </View>
                     ))}

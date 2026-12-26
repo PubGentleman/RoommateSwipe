@@ -181,7 +181,7 @@ export default function AdminUsersTab({ initialQuery = '' }: { initialQuery?: st
             <Badge variant={detail.account_restricted ? 'danger' : 'neutral'}>{detail.account_restricted ? 'Restricted' : 'Active'}</Badge>
             {detail.status && detail.status !== 'active' ? <Badge variant="danger">{detail.status.toUpperCase()}</Badge> : null}
             {detail.is_deleted ? <Badge variant="danger">Deleted {detail.recover_until ? `(purge ${fmt(detail.recover_until)})` : ''}</Badge> : null}
-            {detail.admin_role ? <Badge variant="purple">Staff: {ROLE_LABELS[detail.admin_role]}</Badge> : null}
+            {detail.admin_role ? <Badge variant="amber">Staff: {ROLE_LABELS[detail.admin_role]}</Badge> : null}
             {detail.blocked_by_count_30d > 0 ? <Badge variant="danger">Blocked by {detail.blocked_by_count_30d} (30d)</Badge> : null}
             {detail.prior_reports_count > 0 ? <Badge variant="warning">{detail.prior_reports_count} report(s)</Badge> : null}
             {detail.prior_restrictions_count > 0 ? <Badge variant="danger">{detail.prior_restrictions_count} prior restrict</Badge> : null}
@@ -261,7 +261,7 @@ export default function AdminUsersTab({ initialQuery = '' }: { initialQuery?: st
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <Small>joined {fmt(u.created_at)}</Small>
                   <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                    {u.is_admin ? <Badge variant="purple">{u.admin_role ? ROLE_LABELS[u.admin_role] : 'ADMIN'}</Badge> : null}
+                    {u.is_admin ? <Badge variant="amber">{u.admin_role ? ROLE_LABELS[u.admin_role] : 'ADMIN'}</Badge> : null}
                     {u.beta_tag ? <Badge variant="info">{u.beta_tag}</Badge> : null}
                     {!u.email_confirmed_at ? <Badge variant="warning">UNVERIFIED</Badge> : null}
                     {u.is_deleted ? <Badge variant="danger">DELETED</Badge> : null}

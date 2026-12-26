@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { Feather } from './VectorIcons';
 
+import { palette } from '../constants/tokens';
 interface ChatActionCardProps {
   message: any;
   currentUserId: string;
@@ -70,7 +71,7 @@ export const ChatActionCard: React.FC<ChatActionCardProps> = ({
       <View style={[s.card, s.visitCard]}>
         <View style={s.cardHeader}>
           <View style={s.cardIconWrap}>
-            <Feather name="home" size={16} color="#ff6b5b" />
+            <Feather name="home" size={16} color={palette.coral} />
           </View>
           <Text style={s.cardTitle}>Visit Request</Text>
           {status !== 'pending' ? renderStatusBadge() : null}

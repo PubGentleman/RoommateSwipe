@@ -13,7 +13,8 @@ import {
   formatCents,
 } from '../../services/revenueService';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
 const SCREEN_W = Dimensions.get('window').width;
@@ -25,7 +26,7 @@ const PERIODS = [
 ];
 
 const TX_ICONS: Record<string, { icon: string; color: string; label: string }> = {
-  subscription_payment: { icon: 'refresh-cw', color: '#6C5CE7', label: 'Subscription' },
+  subscription_payment: { icon: 'refresh-cw', color: palette.amber, label: 'Subscription' },
   boost_purchase: { icon: 'zap', color: '#3ECF8E', label: 'Boost' },
   boost_credit_use: { icon: 'zap', color: '#3ECF8E', label: 'Boost Credit' },
   agent_verification: { icon: 'shield', color: '#3b82f6', label: 'Verification' },
@@ -34,7 +35,7 @@ const TX_ICONS: Record<string, { icon: string; color: string; label: string }> =
 };
 
 const CATEGORY_COLORS = {
-  subscription: '#6C5CE7',
+  subscription: palette.amber,
   boosts: '#3ECF8E',
   other: '#f59e0b',
 };

@@ -8,7 +8,8 @@ import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
 const RED = '#ef4444';
@@ -179,8 +180,8 @@ export const BillingHistoryScreen = () => {
                         <Text style={styles.typeText}>Subscription</Text>
                       </View>
                     ) : entry.type === 'boost' ? (
-                      <View style={[styles.typeBadge, { backgroundColor: 'rgba(168,85,247,0.1)' }]}>
-                        <Text style={[styles.typeText, { color: '#a855f7' }]}>Boost</Text>
+                      <View style={[styles.typeBadge, { backgroundColor: 'rgba(255,176,0,0.1)' }]}>
+                        <Text style={[styles.typeText, { color: palette.amber }]}>Boost</Text>
                       </View>
                     ) : null}
                     {entry.receiptUrl ? (

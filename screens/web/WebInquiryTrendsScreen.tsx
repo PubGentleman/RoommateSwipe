@@ -11,8 +11,9 @@ import {
   type InquiryTrendData,
 } from '../../services/listingAnalyticsService';
 
+import { palette } from '../../constants/tokens';
 const BLUE = '#3B82F6';
-const PURPLE = '#8B5CF6';
+const AMBER_PI = palette.amber;
 const AMBER = '#F59E0B';
 const GREEN = '#22C55E';
 const TEAL_GREEN = '#10B981';
@@ -26,7 +27,7 @@ const DAYS_FOR: Record<Period, number> = { '7d': 7, '30d': 30, '90d': 90 };
 
 const FUNNEL_STEPS = [
   { key: 'views', label: 'Views', color: BLUE },
-  { key: 'saves', label: 'Saves', color: PURPLE },
+  { key: 'saves', label: 'Saves', color: AMBER_PI },
   { key: 'inquiries', label: 'Inquiries', color: AMBER },
   { key: 'accepted', label: 'Accepted', color: GREEN },
   { key: 'booked', label: 'Booked', color: TEAL_GREEN },
@@ -221,7 +222,7 @@ export default function WebInquiryTrendsScreen() {
                   </Card>
                 </Section>
 
-                <Section icon="⏱" iconColor={PURPLE} title="Response Time Trend">
+                <Section icon="⏱" iconColor={AMBER_PI} title="Response Time Trend">
                   <Card style={{ padding: 16 }}>
                     <View style={s.responseAvg}>
                       <Text style={s.responseAvgText}>
@@ -233,7 +234,7 @@ export default function WebInquiryTrendsScreen() {
                     </View>
                     {trends && trends.avgResponseTimeByDay.length > 1 ? (
                       <View style={{ marginTop: 14 }}>
-                        <MiniBarChart data={trends.avgResponseTimeByDay.map(d => ({ label: d.date.substring(5), value: d.hours }))} color={PURPLE} />
+                        <MiniBarChart data={trends.avgResponseTimeByDay.map(d => ({ label: d.date.substring(5), value: d.hours }))} color={AMBER_PI} />
                       </View>
                     ) : null}
                   </Card>

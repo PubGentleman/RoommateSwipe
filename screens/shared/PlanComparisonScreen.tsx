@@ -9,10 +9,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { RENTER_PLAN_LIMITS, type RenterPlan } from '../../constants/renterPlanLimits';
 import { PLAN_LIMITS } from '../../constants/planLimits';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 
 const GREEN = '#3ECF8E';
-const PURPLE = '#6C5CE7';
+const AMBER_PI = palette.amber;
 const GOLD = '#ffd700';
 
 const { width: SCREEN_W } = Dimensions.get('window');
@@ -359,9 +360,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.borderLight,
   },
-  billingChipActive: { backgroundColor: PURPLE + '20', borderColor: PURPLE },
+  billingChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI },
   billingChipText: { fontSize: 12, fontWeight: '600', color: theme.textFaint },
-  billingChipTextActive: { color: PURPLE },
+  billingChipTextActive: { color: AMBER_PI },
   tableHeaderRow: { flexDirection: 'row', paddingLeft: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
   labelCell: { justifyContent: 'center', paddingVertical: 12, paddingRight: 8 },
   labelCellText: { fontSize: 11, fontWeight: '700', color: theme.textFaint, textTransform: 'uppercase' },

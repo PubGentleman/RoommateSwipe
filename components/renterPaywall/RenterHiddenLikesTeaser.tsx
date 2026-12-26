@@ -7,12 +7,13 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { fetchHiddenLikeCount, hiddenLikesLine } from '../../services/renterEliteService';
 
+import { palette } from '../../constants/tokens';
 export function RenterHiddenLikesTeaserView({ count }: { count: number | null }) {
   const line = hiddenLikesLine(count);
   if (!line) return null;
   return (
     <View style={s.wrap} testID="renter-hidden-likes-teaser">
-      <Feather name="heart" size={16} color="#FF6B6B" />
+      <Feather name="heart" size={16} color={palette.coral} />
       <Text style={s.text}>{line} Upgrade to Elite to see who.</Text>
     </View>
   );

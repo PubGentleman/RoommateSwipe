@@ -11,9 +11,10 @@ import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { formatGroupBudget } from '../../utils/groupBudget';
 import { groupInfoParams } from '../../utils/groupAdmin';
 
+import { palette } from '../../constants/tokens';
 const GRADS: [string, string][] = [
-  ['#FF6B6B', '#FFA500'], ['#4ECDC4', '#5B7FFF'],
-  ['#A855F7', '#FF6B6B'], ['#3ECF8E', '#4ECDC4'],
+  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'],
+  [palette.amber, palette.coral], ['#3ECF8E', '#4ECDC4'],
 ];
 
 function initialsOf(name?: string | null) {

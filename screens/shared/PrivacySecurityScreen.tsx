@@ -15,6 +15,7 @@ import { supabase } from '../../lib/supabase';
 import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
 import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
 
+import { palette } from '../../constants/tokens';
 type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'PrivacySecurity'>;
 
 export const PrivacySecurityScreen = () => {
@@ -586,7 +587,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',
   },

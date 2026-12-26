@@ -14,6 +14,7 @@ import { navigateToFeedAction } from '../../utils/feedNavigation';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 type FilterTab = 'all' | 'matches' | 'groups' | 'listings' | 'social';
 
 const FILTER_TABS: { key: FilterTab; label: string; icon: string }[] = [
@@ -340,7 +341,7 @@ export function ActivityFeedScreen() {
           keyExtractor={(item, idx) => item.type === 'header' ? `header-${item.title}` : (item as any).event.id}
           renderItem={renderItem}
           refreshControl={
-            <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor="#ff6b5b" />
+            <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={palette.coral} />
           }
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.3}
@@ -348,7 +349,7 @@ export function ActivityFeedScreen() {
           showsVerticalScrollIndicator={false}
           ListFooterComponent={hasMore && events.length > 0 ? (
             <View style={styles.loadMoreWrap}>
-              <ActivityIndicator size="small" color="#ff6b5b" />
+              <ActivityIndicator size="small" color={palette.coral} />
             </View>
           ) : null}
         />
@@ -383,7 +384,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   unreadBadge: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 10,
@@ -397,7 +398,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   markReadText: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   filterRow: {
@@ -416,7 +417,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 5,
   },
   filterPillActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   filterPillText: {
     fontSize: 13,

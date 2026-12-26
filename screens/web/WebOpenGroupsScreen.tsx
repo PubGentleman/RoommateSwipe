@@ -12,9 +12,10 @@ import { getOpenGroupsPublic, getMyGroups, joinGroup } from '../../services/grou
 import { listMyDeclinedInviteGroupIds } from '../../services/groupInviteService';
 import { filterGroups, areaOptions, sizeOptions, activeFilterCount, openSpots, parseMoney, parseDateInput, DEFAULT_GROUP_FILTERS, type GroupFilters } from '../../utils/groupBrowse';
 
+import { palette } from '../../constants/tokens';
 const AV_GRADIENTS: [string, string][] = [
-  ['#FF6B6B', '#4ECDC4'], ['#FFA500', '#FF6B6B'],
-  ['#4ECDC4', '#5B7FFF'], ['#A855F7', '#FF6B6B'],
+  [palette.coral, '#4ECDC4'], ['#FFA500', palette.coral],
+  ['#4ECDC4', '#5B7FFF'], [palette.amber, palette.coral],
 ];
 
 function initialsOf(name?: string) {

@@ -13,6 +13,7 @@ import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
 interface OnboardingScreenProps {
@@ -122,7 +123,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }
 
         <Pressable style={styles.ctaBtn} onPress={goNext}>
           <LinearGradient
-            colors={['#FF8E53', '#FF6B6B']}
+            colors={['#FF8E53', palette.coral]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.ctaGradient}
@@ -162,7 +163,7 @@ const WelcomeVisual = ({ active }: { active: boolean }) => {
 
   return (
     <Animated.View style={[styles.visualCenter, animStyle]}>
-      <LinearGradient colors={['#FF8E53', '#FF6B6B']} style={styles.logoBig}>
+      <LinearGradient colors={['#FF8E53', palette.coral]} style={styles.logoBig}>
         <Feather name="home" size={48} color={theme.text} />
       </LinearGradient>
       <View style={styles.orbitRing}>
@@ -208,7 +209,7 @@ const MatchingVisual = ({ active }: { active: boolean }) => {
     { label: 'Location', pct: 85, color: '#3ECF8E' },
     { label: 'Budget', pct: 100, color: '#3ECF8E' },
     { label: 'Sleep', pct: 92, color: '#3ECF8E' },
-    { label: 'Cleanliness', pct: 75, color: '#ff6b5b' },
+    { label: 'Cleanliness', pct: 75, color: palette.coral },
   ];
 
   return (
@@ -338,7 +339,7 @@ const StartVisual = ({ active }: { active: boolean }) => {
 
   return (
     <Animated.View style={[styles.visualCenter, style]}>
-      <LinearGradient colors={['#FF8E53', '#FF6B6B']} style={styles.logoBig}>
+      <LinearGradient colors={['#FF8E53', palette.coral]} style={styles.logoBig}>
         <Feather name="home" size={48} color={theme.text} />
       </LinearGradient>
     </Animated.View>
@@ -388,7 +389,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   dot: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   ctaBtn: { width: '100%' },
   ctaGradient: {

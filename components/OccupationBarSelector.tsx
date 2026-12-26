@@ -7,7 +7,8 @@ import * as Haptics from 'expo-haptics';
 import { OCCUPATION_TAGS, getTagLabel } from '../constants/interestTags';
 import { Spacing } from '../constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 interface OccupationBarSelectorProps {
   selectedOccupation: string;
@@ -66,7 +67,7 @@ export const OccupationBarSelector = ({ selectedOccupation, onChange }: Occupati
                       const isSelected = selectedOccupation === tag.id;
                       return isSelected ? (
                         <Pressable key={tag.id} onPress={() => handleSelect(tag.id)}>
-                          <LinearGradient colors={['#ff6b5b', '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tagPill}>
+                          <LinearGradient colors={[palette.coral, '#e83a2a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.tagPill}>
                             <Feather name="check" size={12} color="#fff" style={{ marginRight: 4 }} />
                             <Text style={styles.tagTextSelected}>{tag.label}</Text>
                           </LinearGradient>

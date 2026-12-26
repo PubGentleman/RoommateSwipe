@@ -33,11 +33,12 @@ import { GroupJoinRequest } from '../../types/models';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
 
+import { palette } from '../../constants/tokens';
 const ACCENT = '#f59e0b';
 const GREEN = '#22c55e';
 const BLUE = '#3b82f6';
 const RED = '#ef4444';
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 
 type StatusFilter = 'all' | 'assembling' | 'invited' | 'active' | 'complete' | 'dissolved';
 
@@ -46,7 +47,7 @@ const STATUS_PIPELINE: { key: StatusFilter; label: string; color: string; icon: 
   { key: 'assembling', label: 'Assembling', color: ACCENT, icon: 'tool', description: 'Building the group \u2014 add more renters' },
   { key: 'invited', label: 'Invited', color: BLUE, icon: 'send', description: 'Invites sent \u2014 waiting for responses' },
   { key: 'active', label: 'Active', color: GREEN, icon: 'check-circle', description: 'All accepted \u2014 ready to match with listing' },
-  { key: 'complete', label: 'Completed', color: PURPLE, icon: 'award', description: 'Matched with an apartment' },
+  { key: 'complete', label: 'Completed', color: AMBER_PI, icon: 'award', description: 'Matched with an apartment' },
   { key: 'dissolved', label: 'Dissolved', color: '#666', icon: 'x-circle', description: 'Group disbanded' },
 ];
 
@@ -556,12 +557,12 @@ export const AgentGroupsScreen = () => {
           {item.groupStatus === 'active' ? (
             <>
               <Pressable
-                style={[st.primaryBtn, actionState === 'complete' ? { backgroundColor: 'rgba(168,85,247,0.15)' } : { backgroundColor: GREEN }]}
+                style={[st.primaryBtn, actionState === 'complete' ? { backgroundColor: 'rgba(255,176,0,0.15)' } : { backgroundColor: GREEN }]}
                 onPress={() => handleRecordMoveIn(item)}
                 disabled={actionState === 'complete'}
               >
-                <Feather name={actionState === 'complete' ? 'award' : 'check-circle'} size={15} color={actionState === 'complete' ? PURPLE: theme.text} />
-                <Text style={[st.primaryBtnText, actionState === 'complete' ? { color: PURPLE } : { color: theme.text }]}>
+                <Feather name={actionState === 'complete' ? 'award' : 'check-circle'} size={15} color={actionState === 'complete' ? AMBER_PI: theme.text} />
+                <Text style={[st.primaryBtnText, actionState === 'complete' ? { color: AMBER_PI } : { color: theme.text }]}>
                   {actionState === 'complete' ? 'Move-in recorded' : 'Record move-in'}
                 </Text>
               </Pressable>
@@ -857,7 +858,7 @@ const createSt = (theme: any) => StyleSheet.create({
   memberAvatar: { width: 26, height: 26, borderRadius: 13 },
   addMemberBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: '#444', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4 },
 
-  placementBanner: { marginHorizontal: 16, marginBottom: 14, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(168,85,247,0.1)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.2)', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  placementBanner: { marginHorizontal: 16, marginBottom: 14, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(255,176,0,0.1)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.2)', flexDirection: 'row', alignItems: 'center', gap: 8 },
   dissolvedBanner: { marginHorizontal: 16, marginBottom: 14, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(239,68,68,0.06)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.15)', flexDirection: 'row', alignItems: 'center', gap: 8 },
   inviteStatusBanner: { marginHorizontal: 16, marginBottom: 14, padding: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(59,130,246,0.08)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.15)' },
 

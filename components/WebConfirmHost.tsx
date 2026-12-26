@@ -12,7 +12,7 @@ import { palette } from '../constants/tokens';
 const VARIANT_META = {
   danger: { icon: 'alert-triangle', color: '#EF4444', fill: palette.red, onFill: '#FFFFFF', defaultTitle: 'Confirm action', defaultConfirm: 'Confirm' },
   warning: { icon: 'alert-circle', color: '#F59E0B', fill: palette.amber, onFill: palette.ink, defaultTitle: 'Are you sure?', defaultConfirm: 'Continue' },
-  info: { icon: 'info', color: '#FF6B6B', fill: palette.coral, onFill: palette.ink, defaultTitle: 'Confirm', defaultConfirm: 'Confirm' },
+  info: { icon: 'info', color: palette.coral, fill: palette.coral, onFill: palette.ink, defaultTitle: 'Confirm', defaultConfirm: 'Confirm' },
   success: { icon: 'check-circle', color: '#22C55E', fill: palette.green, onFill: palette.ink, defaultTitle: 'Confirm', defaultConfirm: 'Continue' },
 } as const;
 

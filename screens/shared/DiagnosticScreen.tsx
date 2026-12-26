@@ -12,9 +12,10 @@ import { StorageService } from '../../utils/storage';
 import type { User } from '../../types/models';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 const RED = '#ff4444';
 const GREEN = '#34c759';
-const ACCENT = '#FF6B6B';
+const ACCENT = palette.coral;
 
 interface CheckResult {
   id: number;
@@ -257,7 +258,7 @@ export const DiagnosticScreen = () => {
   );
 };
 
-const DEV_PURPLE = '#a78bfa';
+const DEV_AMBER_PI = palette.amber;
 
 interface DevModePanelProps {
   user: User | null;
@@ -421,7 +422,7 @@ function DevModePanel({ user, updateUser, upgradeToPlus, upgradeToElite, upgrade
     <View style={ds.container}>
       <View style={ds.header}>
         <View style={ds.headerIconWrap}>
-          <Feather name="terminal" size={16} color={DEV_PURPLE} />
+          <Feather name="terminal" size={16} color={DEV_AMBER_PI} />
         </View>
         <Text style={ds.headerTitle}>Dev Mode Panel</Text>
         {switching ? <Text style={ds.switchingLabel}>Switching...</Text> : null}
@@ -446,7 +447,7 @@ function DevModePanel({ user, updateUser, upgradeToPlus, upgradeToElite, upgrade
         ]}
         value={currentRole}
         onSelect={(k) => handleSwitchRole(k as 'renter' | 'host')}
-        accentColor={DEV_PURPLE}
+        accentColor={DEV_AMBER_PI}
       />
 
       {isHost ? (
@@ -516,10 +517,10 @@ function DevModePanel({ user, updateUser, upgradeToPlus, upgradeToElite, upgrade
 }
 
 const createDs = (theme: any) => StyleSheet.create({
-  container: { marginTop: 20, marginBottom: 20, backgroundColor: theme.card, borderRadius: 20, borderWidth: 1, borderColor: DEV_PURPLE + '30', padding: 16, overflow: 'hidden' },
+  container: { marginTop: 20, marginBottom: 20, backgroundColor: theme.card, borderRadius: 20, borderWidth: 1, borderColor: DEV_AMBER_PI + '30', padding: 16, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
-  headerIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: DEV_PURPLE + '20', alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 16, fontWeight: '800', color: DEV_PURPLE, flex: 1 },
+  headerIconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: DEV_AMBER_PI + '20', alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 16, fontWeight: '800', color: DEV_AMBER_PI, flex: 1 },
   switchingLabel: { fontSize: 11, fontWeight: '600', color: '#f59e0b' },
   currentCard: { backgroundColor: theme.surface1, borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: theme.surface2 },
   currentLabel: { fontSize: 10, fontWeight: '700', color: theme.textFaint, letterSpacing: 1, marginBottom: 6 },

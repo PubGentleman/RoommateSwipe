@@ -8,11 +8,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getGroup, getGroupMembers, promoteMember, leaveGroup } from '../../services/groupService';
 import type { GroupMember } from '../../types/models';
 
+import { palette } from '../../constants/tokens';
 const GRADIENTS: [string, string][] = [
   ['#F59E0B', '#EF4444'],
   ['#4ADE80', '#3B82F6'],
   ['#667EEA', '#764BA2'],
-  ['#EC4899', '#A855F7'],
+  ['#EC4899', palette.amber],
   ['#06B6D4', '#3B82F6'],
 ];
 

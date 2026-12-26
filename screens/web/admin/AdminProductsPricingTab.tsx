@@ -8,12 +8,13 @@ import {
   countEnabledProducts, formatCentsUsd, planProductChange, summarizePrices, validateChangeReason,
 } from '../../../utils/adminProductConfig';
 
-// Direction A tokens: #111111 ink, #FF5A4A coral, 1px hairlines, no shadows.
+// Direction A tokens: #111111 ink, palette.coral coral, 1px hairlines, no shadows.
+import { palette } from '../../../constants/tokens';
 const D = {
   ink: '#111111',
   ink2: '#3D3D3D',
   ink3: '#6B6B6B',
-  coral: '#FF5A4A',
+  coral: palette.coral,
   coralTint: '#FFE9E6',
   coralText: '#C62F28',
   rule: '#E3E3E0',

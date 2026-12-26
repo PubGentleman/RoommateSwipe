@@ -24,6 +24,7 @@ import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { listingWasPublished } from '../../services/stateTermsService';
 
+import { palette } from '../../constants/tokens';
 type Tab = 'all' | Status;
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -486,7 +487,7 @@ const s = StyleSheet.create({
   modalClose: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
   agentPick: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg2 },
   agentPickSelected: { borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.06)' },
-  pickAv: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FF6B6B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  pickAv: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   pickAvImg: { width: 36, height: 36, borderRadius: 18 },
   pickAvText: { color: '#fff', fontSize: 14, fontWeight: '800' },
   pickName: { fontSize: 14, fontWeight: '700', color: H.ink, flexShrink: 1 },

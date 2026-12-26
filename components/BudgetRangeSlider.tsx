@@ -9,7 +9,8 @@ import {
   thumbLeftForFraction, thumbCenterForFraction, fractionForPointerX, fractionAfterDrag,
 } from '@/utils/money';
 
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 const THUMB = 28;
 
 export interface BudgetRangeSliderProps {

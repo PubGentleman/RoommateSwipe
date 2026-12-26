@@ -19,6 +19,7 @@ import { OpenGroupListing } from '../../types/models';
 import { Image } from 'expo-image';
 import { Spacing } from '../../constants/theme';
 
+import { palette } from '../../constants/tokens';
 export default function GroupRequestScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
@@ -77,7 +78,7 @@ export default function GroupRequestScreen() {
   }
 
   const typeBadge = group.groupType === 'pi_auto'
-    ? { label: 'Pi Matched', color: '#8B5CF6' }
+    ? { label: 'Pi Matched', color: palette.amber }
     : { label: 'Friends', color: '#22C55E' };
 
   return (

@@ -11,6 +11,7 @@ import { Typography, Spacing } from '../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 
+import { palette } from '../../constants/tokens';
 type RouteParams = {
   JoinTeam: { inviteId: string };
 };
@@ -176,7 +177,7 @@ export function JoinTeamScreen() {
           disabled={status === 'joining'}
         >
           <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
+            colors={[palette.coral, '#e83a2a']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.joinBtnGrad}

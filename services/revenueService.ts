@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 
+import { palette } from '../constants/tokens';
 export interface RevenueSummary {
   period: string;
   totalSpent: number;
@@ -153,7 +154,7 @@ export async function getSpendingBreakdown(
   const pct = (n: number) => totalCents > 0 ? Math.round((n / totalCents) * 100) : 0;
 
   const categories = [
-    { label: 'Subscription', amountCents: subTotal, percentage: pct(subTotal), color: '#6C5CE7' },
+    { label: 'Subscription', amountCents: subTotal, percentage: pct(subTotal), color: palette.amber },
     { label: 'Boosts', amountCents: boostTotal, percentage: pct(boostTotal), color: '#3ECF8E' },
     { label: 'Other', amountCents: otherTotal, percentage: pct(otherTotal), color: '#f59e0b' },
   ].filter(c => c.amountCents > 0);

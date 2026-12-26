@@ -6,6 +6,7 @@ import { Feather } from '../../components/VectorIcons';
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 interface Props {
   email: string;
   onBackToLogin: () => void;
@@ -45,7 +46,7 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
   return (
     <View style={[styles.container, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 }]}>
       <View style={styles.iconCircle}>
-        <Feather name="mail" size={40} color="#ff6b5b" />
+        <Feather name="mail" size={40} color={palette.coral} />
       </View>
 
       <Text style={styles.title}>Check Your Email</Text>
@@ -61,7 +62,7 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
 
       <Pressable onPress={handleOpenEmail} style={{ width: '100%' }}>
         <LinearGradient
-          colors={['#ff6b5b', '#e83a2a']}
+          colors={[palette.coral, '#e83a2a']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.primaryBtn}
@@ -76,7 +77,7 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
         disabled={resendCooldown > 0}
         style={[styles.secondaryBtn, { opacity: resendCooldown > 0 ? 0.5 : 1 }]}
       >
-        <Feather name="send" size={16} color="#ff6b5b" />
+        <Feather name="send" size={16} color={palette.coral} />
         <Text style={styles.secondaryBtnText}>
           {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Reset Email'}
         </Text>
@@ -142,7 +143,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   messageText: {
     fontSize: 13,
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '500',
     textAlign: 'center',
   },
@@ -176,7 +177,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   secondaryBtnText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ff6b5b',
+    color: palette.coral,
   },
   hintText: {
     fontSize: 12,

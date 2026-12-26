@@ -16,6 +16,7 @@ import { REVIEW_TAGS, HOST_REVIEW_TAGS, RENTER_REVIEW_TAGS } from '../services/r
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface WriteReviewSheetProps {
   visible: boolean;
   onClose: () => void;
@@ -85,8 +86,8 @@ export const WriteReviewSheet: React.FC<WriteReviewSheetProps> = ({ visible,
                 <Feather
                   name="star"
                   size={36}
-                  color={star <= rating ? '#ff6b5b' : 'rgba(255,255,255,0.15)'}
-                  fill={star <= rating ? '#ff6b5b' : 'none'}
+                  color={star <= rating ? palette.coral : 'rgba(255,255,255,0.15)'}
+                  fill={star <= rating ? palette.coral : 'none'}
                 />
               </Pressable>
             ))}
@@ -220,18 +221,18 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tagChipActive: {
     backgroundColor: 'rgba(255,107,91,0.15)',
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
   },
   tagText: {
     fontSize: 13,
     color: theme.textSecondary,
   },
   tagTextActive: {
-    color: '#ff6b5b',
+    color: palette.coral,
     fontWeight: '600',
   },
   submitBtn: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',

@@ -4,6 +4,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Feather } from './VectorIcons';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 const { height: SCREEN_H } = Dimensions.get('window');
 
 export interface CoachMarkStep {
@@ -134,7 +135,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#ff6b5b',
+    borderColor: palette.coral,
     backgroundColor: 'transparent',
   },
   tooltip: {
@@ -176,7 +177,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderLight,
   },
   dotActive: {
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     width: 18,
   },
   tooltipButtons: {
@@ -192,7 +193,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,

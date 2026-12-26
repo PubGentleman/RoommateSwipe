@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
+import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -18,7 +19,7 @@ interface InterestConfirmationModalProps {
   isSuperInterest?: boolean;
 }
 
-const CORAL = "#ff6b5b";
+const CORAL = palette.coral;
 const GOLD = "#FFD700";
 const AUTO_DISMISS_MS = 3000;
 

@@ -3,6 +3,7 @@ import React from 'react';
 import { View, StyleSheet, Pressable, Modal, Dimensions, ScrollView } from 'react-native';
 import { Feather } from './VectorIcons';
 import Animated, {
+import { palette } from '../constants/tokens';
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -15,7 +16,7 @@ import { ThemedText } from './ThemedText';
 import { Spacing, BorderRadius } from '../constants/theme';
 import { RENTER_PLAN_FEATURES } from '../supabase/functions/_shared/renterPaywall.ts';
 
-const CORAL = '#FF6B6B';
+const CORAL = palette.coral;
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface PaywallSheetProps {

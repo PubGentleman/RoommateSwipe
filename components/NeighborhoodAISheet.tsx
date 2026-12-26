@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase';
 import { AreaInfo } from '../services/neighborhoodService';
 import { getNeighborhoodScores, getScoreColor, NeighborhoodScores } from '../services/neighborhoodDataService';
 
+import { palette } from '../constants/tokens';
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -252,7 +253,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
         <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
           <View style={{ flex: 1 }}>
             <View style={styles.headerTop}>
-              <Feather name="map-pin" size={16} color="#ff6b5b" />
+              <Feather name="map-pin" size={16} color={palette.coral} />
               <Text style={styles.headerTitle} numberOfLines={1}>
                 {neighborhood || address}
               </Text>
@@ -295,7 +296,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
             if (item.content === '...') {
               return (
                 <View style={[styles.bubble, styles.aiBubble]}>
-                  <ActivityIndicator size="small" color="#ff6b5b" />
+                  <ActivityIndicator size="small" color={palette.coral} />
                 </View>
               );
             }
@@ -315,7 +316,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
           }}
           ListFooterComponent={loading && messages[messages.length - 1]?.content !== '...' ? (
             <View style={[styles.bubble, styles.aiBubble]}>
-              <ActivityIndicator size="small" color="#ff6b5b" />
+              <ActivityIndicator size="small" color={palette.coral} />
             </View>
           ) : null}
         />
@@ -356,7 +357,7 @@ export function NeighborhoodAISheet({ visible, onClose, listingId, address, neig
           <TouchableOpacity
             onPress={() => sendMessage()}
             disabled={!input.trim() || loading}
-            style={[styles.sendBtn, { backgroundColor: input.trim() ? '#ff6b5b' : 'rgba(255,255,255,0.15)' }]}
+            style={[styles.sendBtn, { backgroundColor: input.trim() ? palette.coral : 'rgba(255,255,255,0.15)' }]}
             activeOpacity={0.7}
           >
             <Feather name="arrow-up" size={18} color="#fff" />
@@ -404,7 +405,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   userBubble: {
     alignSelf: 'flex-end',
     borderBottomRightRadius: 4,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   aiBubble: {
     alignSelf: 'flex-start',

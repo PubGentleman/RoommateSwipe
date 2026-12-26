@@ -16,7 +16,8 @@ import {
   PET_FILTER_OPTIONS, SCHEDULE_FILTER_OPTIONS, passesAdvancedFilters, toggleAdvanced, advancedFilterLabels,
   type PetFilterKey, type ScheduleFilterKey,
 } from '../utils/advancedRoommateFilters';
-const ACCENT = '#FF6B6B';
+import { palette } from '../constants/tokens';
+const ACCENT = palette.coral;
 
 const FILTERS_KEY = 'rhome_match_filters';
 

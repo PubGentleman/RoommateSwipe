@@ -8,7 +8,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 const ACCENT_DARK = '#e83a2a';
 
 const CYCLE_LABELS: Record<string, string> = {
@@ -130,7 +131,7 @@ export const ManageSubscriptionScreen = () => {
 
         <View style={styles.quickLinksRow}>
           <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('PlanComparison')}>
-            <Feather name="columns" size={16} color="#6C5CE7" />
+            <Feather name="columns" size={16} color={palette.amber} />
             <Text style={styles.quickLinkText}>Compare All Plans</Text>
             <Feather name="chevron-right" size={14} color={theme.textSecondary} />
           </Pressable>

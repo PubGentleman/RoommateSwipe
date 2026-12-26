@@ -19,9 +19,10 @@ import * as Haptics from 'expo-haptics';
 import { GroupsStackParamList } from '../../navigation/GroupsStackNavigator';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 type ScreenNavProp = NativeStackNavigationProp<GroupsStackParamList, 'PiReplacementVote'>;
 
-const PURPLE = '#a855f7';
+const AMBER_PI = palette.amber;
 const GREEN = '#4ade80';
 const RED = '#f87171';
 
@@ -220,7 +221,7 @@ export function PiReplacementVoteScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60 }]}>
-        <ActivityIndicator size="large" color={PURPLE} />
+        <ActivityIndicator size="large" color={AMBER_PI} />
       </View>
     );
   }
@@ -245,7 +246,7 @@ export function PiReplacementVoteScreen() {
 
         {timeLeft ? (
           <View style={styles.deadlineBanner}>
-            <Feather name="clock" size={14} color={timeLeft.hours < 12 ? RED : PURPLE} />
+            <Feather name="clock" size={14} color={timeLeft.hours < 12 ? RED : AMBER_PI} />
             <Text style={[styles.deadlineText, timeLeft.hours < 12 ? { color: RED } : null]}>
               {timeLeft.hours}h {timeLeft.minutes}m left to vote
             </Text>
@@ -419,7 +420,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   deadlineText: {
     ...Typography.caption,
-    color: PURPLE,
+    color: AMBER_PI,
     fontWeight: '600',
   },
   emptyState: {
@@ -483,14 +484,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   insightBox: {
-    backgroundColor: PURPLE + '10',
+    backgroundColor: AMBER_PI + '10',
     borderRadius: BorderRadius.md,
     padding: Spacing.sm,
     marginBottom: Spacing.sm,
   },
   insightLabel: {
     ...Typography.caption,
-    color: PURPLE,
+    color: AMBER_PI,
     fontWeight: '600',
     marginBottom: 4,
   },

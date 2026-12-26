@@ -7,7 +7,8 @@ import { A, R, AgentShell, Card, Btn, H3, H4, Sub, Small } from './_shell';
 import { useAgentPairing, PairingResult } from '../../../hooks/useAgentPairing';
 import { supabase } from '../../../lib/supabase';
 
-const PALETTE = ['#FF6B6B', '#4ECDC4', '#FFA500', '#A855F7', '#5B7FFF', '#3ECF8E'];
+import { palette } from '../../../constants/tokens';
+const PALETTE = [palette.coral, '#4ECDC4', '#FFA500', palette.amber, '#5B7FFF', '#3ECF8E'];
 function colorFor(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
@@ -224,7 +225,7 @@ export default function WebAgentAIPairingScreen() {
 
           {altIds.length > 0 ? (
             <View style={s.altCard}>
-              <Feather name="zap" size={22} color="#A855F7" />
+              <Feather name="zap" size={22} color={palette.amber} />
               <View style={{ flex: 1 }}>
                 <Small style={{ marginBottom: 4, fontWeight: '700', letterSpacing: 0.5 }}>ALTERNATIVE OPTION</Small>
                 <Text style={{ fontSize: 14, color: A.ink, fontWeight: '500' }}>

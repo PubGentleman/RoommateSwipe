@@ -13,7 +13,7 @@ const SUMMARY = [
 const SPEND = [
   { label: 'Listing Boosts', value: 1250, color: C.warning },
   { label: 'Featured Listings', value: 850, color: C.info },
-  { label: 'Pi AI Pairing Credits', value: 420, color: C.purple },
+  { label: 'Pi AI Pairing Credits', value: 420, color: C.amber },
   { label: 'Verification Fees', value: 180, color: C.success },
 ];
 

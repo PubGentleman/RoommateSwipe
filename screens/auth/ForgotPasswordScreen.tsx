@@ -8,6 +8,7 @@ import { Feather } from '../../components/VectorIcons';
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../../constants/tokens';
 interface Props {
   onResetSent: (email: string) => void;
   onBackToLogin: () => void;
@@ -80,14 +81,14 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
 
         {error ? (
           <View style={styles.errorBox}>
-            <Feather name="alert-circle" size={14} color="#ff6b5b" />
+            <Feather name="alert-circle" size={14} color={palette.coral} />
             <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : null}
 
         <Pressable onPress={handleSendReset} disabled={isLoading} style={{ opacity: isLoading ? 0.5 : 1 }}>
           <LinearGradient
-            colors={['#ff6b5b', '#e83a2a']}
+            colors={[palette.coral, '#e83a2a']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.submitBtn}
@@ -183,7 +184,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   errorText: {
     fontSize: 12.5,
     fontWeight: '500',
-    color: '#ff6b5b',
+    color: palette.coral,
     flex: 1,
   },
   submitBtn: {

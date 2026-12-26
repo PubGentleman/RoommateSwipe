@@ -16,7 +16,8 @@ import { PLAN_LIMITS, COMPANY_PI_LIMITS } from '../../constants/planLimits';
 import { useTheme } from '@/hooks/useTheme';
 import { RENTER_PLAN_FEATURES } from '../../supabase/functions/_shared/renterPaywall.ts';
 
-const ACCENT = '#FF6B6B';
+import { palette } from '../../constants/tokens';
+const ACCENT = palette.coral;
 const ACCENT_DARK = '#e83a2a';
 const GOLD = '#FFD700';
 

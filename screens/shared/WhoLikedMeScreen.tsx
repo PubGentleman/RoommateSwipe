@@ -15,6 +15,7 @@ import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
+import { palette } from '../../constants/tokens';
 const WhoLikedMeScreenInner = () => {
   if (Platform.OS === 'web') return <WebWhoLikedMeScreen />;
   const { user } = useAuth();
@@ -81,7 +82,7 @@ const WhoLikedMeScreenInner = () => {
       {!canReveal && likers.length > 0 ? (
         <Pressable onPress={handleUpgrade} style={styles.upgradeBanner}>
           <LinearGradient
-            colors={['#ff6b5b', '#ff8e7f']}
+            colors={[palette.coral, '#ff8e7f']}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
             style={styles.upgradeBannerInner}
           >

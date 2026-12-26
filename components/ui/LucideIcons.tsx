@@ -1,6 +1,7 @@
 import React from 'react';
 import Svg, { Path, Circle, Line, Polyline, Rect } from 'react-native-svg';
 
+import { palette } from '../../constants/tokens';
 export interface IconProps {
   size?: number;
   color?: string;
@@ -12,7 +13,7 @@ export interface IconProps {
 const SW = 1.75;
 
 /** Save control per locked Direction A spec: outline unsaved, coral fill + ink stroke saved. */
-export function BookmarkIcon({ size = 20, color = '#111111', strokeWidth = SW, filled = false, fillColor = '#FF5A4A' }: IconProps) {
+export function BookmarkIcon({ size = 20, color = '#111111', strokeWidth = SW, filled = false, fillColor = palette.coral }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path

@@ -24,7 +24,8 @@ import { trackImpression } from '../../services/boostImpressionService';
 import { USER_PUBLIC_SELECT } from '../../lib/publicColumns';
 import { displayNameOf } from '../../utils/displayName';
 import { excludeOwnListings } from '../../supabase/functions/_shared/hostRoommate';
-const CORAL = '#ff6b5b';
+import { palette } from '../../constants/tokens';
+const CORAL = palette.coral;
 export default function GroupApartmentSuggestionsScreen() {
   const navigation = useNavigation();
   const route = useRoute<any>();
@@ -479,7 +480,7 @@ export default function GroupApartmentSuggestionsScreen() {
             </View>
           ) : (
             <Pressable
-              style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,85,247,0.2)', borderRadius: 10 }]}
+              style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,176,0,0.2)', borderRadius: 10 }]}
               onPress={() => (navigation as any).navigate('Plans')}
             >
               <Feather name="lock" size={14} color={theme.textSecondary} />
@@ -599,7 +600,7 @@ export default function GroupApartmentSuggestionsScreen() {
             </View>
           ) : (
             <Pressable
-              style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(168,85,247,0.2)', borderRadius: 10 }]}
+              style={[styles.voteRow, { justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,176,0,0.2)', borderRadius: 10 }]}
               onPress={() => (navigation as any).navigate('Plans')}
             >
               <Feather name="lock" size={14} color={theme.textSecondary} />
@@ -628,7 +629,7 @@ export default function GroupApartmentSuggestionsScreen() {
   if (suggestionsError) {
     return (
       <View style={[styles.container, styles.center, { paddingTop: insets.top }]}>
-        <Feather name="alert-circle" size={48} color="#FF6B6B" />
+        <Feather name="alert-circle" size={48} color={palette.coral} />
         <ThemedText style={{ color: '#888', marginTop: 12, textAlign: 'center', paddingHorizontal: 32 }}>{suggestionsError}</ThemedText>
         <Pressable onPress={loadSuggestions} style={{ marginTop: 20, backgroundColor: CORAL, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
           <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Try Again</Text>

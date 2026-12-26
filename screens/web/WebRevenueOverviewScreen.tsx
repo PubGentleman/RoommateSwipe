@@ -13,7 +13,8 @@ import {
   type Transaction,
 } from '../../services/revenueService';
 
-const PURPLE = '#6C5CE7';
+import { palette } from '../../constants/tokens';
+const AMBER_PI = palette.amber;
 const GREEN = '#3ECF8E';
 const AMBER = '#F59E0B';
 const RED = '#EF4444';
@@ -25,7 +26,7 @@ function txIconBg(type: string): { bg: string; isRevenue: boolean } {
   if (type === 'booking_confirmed') return { bg: 'rgba(62,207,142,0.12)', isRevenue: true };
   if (type === 'subscription_payment') return { bg: 'rgba(108,92,231,0.12)', isRevenue: false };
   if (type === 'boost_purchase') return { bg: 'rgba(62,207,142,0.12)', isRevenue: false };
-  return { bg: 'rgba(168,85,247,0.12)', isRevenue: false };
+  return { bg: 'rgba(255,176,0,0.12)', isRevenue: false };
 }
 
 function fmtTxDate(iso: string): string {
@@ -170,7 +171,7 @@ export default function WebRevenueOverviewScreen() {
                             <View style={s.stackedBar}>
                               <View style={{ height: other, backgroundColor: AMBER }} />
                               <View style={{ height: boosts, backgroundColor: GREEN }} />
-                              <View style={{ height: sub, backgroundColor: PURPLE, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />
+                              <View style={{ height: sub, backgroundColor: AMBER_PI, borderTopLeftRadius: 3, borderTopRightRadius: 3 }} />
                             </View>
                             <Text style={s.barLabel}>{m.month}</Text>
                           </View>
@@ -178,7 +179,7 @@ export default function WebRevenueOverviewScreen() {
                       })}
                     </View>
                     <View style={s.legendRow}>
-                      <Legend color={PURPLE} text="Sub" />
+                      <Legend color={AMBER_PI} text="Sub" />
                       <Legend color={GREEN} text="Boosts" />
                       <Legend color={AMBER} text="Other" />
                     </View>
@@ -211,7 +212,7 @@ export default function WebRevenueOverviewScreen() {
                         style={[s.txRow, idx !== txs.length - 1 && { borderBottomWidth: 1, borderBottomColor: H.line }]}
                       >
                         <View style={[s.txIcon, { backgroundColor: meta.bg }]}>
-                          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: meta.isRevenue ? GREEN : PURPLE }} />
+                          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: meta.isRevenue ? GREEN : AMBER_PI }} />
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={s.txLabel} numberOfLines={1}>{describeTx(t)}</Text>

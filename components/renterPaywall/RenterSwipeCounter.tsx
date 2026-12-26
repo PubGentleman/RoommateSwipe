@@ -11,6 +11,7 @@ import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 
+import { palette } from '../../constants/tokens';
 export function RenterSwipeCounterView({ label, left, compact }: { label: string | null; left: number | null; compact?: boolean }) {
   if (!label) return null;
   const low = left !== null && left <= 10;
@@ -43,5 +44,5 @@ const s = StyleSheet.create({
   compact: { paddingVertical: 4, paddingHorizontal: 10 },
   text: { fontSize: 13, fontWeight: '600', color: '#334155' },
   textLow: { color: '#9A4D00' },
-  link: { fontSize: 13, fontWeight: '700', color: '#FF6B6B', textDecorationLine: 'underline' },
+  link: { fontSize: 13, fontWeight: '700', color: palette.coral, textDecorationLine: 'underline' },
 });

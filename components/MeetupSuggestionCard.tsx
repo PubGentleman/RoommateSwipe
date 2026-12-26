@@ -7,6 +7,7 @@ import { Feather } from './VectorIcons';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface MeetupSuggestion {
   id: string;
   suggestedVenueName?: string;
@@ -86,7 +87,7 @@ export default function MeetupSuggestionCard({
         </View>
         {suggestion.suggestedVenueName ? (
           <Pressable style={[styles.venueRow, { backgroundColor: theme.backgroundRoot }]} onPress={openMaps}>
-            <Feather name="map-pin" size={16} color="#ff6b5b" />
+            <Feather name="map-pin" size={16} color={palette.coral} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.venueName, { color: theme.text }]}>{suggestion.suggestedVenueName}</Text>
               <Text style={[styles.venueAddress, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -104,7 +105,7 @@ export default function MeetupSuggestionCard({
     return (
       <View style={[styles.card, { backgroundColor: theme.backgroundSecondary, borderColor: 'rgba(255,107,91,0.2)' }]}>
         <View style={styles.header}>
-          <Feather name="coffee" size={22} color="#ff6b5b" />
+          <Feather name="coffee" size={22} color={palette.coral} />
           <View style={{ flex: 1, marginLeft: 10 }}>
             <Text style={[styles.title, { color: theme.text }]}>You're down to meet!</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
@@ -114,7 +115,7 @@ export default function MeetupSuggestionCard({
         </View>
         {suggestion.suggestedVenueName ? (
           <Pressable style={[styles.venueRow, { backgroundColor: theme.backgroundRoot }]} onPress={openMaps}>
-            <Feather name="map-pin" size={16} color="#ff6b5b" />
+            <Feather name="map-pin" size={16} color={palette.coral} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.venueName, { color: theme.text }]}>{suggestion.suggestedVenueName}</Text>
               <Text style={[styles.venueAddress, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -130,7 +131,7 @@ export default function MeetupSuggestionCard({
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundSecondary, borderColor: 'rgba(255,107,91,0.2)' }]}>
       <View style={styles.header}>
-        <Feather name="coffee" size={22} color="#ff6b5b" />
+        <Feather name="coffee" size={22} color={palette.coral} />
         <View style={{ flex: 1, marginLeft: 10 }}>
           <Text style={[styles.title, { color: theme.text }]}>You two seem like a great fit!</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
@@ -147,7 +148,7 @@ export default function MeetupSuggestionCard({
 
       {suggestion.suggestedVenueName ? (
         <Pressable style={[styles.venueRow, { backgroundColor: theme.backgroundRoot }]} onPress={openMaps}>
-          <Feather name="map-pin" size={16} color="#ff6b5b" />
+          <Feather name="map-pin" size={16} color={palette.coral} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.venueName, { color: theme.text }]}>{suggestion.suggestedVenueName}</Text>
             <Text style={[styles.venueAddress, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -183,7 +184,7 @@ export default function MeetupSuggestionCard({
 
       {theirResponse === 'yes' ? (
         <View style={styles.theyRespondedBanner}>
-          <Feather name="heart" size={12} color="#ff6b5b" />
+          <Feather name="heart" size={12} color={palette.coral} />
           <Text style={styles.theyRespondedText}>
             {otherUserName} already said yes!
           </Text>
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
   },
   venueName: { fontSize: 13, fontWeight: '600' },
   venueAddress: { fontSize: 11, marginTop: 1 },
-  mapsLink: { fontSize: 12, color: '#ff6b5b', fontWeight: '600' },
+  mapsLink: { fontSize: 12, color: palette.coral, fontWeight: '600' },
   actionRow: { flexDirection: 'row', gap: 8 },
   yesButton: {
     flex: 1,
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: '#ff6b5b',
+    backgroundColor: palette.coral,
   },
   yesText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   noButton: {
@@ -248,5 +249,5 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.1)',
   },
-  theyRespondedText: { fontSize: 12, color: '#ff6b5b', fontWeight: '500' },
+  theyRespondedText: { fontSize: 12, color: palette.coral, fontWeight: '500' },
 });
