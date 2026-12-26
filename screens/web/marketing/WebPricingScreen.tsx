@@ -95,9 +95,6 @@ export default function WebPricingScreen() {
         <View style={{ alignItems: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Eyebrow>Pricing</Eyebrow>
-            <View style={{ backgroundColor: M.amber, borderWidth: 1, borderColor: '#111111', borderRadius: 2, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: '#111111', ...(Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {}) }}>BETA: PAYWALL & BOOSTS OFF</Text>
-            </View>
           </View>
           <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>

@@ -109,9 +109,6 @@ export default function WebHomeScreen() {
         <View style={s.bandHead}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <Text style={s.priceTitle}>PRICING</Text>
-            <View style={s.betaTag}>
-              <Text style={s.betaTagText}>BETA: PAYWALL & BOOSTS OFF</Text>
-            </View>
           </View>
           <Text style={s.priceNote}>Plans are flat monthly fees. Not per match, lease, or placement.</Text>
         </View>
@@ -221,14 +218,6 @@ const s = StyleSheet.create({
   priceBand: { backgroundColor: M.inkBand, borderBottomWidth: 1, borderBottomColor: M.ink },
   priceTitle: { fontSize: 28, fontWeight: '900', color: M.onInk, letterSpacing: -0.6, ...FONT_DISPLAY },
   priceNote: { fontSize: 12, color: M.onInkMuted, ...FONT_MONO },
-  betaTag: {
-    backgroundColor: M.amber,
-    borderWidth: 1,
-    borderColor: M.amber,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  betaTagText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, color: M.ink, ...FONT_MONO },
   priceGrid: { borderTopWidth: 1, borderTopColor: M.onInk, marginHorizontal: 20, marginBottom: 24, borderWidth: 1, borderColor: M.onInk },
   priceCell: { flex: 1, padding: 20, gap: 6, backgroundColor: LIGHT.inkBand2 },
   priceCellRule: { borderLeftWidth: 1, borderLeftColor: M.onInk },

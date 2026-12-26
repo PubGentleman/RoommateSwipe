@@ -89,7 +89,7 @@ export function MarketingShell({
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: M.bg2 }} contentContainerStyle={{ flexGrow: 1 }}>
-      {/* Direction A+ Signal Coral header + dispatch */}
+      {/* Direction A+ Signal Coral header */}
       <View style={s.navbar} role="navigation" aria-label="Main">
         <View style={s.wrap}>
           <View style={s.navRow}>
@@ -166,11 +166,6 @@ export function MarketingShell({
             </View>
           ) : null}
         </View>
-      </View>
-
-      <View style={s.dispatch} accessibilityRole="text">
-        <View style={s.dispatchDot} />
-        <Text style={s.dispatchText}>NYC ONLY · 18+ · BETA · PAYWALL & BOOSTS OFF · FREE MESSAGING WITH HOSTS</Text>
       </View>
 
       <View role="main" style={{ flexGrow: 1 }}>{children}</View>
@@ -544,17 +539,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dispatch: {
-    minHeight: 32,
-    backgroundColor: M.inkBand,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 6,
-  },
-  dispatchDot: { width: 8, height: 8, backgroundColor: M.amber },
-  dispatchText: { color: M.onInk, fontSize: 11, fontWeight: '600', letterSpacing: 1.1, textTransform: 'uppercase', ...FONT_MONO, flex: 1 },
   footer: { backgroundColor: M.inkBand, paddingVertical: 36 },
   fairHousingBox: {
     borderWidth: 1,
