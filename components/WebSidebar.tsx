@@ -34,11 +34,10 @@ export function WebSidebarLayout({ children }: { children: React.ReactNode }) {
 const ss = StyleSheet.create({
   sidebar: {
     position: 'fixed' as any,
-    top: 0,
+    top: 64,
     left: 0,
     bottom: 0,
     backgroundColor: webVar('bg'),
-    borderRightWidth: 1,
     borderRightColor: webVar('line'),
     zIndex: 200,
   },

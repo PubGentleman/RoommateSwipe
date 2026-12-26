@@ -258,7 +258,7 @@ export default function WebListingDetailScreen() {
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <ListingTypeTag label={typeTag} />
-          {property.hostLivesIn ? <Text style={st.hostLives}>HOST LIVES HERE</Text> : null}
+          {property.hostLivesIn ? <Text style={st.hostLives}>Host lives here</Text> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel={saved ? 'Saved' : 'Save'} style={[st.iconBtn, saved ? { backgroundColor: LIGHT.coral } : null]}>
@@ -446,9 +446,9 @@ export default function WebListingDetailScreen() {
           <Card style={narrow ? { padding: 20 } : { padding: 20, position: 'sticky' as any, top: 88 }}>
             <ListingTypeTag label={typeTag} />
             <Text style={[st.price, { marginTop: 10 }]}>{roomsPrice ?? fmtPrice(property.price)}</Text>
-            <Text style={st.railHood}>{(property.neighborhood || fmtLoc(property) || '').toUpperCase()}</Text>
-            {subwayLines.length ? <View style={{ marginTop: 8 }}><SubwayBullets lines={subwayLines} commuteText={transit.commuteMin ? `${transit.commuteMin} MIN TO MIDTOWN` : undefined} /></View> : null}
-            {moveInLabel ? <Sub style={{ marginTop: 8 }}>MOVE-IN {moveInLabel.toUpperCase()}</Sub> : null}
+            <Text style={st.railHood}>{property.neighborhood || fmtLoc(property) || ''}</Text>
+            {subwayLines.length ? <View style={{ marginTop: 8 }}><SubwayBullets lines={subwayLines} commuteText={transit.commuteMin ? `${transit.commuteMin} min to Midtown` : undefined} /></View> : null}
+            {moveInLabel ? <Sub style={{ marginTop: 8 }}>Move-in {moveInLabel}</Sub> : null}
             <Sub style={{ marginTop: 4 }}>{fmtMeta(property)}</Sub>
             <FitWithHostRow listing={property} fit={myFitResult} compact ink={C.ink2} muted={C.ink3} />
             {authUser ? <PiAskListingBreakdown listingId={property.id} listing={property} /> : null}
@@ -473,7 +473,7 @@ export default function WebListingDetailScreen() {
                 <Button label={inquirySent ? "Send another message" : "Message host"} onPress={() => (authUser ? setAptSheet('message') : nav.navigate('Login'))} variant="outline" />
               </>
             ) : (
-              <Button label={inquirySent ? "Message sent · View chat" : "Message host · Free"} variant={canPickRooms ? "outline" : "primary"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId, listingId: property.id, listingTitle: property.title }) : onContact())} />
+              <Button label={inquirySent ? "Message sent · View chat" : "Message host"} variant={canPickRooms ? "outline" : "primary"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId, listingId: property.id, listingTitle: property.title }) : onContact())} />
             )}
             <View style={{ height: 8 }} />
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
@@ -554,8 +554,7 @@ const st = StyleSheet.create({
   topBar: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: LIGHT.rule,
+    ...( { boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any),
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -566,16 +565,16 @@ const st = StyleSheet.create({
   backText: { fontSize: 13, fontWeight: '700', color: LIGHT.ink },
   hostLives: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.muted },
   iconBtn: {
-    width: 40, height: 40, borderWidth: 1, borderColor: LIGHT.rule, borderRadius: 4,
+    width: 40, height: 40, borderRadius: 999, backgroundColor: LIGHT.surface2,
     alignItems: 'center', justifyContent: 'center', backgroundColor: LIGHT.surface,
   },
   row: { flexDirection: 'row', gap: 0, alignItems: 'flex-start' },
-  left: { flex: 2, minWidth: 0, borderRightWidth: 1, borderRightColor: LIGHT.rule },
+  left: { flex: 2, minWidth: 0 },
   right: { width: 340, padding: 16 },
-  mosaic: { flexDirection: 'row', minHeight: 320, borderBottomWidth: 1, borderBottomColor: LIGHT.rule },
-  mosaicMain: { flex: 1.4, minHeight: 240, position: 'relative' as any, overflow: 'hidden' },
-  mosaicSide: { flex: 1, borderLeftWidth: 1, borderLeftColor: LIGHT.rule },
-  mosaicTile: { flex: 1, minHeight: 120, borderBottomWidth: 1, borderBottomColor: LIGHT.rule, overflow: 'hidden' },
+  mosaic: { flexDirection: 'row', minHeight: 320, gap: 8, padding: 12 },
+  mosaicMain: { flex: 1.4, minHeight: 240, position: 'relative' as any, overflow: 'hidden', borderRadius: 16 },
+  mosaicSide: { flex: 1, gap: 8 },
+  mosaicTile: { flex: 1, minHeight: 120, overflow: 'hidden', borderRadius: 16 },
   photoCount: {
     position: 'absolute' as any, left: 10, bottom: 10, backgroundColor: LIGHT.ink, color: LIGHT.onInk,
     paddingHorizontal: 8, paddingVertical: 4, fontSize: 11, fontWeight: '700',
@@ -584,20 +583,20 @@ const st = StyleSheet.create({
   heroEmpty: { color: LIGHT.muted, fontSize: 14, fontWeight: '700', textAlign: 'center', marginTop: 80 },
   thumb: { width: 96, height: 64, marginRight: 0, borderRightWidth: 1, borderRightColor: LIGHT.rule, borderWidth: 0, overflow: 'hidden' },
   thumbActive: { borderBottomWidth: 3, borderBottomColor: LIGHT.coral },
-  ledger: { padding: 20, gap: 0, backgroundColor: LIGHT.bg },
-  ledgerTitle: { fontSize: 22, fontWeight: '900', color: LIGHT.ink, marginBottom: 8 },
+  ledger: { padding: 20, gap: 0, backgroundColor: LIGHT.surface, margin: 12, borderRadius: 16, ...( { boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) },
+  ledgerTitle: { fontSize: 22, fontWeight: '800', color: LIGHT.ink, marginBottom: 8 },
   ledgerRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: LIGHT.rule },
-  ledgerKey: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, color: LIGHT.muted },
-  ledgerVal: { fontSize: 13, fontWeight: '700', color: LIGHT.ink, textAlign: 'right', flexShrink: 1 },
-  fairBox: { marginTop: 14, borderWidth: 1, borderColor: LIGHT.rule, padding: 12, backgroundColor: LIGHT.surface },
-  fairTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, color: LIGHT.ink, marginBottom: 4 },
+  ledgerKey: { fontSize: 14, fontWeight: '600', color: LIGHT.muted },
+  ledgerVal: { fontSize: 14, fontWeight: '700', color: LIGHT.ink, textAlign: 'right', flexShrink: 1 },
+  fairBox: { marginTop: 14, padding: 12, backgroundColor: LIGHT.bg, borderRadius: 16 },
+  fairTitle: { fontSize: 14, fontWeight: '700', color: LIGHT.ink, marginBottom: 4 },
   fairBody: { fontSize: 13, lineHeight: 19, color: LIGHT.ink },
   railHood: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.ink, marginTop: 4 },
   price: { fontSize: 36, fontWeight: '800', color: LIGHT.ink },
   desc: { color: C.ink2, marginTop: 12, lineHeight: 22 },
   amenities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  amenity: { backgroundColor: LIGHT.surface, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 2, borderWidth: 1, borderColor: LIGHT.rule },
-  amenityTxt: { color: LIGHT.ink, fontSize: 12, fontWeight: '700' },
+  amenity: { backgroundColor: LIGHT.surface2, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  amenityTxt: { color: LIGHT.ink, fontSize: 14, fontWeight: '600' },
   scoreNum: { fontSize: 32, fontWeight: '700', color: C.primary },
   stop: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line },
   review: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },

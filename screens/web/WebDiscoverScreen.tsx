@@ -14,8 +14,8 @@ import { PiBadge, PI_POWERED_LABEL } from '../../components/ui/PiBadge';
 export type { DiscoverTab };
 export { resolveDiscoverTab };
 
-const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
-const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {};
+const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
+const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
 
 
 export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: DiscoverTab }) {
@@ -91,31 +91,38 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
 
   return (
     <WebPage>
-      <View style={[s.hubHeader, { backgroundColor: c.surface, borderBottomColor: c.rule }]} testID="discover-hub-header">
+      <View style={[s.hubHeader, { backgroundColor: c.bg }]} testID="discover-hub-header">
         <View style={s.hubInner}>
           <View style={s.titleGroup}>
-            <Text style={[s.kicker, { color: c.muted }]}>NYC ONLY · 18+ · BETA</Text>
-            <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>DISCOVER</Text>
+            <Text style={[s.kicker, { color: c.coralText }]}>Now in New York City</Text>
+            <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>Discover</Text>
           </View>
-          <Text style={[s.exampleKicker, { color: c.muted }]}>EXAMPLE LISTINGS</Text>
-          <View style={[s.tabBar, { borderColor: c.rule, backgroundColor: c.bg }]} role="tablist" aria-label="Discover sections">
-            <Pressable
-              role="tab"
-              aria-selected={activeTab === 'rooms'}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activeTab === 'rooms' }}
-              testID="discover-tab-rooms"
-              onPress={() => switchTab('rooms')}
-              style={[
-                s.tabBtn,
-                activeTab === 'rooms'
-                  ? { backgroundColor: c.coral, borderRightColor: c.rule }
-                  : { backgroundColor: c.surface, borderRightColor: c.rule },
-                !roomsOnly ? { borderRightWidth: 1 } : null,
-              ]}
-            >
-              <Text style={[s.tabText, { color: activeTab === 'rooms' ? c.onCoral : c.ink }]}>{wholeOnly ? 'Apartments' : 'Rooms'}</Text>
-            </Pressable>
+          <View style={s.tabBar} role="tablist" aria-label="Discover sections">
+            {([
+              { id: 'all', label: 'All', tab: 'rooms' as const },
+              { id: 'rooms', label: wholeOnly ? 'Apartments' : 'Rooms', tab: 'rooms' as const },
+              { id: 'whole', label: 'Whole Apts', tab: 'rooms' as const },
+              { id: 'groups', label: 'Groups', tab: 'rooms' as const },
+            ]).map((pill) => {
+              const on = pill.id === 'all' ? activeTab === 'rooms' : pill.id === 'rooms' ? activeTab === 'rooms' : false;
+              return (
+                <Pressable
+                  key={pill.id}
+                  role="tab"
+                  aria-selected={on}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  testID={pill.id === 'rooms' ? 'discover-tab-rooms' : `discover-filter-${pill.id}`}
+                  onPress={() => {
+                    if (pill.id === 'groups') { try { navigation.navigate('WebGroups'); } catch { /* no-op */ } return; }
+                    switchTab('rooms');
+                  }}
+                  style={[s.tabBtn, on ? { backgroundColor: c.coralTint } : { backgroundColor: c.surface }]}
+                >
+                  <Text style={[s.tabText, { color: on ? c.coralText : c.ink }]}>{pill.id === 'rooms' ? <>{wholeOnly ? 'Apartments' : 'Rooms'}</> : pill.label}</Text>
+                </Pressable>
+              );
+            })}
             {!roomsOnly ? (
               <Pressable
                 role="tab"
@@ -124,14 +131,9 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
                 accessibilityState={{ selected: activeTab === 'roommates' }}
                 testID="discover-tab-roommates"
                 onPress={() => switchTab('roommates')}
-                style={[
-                  s.tabBtn,
-                  activeTab === 'roommates'
-                    ? { backgroundColor: c.coral }
-                    : { backgroundColor: c.surface },
-                ]}
+                style={[s.tabBtn, activeTab === 'roommates' ? { backgroundColor: c.coralTint } : { backgroundColor: c.surface }]}
               >
-                <Text style={[s.tabText, { color: activeTab === 'roommates' ? c.onCoral : c.ink }]}>Roommates</Text>
+                <Text style={[s.tabText, { color: activeTab === 'roommates' ? c.coralText : c.ink }]}>Roommates</Text>
               </Pressable>
             ) : null}
           </View>
@@ -150,13 +152,13 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
         accessibilityRole="button"
         accessibilityLabel="Ask Pi"
         testID="discover-pi-bar"
-        style={[s.piBar, { backgroundColor: c.inkBand, borderTopColor: c.rule }]}
+        style={[s.piBar, { backgroundColor: c.amberTint }]}
       >
-        <PiBadge size={22} mode="dark" />
-        <Text style={[s.piBarText, { color: c.onInk }]}>Not sure where your commute lands?</Text>
-        <Text style={[s.piBarMeta, { color: c.amber }]}>{PI_POWERED_LABEL}</Text>
-        <View style={[s.piAsk, { borderColor: c.onInk }]}>
-          <Text style={[s.piAskText, { color: c.onInk }]}>ASK PI</Text>
+        <PiBadge size={22} />
+        <Text style={[s.piBarText, { color: c.ink }]}>Not sure where your commute lands?</Text>
+        <Text style={[s.piBarMeta, { color: c.amberText }]}>{PI_POWERED_LABEL}</Text>
+        <View style={[s.piAsk, { backgroundColor: c.amber }]}>
+          <Text style={[s.piAskText, { color: c.onAmber }]}>Ask Pi</Text>
         </View>
       </Pressable>
     </WebPage>
@@ -179,10 +181,8 @@ export function WebRoommatesAliasScreen() {
 
 const s = StyleSheet.create({
   hubHeader: {
-    borderBottomWidth: 1,
     paddingHorizontal: 20,
-    paddingVertical: 12,
-    ...(Platform.OS === 'web' ? ({ boxShadow: 'none' } as any) : {}),
+    paddingVertical: 16,
   },
   hubInner: {
     flexDirection: 'row',
@@ -192,43 +192,41 @@ const s = StyleSheet.create({
     gap: 12,
   },
   titleGroup: { gap: 1 },
-  kicker: { fontSize: 10, fontWeight: '700', letterSpacing: 0.7, ...FONT_MONO },
-  title: { fontSize: 32, fontWeight: '900', letterSpacing: -0.8, textTransform: 'uppercase', ...FONT_DISPLAY },
-  exampleKicker: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', ...FONT_MONO },
+  kicker: { fontSize: 14, fontWeight: '600', ...FONT_MONO },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4, ...FONT_DISPLAY },
+  exampleKicker: { fontSize: 14, fontWeight: '600', ...FONT_MONO },
   tabBar: {
     flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 4,
-    overflow: 'hidden',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   tabBtn: {
     minHeight: 40,
-    minWidth: 108,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+    borderRadius: 999,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}),
   },
   tabText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontSize: 14,
+    fontWeight: '600',
     ...FONT_MONO,
-    textTransform: 'uppercase',
   },
   content: { flex: 1 },
   piBar: {
     minHeight: 48,
-    borderTopWidth: 1,
+    margin: 12,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     flexWrap: 'wrap',
   },
-  piBarText: { fontSize: 13, fontWeight: '700', flex: 1, ...FONT_DISPLAY },
-  piBarMeta: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6, ...FONT_MONO },
-  piAsk: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 6 },
-  piAskText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, ...FONT_MONO },
+  piBarText: { fontSize: 14, fontWeight: '700', flex: 1, ...FONT_DISPLAY },
+  piBarMeta: { fontSize: 14, fontWeight: '600', ...FONT_MONO },
+  piAsk: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  piAskText: { fontSize: 14, fontWeight: '700', ...FONT_MONO },
 });

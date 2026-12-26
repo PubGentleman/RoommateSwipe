@@ -14,14 +14,14 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8');
 describe('Direction A Phase 1 — Tokens, Contrast, Assets & Fonts', () => {
   it('locks activeMode to light with dark scaffolded for Phase 2', () => {
     expect(rhomeTokens.activeMode).toBe('light');
-    expect(getRhomeColors('light').bg).toBe('#F4F4F2');
+    expect(getRhomeColors('light').bg).toBe('#F2F3F5');
     expect(getRhomeColors('light').coral).toBe('#FF5A4A');
     expect(getRhomeColors('light').onCoral).toBe('#111111');
     expect(getRhomeColors('light').coralText).toBe('#C62F28');
     expect(getRhomeColors('light').amber).toBe('#FFB000');
     expect(getRhomeColors('light').onAmber).toBe('#111111');
     expect(getRhomeColors('dark').bg).toBe('#111111');
-    expect(rhomeTokens.layout.displayPoster).toBe(92);
+    expect(rhomeTokens.layout.displayPoster).toBe(48);
   });
 
   it('enforces onCoral #111111 contrast >= 4.5:1 and never white on coral', () => {
@@ -51,18 +51,16 @@ describe('Direction A Phase 1 — Tokens, Contrast, Assets & Fonts', () => {
     }
   });
 
-  it('self-hosts Archivo, Inter, and JetBrains Mono woff2 files under public/fonts/', () => {
+  it('self-hosts Plus Jakarta Sans and Inter woff2 files under public/fonts/', () => {
     for (const f of [
-      'archivo-700.woff2', 'archivo-800.woff2', 'archivo-900.woff2',
+      'plus-jakarta-sans-500.woff2', 'plus-jakarta-sans-600.woff2', 'plus-jakarta-sans-700.woff2', 'plus-jakarta-sans-800.woff2',
       'inter-400.woff2', 'inter-500.woff2', 'inter-600.woff2',
-      'jetbrains-mono-400.woff2', 'jetbrains-mono-500.woff2', 'jetbrains-mono-700.woff2',
     ]) {
       expect(existsSync(join(root, 'public/fonts', f)), f).toBe(true);
     }
     const css = read('public/tokens.css');
-    expect(css).toContain('/fonts/archivo-900.woff2');
+    expect(css).toContain('/fonts/plus-jakarta-sans-800.woff2');
     expect(css).toContain('/fonts/inter-400.woff2');
-    expect(css).toContain('/fonts/jetbrains-mono-500.woff2');
     expect(css).not.toContain('node_modules');
   });
 
@@ -110,9 +108,9 @@ describe('Direction A Phase 1 — Discover Hub, Route Aliases & Card Helpers', (
   });
 
   it('normalizes listing-type tags and MTA subway colors', () => {
-    expect(getListingTypeTagLabel('entire')).toBe('WHOLE UNIT');
-    expect(getListingTypeTagLabel('shared_room')).toBe('SHARED ROOM');
-    expect(getListingTypeTagLabel('private_room')).toBe('ROOM IN SHARED APT');
+    expect(getListingTypeTagLabel('entire')).toBe('Whole unit');
+    expect(getListingTypeTagLabel('shared_room')).toBe('Shared room');
+    expect(getListingTypeTagLabel('private_room')).toBe('Room in shared apt');
     expect(getSubwayColor('L').bg).toBe('#A7A9AC');
     expect(getSubwayColor('4').bg).toBe('#00933C');
     expect(getSubwayColor('A').bg).toBe('#0039A6');

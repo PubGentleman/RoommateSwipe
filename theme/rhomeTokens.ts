@@ -1,5 +1,5 @@
 /**
- * Rhome design tokens — Direction A+ Option 1 "Signal Coral" (locked).
+ * Rhome design tokens — Direction 3 "Facebook Marketplace & Community Hub".
  * Light mode is active. Dark mode is scaffolded for Phase 2.
  * Coral #FF5A4A always carries ink #111111 (onCoral). Never white on coral.
  *
@@ -7,25 +7,24 @@
  *   import { rhomeTokens, getRhomeColors } from "./tokens";
  *   const c = getRhomeColors("light");
  *   const styles = StyleSheet.create({
- *     card: { backgroundColor: c.surface, borderWidth: rhomeTokens.borders.hairline, borderColor: c.rule, borderRadius: rhomeTokens.radius.none },
- *     primary: { backgroundColor: c.coral, borderWidth: 1, borderColor: c.ink, borderRadius: rhomeTokens.radius.control },
+ *     card: { backgroundColor: c.surface, borderRadius: rhomeTokens.radius.card },
+ *     primary: { backgroundColor: c.coral, borderRadius: rhomeTokens.radius.pill },
  *     primaryLabel: { color: c.onCoral },
  *   });
- *   Shadows: never set shadow* or elevation > 0. Use 1px hairlines.
  *
  * Web (react-native-web or plain CSS):
  *   Load tokens.css. It defines :root (light) and [data-theme="dark"] custom properties,
- *   e.g. color: var(--rhome-ink); border: var(--rhome-hairline);
- *   Fonts: self-host Archivo, Inter, JetBrains Mono woff2 under public/fonts/.
+ *   e.g. color: var(--rhome-ink); background: var(--rhome-canvas);
+ *   Fonts: self-host Plus Jakarta Sans, Inter, Archivo, JetBrains Mono woff2 under public/fonts/.
  */
 
 export type RhomeThemeMode = "light" | "dark";
 
 export const rhomeTokens = {
   "meta": {
-    "name": "Rhome Direction A+ — Signal Coral",
-    "version": "1.1.0-a-plus-locked",
-    "lockedBy": "Errol, Direction A+ Option 1 Signal Coral locked Dec 26, 2026",
+    "name": "Rhome Direction 3 — Facebook Marketplace & Community Hub",
+    "version": "3.0.0-d3-marketplace",
+    "lockedBy": "Direction 3 Facebook Marketplace redesign Dec 26, 2026",
     "status": "Wired into central theme tokens. Light mode active.",
     "brand": {
       "coral": "#FF5A4A",
@@ -40,12 +39,14 @@ export const rhomeTokens = {
   "darkModeStatus": "Scaffolded for Phase 2. Do not enable until Errol approves dark mode.",
   "colors": {
     "light": {
-      "bg": "#F4F4F2",
+      "bg": "#F2F3F5",
+      "canvasMarketplace": "#F2F3F5",
       "surface": "#FFFFFF",
-      "surface2": "#E8E8E4",
+      "surface2": "#E4E6EB",
       "ink": "#111111",
       "muted": "#4A4F55",
-      "rule": "#111111",
+      "rule": "#E4E6EB",
+      "divider": "rgba(17,17,17,0.08)",
       "borderStrong": "#6B737C",
       "coral": "#FF5A4A",
       "coralPressed": "#E8402F",
@@ -61,17 +62,19 @@ export const rhomeTokens = {
       "info": "#1D4ED8",
       "inkBand": "#111111",
       "inkBand2": "#1A1A1A",
-      "onInk": "#F4F4F2",
+      "onInk": "#F2F3F5",
       "onInkMuted": "#B8B8B8",
       "onInkAccent": "#FF5A4A"
     },
     "dark": {
       "bg": "#111111",
+      "canvasMarketplace": "#111111",
       "surface": "#1A1A1A",
       "surface2": "#262626",
       "ink": "#F4F4F2",
       "muted": "#B8B8B8",
-      "rule": "#F4F4F2",
+      "rule": "#2E2E2E",
+      "divider": "rgba(244,244,242,0.12)",
       "borderStrong": "#8A8A8A",
       "coral": "#FF5A4A",
       "coralPressed": "#E8402F",
@@ -93,12 +96,13 @@ export const rhomeTokens = {
     }
   },
   "colorUsage": {
-    "bg": "Screen background",
-    "surface": "Cards, header, tab bar, sheets",
+    "bg": "Marketplace canvas background",
+    "canvasMarketplace": "App and feed background #F2F3F5",
+    "surface": "Elevated cards, header, tab bar, sheets",
     "surface2": "Inputs, chips, table stripes",
     "ink": "Primary text; inverted blocks",
-    "muted": "Secondary text, mono metadata",
-    "rule": "1px structural hairlines (replace drop shadows)",
+    "muted": "Secondary text and metadata",
+    "rule": "Whisper-soft dividers #E4E6EB",
     "borderStrong": "Input and outlined-button borders (UI >= 3:1)",
     "coral": "Primary action fill, Interested, hero band",
     "coralPressed": "Pressed coral",
@@ -116,14 +120,15 @@ export const rhomeTokens = {
   "typography": {
     "families": {
       "display": {
-        "name": "Archivo",
-        "fallback": "system-ui, sans-serif",
+        "name": "Plus Jakarta Sans",
+        "fallback": "Inter, system-ui, sans-serif",
         "weights": [
+          500,
+          600,
           700,
-          800,
-          900
+          800
         ],
-        "expo": "@expo-google-fonts/archivo"
+        "expo": "@expo-google-fonts/plus-jakarta-sans"
       },
       "body": {
         "name": "Inter",
@@ -152,38 +157,38 @@ export const rhomeTokens = {
     "scale": {
       "displayXl": {
         "family": "display",
-        "size": 56,
-        "lineHeight": 56,
-        "weight": 900,
-        "tracking": -1.5,
-        "transform": "uppercase"
+        "size": 48,
+        "lineHeight": 54,
+        "weight": 800,
+        "tracking": -1.2,
+        "transform": "none"
       },
       "displayLg": {
         "family": "display",
-        "size": 40,
-        "lineHeight": 42,
-        "weight": 900,
-        "tracking": -1,
-        "transform": "uppercase"
+        "size": 32,
+        "lineHeight": 38,
+        "weight": 800,
+        "tracking": -0.6,
+        "transform": "none"
       },
       "heading": {
         "family": "display",
-        "size": 28,
-        "lineHeight": 32,
-        "weight": 800,
-        "tracking": -0.5
+        "size": 24,
+        "lineHeight": 30,
+        "weight": 700,
+        "tracking": -0.3
       },
       "title": {
         "family": "display",
         "size": 20,
-        "lineHeight": 24,
-        "weight": 800
+        "lineHeight": 26,
+        "weight": 700
       },
       "rent": {
         "family": "display",
-        "size": 28,
-        "lineHeight": 30,
-        "weight": 800
+        "size": 22,
+        "lineHeight": 26,
+        "weight": 700
       },
       "body": {
         "family": "body",
@@ -204,20 +209,20 @@ export const rhomeTokens = {
         "weight": 600
       },
       "meta": {
-        "family": "mono",
-        "size": 12,
-        "lineHeight": 16,
+        "family": "body",
+        "size": 14,
+        "lineHeight": 18,
         "weight": 500,
-        "tracking": 0.4,
-        "transform": "uppercase"
+        "tracking": 0,
+        "transform": "none"
       },
       "tag": {
-        "family": "mono",
-        "size": 11,
-        "lineHeight": 14,
-        "weight": 700,
-        "tracking": 0.6,
-        "transform": "uppercase"
+        "family": "body",
+        "size": 14,
+        "lineHeight": 18,
+        "weight": 600,
+        "tracking": 0,
+        "transform": "none"
       }
     },
     "webLoading": "Self-host woff2 under public/fonts/ (not node_modules) so wrangler pages deploy cannot strip them.",
@@ -238,19 +243,22 @@ export const rhomeTokens = {
   },
   "radius": {
     "none": 0,
-    "chip": 2,
-    "control": 4,
-    "sheet": 8,
+    "chip": 999,
+    "control": 16,
+    "card": 16,
+    "media": 16,
+    "sheet": 16,
     "pill": 999,
-    "notes": "0 default. 2 chips/tags. 4 buttons/inputs/Pi badge. 8 sheets/modals only. Circles only for transit bullets and toggles."
+    "notes": "16px cards, media, inputs. 999px pill buttons and filter chips. Circles for avatars, save buttons, and transit bullets."
   },
   "borders": {
     "hairline": 1,
     "strong": 1,
     "ruleColor": "rule",
-    "keyline": "1px ink outline on coral fills and on the amber Pi badge on light surfaces",
-    "shadow": "none",
-    "elevation": 0
+    "keyline": "Soft elevation instead of ink outlines. Coral CTAs use ink text.",
+    "shadow": "0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)",
+    "shadowElevated": "0 2px 10px rgba(17,17,17,0.05), 0 12px 32px rgba(17,17,17,0.07)",
+    "elevation": 1
   },
   "icons": {
     "library": "Lucide",
@@ -285,14 +293,14 @@ export const rhomeTokens = {
     }
   },
   "componentRules": {
-    "shadow": "none",
-    "elevation": 0,
-    "structure": "1px ink hairline rules instead of shadows",
+    "shadow": "0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)",
+    "elevation": 1,
+    "structure": "Soft layered shadows and whisper dividers on elevated white cards",
     "primaryButton": {
       "fill": "coral",
       "label": "onCoral",
-      "border": "1px solid ink on light surfaces",
-      "radius": 4,
+      "border": "none",
+      "radius": 999,
       "pressedFill": "coralPressed",
       "minHeight": {
         "android": 48,
@@ -302,15 +310,15 @@ export const rhomeTokens = {
     "secondaryButton": {
       "fill": "surface",
       "label": "ink",
-      "border": "1px solid ink",
-      "radius": 4
+      "border": "none",
+      "radius": 999
     },
-    "selected": "Coral fill or 4px coral left bar",
+    "selected": "Coral tint #FFE9E6 with coral text",
     "card": {
-      "radius": 0,
-      "border": "1px solid rule",
-      "shadow": "none",
-      "photoCorners": 0
+      "radius": 16,
+      "border": "none",
+      "shadow": "0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)",
+      "photoCorners": 16
     },
     "motion": {
       "durationMs": [
@@ -321,20 +329,20 @@ export const rhomeTokens = {
     }
   },
   "listingTypeTags": {
-    "style": "Flat boxed tag: mono uppercase, 1px ink border, radius 2, no tilt, no double rule, no card index numbers",
+    "style": "Sentence-case pill: Inter 600, soft fill, radius 999, no ink outline",
     "tiltDeg": 0,
     "values": [
       {
         "id": "roomInSharedApt",
-        "label": "ROOM IN SHARED APT"
+        "label": "Room in shared apt"
       },
       {
         "id": "sharedRoom",
-        "label": "SHARED ROOM"
+        "label": "Shared room"
       },
       {
         "id": "wholeUnit",
-        "label": "WHOLE UNIT"
+        "label": "Whole unit"
       }
     ],
     "replaces": "Card index numbering in the top hairline"
@@ -343,10 +351,10 @@ export const rhomeTokens = {
     "fill": "#FFB000",
     "glyph": "π",
     "glyphColor": "#111111",
-    "radius": 4,
-    "outlineLight": "1px solid #111111",
+    "radius": 8,
+    "outlineLight": "none",
     "outlineDark": "none (amber is 9.8:1 on #111111)",
-    "label": "PI · POWERED BY GROK/xAI",
+    "label": "Pi · Powered by Grok/xAI",
     "assets": [
       "icons/pi-badge-light.svg",
       "icons/pi-badge-light-128.png",
@@ -359,17 +367,17 @@ export const rhomeTokens = {
     ]
   },
   "cardFooter": {
-    "layout": "2-action bar under a 1px ink hairline",
+    "layout": "2-action bar under a whisper divider",
     "roommateDeck": [
       "Pass",
       "Interested"
     ],
     "listingDeck": [
       "Pass",
-      "Message host · Free"
+      "Message host"
     ],
-    "save": "Bookmark icon button in the top-right corner of the photo/header, outline when unsaved, filled when saved",
-    "messaging": "Message host is free",
+    "save": "Circular bookmark button in the top-right corner of the photo/header, outline when unsaved, filled when saved",
+    "messaging": "Message host",
     "superInterest": "Not in the footer. Paid Super Interest packs are OFF in beta."
   },
   "contrastRules": {
@@ -377,19 +385,19 @@ export const rhomeTokens = {
     "largeTextMin": 3,
     "uiMin": 3,
     "neverWhiteOnCoral": true,
-    "coralFillOnLightBg": "2.80:1, so coral buttons and coral fills carry a 1px ink keyline on light surfaces",
-    "amberBadgeOnLightBg": "1.66:1, so the Pi badge carries a 1px ink outline on light surfaces",
+    "coralFillOnLightBg": "Coral fills always pair with ink #111111 text and icons",
+    "amberBadgeOnLightBg": "Amber Pi badge always pairs with ink #111111 glyph",
     "report": "qa/contrast-direction-a.json"
   },
   "layout": {
-    "displayPoster": 92,
-    "displayPosterLineHeight": 0.88,
-    "displayPosterTracking": -0.045,
-    "displayPage": 40,
-    "displayPrice": 64,
-    "displayNumeral": 112,
-    "dispatchHeight": 32,
-    "heroPadY": 20
+    "displayPoster": 48,
+    "displayPosterLineHeight": 1.12,
+    "displayPosterTracking": -0.03,
+    "displayPage": 32,
+    "displayPrice": 28,
+    "displayNumeral": 40,
+    "dispatchHeight": 0,
+    "heroPadY": 28
   }
 } as const;
 
@@ -434,15 +442,15 @@ export function getSubwayColor(line: string): { bg: string; fg: string } {
   return SUBWAY_LINE_COLORS[key] || { bg: '#4A4F55', fg: '#FFFFFF' };
 }
 
-/** Normalized listing-type tag label per locked Direction A spec. */
+/** Normalized listing-type tag label for Direction 3 sentence-case pills. */
 export type ListingTypeTagId = 'roomInSharedApt' | 'sharedRoom' | 'wholeUnit' | 'roommate';
 export function getListingTypeTagLabel(roomType?: string | null, isWhole?: boolean): string {
   const t = String(roomType || '').toLowerCase();
   if (isWhole || t === 'entire' || t === 'whole' || t === 'whole_unit' || t === 'entire_place' || t === 'studio' || t === 'apartment') {
-    return 'WHOLE UNIT';
+    return 'Whole unit';
   }
   if (t === 'shared' || t === 'shared_room' || t === 'shared room') {
-    return 'SHARED ROOM';
+    return 'Shared room';
   }
-  return 'ROOM IN SHARED APT';
+  return 'Room in shared apt';
 }

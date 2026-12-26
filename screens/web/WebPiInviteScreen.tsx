@@ -169,7 +169,7 @@ export default function WebPiInviteScreen() {
         <View
           style={[
             s.hero,
-            Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any) : null,
+            Platform.OS === 'web' ? ({ backgroundColor: '#111111' } as any) : null,
           ]}
         >
           <View style={s.heroIcon}>
@@ -250,7 +250,7 @@ export default function WebPiInviteScreen() {
 }
 
 const s = StyleSheet.create({
-  hero: { backgroundColor: '#1A1A2E', borderRadius: R.xl, padding: 32, marginBottom: 24, alignItems: 'center' },
+  hero: { backgroundColor: '#111111', borderRadius: R.xl, padding: 32, marginBottom: 24, alignItems: 'center' },
   heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255,107,91,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   heroTitle: { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 8, textAlign: 'center' },
   heroSub: { fontSize: 14, color: 'rgba(255,255,255,0.6)', textAlign: 'center', maxWidth: 400, lineHeight: 22 },

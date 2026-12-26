@@ -16,7 +16,7 @@ const D = {
   ink3: '#6B6B6B',
   coral: palette.coral,
   coralTint: '#FFE9E6',
-  coralText: '#C62F28',
+  coralText: palette.coralText,
   rule: '#E3E3E0',
   surface: '#FFFFFF',
   bg2: '#F6F6F4',

@@ -19,9 +19,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { palette } from '../../constants/tokens';
 const C = {
-  bg: '#F4F4F2', card: '#FFFFFF', ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55',
-  primary: palette.coral, primaryLight: '#FFE9E6', secondary: '#FFB000', line: '#111111',
-  primaryText: '#C62F28',
+  bg: '#F2F3F5', card: '#FFFFFF', ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55',
+  primary: palette.coral, primaryLight: '#FFE9E6', secondary: '#FFB000', line: '#E4E6EB',
+  primaryText: palette.coralText,
 };
 
 const ROLES = [

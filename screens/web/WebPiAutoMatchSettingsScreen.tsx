@@ -210,7 +210,7 @@ export default function WebPiAutoMatchSettingsScreen() {
           </View>
         </Pressable>
 
-        <View style={[s.hero, Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any) : null]}>
+        <View style={[s.hero, Platform.OS === 'web' ? ({ backgroundColor: '#111111' } as any) : null]}>
           <View style={s.heroIcon}>
             <Text style={{ fontSize: 28, color: palette.coral, fontWeight: '800' }}>π</Text>
           </View>
@@ -377,7 +377,7 @@ export default function WebPiAutoMatchSettingsScreen() {
 const s = StyleSheet.create({
   backLink: { marginBottom: 20, alignSelf: 'flex-start' },
 
-  hero: { backgroundColor: '#1A1A2E', borderRadius: R.xl, padding: 28, marginBottom: 16, alignItems: 'center' },
+  hero: { backgroundColor: '#111111', borderRadius: R.xl, padding: 28, marginBottom: 16, alignItems: 'center' },
   heroIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,107,91,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   heroTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 8 },
   heroSub: { fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center', maxWidth: 420, lineHeight: 22 },

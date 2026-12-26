@@ -14,14 +14,14 @@ type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const H = {
   bg: '#FFFFFF',
-  bg2: '#F4F4F2',
-  bg3: '#E8E8E4',
+  bg2: '#F2F3F5',
+  bg3: '#E4E6EB',
   ink: '#111111',
   ink2: '#4A4F55',
   ink3: '#4A4F55',
   ink4: '#6B737C',
   primary: palette.coral,
-  primaryDark: '#E8402F',
+  primaryDark: palette.coral,
   primaryLight: '#FFE9E6',
   secondary: '#4ECDC4',
   info: '#5B7FFF',
@@ -30,11 +30,11 @@ export const H = {
   successLight: '#E6F9F0',
   warning: '#FFA500',
   warningLight: '#FFF4E0',
-  line: '#111111',
-  lineLight: '#D4D4CE',
+  line: '#E4E6EB',
+  lineLight: '#E4E6EB',
 };
 
-export const R = { sm: 4, md: 4, lg: 0, xl: 8, full: 999 };
+export const R = { sm: 12, md: 16, lg: 16, xl: 16, full: 999 };
 
 // Host menu is exactly: My Listings, Applications, Messages, Profile (utils/roleAccess HOST_WEB_NAV). Analytics, boosts,
 // pricing etc. stay reachable from those pages and by route; they are not top-level menu items.

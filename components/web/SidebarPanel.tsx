@@ -35,7 +35,9 @@ type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
 export const SIDEBAR_PANEL_WIDTH = 240;
 export const SIDEBAR_NARROW_BREAKPOINT = 768;
-export const SIDEBAR_TOPBAR_HEIGHT = 52;
+export const SIDEBAR_TOPBAR_HEIGHT = 56;
+export const MARKETPLACE_TOPBAR_HEIGHT = 64;
+export const MARKETPLACE_BOTTOMBAR_HEIGHT = 64;
 
 const C = {
   bg: webVar('bg'), bg2: webVar('bg2'), bg3: webVar('bg3'),
@@ -63,7 +65,7 @@ export function useSidebarMode(): 'hidden' | 'narrow' | 'wide' {
 function Row({ icon, label, active, onPress, badge, testID, piBadge }: { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number; testID?: string; piBadge?: boolean }) {
   const { isDark } = useThemeContext();
   const [hover, setHover] = useState(false);
-  const bg = active ? C.primaryLight : hover ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.04)') : 'transparent';
+  const bg = active ? C.primaryLight : hover ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(17,17,17,0.04)') : 'transparent';
   const color = active ? C.primaryDark : C.ink2;
   return (
     <Pressable
@@ -407,6 +409,15 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
               onPress={() => { onNavigateAway?.(); onSelect(it.key); }}
             />
           ))}
+          {isRenter ? (
+            <>
+              <Row icon="home" label="Whole Apartments" active={activeKey === 'WebExplore'} onPress={() => go('WebExplore')} testID="sidebar-whole-apts" />
+              {!items.some((it) => it.key === 'WebSavedListings') ? (
+                <Row icon="bookmark" label="Saved" active={activeKey === 'WebSavedListings'} onPress={() => go('WebSavedListings')} testID="sidebar-saved" />
+              ) : null}
+              <Row icon="users" label="Place-With-My-Group" active={activeKey === 'WebMyGroup' || activeKey === 'WebGroups'} onPress={() => go(isWholeRenter ? 'WebMyApartments' : 'WebMyGroup')} testID="sidebar-place-with-group" />
+            </>
+          ) : null}
           {isHost && !items.some((it) => it.key === 'Dashboard') ? (
             <Row icon="bar-chart-2" label="Dashboard" active={activeKey === 'WebHostDashboard' || activeKey === 'Dashboard'} onPress={() => go(dashboardKey)} testID="sidebar-dashboard" />
           ) : null}
@@ -492,7 +503,19 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           </View>
         ) : null}
 
+        {isRenter ? (
+          <View style={{ marginTop: 12, gap: 6 }} testID="sidebar-neighborhoods">
+            <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, paddingHorizontal: 10 }}>NYC neighborhoods</Text>
+            {['Bushwick', 'Bed-Stuy', 'Williamsburg', 'Harlem', 'Astoria'].map((hood) => (
+              <Row key={hood} icon="map-pin" label={hood} onPress={() => go('WebExplore', { q: hood })} />
+            ))}
+          </View>
+        ) : null}
+
         <View style={{ flex: 1, minHeight: 16 }} />
+        <Text style={{ fontSize: 14, lineHeight: 20, color: C.ink3, paddingHorizontal: 10, marginTop: 8 }} testID="sidebar-legal-footer">
+          Free to start for hosts and renters. NYC 18+ · Fair Housing · Tech platform, no broker fees.
+        </Text>
 
         {showUpgrade ? (
           <View style={ss.upgradeCard} testID="sidebar-upgrade">
@@ -544,6 +567,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const insideTabSidebar = useInsideTabSidebar();
+  const navigation = useNavigation<any>();
   useEffect(() => { if (mode !== 'narrow') setOpen(false); }, [mode]);
   useEffect(() => {
     if (!open || Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -552,11 +576,43 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
   if (mode === 'hidden' || !user || insideTabSidebar) return null;
+  const appRole = resolveAppRole(user);
+  const isRenter = appRole === 'renter';
+  const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
+
   if (mode === 'wide') {
     return (
-      <View style={ss.sidebar}>
-        <SidebarPanelBody {...props} />
-      </View>
+      <>
+        <View style={ss.marketTop} testID="marketplace-topbar">
+          <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} />
+          <Pressable onPress={() => go('WebExplore')} style={ss.searchPill} accessibilityRole="search">
+            <Feather name="search" size={16} color={C.ink3} />
+            <Text style={ss.searchPillText}>Search NYC rooms and apartments</Text>
+          </Pressable>
+          <View style={ss.topTabs}>
+            {[
+              { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
+              { key: 'WebExplore', label: 'Whole Apts', icon: 'home' as FeatherName },
+              { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
+              { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
+            ].map((tab) => {
+              const on = props.activeKey === tab.key;
+              return (
+                <Pressable key={tab.key} onPress={() => go(tab.key)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label}>
+                  <Feather name={tab.icon} size={16} color={on ? C.primaryDark : C.ink2} />
+                  <Text style={[ss.topTabText, on && { color: C.primaryDark, fontWeight: '700' }]}>{tab.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable onPress={() => go(isRenter ? 'WebCreateListing' : 'WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
+            <Text style={ss.postCtaText}>Post a room</Text>
+          </Pressable>
+        </View>
+        <View style={ss.sidebar}>
+          <SidebarPanelBody {...props} />
+        </View>
+      </>
     );
   }
   return (
@@ -566,7 +622,34 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
           <Feather name="menu" size={22} color={C.ink} />
         </Pressable>
         <WebBrandLogo height={26} tone={isDark ? 'onDark' : 'onLight'} />
+        <View style={{ flex: 1 }} />
+        <Pressable onPress={() => go('WebCreateListing')} style={ss.postCtaSm} accessibilityRole="button" accessibilityLabel="Post">
+          <Text style={ss.postCtaText}>Post</Text>
+        </Pressable>
       </View>
+      {isRenter ? (
+        <View style={ss.bottomBar} testID="marketplace-bottombar">
+          {[
+            { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
+            { key: 'WebAIAssistant', label: 'Pi', icon: 'cpu' as FeatherName, pi: true },
+            { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
+            { key: 'WebSavedListings', label: 'Saved', icon: 'bookmark' as FeatherName },
+            { key: 'WebMessages', label: 'Chat', icon: 'message-circle' as FeatherName },
+          ].map((tab) => {
+            const on = props.activeKey === tab.key;
+            return (
+              <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.label}>
+                {tab.pi ? (
+                  <View style={ss.piTabBadge}><Text style={ss.piTabGlyph}>π</Text></View>
+                ) : (
+                  <Feather name={tab.icon} size={18} color={on ? C.primaryDark : C.ink2} />
+                )}
+                <Text style={[ss.bottomTabText, on && { color: C.primaryDark }]}>{tab.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View style={ss.drawer} testID="sidebar-drawer">
@@ -582,22 +665,50 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
 /** Left padding for page content next to the sidebar, top padding under the narrow top bar. */
 export function useSidebarInsets(): { paddingLeft: number; paddingTop: number } {
   const mode = useSidebarMode();
-  if (mode === 'wide') return { paddingLeft: SIDEBAR_PANEL_WIDTH, paddingTop: 0 };
+  if (mode === 'wide') return { paddingLeft: SIDEBAR_PANEL_WIDTH, paddingTop: MARKETPLACE_TOPBAR_HEIGHT };
   if (mode === 'narrow') return { paddingLeft: 0, paddingTop: SIDEBAR_TOPBAR_HEIGHT };
   return { paddingLeft: 0, paddingTop: 0 };
 }
 
 const ss = StyleSheet.create({
   sidebar: {
-    position: 'fixed' as any, top: 0, left: 0, bottom: 0, width: SIDEBAR_PANEL_WIDTH,
-    backgroundColor: C.bg, borderRightWidth: 1, borderRightColor: C.line, zIndex: 200,
+    position: 'fixed' as any, top: MARKETPLACE_TOPBAR_HEIGHT, left: 0, bottom: 0, width: SIDEBAR_PANEL_WIDTH,
+    backgroundColor: C.bg, zIndex: 200,
+    ...(Platform.OS === 'web' ? ({ boxShadow: '1px 0 0 rgba(17,17,17,0.06)' } as any) : {}),
   },
+  marketTop: {
+    position: 'fixed' as any, top: 0, left: 0, right: 0, height: MARKETPLACE_TOPBAR_HEIGHT,
+    backgroundColor: C.bg, zIndex: 320, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any) : {}),
+  },
+  searchPill: {
+    minWidth: 220, maxWidth: 320, height: 40, borderRadius: 999, backgroundColor: C.bg2,
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
+  },
+  searchPillText: { fontSize: 14, color: C.ink3 },
+  topTabs: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  topTab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  topTabOn: { backgroundColor: C.primaryLight },
+  topTabText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
+  postCta: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  postCtaSm: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 14, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  postCtaText: { color: '#111111', fontWeight: '700', fontSize: 14 },
   topbar: {
     position: 'fixed' as any, top: 0, left: 0, right: 0, height: SIDEBAR_TOPBAR_HEIGHT,
-    backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line, zIndex: 300,
+    backgroundColor: C.bg, zIndex: 300,
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10,
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any) : {}),
   },
-  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 4, borderWidth: 1, borderColor: '#111111' },
+  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: C.bg2 },
+  bottomBar: {
+    position: 'fixed' as any, left: 0, right: 0, bottom: 0, height: MARKETPLACE_BOTTOMBAR_HEIGHT,
+    backgroundColor: C.bg, zIndex: 320, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 -1px 0 rgba(17,17,17,0.06)' } as any) : {}),
+  },
+  bottomTab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48 },
+  bottomTabText: { fontSize: 12, fontWeight: '600', color: C.ink2 },
+  piTabBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: palette.amber, alignItems: 'center', justifyContent: 'center' },
+  piTabGlyph: { color: '#111111', fontWeight: '800', fontSize: 16 },
   drawer: { width: 280, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: C.bg },
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' },
   inner: { paddingHorizontal: 12, paddingTop: 20, paddingBottom: 16, minHeight: '100%' as any },
@@ -605,16 +716,16 @@ const ss = StyleSheet.create({
   modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   modeDot: { width: 8, height: 8, borderRadius: 4 },
   modeText: { fontSize: 12, fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 4, gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 12, gap: 10 },
   rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 14, flex: 1 },
-  badge: { backgroundColor: palette.coral, borderWidth: 1, borderColor: '#111111', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 2, minWidth: 20, alignItems: 'center' },
+  badge: { backgroundColor: palette.coral, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, minWidth: 20, alignItems: 'center' },
   badgeText: { color: '#111111', fontSize: 11, fontWeight: '700' },
-  modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 4, padding: 2, borderWidth: 1, borderColor: C.line },
-  modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 2 },
+  modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 999, padding: 2 },
+  modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 999 },
   modePillOn: { backgroundColor: '#111111' },
-  card: { marginTop: 10, padding: 8, borderRadius: 0, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
-  cardTitle: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: C.ink4 },
+  card: { marginTop: 10, padding: 10, borderRadius: 16, backgroundColor: C.bg2 },
+  cardTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
   cardCount: { fontSize: 11, fontWeight: '700', color: C.ink3 },
   stat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 5, paddingHorizontal: 4, borderRadius: 8 },
   statValue: { fontSize: 15, fontWeight: '800', color: C.ink },
@@ -624,18 +735,18 @@ const ss = StyleSheet.create({
   checkDone: { backgroundColor: C.success, borderColor: C.success },
   setupLabel: { flex: 1, fontSize: 12.5, color: C.ink2, fontWeight: '600' },
   setupDone: { color: C.ink4, textDecorationLine: 'line-through' },
-  upgradeCard: { marginTop: 12, padding: 12, borderRadius: 0, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFE9E6' },
+  upgradeCard: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: '#FFE9E6' },
   upgradeTitle: { fontSize: 14, fontWeight: '800', color: C.primaryDark },
   upgradeBody: { fontSize: 12, color: C.ink2, marginTop: 4, lineHeight: 16 },
-  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: palette.coral, alignItems: 'center' },
+  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 999, backgroundColor: palette.coral, alignItems: 'center' },
   upgradeBtnText: { color: '#111111', fontWeight: '700', fontSize: 13 },
   accountPinned: { marginHorizontal: 12, marginBottom: 12, marginTop: 8 },
-  account: { marginTop: 10, padding: 10, borderRadius: 0, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2 },
+  account: { marginTop: 10, padding: 10, borderRadius: 16, backgroundColor: C.bg2 },
   accountTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   accountName: { fontSize: 13, fontWeight: '700', color: C.ink },
   accountEmail: { fontSize: 11.5, color: C.ink3, marginTop: 1 },
   accountBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  planBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
+  planBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: C.bg },
   planText: { fontSize: 11, fontWeight: '700', color: C.ink2 },
   signOut: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 4 },
   signOutText: { fontSize: 12, fontWeight: '700', color: C.ink2 },

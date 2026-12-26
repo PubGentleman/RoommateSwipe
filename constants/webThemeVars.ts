@@ -1,5 +1,5 @@
 /**
- * Web Direction A+ Signal Coral CSS variables.
+ * Web Direction 3 Marketplace CSS variables.
  * Light mode is active in Phase 1; dark mode tokens are scaffolded for Phase 2.
  * Hex values live in theme/rhomeTokens.ts.
  */
@@ -14,7 +14,7 @@ export type WebVarKey = typeof WEB_VAR_KEYS[number];
 export const WEB_LIGHT: Record<WebVarKey, string> = {
   bg: LIGHT.surface, bg2: LIGHT.bg, bg3: LIGHT.surface2,
   ink: LIGHT.ink, ink2: LIGHT.muted, ink3: LIGHT.muted, ink4: LIGHT.muted,
-  line: LIGHT.rule, lineLight: '#D4D4CE',
+  line: LIGHT.rule, lineLight: '#E4E6EB',
   primaryDark: LIGHT.coralText, primaryLight: LIGHT.coralTint, secondaryLight: LIGHT.amberTint,
 };
 export const WEB_DARK: Record<WebVarKey, string> = {

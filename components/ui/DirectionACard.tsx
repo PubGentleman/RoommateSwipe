@@ -3,17 +3,21 @@ import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { getRhomeColors, getSubwayColor, type RhomeThemeMode } from '../../theme/rhomeTokens';
 import { BookmarkIcon, XIcon } from './LucideIcons';
 
-/** Flat boxed tag: mono 700 uppercase, 1px #111111 border, radius 2, 0 deg tilt, no double rule. */
+const FONT_BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
+const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
+const SHADOW = Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {};
+
+/** Sentence-case listing type pill. */
 export function ListingTypeTag({ label, mode = 'light' }: { label: string; mode?: RhomeThemeMode }) {
   const c = getRhomeColors(mode);
   return (
-    <View style={[s.typeTag, { borderColor: c.ink, backgroundColor: c.surface }]}>
-      <Text style={[s.typeTagText, { color: c.ink }]} numberOfLines={1}>{label.toUpperCase()}</Text>
+    <View style={[s.typeTag, { backgroundColor: c.surface2 }]}>
+      <Text style={[s.typeTagText, { color: c.ink }]} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
 
-/** 44x44 corner Save Bookmark button: outline unsaved, coral fill + ink stroke saved. */
+/** Circular Save button floating on listing photos. */
 export function SaveBookmarkButton({
   saved,
   onPress,
@@ -37,7 +41,7 @@ export function SaveBookmarkButton({
       testID={testID}
       style={[
         s.saveBtn,
-        { backgroundColor: c.surface, borderColor: c.rule },
+        { backgroundColor: c.surface },
       ]}
     >
       <BookmarkIcon size={19} color={c.ink} filled={saved} fillColor={c.coral} />
@@ -45,7 +49,7 @@ export function SaveBookmarkButton({
   );
 }
 
-/** Official MTA colored subway line bullets paired with mono commute text. */
+/** Official MTA colored subway line bullets paired with commute text. */
 export function SubwayBullets({
   lines,
   commuteText,
@@ -69,13 +73,13 @@ export function SubwayBullets({
         );
       })}
       {commuteText ? (
-        <Text style={[s.commuteText, { color: c.muted }]} numberOfLines={1}>{commuteText.toUpperCase()}</Text>
+        <Text style={[s.commuteText, { color: c.muted }]} numberOfLines={1}>{commuteText}</Text>
       ) : null}
     </View>
   );
 }
 
-/** Flat rectangular attribute chips (radius 2, 1px ink border, mono uppercase). */
+/** Rounded attribute chips. */
 export function AttributeChips({ items, mode = 'light' }: { items: string[]; mode?: RhomeThemeMode }) {
   const c = getRhomeColors(mode);
   const clean = items.filter(Boolean).slice(0, 4);
@@ -83,15 +87,15 @@ export function AttributeChips({ items, mode = 'light' }: { items: string[]; mod
   return (
     <View style={s.chipRow}>
       {clean.map((txt, i) => (
-        <View key={i} style={[s.chip, { borderColor: c.ink, backgroundColor: c.surface }]}>
-          <Text style={[s.chipText, { color: c.ink }]} numberOfLines={1}>{txt.toUpperCase()}</Text>
+        <View key={i} style={[s.chip, { backgroundColor: c.surface2 }]}>
+          <Text style={[s.chipText, { color: c.ink }]} numberOfLines={1}>{txt}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-/** 2-action footer bar under 1px ink hairline: Pass + Interested (roommate) OR Pass + Message host · Free (listing). */
+/** 2-action footer bar: Pass + Interested (roommate) OR Pass + Message host (listing). */
 export function CardFooterActions({
   primaryLabel,
   onPass,
@@ -122,7 +126,7 @@ export function CardFooterActions({
         testID={passTestID}
         style={({ pressed }) => [
           s.passBtn,
-          { backgroundColor: c.surface, borderColor: c.rule, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+          { backgroundColor: c.surface2, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
         ]}
       >
         <XIcon size={15} color={c.ink} />
@@ -136,7 +140,7 @@ export function CardFooterActions({
         testID={primaryTestID}
         style={({ pressed }) => [
           s.primaryBtn,
-          { backgroundColor: pressed ? c.coralPressed : c.coral, borderColor: c.ink, opacity: disabled ? 0.5 : 1 },
+          { backgroundColor: pressed ? c.coralPressed : c.coral, opacity: disabled ? 0.5 : 1 },
         ]}
       >
         <Text style={[s.primaryText, { color: c.onCoral }]} numberOfLines={1}>{primaryLabel}</Text>
@@ -147,31 +151,28 @@ export function CardFooterActions({
 
 const s = StyleSheet.create({
   typeTag: {
-    borderWidth: 1,
-    borderRadius: 2,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     alignSelf: 'flex-start',
   },
   typeTagText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    ...(Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {}),
+    fontSize: 14,
+    fontWeight: '600',
+    ...FONT_BODY,
   },
   saveBtn: {
     position: 'absolute' as any,
-    top: 8,
-    right: 8,
+    top: 10,
+    right: 10,
     width: 44,
     height: 44,
-    borderWidth: 1,
-    borderRadius: 4,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 4,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: 'none' } as any) : {}),
+    ...SHADOW,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   transitRow: {
     flexDirection: 'row',
@@ -189,64 +190,60 @@ const s = StyleSheet.create({
   subwayText: {
     fontSize: 11,
     fontWeight: '700',
-    ...(Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {}),
+    ...FONT_DISPLAY,
   },
   commuteText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '500',
-    letterSpacing: 0.3,
     marginLeft: 2,
-    ...(Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantNumeric: 'tabular-nums' } as any) : {}),
+    fontVariantNumeric: 'tabular-nums',
+    ...FONT_BODY,
   },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
-    borderWidth: 1,
-    borderRadius: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   chipText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    ...(Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {}),
+    fontSize: 14,
+    fontWeight: '600',
+    ...FONT_BODY,
   },
   footer: {
     flexDirection: 'row',
     gap: 8,
-    padding: 8,
+    padding: 10,
     borderTopWidth: 1,
   },
   passBtn: {
     flex: 1,
     minHeight: 46,
-    borderWidth: 1,
-    borderRadius: 4,
+    borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
     paddingHorizontal: 10,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: 'none' } as any) : {}),
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   passText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '600',
-    ...(Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {}),
+    ...FONT_BODY,
   },
   primaryBtn: {
     flex: 1.6,
     minHeight: 46,
-    borderWidth: 1,
-    borderRadius: 4,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: 'none' } as any) : {}),
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   primaryText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '600',
-    ...(Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {}),
+    ...FONT_BODY,
   },
 });

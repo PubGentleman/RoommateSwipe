@@ -133,7 +133,9 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   const savedSearchId: string | undefined = route?.params?.savedSearchId;
   const { width } = useWindowDimensions();
   const isNarrow = width < 520;
-  const showMap = width >= 1100;
+  const showMap = !!(route.params as any)?.focusListingId && width >= 900;
+  const marketCols = width >= 1100 ? 3 : 2;
+  const showMarketRail = width >= 1200 && !showMap;
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
   // Search text intentionally does NOT persist between visits — it always
   // starts blank so renters get a fresh search each time they return.
@@ -544,7 +546,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
     <Wrap>
     <MoveBasicsNudge onPress={() => nav.navigate('WebProfileQuestionnaire' as any, { section: 'move' } as any)}
       colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, onPrimary: C.onPrimary }} />
-    <View style={[s.layout, !showMap && { flexDirection: 'column' }]}>
+    <View style={[s.layout, !showMap && { flexDirection: showMarketRail ? 'row' : 'column' }]}>
       <View style={[
         showMap
           ? { width: 480, flexGrow: 0, flexShrink: 0, flexBasis: 480, borderRightWidth: 1, borderRightColor: C.lineLight }
@@ -585,8 +587,8 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
               ) : null}
             </Pressable>
             <Pressable style={s.primaryBtn} onPress={openAi}>
-              <Feather name="cpu" size={14} color="#fff" />
-              <Text style={s.primaryBtnText}>AI</Text>
+              <Feather name="cpu" size={14} color="#111111" />
+              <Text style={s.primaryBtnText}>Ask Pi</Text>
             </Pressable>
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
@@ -652,7 +654,32 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
           </View>
         ) : null}
 
-        <ScrollView contentContainerStyle={s.grid}>
+        <ScrollView contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }]}>
+          <View style={s.groupCard} testID="place-with-my-group-card">
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.groupCardTitle}>Place-With-My-Group</Text>
+              <Text style={s.groupCardBody}>
+                {myGroupId
+                  ? `${shortlistedIds.size} vote${shortlistedIds.size === 1 ? '' : 's'} on your group shortlist`
+                  : 'Shortlist places together, then invite friends to vote.'}
+              </Text>
+            </View>
+            <View style={s.avatarStack}>
+              {['A', 'B', 'C'].map((ch, i) => (
+                <View key={ch} style={[s.avatarDot, { marginLeft: i === 0 ? 0 : -8, backgroundColor: i === 1 ? LIGHT.amber : LIGHT.coralTint }]}>
+                  <Text style={s.avatarDotText}>{ch}</Text>
+                </View>
+              ))}
+            </View>
+            <Pressable
+              onPress={() => { try { nav.navigate(myGroupId ? 'WebMyGroup' : 'WebGroups'); } catch { /* no-op */ } }}
+              style={s.groupCardBtn}
+              accessibilityRole="button"
+              accessibilityLabel={myGroupId ? 'Open Group' : '+ Invite'}
+            >
+              <Text style={s.groupCardBtnText}>{myGroupId ? 'Open Group' : '+ Invite'}</Text>
+            </Pressable>
+          </View>
           {loadState === 'loading' ? (
             <View style={{ padding: 32, alignItems: 'center', width: '100%' }}>
               <ActivityIndicator color={C.primary} />
@@ -727,19 +754,13 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
             const savedNow = saved.includes(l.id);
             const tInfo = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
             return (
-              <View key={l.id} style={s.card} testID={'listing-card-' + l.id}>
-                <View style={s.cardTagBar}>
-                  <ListingTypeTag label={typeTag} />
-                  {l.boosted ? (
-                    <Text style={s.cardHostTag}>BOOSTED</Text>
-                  ) : null}
-                </View>
+              <View key={l.id} style={[s.card, { width: marketCols === 3 ? '31.8%' : '48%' }]} testID={'listing-card-' + l.id}>
                 <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
-                  <View style={[s.cardImg, { backgroundColor: '#E8E8E4' }]}>
+                  <View style={[s.cardImg, { backgroundColor: LIGHT.surface2 }]}>
                     {l.photo ? (
                       <Image source={{ uri: l.photo }} style={s.cardImgPhoto} resizeMode="cover" />
                     ) : (
-                      <Text style={s.photoPlaceholderText}>PHOTO</Text>
+                      <Text style={s.photoPlaceholderText}>Photo</Text>
                     )}
                     <SaveBookmarkButton
                       saved={savedNow}
@@ -747,20 +768,16 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
                       label={savedNow ? 'Remove from saved' : 'Save listing'}
                       testID={'explore-save-' + l.id}
                     />
+                    {l.boosted ? <Text style={s.cardHostTag}>BOOSTED</Text> : null}
                   </View>
                 </Pressable>
                 <View style={s.cardBody}>
                   <Pressable onPress={() => onCardPress(l.id)}>
-                    <View style={s.priceRow}>
-                      <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
-                        {l.price.replace('/mo', '')}
-                        <Text style={s.cardMo}>/mo</Text>
-                      </Text>
-                      <Text style={s.cardNeigh} numberOfLines={1}>{String(l.neighborhood || '').toUpperCase()}</Text>
-                    </View>
-                    {l.title ? <Text style={s.cardTitle} numberOfLines={1} testID={'card-title-' + l.id}>{l.title}</Text> : null}
-                    <Text style={s.cardMeta} numberOfLines={1}>
-                      {l.rooms && l.rooms.length ? `${roomsOpenText(l.rooms)} · ` : ''}{l.meta}
+                    <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
+                      {l.price.replace('/mo', '')}/mo · {l.neighborhood || 'NYC'}
+                    </Text>
+                    <Text style={s.cardMeta} numberOfLines={1} testID={'card-title-' + l.id}>
+                      {typeTag}{l.meta ? ` · ${l.meta}` : ''}
                     </Text>
                   </Pressable>
                   {(() => {
@@ -775,13 +792,16 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
                       </>
                     );
                   })()}
-                  <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
                   <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
-                  <PiTriggerStrip
-                    title={wholeOrGroupOnly ? 'ASK PI ABOUT THIS PLACE' : 'ASK PI ABOUT THIS ROOM'}
+                  <Pressable
                     onPress={() => setPiListing(l)}
                     testID={'pi-trigger-listing-' + l.id}
-                  />
+                    style={s.piPill}
+                    accessibilityRole="button"
+                    accessibilityLabel={fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}
+                  >
+                    <Text style={s.piPillText}>{fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}</Text>
+                  </Pressable>
                   {groupSeeker && myGroupId ? (
                     <Pressable
                       onPress={() => { void toggleGroupShortlist(l.id); }}
@@ -791,20 +811,19 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
                       accessibilityState={{ selected: shortlistedIds.has(l.id), disabled: shortlistBusyIds.has(l.id) }}
                       style={{
                         marginTop: 6, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
-                        paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6,
-                        borderWidth: 1, borderColor: shortlistedIds.has(l.id) ? '#0D9488' : '#111111',
-                        backgroundColor: shortlistedIds.has(l.id) ? '#CCFBF1' : '#FFFFFF',
+                        paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999,
+                        backgroundColor: shortlistedIds.has(l.id) ? LIGHT.coralTint : LIGHT.surface2,
                       }}
                     >
-                      <Feather name={shortlistedIds.has(l.id) ? 'check' : 'plus'} size={13} color={shortlistedIds.has(l.id) ? '#0F766E' : '#111111'} />
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: shortlistedIds.has(l.id) ? '#0F766E' : '#111111' }}>
+                      <Feather name={shortlistedIds.has(l.id) ? 'check' : 'plus'} size={13} color="#111111" />
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>
                         {shortlistedIds.has(l.id) ? 'On group shortlist' : 'Add to group shortlist'}
                       </Text>
                     </Pressable>
                   ) : null}
                 </View>
                 <CardFooterActions
-                  primaryLabel="Message host · Free"
+                  primaryLabel="Message host"
                   passLabel="Pass"
                   onPass={() => { setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id])); setLastPassed({ id: l.id, title: l.title || l.neighborhood }); }}
                   onPrimary={() => onCardPress(l.id)}
@@ -820,6 +839,29 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
       {showMap ? (
         <View style={s.mapPane}>
           <WebGoogleMap pins={realMapPins} zoom={focusCenter ? 15 : 12} center={focusCenter} />
+        </View>
+      ) : showMarketRail ? (
+        <View style={s.marketRail} testID="discover-right-rail">
+          <View style={s.railCardAmber}>
+            <Text style={s.railTitle}>Pi Daily Feed</Text>
+            {['Compare top 2', 'Estimate rent split', 'Draft intro note'].map((label) => (
+              <Pressable key={label} onPress={openAi} style={s.railPrompt} accessibilityRole="button">
+                <Text style={s.railPromptText}>{label}</Text>
+              </Pressable>
+            ))}
+            <Text style={s.railNote}>Pi learning is off by default</Text>
+          </View>
+          <View style={s.railCard}>
+            <Text style={s.railTitle}>Group shortlist</Text>
+            <Text style={s.railBody}>{shortlistedIds.size ? `${shortlistedIds.size} places waiting on votes` : 'Invite your group to vote on places.'}</Text>
+            <Pressable onPress={() => { try { nav.navigate(myGroupId ? 'WebMyGroup' : 'WebGroups'); } catch {} }} style={s.railPrompt}>
+              <Text style={s.railPromptText}>{myGroupId ? 'Open Group' : '+ Invite'}</Text>
+            </Pressable>
+          </View>
+          <View style={s.railCard}>
+            <Text style={s.railTitle}>Growing in NYC</Text>
+            <Text style={s.railBody}>Growing in NYC — turn on alerts for new apartments</Text>
+          </View>
         </View>
       ) : null}
     </View>
@@ -1024,7 +1066,7 @@ const fs = StyleSheet.create({
   resetBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
   resetBtnText: { fontSize: 14, color: C.ink2, fontWeight: '600' },
   applyBtn: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10, backgroundColor: C.primary },
-  applyBtnText: { fontSize: 14, color: '#fff', fontWeight: '700' },
+  applyBtnText: { fontSize: 14, color: '#111111', fontWeight: '700' },
 });
 
 const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode; dashed?: boolean; active?: boolean; onPress?: () => void }) => (
@@ -1039,12 +1081,12 @@ const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode
       active && { backgroundColor: palette.coral, borderColor: 'transparent' },
     ]}
   >
-    <Text style={{ fontSize: 13, color: active ? '#FFFFFF' : C.ink3, fontWeight: '600' }}>{children}</Text>
+    <Text style={{ fontSize: 14, color: active ? '#111111' : C.ink3, fontWeight: '600' }}>{children}</Text>
   </Pressable>
 );
 
 const s = StyleSheet.create({
-  layout: { flex: 1, flexDirection: 'row', backgroundColor: C.bg, maxWidth: '100%', overflow: 'hidden' },
+  layout: { flex: 1, flexDirection: 'row', backgroundColor: LIGHT.bg, maxWidth: '100%', overflow: 'hidden' },
   listings: { flex: 1, minWidth: 0, maxWidth: '100%' },
   topBar: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -1059,8 +1101,8 @@ const s = StyleSheet.create({
   },
   search: { paddingHorizontal: 24, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight, backgroundColor: C.bg },
   input: {
-    flex: 1, minWidth: 0, height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line,
-    backgroundColor: C.bg, fontSize: 14, color: C.ink,
+    flex: 1, minWidth: 0, height: 40, paddingHorizontal: 12, borderRadius: 16, borderWidth: 0,
+    backgroundColor: LIGHT.surface2, fontSize: 16, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },
   outlineBtn: { height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, flexShrink: 0 },
@@ -1071,7 +1113,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center',
   },
   filterCountPillText: { fontSize: 11, fontWeight: '800', color: '#111111' },
-  primaryBtn: { height: 40, paddingHorizontal: 12, borderRadius: 4, borderWidth: 1, borderColor: LIGHT.ink, backgroundColor: LIGHT.coral, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, flexShrink: 0 },
+  primaryBtn: { height: 40, paddingHorizontal: 12, borderRadius: 999, backgroundColor: LIGHT.amber, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, flexShrink: 0 },
   primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#111111' },
   tabsRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -1100,21 +1142,44 @@ const s = StyleSheet.create({
   },
   saveSearchText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
   clearAllText: { fontSize: 12, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
-  grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
   card: {
-    width: '48.5%', marginBottom: 16,
-    backgroundColor: '#FFFFFF', borderRadius: 0,
-    overflow: 'hidden', borderWidth: 1, borderColor: '#111111',
+    marginBottom: 8,
+    backgroundColor: '#FFFFFF', borderRadius: 16,
+    overflow: 'hidden',
+    ...( { boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any),
   },
+  groupCard: {
+    width: '100%', marginBottom: 8, padding: 16, borderRadius: 16, backgroundColor: '#FFFFFF',
+    flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+    ...( { boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any),
+  },
+  groupCardTitle: { fontSize: 16, fontWeight: '800', color: '#111111' },
+  groupCardBody: { fontSize: 14, color: '#4A4F55', marginTop: 4 },
+  groupCardBtn: { backgroundColor: LIGHT.coral, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  groupCardBtnText: { color: '#111111', fontWeight: '700', fontSize: 14 },
+  avatarStack: { flexDirection: 'row', alignItems: 'center' },
+  avatarDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
+  avatarDotText: { fontSize: 12, fontWeight: '800', color: '#111111' },
+  piPill: { alignSelf: 'flex-start', backgroundColor: LIGHT.amberTint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  piPillText: { fontSize: 14, fontWeight: '700', color: LIGHT.amberText },
+  marketRail: { width: 300, padding: 16, gap: 12 },
+  railCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, gap: 8, ...( { boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) },
+  railCardAmber: { backgroundColor: LIGHT.amberTint, borderRadius: 16, padding: 16, gap: 8 },
+  railTitle: { fontSize: 16, fontWeight: '800', color: '#111111' },
+  railBody: { fontSize: 14, lineHeight: 20, color: '#4A4F55' },
+  railPrompt: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 10 },
+  railPromptText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  railNote: { fontSize: 14, color: LIGHT.amberText, marginTop: 4 },
   cardTagBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#111111', gap: 8 },
-  cardHostTag: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5, color: '#4A4F55' },
+  cardHostTag: { position: 'absolute' as any, left: 10, bottom: 10, fontSize: 14, fontWeight: '700', color: '#111111', backgroundColor: '#FFFFFF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   photoPlaceholderText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: '#4A4F55' },
   cardBody: { padding: 12, gap: 6 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   cardMo: { fontSize: 12, fontWeight: '500', color: '#4A4F55' },
   cardNeigh: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: '#4A4F55', flexShrink: 1 },
   cardTitle: { fontSize: 13.5, fontWeight: '700', color: '#111111' },
-  cardImg: { width: '100%', aspectRatio: 4 / 3, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: '#111111' },
+  cardImg: { width: '100%', aspectRatio: 4 / 3, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden', margin: 10, borderRadius: 16 },
   cardImgPhoto: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   saveBtn: {
     position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,
@@ -1133,9 +1198,9 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
   hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
-  cardPrice: { fontSize: 22, fontWeight: '800', color: '#111111' },
+  cardPrice: { fontSize: 16, fontWeight: '800', color: '#111111', fontVariantNumeric: 'tabular-nums' },
   cardLoc: { fontSize: 13, color: C.ink2, fontWeight: '600', marginTop: 4 },
-  cardMeta: { fontSize: 12, color: C.ink3, marginTop: 2 },
+  cardMeta: { fontSize: 14, color: C.ink3, marginTop: 2 },
   matchPill: {
     backgroundColor: 'rgba(255,107,91,0.15)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.3)',
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,

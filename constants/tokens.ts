@@ -5,14 +5,14 @@ const LIGHT = getRhomeColors('light');
 const DARK = getRhomeColors('dark');
 
 /**
- * Design tokens — Direction A+ Option 1 Signal Coral.
+ * Design tokens — Direction 3 Facebook Marketplace & Community Hub.
  * Light mode is active. Dark mode is scaffolded for Phase 2.
  * Brand coral ALWAYS carries ink text (onCoral). Never white on coral.
  * Pi uses flat amber with ink. Values come from theme/rhomeTokens.ts.
  */
 export const palette = {
   coral: LIGHT.coral,
-  coralDeep: '#BD2B24',   // native text on surface2 (#E8E8E4) where locked coralText is 4.45:1
+  coralDeep: '#BD2B24',   // native text on surface2 where locked coralText is slightly under 4.5:1
   coralText: LIGHT.coralText,
   ink: LIGHT.ink,
   ink2: LIGHT.muted,
@@ -32,7 +32,7 @@ export const palette = {
 
 export const tokens = {
   primary: palette.coral,
-  onPrimary: palette.ink,          // #111111 on #FF5A4A (>= 6:1; never white)
+  onPrimary: palette.ink,          // ink on coral (>= 6:1; never white)
   primaryStrong: palette.coralDeep,
   onPrimaryStrong: palette.white,
   primaryText: palette.coralText,
@@ -94,13 +94,13 @@ export function opaque(preferred: string | undefined, fallback: string): string 
 }
 
 /* ----------------------------------------------------------------------------------------
- * Light (active) / Dark (Phase 2 scaffold) Direction A palettes.
+ * Light (active) / Dark (Phase 2 scaffold) Direction 3 palettes.
  * Every text key reaches >= 4.5:1 on every surface key (enforced by tests/theme.test.ts).
  * ---------------------------------------------------------------------------------------- */
 const darkColorsRaw = {
   text: '#F4F4F2',
   textSecondary: '#B8B8B8',
-  buttonText: palette.ink,            // #111111 on #FF5A4A
+  buttonText: palette.ink,            // ink on coral
   tabIconDefault: '#B8B8B8',
   tabIconSelected: palette.coral,
   link: palette.coral,
@@ -148,15 +148,15 @@ export const darkColors: AppColors = darkColorsRaw;
 export const lightColors: AppColors = {
   text: '#111111',
   textSecondary: '#4A4F55',
-  buttonText: '#FFFFFF',              // text on primary (coralText #C62F28) for legacy native buttons; Direction A coral fills use #FF5A4A + #111111
+  buttonText: '#FFFFFF',              // text on primary for legacy native buttons; coral fills use ink on coral
   tabIconDefault: '#4A4F55',
   tabIconSelected: palette.coralDeep,
   link: palette.coralDeep,
-  background: '#F4F4F2',
-  backgroundRoot: '#F4F4F2',
+  background: '#F2F3F5',
+  backgroundRoot: '#F2F3F5',
   backgroundDefault: '#FFFFFF',
-  backgroundSecondary: '#E8E8E4',
-  backgroundTertiary: '#E8E8E4',
+  backgroundSecondary: '#E4E6EB',
+  backgroundTertiary: '#E4E6EB',
   card: '#FFFFFF',
   cardElevated: '#FFFFFF',
   primary: palette.coralDeep,         // passes >= 4.5:1 as text on all light surfaces including surface2
@@ -170,11 +170,11 @@ export const lightColors: AppColors = {
   pi: LIGHT.amberText,
   piFill: LIGHT.amber,
   onPi: LIGHT.onAmber,
-  border: '#111111',
-  borderLight: '#D4D4CE',
-  cardShadow: 'rgba(0, 0, 0, 0)',
+  border: '#E4E6EB',
+  borderLight: '#E4E6EB',
+  cardShadow: 'rgba(17, 17, 17, 0.06)',
   overlay: 'rgba(17, 17, 17, 0.5)',
-  inputBackground: '#E8E8E4',
+  inputBackground: '#E4E6EB',
   tabBar: '#FFFFFF',
   headerBackground: '#FFFFFF',
   statusBar: 'dark',
@@ -187,7 +187,7 @@ export const lightColors: AppColors = {
   textMuted: '#4A4F55',
   overlayDark: 'rgba(17,17,17,0.5)',
   overlayStrong: 'rgba(17,17,17,0.75)',
-  shimmer: '#E8E8E4',
+  shimmer: '#E4E6EB',
 };
 
 export const TEXT_KEYS = ['text', 'textSecondary', 'textMuted', 'textFaint', 'link', 'primary', 'secondary', 'success', 'warning', 'error', 'info', 'pi', 'tabIconDefault', 'tabIconSelected'] as const;

@@ -103,14 +103,14 @@ export function PiAskListingBreakdown({ listingId, listing, budget }: { listingI
 
 const st = StyleSheet.create({
   wrap: { marginVertical: 12, gap: 8 },
-  btn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: 4, backgroundColor: '#FFB000', borderWidth: 1, borderColor: '#111111', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FFB000', flexDirection: 'row', alignItems: 'center', gap: 8 },
   btnText: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#111111' },
-  panel: { borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFFFFF', padding: 12, gap: 8 },
-  paused: { fontSize: 14, lineHeight: 20, color: '#7A4B00', backgroundColor: '#FFF1D6', padding: 8 },
+  panel: { backgroundColor: '#FFF1D6', padding: 12, gap: 8, borderRadius: 16 },
+  paused: { fontSize: 14, lineHeight: 20, color: '#7A4B00', backgroundColor: '#FFF1D6', padding: 8, borderRadius: 12 },
   body: { fontSize: 15, lineHeight: 21, color: '#111111' },
-  table: { borderWidth: 1, borderColor: '#111111' },
-  tr: { paddingHorizontal: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#111111', gap: 2 },
-  label: { fontSize: 14, lineHeight: 18, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase', color: '#4A4F55' },
+  table: { backgroundColor: '#FFFFFF', borderRadius: 12, overflow: 'hidden' },
+  tr: { paddingHorizontal: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#E4E6EB', gap: 2 },
+  label: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#4A4F55' },
   value: { fontSize: 15, lineHeight: 21, color: '#111111' },
   attrib: { fontSize: 14, lineHeight: 18, color: '#4A4F55', textAlign: 'right' },
 });

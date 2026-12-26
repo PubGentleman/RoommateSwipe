@@ -36,7 +36,7 @@ export const C = {
   shadowLg: '0 10px 30px rgba(15, 23, 42, 0.08)',
 };
 
-export const R = { xs: 2, sm: 4, md: 4, lg: 0, xl: 8, full: 999 };
+export const R = { xs: 8, sm: 12, md: 16, lg: 16, xl: 16, full: 999 };
 
 export function isWeb() {
   return Platform.OS === 'web';
@@ -112,8 +112,8 @@ interface ButtonProps {
 export function Button({ label, onPress, variant = 'primary', size = 'md', full, icon, style, disabled }: ButtonProps) {
   const sizeStyle = size === 'sm' ? btn.sm : size === 'lg' ? btn.lg : btn.md;
   const variantBg =
-    variant === 'primary' ? { backgroundColor: C.primary, borderColor: '#111111' } :
-    variant === 'outline' ? { backgroundColor: C.bg, borderColor: C.ink } :
+    variant === 'primary' ? { backgroundColor: C.primary, borderColor: 'transparent' } :
+    variant === 'outline' ? { backgroundColor: C.bg, borderColor: C.lineLight } :
     variant === 'danger' ? { backgroundColor: C.error, borderColor: C.error } :
     { backgroundColor: 'transparent', borderColor: 'transparent' };
   const variantTxt =
@@ -143,8 +143,8 @@ const btn = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderRadius: 4,
-    borderWidth: 1,
+    borderRadius: 999,
+    borderWidth: 0,
     minHeight: MIN_TAP, // 44pt target (S3)
   },
   sm: { paddingHorizontal: 12, paddingVertical: 6 },
@@ -157,12 +157,13 @@ export const Card = ({ children, style, elevated }: { children: React.ReactNode;
   <View style={[
     {
       backgroundColor: C.bg,
-      borderRadius: R.lg,
-      borderWidth: 1,
-      borderColor: C.line,
+      borderRadius: 16,
+      borderWidth: 0,
+      borderColor: 'transparent',
       padding: 20,
+      ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}),
     },
-    elevated && (Platform.OS === 'web' ? ({ boxShadow: C.shadowMd } as any) : { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }),
+    elevated && (Platform.OS === 'web' ? ({ boxShadow: '0 2px 10px rgba(17,17,17,0.05), 0 12px 32px rgba(17,17,17,0.07)' } as any) : { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }),
     style,
   ]}>
     {children}
@@ -182,7 +183,7 @@ export const Avatar = ({ initials, size = 40, gradient, style }: { initials: str
     },
     style,
   ]}>
-    <Text style={{ color: '#fff', fontSize: size * 0.4, fontWeight: '700' }}>{initials}</Text>
+    <Text style={{ color: '#111111', fontSize: size * 0.4, fontWeight: '700' }}>{initials}</Text>
   </View>
 );
 
@@ -277,7 +278,7 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
 
   const signedIn = !!((() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })()?.user);
   return (
-    <View style={{ flex: 1, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, backgroundColor: bg || C.bg2 }}>
+    <View style={{ flex: 1, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, paddingBottom: signedIn && insets.paddingLeft === 0 ? 64 : 0, backgroundColor: bg || C.bg2 }}>
       {showOwnSidebar ? <ContextualSidebar /> : null}
       <WebToastHost />
       {children}

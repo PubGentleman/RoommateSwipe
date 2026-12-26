@@ -62,21 +62,21 @@ export const Typography = {
 export const Fonts = Platform.select({
   ios: {
     sans: "Inter",
-    display: "Archivo",
+    display: "Plus Jakarta Sans",
     serif: "ui-serif",
     rounded: "ui-rounded",
     mono: "JetBrains Mono",
   },
   default: {
     sans: "Inter",
-    display: "Archivo",
+    display: "Plus Jakarta Sans",
     serif: "serif",
     rounded: "normal",
     mono: "JetBrains Mono",
   },
   web: {
     sans: "'Inter', system-ui, sans-serif",
-    display: "'Archivo', system-ui, sans-serif",
+    display: "'Plus Jakarta Sans', Inter, system-ui, sans-serif",
     serif: "Georgia, 'Times New Roman', serif",
     rounded:
       "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",

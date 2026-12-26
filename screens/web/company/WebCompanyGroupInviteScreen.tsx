@@ -67,7 +67,7 @@ export default function WebCompanyGroupInviteScreen() {
         style={[
           s.hero,
           Platform.OS === 'web'
-            ? ({ backgroundImage: 'linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)' } as any)
+            ? ({ backgroundColor: '#111111' } as any)
             : null,
         ]}
       >
@@ -194,7 +194,7 @@ const s = StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   hero: {
     borderRadius: R.xl, padding: 28, marginBottom: 24, alignItems: 'center',
-    backgroundColor: '#1A1A2E',
+    backgroundColor: '#111111',
   },
   piIconCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,107,107,0.18)', marginBottom: 12 },
   heroTitle: { fontSize: 22, fontWeight: '800', color: '#fff', textAlign: 'center', marginBottom: 8 },

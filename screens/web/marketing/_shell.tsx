@@ -43,9 +43,9 @@ export const M = {
   warningLight: LIGHT.amberTint,
 };
 
-const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
+const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
 const FONT_BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
-const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantNumeric: 'tabular-nums' } as any) : {};
+const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif", fontVariantNumeric: 'tabular-nums' } as any) : {};
 
 const NAV_ITEMS = [
   { key: 'WebHowItWorks', label: 'How it works' },
@@ -89,7 +89,7 @@ export function MarketingShell({
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: M.bg2 }} contentContainerStyle={{ flexGrow: 1 }}>
-      {/* Direction A+ Signal Coral header */}
+      {/* Direction 3 Marketplace header */}
       <View style={s.navbar} role="navigation" aria-label="Main">
         <View style={s.wrap}>
           <View style={s.navRow}>
@@ -170,43 +170,43 @@ export function MarketingShell({
 
       <View role="main" style={{ flexGrow: 1 }}>{children}</View>
 
-      {/* Direction A Fair Housing & Tech-Platform Footer */}
+      {/* Fair Housing & Tech-Platform Footer */}
       <View style={s.footer} role="contentinfo">
         <View style={s.wrap}>
           <View style={s.fairHousingBox}>
             <Text style={s.fairHousingText}>
-              <Text style={s.fairHousingBold}>FAIR HOUSING NOTICE · </Text>
+              <Text style={s.fairHousingBold}>Fair Housing notice · </Text>
               Rhome and its users follow federal, New York State, and NYC fair housing laws. Rhome is a technology platform, not a real estate broker.
             </Text>
           </View>
           <View style={s.footerGrid}>
             <View style={s.footerCol}>
-              <WebBrandLogo height={32} tone="onDark" />
+              <WebBrandLogo height={32} />
               <Text style={[s.footerSmall, { marginTop: 10 }]}>
                 NYC roommates, shared rooms, and apartments. Messaging hosts is free.
               </Text>
             </View>
             <View style={s.footerCol}>
-              <Text style={s.footerHead}>PRODUCT</Text>
+              <Text style={s.footerHead}>Product</Text>
               <FooterLink label="How It Works" onPress={() => go('WebHowItWorks')} />
               <FooterLink label="Join the Waitlist" onPress={() => go('WebDownload')} />
               <FooterLink label="Pricing" onPress={() => go('WebPricing')} />
             </View>
             <View style={s.footerCol}>
-              <Text style={s.footerHead}>COMPANY</Text>
+              <Text style={s.footerHead}>Company</Text>
               <FooterLink label="About Us" onPress={() => go('WebAbout')} />
               <FooterLink label="FAQ" onPress={() => go('WebFAQ')} />
               <FooterLink label="Contact" onPress={() => go('WebContact')} />
             </View>
             <View style={s.footerCol}>
-              <Text style={s.footerHead}>LEGAL</Text>
+              <Text style={s.footerHead}>Legal</Text>
               <FooterLink label="Privacy Policy" onPress={() => go('WebPrivacyPolicy')} />
               <FooterLink label="Terms of Service" onPress={() => go('WebTermsOfService')} />
             </View>
           </View>
           <View style={s.rule} />
           <View style={s.footerBottom}>
-            <Text style={s.footerMeta}>© 2026 RHOME · NYC ONLY · 18+ · BETA</Text>
+            <Text style={s.footerMeta}>© 2026 Rhome · NYC 18+ · Fair Housing · Tech platform, no broker fees.</Text>
             <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
               {CONTACT_EMAIL ? (
                 <Text accessibilityRole="link" {...({ href: `mailto:${CONTACT_EMAIL}` } as any)} style={s.footerMeta}>{CONTACT_EMAIL}</Text>
@@ -260,7 +260,7 @@ export function Section({
   style?: any;
 }) {
   return (
-    <View style={[{ backgroundColor: bg, paddingVertical: pad, borderBottomWidth: 1, borderBottomColor: M.line }, style]}>
+    <View style={[{ backgroundColor: bg, paddingVertical: pad }, style]}>
       <View style={s.wrap}>{children}</View>
     </View>
   );
@@ -271,15 +271,13 @@ export function Eyebrow({ children, color }: { children: React.ReactNode; color?
     <View
       style={{
         alignSelf: 'flex-start',
-        borderWidth: 1,
-        borderColor: M.ink,
-        backgroundColor: M.bg,
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 2,
+        backgroundColor: M.primaryLight,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 999,
       }}
     >
-      <Text style={[{ fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: color || M.ink, textTransform: 'uppercase' }, FONT_MONO]}>
+      <Text style={[{ fontSize: 14, fontWeight: '600', color: color || M.coralText, textTransform: 'none' }, FONT_BODY]}>
         {children}
       </Text>
     </View>
@@ -287,10 +285,10 @@ export function Eyebrow({ children, color }: { children: React.ReactNode; color?
 }
 
 export function H1({ children, style }: any) {
-  return <Text role="heading" aria-level={1} style={[{ fontSize: 40, fontWeight: '900', color: M.ink, lineHeight: 42, letterSpacing: -1, textTransform: 'uppercase' }, FONT_DISPLAY, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={1} style={[{ fontSize: 40, fontWeight: '800', color: M.ink, lineHeight: 46, letterSpacing: -0.8 }, FONT_DISPLAY, style]}>{children}</Text>;
 }
 export function H2({ children, style }: any) {
-  return <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '800', color: M.ink, lineHeight: 32, letterSpacing: -0.5, textTransform: 'uppercase' }, FONT_DISPLAY, style]}>{children}</Text>;
+  return <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '700', color: M.ink, lineHeight: 34, letterSpacing: -0.4 }, FONT_DISPLAY, style]}>{children}</Text>;
 }
 export function H3({ children, style }: any) {
   return <Text role="heading" aria-level={3} style={[{ fontSize: 20, fontWeight: '800', color: M.ink, lineHeight: 24 }, FONT_DISPLAY, style]}>{children}</Text>;
@@ -330,11 +328,11 @@ export function Btn({
       : { paddingHorizontal: 18, paddingVertical: 10, minHeight: 44 };
   const variantStyle =
     variant === 'primary'
-      ? { backgroundColor: M.primary, borderColor: M.ink }
+      ? { backgroundColor: M.primary, borderColor: 'transparent' }
       : variant === 'secondary'
-      ? { backgroundColor: M.bg, borderColor: M.ink }
+      ? { backgroundColor: M.bg, borderColor: 'transparent' }
       : variant === 'outline'
-      ? { backgroundColor: M.bg, borderColor: M.ink }
+      ? { backgroundColor: M.bg, borderColor: M.line }
       : { backgroundColor: 'transparent', borderColor: 'transparent' };
   const txtColor = M.ink;
   const fontSize = size === 'sm' ? 13 : size === 'lg' ? 15 : 14;
@@ -349,10 +347,10 @@ export function Btn({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          borderRadius: 4,
-          borderWidth: variant === 'ghost' ? 0 : 1,
+          borderRadius: 999,
+          borderWidth: variant === 'ghost' || variant === 'primary' ? 0 : 1,
           opacity: pressed ? 0.85 : 1,
-          ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: 'none' } as any) : {}),
+          ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: variant === 'outline' || variant === 'secondary' ? '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' : 'none' } as any) : {}),
         },
         sizeStyle,
         variantStyle,
@@ -371,11 +369,10 @@ export function Card({ children, style }: { children: React.ReactNode; style?: a
       style={[
         {
           backgroundColor: M.bg,
-          borderRadius: 0,
+          borderRadius: 16,
           padding: 20,
-          borderWidth: 1,
-          borderColor: M.line,
-          ...(Platform.OS === 'web' ? ({ boxShadow: 'none' } as any) : {}),
+          borderWidth: 0,
+          ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}),
         },
         style,
       ]}
@@ -392,13 +389,12 @@ export function StatBox({ value, valueColor, label, sub }: { value: string; valu
         alignItems: 'center',
         padding: 20,
         backgroundColor: M.bg,
-        borderRadius: 0,
-        borderWidth: 1,
-        borderColor: M.line,
+        borderRadius: 16,
+        ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}),
       }}
     >
-      <Text style={[{ fontSize: 32, fontWeight: '900', color: valueColor || M.ink }, FONT_DISPLAY]}>{value}</Text>
-      <Text style={[{ fontSize: 11, fontWeight: '700', color: M.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 4 }, FONT_MONO]}>{label}</Text>
+      <Text style={[{ fontSize: 32, fontWeight: '800', color: valueColor || M.ink }, FONT_DISPLAY]}>{value}</Text>
+      <Text style={[{ fontSize: 14, fontWeight: '600', color: M.ink2, marginTop: 4 }, FONT_BODY]}>{label}</Text>
       {sub ? <Text style={[{ fontSize: 13, color: M.ink2, marginTop: 8, textAlign: 'center' }, FONT_BODY]}>{sub}</Text> : null}
     </View>
   );
@@ -446,18 +442,16 @@ export function CTABanner({ title, sub, ctaLabel, onPress }: { title: string; su
       style={{
         paddingVertical: 56,
         backgroundColor: M.primary,
-        borderBottomWidth: 1,
-        borderBottomColor: M.ink,
       }}
     >
       <View style={[s.wrap, { alignItems: 'center' }]}>
-        <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '900', color: M.ink, textAlign: 'center', textTransform: 'uppercase', letterSpacing: -0.5, marginBottom: 12 }, FONT_DISPLAY]}>{title}</Text>
+        <Text role="heading" aria-level={2} style={[{ fontSize: 28, fontWeight: '800', color: M.ink, textAlign: 'center', letterSpacing: -0.4, marginBottom: 12 }, FONT_DISPLAY]}>{title}</Text>
         <Text style={[{ fontSize: 16, color: M.ink, textAlign: 'center', marginBottom: 24, maxWidth: 560 }, FONT_BODY]}>{sub}</Text>
         <Btn
           label={ctaLabel}
           size="lg"
           onPress={onPress}
-          style={{ backgroundColor: M.bg, borderColor: M.ink }}
+          style={{ backgroundColor: M.bg, borderColor: 'transparent' }}
           textStyle={{ color: M.ink }}
         />
       </View>
@@ -471,9 +465,7 @@ export function GradientTile({ from, to: _to, emoji, aspect = 1, children }: { f
       style={{
         width: '100%',
         aspectRatio: aspect,
-        borderRadius: 0,
-        borderWidth: 1,
-        borderColor: M.ink,
+        borderRadius: 16,
         backgroundColor: from || M.bg2,
         alignItems: 'center',
         justifyContent: 'center',
@@ -489,10 +481,8 @@ const s = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 1200, marginHorizontal: 'auto' as any, paddingHorizontal: 20 },
   navbar: {
     backgroundColor: M.bg,
-    borderBottomWidth: 1,
-    borderBottomColor: M.line,
     paddingVertical: 12,
-    ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 0, zIndex: 100, boxShadow: 'none' } as any) : {}),
+    ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 0, zIndex: 100, boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any) : {}),
   },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   navLinks: { flexDirection: 'row', alignItems: 'center', gap: 20 },
@@ -500,22 +490,18 @@ const s = StyleSheet.create({
   navActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   btnPrimarySm: {
     backgroundColor: M.primary,
-    borderWidth: 1,
-    borderColor: M.ink,
     paddingHorizontal: 16,
     paddingVertical: 9,
     minHeight: 40,
     justifyContent: 'center',
-    borderRadius: 4,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer', boxShadow: 'none' } as any) : {}),
+    borderRadius: 999,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
-  btnPrimaryText: { color: M.ink, fontSize: 13.5, fontWeight: '600', ...FONT_BODY },
+  btnPrimaryText: { color: M.ink, fontSize: 14, fontWeight: '600', ...FONT_BODY },
   menuToggle: {
     width: 44,
     height: 44,
-    borderWidth: 1,
-    borderColor: M.ink,
-    borderRadius: 4,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: M.bg,
@@ -531,24 +517,21 @@ const s = StyleSheet.create({
   mobileMenuActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   mobileSecBtn: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: M.ink,
-    borderRadius: 4,
-    backgroundColor: M.bg,
+    borderRadius: 999,
+    backgroundColor: M.bg3,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  footer: { backgroundColor: M.inkBand, paddingVertical: 36 },
+  footer: { backgroundColor: M.bg, paddingVertical: 36, ...(Platform.OS === 'web' ? ({ boxShadow: '0 -1px 0 rgba(17,17,17,0.06)' } as any) : {}) },
   fairHousingBox: {
-    borderWidth: 1,
-    borderColor: M.onInk,
-    backgroundColor: M.inkBand,
-    padding: 12,
+    backgroundColor: M.bg2,
+    padding: 16,
     marginBottom: 28,
+    borderRadius: 16,
   },
-  fairHousingText: { fontSize: 12.5, lineHeight: 19, color: M.onInk, ...FONT_BODY },
-  fairHousingBold: { fontWeight: '700', letterSpacing: 0.4, color: M.onInk, ...FONT_MONO },
+  fairHousingText: { fontSize: 14, lineHeight: 20, color: M.ink, ...FONT_BODY },
+  fairHousingBold: { fontWeight: '700', color: M.ink, ...FONT_BODY },
   footerGrid: {
     ...(Platform.OS === 'web'
       ? ({ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 24 } as any)
@@ -556,9 +539,9 @@ const s = StyleSheet.create({
     marginBottom: 20,
   },
   footerCol: { gap: 2 },
-  footerHead: { fontWeight: '700', fontSize: 11, letterSpacing: 0.8, color: M.onInk, marginBottom: 4, ...FONT_MONO },
-  footerSmall: { fontSize: 13, color: M.onInkMuted, lineHeight: 20, ...FONT_BODY },
-  rule: { height: 1, backgroundColor: M.onInk, marginVertical: 20 },
+  footerHead: { fontWeight: '700', fontSize: 14, color: M.ink, marginBottom: 4, ...FONT_BODY },
+  footerSmall: { fontSize: 14, color: M.ink2, lineHeight: 20, ...FONT_BODY },
+  rule: { height: 1, backgroundColor: M.line, marginVertical: 20 },
   footerBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
-  footerMeta: { fontSize: 11.5, color: M.onInkMuted, letterSpacing: 0.4, ...FONT_MONO },
+  footerMeta: { fontSize: 14, color: M.ink2, ...FONT_BODY },
 });

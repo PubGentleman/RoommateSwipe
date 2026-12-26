@@ -3,7 +3,7 @@
  * (screens/web/WebAIAssistantScreen.tsx). Dedicated feed with Today's Picks, Proactive One-Tap Action Cards,
  * and the sticky live Pi Q&A bar. Replaces the old Pi chat / RhomeAISheet pop-up path for renters.
  *
- * Light theme first, unified amber from central tokens with a 1px ink keyline, 1px hairlines (no shadows),
+ * Light theme first, unified amber from central tokens, elevated white cards on the marketplace canvas,
  * all text >= 14px, composer input 16px (prevents iOS Safari zoom).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -35,9 +35,10 @@ import { getPiColors, piSize } from '../../theme/piTokens';
 import { getSubwayColor } from '../../theme/rhomeTokens';
 
 const PI = getPiColors('light');
-const MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {};
-const DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
+const MONO = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif", fontVariantNumeric: 'tabular-nums' } as any) : {};
+const DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
 const BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
+const CARD_SHADOW = Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {};
 
 type CardState = 'default' | 'loading' | 'applied' | 'error';
 type QaTurn = { id: string; role: 'user' | 'pi'; text: string; res?: PiLiveResponse };
@@ -427,8 +428,8 @@ export default function PiDailyFeedView() {
             <View style={s.note}>
               <Text style={[s.chipText, { color: PI.amberText }]}>Pi learning is off by default. Turn it on or off in Preferences.</Text>
             </View>
-            <Text style={s.meta}>NYC ONLY · 18+ · BETA</Text>
-            <Text style={s.legal}>Rhome is a technology platform, not a real estate broker. Messaging hosts is free.</Text>
+            <Text style={s.meta}>NYC 18+ · Fair Housing</Text>
+            <Text style={s.legal}>Rhome is a technology platform, not a real estate broker. No broker fees.</Text>
           </View>
         ) : null}
       </View>
@@ -665,57 +666,57 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: PI.bg },
   layout: { flex: 1 },
   column: { flex: 1, backgroundColor: PI.bg },
-  columnDesktop: { width: piSize.feedColumn, maxWidth: piSize.feedColumn, flexGrow: 0, flexBasis: piSize.feedColumn, borderLeftWidth: 1, borderRightWidth: 1, borderColor: PI.border },
-  scroll: { padding: 16, gap: 8, paddingBottom: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 6 },
-  h1: { ...DISPLAY, fontSize: 24, lineHeight: 28, fontWeight: '900', textTransform: 'uppercase', color: PI.text },
-  meta: { ...MONO, fontSize: 14, lineHeight: 18, fontWeight: '500', letterSpacing: 0.4, textTransform: 'uppercase', color: PI.muted },
+  columnDesktop: { width: piSize.feedColumn, maxWidth: piSize.feedColumn, flexGrow: 0, flexBasis: piSize.feedColumn },
+  scroll: { padding: 16, gap: 12, paddingBottom: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 6, backgroundColor: PI.amberTint, borderRadius: 16, padding: 12 },
+  h1: { ...DISPLAY, fontSize: 24, lineHeight: 28, fontWeight: '800', color: PI.text },
+  meta: { ...MONO, fontSize: 14, lineHeight: 18, fontWeight: '500', color: PI.muted },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 8, gap: 8 },
-  section: { ...DISPLAY, fontSize: 18, lineHeight: 22, fontWeight: '800', textTransform: 'uppercase', color: PI.text },
+  section: { ...DISPLAY, fontSize: 18, lineHeight: 22, fontWeight: '800', color: PI.text },
   center: { alignItems: 'center', padding: 24, gap: 8 },
-  card: { backgroundColor: PI.surface, borderWidth: 1, borderColor: PI.border, borderRadius: 0 },
-  pickHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: PI.border },
+  card: { backgroundColor: PI.surface, borderRadius: 16, ...CARD_SHADOW },
+  pickHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   pickTop: { flexDirection: 'row', gap: 12, padding: 12, paddingBottom: 6 },
-  thumb: { borderWidth: 1, borderColor: PI.border },
+  thumb: { borderRadius: 14, overflow: 'hidden' },
   tagRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  tag: { borderWidth: 1, borderColor: PI.border, borderRadius: 2, paddingHorizontal: 6, paddingVertical: 1 },
-  tagText: { ...MONO, fontSize: 14, lineHeight: 18, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', color: PI.text },
+  tag: { backgroundColor: PI.surfaceMuted, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  tagText: { ...MONO, fontSize: 14, lineHeight: 18, fontWeight: '700', color: PI.text },
   cardTitle: { ...DISPLAY, fontSize: 18, lineHeight: 22, fontWeight: '800', color: PI.text },
   figure: { ...MONO, fontSize: 18, lineHeight: 22, fontWeight: '700', color: PI.text },
   why: { ...BODY, fontSize: 15, lineHeight: 21, color: PI.text, paddingHorizontal: 12, paddingBottom: 8 },
   secondary: { ...BODY, fontSize: 15, lineHeight: 21, color: PI.muted },
   body: { ...BODY, fontSize: 16, lineHeight: 24, color: PI.text },
   ctaRow: { flexDirection: 'row', gap: 8, padding: 12, paddingTop: 4 },
-  cta: { minHeight: 44, borderRadius: 4, backgroundColor: PI.action, borderWidth: 1, borderColor: PI.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },
-  iconBtn: { width: 44, height: 44, borderRadius: 4, borderWidth: 1, borderColor: PI.border, alignItems: 'center', justifyContent: 'center', backgroundColor: PI.surface },
+  cta: { minHeight: 44, borderRadius: 999, backgroundColor: PI.action, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },
+  iconBtn: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: PI.surfaceMuted },
   btnText: { ...BODY, fontSize: 16, lineHeight: 20, fontWeight: '600', color: PI.text, textAlign: 'center' },
-  piBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 4, backgroundColor: PI.amber, borderWidth: 1, borderColor: PI.badgeBorder, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  secondaryBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 4, backgroundColor: PI.surface, borderWidth: 1, borderColor: PI.border, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  appliedBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 4, backgroundColor: PI.surface, borderWidth: 1, borderColor: PI.success, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  piBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.amber, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  secondaryBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.surfaceMuted, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  appliedBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.surface, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   actionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  table: { borderWidth: 1, borderColor: PI.border, marginTop: 10 },
+  table: { marginTop: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: PI.bg },
   tr: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingHorizontal: 10, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: PI.border },
-  splitInput: { width: 90, height: 36, borderWidth: 1, borderColor: PI.border, borderRadius: 4, paddingHorizontal: 8, fontSize: 16, color: PI.text, textAlign: 'right' },
-  quote: { borderWidth: 1, borderColor: PI.border, backgroundColor: PI.bg, marginTop: 10, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  splitInput: { width: 90, height: 36, borderRadius: 12, paddingHorizontal: 8, fontSize: 16, color: PI.text, textAlign: 'right', backgroundColor: PI.surface },
+  quote: { backgroundColor: PI.bg, marginTop: 10, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 12 },
   quoteInput: { ...BODY, flex: 1, fontSize: 16, lineHeight: 23, color: PI.text, minHeight: 44 },
   quoteText: { ...BODY, flex: 1, fontSize: 16, lineHeight: 23, color: PI.text },
   editBtn: { minWidth: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   optIn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 4 },
-  undoRow: { minHeight: 44, borderWidth: 1, borderColor: PI.border, backgroundColor: PI.surface, justifyContent: 'center', paddingHorizontal: 12 },
-  bubble: { borderWidth: 1, borderColor: PI.border, padding: 10, maxWidth: '92%' },
+  undoRow: { minHeight: 44, backgroundColor: PI.surface, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 16, ...CARD_SHADOW },
+  bubble: { padding: 10, maxWidth: '92%', borderRadius: 16 },
   bubbleUser: { alignSelf: 'flex-end', backgroundColor: PI.surfaceMuted },
-  bubblePi: { alignSelf: 'flex-start', backgroundColor: PI.surface },
-  composer: { backgroundColor: PI.surface, borderTopWidth: 1, borderTopColor: PI.border, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, maxWidth: '100%', overflow: 'hidden' },
-  chip: { height: 44, paddingHorizontal: 12, borderRadius: 2, borderWidth: 1, borderColor: PI.border, justifyContent: 'center', backgroundColor: PI.surface },
+  bubblePi: { alignSelf: 'flex-start', backgroundColor: PI.surface, ...CARD_SHADOW },
+  composer: { backgroundColor: PI.surface, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, maxWidth: '100%', overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16, ...CARD_SHADOW },
+  chip: { height: 44, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: PI.surfaceMuted },
   chipText: { ...BODY, fontSize: 14, lineHeight: 18, fontWeight: '600', color: PI.text },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minWidth: 0 },
-  input: { ...BODY, flex: 1, minWidth: 0, height: 48, paddingHorizontal: 12, borderRadius: 4, borderWidth: 1, borderColor: PI.border, backgroundColor: PI.bg, fontSize: 16, color: PI.text },
-  send: { width: 44, height: 44, borderRadius: 4, backgroundColor: PI.amber, borderWidth: 1, borderColor: PI.badgeBorder, alignItems: 'center', justifyContent: 'center' },
+  input: { ...BODY, flex: 1, minWidth: 0, height: 48, paddingHorizontal: 12, borderRadius: 16, backgroundColor: PI.bg, fontSize: 16, color: PI.text },
+  send: { width: 44, height: 44, borderRadius: 999, backgroundColor: PI.amber, alignItems: 'center', justifyContent: 'center' },
   attrib: { ...MONO, fontSize: 14, lineHeight: 18, color: PI.muted, textAlign: 'right', marginTop: 6 },
-  rail: { width: piSize.rail, padding: 16, gap: 10, borderRightWidth: 1, borderRightColor: PI.border, backgroundColor: PI.surface },
-  railPrompt: { minHeight: 44, borderWidth: 1, borderColor: PI.border, borderRadius: 4, justifyContent: 'center', paddingHorizontal: 12 },
+  rail: { width: piSize.rail, padding: 16, gap: 10, backgroundColor: PI.surface, borderRadius: 16, margin: 12, ...CARD_SHADOW },
+  railPrompt: { minHeight: 44, borderRadius: 999, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: PI.amberTint },
   railPromptText: { ...BODY, fontSize: 15, lineHeight: 21, color: PI.text },
-  note: { backgroundColor: PI.amberTint, borderWidth: 1, borderColor: PI.border, padding: 10 },
+  note: { backgroundColor: PI.amberTint, padding: 10, borderRadius: 16 },
   legal: { ...BODY, fontSize: 14, lineHeight: 20, color: PI.muted },
   transitRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   bullet: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

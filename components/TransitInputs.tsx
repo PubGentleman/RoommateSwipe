@@ -48,7 +48,7 @@ export function useCommuteDraft() {
 }
 
 type Theme = { ink: string; ink2: string; line: string; primary: string; primaryLight: string; bg: string };
-const defaultTheme: Theme = { ink: '#1A1A2E', ink2: '#4A4A5A', line: '#E5E5EA', primary: palette.coral, primaryLight: '#FFF0EE', bg: '#fff' };
+const defaultTheme: Theme = { ink: '#111111', ink2: '#4A4F55', line: '#E4E6EB', primary: palette.coral, primaryLight: '#FFE9E6', bg: '#fff' };
 
 function Pill({ label, on, onPress, t }: { label: string; on: boolean; onPress: () => void; t: Theme }) {
   return (

@@ -1,5 +1,5 @@
 /**
- * Pi Daily Feed tokens — synced with Direction A+ Signal Coral.
+ * Pi Daily Feed tokens — synced with Direction 3 Marketplace.
  * Light is active. Dark values are scaffolded and stay off until approved.
  * Colors come from central rhomeTokens so Pi surfaces never hardcode coral or amber hex.
  */
@@ -9,7 +9,7 @@ export const PI_FONT_MIN = 14;
 export const PI_INPUT_SIZE = 16;
 
 export const piSpace = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const piRadius = { none: 0, chip: 2, control: 4 } as const;
+export const piRadius = { none: 0, chip: 999, control: 16, card: 16 } as const;
 export const piSize = {
   badgeInline: 20,
   badgeNav: 28,
