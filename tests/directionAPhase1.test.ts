@@ -17,9 +17,11 @@ describe('Direction A Phase 1 — Tokens, Contrast, Assets & Fonts', () => {
     expect(getRhomeColors('light').bg).toBe('#F4F4F2');
     expect(getRhomeColors('light').coral).toBe('#FF5A4A');
     expect(getRhomeColors('light').onCoral).toBe('#111111');
+    expect(getRhomeColors('light').coralText).toBe('#C62F28');
     expect(getRhomeColors('light').amber).toBe('#FFB000');
     expect(getRhomeColors('light').onAmber).toBe('#111111');
     expect(getRhomeColors('dark').bg).toBe('#111111');
+    expect(rhomeTokens.layout.displayPoster).toBe(92);
   });
 
   it('enforces onCoral #111111 contrast >= 4.5:1 and never white on coral', () => {

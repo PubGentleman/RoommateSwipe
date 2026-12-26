@@ -63,7 +63,7 @@
   src: url('/fonts/jetbrains-mono-700.woff2') format('woff2');
 }
 
-/* Rhome design tokens — Direction A "Transit Grid" (locked Dec 25, 2026).
+/* Rhome design tokens — Direction A+ Option 1 Signal Coral.
    Light mode active. Dark mode scaffolded for Phase 2: set data-theme="dark" on <html>.
    No shadows, no gradients. Structure uses 1px ink hairlines. */
 
@@ -87,6 +87,28 @@
   --rhome-success: #166534;
   --rhome-error: #B91C1C;
   --rhome-info: #1D4ED8;
+  --rhome-ink-band: #111111;
+  --rhome-ink-band-2: #1A1A1A;
+  --rhome-on-ink: #F4F4F2;
+  --rhome-on-ink-muted: #B8B8B8;
+  --rhome-on-ink-accent: #FF5A4A;
+  --paper: var(--rhome-bg);
+  --surface: var(--rhome-surface);
+  --surface2: var(--rhome-surface2);
+  --ink: var(--rhome-ink);
+  --muted: var(--rhome-muted);
+  --accent: var(--rhome-coral);
+  --on-accent: var(--rhome-on-coral);
+  --accent-text: var(--rhome-coral-text);
+  --accent-pressed: var(--rhome-coral-pressed);
+  --amber: var(--rhome-amber);
+  --on-amber: var(--rhome-on-amber);
+  --display-poster: 92px;
+  --display-poster-lh: 0.88;
+  --display-poster-ls: -0.045em;
+  --display-page: 40px;
+  --display-price: 64px;
+  --display-numeral: 112px;
 
   --rhome-font-display: "Archivo", system-ui, sans-serif;
   --rhome-font-body: "Inter", system-ui, sans-serif;

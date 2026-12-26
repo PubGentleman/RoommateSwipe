@@ -1,28 +1,33 @@
 import { contrastRatio } from '../utils/contrast';
+import { getRhomeColors } from '../theme/rhomeTokens';
+
+const LIGHT = getRhomeColors('light');
+const DARK = getRhomeColors('dark');
+
 /**
- * Design tokens — Direction A "Transit Grid" (locked Dec 25, 2026).
+ * Design tokens — Direction A+ Option 1 Signal Coral.
  * Light mode is active. Dark mode is scaffolded for Phase 2.
- * Brand coral #FF5A4A ALWAYS carries #111111 ink text (onCoral). Never white on coral.
- * Pi uses flat amber #FFB000 with #111111 ink (violet retired).
+ * Brand coral ALWAYS carries ink text (onCoral). Never white on coral.
+ * Pi uses flat amber with ink. Values come from theme/rhomeTokens.ts.
  */
 export const palette = {
-  coral: '#FF5A4A',       // brand primary fill surface (carry #111111 ink, 1px #111111 border on light)
-  coralDeep: '#BD2B24',   // coral-family text/links on light (passes >= 4.5:1)
-  coralText: '#BD2B24',   // coral-family text/links on white/paper
-  ink: '#111111',
-  ink2: '#4A4F55',
-  ink3: '#4A4F55',        // muted text on light (passes >= 4.5:1)
-  amber: '#FFB000',       // flat Pi badge fill only
-  amberText: '#7A4B00',   // amber-family text on light (passes >= 4.5:1)
+  coral: LIGHT.coral,
+  coralDeep: '#BD2B24',   // native text on surface2 (#E8E8E4) where locked coralText is 4.45:1
+  coralText: LIGHT.coralText,
+  ink: LIGHT.ink,
+  ink2: LIGHT.muted,
+  ink3: LIGHT.muted,
+  amber: LIGHT.amber,
+  amberText: LIGHT.amberText,
   green: '#22C55E',
-  greenText: '#166534',
-  red: '#B91C1C',
-  blue: '#1D4ED8',
-  white: '#FFFFFF',
-  paper: '#F4F4F2',
-  surface2: '#E8E8E4',
-  darkBg: '#111111',
-  darkMuted: '#B8B8B8',
+  greenText: LIGHT.success,
+  red: LIGHT.error,
+  blue: LIGHT.info,
+  white: LIGHT.surface,
+  paper: LIGHT.bg,
+  surface2: LIGHT.surface2,
+  darkBg: DARK.bg,
+  darkMuted: DARK.muted,
 } as const;
 
 export const tokens = {
@@ -114,9 +119,9 @@ const darkColorsRaw = {
   info: '#8EA2FF',
   renterBadge: '#8EA2FF',
   hostBadge: '#3ECF8E',
-  pi: '#FFB000',                      // flat amber Pi (violet retired)
-  piFill: '#FFB000',
-  onPi: '#111111',
+  pi: DARK.amber,
+  piFill: DARK.amber,
+  onPi: DARK.onAmber,
   border: '#F4F4F2',
   borderLight: '#2E2E2E',
   cardShadow: 'rgba(0, 0, 0, 0)',
@@ -145,8 +150,8 @@ export const lightColors: AppColors = {
   textSecondary: '#4A4F55',
   buttonText: '#FFFFFF',              // text on primary (coralText #C62F28) for legacy native buttons; Direction A coral fills use #FF5A4A + #111111
   tabIconDefault: '#4A4F55',
-  tabIconSelected: palette.coralText,
-  link: palette.coralText,
+  tabIconSelected: palette.coralDeep,
+  link: palette.coralDeep,
   background: '#F4F4F2',
   backgroundRoot: '#F4F4F2',
   backgroundDefault: '#FFFFFF',
@@ -154,17 +159,17 @@ export const lightColors: AppColors = {
   backgroundTertiary: '#E8E8E4',
   card: '#FFFFFF',
   cardElevated: '#FFFFFF',
-  primary: palette.coralText,         // passes >= 4.5:1 as text on all light surfaces
+  primary: palette.coralDeep,         // passes >= 4.5:1 as text on all light surfaces including surface2
   secondary: '#0D6B63',
-  success: '#166534',
-  warning: '#7A4B00',
-  error: '#B91C1C',
-  info: '#1D4ED8',
-  renterBadge: '#1D4ED8',
-  hostBadge: '#166534',
-  pi: '#7A4B00',                      // amberText on light surfaces (>= 5.4:1; violet retired)
-  piFill: '#FFB000',                  // flat amber Pi badge fill
-  onPi: '#111111',                    // ink pi glyph on amber (>= 9.8:1)
+  success: LIGHT.success,
+  warning: LIGHT.amberText,
+  error: LIGHT.error,
+  info: LIGHT.info,
+  renterBadge: LIGHT.info,
+  hostBadge: LIGHT.success,
+  pi: LIGHT.amberText,
+  piFill: LIGHT.amber,
+  onPi: LIGHT.onAmber,
   border: '#111111',
   borderLight: '#D4D4CE',
   cardShadow: 'rgba(0, 0, 0, 0)',

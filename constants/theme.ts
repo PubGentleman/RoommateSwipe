@@ -61,23 +61,26 @@ export const Typography = {
 
 export const Fonts = Platform.select({
   ios: {
-    sans: "system-ui",
+    sans: "Inter",
+    display: "Archivo",
     serif: "ui-serif",
     rounded: "ui-rounded",
-    mono: "ui-monospace",
+    mono: "JetBrains Mono",
   },
   default: {
-    sans: "normal",
+    sans: "Inter",
+    display: "Archivo",
     serif: "serif",
     rounded: "normal",
-    mono: "monospace",
+    mono: "JetBrains Mono",
   },
   web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    sans: "'Inter', system-ui, sans-serif",
+    display: "'Archivo', system-ui, sans-serif",
     serif: "Georgia, 'Times New Roman', serif",
     rounded:
       "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    mono: "'JetBrains Mono', ui-monospace, monospace",
   },
 });
 

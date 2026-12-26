@@ -1,21 +1,27 @@
 /**
- * Web Direction A "Transit Grid" CSS variables.
+ * Web Direction A+ Signal Coral CSS variables.
  * Light mode is active in Phase 1; dark mode tokens are scaffolded for Phase 2.
+ * Hex values live in theme/rhomeTokens.ts.
  */
+import { getRhomeColors } from '../theme/rhomeTokens';
+
+const LIGHT = getRhomeColors('light');
+const DARK = getRhomeColors('dark');
+
 export const WEB_VAR_KEYS = ['bg', 'bg2', 'bg3', 'ink', 'ink2', 'ink3', 'ink4', 'line', 'lineLight', 'primaryDark', 'primaryLight', 'secondaryLight'] as const;
 export type WebVarKey = typeof WEB_VAR_KEYS[number];
 
 export const WEB_LIGHT: Record<WebVarKey, string> = {
-  bg: '#FFFFFF', bg2: '#F4F4F2', bg3: '#E8E8E4',
-  ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55', ink4: '#4A4F55',
-  line: '#111111', lineLight: '#D4D4CE',
-  primaryDark: '#C62F28', primaryLight: '#FFE9E6', secondaryLight: '#FFF1D6',
+  bg: LIGHT.surface, bg2: LIGHT.bg, bg3: LIGHT.surface2,
+  ink: LIGHT.ink, ink2: LIGHT.muted, ink3: LIGHT.muted, ink4: LIGHT.muted,
+  line: LIGHT.rule, lineLight: '#D4D4CE',
+  primaryDark: LIGHT.coralText, primaryLight: LIGHT.coralTint, secondaryLight: LIGHT.amberTint,
 };
 export const WEB_DARK: Record<WebVarKey, string> = {
-  bg: '#1A1A1A', bg2: '#111111', bg3: '#262626',
-  ink: '#F4F4F2', ink2: '#B8B8B8', ink3: '#B8B8B8', ink4: '#8A8A8A',
-  line: '#F4F4F2', lineLight: '#2E2E2E',
-  primaryDark: '#FF5A4A', primaryLight: '#35201E', secondaryLight: '#3A2E12',
+  bg: DARK.surface, bg2: DARK.bg, bg3: DARK.surface2,
+  ink: DARK.ink, ink2: DARK.muted, ink3: DARK.muted, ink4: DARK.borderStrong,
+  line: DARK.rule, lineLight: '#2E2E2E',
+  primaryDark: DARK.coralText, primaryLight: DARK.coralTint, secondaryLight: DARK.amberTint,
 };
 
 const cssName = (k: string) => `--rh-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;

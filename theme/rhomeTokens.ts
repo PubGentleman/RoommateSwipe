@@ -1,7 +1,7 @@
 /**
- * Rhome design tokens — Direction A "Transit Grid" (locked Dec 25, 2026).
+ * Rhome design tokens — Direction A+ Option 1 "Signal Coral" (locked).
  * Light mode is active. Dark mode is scaffolded for Phase 2.
- * Handoff only: not wired into any app yet.
+ * Coral #FF5A4A always carries ink #111111 (onCoral). Never white on coral.
  *
  * React Native / Expo:
  *   import { rhomeTokens, getRhomeColors } from "./tokens";
@@ -23,17 +23,17 @@ export type RhomeThemeMode = "light" | "dark";
 
 export const rhomeTokens = {
   "meta": {
-    "name": "Rhome Direction A — Transit Grid",
-    "version": "1.0.0-locked",
-    "lockedBy": "Errol, Direction A locked Dec 25, 2026 9:26 AM ET",
-    "status": "Handoff only. Not applied to any repo, build, or live site.",
+    "name": "Rhome Direction A+ — Signal Coral",
+    "version": "1.1.0-a-plus-locked",
+    "lockedBy": "Errol, Direction A+ Option 1 Signal Coral locked Dec 26, 2026",
+    "status": "Wired into central theme tokens. Light mode active.",
     "brand": {
       "coral": "#FF5A4A",
       "ink": "#111111",
       "onCoral": "#111111"
     },
     "retired": {
-      "piViolet": "Replaced by flat amber Pi badge. No purple or blue AI styling."
+      "piAccent": "Replaced by flat amber Pi badge. No purple or blue AI styling."
     }
   },
   "activeMode": "light",
@@ -58,7 +58,12 @@ export const rhomeTokens = {
       "amberTint": "#FFF1D6",
       "success": "#166534",
       "error": "#B91C1C",
-      "info": "#1D4ED8"
+      "info": "#1D4ED8",
+      "inkBand": "#111111",
+      "inkBand2": "#1A1A1A",
+      "onInk": "#F4F4F2",
+      "onInkMuted": "#B8B8B8",
+      "onInkAccent": "#FF5A4A"
     },
     "dark": {
       "bg": "#111111",
@@ -79,7 +84,12 @@ export const rhomeTokens = {
       "amberTint": "#3A2E12",
       "success": "#3ECF8E",
       "error": "#FF7A85",
-      "info": "#8EA2FF"
+      "info": "#8EA2FF",
+      "inkBand": "#111111",
+      "inkBand2": "#1A1A1A",
+      "onInk": "#F4F4F2",
+      "onInkMuted": "#B8B8B8",
+      "onInkAccent": "#FF5A4A"
     }
   },
   "colorUsage": {
@@ -344,7 +354,7 @@ export const rhomeTokens = {
       "icons/pi-badge-dark-128.png"
     ],
     "rules": [
-      "No glow, no gradient, no purple.",
+      "No glow, no gradient, no retired Pi accent.",
       "Always paired with the π glyph and a text label."
     ]
   },
@@ -370,6 +380,16 @@ export const rhomeTokens = {
     "coralFillOnLightBg": "2.80:1, so coral buttons and coral fills carry a 1px ink keyline on light surfaces",
     "amberBadgeOnLightBg": "1.66:1, so the Pi badge carries a 1px ink outline on light surfaces",
     "report": "qa/contrast-direction-a.json"
+  },
+  "layout": {
+    "displayPoster": 92,
+    "displayPosterLineHeight": 0.88,
+    "displayPosterTracking": -0.045,
+    "displayPage": 40,
+    "displayPrice": 64,
+    "displayNumeral": 112,
+    "dispatchHeight": 32,
+    "heroPadY": 20
   }
 } as const;
 
