@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Pressable, Platform } from 'react-native';
 import Animated, {
-import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -15,6 +14,7 @@ import { Spacing, BorderRadius, Typography } from '../constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
+import { palette } from '../constants/tokens';
 export interface ToastNotification {
   id: string;
   title: string;

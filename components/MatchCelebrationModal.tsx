@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, StyleSheet, Modal, Pressable, Image, Dimensions } from 'react-native';
 import Animated, {
-import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -18,6 +17,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../constants/theme';
 import { PlanBadge } from './PlanBadge';
 import { InstagramBadge } from './InstagramBadge';
 
+import { palette } from '../constants/tokens';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const NUM_PARTICLES = 20;

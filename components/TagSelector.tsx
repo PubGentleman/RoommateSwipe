@@ -3,7 +3,6 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
-import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSequence,
@@ -16,6 +15,7 @@ import { Spacing, BorderRadius } from '../constants/theme';
 import { INTEREST_TAGS, MIN_TAGS, MAX_TAGS } from '../constants/interestTags';
 import { useConfirm } from '../contexts/ConfirmContext';
 
+import { palette } from '../constants/tokens';
 type TagMap = Record<string, { label: string; icon: string; tags: { id: string; label: string }[] }>;
 
 interface TagSelectorProps {

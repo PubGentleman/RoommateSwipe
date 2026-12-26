@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
-import { palette } from '../constants/tokens';
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -13,6 +12,7 @@ import { Feather } from './VectorIcons';
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius, Typography } from "@/constants/theme";
 
+import { palette } from '../constants/tokens';
 interface InterestConfirmationModalProps {
   visible: boolean;
   onClose: () => void;

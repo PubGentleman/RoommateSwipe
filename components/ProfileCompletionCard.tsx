@@ -2,7 +2,6 @@ import { GENDER_PREFERENCES_ENABLED } from '../constants/featureFlags';
 import React from 'react';
 import { View, StyleSheet, Pressable, Text } from 'react-native';
 import Animated, {
-import { palette } from '../constants/tokens';
   useAnimatedStyle,
   withDelay,
   withSpring,
@@ -13,6 +12,7 @@ import { Feather } from './VectorIcons';
 import type { User } from '../types/models';
 import { useTheme } from '@/hooks/useTheme';
 
+import { palette } from '../constants/tokens';
 interface ProfileField {
   key: string;
   label: string;
