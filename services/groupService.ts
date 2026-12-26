@@ -160,7 +160,8 @@ export async function getGroupDetails(userId: string, groupId: string) {
       id: m.user_id || m.user?.id,
       name: displayNameOf(m.user, 'Unknown'),
       photo: m.user?.avatar_url || null,
-      age: m.user?.age || null,
+      // Pass 21 (P2-6): member ages are never returned to group viewers (hosts/agents attached via host_id / created_by_agent included).
+      age: null,
       role: m.user?.role || m.role || 'renter',
       isAdmin: m.role === 'admin',
       isHost: m.is_host || false,
@@ -539,6 +540,8 @@ export async function deleteGroup(id: string) {
 }
 
 export function mapGroupMember(row: any): GroupMember {
+  // Pass 21 (P2-6): strip age from the joined user row so no group screen (e.g. promote admin) can show a member's age.
+  const user = row.user && typeof row.user === 'object' ? (({ age: _age, ...rest }: any) => rest)(row.user) : row.user;
   return {
     id: row.id,
     groupId: row.group_id,
@@ -549,7 +552,7 @@ export function mapGroupMember(row: any): GroupMember {
     partnerUserId: row.partner_user_id || undefined,
     status: row.status || 'active',
     joinedAt: row.joined_at || row.created_at,
-    user: row.user,
+    user,
   };
 }
 

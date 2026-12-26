@@ -227,8 +227,9 @@ const s = StyleSheet.create({
     fontWeight: '600',
     ...FONT_MONO,
   },
-  content: { flex: 1 },
+  content: { flex: 1, minHeight: 0 },
   piBar: {
+    flexShrink: 0,
     minHeight: 48,
     margin: 12,
     borderRadius: 16,

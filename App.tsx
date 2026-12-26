@@ -46,7 +46,7 @@ import { checkDailyTrigger } from "./utils/insightRefresh";
 import { useResponseTracking } from "./hooks/useResponseTracking";
 import { supabase } from "./lib/supabase";
 import { addNotificationResponseListener } from "./services/pushNotificationService";
-import { joinGlobalPresence, leaveGlobalPresence, startPresenceHeartbeat, stopPresenceHeartbeat, schedulePresenceOffline, markPresenceOfflineNow } from "./services/presenceService";
+import { joinGlobalPresence, leaveGlobalPresence, startPresenceHeartbeat, stopPresenceHeartbeat, schedulePresenceOffline, clearPresenceTimersLocally } from "./services/presenceService";
 import { ACTIVITY_WRITE_THROTTLE_MS, shouldRunThrottled } from "./utils/requestThrottle";
 
 SplashScreen.preventAutoHideAsync();
@@ -450,10 +450,11 @@ function App() {
       }
       appState.current = nextState;
     });
-    // Pass 20: a real sign-out still marks the user offline immediately.
+    // Pass 21: by the time SIGNED_OUT fires the JWT is already revoked, so an offline PATCH here returns 401.
+    // AuthContext.logout writes is_online=false BEFORE signOut; here we only clear local timers/channels.
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT' && currentUserId) {
-        markPresenceOfflineNow(currentUserId);
+        clearPresenceTimersLocally();
         leaveGlobalPresence();
       }
     });

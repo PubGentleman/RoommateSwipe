@@ -37,6 +37,7 @@ import { resetUrlAfterCrossTabSignOut, type CrossTabNavLike, type CrossTabWindow
 import { showUserNotice, PROFILE_SAVE_FAILED_TEXT, ACCOUNT_LOAD_FAILED_TEXT } from '../lib/userNotice';
 import { withTimeout } from '../utils/asyncHelpers';
 import { BETA_MODE } from '../constants/betaConfig';
+import { markPresenceOfflineBeforeSignOut } from '../services/presenceService';
 import { getMySuperInterestBalance, type SuperInterestBalance } from '../services/superInterestCreditsService';
 
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
@@ -1479,6 +1480,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logoutInner = async () => {
+    // Pass 21: write is_online=false while the session JWT is still valid (after /logout it would 401).
+    await markPresenceOfflineBeforeSignOut(user?.id);
     clearThrottleKey('last_active:');
     clearThrottleKey('presence_online:');
     lastAuthLoadAtRef.current.clear();

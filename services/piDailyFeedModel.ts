@@ -356,7 +356,9 @@ const HABIT_FIELDS: Array<{ key: string; label: (v: string) => string | null }> 
   { key: 'cleanliness', label: (v) => (/^(4|5|very|high|clean)/i.test(v) ? 'a clean shared space' : null) },
   { key: 'noise_tolerance', label: (v) => (/quiet|low/i.test(v) ? 'quiet evenings at home' : null) },
   { key: 'guests', label: (v) => (/rare|never|occasional/i.test(v) ? 'keeping guests occasional' : null) },
-  { key: 'smoking', label: (v) => (/^(no|none|false|non)/i.test(v) ? 'a smoke-free home' : null) },
+  // Pass 21: profiles.smoking is BOOLEAN DEFAULT FALSE, so false / 'no' is also what a skipped question stores.
+  // Never turn that default into a "smoke-free home" shared habit. Only a shared positive smoking answer counts.
+  { key: 'smoking', label: (v) => (/^(yes|true|only_outside|outside)$/i.test(v) ? 'smoking habits' : null) },
   { key: 'work_hours', label: (v) => (/day|9|regular/i.test(v) ? 'regular daytime work hours' : null) },
 ];
 

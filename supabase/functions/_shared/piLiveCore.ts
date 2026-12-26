@@ -181,14 +181,62 @@ export function sanitizeStructured(input: unknown): Record<string, unknown> {
  */
 export function introSafeProfile(profile: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(profile || {})) {
+  const src = profile || {};
+  for (const [k, v] of Object.entries(src)) {
+    const lk = k.toLowerCase();
+    if (lk === 'dealbreakers') continue; // only used as evidence below; never sent as an intro fact
+    // Pass 21: profiles.smoking is BOOLEAN DEFAULT FALSE, so an explicit "No" answer and a skipped question are both
+    // stored as false / 'no'. Only treat a negative smoking value as explicit when a no-smoking dealbreaker backs it.
+    if (lk === 'smoking' && isNegativeSmoking(v)) {
+      if (hasNoSmokingDealbreaker(src.dealbreakers)) out[k] = 'no';
+      continue;
+    }
     if (v === false) continue;
-    if (typeof v === 'string' && /^(false|no|none|0)$/i.test(v.trim()) && INTRO_BOOLEAN_LIKE_KEYS.has(k.toLowerCase())) continue;
+    if (typeof v === 'string' && INTRO_BOOLEAN_LIKE_KEYS.has(lk) && DEFAULT_NEGATIVE_RE.test(v.trim())) continue;
     out[k] = v;
   }
   return out;
 }
 const INTRO_BOOLEAN_LIKE_KEYS = new Set(['smoking', 'pets', 'pets_okay', 'wfh', 'home_during_day', 'lease_flexible', 'budget_no_limit']);
+const DEFAULT_NEGATIVE_RE = /^(false|no|none|0|non[_ -]?smoker|never)$/i;
+
+/** false, 'no', 'none', 'non_smoker', 'never', 'false', '0' (the DB default / negative answers). */
+export function isNegativeSmoking(v: unknown): boolean {
+  if (v === false) return true;
+  return typeof v === 'string' && DEFAULT_NEGATIVE_RE.test(v.trim());
+}
+
+/** A renter explicitly said no smoking via dealbreakers ("No smoking", "smokes_inside", "no_smokers"). */
+export function hasNoSmokingDealbreaker(dealbreakers: unknown): boolean {
+  if (!Array.isArray(dealbreakers)) return false;
+  return dealbreakers.some((d) => typeof d === 'string' && /(no[_ -]?smok|smok\w*[_ -]?inside|non[_ -]?smok|smoke[_ -]?free)/i.test(d));
+}
+
+/**
+ * Pass 21: the "Help me write an intro" shortcut and the "Draft intro note" rail prompt only PREFILL the composer
+ * (Pass 19), so pressing Send asks pi-live-qa with no chip. Treat those intro requests like chip write_intro.
+ */
+export function isIntroRequest(chip: PiLiveChip | null | undefined, question: string | null | undefined): boolean {
+  if (chip === 'write_intro') return true;
+  if (chip) return false;
+  const q = String(question || '').toLowerCase();
+  return /\b(write|draft|help me write)\b[^.?!]{0,40}\b(intro|introduction|opener)\b/.test(q);
+}
+
+const NON_SMOKER_CLAIM_RE = /\b(non[- ]?smoker|do(?:es)?n[o']?t smoke|do not smoke|smoke[- ]free|no smoking|never smoke)\b/i;
+
+/**
+ * Pass 21: last line of defence for intro drafts. If the renter has no explicit smoking preference in the intro
+ * profile, drop sentences that call them a non-smoker / smoke-free.
+ */
+export function stripUnstatedSmokingClaim(answer: string | null | undefined, introProfile: Record<string, unknown>): string | null {
+  if (!answer) return answer ?? null;
+  if (introProfile && introProfile.smoking !== undefined) return answer;
+  const parts = answer.split(/(?<=[.!?])\s+/);
+  const kept = parts.filter((sentence) => !NON_SMOKER_CLAIM_RE.test(sentence));
+  const out = kept.join(' ').trim();
+  return out || answer;
+}
 
 /** True if a structured object still carries a blocked key at any depth (used by tests and as a last check before sending). */
 export function containsBlockedField(value: unknown, depth = 0): string | null {
@@ -440,7 +488,9 @@ export function buildQaPrompt(args: {
 }): { system: string; messages: Array<{ role: 'user' | 'assistant'; content: string }>; payload: Record<string, unknown>; question: string } {
   const sanitizedProfile = sanitizeStructured(args.profile ?? {});
   // Pass 20: write_intro never receives default-false lifestyle booleans as if they were answers.
-  const profile = args.chip === 'write_intro' ? introSafeProfile(sanitizedProfile) : sanitizedProfile;
+  // Pass 21: prefilled intro requests sent without a chip get the same treatment.
+  const introRequest = isIntroRequest(args.chip, args.question);
+  const profile = introRequest ? introSafeProfile({ ...sanitizedProfile, dealbreakers: (args.profile as any)?.dealbreakers }) : sanitizedProfile;
   const listing = args.listing ? listingLogistics(args.listing) : null;
   const saved = (args.savedListings ?? []).slice(0, 5).map((s, i) => ({ ref: `r${i + 1}`, ...listingLogistics(s) }));
   const question = scrubForPi(args.question);
@@ -456,7 +506,7 @@ export function buildQaPrompt(args: {
     task = 'TASK: Refine my filters. ' + (question ? 'Renter note: ' + question : '');
   } else if (args.chip === 'compare_saved') {
     task = 'TASK: Compare my saved rooms side by side on rent, room type, neighborhood and transit, move-in and lease terms. ' + (question ? 'Renter note: ' + question : '');
-  } else if (args.chip === 'write_intro') {
+  } else if (introRequest) {
     system += ' Write a short, friendly intro message (max 80 words) the renter can send, based only on their lifestyle and logistics preferences. Do not include names or contact details.' +
       ' Use ONLY facts that are explicitly present and non-empty in RENTER PREFERENCES. Never invent or assume smoking, pets, drinking, cleanliness, schedule, guests or any other lifestyle trait that is not listed there; if a trait is missing, leave it out entirely. Do not describe the renter as a non-smoker, pet-free or similar unless that exact preference is listed.' +
       ' Never say the renter is a non-smoker, does not smoke, does not work from home, has no pets or any other negative lifestyle trait unless RENTER PREFERENCES explicitly states it. A missing or false lifestyle value means unanswered, not "no".';

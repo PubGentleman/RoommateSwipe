@@ -117,7 +117,13 @@ export default function WebMyGroupScreen() {
       setMembers([]);
       setPendingInvites([]);
     } catch (e: any) {
-      notify(e?.message === 'PROMOTE_REQUIRED' ? "You're the group admin. Make another member admin before you leave." : (e?.message || 'Could not leave group'));
+      if (e?.message === 'PROMOTE_REQUIRED') {
+        // Pass 21 (P1-1): send the admin to the promote-admin screen instead of leaving them stuck.
+        notify("You're the group admin. Choose another member to be admin before you leave.");
+        try { navigation.navigate('WebPromoteAdmin' as any, { id: group.id, groupId: group.id }); } catch { /* no-op */ }
+      } else {
+        notify(e?.message || 'Could not leave group');
+      }
     } finally {
       setLeaving(false);
     }
@@ -298,6 +304,13 @@ export default function WebMyGroupScreen() {
             <Sub style={{ marginTop: 6 }}>Manage members, invites, and visibility.</Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <Button label="Open group page" variant="outline" onPress={() => navigation.navigate('WebGroupInfo' as any, groupInfoParams(group.id))} />
+              {isAdmin && members.filter((m: any) => m.user_id && m.user_id !== user?.id && !m.is_host).length > 0 ? (
+                <Button
+                  label="Transfer admin"
+                  variant="outline"
+                  onPress={() => { try { navigation.navigate('WebPromoteAdmin' as any, { id: group.id, groupId: group.id }); } catch { /* no-op */ } }}
+                />
+              ) : null}
               <Button label={leaving ? 'Leaving…' : 'Leave group'} variant="outline" onPress={onLeave} disabled={leaving} />
             </View>
           </Card>

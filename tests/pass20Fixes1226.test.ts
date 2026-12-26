@@ -150,7 +150,8 @@ describe('Fix 2: presence reload throttle', () => {
     const app = read('App.tsx');
     expect(app).toContain("if (Platform.OS === 'web') schedulePresenceOffline(currentUserId);");
     expect(app).toContain("if (event === 'SIGNED_OUT' && currentUserId)");
-    expect(app).toContain('markPresenceOfflineNow(currentUserId);');
+    // Pass 21: SIGNED_OUT now only clears local timers (the offline write happens before signOut in AuthContext).
+    expect(app).toContain('clearPresenceTimersLocally();');
   });
 });
 
@@ -178,7 +179,8 @@ describe('Fix 3: Discover/Explore card grid', () => {
 
   it('embedded mobile grid has bottom padding so the commute Pi bar never covers cards', () => {
     const e = read('screens/web/WebExploreScreen.tsx');
-    expect(e).toContain('embedded && isNarrow && s.gridEmbeddedNarrow');
+    // Pass 21: narrow bottom padding now applies to every narrow Explore/Discover grid, embedded or not.
+    expect(e).toContain('isNarrow && s.gridNarrowBottom');
     expect(e).toMatch(/gridEmbeddedNarrow: \{ paddingBottom: 112 \}/);
   });
 });

@@ -1,12 +1,15 @@
 import React from 'react';
 import { View, Text, ScrollView, Platform } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import Feather from '@expo/vector-icons/Feather';
 import { C, R, Card, Button, H1, Sub, WebPage } from './_shell';
 
 import { palette } from '../../constants/tokens';
 export default function WebMoveInSuccessScreen() {
   const nav = useNavigation<any>();
+  const route = useRoute<any>();
+  // Pass 21 (P1-2): only claim the profile is paused when the check-in actually paused it.
+  const profilePaused = route?.params?.profilePaused === true || route?.params?.profilePaused === 'true';
 
   return (
     <WebPage>
@@ -40,11 +43,12 @@ export default function WebMoveInSuccessScreen() {
           </View>
           <H1 style={{ color: '#fff', textAlign: 'center' }}>You're home!</H1>
           <Text style={{ fontSize: 15, color: 'rgba(255,255,255,0.9)', textAlign: 'center', marginTop: 8, lineHeight: 22 }}>
-            Congrats on your new place. Your search profile has been paused so you won't get more match nudges.
+            {profilePaused ? "Congrats on your new place. Your search profile has been paused so you won't get more match nudges." : 'Thanks for checking in. Your answers were saved.'}
           </Text>
         </View>
 
         {/* paused profile card */}
+        {profilePaused ? (
         <Card style={{ marginTop: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(91,127,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
             <Feather name="pause-circle" size={20} color={C.info} />
@@ -63,6 +67,26 @@ export default function WebMoveInSuccessScreen() {
             />
           </View>
         </Card>
+        ) : (
+        <Card style={{ marginTop: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(91,127,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+            <Feather name="check-circle" size={20} color={C.info} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>Check-in saved</Text>
+            <Sub style={{ marginTop: 2 }}>
+              Your profile is still active in search. You can pause it any time from Profile → Settings.
+            </Sub>
+            <Button
+              label="Manage profile"
+              variant="outline"
+              size="sm"
+              onPress={() => nav.navigate('WebProfile')}
+              style={{ marginTop: 12, alignSelf: 'flex-start' }}
+            />
+          </View>
+        </Card>
+        )}
 
         {/* what's next */}
         <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink, marginTop: 24, marginBottom: 12 }}>What's next</Text>

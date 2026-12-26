@@ -176,7 +176,13 @@ export default function WebGroupInfoScreen() {
       notify('You left the group');
       try { navigation.navigate('WebGroups' as any); } catch { back(); }
     } catch (e: any) {
-      notify(e?.message === 'PROMOTE_REQUIRED' ? "You're the group admin. Make another member admin before you leave." : (e?.message || 'Could not leave'));
+      if (e?.message === 'PROMOTE_REQUIRED') {
+        // Pass 21 (P1-1): the admin has to hand admin over first; take them straight to the promote-admin screen.
+        notify("You're the group admin. Choose another member to be admin before you leave.");
+        try { navigation.navigate('WebPromoteAdmin' as any, { id: groupId, groupId }); } catch { /* no-op */ }
+      } else {
+        notify(e?.message || 'Could not leave');
+      }
     } finally {
       setBusy(false);
     }
@@ -362,7 +368,8 @@ export default function WebGroupInfoScreen() {
                   </View>
                 ) : null}
               </View>
-              <Text style={s.memberRole}>{m.role || 'renter'}{m.age ? ` · ${m.age}` : ''}</Text>
+              {/* Pass 21 (P2-6): never show member ages on the group page (hosts/agents attached to the group can open it). */}
+              <Text style={s.memberRole}>{m.role || 'renter'}</Text>
             </View>
             {canManageMember({ viewerIsAdmin: isAdmin, viewerId: user?.id, member: m, groupType: details.type }) ? (
               <Pressable
@@ -432,6 +439,17 @@ export default function WebGroupInfoScreen() {
           </View>
           <Toggle value={discoverable} onChange={onToggleDiscoverable} disabled={!isAdmin} />
         </View>
+
+        {isAdmin && details.isMember !== false && details.members.filter((m: any) => m.id && m.id !== user?.id && !m.isHost).length > 0 ? (
+          <Pressable
+            style={[s.dangerBtn, { borderColor: C.line, marginTop: 24, marginBottom: -12 }]}
+            onPress={() => { try { navigation.navigate('WebPromoteAdmin' as any, { id: groupId, groupId }); } catch { /* no-op */ } }}
+            accessibilityRole="button"
+            testID="group-info-transfer-admin"
+          >
+            <Text style={{ color: C.ink, fontSize: 14, fontWeight: '600' }}>Transfer admin</Text>
+          </Pressable>
+        ) : null}
 
         <Pressable
           style={[s.dangerBtn, { borderColor: RED, opacity: busy ? 0.5 : 1 }]}

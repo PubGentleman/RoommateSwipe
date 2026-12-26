@@ -3,6 +3,81 @@ import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, Platform } fr
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Feather from '@expo/vector-icons/Feather';
 import { C, R, Card, Button, H2, Sub, WebPage } from './_shell';
+import { supabase } from '../../lib/supabase';
+import { getAuthUser } from '../../lib/authUser';
+import { updateProfile } from '../../services/profileService';
+
+export type MoveInStatus = 'yes' | 'not_yet' | 'cancelled';
+
+/**
+ * Pass 21 (P1-2): map the 4-step web check-in onto the native MoveInCheckinScreen writes.
+ * Native stores bookings.checkin_response = 'great' | 'okay' | 'no', and pauses the profile
+ * (profiles.search_paused, search_paused_at, search_paused_reason = 'moved_in') for 'great' / 'okay'.
+ */
+export function moveInCheckinResponse(movedIn: MoveInStatus | null, overall: number | null): 'great' | 'okay' | 'no' {
+  if (movedIn !== 'yes') return 'no';
+  return (overall ?? 0) >= 4 ? 'great' : 'okay';
+}
+
+export function moveInPausesProfile(response: 'great' | 'okay' | 'no'): boolean {
+  return response === 'great' || response === 'okay';
+}
+
+export interface MoveInSaveResult { saved: boolean; profilePaused: boolean; bookingUpdated: boolean; error?: string }
+
+/**
+ * Saves the check-in. Resolves the renter's booking from route bookingId, else their latest booking for the route
+ * listingId, else their latest booking. Never reports success when a write fails.
+ */
+export async function saveMoveInCheckIn(input: {
+  movedIn: MoveInStatus | null;
+  overall: number | null;
+  bookingId?: string | null;
+  listingId?: string | null;
+}): Promise<MoveInSaveResult> {
+  const fail = (error: string): MoveInSaveResult => ({ saved: false, profilePaused: false, bookingUpdated: false, error });
+  try {
+    const { data: { user } } = await getAuthUser();
+    if (!user?.id) return fail('Please sign in to save your check-in.');
+    const response = moveInCheckinResponse(input.movedIn, input.overall);
+
+    let bookingId: string | null = input.bookingId || null;
+    if (!bookingId) {
+      let q = supabase.from('bookings').select('id').eq('renter_id', user.id).order('created_at', { ascending: false }).limit(1);
+      if (input.listingId) q = supabase.from('bookings').select('id').eq('renter_id', user.id).eq('listing_id', input.listingId).order('created_at', { ascending: false }).limit(1);
+      const { data, error } = await q;
+      if (error) return fail(error.message || 'Could not find your booking.');
+      bookingId = (data && data[0]?.id) || null;
+    }
+    let bookingUpdated = false;
+    if (bookingId) {
+      const { data, error } = await supabase.from('bookings')
+        .update({ checkin_response: response })
+        .eq('id', bookingId)
+        .eq('renter_id', user.id)
+        .select('id');
+      if (error) return fail(error.message || 'Could not save your check-in.');
+      bookingUpdated = Array.isArray(data) && data.length > 0;
+    }
+
+    // Nothing to pause and no booking to record the answer on: don't pretend the check-in was saved.
+    if (!bookingUpdated && !moveInPausesProfile(response)) {
+      return fail("We couldn't find a booking to save this check-in to.");
+    }
+    let profilePaused = false;
+    if (moveInPausesProfile(response)) {
+      await updateProfile(user.id, {
+        search_paused: true,
+        search_paused_at: new Date().toISOString(),
+        search_paused_reason: 'moved_in',
+      } as any);
+      profilePaused = true;
+    }
+    return { saved: true, profilePaused, bookingUpdated };
+  } catch (e: any) {
+    return fail(e?.message || 'Could not save your check-in.');
+  }
+}
 
 import { palette } from '../../constants/tokens';
 const STEPS = ['Move-in date', 'Experience', 'Roommates', 'Property'] as const;
@@ -22,6 +97,9 @@ export default function WebMoveInCheckInScreen() {
   const nav = useNavigation<any>();
   const route = useRoute<any>();
   const listingId = route.params?.listingId;
+  const bookingId = route.params?.bookingId;
+  const [submitting, setSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [step, setStep] = useState(0);
   const [movedIn, setMovedIn] = useState<'yes' | 'not_yet' | 'cancelled' | null>(null);
@@ -45,12 +123,22 @@ export default function WebMoveInCheckInScreen() {
     return false;
   };
 
-  const next = () => {
+  const next = async () => {
     if (step < STEPS.length - 1) {
       setStep(step + 1);
-    } else {
-      nav.navigate('WebMoveInSuccess', { listingId });
+      return;
     }
+    if (submitting) return;
+    setSubmitting(true);
+    setSaveError(null);
+    const result = await saveMoveInCheckIn({ movedIn, overall, bookingId, listingId });
+    setSubmitting(false);
+    // Pass 21 (P1-2): only show the success screen after the save actually succeeded.
+    if (!result.saved) {
+      setSaveError(result.error || 'Could not save your check-in. Please try again.');
+      return;
+    }
+    nav.navigate('WebMoveInSuccess', { listingId, profilePaused: result.profilePaused, movedIn });
   };
 
   const back = () => {
@@ -156,12 +244,16 @@ export default function WebMoveInCheckInScreen() {
           ) : null}
         </Card>
 
+        {saveError ? (
+          <Text style={{ color: C.error, fontSize: 13, fontWeight: '600', marginTop: 16 }} testID="move-in-save-error">{saveError}</Text>
+        ) : null}
+
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 }}>
           <Button label={step === 0 ? 'Cancel' : 'Back'} variant="ghost" onPress={back} />
           <Button
-            label={step === STEPS.length - 1 ? 'Submit check-in' : 'Continue'}
-            onPress={next}
-            disabled={!canContinue()}
+            label={submitting ? 'Saving…' : step === STEPS.length - 1 ? 'Submit check-in' : 'Continue'}
+            onPress={() => { void next(); }}
+            disabled={!canContinue() || submitting}
             icon={step === STEPS.length - 1 ? undefined : undefined}
           />
         </View>

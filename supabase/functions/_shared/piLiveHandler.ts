@@ -9,6 +9,7 @@ import {
   scrubForPi, sanitizeStructured, listingLogistics, listingIsVisible, asksForMoneyOrNegotiation, MONEY_SAFE_REPLY,
   listingLogisticsTable, logisticsFitBullets, deterministicBreakdown, breakdownCacheKey, buildBreakdownPrompt, normalizeBreakdown,
   buildQaPrompt, outboundIsClean, cleanAnswer, normalizeFilterDiff, fallbackReasonFor,
+  isIntroRequest, introSafeProfile, stripUnstatedSmokingClaim,
   type PiLiveChip, type PiLiveResult, type PiLiveFallbackReason, type ListingBreakdown,
 } from './piLiveCore.ts';
 
@@ -138,8 +139,12 @@ export async function handlePiLiveQa(userId: string | null, body: any, deps: PiL
     const learningStored = await maybeLearn(deps, userId, prompt.question);
     return { status: 200, body: { ...base, ok: true, source: 'ai', live: true, message: parsed.summary, answer: parsed.summary, filterDiff: parsed.filterDiff, learningStored } };
   }
-  const answer = cleanAnswer(ai.text);
+  let answer = cleanAnswer(ai.text);
   if (!answer) return { status: 200, body: fallback(base, 'guardrail') };
+  // Pass 21: intro drafts never call the renter a non-smoker unless smoking was an explicit preference.
+  if (isIntroRequest(chip, rawQuestion)) {
+    answer = stripUnstatedSmokingClaim(answer, introSafeProfile({ ...sanitizeStructured(profile ?? {}), dealbreakers: (profile as any)?.dealbreakers })) ?? answer;
+  }
   const learningStored = await maybeLearn(deps, userId, prompt.question);
   return { status: 200, body: { ...base, ok: true, source: 'ai', live: true, message: null, answer, learningStored } };
 }

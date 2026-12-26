@@ -713,7 +713,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           </View>
         ) : null}
 
-        <ScrollView contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, embedded && isNarrow && s.gridEmbeddedNarrow]}>
+        {/* Pass 21: flex:1 + minHeight:0 keeps the listing scroller filling the space above the Discover commute Pi bar,
+            so on mobile /explore it never collapses to a sliver at max scroll. */}
+        <ScrollView style={s.gridScroll} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom]}>
           {canUseGroups ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -780,6 +782,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             onChangeInputs={setFitInputs}
             resultCount={displayListings.length}
           />
+          {/* Pass 21: say which sort is active so "Newest" never looks selected under a "Sorted by Fit" label. */}
+          <Text style={s.sortStatus} testID="explore-sort-status">
+            {fitSortOn ? 'Sorted by Fit' : sortMode === 'price_asc' ? 'Sorted by price: low to high' : sortMode === 'price_desc' ? 'Sorted by price: high to low' : 'Sorted by Newest'}
+          </Text>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 10 }} testID="explore-sort-options">
             {([
               { key: 'default', label: 'Newest' },
@@ -1209,7 +1215,11 @@ const s = StyleSheet.create({
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
   // Pass 20: room under the last mobile card so the Discover commute Pi bar (and bottom nav) never covers it.
   gridEmbeddedNarrow: { paddingBottom: 112 },
+  gridScroll: { flex: 1, minHeight: 0 },
+  // Pass 21: room under the last card on every narrow Explore/Discover view (bottom tab bar + commute Pi bar).
+  gridNarrowBottom: { paddingBottom: 112 },
   sortHeader: { width: '100%', flexBasis: '100%' as any },
+  sortStatus: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6, paddingHorizontal: 16 },
   inputNarrow: { flexBasis: '100%' as any, width: '100%' },
   card: {
     marginBottom: 8,

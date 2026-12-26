@@ -7,6 +7,19 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getProfileViews } from '../../services/profileService';
 import { getSubscription } from '../../services/subscriptionService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
+import { BETA_MODE } from '../../constants/betaConfig';
+import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
+
+/**
+ * Pass 21 (P2-5): paid renter upsells only exist when beta is over AND the renter paywall switch is on.
+ * In beta every renter keeps all renter features, so profile views are never blurred behind "Upgrade".
+ */
+export const PROFILE_VIEWS_UPSELL_ENABLED = !BETA_MODE && RENTER_PAYWALL_ENABLED;
+
+/** Pass 21 (P3-6): renters open the roommate profile; hosts / agents / companies open the host-facing renter detail. */
+export function profileViewTarget(viewerRole: string | null | undefined): 'WebRenterProfileDetail' | 'WebRoommateDetail' {
+  return viewerRole === 'host' ? 'WebRenterProfileDetail' : 'WebRoommateDetail';
+}
 
 import { palette } from '../../constants/tokens';
 const AV_GRADIENTS: [string, string][] = [
@@ -60,9 +73,10 @@ export default function WebProfileViewsScreen() {
   useEffect(() => { load(); }, [load]);
 
   const visible = useMemo(() => {
-    if (premium) return views.map((v) => ({ ...v, blurred: false }));
+    if (premium || !PROFILE_VIEWS_UPSELL_ENABLED) return views.map((v) => ({ ...v, blurred: false }));
     return views.map((v, i) => ({ ...v, blurred: i >= 2 }));
   }, [views, premium]);
+  const viewTarget = profileViewTarget((user as any)?.role);
 
   return (
     <WebPage>
@@ -70,7 +84,7 @@ export default function WebProfileViewsScreen() {
         <H2>Profile views</H2>
         <Sub>People who checked out your profile recently</Sub>
 
-        {!premium ? (
+        {!premium && PROFILE_VIEWS_UPSELL_ENABLED ? (
           <Card style={{ marginTop: 16, ...(({ backgroundImage: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <Feather name="eye" size={16} color={C.ink} />
@@ -107,7 +121,7 @@ export default function WebProfileViewsScreen() {
                       <Text style={{ fontSize: 11, color: C.ink4, marginTop: 2 }}>{timeAgo(v.created_at)}</Text>
                     </View>
                     {!v.blurred && viewer.id ? (
-                      <Button label="View" variant="outline" size="sm" onPress={() => navigation.navigate('WebRenterProfileDetail' as any, { userId: viewer.id })} />
+                      <Button label="View" variant="outline" size="sm" onPress={() => navigation.navigate(viewTarget as any, { userId: viewer.id })} />
                     ) : (
                       <Badge variant="neutral">Locked</Badge>
                     )}

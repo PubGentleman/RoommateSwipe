@@ -142,9 +142,7 @@ export default function WebPromoteAdminScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.name}>{name}</Text>
-                  {m.user?.occupation ? (
-                    <Text style={s.sub}>{m.user.occupation}{m.user.age ? ` · ${m.user.age}` : ''}</Text>
-                  ) : null}
+                  {/* Pass 21 (P2-6): no member age or occupation on the promote-admin rows. */}
                 </View>
                 {isSel ? <Text style={[s.check, { color: C.primary }]}>✓</Text> : null}
               </Pressable>

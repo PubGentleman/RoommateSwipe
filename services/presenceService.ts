@@ -88,19 +88,19 @@ export function startPresenceHeartbeat(userId: string) {
   heartbeatInterval = setInterval(sendHeartbeat, ACTIVITY_WRITE_THROTTLE_MS);
 }
 
-export function stopPresenceHeartbeat(userId: string) {
+export function stopPresenceHeartbeat(userId: string): Promise<void> {
   if (heartbeatInterval) {
     clearInterval(heartbeatInterval);
     heartbeatInterval = null;
   }
   // Pass 19: only write when is_online actually transitions to offline (or the 5-minute refresh is due).
-  if (!shouldWritePresence(userId, false)) return;
-  Promise.resolve(
+  if (!shouldWritePresence(userId, false)) return Promise.resolve();
+  return Promise.resolve(
     supabase
       .from('users')
       .update({ is_online: false, last_seen_at: new Date().toISOString() })
       .eq('id', userId)
-  ).catch((e: any) => console.warn('[Presence] stop heartbeat failed:', e));
+  ).then(() => undefined).catch((e: any) => console.warn('[Presence] stop heartbeat failed:', e));
 }
 
 /**
@@ -133,9 +133,36 @@ export function schedulePresenceOffline(userId: string, delayMs: number = PRESEN
 }
 
 /** Real sign-out: cancel any pending delayed offline mark and write offline now (transition-gated). */
-export function markPresenceOfflineNow(userId: string) {
+export function markPresenceOfflineNow(userId: string): Promise<void> {
   cancelBackgroundOffline();
-  stopPresenceHeartbeat(userId);
+  return stopPresenceHeartbeat(userId);
+}
+
+/**
+ * Pass 21: sign-out marks the user offline BEFORE supabase auth signOut revokes the JWT, so the
+ * is_online=false PATCH still carries a valid token. Bounded so a slow network never blocks sign-out.
+ */
+export const PRESENCE_SIGNOUT_WRITE_TIMEOUT_MS = 3_000;
+export async function markPresenceOfflineBeforeSignOut(userId: string | null | undefined): Promise<void> {
+  if (!userId) return;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    await Promise.race([
+      markPresenceOfflineNow(userId),
+      new Promise<void>((resolve) => { timer = setTimeout(resolve, PRESENCE_SIGNOUT_WRITE_TIMEOUT_MS); }),
+    ]);
+  } catch { /* best effort */ } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** Pass 21: after the session is gone (SIGNED_OUT), only stop local timers. Never PATCH users without a JWT. */
+export function clearPresenceTimersLocally(): void {
+  cancelBackgroundOffline();
+  if (heartbeatInterval) {
+    clearInterval(heartbeatInterval);
+    heartbeatInterval = null;
+  }
 }
 
 const typingChannels = new Map<string, any>();
