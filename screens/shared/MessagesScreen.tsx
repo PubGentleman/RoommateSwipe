@@ -319,10 +319,11 @@ export const MessagesScreen = () => {
             (c.id.startsWith('conv-interest-') && c.participant.id !== user.id)
           );
         } else {
+          const isSupabaseMatchConv = c.id.startsWith('conv_') && (c.matchType === 'mutual' || c.matchType === 'super_interest' || c.matchType === 'cold');
           return (
             (c.isInquiryThread && c.hostId !== user.id) ||
             (c.id.startsWith('conv-interest-') && c.participant.id !== user.id) ||
-            c.matchType === 'cold' ||
+            isSupabaseMatchConv ||
             matches.some(match =>
               (match.userId1 === user.id && match.userId2 === c.participant.id) ||
               (match.userId2 === user.id && match.userId1 === c.participant.id)

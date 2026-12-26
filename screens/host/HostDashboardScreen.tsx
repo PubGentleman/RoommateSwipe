@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
+import { BETA_MODE } from '../../constants/betaConfig';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { StorageService } from '../../utils/storage';
 import { Property, InterestCard, Message, Conversation, HostSubscriptionData } from '../../types/models';
@@ -183,7 +184,7 @@ export const HostDashboardScreen = () => {
     ? (!hostSub?.plan || isFreePlan(hostSub.plan.replace(/^company_/, '') as any))
     : (hostSub && isFreePlan(hostSub.plan));
   useEffect(() => {
-    if (isOnFreeTier) {
+    if (isOnFreeTier && !BETA_MODE) {
       AsyncStorage.getItem(UPGRADE_BANNER_KEY).then(val => {
         if (!val) { setShowUpgradeBanner(true); return; }
         const dismissed = parseInt(val, 10);
@@ -700,7 +701,7 @@ export const HostDashboardScreen = () => {
             onOpen={(t) => navigation.navigate(t === 'claims' ? 'PiMatchedGroups' : t === 'analytics' ? 'Analytics' : 'BoostManagement')}
           />
         </View>
-        {showUpgradeBanner ? (
+        {showUpgradeBanner && !BETA_MODE ? (
           <View style={styles.upgradeBanner}>
             <View style={styles.upgradeBannerContent}>
               <Feather name="zap" size={16} color={AMBER_PI} />

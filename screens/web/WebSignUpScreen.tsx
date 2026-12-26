@@ -267,10 +267,10 @@ export default function WebSignUpScreen() {
         {narrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'flex-start', maxWidth: 360, gap: 16 }}>
             <View style={{ borderWidth: 1, borderColor: '#F4F4F2', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 2 }}>
-              <Text style={{ color: '#FFB000', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>NYC ONLY · 18+ · BETA</Text>
+              <Text style={{ color: '#FFB000', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>NYC ONLY · 18+</Text>
             </View>
             <Text style={s.rTitle}>Find your people.{'\n'}Find your block.</Text>
-            <Text style={s.rSub}>Core profile, Discover, and host messaging are free during beta. Optional matching preferences start off by default and are never bundled into Terms.</Text>
+            <Text style={s.rSub}>Core profile, Discover, and host messaging are free right now. Optional matching preferences start off by default and are never bundled into Terms.</Text>
           </View>
         </View>}
       </View>

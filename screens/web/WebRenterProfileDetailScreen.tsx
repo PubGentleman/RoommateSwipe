@@ -29,6 +29,7 @@ export default function WebRenterProfileDetailScreen() {
   const [hostGenderLabel, setHostGenderLabel] = useState<'Female' | 'Male' | 'Non-binary' | null>(null);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
+  const [listingRentPerRoom, setListingRentPerRoom] = useState<{ perRoom: number; isMultiRoom: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -60,6 +61,35 @@ export default function WebRenterProfileDetailScreen() {
   }, [userId, me?.id, (me as any)?.role]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!routeListingId) { setListingRentPerRoom(null); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const { supabase } = await import('../../lib/supabase');
+        const [{ data: l }, { data: rms }] = await Promise.all([
+          supabase.from('listings').select('id, rent, price, listing_type, rooms_available, bedrooms').eq('id', routeListingId).maybeSingle(),
+          supabase.from('listing_rooms').select('rent, status').eq('listing_id', routeListingId),
+        ]);
+        if (cancelled || !l) return;
+        const openRents = (rms || []).filter((r: any) => r.status !== 'rented' && Number(r.rent) > 0).map((r: any) => Number(r.rent));
+        const total = Number((l as any).rent ?? (l as any).price ?? 0);
+        const openCount = Number((l as any).rooms_available ?? (l as any).bedrooms ?? 0);
+        const isWhole = (l as any).listing_type === 'entire_apartment';
+        if (openRents.length > 0) {
+          setListingRentPerRoom({ perRoom: Math.min(...openRents), isMultiRoom: openRents.length > 1 || !isWhole });
+        } else if (!isWhole && openCount > 1 && total > 0) {
+          setListingRentPerRoom({ perRoom: Math.round(total / openCount), isMultiRoom: true });
+        } else if (total > 0) {
+          setListingRentPerRoom({ perRoom: total, isMultiRoom: false });
+        }
+      } catch {
+        if (!cancelled) setListingRentPerRoom(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [routeListingId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,7 +175,7 @@ export default function WebRenterProfileDetailScreen() {
           <Card style={{ flex: 1, minWidth: 280 }}>
             <H3>About</H3>
             <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>
-              {profile?.bio || profile?.about_me || 'No bio yet — message them to learn more.'}
+              {user?.bio || profile?.bio || profile?.about_me || 'No bio yet — message them to learn more.'}
             </Text>
             {interests.length > 0 ? (
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
@@ -157,7 +187,18 @@ export default function WebRenterProfileDetailScreen() {
           <Card style={{ flex: 1, minWidth: 280 }}>
             <H3>Budget & area</H3>
             <View style={{ marginTop: 12, gap: 10 }}>
-              <Row label="Budget" value={profile?.budget_min && profile?.budget_max ? `$${Number(profile.budget_min).toLocaleString()}–$${Number(profile.budget_max).toLocaleString()}` : '—'} />
+              <Row label="Budget" value={profile?.budget_min && profile?.budget_max ? `$${Number(profile.budget_min).toLocaleString()}–$${Number(profile.budget_max).toLocaleString()}` : profile?.budget_max ? `Up to $${Number(profile.budget_max).toLocaleString()}` : '—'} />
+              {listingRentPerRoom && Number(profile?.budget_max) > 0 ? (() => {
+                const fits = Number(profile.budget_max) >= listingRentPerRoom.perRoom;
+                const priceLabel = `$${listingRentPerRoom.perRoom.toLocaleString()}${listingRentPerRoom.isMultiRoom ? '/room' : '/mo'}`;
+                return (
+                  <View testID="renter-budget-fit-badge" style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+                    <Badge variant={fits ? 'success' : 'warning'}>
+                      {fits ? `Fits ${priceLabel}` : `Below ${priceLabel}`}
+                    </Badge>
+                  </View>
+                );
+              })() : null}
               <Row label="Move-in" value={profile?.move_in_date || 'Flexible'} />
               <Row label="Lease" value={profile?.lease_length || '—'} />
               <Row label="Areas" value={neighborhoods.slice(0, 3).join(' · ') || '—'} />
@@ -172,8 +213,8 @@ export default function WebRenterProfileDetailScreen() {
             <Stat label="Social" val={profile?.social_level ? `${profile.social_level}/5` : '—'} />
             <Stat label="Sleep" val={profile?.sleep_schedule || '—'} />
             <Stat label="Work" val={profile?.work_schedule || '—'} />
-            <Stat label="Pets" val={profile?.has_pets ? 'Yes' : profile?.pet_friendly ? 'OK with pets' : 'No'} />
-            <Stat label="Smoking" val={profile?.smoker ? 'Yes' : 'No'} />
+            <Stat label="Pets" val={profile?.has_pets ? 'Yes' : profile?.pets_okay ? 'OK with pets' : '—'} />
+            <Stat label="Smoking" val={profile?.smoking === true ? 'Yes' : (Array.isArray(profile?.dealbreakers) && profile.dealbreakers.some((d: any) => /smok/i.test(String(d)))) ? 'No' : '—'} />
           </View>
         </Card>
       </ScrollView>

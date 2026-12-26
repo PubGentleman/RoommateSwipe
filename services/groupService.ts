@@ -1238,11 +1238,14 @@ export async function sendGroupInvites(groupId: string, invites: GroupInviteInpu
 
   for (const row of inserted || []) {
     try {
-      await withTimeout(
+      const { data: fnData, error: fnErr } = await withTimeout(
         supabase.functions.invoke('send-group-invite', { body: { inviteId: row.id } }),
         30000,
         'send-group-invite'
       );
+      if (fnErr || (fnData as any)?.delivery_status === 'failed' || (fnData as any)?.error) {
+        console.warn('[sendGroupInvites] Invite delivery failed:', fnErr?.message || (fnData as any)?.reason || (fnData as any)?.error);
+      }
     } catch (e) {
       console.warn('[sendGroupInvites] Edge function failed for invite:', e);
     }

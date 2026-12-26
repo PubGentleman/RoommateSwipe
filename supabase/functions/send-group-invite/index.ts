@@ -26,6 +26,8 @@ const PHONE_RE = /^\+?[0-9][0-9\s().-]{6,18}$/;
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+  let resolvedAdmin: ReturnType<typeof createClient> | null = null;
+  let resolvedInviteId: string | null = null;
   try {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Unauthorized' }, 401);
@@ -38,6 +40,8 @@ Deno.serve(async (req: Request) => {
     if (!inviteId || typeof inviteId !== 'string') return json({ error: 'inviteId required' }, 400);
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    resolvedAdmin = admin;
+    resolvedInviteId = inviteId;
     const { data: invite } = await admin.from('group_invites')
       .select('id, group_id, inviter_id, invitee_id, invite_email, invite_phone, is_couple, status')
       .eq('id', inviteId).maybeSingle();
@@ -61,13 +65,17 @@ Deno.serve(async (req: Request) => {
     const { data: inviterRow } = await admin.from('users').select(NAME_COLUMNS).eq('id', caller.id).maybeSingle();
     const inviterName = displayNameOf(inviterRow, 'Someone');   // outside invitees see "First L.", never the full name (Elon decision 3)
     const groupName = group?.name || 'a group';
-    const site = (Deno.env.get('SITE_URL') || 'https://rhome-web-preview.pages.dev').replace(/\/$/, '');
+    const site = (Deno.env.get('SITE_URL') || 'https://rhomeapp.io').replace(/\/$/, '');
     const joinLink = `${site}/groups/accept?code=${encodeURIComponent(codeRow.code)}`;
 
     let delivered = false;
+    let failureReason: string | null = null;
     if (invite.invite_email && EMAIL_RE.test(invite.invite_email)) {
       const resendKey = Deno.env.get('RESEND_API_KEY');
-      if (resendKey) {
+      if (!resendKey) {
+        failureReason = 'RESEND_API_KEY not configured';
+        console.warn('[send-group-invite] RESEND_API_KEY missing for invite', invite.id);
+      } else {
         const r = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${resendKey}` },
@@ -83,17 +91,27 @@ Deno.serve(async (req: Request) => {
               <p style="color:#888;font-size:12px">If you don't know ${esc(inviterName)}, ignore this email.</p></div>`,
           }),
         });
+        if (!r.ok) {
+          failureReason = `Resend HTTP ${r.status}`;
+          console.error('[send-group-invite] Resend failed', r.status, invite.id);
+        }
         delivered = r.ok;
       }
     }
     if (invite.invite_phone && PHONE_RE.test(invite.invite_phone)) {
       const sid = Deno.env.get('TWILIO_ACCOUNT_SID'), tok = Deno.env.get('TWILIO_AUTH_TOKEN'), from = Deno.env.get('TWILIO_FROM_NUMBER');
-      if (sid && tok && from) {
+      if (!sid || !tok || !from) {
+        failureReason = failureReason || 'Twilio not configured';
+      } else {
         const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
           method: 'POST',
           headers: { Authorization: `Basic ${btoa(`${sid}:${tok}`)}`, 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({ To: invite.invite_phone, From: from, Body: `${inviterName} invited you to a roommate group on Rhome. Join: ${joinLink}` }).toString(),
         });
+        if (!r.ok) {
+          failureReason = failureReason || `Twilio HTTP ${r.status}`;
+          console.error('[send-group-invite] Twilio failed', r.status, invite.id);
+        }
         delivered = delivered || r.ok;
       }
     }
@@ -106,9 +124,12 @@ Deno.serve(async (req: Request) => {
         data: { groupId: invite.group_id, inviterId: caller.id },
       });
     }
-    return json({ success: delivered, delivery_status: delivered ? 'sent' : 'failed' }, delivered ? 200 : 502);
+    return json({ success: delivered, delivery_status: delivered ? 'sent' : 'failed', ...(failureReason && !delivered ? { reason: failureReason } : {}) }, delivered ? 200 : 502);
   } catch (e) {
     console.error('send-group-invite error', e);
+    if (resolvedAdmin && resolvedInviteId) {
+      try { await resolvedAdmin.from('group_invites').update({ delivery_status: 'failed' }).eq('id', resolvedInviteId).eq('delivery_status', 'pending'); } catch { /* ignore */ }
+    }
     return json({ error: 'Failed to send invite' }, 500);
   }
 });

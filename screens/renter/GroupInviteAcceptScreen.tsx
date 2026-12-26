@@ -14,15 +14,15 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import {
   getGroupByInviteCode,
   getGroupMembers,
-  joinGroupByCode,
 } from '../../services/preformedGroupService';
+import { joinGroupByCode as joinLiveGroupByCode } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
 import { PreformedGroup, PreformedGroupMember } from '../../types/models';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { useTheme } from '@/hooks/useTheme';
 
 type RouteParams = {
-  GroupInviteAccept: { inviteCode: string };
+  GroupInviteAccept: { inviteCode?: string; code?: string };
 };
 
 export default function GroupInviteAcceptScreen() {
@@ -32,7 +32,7 @@ export default function GroupInviteAcceptScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RouteParams, 'GroupInviteAccept'>>();
   const { user, updateUser } = useAuth();
-  const inviteCode = route.params?.inviteCode || '';
+  const inviteCode = (route.params?.inviteCode || route.params?.code || '').trim().toUpperCase();
 
   const [group, setGroup] = useState<PreformedGroup | null>(null);
   const [members, setMembers] = useState<PreformedGroupMember[]>([]);
@@ -82,6 +82,20 @@ export default function GroupInviteAcceptScreen() {
       }
     } catch {}
 
+    // Shareable codes live in group_invite_codes and are redeemed server-side via join_group_by_code RPC.
+    if (/^[A-Z0-9]{4,32}$/.test(inviteCode)) {
+      setGroup({
+        id: 'pending-code',
+        name: 'Roommate group invite',
+        group_lead_id: '',
+        group_size: 4,
+        invite_code: inviteCode,
+      } as PreformedGroup);
+      setMembers([]);
+      setLoading(false);
+      return;
+    }
+
     setError('Group not found or invite has expired');
     setLoading(false);
   };
@@ -92,16 +106,10 @@ export default function GroupInviteAcceptScreen() {
 
     try {
       if (emailInvite) {
-        // group_invites rows are accepted through the server (respond_to_group_invite); the old call passed the code as a user id.
         const { respondToInvite } = await import('../../services/groupService');
         await respondToInvite(user.id, emailInvite.id, 'accepted');
       } else {
-        const result = await joinGroupByCode(user.id, inviteCode, (() => { const n = ownNameParts(user as any); return computeDisplayName(n.first, n.last, user.name) || 'Member'; })());
-        if (!result.success) {
-          setError('Failed to join group');
-          setJoining(false);
-          return;
-        }
+        await joinLiveGroupByCode(user.id, inviteCode);
       }
       await updateUser({
         profileData: {
@@ -111,8 +119,8 @@ export default function GroupInviteAcceptScreen() {
         },
       });
       navigation.navigate('GroupsList' as never);
-    } catch {
-      setError('Failed to join group');
+    } catch (e: any) {
+      setError(e?.message || 'Failed to join group');
     }
     setJoining(false);
   };

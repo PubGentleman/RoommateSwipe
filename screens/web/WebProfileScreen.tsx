@@ -4,7 +4,7 @@ import { useMonetizationFlags, BETA_PAID_OFF_COPY } from '../../hooks/useMonetiz
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions, Platform, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { whatIDoLine } from '../../utils/matchingCore';
@@ -49,17 +49,17 @@ function WebRenterProfile() {
   const go = (k: string, p?: any) => { try { navigation.navigate(k as any, p); } catch { /* no-op */ } };
   const goEdit = () => go('WebProfileQuestionnaire');
 
-  const { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto } = useProfileMedia(user?.id);
+  const { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto, reload: reloadMedia } = useProfileMedia(user?.id);
   const [avatarLoadErr, setAvatarLoadErr] = React.useState(false);
   React.useEffect(() => { setAvatarLoadErr(false); }, [photos[0]]);
   // Profile completion (same checklist as Edit profile), from the saved rows.
   const [completionRows, setCompletionRows] = React.useState<{ user: any; profile: any } | null>(null);
-  React.useEffect(() => {
+  const loadCompletionRows = React.useCallback(() => {
     if (!user?.id) return;
-    let cancelled = false;
-    getMyProfile(user.id).then((me: any) => { if (!cancelled && me) setCompletionRows({ user: me.user || null, profile: me.profile || null }); }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [user?.id, photos.length]);
+    getMyProfile(user.id).then((me: any) => { if (me) setCompletionRows({ user: me.user || null, profile: me.profile || null }); }).catch(() => {});
+  }, [user?.id]);
+  React.useEffect(() => { loadCompletionRows(); }, [loadCompletionRows, photos.length]);
+  useFocusEffect(React.useCallback(() => { void reloadMedia(); loadCompletionRows(); }, [reloadMedia, loadCompletionRows]));
   const completion = React.useMemo(() => (completionRows ? completenessFromRows(completionRows.user, completionRows.profile) : null), [completionRows]);
 
   const prefs = React.useMemo(() => {

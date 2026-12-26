@@ -10,7 +10,7 @@ import { normalizeSelfGender } from '../../utils/matchingCore';
 import { isGenderFieldValue } from '../../constants/genderFieldCopy';
 import { navigationRef } from '../../navigation/navigationRef';
 import { navigateWhenReady } from '../../utils/navigateWhenReady';
-import { readPendingRedirect, isPendingGroupInviteRedirect } from '../../utils/pendingRedirect';
+import { readPendingRedirect, savePendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
 import { nextStepAfterProfile } from '../../utils/onboardingGate';
 import { namePartsFromStored, cleanNamePart, joinNameParts } from '../../utils/signupValidation';
 import { useCommuteDraft } from '../../components/TransitInputs';
@@ -259,9 +259,18 @@ export default function WebFirstProfileWizardScreen() {
     if (finishing || !user) return;
     setFinishing(target);
     try {
+      const pendingBefore = readPendingRedirect();
+      const pendingCode = extractGroupInviteCode(pendingBefore);
+      if (pendingCode) {
+        savePendingRedirect(`/groups/accept?code=${encodeURIComponent(pendingCode)}`);
+      } else if (isPendingGroupInviteRedirect(pendingBefore)) {
+        savePendingRedirect(pendingBefore!);
+      }
       await refreshAuthUser();
       await completeOnboardingStep(nextStepAfterProfile(user));
-      if (target === 'boost' && !isPendingGroupInviteRedirect(readPendingRedirect())) {
+      if (pendingCode) {
+        await navigateWhenReady(navigationRef as any, 'WebAcceptGroupInvite', { params: { code: pendingCode } });
+      } else if (target === 'boost' && !isPendingGroupInviteRedirect(readPendingRedirect())) {
         const ok = await navigateWhenReady(navigationRef as any, boostRouteFor(searchType));
         if (!ok) notify('Your profile is saved.');
       }

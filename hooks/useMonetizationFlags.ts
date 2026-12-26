@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { renterProfileBoostEnabled, superInterestEnabled } from '../supabase/functions/_shared/renterMonetization.ts';
 import { topUpsEnabled } from '../supabase/functions/_shared/topUps.ts';
+import { BETA_MODE } from '../constants/betaConfig';
 
 export const BETA_PAID_OFF_COPY = 'During the free invite-only beta, paid plans and boosts are turned off.';
 
@@ -100,9 +101,9 @@ export function useMonetizationFlags() {
 
   return {
     ...server,
-    profileBoostLive: server.loaded && resolveMonetizationGate({ envEnabled: env.profileBoostEnv, serverEnabled: server.paidBoostsEnabled }),
-    superInterestLive: server.loaded && resolveMonetizationGate({ envEnabled: env.superInterestEnv, serverEnabled: server.paidAddonsEnabled }),
-    listingBoostLive: server.loaded && resolveMonetizationGate({ envEnabled: env.topUpsEnv, serverEnabled: server.paidBoostsEnabled }),
-    paywallLive: server.loaded && resolveMonetizationGate({ envEnabled: env.paywallEnv, serverEnabled: server.paywallEnabled }),
+    profileBoostLive: !BETA_MODE && server.loaded && resolveMonetizationGate({ envEnabled: env.profileBoostEnv, serverEnabled: server.paidBoostsEnabled }),
+    superInterestLive: !BETA_MODE && server.loaded && resolveMonetizationGate({ envEnabled: env.superInterestEnv, serverEnabled: server.paidAddonsEnabled }),
+    listingBoostLive: !BETA_MODE && server.loaded && resolveMonetizationGate({ envEnabled: env.topUpsEnv, serverEnabled: server.paidBoostsEnabled }),
+    paywallLive: !BETA_MODE && server.loaded && resolveMonetizationGate({ envEnabled: env.paywallEnv, serverEnabled: server.paywallEnabled }),
   };
 }

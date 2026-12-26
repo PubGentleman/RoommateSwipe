@@ -84,6 +84,10 @@ export function useTourSetup(tourId: string, stepContents: TourStepContent[]) {
   }, [tourId, hasSeenTour, loaded, stepContents]);
 
   const completeTour = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
     setShowTour(false);
     markTourSeen(tourId);
   }, [tourId, markTourSeen]);

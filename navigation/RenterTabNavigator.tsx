@@ -92,6 +92,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           const badgeValue = messageBadge ? unreadMessageCount : 0;
 
           const onPress = () => {
+            if (visibility) visibility.offset.value = 0;
             const event = navigation.emit({
               type: 'tabPress',
               target: route.key,
@@ -434,7 +435,7 @@ export const RenterTabNavigator = () => {
   const screenOptions = useMemo(() => ({
     headerShown: false,
     lazy: true,
-    freezeOnBlur: true,
+    freezeOnBlur: false,
   }), []);
 
   const sceneStyle = useMemo(

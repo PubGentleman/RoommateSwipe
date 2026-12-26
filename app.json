@@ -12,6 +12,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.rhome.app",
       "usesAppleSignIn": true,
+      "associatedDomains": [
+        "applinks:rhomeapp.io",
+        "applinks:www.rhomeapp.io"
+      ],
       "entitlements": {
         "com.apple.developer.applesignin": [
           "Default"

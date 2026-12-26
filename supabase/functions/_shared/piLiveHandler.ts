@@ -141,10 +141,8 @@ export async function handlePiLiveQa(userId: string | null, body: any, deps: PiL
   }
   let answer = cleanAnswer(ai.text);
   if (!answer) return { status: 200, body: fallback(base, 'guardrail') };
-  // Pass 21: intro drafts never call the renter a non-smoker unless smoking was an explicit preference.
-  if (isIntroRequest(chip, rawQuestion)) {
-    answer = stripUnstatedSmokingClaim(answer, introSafeProfile({ ...sanitizeStructured(profile ?? {}), dealbreakers: (profile as any)?.dealbreakers })) ?? answer;
-  }
+  // Pass 21/23: never call the renter a non-smoker in intro drafts OR freeform Q&A unless smoking was explicitly set.
+  answer = stripUnstatedSmokingClaim(answer, introSafeProfile({ ...sanitizeStructured(profile ?? {}), dealbreakers: (profile as any)?.dealbreakers })) ?? answer;
   const learningStored = await maybeLearn(deps, userId, prompt.question);
   return { status: 200, body: { ...base, ok: true, source: 'ai', live: true, message: null, answer, learningStored } };
 }

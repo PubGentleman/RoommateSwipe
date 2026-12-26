@@ -3,17 +3,7 @@ import { View, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import { WebPage, C, R, Card, Button, H1, H2, Sub } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfile, updateUser } from '../../services/profileService';
-
-const CATEGORIES: Record<string, string[]> = {
-  Tech: ['Software Engineer', 'Product Manager', 'Designer', 'Data Scientist', 'DevOps', 'IT Support'],
-  Finance: ['Banker', 'Analyst', 'Accountant', 'Trader', 'Consultant', 'Auditor'],
-  Healthcare: ['Doctor', 'Nurse', 'Therapist', 'Pharmacist', 'Dentist', 'Researcher'],
-  Education: ['Teacher', 'Professor', 'Tutor', 'Researcher', 'Administrator'],
-  Creative: ['Writer', 'Photographer', 'Filmmaker', 'Musician', 'Artist', 'Marketing'],
-  Service: ['Bartender', 'Server', 'Chef', 'Retail', 'Driver', 'Hospitality'],
-  Trades: ['Electrician', 'Plumber', 'Carpenter', 'Mechanic', 'Construction'],
-  Other: ['Student', 'Freelancer', 'Self-Employed', 'Unemployed', 'Retired'],
-};
+import { OCCUPATION_CATEGORIES as CATEGORIES, classifySavedOccupation } from '../../utils/occupationHelpers';
 
 export default function WebOccupationPickerScreen() {
   const { user } = useAuth();
@@ -29,7 +19,11 @@ export default function WebOccupationPickerScreen() {
       if (!user?.id) { setLoading(false); return; }
       try {
         const data = await getMyProfile(user.id);
-        if (data?.user?.occupation) setSelected(data.user.occupation);
+        if (data?.user?.occupation) {
+          const next = classifySavedOccupation(data.user.occupation);
+          setSelected(next.selected);
+          setCustom(next.custom);
+        }
       } catch {}
       setLoading(false);
     })();
@@ -46,7 +40,13 @@ export default function WebOccupationPickerScreen() {
     const occ = (custom.trim() || selected || '').trim();
     if (!occ) { alert('Pick an occupation or enter a custom one'); return; }
     setSaving(true);
-    try { await updateUser(user.id, { occupation: occ }); setSelected(occ); setCustom(''); alert('Occupation saved'); }
+    try {
+      await updateUser(user.id, { occupation: occ });
+      const next = classifySavedOccupation(occ);
+      setSelected(next.selected);
+      setCustom(next.custom);
+      alert('Occupation saved');
+    }
     catch (e: any) { alert(e?.message); }
     setSaving(false);
   };
@@ -88,7 +88,7 @@ export default function WebOccupationPickerScreen() {
             {filtered.map(o => {
               const on = selected === o;
               return (
-                <Pressable key={o} onPress={() => setSelected(o)} style={{
+                <Pressable key={o} onPress={() => { setSelected(o); setCustom(''); }} style={{
                   paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10,
                   borderWidth: 1, borderColor: on ? C.primary : C.line,
                   backgroundColor: on ? C.primaryLight : C.bg,

@@ -97,7 +97,7 @@ function ThemedNavigation() {
       onReady={() => applyWebMeta(navigationRef.getCurrentRoute()?.name)}
       onStateChange={() => applyWebMeta(navigationRef.getCurrentRoute()?.name)}
       linking={{
-        prefixes: [Linking.createURL('/'), 'rhome://'],
+        prefixes: [Linking.createURL('/'), 'rhome://', 'https://rhomeapp.io', 'https://www.rhomeapp.io'],
         getStateFromPath: (path, options) => {
           const [rawPathname, ...rest] = path.split('?');
           const query = rest.length ? `?${rest.join('?')}` : '';
@@ -139,6 +139,25 @@ function ThemedNavigation() {
             if (giCodeMatch && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(giCodeMatch[1])) {
               const code = decodeURIComponent(giCodeMatch[1]).trim().toUpperCase();
               normalized = code ? `/groups/accept?code=${encodeURIComponent(code)}` : '/groups/accept';
+            }
+          } else {
+            // Native deep links: rhome://l/:id, https://rhomeapp.io/l/:id, rhome://groups/accept?code=...
+            const listingMatch = rawPathname.match(/^\/l\/([^/]+)\/?$/i);
+            if (listingMatch) {
+              const listingId = decodeURIComponent(listingMatch[1]).trim();
+              if (listingId) {
+                normalized = `/Explore/ExploreMain?viewListingId=${encodeURIComponent(listingId)}`;
+              }
+            }
+            if (/^\/groups\/accept\/?$/i.test(rawPathname)) {
+              const params = new URLSearchParams(rest.join('?'));
+              const code = (params.get('code') || params.get('inviteCode') || '').trim().toUpperCase();
+              normalized = code ? `/join/${encodeURIComponent(code)}` : '/GroupsList';
+            }
+            const nativeGiMatch = rawPathname.match(/^\/group-invite\/([^/]+)\/?$/i);
+            if (nativeGiMatch && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(nativeGiMatch[1])) {
+              const code = decodeURIComponent(nativeGiMatch[1]).trim().toUpperCase();
+              normalized = code ? `/join/${encodeURIComponent(code)}` : '/GroupsList';
             }
           }
           if (!ALIASES[lower]) {

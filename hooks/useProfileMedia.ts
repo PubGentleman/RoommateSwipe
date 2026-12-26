@@ -26,11 +26,10 @@ export function useProfileMedia(userId?: string) {
   const [uploading, setUploading] = React.useState<'cover' | 'photo' | null>(null);
   const [profile, setProfile] = React.useState<any>(null);
 
-  React.useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    getMyProfile(userId).then((p: any) => {
-      if (cancelled || !p) return;
+  const reload = React.useCallback(() => {
+    if (!userId) return Promise.resolve();
+    return getMyProfile(userId).then((p: any) => {
+      if (!p) return;
       // getMyProfile returns { user, profile }. A missing profile row must not fall back to that wrapper
       // (it has no budget / photos), and an uploaded photo may live only on users.avatar_url.
       const prof = p.profile ?? null;
@@ -43,8 +42,11 @@ export function useProfileMedia(userId?: string) {
       else if (typeof userRow?.avatar_url === 'string' && userRow.avatar_url.trim()) setPhotos([userRow.avatar_url.trim()]);
       else setPhotos([]);
     }).catch(() => {});
-    return () => { cancelled = true; };
   }, [userId]);
+
+  React.useEffect(() => {
+    void reload();
+  }, [reload]);
 
   const onUploadCover = async () => {
     if (!userId || uploading) return;
@@ -82,5 +84,5 @@ export function useProfileMedia(userId?: string) {
     }
   };
 
-  return { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto };
+  return { profile, coverUrl, photos, uploading, onUploadCover, onAddPhoto, reload };
 }

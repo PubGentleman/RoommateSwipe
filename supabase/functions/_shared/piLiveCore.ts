@@ -235,7 +235,18 @@ export function stripUnstatedSmokingClaim(answer: string | null | undefined, int
   const parts = answer.split(/(?<=[.!?])\s+/);
   const kept = parts.filter((sentence) => !NON_SMOKER_CLAIM_RE.test(sentence));
   const out = kept.join(' ').trim();
-  return out || answer;
+  if (out) return out;
+  // Single-sentence fallback: strip the unstated smoking phrase instead of returning the hallucination verbatim.
+  const scrubbed = answer
+    .replace(/\b(?:i am |i'm |you are |you're )?(?:a )?(?:non[- ]?smoker|smoke[- ]free)(?:\s+and\s+|,\s*)?/gi, (m) => {
+      const prefix = m.match(/^(i am |i'm |you are |you're )/i)?.[1] || '';
+      return prefix;
+    })
+    .replace(/\b(?:and\s+)?(?:do(?:es)?n[o']?t smoke|do not smoke|never smoke|no smoking)(?:,\s*|\s+and\s+)?/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,!?])/g, '$1')
+    .trim();
+  return scrubbed || null;
 }
 
 /** True if a structured object still carries a blocked key at any depth (used by tests and as a last check before sending). */
@@ -490,7 +501,9 @@ export function buildQaPrompt(args: {
   // Pass 20: write_intro never receives default-false lifestyle booleans as if they were answers.
   // Pass 21: prefilled intro requests sent without a chip get the same treatment.
   const introRequest = isIntroRequest(args.chip, args.question);
-  const profile = introRequest ? introSafeProfile({ ...sanitizedProfile, dealbreakers: (args.profile as any)?.dealbreakers }) : sanitizedProfile;
+  // Always strip default-false lifestyle booleans (e.g. profiles.smoking = false) unless explicitly backed by dealbreakers,
+  // so neither intro drafts nor freeform Q&A treat unanswered questions as "non-smoker" / "no".
+  const profile = (introRequest || !args.chip) ? introSafeProfile({ ...sanitizedProfile, dealbreakers: (args.profile as any)?.dealbreakers }) : sanitizedProfile;
   const listing = args.listing ? listingLogistics(args.listing) : null;
   const saved = (args.savedListings ?? []).slice(0, 5).map((s, i) => ({ ref: `r${i + 1}`, ...listingLogistics(s) }));
   const question = scrubForPi(args.question);
@@ -499,7 +512,7 @@ export function buildQaPrompt(args: {
   if (listing && Object.keys(listing).length) ctx.push('LISTING (logistics only): ' + JSON.stringify(listing));
   if (saved.length) ctx.push('SAVED LISTINGS (logistics only): ' + JSON.stringify(saved));
   let task = 'QUESTION: ' + question;
-  let system = QA_SYSTEM;
+  let system = QA_SYSTEM + ' Never invent or assume smoking, pets, drinking, or WFH status that is not explicitly present in RENTER PREFERENCES; a missing value means unanswered, not "no" or "non-smoker".';
   if (args.chip === 'refine_filters') {
     system += ' Suggest filter changes as JSON only: {"summary": string, "filterDiff": [{"filter": string, "from": string|null, "to": string, "reason": string}]}. ' +
       'Allowed filters: budget_min, budget_max, neighborhoods, move_in_date, room_type, bedrooms, pets, commute. Never apply changes; the renter decides.';

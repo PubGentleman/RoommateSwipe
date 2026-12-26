@@ -140,24 +140,33 @@ async function loadConversationsFresh(userId: string) {
 }
 
 export async function getMessages(matchId: string, limit = 50, offset = 0, options?: { beforeCursor?: string }) {
-  let query = supabase
-    .from('messages')
-    .select(`
+  const run = async (selectExpr: string) => {
+    let query = supabase
+      .from('messages')
+      .select(selectExpr)
+      .eq('match_id', matchId)
+      .order('created_at', { ascending: true });
+
+    if (options?.beforeCursor) {
+      query = query.lt('created_at', options.beforeCursor).range(0, limit - 1);
+    } else {
+      query = query.range(offset, offset + limit - 1);
+    }
+    return query;
+  };
+
+  let { data, error } = await run(`
       *,
       reply_to:reply_to_id(id, content, sender_id),
       reactions:message_reactions(id, emoji, user_id)
-    `)
-    .eq('match_id', matchId)
-    .order('created_at', { ascending: true });
-
-  if (options?.beforeCursor) {
-    query = query.lt('created_at', options.beforeCursor).range(0, limit - 1);
-  } else {
-    query = query.range(offset, offset + limit - 1);
+    `);
+  if (error) {
+    // Fallback to flat select if an embedded relation (e.g. reply_to / reactions) fails in PostgREST.
+    console.warn('[messageService.getMessages] Embedded select failed, retrying flat:', error.message || error);
+    const flat = await run('*');
+    if (flat.error) throw flat.error;
+    data = flat.data;
   }
-
-  const { data, error } = await query;
-  if (error) throw error;
   return data || [];
 }
 

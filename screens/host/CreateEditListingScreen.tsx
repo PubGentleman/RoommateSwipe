@@ -457,6 +457,7 @@ export const CreateEditListingScreen = () => {
   // R1: stored attestation that the unit is not publicly assisted.
   const [notPubliclyAssistedAttested, setNotPubliclyAssistedAttested] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [pendingPhotoUri, setPendingPhotoUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // Double-tap guard (a ref blocks a second tap before React re-renders) and 'already published' lock.
   const saveLockRef = useRef(false);
@@ -745,6 +746,8 @@ export const CreateEditListingScreen = () => {
     if (result.canceled || !result.assets?.length) return;
 
     const asset = result.assets[0];
+    if (!asset?.uri) return;
+    setPendingPhotoUri(asset.uri);
     setUploadingPhoto(true);
 
     try {
@@ -756,6 +759,7 @@ export const CreateEditListingScreen = () => {
       console.warn('Photo upload failed:', err);
       await showAlert({ title: 'Photo not uploaded', message: err?.message ? String(err.message) : 'Please try that photo again.', variant: 'warning' });
     } finally {
+      setPendingPhotoUri(null);
       setUploadingPhoto(false);
     }
   };
@@ -1987,10 +1991,21 @@ export const CreateEditListingScreen = () => {
 
   const renderPhotosStep = () => (
     <View>
-      {photos.length > 0 ? (
+      {photos.length > 0 || pendingPhotoUri ? (
         <View>
           <Pressable onPress={handleAddPhoto} disabled={uploadingPhoto || photos.length >= 8} style={{ marginBottom: 12 }} accessibilityRole="button" accessibilityLabel="Cover photo. Add another photo">
-            <Image source={{ uri: photos[0] }} style={wiz.coverPhoto} />
+            <Image
+              key={photos[0] || pendingPhotoUri || 'cover'}
+              source={{ uri: photos[0] || pendingPhotoUri! }}
+              style={[wiz.coverPhoto, { backgroundColor: theme.surface2 }]}
+              resizeMode="cover"
+              onError={(e) => console.warn('[CreateEditListing] cover photo failed to load:', e?.nativeEvent?.error)}
+            />
+            {uploadingPhoto && photos.length === 0 ? (
+              <View style={[wiz.coverPhoto, { position: 'absolute', top: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' }]}>
+                <ActivityIndicator size="large" color="#FFFFFF" />
+              </View>
+            ) : null}
             <View style={wiz.coverBadge}>
               <Text style={wiz.coverBadgeText}>Cover Photo</Text>
             </View>

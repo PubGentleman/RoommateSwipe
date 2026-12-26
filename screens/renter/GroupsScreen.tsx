@@ -127,6 +127,9 @@ export const GroupsScreen = () => {
 
   useFocusEffect(
     React.useCallback(() => {
+      // Always refresh server group_likes on focus so fresh web/other-device like-backs appear immediately.
+      loadLikedGroupState();
+
       const now = Date.now();
       const isStale = now - lastLoadedRef.current > STALE_AFTER_MS;
 
@@ -136,7 +139,6 @@ export const GroupsScreen = () => {
 
       lastLoadedRef.current = now;
       loadGroups();
-      loadLikedGroupState();
       if (user) {
         getMyPendingInvites(user.id)
           .then(setPendingInvites)
@@ -541,25 +543,40 @@ export const GroupsScreen = () => {
     setTimeout(() => { setShowLikedNotification(false); }, 1800);
   };
 
+  const joiningGroupRef = React.useRef<string | null>(null);
   const handleRequestToJoin = async (group: Group) => {
-    if (!user) return;
+    if (!user || joiningGroupRef.current === group.id) return;
     const isMutual = mutualGroupIds.has(group.id);
     if (!isMutual) {
       await showAlert({ title: 'Not Yet', message: 'Like this group first. If the admin likes you back, you can join.', variant: 'info' });
       return;
     }
+    joiningGroupRef.current = group.id;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // The admin liked you back on an open group: join it directly (join_open_group). The old "request to join" path always
-    // threw and then showed a false success message.
+    // The admin liked you back on an open group: join it directly (join_open_group).
     try {
       const { joinGroup } = await import('../../services/groupService');
       await joinGroup(user.id, group.id);
+      setMutualGroupIds(prev => {
+        const next = new Set(prev);
+        next.delete(group.id);
+        return next;
+      });
+      setLikedGroupIds(prev => {
+        const next = new Set(prev);
+        next.delete(group.id);
+        return next;
+      });
+      lastLoadedRef.current = 0;
     } catch (e: any) {
       await showAlert({ title: 'Could not join', message: e?.message || 'Please try again.', variant: 'warning' });
+      joiningGroupRef.current = null;
       return;
     }
+    joiningGroupRef.current = null;
     await showAlert({ title: 'You joined!', message: `You're now in ${group.name}.`, variant: 'success' });
     loadGroups();
+    loadLikedGroupState();
   };
 
   const advanceGroupCard = () => {
@@ -1667,9 +1684,21 @@ export const GroupsScreen = () => {
             <View style={styles.dkActGlowGreen}>
               <Pressable
                 style={[styles.dkActBtn, styles.dkActXl, styles.dkActJoin]}
-                onPress={() => handleSwipeAction('like')}
+                accessibilityRole="button"
+                accessibilityLabel={mutualGroupIds.has(currentGroup?.id ?? '') ? 'Join group' : 'Like group'}
+                onPress={() => {
+                  if (currentGroup && mutualGroupIds.has(currentGroup.id)) {
+                    handleRequestToJoin(currentGroup);
+                  } else {
+                    handleSwipeAction('like');
+                  }
+                }}
               >
-                <Feather name="heart" size={30} color={likedGroupIds.has(currentGroup?.id ?? '') ? '#22C55E' : '#2ecc71'} />
+                <Feather
+                  name={mutualGroupIds.has(currentGroup?.id ?? '') ? 'user-plus' : 'heart'}
+                  size={30}
+                  color={likedGroupIds.has(currentGroup?.id ?? '') ? '#22C55E' : '#2ecc71'}
+                />
               </Pressable>
             </View>
           </View>

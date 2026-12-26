@@ -34,7 +34,7 @@ import { useCityContext } from '../../contexts/CityContext';
 import { recordInBrowseCity } from '../../constants/launchCities';
 import { Colors, Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
-import { getListings, mapListingToProperty, recordListingView } from '../../services/listingService';
+import { getListing, getListings, mapListingToProperty, recordListingView } from '../../services/listingService';
 import { trackListingView, trackListingSave, trackInterestSent, trackSearchFilter, trackNeighborhoodSearch } from '../../utils/demandTracking';
 import { getDiscoverableGroupsForListing } from '../../services/groupService';
 import { getUserPreformedGroup, addToShortlist } from '../../services/preformedGroupService';
@@ -439,7 +439,9 @@ export const ExploreScreen = () => {
     return () => { cancelled = true; };
   }, [showPropertyDetail, selectedProperty?.id]);
 
+  const loadSeqRef = React.useRef(0);
   const loadProperties = async (cursor?: string | null) => {
+    const reqSeq = cursor ? loadSeqRef.current : ++loadSeqRef.current;
     try {
       if (!cursor) {
         setIsLoading(true);
@@ -447,12 +449,30 @@ export const ExploreScreen = () => {
       }
 
       let usedSupabase = false;
-      try {
-        const result = await Promise.race([
+      let fetchFailed = false;
+      const runFetch = () =>
+        Promise.race([
           getListings({ ...(activeCity ? { city: activeCity } : {}), cursor: cursor || undefined, pageSize: LISTINGS_PAGE_SIZE, excludeHostId: user?.id }),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 12000)),
         ]);
-        if (result && result.data && result.data.length > 0) {
+
+      let result: any = null;
+      try {
+        result = await runFetch();
+        if (!result && !cursor) {
+          // One automatic retry on slow cold start / transient timeout before falling back.
+          result = await runFetch();
+        }
+      } catch (supabaseErr) {
+        fetchFailed = true;
+        console.warn('Supabase getListings failed:', supabaseErr);
+      }
+
+      // Drop stale out-of-order responses from an earlier city/refresh request.
+      if (!cursor && reqSeq !== loadSeqRef.current) return;
+
+      if (result && Array.isArray(result.data)) {
+        if (result.data.length > 0 || cursor) {
           const mapped: Property[] = result.data
             .map((l: any) => mapListingToProperty(l))
             .filter((p: Property) => p.hostId !== user?.id);
@@ -479,25 +499,38 @@ export const ExploreScreen = () => {
           } else {
             setProperties(mapped);
           }
+          setError(null);
           setIsLoading(false);
           usedSupabase = true;
           if (!cursor) {
             loadDiscoverableGroups(mapped);
             getAgentsWithCriticalStatus().then(setCriticalAgentIds).catch(createErrorHandler('ExploreScreen', 'getAgentsWithCriticalStatus'));
           }
+        } else {
+          // Server explicitly returned 0 active listings.
+          setProperties([]);
+          setHasMoreListings(false);
+          setError(null);
+          setIsLoading(false);
+          usedSupabase = true;
         }
-      } catch (supabaseErr) {
-        console.warn('Supabase getListings failed, using local data:', supabaseErr);
+      } else if (!cursor) {
+        fetchFailed = true;
       }
 
       if (!usedSupabase && !cursor) {
         const localProperties = (await StorageService.getProperties())
           .filter((p: Property) => p.hostId !== user?.id);
-        setProperties(localProperties);
-        setHasMoreListings(false);
+        if (localProperties.length > 0) {
+          setProperties(localProperties);
+          setHasMoreListings(false);
+        } else if (fetchFailed) {
+          setError('Could not load listings right now. Pull down or tap Retry.');
+        }
         setIsLoading(false);
       }
     } catch (err) {
+      if (!cursor && reqSeq !== loadSeqRef.current) return;
       setError('Failed to load properties');
       console.error('Error loading properties:', err);
       setIsLoading(false);
@@ -505,10 +538,11 @@ export const ExploreScreen = () => {
   };
 
   useEffect(() => {
-    if (!isLoading && filteredProperties.length > 0 && exploreTour.shouldShowTour) {
+    const anyModalOpen = showPropertyDetail || showFilterModal || showTourModal || showUnifiedInterestSheet || showInterestConfirmation || showLocationSheet || showNeighborhoodSheet || showAISheet;
+    if (!isLoading && !anyModalOpen && filteredProperties.length > 0 && exploreTour.shouldShowTour) {
       exploreTour.startTour();
     }
-  }, [isLoading, filteredProperties.length, exploreTour.shouldShowTour]);
+  }, [isLoading, filteredProperties.length, exploreTour.shouldShowTour, showPropertyDetail, showFilterModal, showTourModal, showUnifiedInterestSheet, showInterestConfirmation, showLocationSheet, showNeighborhoodSheet, showAISheet]);
 
   useEffect(() => {
     if (selectedProperty && showPropertyDetail) {
@@ -702,9 +736,39 @@ export const ExploreScreen = () => {
   const loadInterestCards = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const cards = await StorageService.getInterestCardsForRenter(user.id);
       const map = new Map<string, InterestCard>();
-      cards.forEach(c => map.set(c.propertyId, c));
+      const localCards = await StorageService.getInterestCardsForRenter(user.id);
+      localCards.forEach(c => map.set(c.propertyId, c));
+      try {
+        const { data: remoteCards } = await supabase
+          .from('interest_cards')
+          .select('id, listing_id, host_id, status, is_super_interest, created_at, note')
+          .eq('renter_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(200);
+        (remoteCards || []).forEach((r: any) => {
+          if (!r?.listing_id) return;
+          map.set(r.listing_id, {
+            id: r.id,
+            renterId: user.id,
+            renterName: user.name || '',
+            renterPhoto: user.profilePicture || '',
+            hostId: r.host_id || '',
+            propertyId: r.listing_id,
+            propertyTitle: '',
+            compatibilityScore: 0,
+            budgetRange: '',
+            moveInDate: '',
+            lifestyleTags: [],
+            personalNote: r.note || '',
+            status: (r.status || 'pending') as InterestCard['status'],
+            isSuperInterest: !!r.is_super_interest,
+            createdAt: r.created_at || new Date().toISOString(),
+          });
+        });
+      } catch (_remoteErr) {
+        // Offline/RLS fallback keeps local cards.
+      }
       setInterestMap(map);
     } catch (err) {
       console.error('Error loading interest cards:', err);
@@ -725,20 +789,39 @@ export const ExploreScreen = () => {
     useCallback(() => {
       loadInterestCards();
       loadUserGroups();
-    }, [loadInterestCards])
+      if (properties.length === 0 && !isLoading) {
+        loadProperties();
+      }
+    }, [loadInterestCards, properties.length, isLoading])
   );
 
   useEffect(() => {
     const viewListingId = route.params?.viewListingId;
-    if (viewListingId && properties.length > 0) {
-      const listing = properties.find(p => p.id === viewListingId);
-      if (listing) {
-        setSelectedProperty(listing);
-        setPhotoIndex(0);
-        setShowPropertyDetail(true);
-      }
+    if (!viewListingId) return;
+    const listing = properties.find(p => p.id === viewListingId);
+    if (listing) {
+      setSelectedProperty(listing);
+      setPhotoIndex(0);
+      setShowPropertyDetail(true);
       navigation.setParams({ viewListingId: undefined } as any);
+      return;
     }
+    // Deep link to a listing outside the current page/city: fetch directly by ID.
+    let cancelled = false;
+    getListing(viewListingId)
+      .then((row: any) => {
+        if (cancelled) return;
+        if (row) {
+          setSelectedProperty(mapListingToProperty(row));
+          setPhotoIndex(0);
+          setShowPropertyDetail(true);
+        }
+        navigation.setParams({ viewListingId: undefined } as any);
+      })
+      .catch(() => {
+        if (!cancelled) navigation.setParams({ viewListingId: undefined } as any);
+      });
+    return () => { cancelled = true; };
   }, [route.params?.viewListingId, properties]);
 
   // CTO-69: other screens open Explore on the Saved view (Profile "Saved" stat used a route that doesn't exist).
@@ -972,12 +1055,18 @@ export const ExploreScreen = () => {
         },
       });
 
+      await StorageService.addInterestCard(interestRecord);
+      setInterestMap(prev => {
+        const next = new Map(prev);
+        next.set(selectedProperty.id, interestRecord);
+        return next;
+      });
       await refreshUnreadCount();
       setShowUnifiedInterestSheet(false);
       setConfirmationWasSuper(isSuperInterest);
       // Let the interest sheet finish dismissing before presenting the confirmation Modal (iOS stuck-modal guard).
       setTimeout(() => setShowInterestConfirmation(true), 400);
-      await loadInterestCards();
+      loadInterestCards().catch(() => {});
     } catch (err) {
       await showAlert({ title: 'Error', message: 'Failed to send. Please try again.', variant: 'warning' });
     } finally {

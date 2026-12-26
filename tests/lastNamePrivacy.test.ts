@@ -79,7 +79,9 @@ describe('no last names from the API (client)', () => {
     expect(mod.USER_WITH_PROFILE_PUBLIC_SELECT).not.toMatch(/\b(full_name|last_name)\b/);
   });
   it('the group-join name that other members see is "First L." (also enforced in SQL draft 25)', () => {
-    expect(read('screens/renter/GroupInviteAcceptScreen.tsx')).toMatch(/computeDisplayName\(n\.first, n\.last, user\.name\)/);
+    const src = read('screens/renter/GroupInviteAcceptScreen.tsx');
+    expect(src).toContain('joinLiveGroupByCode(user.id, inviteCode)');
+    expect(src).not.toMatch(/\bfull_name\b|\blast_name\b/);
   });
   it('the former profiles-table name reads (columns that never existed there) now read users display names', () => {
     for (const f of ['screens/renter/PiGroupInviteScreen.tsx', 'screens/renter/PiReplacementVoteScreen.tsx', 'screens/host/PiClaimedGroupDetailScreen.tsx']) {

@@ -1307,7 +1307,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             deleted_at: msg.deleted_at || undefined,
           }));
           loadedFromSupabase = true;
-          try { markSupabaseMessagesAsRead(user!.id, matchIdFromConversation); } catch (_e) {}
+          if (user?.id && matchIdFromConversation) { markSupabaseMessagesAsRead(user.id, matchIdFromConversation).catch((_e) => {}); }
         }
       }
     } catch (supaError) {
@@ -1448,18 +1448,40 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     }
     setRequestedDifferentAgent(false);
 
-    if (user && conversation) {
-      const matches = await StorageService.getMatches();
-      const hasMatch = matches.some(m =>
-        (m.userId1 === user.id && m.userId2 === conversation.participant.id) ||
-        (m.userId2 === user.id && m.userId1 === conversation.participant.id)
-      );
-      if (conversation.matchType === 'cold' || !hasMatch) {
+    if (user && !isGroupChatLoad && !isInquiryChat && !isSupportChat) {
+      let hasMutualMatch = false;
+      let resolvedCold = conversation?.matchType === 'cold';
+      if (matchIdFromConversation) {
+        try {
+          const { data: matchRow } = await supabase
+            .from('matches')
+            .select('id, status, match_type')
+            .eq('id', matchIdFromConversation)
+            .maybeSingle();
+          if (matchRow && matchRow.status === 'matched') {
+            resolvedCold = matchRow.match_type === 'cold';
+            hasMutualMatch = !resolvedCold;
+          }
+        } catch (_matchLookupErr) {
+          // Fall back to local cache below.
+        }
+      }
+      if (!hasMutualMatch && !resolvedCold && conversation?.participant?.id) {
+        const matches = await StorageService.getMatches();
+        hasMutualMatch = matches.some(m =>
+          (m.userId1 === user.id && m.userId2 === conversation.participant.id) ||
+          (m.userId2 === user.id && m.userId1 === conversation.participant.id)
+        );
+      }
+      if (resolvedCold || (!hasMutualMatch && conversation)) {
         setIsColdMessage(true);
-        const otherResponded = loadedMessages.some(m => m.senderId === conversation.participant.id);
+        const participantId = conversation?.participant?.id || otherUser?.id;
+        const otherResponded = participantId ? loadedMessages.some(m => m.senderId === participantId) : false;
         setColdMessageResponded(otherResponded);
         const coldCheck = await canSendColdMessage();
         setColdMessagesRemaining(coldCheck.remaining === Infinity ? 999 : coldCheck.remaining);
+      } else {
+        setIsColdMessage(false);
       }
     }
   };

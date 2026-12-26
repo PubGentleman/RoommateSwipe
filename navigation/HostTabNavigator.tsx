@@ -317,6 +317,7 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
           const showBadge = (route.name === 'Profile' || route.name === 'Messages') && badgeCount > 0;
 
           const onPress = () => {
+            if (visibility) visibility.offset.value = 0;
             const event = navigation.emit({
               type: 'tabPress',
               target: route.key,
@@ -459,7 +460,7 @@ const MemoHostCustomTabBar = React.memo(HostCustomTabBar);
 const HOST_SCREEN_OPTIONS = {
   headerShown: false,
   lazy: true,
-  freezeOnBlur: true,
+  freezeOnBlur: false,
 } as const;
 
 export const HostTabNavigator = () => {

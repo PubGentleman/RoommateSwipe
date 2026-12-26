@@ -268,7 +268,7 @@ export default function WebSettingsScreen() {
             <Row
               title="Boost your profile"
               subtitle={profileBoostLive ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : BETA_PAID_OFF_COPY}
-              action={<Button label={profileBoostLive ? 'See options' : 'Off during beta'} variant="outline" size="sm" disabled={!profileBoostLive} onPress={() => go('WebProfileBoost')} />}
+              action={<Button label={profileBoostLive ? 'See options' : 'Not available'} variant="outline" size="sm" disabled={!profileBoostLive} onPress={() => go('WebProfileBoost')} />}
               last
             />
           </Card>
