@@ -152,7 +152,7 @@ const AVATAR_GRADIENTS: [string, string][] = [
   [palette.coral, '#e83a2a'],
   ['#2ecc71', '#1aa355'],
   ['#ffd700', '#ff9500'],
-  [palette.amber, '#6c3483'],
+  [palette.amber, palette.amberText],
 ];
 
 const getInitials = (name: string) => {
@@ -2051,7 +2051,7 @@ export const ExploreScreen = () => {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {hostUser?.hostReviewCount && hostUser.hostReviewCount > 0 ? (
-                  <View style={[styles.respBadge, { backgroundColor: 'rgba(167,139,250,0.12)', borderColor: 'rgba(167,139,250,0.25)' }]}>
+                  <View style={[styles.respBadge, { backgroundColor: 'rgba(255,176,0,0.12)', borderColor: 'rgba(255,176,0,0.25)' }]}>
                     <Feather name="star" size={9} color={palette.amber} />
                     <Text style={[styles.respBadgeText, { color: palette.amber }]}>{hostUser.hostAvgRating}</Text>
                   </View>

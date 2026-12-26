@@ -161,14 +161,16 @@ const s = StyleSheet.create({
   },
   stripText: { flex: 1, minWidth: 0 as any },
   stripTitle: {
-    fontSize: 11,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: '700',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
     ...(Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace" } as any) : {}),
   },
   stripSub: {
-    fontSize: 10,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: '500',
     letterSpacing: 0.4,
     marginTop: 1,
@@ -206,7 +208,8 @@ const s = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {}),
   },
   drawerSub: {
-    fontSize: 10,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: '700',
     letterSpacing: 0.5,
     marginTop: 2,
@@ -227,7 +230,7 @@ const s = StyleSheet.create({
   bullet: { fontSize: 14, fontWeight: '700', lineHeight: 20 },
   reasonText: { flex: 1, fontSize: 14, lineHeight: 20 },
   footnoteBox: { marginTop: 10, paddingTop: 10, borderTopWidth: 1 },
-  footnoteText: { fontSize: 12, lineHeight: 18 },
+  footnoteText: { fontSize: 14, lineHeight: 18 },
   actionBtn: {
     minHeight: 46,
     borderWidth: 1,

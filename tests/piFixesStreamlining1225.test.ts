@@ -105,7 +105,8 @@ describe('Pi brand accent is amber #FFB000', () => {
     expect(pi).not.toContain("['#ff6b5b', '#ff8c7a']");
     expect(read('screens/web/WebAIAssistantScreen.tsx')).toContain('PiDailyFeedView');
     expect(read('components/pi/PiDailyFeedView.tsx')).toContain('<PiBadge');
-    expect(read('components/pi/PiDailyFeedView.tsx')).toContain("#FFB000");
+    expect(read('components/pi/PiDailyFeedView.tsx')).toContain('getPiColors');
+    expect(read('theme/piTokens.ts')).toContain('getRhomeColors');
   });
 });
 

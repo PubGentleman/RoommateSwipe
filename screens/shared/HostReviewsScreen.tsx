@@ -744,7 +744,7 @@ function basisShortLabel(basis: EligibleHostBasis): string {
 const BasisBadge: React.FC<{ basis: EligibleHostBasis }> = ({ basis }) => {
   const palette =
     basis === 'booking'
-      ? { bg: 'rgba(167,139,250,0.18)', border: 'rgba(167,139,250,0.45)', fg: ACCENT }
+      ? { bg: 'rgba(255,176,0,0.18)', border: 'rgba(255,176,0,0.45)', fg: ACCENT }
       : basis === 'showing'
       ? { bg: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.45)', fg: '#f59e0b' }
       : { bg: 'rgba(148,163,184,0.18)', border: 'rgba(148,163,184,0.4)', fg: '#94a3b8' };
@@ -793,8 +793,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   tabTextActive: { color: ACCENT },
   typeBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 12, padding: 12, marginBottom: 16,
-    borderWidth: 1, borderColor: 'rgba(167,139,250,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.1)', borderRadius: 12, padding: 12, marginBottom: 16,
+    borderWidth: 1, borderColor: 'rgba(255,176,0,0.2)',
   },
   typeBannerText: { fontSize: 12, color: ACCENT, flex: 1, lineHeight: 17 },
   summaryCard: { backgroundColor: theme.borderFaint, borderRadius: 16, padding: 20, marginBottom: 16 },
@@ -817,7 +817,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   writeBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 14, borderRadius: 14, borderWidth: 1,
-    borderColor: 'rgba(167,139,250,0.3)', backgroundColor: 'rgba(167,139,250,0.08)', marginBottom: 20,
+    borderColor: 'rgba(255,176,0,0.3)', backgroundColor: 'rgba(255,176,0,0.08)', marginBottom: 20,
   },
   writeBtnText: { fontSize: 15, fontWeight: '600', color: ACCENT },
   otherEligibleCard: {
@@ -832,7 +832,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   eligibleAvatar: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: 'rgba(167,139,250,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.2)',
     alignItems: 'center', justifyContent: 'center',
   },
   eligibleInitial: { fontSize: 14, fontWeight: '700', color: ACCENT },
@@ -847,7 +847,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewCard: { backgroundColor: theme.borderFaint, borderRadius: 14, padding: 16, marginBottom: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   reviewerAvatar: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(167,139,250,0.2)',
+    width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,176,0,0.2)',
     alignItems: 'center', justifyContent: 'center',
   },
   reviewerInitial: { fontSize: 16, fontWeight: '700', color: ACCENT },
@@ -859,7 +859,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   reviewTagChip: {
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
-    backgroundColor: 'rgba(167,139,250,0.12)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.2)',
+    backgroundColor: 'rgba(255,176,0,0.12)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.2)',
   },
   reviewTagText: { fontSize: 12, color: ACCENT },
   reviewActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
@@ -872,7 +872,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   appealText: { fontSize: 13, color: '#f59e0b', fontWeight: '500' },
   hostReplyBox: {
     marginTop: 12, padding: 12, borderRadius: 10,
-    backgroundColor: 'rgba(167,139,250,0.08)', borderLeftWidth: 3, borderLeftColor: ACCENT,
+    backgroundColor: 'rgba(255,176,0,0.08)', borderLeftWidth: 3, borderLeftColor: ACCENT,
   },
   hostReplyHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   hostReplyLabel: { fontSize: 12, fontWeight: '700', color: ACCENT },

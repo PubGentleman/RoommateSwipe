@@ -285,3 +285,31 @@ html, body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Pi Daily Feed aliases — synced with Direction A+ Signal Coral. Light default; dark via data-theme. */
+:root {
+  --pi-amber: var(--rhome-amber);
+  --pi-on-amber: var(--rhome-on-amber);
+  --pi-amber-text: var(--rhome-amber-text);
+  --pi-amber-tint: var(--rhome-amber-tint);
+  --pi-badge-border: var(--rhome-ink);
+  --pi-border: var(--rhome-rule);
+  --pi-border-strong: var(--rhome-border-strong);
+  --pi-bg: var(--rhome-bg);
+  --pi-surface: var(--rhome-surface);
+  --pi-surface-muted: var(--rhome-surface2);
+  --pi-text: var(--rhome-ink);
+  --pi-text-muted: var(--rhome-muted);
+  --pi-on-ink: var(--rhome-on-ink);
+  --pi-action: var(--rhome-coral);
+  --pi-action-pressed: var(--rhome-coral-pressed);
+  --pi-on-action: var(--rhome-on-coral);
+  --pi-action-text: var(--rhome-coral-text);
+  --pi-success: var(--rhome-success);
+  --pi-error: var(--rhome-error);
+  --pi-font-min: 14px;
+  --pi-text-input: 16px;
+}
+[data-theme="dark"] {
+  --pi-badge-border: var(--rhome-amber);
+}

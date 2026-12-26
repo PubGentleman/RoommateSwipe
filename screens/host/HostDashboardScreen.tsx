@@ -1005,7 +1005,7 @@ export const HostDashboardScreen = () => {
           onPress={() => setShowHostReviews(true)}
         >
           <View style={styles.groupMatchLeft}>
-            <View style={[styles.groupMatchIconWrap, { backgroundColor: 'rgba(167,139,250,0.15)' }]}>
+            <View style={[styles.groupMatchIconWrap, { backgroundColor: 'rgba(255,176,0,0.15)' }]}>
               <Feather name="message-circle" size={18} color={palette.amber} />
             </View>
             <View style={{ flex: 1 }}>

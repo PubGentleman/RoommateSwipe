@@ -32,7 +32,7 @@ const AVATAR_GRADIENTS: [string, string][] = [
   [palette.coral, '#e83a2a'],
   ['#2ecc71', '#1aa355'],
   ['#ffd700', '#ff9500'],
-  [palette.amber, '#6c3483'],
+  [palette.amber, palette.amberText],
 ];
 
 const getAvatarGradient = (id: string): [string, string] => {

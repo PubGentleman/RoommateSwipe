@@ -8,9 +8,10 @@ import { Platform } from 'react-native';
 import PiDailyFeedView from '../../components/pi/PiDailyFeedView';
 import WebAIAssistantScreen from '../web/WebAIAssistantScreen';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
+import { getPiColors } from '../../theme/piTokens';
 
-/** Pi brand accent: flat amber #FFB000 with #111111 ink. */
-export const PI_AMBER = '#FFB000';
+/** Pi brand accent: flat amber from central tokens, ink glyph. */
+export const PI_AMBER = getPiColors('light').amber;
 
 const AIAssistantScreenInner = (_props: { navigation?: any }) => {
   if (Platform.OS === 'web') return <WebAIAssistantScreen />;

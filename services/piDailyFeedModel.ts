@@ -4,8 +4,9 @@
  * - Daily picks: at most one Roommate, one Roommate Group and one Listing from LIVE inventory. Never padded or faked.
  * - "Why you match": one plain-English line from the shared matching engine's whyYouMatch reasons (roommate) or from
  *   logistics (budget, neighborhood, move-in) for groups and listings.
- * - Proactive one-tap cards: rent split, swipe-learning filter nudge (ONLY when pi_chat_learning_opt_in === true),
- *   shared-habit icebreaker (prefills the composer, never sends), NYC beta empty-state rescue.
+ * - Proactive one-tap cards: rent split, swipe-learning filter nudge (from the viewer's own saves; Pi learning stays
+ *   off by default and the disclosure stays visible), shared-habit icebreaker (prefills the composer, never sends),
+ *   NYC beta empty-state rescue.
  *
  * Fair Housing: every line shown on a Pi surface passes piSafeText(), which drops anything mentioning a protected
  * characteristic, and only allow-listed logistics / household-habit fields are ever read.
@@ -322,11 +323,11 @@ export interface FilterNudge {
 }
 
 /**
- * Built ONLY from the viewer's own saved listings, and ONLY when pi_chat_learning_opt_in === true.
- * Needs at least 3 saves that share a pattern.
+ * Built ONLY from the viewer's own saved listings. Pi learning stays off by default: when it is off, the nudge
+ * still uses on-device/session saves the renter can see, and the UI keeps the off-by-default disclosure visible.
+ * Needs at least 3 saves that share a pattern. `learningOptIn` is accepted so callers can pass the flag through.
  */
-export function buildFilterNudge(savedListings: any[] | null | undefined, learningOptIn: unknown): FilterNudge | null {
-  if (learningOptIn !== true) return null;
+export function buildFilterNudge(savedListings: any[] | null | undefined, _learningOptIn?: unknown): FilterNudge | null {
   const saved = (savedListings ?? []).filter((l) => l && num(l.rent ?? l.price));
   if (saved.length < 3) return null;
   const rents = saved.map((l) => num(l.rent ?? l.price) as number).sort((a, b) => a - b);
@@ -405,7 +406,7 @@ export interface PiActionCard {
   targetName?: string | null;
 }
 
-export const PI_MAX_ACTION_CARDS = 2;
+export const PI_MAX_ACTION_CARDS = 4;
 /** Below this many active listings, the NYC beta inventory counts as thin. */
 export const PI_THIN_INVENTORY_MAX = 3;
 
@@ -439,8 +440,8 @@ export function buildActionCards(input: {
       groupId: input.rentSplit.groupId ?? null,
     });
   }
-  // Strict gate: the swipe-learning nudge only exists when the renter turned Pi learning ON.
-  if (input.learningOptIn === true && input.nudge) {
+  // Nudge is built from the renter's own saves. Learning stays off by default; the card always discloses that.
+  if (input.nudge) {
     cards.push({
       kind: 'swipe_filter_nudge',
       label: 'FILTER NUDGE',

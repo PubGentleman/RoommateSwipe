@@ -60,7 +60,7 @@ export function useSidebarMode(): 'hidden' | 'narrow' | 'wide' {
   return width < SIDEBAR_NARROW_BREAKPOINT ? 'narrow' : 'wide';
 }
 
-function Row({ icon, label, active, onPress, badge, testID }: { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number; testID?: string }) {
+function Row({ icon, label, active, onPress, badge, testID, piBadge }: { icon?: FeatherName; label: string; active?: boolean; onPress?: () => void; badge?: number; testID?: string; piBadge?: boolean }) {
   const { isDark } = useThemeContext();
   const [hover, setHover] = useState(false);
   const bg = active ? C.primaryLight : hover ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.04)') : 'transparent';
@@ -74,7 +74,7 @@ function Row({ icon, label, active, onPress, badge, testID }: { icon?: FeatherNa
       style={[ss.row, { backgroundColor: bg }]}
       {...(Platform.OS === 'web' ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any) : {})}
     >
-      <View style={ss.rowIcon}>{icon ? <Feather name={icon} size={17} color={color} /> : null}</View>
+      <View style={ss.rowIcon}>{piBadge ? <Image source={isDark ? require('../../assets/icons/pi-badge-dark-128.png') : require('../../assets/icons/pi-badge-light-128.png')} style={{ width: 28, height: 28 }} accessibilityLabel="Pi" /> : icon ? <Feather name={icon} size={17} color={color} /> : null}</View>
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
       {badge ? <View style={ss.badge}><Text style={ss.badgeText}>{badge > 99 ? '99+' : badge}</Text></View> : null}
     </Pressable>
@@ -400,6 +400,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
             <Row
               key={it.key}
               icon={(ICONS[it.key] || (it.icon as FeatherName)) as FeatherName}
+              piBadge={it.key === 'WebAIAssistant'}
               label={it.label}
               active={activeKey === it.key}
               badge={it.key === 'Messages' || it.key === 'WebMessages' ? (isHost ? week?.unreadMessages || 0 : renterUnread || 0) || undefined : undefined}

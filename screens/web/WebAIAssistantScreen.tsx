@@ -6,10 +6,11 @@ import React from 'react';
 import PiDailyFeedView from '../../components/pi/PiDailyFeedView';
 import { WebPage } from './_shell';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
+import { getPiColors } from '../../theme/piTokens';
 
 function WebAIAssistantScreenInner() {
   return (
-    <WebPage bg="#F4F4F2">
+    <WebPage bg={getPiColors('light').bg}>
       <PiDailyFeedView />
     </WebPage>
   );

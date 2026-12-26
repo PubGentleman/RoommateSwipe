@@ -158,7 +158,8 @@ describe('CTO-129 Part B: Whole-apartment renter & One-Tap Switcher Pill', () =>
   });
 
   it('WHOLE_RENTER_WEB_NAV includes Pi and _shell enforces WHOLE_RENTER_HIDDEN_WEB', () => {
-    expect(WHOLE_RENTER_WEB_NAV.some((i) => i.key === 'WebAIAssistant' && i.label === 'Pi')).toBe(true);
+    expect(WHOLE_RENTER_WEB_NAV.some((i) => i.key === 'WebAIAssistant' && i.label === 'Pi Daily Feed')).toBe(true);
+    expect(WHOLE_RENTER_WEB_NAV[1]).toEqual({ key: 'WebAIAssistant', label: 'Pi Daily Feed' });
     expect(WHOLE_RENTER_HIDDEN_WEB).toContain('WebRoommates');
     expect(WHOLE_RENTER_HIDDEN_WEB).toContain('WebGroups');
     expect(read('screens/web/_shell.tsx')).toContain('WHOLE_RENTER_HIDDEN_WEB');

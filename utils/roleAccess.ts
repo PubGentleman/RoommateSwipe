@@ -74,6 +74,7 @@ export const HOST_TAB_LABELS: Record<string, string> = {
 /** Same menus for the web sidebar (route keys of the web stack). */
 export const RENTER_WEB_NAV = [
   { key: 'WebDiscover', label: 'Discover' },
+  { key: 'WebAIAssistant', label: 'Pi Daily Feed' },
   { key: 'WebGroups', label: 'Groups' },
   { key: 'WebMessages', label: 'Messages' },
   { key: 'WebProfile', label: 'Profile' },
