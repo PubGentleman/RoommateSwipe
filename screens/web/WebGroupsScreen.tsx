@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, TextInput } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, TextInput, useWindowDimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -39,6 +39,8 @@ const AV_GRADIENTS: [string, string][] = [
 export default function WebGroupsScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 520;
   const [groupTab, setGroupTab] = useState<'all' | 'open'>('open');
   const [myGroups, setMyGroups] = useState<GroupRow[]>([]);
   const [discover, setDiscover] = useState<GroupRow[]>([]);
@@ -162,13 +164,13 @@ export default function WebGroupsScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: isNarrow ? 16 : 32 }}>
         <View style={s.headerRow}>
-          <View>
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={s.h1}>My groups</Text>
             <Sub>Browse listings and plan together</Sub>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button label="Swipe groups" variant="outline" onPress={() => navigation.navigate('WebGroupSwipe' as any)} />
             <Button label="Search & filters" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
             <Button label="+ Create group" onPress={onCreate} />
@@ -294,8 +296,8 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
 
   return (
     <Card elevated style={{ marginBottom: 32 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
+        <View style={{ flex: 1, minWidth: 200 }}>
           <View style={{ marginBottom: 8 }}>
             <Badge variant={group.is_archived ? 'neutral' : 'success'}>{group.is_archived ? 'Archived' : 'Active'}</Badge>
           </View>
@@ -433,16 +435,16 @@ function Row({ icon, text }: { icon: keyof typeof Feather.glyphMap; text: string
 const s = StyleSheet.create({
   smallBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   search: { marginBottom: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: C.ink, backgroundColor: C.bg },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   membersRow: {
-    flexDirection: 'row', gap: 24, padding: 24, backgroundColor: C.bg2,
+    flexDirection: 'row', flexWrap: 'wrap', gap: 16, padding: 16, backgroundColor: C.bg2,
     borderRadius: R.md, marginBottom: 20, justifyContent: 'space-around',
   },
-  memberTile: { alignItems: 'center', flex: 1 },
-  kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 8 },
+  memberTile: { alignItems: 'center', flexGrow: 1, minWidth: 72 },
+  kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 8 },
   kpiCard: {
-    flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center',
+    flexGrow: 1, flexBasis: 0, minWidth: 130, padding: 14, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: C.line, borderRadius: R.md, backgroundColor: C.bg,
   },
   suggestRow: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },

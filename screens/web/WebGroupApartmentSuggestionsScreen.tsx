@@ -160,7 +160,7 @@ export default function WebGroupApartmentSuggestionsScreen() {
             {l.groupFitReason ? <Text style={[s.sub, { flexShrink: 1 }]} numberOfLines={1}>{l.groupFitReason}</Text> : null}
           </View>
         ) : null}
-        <Text style={s.price}>{money(l.rent)}/mo{per ? ` · about ${money(per)}/person` : ''} · {l.bedrooms ?? '?'} BR{l.roomsAvailable ? ` · ${l.roomsAvailable} open` : ''}</Text>
+        <Text style={s.price}>{money(l.rent)}/mo{per ? ` · about ${money(per)}/person` : ''} · {l.bedrooms ?? '?'} BR{(l.listingKind === 'whole' || (l as any).roomType === 'entire' || (l as any).room_type === 'entire') ? ' · Entire unit' : l.roomsAvailable ? ` · ${l.roomsAvailable} open` : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {l.availableDate ? <Badge variant="info">Available {new Date(l.availableDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Badge> : null}
           {l.budgetScore != null ? <Badge variant="neutral">Budget fit {l.budgetScore}</Badge> : null}

@@ -562,7 +562,7 @@ function ActionCard(props: {
         </Pressable>
       </View>
       <Text style={s.cardTitle}>{c.title}</Text>
-      <Text style={s.secondary}>{c.sub}</Text>
+      <Text style={s.secondary}>{c.kind === 'nyc_beta_empty_rescue' && props.wholeOnly ? c.sub.replace(/for new rooms\.?/i, 'for new apartments.') : c.sub}</Text>
 
       {c.kind === 'rent_split_proposal' && c.split ? (
         <View style={s.table}>

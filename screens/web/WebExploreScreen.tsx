@@ -132,6 +132,7 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
   const route = useRoute<any>();
   const savedSearchId: string | undefined = route?.params?.savedSearchId;
   const { width } = useWindowDimensions();
+  const isNarrow = width < 520;
   const showMap = width >= 1100;
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
   // Search text intentionally does NOT persist between visits — it always
@@ -549,8 +550,8 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
           ? { width: 480, flexGrow: 0, flexShrink: 0, flexBasis: 480, borderRightWidth: 1, borderRightColor: C.lineLight }
           : { flex: 1, width: '100%' },
       ]}>
-        <View style={s.topBar}>
-          <View>
+        <View style={[s.topBar, isNarrow && { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12 }]}>
+          <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}>
               <Feather name="map-pin" size={12} color={C.primary} />
               <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
@@ -563,8 +564,8 @@ export default function WebExploreScreen({ embedded = false }: { embedded?: bool
           </View>
         </View>
 
-        <View style={s.search}>
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+        <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: 12 }]}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <TextInput
               placeholder="Search neighborhoods or areas"
               placeholderTextColor={C.ink4}
@@ -1058,11 +1059,11 @@ const s = StyleSheet.create({
   },
   search: { paddingHorizontal: 24, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight, backgroundColor: C.bg },
   input: {
-    flex: 1, height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line,
+    flex: 1, minWidth: 0, height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line,
     backgroundColor: C.bg, fontSize: 14, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },
-  outlineBtn: { height: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  outlineBtn: { height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, flexShrink: 0 },
   outlineBtnActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
   outlineBtnText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
   filterCountPill: {
@@ -1070,7 +1071,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center',
   },
   filterCountPillText: { fontSize: 11, fontWeight: '800', color: '#111111' },
-  primaryBtn: { height: 40, paddingHorizontal: 14, borderRadius: 4, borderWidth: 1, borderColor: LIGHT.ink, backgroundColor: LIGHT.coral, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  primaryBtn: { height: 40, paddingHorizontal: 12, borderRadius: 4, borderWidth: 1, borderColor: LIGHT.ink, backgroundColor: LIGHT.coral, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, flexShrink: 0 },
   primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#111111' },
   tabsRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

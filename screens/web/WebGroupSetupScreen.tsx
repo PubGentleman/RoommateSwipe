@@ -6,6 +6,7 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { createGroup, friendlyGroupCreateError, GroupData } from '../../services/groupService';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
+import { formatGroupBudget } from '../../utils/groupBudget';
 
 const VIBES = ['Quiet', 'Social', 'Creative', 'Pet-friendly', 'Foodie', 'Fitness'];
 
@@ -118,7 +119,7 @@ export default function WebGroupSetupScreen() {
               <View style={{ gap: 8, marginTop: 12 }}>
                 <Row label="Name" value={name || '—'} />
                 <Row label="City" value={city || '—'} />
-                <Row label="Budget" value={budgetMin || budgetMax ? `$${num(budgetMin).toLocaleString()}–$${num(budgetMax).toLocaleString()}` : '—'} />
+                <Row label="Budget" value={budgetMin || budgetMax ? formatGroupBudget({ budget_min: num(budgetMin) || null, budget_max: num(budgetMax) || null }) : '—'} />
                 <Row label="Move-in" value={formatFriendlyMoveInDate(moveIn) || 'Flexible'} />
                 <Row label="Description" value={description.trim() || '—'} />
                 <Row label="Size" value={`Up to ${num(maxMembers) || 4} members`} />

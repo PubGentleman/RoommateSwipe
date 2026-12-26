@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Avatar, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -44,6 +44,8 @@ export default function WebMyGroupScreen() {
   const newlyCreated: boolean = !!route?.params?.newlyCreated;
   const [copiedLink, setCopiedLink] = useState(false);
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 520;
   const [tab, setTab] = useState<'overview' | 'members'>('overview');
   const [group, setGroup] = useState<any>(null);
   const [members, setMembers] = useState<any[]>([]);
@@ -82,7 +84,9 @@ export default function WebMyGroupScreen() {
         ]);
         setMembers(m || []);
         setPendingInvites((invs || []).filter((x: any) => x.status === 'pending'));
-        if (!picked.invite_code && groupSupportsInviteCode(picked)) {
+        const me = (m || []).find((x: any) => x.user_id === user.id);
+        const viewerIsAdmin = String(me?.role || '') === 'admin' || String(me?.role || '') === 'leader' || picked.created_by === user.id;
+        if (viewerIsAdmin && !picked.invite_code && groupSupportsInviteCode(picked)) {
           void getInviteCode(picked.id)
             .then((code) => { if (code) setGroup((cur: any) => (cur && cur.id === picked.id ? { ...cur, invite_code: code } : cur)); })
             .catch(() => { /* show Generate invite link button */ });
@@ -162,17 +166,19 @@ export default function WebMyGroupScreen() {
   }
 
   const loc = [group.city, group.state].filter(Boolean).join(', ');
+  const myMember = members.find((x: any) => x.user_id === user?.id);
+  const isAdmin = myMember?.role === 'admin' || myMember?.role === 'leader' || group.created_by === user?.id;
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: isNarrow ? 16 : 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-          <View>
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={{ fontSize: 13, color: C.ink3 }}>Your active group</Text>
             <H2>{group.name}</H2>
             <Sub>{[loc, fmtBudget(group), fmtMoveIn(group.move_in_date)].filter(Boolean).join(' · ')}</Sub>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button label="Open chat" variant="outline" onPress={() => navigation.navigate('WebMessages' as any, { groupId: group.id })} />
             <Button label="Invite" onPress={() => navigation.navigate('WebInviteRoommates' as any, { groupId: group.id })} />
           </View>
@@ -258,7 +264,7 @@ export default function WebMyGroupScreen() {
               />
             </View>
           </Card>
-        ) : groupSupportsInviteCode(group) ? (
+        ) : isAdmin && groupSupportsInviteCode(group) ? (
           <View testID="my-group-generate-invite-card">
             <Card style={{ marginBottom: 16 }}>
               <H3>Invite friends to join</H3>
@@ -278,7 +284,7 @@ export default function WebMyGroupScreen() {
 
         {tab === 'overview' ? (
         <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-          <Card style={{ flex: 1, minWidth: 320 }}>
+          <Card style={{ flex: 1, minWidth: 260 }}>
             <H3>Find a place together</H3>
             <Sub style={{ marginTop: 6 }}>Browse listings as a group and shortlist your favorites.</Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
@@ -287,7 +293,7 @@ export default function WebMyGroupScreen() {
             </View>
           </Card>
 
-          <Card style={{ flex: 1, minWidth: 320 }}>
+          <Card style={{ flex: 1, minWidth: 260 }}>
             <H3>Group settings</H3>
             <Sub style={{ marginTop: 6 }}>Manage members, invites, and visibility.</Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>

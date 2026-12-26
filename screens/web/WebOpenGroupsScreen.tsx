@@ -1,7 +1,7 @@
 import { safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
@@ -32,6 +32,8 @@ const fmtBudget = formatGroupBudget;
 
 export default function WebOpenGroupsScreen() {
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 520;
   const navigation = useNavigation<any>();
   const [groups, setGroups] = useState<any[]>([]);
   const [myIds, setMyIds] = useState<Set<string>>(new Set());
@@ -97,10 +99,10 @@ export default function WebOpenGroupsScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: isNarrow ? 16 : 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <H2>Open groups</H2>
         <Sub>Groups accepting new members right now</Sub>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 16 }}>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 16, flexWrap: 'wrap' }}>
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -174,7 +176,7 @@ export default function WebOpenGroupsScreen() {
               const count = g.member_count ?? 0;
               const loc = [g.city, g.state].filter(Boolean).join(', ') || 'Location TBD';
               return (
-                <Card key={g.id} style={s.card}>
+                <Card key={g.id} style={[s.card, isNarrow && { width: '100%' }]}>
                   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                     <Avatar initials={initialsOf(g.name)} size={48} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
                     <View style={{ flex: 1 }}>

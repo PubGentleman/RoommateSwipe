@@ -105,18 +105,28 @@ export function SearchModeSwitcherPill({
           const state = navigation.getState?.();
           const curRoute = state?.routes?.[state.index ?? 0];
           const curName = curRoute?.name;
+          const nestedRoute = curRoute?.state?.routes?.[curRoute?.state?.index ?? 0];
+          const nestedName = nestedRoute?.name;
           const curTab = curRoute?.params?.tab;
           const pathname = typeof window !== 'undefined' ? (window.location?.pathname || '') : '';
           const searchStr = typeof window !== 'undefined' ? (window.location?.search || '') : '';
-          const onRoommates = curName === 'WebRoommates'
+          const onRoommatesOrGroups =
+            curName === 'WebRoommates'
+            || curName === 'Roommates'
+            || curName === 'RoommatesList'
+            || curName === 'WebGroups'
+            || curName === 'WebMyGroup'
+            || curName === 'WebOpenGroups'
+            || nestedName === 'Roommates'
+            || nestedName === 'RoommatesList'
             || curTab === 'roommates'
-            || /^\/roommates\/?$/i.test(pathname)
+            || /^\/(roommates|groups)(\/|$)/i.test(pathname)
             || /([?&])tab=roommates(&|$)/i.test(searchStr);
-          if (onRoommates) {
-            if (typeof window !== 'undefined' && /([?&])tab=roommates(&|$)/i.test(window.location?.search || '')) {
+          if (onRoommatesOrGroups) {
+            if (typeof window !== 'undefined' && window.history?.replaceState) {
               const url = new URL(window.location.href);
               url.searchParams.delete('tab');
-              window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+              window.history.replaceState(null, '', '/explore' + url.search + url.hash);
             }
             navigation.navigate('WebExplore', { tab: undefined });
           }
