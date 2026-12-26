@@ -4,6 +4,7 @@ import path from 'node:path';
 import { getPiColors, PI_FONT_MIN, PI_INPUT_SIZE } from '../theme/piTokens';
 import { rhomeTokens } from '../theme/rhomeTokens';
 import { RENTER_WEB_NAV } from '../utils/roleAccess';
+import { buildFilterNudge, buildActionCards } from '../services/piDailyFeedModel';
 import { WHOLE_RENTER_WEB_NAV } from '../utils/wholeApartment';
 
 const root = path.resolve(__dirname, '..');
@@ -56,5 +57,27 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
       expect(css).toContain('--pi-action: var(--rhome-coral)');
       expect(css).toContain('--pi-font-min: 14px');
     }
+  });
+
+  it('keeps the swipe-learning filter nudge strictly gated on pi_chat_learning_opt_in === true', () => {
+    const saved = [
+      { id: 'a', rent: 1500, neighborhood: 'Bushwick' },
+      { id: 'b', rent: 1600, neighborhood: 'Bushwick' },
+      { id: 'c', rent: 1550, neighborhood: 'Bushwick' },
+    ];
+    expect(buildFilterNudge(saved, false)).toBeNull();
+    expect(buildFilterNudge(saved, undefined)).toBeNull();
+    const n = buildFilterNudge(saved, true);
+    const base = { picks: [], activeListingCount: 20, nudge: n ?? ({ pattern: 'x' } as any) };
+    expect(buildActionCards({ ...base, learningOptIn: false }).some((c) => c.kind === 'swipe_filter_nudge')).toBe(false);
+    expect(read('services/piDailyFeedService.ts')).toContain('if (learningOptIn && savedIds.length > savedListings.length)');
+  });
+
+  it('keeps the icebreaker button prefill-only copy and a single CURATED BY PI header, with a state-aware learning label', () => {
+    const view = read('components/pi/PiDailyFeedView.tsx');
+    expect(view).toContain('Use opener in chat · Free');
+    expect(view).not.toContain('Send opener');
+    expect(view.match(/CURATED BY PI/g) ?? []).toHaveLength(1);
+    expect(view).toContain("props.learningOptIn ? 'Pi learning is on. Manage in Preferences'");
   });
 });

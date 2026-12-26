@@ -288,7 +288,6 @@ export default function PiDailyFeedView() {
                 <Text style={[s.h1, isDesktop ? { fontSize: 28, lineHeight: 32 } : null]} accessibilityRole="header">Pi Daily Feed</Text>
                 <Text style={s.meta}>{loading ? 'LOADING TODAY\'S PICKS' : `TODAY · ${picks.length} PICK${picks.length === 1 ? '' : 'S'} · CURATED BY PI`}</Text>
               </View>
-              {isDesktop ? <Text style={s.meta}>CURATED BY PI</Text> : null}
             </View>
 
             {loading ? <View style={s.center}><ActivityIndicator color={PI.text} /><Text style={s.secondary}>Loading today&apos;s picks…</Text></View> : null}
@@ -637,7 +636,7 @@ function ActionCard(props: {
         {c.kind === 'shared_habit_icebreaker' ? (
           <Pressable onPress={props.onUseIcebreaker} style={[applied ? s.appliedBtn : s.piBtn, { flex: 1 }]} accessibilityRole="button" accessibilityLabel="Use this opener in chat. It will not be sent." testID="pi-use-opener">
             {applied ? <CheckIcon size={20} color={PI.success} /> : <SendIcon size={20} color={PI.text} />}
-            <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? 'Interest sent · opener ready once matched' : 'Send opener · Free'}</Text>
+            <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? 'Interest sent · opener ready once matched' : 'Use opener in chat · Free'}</Text>
           </Pressable>
         ) : null}
         {c.kind === 'nyc_beta_empty_rescue' ? (
@@ -652,7 +651,7 @@ function ActionCard(props: {
       </View>
 
       {c.kind === 'swipe_filter_nudge' ? (
-        <Pressable onPress={props.onPreferences} style={s.optIn} accessibilityRole="button" accessibilityLabel="Pi learning is off by default. Manage in Preferences">
+        <Pressable onPress={props.onPreferences} style={s.optIn} accessibilityRole="button" accessibilityLabel={props.learningOptIn ? 'Pi learning is on. Manage in Preferences' : 'Pi learning is off by default. Manage in Preferences'}>
           <SettingsIcon size={16} color={PI.muted} />
           <Text style={[s.chipText, { color: PI.muted }]}>{props.learningOptIn ? 'Pi learning is on · Manage in Preferences' : 'Pi learning is off by default · Manage in Preferences'}</Text>
         </Pressable>

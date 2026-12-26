@@ -71,14 +71,15 @@ describe('Proactive one-tap cards', () => {
     { id: 'd', rent: 2400, neighborhood: 'SoHo' },
   ];
 
-  it('filter nudge is built from the viewer\'s own saves and stays available when learning is off', () => {
-    const nOff = buildFilterNudge(saved, false);
-    const nOn = buildFilterNudge(saved, true);
-    expect(nOff).not.toBeNull();
-    expect(nOn).not.toBeNull();
-    expect(nOff!.pattern).toMatch(/You saved \d+ rooms in Bushwick/);
-    const base = { picks: [{ kind: 'listing' } as any, { kind: 'group' } as any, { kind: 'roommate' } as any], activeListingCount: 20, nudge: nOff };
-    expect(buildActionCards({ ...base, learningOptIn: false }).some((c) => c.kind === 'swipe_filter_nudge')).toBe(true);
+  it('filter nudge is strictly gated on pi_chat_learning_opt_in === true', () => {
+    expect(buildFilterNudge(saved, false)).toBeNull();
+    expect(buildFilterNudge(saved, undefined)).toBeNull();
+    expect(buildFilterNudge(saved, 'true')).toBeNull();
+    const n = buildFilterNudge(saved, true);
+    expect(n).not.toBeNull();
+    expect(n!.pattern).toMatch(/You saved \d+ rooms in Bushwick/);
+    const base = { picks: [{ kind: 'listing' } as any, { kind: 'group' } as any, { kind: 'roommate' } as any], activeListingCount: 20, nudge: n };
+    expect(buildActionCards({ ...base, learningOptIn: false }).some((c) => c.kind === 'swipe_filter_nudge')).toBe(false);
     expect(buildActionCards({ ...base, learningOptIn: true }).some((c) => c.kind === 'swipe_filter_nudge')).toBe(true);
   });
 

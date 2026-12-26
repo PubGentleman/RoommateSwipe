@@ -81,8 +81,8 @@ export async function loadPiDailyFeed(userId: string, opts: { city?: string | nu
   });
 
   const savedListings = savedIds.length ? listings.filter((l: any) => savedIds.includes(String(l.id))) : [];
-  // Saved listings not on the first page: fetch them directly (own saves only). Learning stays off by default.
-  if (savedIds.length > savedListings.length) {
+  // Saved listings not on the first page: fetch them directly (own saves only).
+  if (learningOptIn && savedIds.length > savedListings.length) {
     const missing = savedIds.filter((id) => !savedListings.some((l: any) => String(l.id) === id)).slice(0, 50);
     if (missing.length) {
       const { data } = await soft(Promise.resolve(supabase.from('listings').select('id, rent, neighborhood, room_type, amenities').in('id', missing)) as any, { data: [] } as any);
