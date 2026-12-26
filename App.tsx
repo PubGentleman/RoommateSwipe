@@ -46,7 +46,7 @@ import { checkDailyTrigger } from "./utils/insightRefresh";
 import { useResponseTracking } from "./hooks/useResponseTracking";
 import { supabase } from "./lib/supabase";
 import { addNotificationResponseListener } from "./services/pushNotificationService";
-import { joinGlobalPresence, leaveGlobalPresence, startPresenceHeartbeat, stopPresenceHeartbeat } from "./services/presenceService";
+import { joinGlobalPresence, leaveGlobalPresence, startPresenceHeartbeat, stopPresenceHeartbeat, schedulePresenceOffline, markPresenceOfflineNow } from "./services/presenceService";
 import { ACTIVITY_WRITE_THROTTLE_MS, shouldRunThrottled } from "./utils/requestThrottle";
 
 SplashScreen.preventAutoHideAsync();
@@ -442,14 +442,24 @@ function App() {
         } catch {}
       } else if (nextState === 'background' || nextState === 'inactive') {
         if (currentUserId) {
-          stopPresenceHeartbeat(currentUserId);
+          // Pass 20: on web, hidden also happens on reload/navigation; delay the offline mark past the unload.
+          if (Platform.OS === 'web') schedulePresenceOffline(currentUserId);
+          else stopPresenceHeartbeat(currentUserId);
           leaveGlobalPresence();
         }
       }
       appState.current = nextState;
     });
+    // Pass 20: a real sign-out still marks the user offline immediately.
+    const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' && currentUserId) {
+        markPresenceOfflineNow(currentUserId);
+        leaveGlobalPresence();
+      }
+    });
     return () => {
       sub.remove();
+      authSub?.unsubscribe?.();
       if (currentUserId) {
         stopPresenceHeartbeat(currentUserId);
         leaveGlobalPresence();

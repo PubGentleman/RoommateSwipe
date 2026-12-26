@@ -27,6 +27,7 @@ import { VerificationBanner } from '../components/VerificationBanner';
 import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 import { WebNavBar } from '../components/WebNavBar';
 import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
+import { MarketplaceTopBar, MARKETPLACE_TOPBAR_HEIGHT } from '../components/web/SidebarPanel';
 import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
@@ -437,7 +438,9 @@ export const RenterTabNavigator = () => {
   }), []);
 
   const sceneStyle = useMemo(
-    () => (isDesktop ? { marginLeft: sidebarW } : undefined),
+    // Pass 20: desktop renter tabs (incl. signed-in home /Explore/ExploreMain) now show the D3 marketplace top bar,
+    // so scenes start below it, exactly like WebPage content on /explore.
+    () => (isDesktop ? { marginLeft: sidebarW, paddingTop: MARKETPLACE_TOPBAR_HEIGHT } : undefined),
     [isDesktop, sidebarW]
   );
 
@@ -445,6 +448,7 @@ export const RenterTabNavigator = () => {
     <TabSidebarProvider active={isDesktop}>
     <TabBarVisibilityProvider>
     <View style={{ flex: 1 }}>
+    {isDesktop ? <MarketplaceTopBar /> : null}
     <VerificationBanner />
     <Tab.Navigator
       key={tabKey}

@@ -71,6 +71,7 @@ export function leaveGlobalPresence() {
 let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 
 export function startPresenceHeartbeat(userId: string) {
+  cancelBackgroundOffline();
   if (heartbeatInterval) clearInterval(heartbeatInterval);
 
   const sendHeartbeat = () => {
@@ -100,6 +101,41 @@ export function stopPresenceHeartbeat(userId: string) {
       .update({ is_online: false, last_seen_at: new Date().toISOString() })
       .eq('id', userId)
   ).catch((e: any) => console.warn('[Presence] stop heartbeat failed:', e));
+}
+
+/**
+ * Pass 20: a full page reload / full-URL navigation fires visibility hidden (AppState background/inactive on web) right
+ * before the page goes away. Marking offline immediately persisted presence_state=0, so the reloaded page saw a 0 -> 1
+ * transition and wrote is_online=true on every reload. Instead, mark offline only if the page is still hidden after
+ * PRESENCE_BACKGROUND_GRACE_MS; a reload destroys the timer before it fires, so presence_state stays 1 and the 5-minute
+ * throttle holds. Coming back to the foreground cancels the pending offline mark.
+ */
+export const PRESENCE_BACKGROUND_GRACE_MS = 20_000;
+let backgroundOfflineTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelBackgroundOffline(): void {
+  if (backgroundOfflineTimer) {
+    clearTimeout(backgroundOfflineTimer);
+    backgroundOfflineTimer = null;
+  }
+}
+
+export function schedulePresenceOffline(userId: string, delayMs: number = PRESENCE_BACKGROUND_GRACE_MS) {
+  if (heartbeatInterval) {
+    clearInterval(heartbeatInterval);
+    heartbeatInterval = null;
+  }
+  cancelBackgroundOffline();
+  backgroundOfflineTimer = setTimeout(() => {
+    backgroundOfflineTimer = null;
+    stopPresenceHeartbeat(userId);
+  }, delayMs);
+}
+
+/** Real sign-out: cancel any pending delayed offline mark and write offline now (transition-gated). */
+export function markPresenceOfflineNow(userId: string) {
+  cancelBackgroundOffline();
+  stopPresenceHeartbeat(userId);
 }
 
 const typingChannels = new Map<string, any>();

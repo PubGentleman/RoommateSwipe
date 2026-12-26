@@ -558,6 +558,53 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 }
 
 /**
+ * D3 desktop marketplace top bar (logo, search pill, Discover / Whole Apts / Groups / Messages tabs).
+ * Rendered by SidebarFrame on wide web screens, and by the renter tab navigator on desktop so the signed-in renter home
+ * (/Explore/ExploreMain, inside the tab shell) shows the exact same top bar as /explore.
+ */
+export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
+  const mode = useSidebarMode();
+  const { isDark } = useThemeContext();
+  const { user } = useAuth();
+  const navigation = useNavigation<any>();
+  if (mode !== 'wide' || !user) return null;
+  const appRole = resolveAppRole(user);
+  const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
+  const canSeeGroups = canAccessRoute(appRole, 'WebGroups');
+  const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
+  return (
+    <View style={ss.marketTop} testID="marketplace-topbar">
+      <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} />
+      <Pressable onPress={() => go('WebExplore')} style={ss.searchPill} accessibilityRole="search">
+        <Feather name="search" size={16} color={C.ink3} />
+        <Text style={ss.searchPillText}>Search NYC rooms and apartments</Text>
+      </Pressable>
+      <View style={ss.topTabs}>
+        {[
+          { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
+          { key: 'WebExplore', label: 'Whole Apts', icon: 'home' as FeatherName },
+          { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
+          { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
+        ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups).map((tab) => {
+          const on = activeKey === tab.key;
+          return (
+            <Pressable key={tab.key} onPress={() => go(tab.key, tab.key === 'WebExplore' ? { scope: 'whole', tab: 'rooms' } : undefined)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label}>
+              <Feather name={tab.icon} size={16} color={on ? C.primaryDark : C.ink2} />
+              <Text style={[ss.topTabText, on && { color: C.primaryDark, fontWeight: '700' }]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {canPostListing ? (
+        <Pressable onPress={() => go('WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
+          <Text style={ss.postCtaText}>Post a room</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/**
  * Sidebar frame: fixed left sidebar on wide screens; on narrow screens a top bar with a Menu button that opens the
  * same sidebar as a drawer. Renders nothing off web or when signed out.
  */
@@ -585,34 +632,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   if (mode === 'wide') {
     return (
       <>
-        <View style={ss.marketTop} testID="marketplace-topbar">
-          <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} />
-          <Pressable onPress={() => go('WebExplore')} style={ss.searchPill} accessibilityRole="search">
-            <Feather name="search" size={16} color={C.ink3} />
-            <Text style={ss.searchPillText}>Search NYC rooms and apartments</Text>
-          </Pressable>
-          <View style={ss.topTabs}>
-            {[
-              { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
-              { key: 'WebExplore', label: 'Whole Apts', icon: 'home' as FeatherName },
-              { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
-              { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-            ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups).map((tab) => {
-              const on = props.activeKey === tab.key;
-              return (
-                <Pressable key={tab.key} onPress={() => go(tab.key, tab.key === 'WebExplore' ? { scope: 'whole', tab: 'rooms' } : undefined)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label}>
-                  <Feather name={tab.icon} size={16} color={on ? C.primaryDark : C.ink2} />
-                  <Text style={[ss.topTabText, on && { color: C.primaryDark, fontWeight: '700' }]}>{tab.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {canPostListing ? (
-            <Pressable onPress={() => go('WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
-              <Text style={ss.postCtaText}>Post a room</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <MarketplaceTopBar activeKey={props.activeKey} />
         <View style={ss.sidebar}>
           <SidebarPanelBody {...props} />
         </View>

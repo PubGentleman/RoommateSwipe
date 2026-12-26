@@ -486,7 +486,6 @@ export default function WebHostDashboardScreen() {
                 <Btn label="Add Listing" feather="plus" full onPress={() => go('WebCreateListing')} />
                 <Btn label="Inquiries" feather="message-circle" variant="outline" full onPress={() => go('WebHostInquiries')} />
                 <Btn label="View Analytics" feather="bar-chart-2" variant="outline" full onPress={() => go('WebHostAnalytics')} />
-                <Btn label="Browse Groups" feather="users" variant="outline" full onPress={() => go('WebBrowseRenterGroups')} />
                 {user?.hostType === 'company' ? (
                   <Btn label="Team Management" feather="briefcase" variant="outline" full onPress={() => go('WebTeamManagement')} />
                 ) : null}

@@ -173,6 +173,23 @@ export function sanitizeStructured(input: unknown): Record<string, unknown> {
   return out;
 }
 
+/**
+ * Pass 20: lifestyle boolean columns (profiles.smoking, pets, pets_okay, wfh, ...) default to FALSE in Postgres, so a
+ * renter who skipped the optional lifestyle questions still has `false` stored. For write_intro that `false` is
+ * indistinguishable from a default and was read by the model as an explicit "non-smoker" / "don't work from home".
+ * Keep only `true` booleans (and non-empty strings / numbers / arrays); drop every `false`.
+ */
+export function introSafeProfile(profile: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(profile || {})) {
+    if (v === false) continue;
+    if (typeof v === 'string' && /^(false|no|none|0)$/i.test(v.trim()) && INTRO_BOOLEAN_LIKE_KEYS.has(k.toLowerCase())) continue;
+    out[k] = v;
+  }
+  return out;
+}
+const INTRO_BOOLEAN_LIKE_KEYS = new Set(['smoking', 'pets', 'pets_okay', 'wfh', 'home_during_day', 'lease_flexible', 'budget_no_limit']);
+
 /** True if a structured object still carries a blocked key at any depth (used by tests and as a last check before sending). */
 export function containsBlockedField(value: unknown, depth = 0): string | null {
   if (!value || typeof value !== 'object' || depth > 6) return null;
@@ -421,7 +438,9 @@ export function buildQaPrompt(args: {
   chip?: PiLiveChip | null;
   savedListings?: Record<string, unknown>[];
 }): { system: string; messages: Array<{ role: 'user' | 'assistant'; content: string }>; payload: Record<string, unknown>; question: string } {
-  const profile = sanitizeStructured(args.profile ?? {});
+  const sanitizedProfile = sanitizeStructured(args.profile ?? {});
+  // Pass 20: write_intro never receives default-false lifestyle booleans as if they were answers.
+  const profile = args.chip === 'write_intro' ? introSafeProfile(sanitizedProfile) : sanitizedProfile;
   const listing = args.listing ? listingLogistics(args.listing) : null;
   const saved = (args.savedListings ?? []).slice(0, 5).map((s, i) => ({ ref: `r${i + 1}`, ...listingLogistics(s) }));
   const question = scrubForPi(args.question);
@@ -439,7 +458,8 @@ export function buildQaPrompt(args: {
     task = 'TASK: Compare my saved rooms side by side on rent, room type, neighborhood and transit, move-in and lease terms. ' + (question ? 'Renter note: ' + question : '');
   } else if (args.chip === 'write_intro') {
     system += ' Write a short, friendly intro message (max 80 words) the renter can send, based only on their lifestyle and logistics preferences. Do not include names or contact details.' +
-      ' Use ONLY facts that are explicitly present and non-empty in RENTER PREFERENCES. Never invent or assume smoking, pets, drinking, cleanliness, schedule, guests or any other lifestyle trait that is not listed there; if a trait is missing, leave it out entirely. Do not describe the renter as a non-smoker, pet-free or similar unless that exact preference is listed.';
+      ' Use ONLY facts that are explicitly present and non-empty in RENTER PREFERENCES. Never invent or assume smoking, pets, drinking, cleanliness, schedule, guests or any other lifestyle trait that is not listed there; if a trait is missing, leave it out entirely. Do not describe the renter as a non-smoker, pet-free or similar unless that exact preference is listed.' +
+      ' Never say the renter is a non-smoker, does not smoke, does not work from home, has no pets or any other negative lifestyle trait unless RENTER PREFERENCES explicitly states it. A missing or false lifestyle value means unanswered, not "no".';
     task = 'TASK: Help me write an intro. ' + (question ? 'Renter note: ' + question : '');
   }
   const history = (args.history ?? []).slice(-MAX_HISTORY_TURNS).map((h) => ({

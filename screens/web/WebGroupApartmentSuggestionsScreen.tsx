@@ -29,6 +29,7 @@ import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard, listingPoint } from '../../utils/transitFit';
 import { nearestStations } from '../../utils/subwayCommute';
 import { fetchGroupCommuteOverlap, type GroupCommute } from '../../services/commuteOverlapService';
+import { groupShareDivisor } from '../../utils/groupShareDivisor';
 
 export default function WebGroupApartmentSuggestionsScreen() {
   const { user } = useAuth();
@@ -137,7 +138,7 @@ export default function WebGroupApartmentSuggestionsScreen() {
 
   const renderCard = (l: SuggestedListing) => {
     const t = votes[l.id] || { yes: 0, maybe: 0, no: 0, mine: null };
-    const per = l.rent && group?.member_count ? Math.round(l.rent / Math.max(1, Math.min(group.member_count, l.bedrooms || group.member_count))) : null;
+    const per = l.rent ? Math.round(l.rent / groupShareDivisor(group?.member_count, l.bedrooms)) : null;
     const open = openShowingFor(l.id);
     return (
       <View key={l.id} style={s.card} accessibilityLabel={`Suggestion ${l.title}`}>

@@ -7,7 +7,7 @@ import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 import { palette } from '../../constants/tokens';
 const PATHS = [
-  { id: 'roommates', icon: '👥', emoji: '🤝', label: 'Find roommates first', desc: 'Match with compatible people, then find an apartment together.', features: ['Swipe-to-match', 'Group apartment voting', 'Compatibility insights'], color: palette.coral, gradient: [palette.coral, palette.coral] },
+  { id: 'roommates', icon: '👥', emoji: '🤝', label: 'Find roommates first', desc: 'Match with compatible people, then find an apartment together.', features: ['Swipe-to-match', 'Group apartment shortlisting', 'Compatibility insights'], color: palette.coral, gradient: [palette.coral, palette.coral] },
   { id: 'have_group', icon: '👨‍👩‍👧', emoji: '🏘️', label: 'I have a group already', desc: 'You and your roommates are set — just need a place to live.', features: ['Group profile', 'Coordinated apartment search', 'Shortlist together'], color: '#4ECDC4', gradient: ['#4ECDC4', '#5B7FFF'] },
   { id: 'with_partner', icon: '💑', emoji: '💕', label: "I'm searching with my partner", desc: 'Looking for a place for two — or to add one more roommate.', features: ['Couple profile', 'Joint preferences', 'Optional 3rd roommate'], color: '#FFB000', gradient: ['#FFB000', '#FFB000'] },
   { id: 'solo', icon: '🛏️', emoji: '✨', label: 'Solo room or studio', desc: 'Just looking for a private room or a studio of your own.', features: ['Curated listings', 'No roommate matching', 'Direct host messaging'], color: '#3ECF8E', gradient: ['#3ECF8E', '#4ECDC4'] },

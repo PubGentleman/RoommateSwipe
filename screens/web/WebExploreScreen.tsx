@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { listingCardWidth } from '../../utils/listingCardWidth';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator, Platform } from 'react-native';
@@ -627,11 +628,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: 12 }]}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%' }}>
             <TextInput
-              placeholder={isNarrow ? "Search neighborhoods" : "Search neighborhoods or areas"}
+              placeholder={isNarrow ? "Search NYC" : "Search neighborhoods or areas"}
               placeholderTextColor={C.ink4}
               value={search}
               onChangeText={onSearchChange}
-              style={s.input}
+              style={[s.input, isNarrow && s.inputNarrow]}
             />
             <Pressable
               style={[s.outlineBtn, advancedCount > 0 && s.outlineBtnActive]}
@@ -712,7 +713,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           </View>
         ) : null}
 
-        <ScrollView contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }]}>
+        <ScrollView contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, embedded && isNarrow && s.gridEmbeddedNarrow]}>
           {canUseGroups ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -770,6 +771,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </Pressable>
             </View>
           ) : null}
+          {/* Pass 20: sort header lives in its own full-width row, outside the card flow, so the card grid starts in column 1. */}
+          <View style={s.sortHeader} testID="explore-sort-header">
           <SortedByFitBar
             active={fitSortOn}
             onSelect={(on) => { setFitSortOn(on); if (on) setSortMode('default'); }}
@@ -802,12 +805,13 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               );
             })}
           </View>
+          </View>
           {loadState === 'ready' && displayListings.map((l) => {
             const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
             const savedNow = saved.includes(l.id);
             const tInfo = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
             return (
-              <View key={l.id} style={[s.card, { width: marketCols === 3 ? '31.8%' : '48%' }]} testID={'listing-card-' + l.id}>
+              <View key={l.id} style={[s.card, listingCardWidth(marketCols)]} testID={'listing-card-' + l.id}>
                 <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
                   <View style={[s.cardImg, { backgroundColor: LIGHT.surface2 }]}>
                     {l.photo ? (
@@ -1203,6 +1207,10 @@ const s = StyleSheet.create({
   saveSearchText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
   clearAllText: { fontSize: 12, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
+  // Pass 20: room under the last mobile card so the Discover commute Pi bar (and bottom nav) never covers it.
+  gridEmbeddedNarrow: { paddingBottom: 112 },
+  sortHeader: { width: '100%', flexBasis: '100%' as any },
+  inputNarrow: { flexBasis: '100%' as any, width: '100%' },
   card: {
     marginBottom: 8,
     backgroundColor: '#FFFFFF', borderRadius: 16,

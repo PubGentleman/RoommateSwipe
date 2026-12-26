@@ -223,7 +223,7 @@ describe('Fix 6 + 8 + 9 + 10: polish', () => {
     const explore = read('screens/web/WebExploreScreen.tsx');
     expect(explore).toContain("hubScope === 'whole' ? 'Whole Apartments'");
     expect(explore).toContain("wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter");
-    expect(explore).toContain('placeholder={isNarrow ? "Search neighborhoods" : "Search neighborhoods or areas"}');
+    expect(explore).toContain('placeholder={isNarrow ? "Search NYC" : "Search neighborhoods or areas"}');
   });
 
   it('whole-unit listing detail says THE APARTMENT / ASK PI ABOUT THIS APARTMENT', () => {
