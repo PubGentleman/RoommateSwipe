@@ -12,6 +12,7 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { extractSmartMatchSignals } from '../../utils/roommateSwipe';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence, runOnJS, interpolate, FadeInDown } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import * as Haptics from 'expo-haptics';
@@ -317,6 +318,17 @@ const RoommatesScreenInner = () => {
   const cardOpacity = useSharedValue(1);
   const isAnimatingSwipe = useSharedValue(false);
   const swipingOutId = useRef<string | null>(null);
+  // Swipe motion feedback (Dec 27): directional stamps driven by the real drag position.
+  const connectStampStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(translateX.value, [10, 90], [0, 1], 'clamp'),
+  }));
+  const passStampStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(translateX.value, [-90, -10], [1, 0], 'clamp'),
+  }));
+  const nextPeekStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.abs(translateX.value) / 200);
+    return { opacity: 0.55 + 0.45 * p, transform: [{ scale: 0.95 + 0.05 * p }] };
+  });
   const animatedCardStyle = useAnimatedStyle(() => ({
     opacity: cardOpacity.value,
     transform: [
@@ -1912,6 +1924,25 @@ const RoommatesScreenInner = () => {
       ) : null}
 
 
+      {(() => {
+        // Smart ranking signals in motion: real scorer reasons from the deck row (_match.why), Fair Housing filtered.
+        const row: any = (currentProfile as any)?._deckRow;
+        const sig = extractSmartMatchSignals(row?._match ? { why: [...(row._match.why?.reasons ?? []), ...(row._match.optInReasons ?? [])] } : null, 'roommate', 2);
+        if (!currentProfile) return null;
+        return (
+          <View style={nativeSwipeStyles.hud} testID="native-roommate-smart-hud">
+            <Text style={nativeSwipeStyles.hudRank}>Smart ranked · {Math.min(currentIndex + 1, profiles.length)} of {profiles.length}</Text>
+            {sig.length ? (
+              <View style={nativeSwipeStyles.hudSignals}>
+                {sig.map((t) => (
+                  <View key={t} style={nativeSwipeStyles.pill}><Text style={nativeSwipeStyles.pillText} numberOfLines={1}>{t}</Text></View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        );
+      })()}
+
       <View style={styles.cardArea}>
         {pendingQuestion && questionInjectedAtIndex === currentIndex ? (
           <View style={[styles.card, { zIndex: 1, justifyContent: 'center' }]}>
@@ -1924,7 +1955,7 @@ const RoommatesScreenInner = () => {
         ) : (
         <>
         {nextProfile ? (
-          <View style={[styles.card, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0, opacity: 0, pointerEvents: 'none' }]}>
+          <Animated.View style={[styles.card, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0, pointerEvents: 'none' }, nextPeekStyle]} testID="native-roommate-next-peek">
             <Image source={{ uri: (Array.isArray(nextProfile.photos) ? nextProfile.photos : nextProfile.photos ? [nextProfile.photos] : [])[0] }} resizeMode="cover" style={styles.cardImage} />
             <LinearGradient
               colors={['transparent', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.95)']}
@@ -1934,7 +1965,7 @@ const RoommatesScreenInner = () => {
             <View style={styles.cardInfo}>
               <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nameWithAge(nextProfile.name, renterAgeForViewer(user as any, nextProfile as any))}</ThemedText>
             </View>
-          </View>
+          </Animated.View>
         ) : null}
         <GestureDetector gesture={composedGesture}>
           <Animated.View
@@ -1970,6 +2001,12 @@ const RoommatesScreenInner = () => {
               </View>
             ) : null}
 
+            <Animated.View pointerEvents="none" style={[nativeSwipeStyles.stamp, nativeSwipeStyles.stampRight, connectStampStyle]} testID="native-roommate-stamp-connect">
+              <Text style={[nativeSwipeStyles.stampText, { color: '#0F7A3D' }]}>CONNECT</Text>
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={[nativeSwipeStyles.stamp, nativeSwipeStyles.stampLeft, passStampStyle]} testID="native-roommate-stamp-pass">
+              <Text style={[nativeSwipeStyles.stampText, { color: '#4B5563' }]}>PASS</Text>
+            </Animated.View>
             <LinearGradient
               colors={['transparent', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.95)']}
               locations={[0, 0.4, 1]}
@@ -4837,3 +4874,15 @@ const createStyles = (theme: any) => StyleSheet.create({
 
 /** Paid renter plans: 'roommate_swipe' gate (blur); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
 export const RoommatesScreen = Platform.OS === 'web' ? RoommatesScreenInner : withRenterGate(RoommatesScreenInner, 'roommate_swipe', 'blur');
+
+const nativeSwipeStyles = StyleSheet.create({
+  stamp: { position: 'absolute', top: 28, zIndex: 5, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 3, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.92)' },
+  stampRight: { left: 18, borderColor: '#0F7A3D', transform: [{ rotate: '-12deg' }] },
+  stampLeft: { right: 18, borderColor: '#4B5563', transform: [{ rotate: '12deg' }] },
+  stampText: { fontSize: 22, fontWeight: '800', letterSpacing: 1 },
+  hud: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6, gap: 6, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  hudRank: { fontSize: 14, fontWeight: '700', color: '#111111' },
+  hudSignals: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pill: { backgroundColor: '#FFF5F4', borderWidth: 1, borderColor: '#FFD9D4', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
+  pillText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+});
