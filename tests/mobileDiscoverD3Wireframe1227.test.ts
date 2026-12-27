@@ -36,8 +36,9 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
 
   it('mobile listing cards use Message host and hide Group for solo whole-apartment renters', () => {
     expect(explore).toContain('Message host');
-    expect(explore).toContain('{canUseGroups ? (');
-    expect(explore).toContain("testID={'group-listing-' + l.id}");
+    // Dec 27 (Errol): mobile web went back to the rich original card (Pass / Message host footer).
+    expect(explore).toContain("primaryTestID={'message-listing-' + l.id}");
+    expect(explore).toContain('groupSeeker && myGroupId && groupEligible');
   });
 
   it('swipe deck has Pass / Save / Connect and drag-to-swipe, amber reserved for Pi', () => {

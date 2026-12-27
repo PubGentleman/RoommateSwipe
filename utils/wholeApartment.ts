@@ -490,3 +490,35 @@ export function needsLifestyleAfterSwitch(
   ].some(hasAny);
   return !hasLifestyle;
 }
+/**
+ * Can a listing be added to / shared with a group from its card?
+ * Groups rent a whole place together, so the Group action only belongs on whole apartments / entire units,
+ * or on a multi-room listing that still has 2+ rooms open. A single Private Room or Shared Room card never shows it.
+ */
+export function listingEligibleForGroup(l: {
+  type?: string | null;
+  roomType?: string | null;
+  room_type?: string | null;
+  roomTypeRaw?: string | null;
+  listingType?: string | null;
+  listing_type?: string | null;
+  meta?: string | null;
+  rooms?: ReadonlyArray<{ status?: string | null }> | null;
+  openRoomsCount?: number | null;
+  rooms_available?: number | null;
+} | null | undefined): boolean {
+  if (!l) return false;
+  const label = String(l.type ?? '').trim().toLowerCase();
+  const rt = String(l.roomTypeRaw ?? l.room_type ?? l.roomType ?? '').trim().toLowerCase();
+  const isRoomCard =
+    label === 'private room' || label === 'shared room' ||
+    ROOM_ROOM_TYPES.includes(rt);
+  if (isRoomCard) return false;
+  const whole = isWholeUnit(l) || label === 'entire unit' || /entire|whole|studio/i.test(String(l.meta ?? ''));
+  if (whole) return true;
+  const openFromRows = Array.isArray(l.rooms) && l.rooms.length
+    ? l.rooms.filter((r) => String(r?.status ?? 'open').toLowerCase() !== 'rented').length
+    : null;
+  const open = openFromRows ?? (typeof l.openRoomsCount === 'number' ? l.openRoomsCount : typeof l.rooms_available === 'number' ? l.rooms_available : 0);
+  return open >= 2;
+}

@@ -138,7 +138,7 @@ import { canShowApplicationDraft } from '../../utils/applicationDraft';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { fetchRoomsForListings, fetchMyRoomInterests } from '../../services/listingRoomsService';
 import { roomsCardPrice, anyRoomInBudget, openRooms } from '../../utils/roomsForRent';
-import { isWholeRenterProfile, isWholeUnit, shouldShowGroupFeatures } from '../../utils/wholeApartment';
+import { isWholeRenterProfile, isWholeUnit, shouldShowGroupFeatures, listingEligibleForGroup } from '../../utils/wholeApartment';
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
@@ -273,7 +273,8 @@ export const ExploreScreen = () => {
   const gateModalMounted = useKeepMountedWhileClosing(!!gateModal);
   const gateModalShown = useLastPresent(gateModal);
   const gateStatus = useMemo(() => getProfileGateStatus(user), [user]);
-  const [displayMode, setDisplayMode] = useState<'grid' | 'list' | 'map'>('grid');
+  // Errol (Dec 27): default back to the rich original single-column app listing card (list); grid stays available via the toggle.
+  const [displayMode, setDisplayMode] = useState<'grid' | 'list' | 'map'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const nativeDiscoverSearch = useNativeDiscoverSearch();
   const discoverEmbedded = useDiscoverEmbedded();
@@ -2338,7 +2339,7 @@ export const ExploreScreen = () => {
               </View>
             </View>
           </Pressable>
-          {discoverableGroups.has(item.id) && shouldShowGroupFeatures(user) ? (
+          {discoverableGroups.has(item.id) && shouldShowGroupFeatures(user) && listingEligibleForGroup(item as any) ? (
             <Pressable
               style={styles.groupDiscoveryBadge}
               onPress={(e) => {

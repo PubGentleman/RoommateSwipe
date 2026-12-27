@@ -137,7 +137,7 @@ describe('Native D3 — Facebook Marketplace & Community Hub', () => {
 
   it('wires 2-column grid, search bar, mode pills, and Place-With-My-Group card into native ExploreScreen & DiscoverScreen', () => {
     const explore = read('screens/renter/ExploreScreen.tsx');
-    expect(explore).toContain("useState<'grid' | 'list' | 'map'>('grid')");
+    expect(explore).toContain("useState<'grid' | 'list' | 'map'>('list')"); // Dec 27 (Errol): default back to the rich original list card
     expect(explore).toContain("numColumns={displayMode === 'grid' ? gridLayout.numColumns : 1}");
     expect(explore).toContain('<MarketplaceGridCard');
     expect(explore).toContain('<PlaceWithMyGroupCard');
