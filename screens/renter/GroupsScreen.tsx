@@ -58,7 +58,9 @@ type Tab = 'my-groups' | 'discover' | 'create';
 
 export const GroupsScreen = () => {
   if (Platform.OS === 'web') return <WebGroupsScreen />;
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
+  // Wave 1 D3 P0: native light primary is coralDeep #BD2B24 (white 5.9:1); dark primary is coral #FF5A4A (ink 6.1:1).
+  const onPrimaryFill = isDark ? '#111111' : '#FFFFFF';
   const styles = createStyles(theme);
   const { user, purchaseUndoPass, hasActiveUndoPass, blockUser: blockUserLocal } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
@@ -1020,7 +1022,7 @@ export const GroupsScreen = () => {
               })}
               {memberProfiles.length === 0 ? (
                 <View style={[styles.stackAvatar, { backgroundColor: theme.primary, borderColor: theme.card, alignItems: 'center', justifyContent: 'center' }]}>
-                  <Feather name="users" size={14} color="#fff" />
+                  <Feather name="users" size={14} color={onPrimaryFill} />
                 </View>
               ) : null}
               {filled > 3 ? (
@@ -1075,7 +1077,7 @@ export const GroupsScreen = () => {
                   navigation.navigate('InterestedUsers', { groupId: group.id, groupName: group.name });
                 }}
               >
-                <Feather name="heart" size={11} color="#fff" />
+                <Feather name="heart" size={11} color="#111111" />
                 <Text style={styles.likeBadgeText}>
                   {(groupLikeCounts.get(group.id) ?? 0) > 9 ? '9+' : groupLikeCounts.get(group.id)}
                 </Text>
@@ -1205,8 +1207,8 @@ export const GroupsScreen = () => {
                 style={[styles.cardActionBtn, { backgroundColor: theme.primary }]}
                 onPress={() => handleOpenGroupChat(group)}
               >
-                <Feather name="message-circle" size={13} color="#fff" />
-                <Text style={{ fontSize: 12, color: theme.text, fontWeight: '700', marginLeft: 4 }}>Chat</Text>
+                <Feather name="message-circle" size={13} color={onPrimaryFill} />
+                <Text style={{ fontSize: 12, color: onPrimaryFill, fontWeight: '700', marginLeft: 4 }}>Chat</Text>
               </Pressable>
               <Pressable
                 style={[styles.cardActionBtn, { backgroundColor: theme.border }]}
@@ -1421,7 +1423,7 @@ export const GroupsScreen = () => {
                     style={[styles.piCtaBtn, { backgroundColor: palette.coral, marginTop: 16 }]}
                     onPress={() => navigation.navigate('PiGroupInvite', {})}
                   >
-                    <Text style={styles.piCtaIcon}>π</Text>
+                    <Text style={[styles.piCtaIcon, { color: '#111111' }]}>π</Text>
                     <Text style={styles.piCtaBtnText}>View Pi match ({piPendingCount})</Text>
                   </Pressable>
                 ) : (
@@ -1429,7 +1431,7 @@ export const GroupsScreen = () => {
                     style={[styles.piCtaBtn, { backgroundColor: palette.coral, marginTop: 16 }]}
                     onPress={() => navigation.navigate('Profile', { screen: 'PiAutoMatchSettings' })}
                   >
-                    <Text style={styles.piCtaIcon}>π</Text>
+                    <Text style={[styles.piCtaIcon, { color: '#111111' }]}>π</Text>
                     <Text style={styles.piCtaBtnText}>Let Pi find my roommates</Text>
                   </Pressable>
                 )
@@ -1438,7 +1440,7 @@ export const GroupsScreen = () => {
                   style={[styles.piCtaBtn, { backgroundColor: palette.coral, marginTop: 16 }]}
                   onPress={() => navigation.navigate('Profile', { screen: 'PiAutoMatchSettings' })}
                 >
-                  <Text style={styles.piCtaIcon}>π</Text>
+                  <Text style={[styles.piCtaIcon, { color: '#111111' }]}>π</Text>
                   <Text style={styles.piCtaBtnText}>Enable Pi Auto-Match</Text>
                 </Pressable>
               )}
@@ -1845,8 +1847,8 @@ export const GroupsScreen = () => {
                 disabled={savingEdit || !editName.trim()}
               >
                 {savingEdit
-                  ? <ActivityIndicator size="small" color="#fff" />
-                  : <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '700' }]}>Save</ThemedText>
+                  ? <ActivityIndicator size="small" color={onPrimaryFill} />
+                  : <ThemedText style={[Typography.body, { color: onPrimaryFill, fontWeight: '700' }]}>Save</ThemedText>
                 }
               </Pressable>
             </View>
@@ -1910,7 +1912,7 @@ export const GroupsScreen = () => {
                 accessibilityRole="button"
                 accessibilityLabel="Not available in the app yet"
               >
-                <ThemedText style={[Typography.h3, { color: theme.text }]}>
+                <ThemedText style={[Typography.h3, { color: onPrimaryFill }]}>
                   Not available in the app yet
                 </ThemedText>
               </Pressable>
@@ -1921,7 +1923,7 @@ export const GroupsScreen = () => {
                   navigation.navigate('Settings');
                 }}
               >
-                <ThemedText style={[Typography.h3, { color: theme.text }]}>
+                <ThemedText style={[Typography.h3, { color: onPrimaryFill }]}>
                   Optional upgrades
                 </ThemedText>
               </Pressable>
@@ -2282,7 +2284,7 @@ export const GroupsScreen = () => {
                 accessibilityRole="button"
                 accessibilityLabel="Not available in the app yet"
               >
-                <ThemedText style={[Typography.h3, { color: theme.text }]}>
+                <ThemedText style={[Typography.h3, { color: onPrimaryFill }]}>
                   Not available in the app yet
                 </ThemedText>
               </Pressable>
@@ -2290,7 +2292,7 @@ export const GroupsScreen = () => {
                 style={[styles.vipModalButton, { backgroundColor: theme.warning, marginTop: Spacing.md }]}
                 onPress={handleUpgradeForMessaging}
               >
-                <ThemedText style={[Typography.h3, { color: theme.text }]}>
+                <ThemedText style={[Typography.h3, { color: onPrimaryFill }]}>
                   Optional upgrades
                 </ThemedText>
               </Pressable>
@@ -3382,7 +3384,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
   },
   inviteAcceptText: {
-    color: theme.text,
+    color: '#111111',
     fontWeight: '600',
     fontSize: 13,
   },
@@ -3499,7 +3501,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   likeBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: theme.text,
+    color: '#111111',
   },
   chipRow: {
     flexDirection: 'row',
@@ -3690,7 +3692,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   piCtaBadgeText: {
-    color: theme.text,
+    color: '#111111',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -3703,7 +3705,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 10,
   },
   piCtaBtnText: {
-    color: theme.text,
+    color: '#111111',
     fontSize: 14,
     fontWeight: '600',
   },

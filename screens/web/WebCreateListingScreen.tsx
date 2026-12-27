@@ -1008,8 +1008,8 @@ export default function WebCreateListingScreen() {
           {STEPS.map((label, i) => (
             <View key={label} style={s.stepItem}>
               <Pressable onPress={() => { if (i >= step) return; if (step === REVIEW_STEP) { editFromReview(i); } else { setStep(i); } }} style={[s.stepDot, i <= step && { backgroundColor: C.primary, borderColor: C.primary }]}>
-                {i < step ? <Feather name="check" size={12} color="#fff" /> : (
-                  <Text style={{ color: i === step ? '#fff' : C.ink4, fontSize: 12, fontWeight: '700' }}>{i + 1}</Text>
+                {i < step ? <Feather name="check" size={12} color={C.onPrimary} /> : (
+                  <Text style={{ color: i === step ? C.onPrimary : C.ink4, fontSize: 14, fontWeight: '700' }}>{i + 1}</Text>
                 )}
               </Pressable>
               {narrow && i !== step ? null : (
@@ -1116,7 +1116,7 @@ export default function WebCreateListingScreen() {
                             backgroundColor: form.attested ? palette.coral : '#FFFFFF',
                           }}
                         >
-                          {form.attested ? <Feather name="check" size={14} color="#FFFFFF" /> : null}
+                          {form.attested ? <Feather name="check" size={14} color="#111111" /> : null}
                         </View>
                         <Text style={{ flex: 1, color: C.ink2, fontSize: 14, lineHeight: 19 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
                       </Pressable>
@@ -1355,7 +1355,7 @@ export default function WebCreateListingScreen() {
                     return (
                       <Pressable key={a} onPress={() => togglePick(a)} style={[s.amenityChip, on && s.amenityChipActive]}>
                         <View style={[s.checkSm, on && { backgroundColor: C.primary, borderColor: C.primary }]}>
-                          {on ? <Feather name="check" size={10} color="#fff" /> : null}
+                          {on ? <Feather name="check" size={10} color={C.onPrimary} /> : null}
                         </View>
                         <Text style={[{ fontSize: 14, color: C.ink2 }, on && { color: C.primaryDark, fontWeight: '700' }]}>{a}</Text>
                       </Pressable>
@@ -1443,7 +1443,7 @@ export default function WebCreateListingScreen() {
                         <Image source={{ uri: url }} style={s.thumb} resizeMode="cover" />
                         {i === 0 ? (
                           <View style={s.coverBadge}>
-                            <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>COVER</Text>
+                            <Text style={{ color: C.onPrimary, fontSize: 10, fontWeight: '800' }}>COVER</Text>
                           </View>
                         ) : (
                           <Pressable

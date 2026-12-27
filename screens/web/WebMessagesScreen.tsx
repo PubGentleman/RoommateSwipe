@@ -686,7 +686,7 @@ export default function WebMessagesScreen() {
                     </Text>
                   </View>
                   {c.unreadCount ? (
-                    <View style={s.unreadDot}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{c.unreadCount}</Text></View>
+                    <View style={s.unreadDot}><Text style={{ color: C.onPrimary, fontSize: 11, fontWeight: '700' }}>{c.unreadCount}</Text></View>
                   ) : null}
                 </Pressable>
               );
@@ -728,7 +728,7 @@ export default function WebMessagesScreen() {
                       testID="messages-listing-link"
                       style={{ maxWidth: '100%' }}
                     >
-                      <Text style={{ fontSize: 13, color: C.primary, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
+                      <Text style={{ fontSize: 13, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                         {`Listing: ${activeConv.listingTitle || 'View listing'}${activeRoomLabel ? ` · ${activeRoomLabel}` : ''}${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`}
                       </Text>
                     </Pressable>
@@ -843,7 +843,7 @@ export default function WebMessagesScreen() {
                     >
                       {senderLabel ? <Text style={s.senderName} testID="group-msg-sender">{senderLabel + '\n'}</Text> : null}
                       {m.content}
-                      <Text style={[s.bubbleTime, isMe ? { color: 'rgba(255,255,255,0.7)' } : null]}>
+                      <Text style={[s.bubbleTime, isMe ? { color: 'rgba(17,17,17,0.72)' } : null]}>
                         {formatBubbleTime(m.created_at)}
                       </Text>
                     </Bubble>
@@ -879,7 +879,7 @@ export default function WebMessagesScreen() {
                 {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
                 testID="chat-send"
               >
-                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>
+                <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>
               </Pressable>
             </View>
           </>
@@ -923,14 +923,14 @@ const Bubble = ({ side, children, avatar }: { side: 'me' | 'them'; children: Rea
         paddingHorizontal: 16, paddingVertical: 12,
         borderRadius: 18,
       }}>
-        <Text style={{ color: side === 'me' ? '#fff' : C.ink, fontSize: 14, lineHeight: 20 }}>{children}</Text>
+        <Text style={{ color: side === 'me' ? C.onPrimary : C.ink, fontSize: 14, lineHeight: 20 }}>{children}</Text>
       </View>
     </View>
   </View>
 );
 
 const s = StyleSheet.create({
-  senderName: { fontSize: 12, fontWeight: '700', color: C.primary },
+  senderName: { fontSize: 12, fontWeight: '700', color: C.primaryText },
   layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' },
   list: { width: 360, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column', minWidth: 0 },
   listNarrow: { flex: 1, width: '100%', maxWidth: '100%', borderRightWidth: 0 },
@@ -965,7 +965,7 @@ const s = StyleSheet.create({
   guestTitle: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 8 },
   guestSub: { fontSize: 14, color: C.ink3, marginBottom: 20, textAlign: 'center' },
   guestBtn: { backgroundColor: C.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
-  guestBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  guestBtnText: { color: C.onPrimary, fontWeight: '700', fontSize: 14 },
 
   chat: { flex: 1, flexDirection: 'column', minWidth: 0, maxWidth: '100%' },
   chatNarrow: { width: '100%', maxWidth: '100%' },

@@ -107,6 +107,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           const isFocused = state.index === index;
           const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
           const color = isFocused ? '#FF5A4A' : '#65676B';
+          // Wave 1 D3 P0: active tab icon matches the #C62F28 active label (5.81:1 on white).
+          const iconColor = isFocused ? '#C62F28' : '#65676B';
           // CTO-63: the Messages badge is real unread messages, not notifications.
           const messageBadge = route.name === 'Messages' && unreadMessageCount > 0;
           const showBadge = messageBadge;
@@ -144,7 +146,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                     <Text style={{ color: '#111111', fontWeight: '800', fontSize: 15 }}>π</Text>
                   </View>
                 ) : (
-                <Feather name={config.icon as any} size={22} color={color} />
+                <Feather name={config.icon as any} size={22} color={iconColor} />
                 )}
                 {showBadge ? (
                   <View style={tabStyles.badge}>
@@ -192,16 +194,16 @@ const createTabStyles = (theme: any) => StyleSheet.create({
     top: -4,
     right: -10,
     backgroundColor: '#FF4757',
-    borderRadius: 9,
-    minWidth: 18,
-    height: 18,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   badgeText: {
     color: theme.text,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
   },

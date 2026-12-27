@@ -225,7 +225,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   // One store per chat: group and inquiry chats read and write group_messages (text, photos, files); others use messages.
   const chatGroupId = groupIdForChat(conversationId, inquiryGroup?.id);
   const isSupportChat = routeIsSupportChat || routeOtherUser?.id === SUPPORT_USER_ID;
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
+  // Wave 1 D3 P0: ink on coral #FF5A4A (dark primary); white stays on coralDeep #BD2B24 (light primary).
+  const onPrimaryFill = isDark ? '#111111' : '#FFFFFF';
   const styles = createStyles(theme);
   const { user, incrementMessageCount, canSendMessage, canStartNewChat, incrementActiveChatCount, isBasicUser, blockUser, reportUser, canSendColdMessage, useColdMessage, getHostPlan, updateUser } = useAuth();
   // Paid renter plans: roommate chats need Plus/Elite while RENTER_PAYWALL_ENABLED is ON (host / inquiry / support chats never locked).
@@ -2264,7 +2266,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <SafeMessageText
               text={messageText}
               safetyMode={!contactInfoVisible && !isOwnMessage}
-              style={[Typography.body, { color: isOwnMessage ? '#FFFFFF' : theme.text }]}
+              style={[Typography.body, { color: isOwnMessage ? onPrimaryFill : theme.text }]}
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
             {urls.length > 0 ? <LinkPreviewCard url={urls[0]} /> : null}
@@ -2402,8 +2404,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   accessibilityLabel="Accept inquiry"
                   accessibilityRole="button"
                 >
-                  <Feather name="check" size={14} color={theme.text} />
-                  <ThemedText style={{ fontSize: 12, fontWeight: '700', color: theme.text, marginLeft: 4 }}>
+                  <Feather name="check" size={14} color="#111111" />
+                  <ThemedText style={{ fontSize: 12, fontWeight: '700', color: '#111111', marginLeft: 4 }}>
                     {isAccepting ? '...' : 'Accept'}
                   </ThemedText>
                 </Pressable>
@@ -2863,12 +2865,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           accessibilityLabel={`Create a group with ${otherUser.name.split(' ')[0]}`}
           accessibilityRole="button"
         >
-          <Feather name="users" size={20} color="#FFFFFF" />
-          <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.md }]}>
+          <Feather name="users" size={20} color={onPrimaryFill} />
+          <ThemedText style={[Typography.body, { color: onPrimaryFill, marginLeft: Spacing.md }]}>
             Create a group with {otherUser.name.split(' ')[0]} to find more roommates
           </ThemedText>
           <Pressable onPress={() => setShowGroupOption(false)} style={styles.dismissButton} accessibilityLabel="Dismiss" accessibilityRole="button">
-            <Feather name="x" size={20} color="#FFFFFF" />
+            <Feather name="x" size={20} color={onPrimaryFill} />
           </Pressable>
         </Pressable>
       ) : null}
@@ -3016,7 +3018,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             accessibilityLabel="Retry loading messages"
             accessibilityRole="button"
           >
-            <Text style={{ color: theme.text, fontWeight: '600' }}>Retry</Text>
+            <Text style={{ color: onPrimaryFill, fontWeight: '600' }}>Retry</Text>
           </Pressable>
         </View>
       ) : null}

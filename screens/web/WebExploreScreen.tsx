@@ -799,8 +799,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               onPress={openFilters}
               accessibilityLabel="Open filters"
             >
-              <Feather name="sliders" size={14} color={(compactMobile ? mobileFilterCount : advancedCount) > 0 ? C.primary : C.ink2} />
-              <Text style={[s.outlineBtnText, (compactMobile ? mobileFilterCount : advancedCount) > 0 && { color: C.primary }]}>Filters</Text>
+              <Feather name="sliders" size={14} color={(compactMobile ? mobileFilterCount : advancedCount) > 0 ? C.primaryText : C.ink2} />
+              <Text style={[s.outlineBtnText, (compactMobile ? mobileFilterCount : advancedCount) > 0 && { color: C.primaryText }]}>Filters</Text>
               {(compactMobile ? mobileFilterCount : advancedCount) > 0 ? (
                 <View style={s.filterCountPill}><Text style={s.filterCountPillText}>{compactMobile ? mobileFilterCount : advancedCount}</Text></View>
               ) : null}
@@ -1681,7 +1681,7 @@ const s = StyleSheet.create({
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.primary,
   },
   saveSearchText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
-  clearAllText: { fontSize: 12, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
+  clearAllText: { fontSize: 14, fontWeight: '700', color: C.primaryText, textDecorationLine: 'underline' },
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
   // Pass 20: room under the last mobile card so the Discover commute Pi bar (and bottom nav) never covers it.
   gridEmbeddedNarrow: { paddingBottom: 112 },
@@ -1754,7 +1754,7 @@ const s = StyleSheet.create({
     borderRadius: 6, backgroundColor: palette.coral,
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
-  hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
+  hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#111111', letterSpacing: 0.5 },
   cardPrice: { fontSize: 16, fontWeight: '800', color: '#111111', fontVariantNumeric: 'tabular-nums' },
   cardLoc: { fontSize: 13, color: C.ink2, fontWeight: '600', marginTop: 4 },
   cardMeta: { fontSize: 14, color: C.ink3, marginTop: 2 },

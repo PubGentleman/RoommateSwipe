@@ -2114,7 +2114,7 @@ export const CreateEditListingScreen = () => {
                 <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>{category.label}</Text>
                 {selectedCount > 0 ? (
                   <View style={wiz.amenityBadge}>
-                    <Text style={{ color: theme.text, fontSize: 14, fontWeight: '700' }}>{selectedCount}</Text>
+                    <Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>{selectedCount}</Text>
                   </View>
                 ) : null}
               </View>

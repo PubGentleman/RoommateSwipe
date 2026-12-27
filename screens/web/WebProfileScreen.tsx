@@ -282,7 +282,7 @@ function WebRenterProfile() {
 const s = StyleSheet.create({
   avatarPhoto: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#E2E8F0' },
   layout: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
-  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #4ECDC4 100%)' } as any) : { backgroundColor: palette.coral }), position: 'relative' as any },
+  cover: { aspectRatio: 4, borderRadius: 16, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)', position: 'relative' as any },
   coverEdit: { position: 'absolute' as any, top: 16, right: 16, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
   headerRow: { flexDirection: 'row', gap: 20, alignItems: 'flex-start', marginTop: -40, paddingHorizontal: 4 },
   statsRow: { flexDirection: 'row', gap: 16 },
