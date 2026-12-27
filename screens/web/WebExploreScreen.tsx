@@ -56,6 +56,10 @@ import { getMyGroups } from '../../services/groupService';
 import { getGroupVotes, setGroupVote, groupShortlistFromTallies, groupShortlistCountLabel } from '../../services/groupFeaturesService';
 import { piPrefillParams, PI_DRAFT_INTRO_PROMPT } from '../../utils/piPrefill';
 import { ListingTypeTag, SaveBookmarkButton, CardFooterActions } from '../../components/ui/DirectionACard';
+import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
+import { CardHostRow } from '../../components/CardHostRow';
+import { formatAvailableMoveIn } from '../../utils/formatMoveInDate';
+import { listingCardFactChips } from '../../utils/cardFacts';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
@@ -940,19 +944,21 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   {l.boosted ? <Text style={[s.cardHostTag, { position: 'relative' as any, left: 0, bottom: 0 }]}>BOOSTED</Text> : null}
                 </View>
                 <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
-                  <View style={[s.cardImg, { backgroundColor: LIGHT.surface2 }]}>
-                    {l.photo ? (
-                      <Image source={{ uri: l.photo }} style={s.cardImgPhoto} resizeMode="cover" />
-                    ) : (
-                      <Text style={s.photoPlaceholderText}>Photo</Text>
-                    )}
+                  <CardPhotoCarousel
+                    photos={l.photos}
+                    fallbackPhoto={l.photo}
+                    style={[s.cardImg, { backgroundColor: LIGHT.surface2 }]}
+                    placeholder={<Text style={s.photoPlaceholderText}>Photo</Text>}
+                    accessibilityLabel={`Photo of ${l.title || l.neighborhood}`}
+                    testID={'card-photos-' + l.id}
+                  >
                     <SaveBookmarkButton
                       saved={savedNow}
                       onPress={() => toggleSaved(l.id)}
                       label={savedNow ? 'Remove from saved' : 'Save listing'}
                       testID={'explore-save-' + l.id}
                     />
-                  </View>
+                  </CardPhotoCarousel>
                 </Pressable>
                 <View style={s.cardBody}>
                   <Pressable onPress={() => onCardPress(l.id)}>
@@ -965,18 +971,16 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                     </Text>
                     {(() => {
                       if (!l.availableDate) return null;
-                      const d = new Date(l.availableDate);
-                      if (Number.isNaN(d.getTime())) return null;
-                      return <Text style={s.cardMeta} testID={'card-movein-' + l.id}>{'Available ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>;
+                      const label = formatAvailableMoveIn(l.availableDate);
+                      if (!label) return null;
+                      return <Text style={s.cardMeta} testID={'card-movein-' + l.id}>{label}</Text>;
                     })()}
                     {(() => {
-                      const facts: string[] = [];
-                      if (l.hostLivesIn) facts.push('Host lives here');
-                      for (const a of l.amenities || []) { if (facts.length >= 4) break; if (a && !facts.includes(a)) facts.push(a); }
+                      const facts = listingCardFactChips({ hostLivesIn: l.hostLivesIn, leaseTerm: l.leaseTerm, leaseTermsOffered: l.leaseTermsOffered, propertyType: l.propertyType, amenities: l.amenities, amenityIds: l.amenityIds }, 6);
                       if (!facts.length) return null;
                       return (
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }} testID={'card-facts-' + l.id}>
-                          {facts.slice(0, 4).map((f) => (
+                          {facts.slice(0, 6).map((f) => (
                             <View key={f} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
                               <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1E21' }} numberOfLines={1}>{f}</Text>
                             </View>
@@ -985,6 +989,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                       );
                     })()}
                   </Pressable>
+                  <CardHostRow host={l.host} hostLivesIn={l.hostLivesIn} testID={'card-host-' + l.id} />
                   <View testID={'desktop-card-transit-' + l.id}>
                     <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
                   </View>

@@ -27,6 +27,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
 import { displayNameOf, endSentence } from '../../utils/displayName';
+import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
+import { normalizeCardPhotos } from '../../utils/cardHostIdentity';
+import { formatRoommateMoveIn } from '../../utils/formatMoveInDate';
 import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
 import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
@@ -52,6 +55,8 @@ type RoommateCard = {
   match: number;
   matchKnown: boolean;
   photo?: string;
+  /** All profile photos for the card carousel (falls back to [photo]). */
+  photos?: string[];
   avatarGradient: [string, string];
   bio: string;
   lookingFor: string;
@@ -159,6 +164,7 @@ function mapToCard(p: any): RoommateCard {
     // say "same city", so the card says "New" instead of a percent that looks like an assessment.
     matchKnown: typeof p._match?.confidence === 'number' ? p._match.confidence >= 0.3 : true,
     photo,
+    photos: normalizeCardPhotos(photos, photo || p.avatar_url),
     avatarGradient: pick(AVATAR_PALETTE, p.id),
     bio,
     lookingFor,
@@ -490,7 +496,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 displayName: nameWithAge(c.name, renterAgeForViewer(user as any, { id: c.id, age: c.age })),
                 neighborhood: c.neighborhood,
                 budget: c.budget,
-                moveIn: c.moveInDate ? 'Move-in ' + new Date(c.moveInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : undefined,
+                moveIn: c.moveInDate ? formatRoommateMoveIn(c.moveInDate) ?? undefined : undefined,
                 commute: c.transitWhy,
                 tags: c.tags || [],
                 photo: c.photo,
@@ -730,15 +736,18 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                       accessibilityRole="button"
                       accessibilityLabel={`View ${c.name}'s profile`}
                     >
-                      <View style={s.photoBox}>
-                        {c.photo ? (
-                          <Image source={{ uri: c.photo }} style={s.photoImg} resizeMode="cover" />
-                        ) : (
+                      <CardPhotoCarousel
+                        photos={c.photos}
+                        fallbackPhoto={c.photo}
+                        style={s.photoBox}
+                        placeholder={(
                           <View style={[s.photoFallback, { backgroundColor: '#E8E8E4' }]}>
                             <Text style={[s.fallbackInitials, { color: '#4A4F55' }]}>{c.name[0]?.toUpperCase() || 'R'}</Text>
                           </View>
                         )}
-                      </View>
+                        accessibilityLabel={`Photo of ${c.name}`}
+                        testID={'roommate-photos-' + c.id}
+                      />
                     </Pressable>
                     {/* M4: actions are siblings of the profile button, never nested inside it */}
                     <View style={s.cardBody}>
@@ -761,8 +770,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                             <Text style={s.cardSubLine}>Verified</Text>
                           </View>
                         ) : null}
-                        {c.moveInDate && !Number.isNaN(new Date(c.moveInDate).getTime()) ? (
-                          <Text style={s.cardSubLine} testID={'roommate-movein-' + c.id}>{'Move-in ' + new Date(c.moveInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
+                        {c.moveInDate && formatRoommateMoveIn(c.moveInDate) ? (
+                          <Text style={s.cardSubLine} testID={'roommate-movein-' + c.id}>{formatRoommateMoveIn(c.moveInDate)}</Text>
                         ) : null}
                         {c.bio ? <Text style={[s.cardSubLine, { color: '#1C1E21' }]} numberOfLines={2} testID={'roommate-bio-' + c.id}>{c.bio}</Text> : null}
                         {c.lookingFor ? <Text style={s.cardSubLine} numberOfLines={1}>{'Looking for: ' + c.lookingFor}</Text> : null}

@@ -9,6 +9,8 @@ import { roomsCardPrice, roomsNextAvailable, type ListingRoom } from '../../util
 import { fetchRoomsForListings } from '../../services/listingRoomsService';
 
 import { palette } from '../../constants/tokens';
+import { normalizeCardPhotos } from '../../utils/cardHostIdentity';
+import { fetchListingHostPreviews, hostKeyOf } from '../../services/listingHostPreviewService';
 export type WebListingBeds = 'studio' | '1' | '2' | '3+';
 
 export type WebListing = {
@@ -22,6 +24,14 @@ export type WebListing = {
   city?: string | null;
   meta: string;
   photo?: string;
+  /** All listing photos for the card carousel (falls back to [photo]). */
+  photos?: string[];
+  /** listings.host_profile_id || listings.host_id, to look up the public host row. */
+  hostId?: string | null;
+  /** Public host identity for the card host row (name, avatar, type, verified, rating). */
+  host?: import('../../utils/cardHostIdentity').CardHostIdentity | null;
+  /** listings.property_type ('lease' | 'sublet'). */
+  propertyType?: string | null;
   grad: [string, string];
   type: 'Entire Unit' | 'Private Room' | 'Shared Room';
   beds: WebListingBeds;
@@ -160,6 +170,10 @@ export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListin
     city: l.city ?? null,
     meta: formatMeta(l),
     photo,
+    photos: normalizeCardPhotos(l.photos, photo),
+    hostId: l.host_profile_id || l.host_id || null,
+    host: l.host_name ? { name: String(l.host_name), avgRating: l.average_rating ?? null } : null,
+    propertyType: l.property_type ?? null,
     grad: pickGradient(String(l.id)),
     type: formatType(l.room_type),
     beds: formatBeds(l),
@@ -251,8 +265,17 @@ export function useWebListings(opts?: { excludeHostId?: string | null }) {
         ? await raceWithFallback(fetchRoomsForListings(rows.map((r: any) => String(r.id))), 5000, {})
         : {};
       if (!mountedRef.current || seq !== reqSeqRef.current) return;
-      setListings(rows.map((r: any) => mapToWebListing(r, roomsBy[String(r.id)])));
+      const mapped = rows.map((r: any) => mapToWebListing(r, roomsBy[String(r.id)]));
+      setListings(mapped);
       setState('ready');
+      // Host identity row (Dec 27 2026): public host fields only, bounded so a slow lookup never stalls Explore.
+      const hosts = await raceWithFallback(fetchListingHostPreviews(rows), 5000, {} as Record<string, any>);
+      if (!mountedRef.current || seq !== reqSeqRef.current) return;
+      if (Object.keys(hosts).length) {
+        const byListing = new Map<string, any>();
+        rows.forEach((r: any) => { const k = hostKeyOf(r); if (k && hosts[k]) byListing.set(String(r.id), hosts[k]); });
+        setListings((prev) => prev.map((l) => (byListing.has(l.id) ? { ...l, host: { ...(l.host || {}), ...byListing.get(l.id) } } : l)));
+      }
     } catch (e: any) {
       if (!mountedRef.current || seq !== reqSeqRef.current) return;
       setError(e?.message || 'Could not load listings');

@@ -48,6 +48,11 @@ import { Property, PropertyFilter, AdvancedPropertyFilter, User, RoommateProfile
 import AdvancedFilterSheet from '../../components/AdvancedFilterSheet';
 import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
 import { MarketplaceGridCard } from '../../components/MarketplaceGridCard';
+import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
+import { CardHostRow } from '../../components/CardHostRow';
+import { fetchListingHostPreviews, hostKeyOf } from '../../services/listingHostPreviewService';
+import type { CardHostIdentity } from '../../utils/cardHostIdentity';
+import { listingCardFactChips } from '../../utils/cardFacts';
 import { PlaceWithMyGroupCard } from '../../components/PlaceWithMyGroupCard';
 import {
   NATIVE_D3_TOKENS,
@@ -296,6 +301,8 @@ export const ExploreScreen = () => {
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string | null>(null);
   const { activeCity, activeSubArea, recentCities, setActiveCity, setActiveSubArea } = useCityContext();
   const [hostProfiles, setHostProfiles] = useState<Map<string, User>>(new Map());
+  // Card host rows (Dec 27 2026): public host fields only (name, avatar, type, verified, rating).
+  const [hostCardById, setHostCardById] = useState<Record<string, CardHostIdentity>>({});
   const [interestMap, setInterestMap] = useState<Map<string, InterestCard>>(new Map());
   const [discoverableGroups, setDiscoverableGroups] = useState<Map<string, number>>(new Map());
   const [showUnifiedInterestSheet, setShowUnifiedInterestSheet] = useState(false);
@@ -650,6 +657,13 @@ export const ExploreScreen = () => {
           } else {
             setProperties(mapped);
           }
+          fetchListingHostPreviews(result.data)
+            .then((hosts) => {
+              const byListing: Record<string, CardHostIdentity> = {};
+              result.data.forEach((r: any) => { const k = hostKeyOf(r); if (k && hosts[k]) byListing[String(r.id)] = hosts[k]; });
+              setHostCardById((prev) => (cursor ? { ...prev, ...byListing } : byListing));
+            })
+            .catch(() => { /* host row is optional */ });
           setError(null);
           setIsLoading(false);
           usedSupabase = true;
@@ -2045,10 +2059,18 @@ export const ExploreScreen = () => {
         }}
       >
         <View style={styles.cardPhoto}>
-          <ListingPhoto photos={item.photos} uri={(item as any).images?.[0]} style={styles.photoBg} accessibilityLabel={`Photo of ${item.title}`} />
+          <CardPhotoCarousel
+            photos={item.photos}
+            fallbackPhoto={(item as any).images?.[0]}
+            style={styles.photoBg}
+            placeholder={<ListingPhoto photos={item.photos} uri={(item as any).images?.[0]} style={styles.photoBg} accessibilityLabel={`Photo of ${item.title}`} />}
+            accessibilityLabel={`Photo of ${item.title}`}
+            testID={`explore-card-photos-${item.id}`}
+          />
           <LinearGradient
             colors={['transparent', 'rgba(0,0,0,0.88)']}
             style={styles.photoGradient}
+            pointerEvents="none"
           />
           <View style={styles.photoTags}>
             {item.propertyType ? (
@@ -2184,6 +2206,16 @@ export const ExploreScreen = () => {
                 </Text>
               </View>
             ) : null}
+            {(() => {
+              // Lease / utilities / furnished snapshot (Dec 27 2026), same chips as web cards.
+              const snap = listingCardFactChips({ leaseTerm: item.leaseTerm, leaseTermsOffered: item.leaseTermsOffered, amenities: item.amenities }, 3)
+                .filter((c) => c === 'Month-to-month' || /-mo lease$/.test(c) || c === 'Utilities incl.' || c === 'Furnished');
+              return snap.map((c) => (
+                <View key={'snap-' + c} style={styles.availBadge} testID={`explore-card-snapshot-${item.id}`}>
+                  <Text style={styles.availBadgeText}>{c}</Text>
+                </View>
+              ));
+            })()}
             {(() => {
               const amenityTags: string[] = [];
               if (laundryType) amenityTags.push(laundryType === 'In-unit' ? 'W/D In-unit' : 'Laundry');
@@ -2458,7 +2490,7 @@ export const ExploreScreen = () => {
 
     return (
       <MarketplaceGridCard
-        item={item}
+        item={hostCardById[item.id] ? ({ ...item, hostCard: hostCardById[item.id] } as Property) : item}
         cardWidth={gridLayout.cardWidth}
         photoHeight={gridLayout.photoHeight}
         isSaved={isSavedItem}
@@ -2488,6 +2520,7 @@ export const ExploreScreen = () => {
     toggleSave,
     toggleGroupShortlist,
     isDark,
+    hostCardById,
   ]);
 
   const activeMarketplaceMode: MarketplaceModeKey =

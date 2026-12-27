@@ -12,6 +12,11 @@ import SubwayLineBadge from './SubwayLineBadge';
 import { transitForCard } from '../utils/transitFit';
 import { useMyTransit } from '../hooks/useMyTransit';
 import { listingEligibleForGroup } from '../utils/wholeApartment';
+import { CardPhotoCarousel } from './CardPhotoCarousel';
+import { CardHostRow } from './CardHostRow';
+import { formatAvailableMoveIn } from '../utils/formatMoveInDate';
+import { listingCardFactChips } from '../utils/cardFacts';
+import type { CardHostIdentity } from '../utils/cardHostIdentity';
 
 export interface MarketplaceGridCardProps {
   item: Property;
@@ -74,17 +79,15 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
   const availText = item.available
     ? 'Available now'
     : item.availableDate
-      ? (() => { const d = new Date(item.availableDate as any); return Number.isNaN(d.getTime()) ? '' : 'Available ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); })()
+      ? (formatAvailableMoveIn(item.availableDate as any) ?? '')
       : '';
-  const facts: string[] = [];
-  if (item.hostLivesIn) facts.push('Host lives here');
-  for (const a of item.amenities || []) {
-    if (facts.length >= 3) break;
-    const t = String(a ?? '').trim();
-    if (!t) continue;
-    const label = t.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-    if (!facts.some((f) => f.toLowerCase() === label.toLowerCase())) facts.push(label);
-  }
+  const facts: string[] = listingCardFactChips({
+    hostLivesIn: item.hostLivesIn,
+    leaseTerm: item.leaseTerm,
+    leaseTermsOffered: item.leaseTermsOffered,
+    propertyType: item.propertyType,
+    amenities: item.amenities,
+  }, 5);
   const showShortlist = !!canShortlist && !!onShortlistPress && (groupEligible ?? listingEligibleForGroup(item as any));
   const priceLabel = formatMarketplacePrice(item.price);
   const subtitle = formatMarketplaceCardSubtitle(item);
@@ -110,11 +113,14 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
       testID={`marketplace-grid-card-${item.id}`}
     >
       <View style={[styles.photoWrap, { height: photoHeight }]}>
-        <ListingPhoto
+        <CardPhotoCarousel
           photos={item.photos}
-          uri={(item as any).images?.[0]}
+          fallbackPhoto={(item as any).images?.[0]}
           style={styles.photo}
+          compact
+          placeholder={<ListingPhoto photos={item.photos} uri={(item as any).images?.[0]} style={styles.photo} accessibilityLabel={`Photo of ${item.title || subtitle}`} />}
           accessibilityLabel={`Photo of ${item.title || subtitle}`}
+          testID={`marketplace-card-photos-${item.id}`}
         />
         <Pressable
           onPress={(e) => {
@@ -175,6 +181,7 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
             {closestStop.name} · {closestStop.walkMin} min walk
           </Text>
         ) : null}
+        <CardHostRow host={(item as any).hostCard as CardHostIdentity | undefined} hostLivesIn={item.hostLivesIn} compact ink={inkCol} muted={mutedCol} testID={`marketplace-card-host-${item.id}`} />
         {facts.length ? (
           <View style={styles.chips}>
             {facts.map((f) => (
