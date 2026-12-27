@@ -439,7 +439,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     );
   }
 
-  if (mobileDeck) {
+  // Errol (Dec 27): mobile web roommate cards use the rich original app card layout (all fields), not the stripped swipe deck.
+  if (false && mobileDeck) {
     const deckCards = filtered.filter((c) => !hiddenIds.has(c.id));
     const activeCount = (neighborhood ? 1 : 0) + (maxBudget ? 1 : 0) + (moveInWindow !== 'any' ? 1 : 0);
     return (
@@ -513,7 +514,12 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     <Wrap>
       <RenterGateArea reason="roommate_swipe" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: 48 }}>
-{!embedded ? (
+        {mobileDeck ? (
+          <View testID="mobile-discover-roommates-chrome" style={{ backgroundColor: MD.canvas }}>
+            <MobileDiscoverModeSwitcher active="roommates" visible={!isWholeOrGroupRenterProfile(user as any) && canAccessRoute(resolveAppRole(user as any), 'WebRoommates')} />
+          </View>
+        ) : null}
+{!embedded && !mobileDeck ? (
           <View style={[s.hero, { backgroundColor: '#F2F3F5' }]}>
             <Text style={[s.heroTitle, { color: '#111111' }]}>Find roommates in NYC</Text>
             <Text style={[s.heroSub, { color: '#4A4F55' }]}>Browse compatible roommates by budget, neighborhood, move-in date, and lifestyle.</Text>
@@ -708,7 +714,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 ].filter(Boolean);
                 const isLiked = likedIds.has(c.id);
                 return (
-                  <View key={c.id} style={[s.card, { width: cardWidth as any }]} testID={`roommate-card-${c.id}`}>
+                  <View key={c.id} style={[s.card, { width: cardWidth as any, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' }]} testID={`roommate-card-${c.id}`}>
                     <View style={s.cardTopBar}>
                       <ListingTypeTag label="ROOMMATE" />
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
@@ -755,7 +761,43 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         {c.match > 0 && c.matchKnown ? <Text style={s.cardSubLine}>{c.match}% Match</Text> : null}
                         {c.whatIDo ? <Text style={s.cardSubLine} numberOfLines={1}>{c.whatIDo}</Text> : null}
                         {c.zodiac ? <Text style={s.cardSubLine} numberOfLines={1}>{c.zodiac.charAt(0).toUpperCase() + c.zodiac.slice(1)}</Text> : null}
+                        {isVerifiedStatus(verificationStatuses[c.id]) ? (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} testID={'roommate-verified-' + c.id} accessibilityLabel="Verified">
+                            <Feather name="check-circle" size={13} color="#2563EB" />
+                            <Text style={s.cardSubLine}>Verified</Text>
+                          </View>
+                        ) : null}
+                        {c.moveInDate && !Number.isNaN(new Date(c.moveInDate).getTime()) ? (
+                          <Text style={s.cardSubLine} testID={'roommate-movein-' + c.id}>{'Move-in ' + new Date(c.moveInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
+                        ) : null}
+                        {c.bio ? <Text style={[s.cardSubLine, { color: '#1C1E21' }]} numberOfLines={2} testID={'roommate-bio-' + c.id}>{c.bio}</Text> : null}
+                        {c.lookingFor ? <Text style={s.cardSubLine} numberOfLines={1}>{'Looking for: ' + c.lookingFor}</Text> : null}
+                        {c.why && c.why.length && c.why[0] !== c.transitWhy ? <Text style={s.cardSubLine} numberOfLines={2} testID={'roommate-why-' + c.id}>{c.why[0]}</Text> : null}
                       </Pressable>
+                      {(() => {
+                        const pr: any = c.profileRow || {};
+                        const life: string[] = [];
+                        const add = (label: string, v: any) => { if (v === null || v === undefined || v === '') return; const t = typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v).replace(/_/g, ' '); life.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1)); };
+                        add('Cleanliness', pr.cleanliness);
+                        add('Sleep', pr.sleep_schedule);
+                        add('Noise', pr.noise_tolerance);
+                        add('Smoking', pr.smoking);
+                        add('Pets', pr.pets_okay ?? pr.pets);
+                        add('Guests', pr.guest_policy ?? pr.guests);
+                        const hoods: string[] = Array.isArray(pr.preferred_neighborhoods) ? pr.preferred_neighborhoods.filter((h: any) => typeof h === 'string' && h) : [];
+                        const all = [...(hoods.length > 1 ? ['Wants: ' + hoods.slice(0, 3).join(', ')] : []), ...life, ...(c.tags || [])];
+                        const uniq = Array.from(new Set(all)).slice(0, 8);
+                        if (!uniq.length) return null;
+                        return (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} testID={'roommate-tags-' + c.id}>
+                          {uniq.map((t) => (
+                            <View key={t} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
+                              <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1E21' }}>{t}</Text>
+                            </View>
+                          ))}
+                        </View>
+                        );
+                      })()}
 
                       {c.trains.length > 0 || c.transitWhy ? (
                         <SubwayBullets lines={c.trains} commuteText={c.transitWhy || undefined} />

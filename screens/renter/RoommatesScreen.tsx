@@ -2037,6 +2037,28 @@ const RoommatesScreenInner = () => {
               <ThemedText style={styles.cardBio} numberOfLines={2}>
                 {currentProfile.bio}
               </ThemedText>
+              {(() => {
+                // Dec 27 (Errol): show more about the person on the native roommate card (move-in + lifestyle).
+                const cp: any = currentProfile;
+                const pd: any = cp.profileData || {};
+                const bits: string[] = [];
+                const mv = cp.moveInDate || cp.preferences?.moveInDate || pd.move_in_date;
+                if (mv) { const d = new Date(mv); if (!Number.isNaN(d.getTime())) bits.push('Move-in ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })); }
+                const add = (label: string, v: any) => { if (v === null || v === undefined || v === '') return; const t = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v).replace(/_/g, ' '); bits.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1)); };
+                add('Cleanliness', pd.cleanliness ?? cp.lifestyle?.cleanliness);
+                add('Sleep', pd.sleep_schedule);
+                add('Smoking', pd.smoking ?? cp.lifestyle?.smoking);
+                add('Pets', pd.pets_okay ?? pd.pets ?? cp.lifestyle?.pets);
+                add('Guests', pd.guest_policy ?? pd.guests);
+                if (!bits.length) return null;
+                return (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }} testID="native-roommate-lifestyle">
+                    {bits.slice(0, 6).map((b) => (
+                      <View key={b} style={styles.tagDark}><ThemedText style={styles.tagDarkText}>{b}</ThemedText></View>
+                    ))}
+                  </View>
+                );
+              })()}
               {currentProfile.ideal_roommate_text ? (
                 <ThemedText style={styles.piLookingFor} numberOfLines={1}>
                   {'\u03C0'} Looking for: {currentProfile.ideal_roommate_text}

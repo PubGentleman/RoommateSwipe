@@ -8,6 +8,10 @@ import {
   formatMarketplaceCardSubtitle,
 } from '../utils/nativeMarketplaceLayout';
 import type { Property } from '../types/models';
+import SubwayLineBadge from './SubwayLineBadge';
+import { transitForCard } from '../utils/transitFit';
+import { useMyTransit } from '../hooks/useMyTransit';
+import { listingEligibleForGroup } from '../utils/wholeApartment';
 
 export interface MarketplaceGridCardProps {
   item: Property;
@@ -23,6 +27,8 @@ export interface MarketplaceGridCardProps {
   onPiPress?: () => void;
   onShortlistPress?: () => void;
   isDark?: boolean;
+  /** When set, overrides the card's own check of whether this listing can be shared with a group. */
+  groupEligible?: boolean;
 }
 
 /**
@@ -47,7 +53,39 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
   onPiPress,
   onShortlistPress,
   isDark = false,
+  groupEligible,
 }) => {
+  const myTransit = useMyTransit();
+  const tc = (() => {
+    try {
+      return transitForCard({ coordinates: (item as any).coordinates, neighborhood: item.neighborhood, transitInfo: item.transitInfo }, myTransit);
+    } catch {
+      return null;
+    }
+  })();
+  const transitLines = tc?.view?.lines || [];
+  const closestStop = tc?.view?.stop;
+  const isRoom = item.roomType === 'room' || item.roomType === 'shared_room';
+  const detailBits: string[] = [];
+  if (item.bedrooms != null) detailBits.push(item.bedrooms === 0 ? 'Studio' : `${item.bedrooms} bd${isRoom ? ' total' : ''}`);
+  if (item.bathrooms != null) detailBits.push(`${item.bathrooms} ba${isRoom ? ' shared' : ''}`);
+  if (item.rooms_available && item.bedrooms && item.rooms_available < item.bedrooms) detailBits.push(`${item.rooms_available} avail`);
+  if (item.sqft) detailBits.push(`${item.sqft.toLocaleString()} sqft`);
+  const availText = item.available
+    ? 'Available now'
+    : item.availableDate
+      ? (() => { const d = new Date(item.availableDate as any); return Number.isNaN(d.getTime()) ? '' : 'Available ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); })()
+      : '';
+  const facts: string[] = [];
+  if (item.hostLivesIn) facts.push('Host lives here');
+  for (const a of item.amenities || []) {
+    if (facts.length >= 3) break;
+    const t = String(a ?? '').trim();
+    if (!t) continue;
+    const label = t.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    if (!facts.some((f) => f.toLowerCase() === label.toLowerCase())) facts.push(label);
+  }
+  const showShortlist = !!canShortlist && !!onShortlistPress && (groupEligible ?? listingEligibleForGroup(item as any));
   const priceLabel = formatMarketplacePrice(item.price);
   const subtitle = formatMarketplaceCardSubtitle(item);
   const surfaceBg = isDark ? '#1A1A1A' : NATIVE_D3_TOKENS.surface;
@@ -108,12 +146,44 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
         >
           {priceLabel}
         </Text>
+        {item.title ? (
+          <Text style={[styles.title, { color: inkCol }]} numberOfLines={2} testID={`marketplace-card-title-${item.id}`}>
+            {item.title}
+          </Text>
+        ) : null}
         <Text
           style={[styles.subtitle, { color: mutedCol }]}
           numberOfLines={1}
         >
-          {subtitle}
+          {subtitle}{availText ? ` · ${availText}` : ''}
         </Text>
+        {detailBits.length ? (
+          <Text style={[styles.details, { color: inkCol }]} numberOfLines={1} testID={`marketplace-card-details-${item.id}`}>
+            {detailBits.join(' · ')}
+          </Text>
+        ) : null}
+        {transitLines.length ? (
+          <View style={styles.transitRow} testID={`marketplace-card-transit-${item.id}`} accessibilityLabel="Transit">
+            {transitLines.slice(0, 5).map((line) => (
+              <SubwayLineBadge key={line.line} line={line.line} size="sm" />
+            ))}
+            {transitLines.length > 5 ? <Text style={[styles.transitText, { color: mutedCol }]}>+{transitLines.length - 5}</Text> : null}
+          </View>
+        ) : null}
+        {transitLines.length && closestStop ? (
+          <Text style={[styles.transitText, { color: mutedCol }]} numberOfLines={1}>
+            {closestStop.name} · {closestStop.walkMin} min walk
+          </Text>
+        ) : null}
+        {facts.length ? (
+          <View style={styles.chips}>
+            {facts.map((f) => (
+              <View key={f} style={[styles.chip, { backgroundColor: isDark ? '#2A2A2A' : NATIVE_D3_TOKENS.surfaceMuted }]}>
+                <Text style={[styles.chipText, { color: inkCol }]} numberOfLines={1}>{f}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.footerRow}>
           <Pressable
@@ -135,7 +205,7 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
             </Text>
           </Pressable>
 
-          {canShortlist && onShortlistPress ? (
+          {showShortlist ? (
             <Pressable
               onPress={(e) => {
                 e.stopPropagation?.();
@@ -219,6 +289,43 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
+  },
+  title: {
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  details: {
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+  transitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 3,
+    marginTop: 2,
+  },
+  transitText: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    marginTop: 2,
+  },
+  chip: {
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    maxWidth: '100%',
+  },
+  chipText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   footerRow: {
     flexDirection: 'row',

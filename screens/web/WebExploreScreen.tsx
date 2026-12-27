@@ -51,7 +51,7 @@ import { cityNamedInSearch, recordInBrowseCity } from '../../constants/launchCit
 import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
 import { palette } from '../../constants/tokens';
 const LIGHT = getRhomeColors('light');
-import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit, shouldShowGroupFeatures } from '../../utils/wholeApartment';
+import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit, shouldShowGroupFeatures, listingEligibleForGroup } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
 import { getGroupVotes, setGroupVote, groupShortlistFromTallies, groupShortlistCountLabel } from '../../services/groupFeaturesService';
 import { piPrefillParams, PI_DRAFT_INTRO_PROMPT } from '../../utils/piPrefill';
@@ -923,59 +923,13 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
             const savedNow = saved.includes(l.id);
             const tInfo = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
-            if (compactMobile) {
-              const whole = l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || '');
-              const typeLabel = whole ? (l.beds === 'studio' ? 'Studio Whole Apt' : l.beds ? l.beds + 'BR Whole Apt' : 'Whole Apt') : l.type;
-              const avail = (() => {
-                if (!l.availableDate) return '';
-                const d = new Date(l.availableDate);
-                if (Number.isNaN(d.getTime())) return '';
-                return 'Available ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-              })();
-              const facts: string[] = [];
-              if (l.hostLivesIn) facts.push('Host lives here');
-              if (tInfo && (tInfo as any).label) facts.push(String((tInfo as any).label));
-              else if (tInfo && typeof (tInfo as any).commuteMin === 'number') facts.push((tInfo as any).commuteMin + ' min commute');
-              for (const a of l.amenities || []) { if (facts.length >= 3) break; if (!facts.includes(a)) facts.push(a); }
-              if (!whole && facts.length < 3 && !facts.includes('Private room') && l.type === 'Private Room') facts.push('Private room');
-              return (
-                <View key={l.id} style={mcs.card} testID={'listing-card-' + l.id}>
-                  <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={'Open ' + (l.title || l.neighborhood) + ' ' + l.price}>
-                    <View style={mcs.photo}>
-                      {l.photo ? <Image source={{ uri: l.photo }} style={s.cardImgPhoto} resizeMode="cover" /> : <Text style={s.photoPlaceholderText}>Photo</Text>}
-                      <SaveBookmarkButton saved={savedNow} onPress={() => toggleSaved(l.id)} label={savedNow ? 'Remove from saved' : 'Save listing'} testID={'explore-save-' + l.id} />
-                    </View>
-                  </Pressable>
-                  <View style={mcs.body}>
-                    <Pressable onPress={() => onCardPress(l.id)}>
-                      <Text style={mcs.price} numberOfLines={1}>{l.price.replace('/mo', '')}/mo · {typeLabel}</Text>
-                      <Text style={mcs.meta} numberOfLines={1}>{(l.neighborhood || 'NYC')}{avail ? ' · ' + avail : ''}</Text>
-                    </Pressable>
-                    {facts.length ? (
-                      <View style={mcs.chips}>
-                        {facts.slice(0, 3).map((f) => (
-                          <View key={f} style={mcs.chip}><Text style={mcs.chipText} numberOfLines={1}>{f}</Text></View>
-                        ))}
-                      </View>
-                    ) : null}
-                    <View style={mcs.actions}>
-                      <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel="Message host" testID={'message-listing-' + l.id} style={mcs.msg}>
-                        <Feather name="message-circle" size={16} color="#111111" />
-                        <Text style={mcs.msgText}>Message host</Text>
-                      </Pressable>
-                      {canUseGroups ? (
-                        <Pressable onPress={() => { try { nav.navigate('WebListingGroups' as any, { id: l.id }); } catch { try { nav.navigate('WebGroups'); } catch {} } }} accessibilityRole="button" accessibilityLabel="Group" testID={'group-listing-' + l.id} style={mcs.group}>
-                          <Feather name="users" size={16} color="#111111" />
-                          <Text style={mcs.groupText}>Group</Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  </View>
-                </View>
-              );
-            }
+            const groupEligible = listingEligibleForGroup(l as any);
             return (
-              <View key={l.id} style={[s.card, listingCardWidth(marketCols)]} testID={'listing-card-' + l.id}>
+              <View key={l.id} style={[s.card, compactMobile ? { width: '100%' } : listingCardWidth(marketCols), { borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }]} testID={'listing-card-' + l.id}>
+                <View style={s.cardTagBar}>
+                  <ListingTypeTag label={typeTag} />
+                  {l.boosted ? <Text style={[s.cardHostTag, { position: 'relative' as any, left: 0, bottom: 0 }]}>BOOSTED</Text> : null}
+                </View>
                 <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
                   <View style={[s.cardImg, { backgroundColor: LIGHT.surface2 }]}>
                     {l.photo ? (
@@ -989,7 +943,6 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                       label={savedNow ? 'Remove from saved' : 'Save listing'}
                       testID={'explore-save-' + l.id}
                     />
-                    {l.boosted ? <Text style={s.cardHostTag}>BOOSTED</Text> : null}
                   </View>
                 </Pressable>
                 <View style={s.cardBody}>
@@ -997,10 +950,35 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                     <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
                       {l.price.replace('/mo', '')}/mo · {l.neighborhood || 'NYC'}
                     </Text>
-                    <Text style={s.cardMeta} numberOfLines={1} testID={'card-title-' + l.id}>
-                      {typeTag}{l.meta ? ` · ${l.meta}` : ''}
+                    {l.title ? <Text style={s.cardTitle} numberOfLines={1} testID={'desktop-card-title-' + l.id}>{l.title}</Text> : null}
+                    <Text style={s.cardMeta} numberOfLines={2} testID={'card-title-' + l.id}>
+                      {l.rooms && l.rooms.length ? `${roomsOpenText(l.rooms)} · ` : ''}{l.meta || typeTag}
                     </Text>
+                    {(() => {
+                      if (!l.availableDate) return null;
+                      const d = new Date(l.availableDate);
+                      if (Number.isNaN(d.getTime())) return null;
+                      return <Text style={s.cardMeta} testID={'card-movein-' + l.id}>{'Available ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>;
+                    })()}
+                    {(() => {
+                      const facts: string[] = [];
+                      if (l.hostLivesIn) facts.push('Host lives here');
+                      for (const a of l.amenities || []) { if (facts.length >= 4) break; if (a && !facts.includes(a)) facts.push(a); }
+                      if (!facts.length) return null;
+                      return (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }} testID={'card-facts-' + l.id}>
+                          {facts.slice(0, 4).map((f) => (
+                            <View key={f} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
+                              <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1E21' }} numberOfLines={1}>{f}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      );
+                    })()}
                   </Pressable>
+                  <View testID={'desktop-card-transit-' + l.id}>
+                    <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
+                  </View>
                   {(() => {
                     const cardFit = myFit.fitFor(l);
                     const fr = fitReasonById.get(l.id);
@@ -1023,7 +1001,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   >
                     <Text style={s.piPillText}>{fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}</Text>
                   </Pressable>
-                  {groupSeeker && myGroupId ? (
+                  {groupSeeker && myGroupId && groupEligible ? (
                     <Pressable
                       onPress={() => { void toggleGroupShortlist(l.id); }}
                       disabled={shortlistBusyIds.has(l.id)}
@@ -1670,6 +1648,8 @@ const mcs = StyleSheet.create({
   photo: { width: '100%', height: 300, backgroundColor: '#F2F3F5', position: 'relative' as any, overflow: 'hidden' },
   body: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 6 },
   price: { fontSize: 19, fontWeight: '800', color: '#111111', letterSpacing: -0.2, ...(Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {}) },
+  title: { fontSize: 16, fontWeight: '700', color: '#111111', marginTop: 4, lineHeight: 21 },
+  details: { fontSize: 14, fontWeight: '600', color: '#111111', marginTop: 2 },
   meta: { fontSize: 15, color: '#4A4F55', marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, maxWidth: '100%' },
   chip: { backgroundColor: '#F2F3F5', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '100%', flexShrink: 1 },

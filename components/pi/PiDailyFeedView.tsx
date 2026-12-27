@@ -22,7 +22,7 @@ import {
   SplitIcon, SlidersHorizontalIcon, PencilIcon, SendIcon, ArrowUpIcon, BellIcon, TrainFrontIcon, LoaderCircleIcon,
 } from '../ui/LucideIcons';
 import { loadPiDailyFeed, type PiDailyFeedData } from '../../services/piDailyFeedService';
-import { nyDayKey, type PiActionCard, type PiDailyPick } from '../../services/piDailyFeedModel';
+import { nyDayKey, piSafeText, type PiActionCard, type PiDailyPick } from '../../services/piDailyFeedModel';
 import { saveListing, unsaveListing } from '../../services/savedListingService';
 import { sendLike } from '../../services/discoverService';
 import { createSavedSearch } from '../../services/savedSearchService';
@@ -498,6 +498,55 @@ function transitLines(pick: PiDailyPick): string[] {
   return Array.isArray(lines) ? lines.map((l: any) => String(l)).filter(Boolean).slice(0, 3) : [];
 }
 
+
+/** Dec 27 (Errol): Pi roommate picks show more about the person. Fair Housing: no gender, age, or occupation on Pi surfaces. */
+function PiRoommateDetails({ pick }: { pick: PiDailyPick }) {
+  const raw: any = pick.raw ?? {};
+  const p: any = raw.profile ?? raw;
+  const chips: string[] = [];
+  const add = (label: string, v: any) => {
+    if (v === null || v === undefined || v === '') return;
+    const t = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v).replace(/_/g, ' ');
+    const safe = piSafeText(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (safe && !chips.includes(safe)) chips.push(safe);
+  };
+  if (typeof pick.score === 'number' && pick.score > 0) chips.push(Math.round(pick.score) + '% match');
+  const moveIn = p.move_in_date ?? raw.move_in_date;
+  if (moveIn) {
+    const d = new Date(moveIn);
+    if (!Number.isNaN(d.getTime())) chips.push('Move-in ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  }
+  const hoods: string[] = Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods.filter((h: any) => typeof h === 'string') : [];
+  if (hoods.length) { const h = piSafeText('Wants: ' + hoods.slice(0, 3).join(', ')); if (h) chips.push(h); }
+  add('Cleanliness', p.cleanliness);
+  add('Sleep', p.sleep_schedule);
+  add('Noise', p.noise_tolerance);
+  add('Smoking', p.smoking);
+  add('Pets', p.pets_okay ?? p.pets);
+  add('Guests', p.guest_policy ?? p.guests);
+  for (const t of (Array.isArray(p.lifestyle_tags) ? p.lifestyle_tags : [])) { const safe = piSafeText(t); if (safe && !chips.includes(safe)) chips.push(safe); }
+  const verified = !!(raw.phone_verified || raw.identity_verified || p.phone_verified || p.identity_verified);
+  const bio = piSafeText(p.bio ?? raw.bio);
+  const whatIDo = piSafeText(p.what_i_do ?? raw.what_i_do);
+  if (!chips.length && !bio && !whatIDo && !verified) return null;
+  return (
+    <View style={{ gap: 6 }} testID="pi-roommate-details">
+      {verified ? <Text style={s.meta}>Verified</Text> : null}
+      {whatIDo ? <Text style={s.secondary} numberOfLines={1}>{whatIDo}</Text> : null}
+      {bio ? <Text style={s.secondary} numberOfLines={3}>{bio}</Text> : null}
+      {chips.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {chips.slice(0, 9).map((c) => (
+            <View key={c} style={{ backgroundColor: PI.surfaceMuted, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: PI.text }}>{c}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave }: {
   pick: PiDailyPick; desktop: boolean; saved: boolean; interested: boolean; onOpen: () => void; onPrimary: () => void; onSave?: () => void;
 }) {
@@ -553,7 +602,8 @@ function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave 
           ) : null}
         </View>
       </View>
-      <Text style={[s.why, desktop ? { fontSize: 16, lineHeight: 23 } : null]} numberOfLines={2}><Text style={{ fontWeight: '700' }}>Why you match: </Text>{pick.why}</Text>
+      {pick.kind === 'roommate' ? <PiRoommateDetails pick={pick} /> : null}
+      <Text style={[s.why, desktop ? { fontSize: 16, lineHeight: 23 } : null]} numberOfLines={pick.kind === 'roommate' ? 4 : 2}><Text style={{ fontWeight: '700' }}>Why you match: </Text>{pick.why}</Text>
       <View style={s.ctaRow}>
         <Pressable onPress={onPrimary} style={[s.cta, { flex: 1 }]} accessibilityRole="button" accessibilityLabel={cta} testID={`pi-pick-cta-${pick.kind}`}>
           {pick.kind === 'group' ? <UsersIcon size={20} color={PI.text} /> : <MessageIcon size={20} color={PI.text} />}
