@@ -551,3 +551,323 @@ export function smartPricingRentToApply(result: Pick<SmartPricingResult, 'applyR
 }
 
 export { BOROUGHS as SMART_PRICING_BOROUGHS };
+
+// ---------------------------------------------------------------------------------------------------------------
+// CTO-147 (Dec 26 2026): Smart Pricing comparable-listing helper.
+//
+// Uses ONLY real Rhome listings: active listings plus historical rented/filled listings. No reference ranges, no
+// amenity adjustments, no invented numbers. Hierarchy: same neighborhood + room type (>= 3 comps) -> same borough +
+// room type (>= 2 comps) -> explicit insufficient_data. Low / median / high are the 25th / 50th / 75th percentiles of
+// the real comp rents, rounded to the nearest $25.
+// ---------------------------------------------------------------------------------------------------------------
+
+export const COMPARABLE_NEIGHBORHOOD_MIN_COMPS = 3;
+export const COMPARABLE_MIN_COMPS = 2;
+export const COMPARABLE_INSUFFICIENT_MESSAGE = 'Not enough comparable listings in this area yet to suggest a price';
+
+export type ComparableCompRow = SmartPricingCompRow & {
+  title?: string | null;
+  rented_date?: string | null;
+  status?: string | null;
+  available?: boolean | null;
+};
+
+export interface ComparablePricingSubject extends SmartPricingSubject {
+  /** Rent the host has typed (the rent field value, a total when the field covers several open rooms). */
+  enteredPrice?: number | string | null;
+}
+
+export type MarketPosition = 'below_market' | 'competitive' | 'above_market';
+export type ComparableScope = 'neighborhood' | 'borough';
+
+export interface ComparablePricingBase {
+  compCount: number;
+  activeCompCount: number;
+  historicalFilledCount: number;
+  scope: ComparableScope | null;
+  scopeLabel: string | null;
+  roomType: SmartPricingRoomType;
+  roomTypeLabel: string;
+  roomsCovered: number;
+  streetEasyUrl: string;
+}
+
+export interface ComparablePricingOk extends ComparablePricingBase {
+  status: 'ok';
+  scope: ComparableScope;
+  scopeLabel: string;
+  suggestedLow: number;
+  suggestedMedian: number;
+  suggestedHigh: number;
+  marketPosition: MarketPosition | null;
+  /** Whole percent the entered price is below / above the median (0 when competitive or no price). */
+  percentVsMedian: number | null;
+  explanation: string;
+  /** One-tap "Use $X/mo" value: the median. Prefill only. */
+  useRent: number;
+}
+
+export interface ComparablePricingInsufficient extends ComparablePricingBase {
+  status: 'insufficient_data';
+  suggestedLow: null;
+  suggestedMedian: null;
+  suggestedHigh: null;
+  marketPosition: null;
+  percentVsMedian: null;
+  explanation: string;
+  useRent: null;
+}
+
+export type ComparablePricingResult = ComparablePricingOk | ComparablePricingInsufficient;
+
+const TEST_TITLE = /\[\s*test\s*\]/i;
+const DRAFT_OR_REJECTED_STATUS = /^(draft|deleted|rejected|removed|archived|pending|pending_review|declined)$/i;
+
+/** "[TEST]" listings (title) are never comps. */
+export function isTestListing(r: ComparableCompRow): boolean {
+  return TEST_TITLE.test(String(r.title ?? ''));
+}
+
+/**
+ * 'active' for a live listing, 'filled' for a historical rented/filled listing, null when the row must not be a comp
+ * (draft, paused, archived/deleted, auto-hidden/rejected, hidden by account deletion, [TEST]).
+ */
+export function comparableCompKind(r: ComparableCompRow): 'active' | 'filled' | null {
+  if (!r) return null;
+  if (isTestListing(r)) return null;
+  if (r.status && DRAFT_OR_REJECTED_STATUS.test(String(r.status).trim())) return null;
+  if (r.is_archived === true || r.auto_hidden === true) return null;
+  if (r.hidden_by_account_deletion != null && r.hidden_by_account_deletion !== (false as unknown)) return null;
+  const filled = r.is_rented === true || !!r.rented_date || /^(rented|filled|leased)$/i.test(String(r.status ?? '').trim());
+  if (filled) return 'filled';
+  if (r.is_active !== true) return null; // drafts / unpublished
+  if (r.is_paused === true) return null;
+  if (r.available === false) return null;
+  return 'active';
+}
+
+/** Linear-interpolated percentile of an ascending-sorted list. */
+export function percentileOf(sortedAsc: readonly number[], p: number): number {
+  if (!sortedAsc.length) return NaN;
+  if (sortedAsc.length === 1) return sortedAsc[0];
+  const idx = (sortedAsc.length - 1) * Math.min(1, Math.max(0, p));
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  return sortedAsc[lo] + (sortedAsc[hi] - sortedAsc[lo]) * (idx - lo);
+}
+
+export const roundTo25 = (v: number) => Math.round(v / 25) * 25;
+
+const pluralRoomLabel = (t: SmartPricingRoomType, n: number) => {
+  const one = roomTypeLabel(t);
+  if (n === 1) return one;
+  return t === 'entire_place' ? 'entire places' : one + 's';
+};
+
+/** StreetEasy area slug: lowercase, hyphens, non-alphanumerics stripped. */
+export function streetEasyAreaSlug(v: unknown): string | null {
+  const s = String(v ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['\u2019]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return s || null;
+}
+
+/**
+ * External StreetEasy rentals search link (reference only; Rhome never scrapes StreetEasy).
+ * Neighborhood first, then borough, then "nyc". Adds /beds:<n> only when bedrooms >= 1.
+ */
+export function buildStreetEasyCompsUrl(input: { neighborhood?: string | null; borough?: string | null; bedrooms?: number | string | null }): string {
+  const area = streetEasyAreaSlug(input?.neighborhood) ?? streetEasyAreaSlug(input?.borough) ?? 'nyc';
+  const beds = num(input?.bedrooms);
+  const base = 'https://streeteasy.com/for-rent/' + area;
+  return beds != null && beds >= 1 ? base + '/beds:' + Math.floor(beds) : base;
+}
+
+interface ComparableNorm {
+  id: string | null;
+  perUnitRent: number;
+  kind: 'active' | 'filled';
+  neighborhoodKey: string | null;
+  borough: SmartPricingBorough | null;
+  bedrooms: number | null;
+}
+
+function normalizeComparable(r: ComparableCompRow, type: SmartPricingRoomType): ComparableNorm | null {
+  const kind = comparableCompKind(r);
+  if (!kind) return null;
+  if (normalizeRoomType(r.room_type ?? r.roomType) !== type) return null;
+  const raw = num(r.rent) ?? num(r.price);
+  if (raw == null || raw <= 0) return null; // invalid / zero price
+  const perUnitRent = compPerUnitRent(r, type);
+  if (perUnitRent == null || perUnitRent <= 0 || perUnitRent > RENT_MAX) return null;
+  return {
+    id: r.id ?? null,
+    perUnitRent,
+    kind,
+    neighborhoodKey: neighborhoodKey(r.neighborhood),
+    borough: resolveBorough({ borough: r.borough, zip: r.zip_code ?? r.zipCode, city: r.city, neighborhood: r.neighborhood }),
+    bedrooms: num(r.bedrooms),
+  };
+}
+
+const bedroomsNearby = (a: number | null, b: number | null) => a == null || b == null || Math.abs(a - b) <= 1;
+
+export function computeComparablePricing(
+  subject: ComparablePricingSubject,
+  comps: readonly ComparableCompRow[] | null | undefined,
+): ComparablePricingResult {
+  const roomType = normalizeRoomType(subject.roomType);
+  const typeLabel = roomTypeLabel(roomType);
+  const subjNKey = neighborhoodKey(subject.neighborhood);
+  const neighborhood = subject.neighborhood && String(subject.neighborhood).trim() ? String(subject.neighborhood).trim() : null;
+  const borough = resolveBorough({ borough: subject.borough, zip: subject.zip, city: subject.city, neighborhood: subject.neighborhood });
+  const bedrooms = num(subject.bedrooms);
+  const openRooms = num(subject.openRooms);
+  const roomsCovered = roomType !== 'entire_place' && openRooms != null && openRooms > 1 ? Math.round(openRooms) : 1;
+  const streetEasyUrl = buildStreetEasyCompsUrl({ neighborhood, borough, bedrooms });
+
+  const seen = new Set<string>();
+  const all: ComparableNorm[] = [];
+  for (const row of comps ?? []) {
+    if (!row) continue;
+    if (subject.listingId && row.id && row.id === subject.listingId) continue;
+    if (row.id) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+    }
+    const c = normalizeComparable(row, roomType);
+    if (c) all.push(c);
+  }
+
+  const inNeighborhood = subjNKey ? all.filter((c) => c.neighborhoodKey === subjNKey) : [];
+  const inBorough = borough ? all.filter((c) => c.borough === borough || (!!subjNKey && c.neighborhoodKey === subjNKey)) : inNeighborhood;
+
+  // Entire places: prefer matching / nearby bedroom counts when that still leaves enough real comps.
+  const byBeds = (list: ComparableNorm[]) =>
+    roomType === 'entire_place' && bedrooms != null ? list.filter((c) => bedroomsNearby(c.bedrooms, bedrooms)) : list;
+
+  let used: ComparableNorm[] = [];
+  let scope: ComparableScope | null = null;
+  let scopeLabel: string | null = null;
+  const nBeds = byBeds(inNeighborhood);
+  if (neighborhood && nBeds.length >= COMPARABLE_NEIGHBORHOOD_MIN_COMPS) {
+    used = nBeds;
+    scope = 'neighborhood';
+    scopeLabel = neighborhood;
+  } else {
+    const bBeds = byBeds(inBorough);
+    const bPool = bBeds.length >= COMPARABLE_MIN_COMPS ? bBeds : inBorough;
+    if (bPool.length >= COMPARABLE_MIN_COMPS) {
+      used = bPool;
+      const allInNeighborhood = !!neighborhood && bPool.every((c) => c.neighborhoodKey === subjNKey);
+      if (allInNeighborhood) {
+        scope = 'neighborhood';
+        scopeLabel = neighborhood;
+      } else {
+        scope = 'borough';
+        scopeLabel = borough;
+      }
+    }
+  }
+
+  const activeCompCount = used.filter((c) => c.kind === 'active').length;
+  const historicalFilledCount = used.filter((c) => c.kind === 'filled').length;
+  const compCount = used.length;
+
+  if (!scope || !scopeLabel || compCount < COMPARABLE_MIN_COMPS) {
+    const found = borough ? inBorough : inNeighborhood;
+    return {
+      status: 'insufficient_data',
+      compCount: found.length,
+      activeCompCount: found.filter((c) => c.kind === 'active').length,
+      historicalFilledCount: found.filter((c) => c.kind === 'filled').length,
+      scope: null,
+      scopeLabel: null,
+      roomType,
+      roomTypeLabel: typeLabel,
+      roomsCovered,
+      streetEasyUrl,
+      suggestedLow: null,
+      suggestedMedian: null,
+      suggestedHigh: null,
+      marketPosition: null,
+      percentVsMedian: null,
+      explanation: COMPARABLE_INSUFFICIENT_MESSAGE,
+      useRent: null,
+    };
+  }
+
+  const prices = used.map((c) => c.perUnitRent).sort((a, b) => a - b);
+  const scale = (v: number) => clamp(roundTo25(v * roomsCovered), RENT_MIN, RENT_MAX);
+  let suggestedLow = scale(percentileOf(prices, 0.25));
+  const suggestedMedian = scale(percentileOf(prices, 0.5));
+  let suggestedHigh = scale(percentileOf(prices, 0.75));
+  if (suggestedLow > suggestedMedian) suggestedLow = suggestedMedian;
+  if (suggestedHigh < suggestedMedian) suggestedHigh = suggestedMedian;
+
+  const plural = pluralRoomLabel(roomType, compCount);
+  const filledNote = historicalFilledCount > 0 ? ` (including ${historicalFilledCount} recently filled)` : '';
+  const basis = `Based on ${compCount} similar ${plural} in ${scopeLabel}${filledNote} (${usd(suggestedLow)}–${usd(suggestedHigh)}/mo)`;
+
+  const entered = num(subject.enteredPrice);
+  let marketPosition: MarketPosition | null = null;
+  let percentVsMedian: number | null = null;
+  let explanation: string;
+  if (entered == null || entered <= 0) {
+    explanation = `${basis}. The typical rent is ${usd(suggestedMedian)}/mo.`;
+  } else if (entered < suggestedLow) {
+    marketPosition = 'below_market';
+    percentVsMedian = suggestedMedian > 0 ? Math.round(((suggestedMedian - entered) / suggestedMedian) * 100) : 0;
+    explanation = `${basis}. Your price is ${percentVsMedian}% below similar ${pluralRoomLabel(roomType, 2)} in ${scopeLabel}, which can bring inquiries faster but may leave rent on the table.`;
+  } else if (entered > suggestedHigh) {
+    marketPosition = 'above_market';
+    percentVsMedian = suggestedMedian > 0 ? Math.round(((entered - suggestedMedian) / suggestedMedian) * 100) : 0;
+    explanation = `${basis}. Your price is ${percentVsMedian}% above similar ${pluralRoomLabel(roomType, 2)} in ${scopeLabel}, which can slow down inquiries.`;
+  } else {
+    marketPosition = 'competitive';
+    percentVsMedian = 0;
+    explanation = `${basis}. Your price of ${usd(entered)} is right in line with the market.`;
+  }
+  if (roomsCovered > 1) explanation += ` The range is for all ${roomsCovered} open rooms, matching your rent field.`;
+
+  const safe = (s: string) => piSafeText(s);
+  const explanationSafe = safe(explanation) ?? `Based on ${compCount} similar ${plural} on Rhome (${usd(suggestedLow)}–${usd(suggestedHigh)}/mo).`;
+
+  return {
+    status: 'ok',
+    compCount,
+    activeCompCount,
+    historicalFilledCount,
+    scope,
+    scopeLabel: safe(scopeLabel) ?? (scope === 'borough' ? 'your borough' : 'your neighborhood'),
+    roomType,
+    roomTypeLabel: typeLabel,
+    roomsCovered,
+    streetEasyUrl,
+    suggestedLow,
+    suggestedMedian,
+    suggestedHigh,
+    marketPosition,
+    percentVsMedian,
+    explanation: explanationSafe,
+    useRent: suggestedMedian,
+  };
+}
+
+/** One-tap "Use $X/mo": returns the median to prefill, or null. Never saves or publishes. */
+export function comparableRentToUse(result: ComparablePricingResult | null | undefined, opts: { rentEditable?: boolean } = {}): number | null {
+  if (!result || result.status !== 'ok' || opts.rentEditable === false) return null;
+  const n = Math.round(Number(result.useRent));
+  if (!Number.isFinite(n) || n < RENT_MIN || n > RENT_MAX) return null;
+  return n;
+}
+
+export const MARKET_POSITION_LABEL: Record<MarketPosition, string> = {
+  below_market: 'Below market',
+  competitive: 'Competitive',
+  above_market: 'Above market',
+};

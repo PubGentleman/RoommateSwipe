@@ -210,7 +210,7 @@ describe('one-tap apply', () => {
     expect(card).not.toMatch(/#(7c3aed|8b5cf6|6d28d9|a78bfa|violet)/i);
     const mobile = read('screens/host/CreateEditListingScreen.tsx');
     const web = read('screens/web/WebCreateListingScreen.tsx');
-    expect(mobile).toMatch(/<PiSmartPricingCard[\s\S]*?onApply=\{\(rent\) => setPrice\(rent\)\}/);
-    expect(web).toMatch(/<PiSmartPricingCard[\s\S]*?onApply=\{\(rent\) => set\('rent', String\(rent\)\)\}/);
+    expect(mobile).toMatch(/<SmartPricingCard[\s\S]*?onUse=\{\(rent\) => setPrice\(rent\)\}/);
+    expect(web).toMatch(/<SmartPricingCard[\s\S]*?onUse=\{\(rent\) => set\('rent', String\(rent\)\)\}/);
   });
 });

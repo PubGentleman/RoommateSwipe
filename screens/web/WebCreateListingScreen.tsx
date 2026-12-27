@@ -40,7 +40,7 @@ import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import RoomsEditor from '../../components/rooms/RoomsEditor';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { fetchListingRooms, saveListingRooms } from '../../services/listingRoomsService';
-import { PiSmartPricingCard } from '../../components/pi/PiSmartPricingCard';
+import { SmartPricingCard } from '../../components/SmartPricingCard';
 import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomsRangeText, roomToDraft, roomDateToIso, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 
 import { palette } from '../../constants/tokens';
@@ -1162,21 +1162,6 @@ export default function WebCreateListingScreen() {
                     ) : null}
                   </View>
                 ) : null}
-                <PiSmartPricingCard
-                  subject={{
-                    listingId: editingId ?? null,
-                    neighborhood: form.neighborhood,
-                    city: form.city,
-                    zip: form.zip,
-                    roomType: form.roomType,
-                    amenities: form.amenities,
-                    bedrooms: form.bedrooms,
-                    openRooms: !isEntireUnit && !usePerRoom && rentInfo.openRooms && rentInfo.openRooms > 1 ? rentInfo.openRooms : 1,
-                  }}
-                  rentEditable={!usePerRoom}
-                  currentRent={form.rent ? num(form.rent) : null}
-                  onApply={(rent) => set('rent', String(rent))}
-                />
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label={usePerRoom ? 'Total for the open rooms (from room prices)' : rentInfo.label} containerStyle={{ flex: 1 }} required={!usePerRoom} missing={isMissing('rent')}>
                     <MoneyField
@@ -1201,6 +1186,20 @@ export default function WebCreateListingScreen() {
                     <TextInput value={form.sqft} onChangeText={(v) => set('sqft', v)} placeholder="850" placeholderTextColor={C.ink4} style={s.input} keyboardType="numeric" />
                   </Field>
                 </View>
+                <SmartPricingCard
+                  subject={{
+                    listingId: editingId ?? null,
+                    neighborhood: form.neighborhood,
+                    city: form.city,
+                    zip: form.zip,
+                    roomType: form.roomType,
+                    bedrooms: form.bedrooms,
+                    openRooms: !isEntireUnit && !usePerRoom && rentInfo.openRooms && rentInfo.openRooms > 1 ? rentInfo.openRooms : 1,
+                    enteredPrice: !usePerRoom && form.rent ? num(form.rent) : null,
+                  }}
+                  rentEditable={!usePerRoom}
+                  onUse={(rent) => set('rent', String(rent))}
+                />
                 <View testID="web-deposit-section">
                   <DepositField
                     value={{ mode: form.depositMode, amount: form.depositAmount }}

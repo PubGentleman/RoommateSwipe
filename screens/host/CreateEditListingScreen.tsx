@@ -123,7 +123,7 @@ const PHONE_LISTING_DRAFT = 'phone-listing';
 import { type RoomDraft, ROOMS_EDITOR_MAX, resizeRoomDrafts, validateRoomDrafts, listingRentFromDrafts, cheapestDraftRent, roomToDraft, isoToRoomDateInput, roomsFirstOnSave } from '../../utils/roomsForRent';
 import { HOST_LIVES_IN_REQUIRED_MESSAGE } from '../../utils/hostLivesInAnswer';
 import { useStateTermsGate } from '../../hooks/useStateTermsGate';
-import { PiSmartPricingCard } from '../../components/pi/PiSmartPricingCard';
+import { SmartPricingCard } from '../../components/SmartPricingCard';
 
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 
@@ -1811,21 +1811,6 @@ export const CreateEditListingScreen = () => {
     );
     return (
     <View>
-      <PiSmartPricingCard
-        subject={{
-          listingId: propertyId ?? null,
-          neighborhood,
-          city,
-          zip: zipCode,
-          roomType,
-          amenities: selectedAmenities,
-          bedrooms,
-          openRooms: isRoomListing && !usePerRoom && rentInfo.openRooms && rentInfo.openRooms > 1 ? rentInfo.openRooms : 1,
-        }}
-        rentEditable={!usePerRoom}
-        currentRent={price || null}
-        onApply={(rent) => setPrice(rent)}
-      />
       <View style={styles.fieldContainer}>
         <Text style={styles.label}>{rentInfo.label}</Text>
         <MoneyField
@@ -1845,6 +1830,21 @@ export const CreateEditListingScreen = () => {
           <Text testID="rent-per-room" style={{ fontSize: 14, color: theme.text, fontWeight: '600', marginTop: 6 }}>{rentInfo.perRoomHint}</Text>
         ) : null}
       </View>
+
+      <SmartPricingCard
+        subject={{
+          listingId: propertyId ?? null,
+          neighborhood,
+          city,
+          zip: zipCode,
+          roomType,
+          bedrooms,
+          openRooms: isRoomListing && !usePerRoom && rentInfo.openRooms && rentInfo.openRooms > 1 ? rentInfo.openRooms : 1,
+          enteredPrice: usePerRoom ? null : price || null,
+        }}
+        rentEditable={!usePerRoom}
+        onUse={(rent) => setPrice(rent)}
+      />
 
       <View style={styles.fieldContainer}>
         <DepositField
