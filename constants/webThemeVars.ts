@@ -42,5 +42,8 @@ export function applyWebTheme(scheme: 'light' | 'dark'): void {
     el.textContent = webThemeCss();
     document.head.appendChild(el);
   }
-  document.documentElement.setAttribute('data-rh-theme', scheme);
+  // D3 web is light-only for now (dark tokens are scaffolded for Phase 2). Ignore 'dark' so OS dark mode never
+  // turns signed-in web screens into low-contrast dark slabs.
+  void scheme;
+  document.documentElement.setAttribute('data-rh-theme', 'light');
 }
