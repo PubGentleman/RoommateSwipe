@@ -111,7 +111,7 @@ export function MobileDiscoverFilterStrip({
   onOpenFilters,
 }: {
   count: number;
-  chips: Array<{ key: string; label: string; active?: boolean; onPress: () => void }>;
+  chips: Array<{ key: string; label: string; active?: boolean; onPress: () => void; plain?: boolean }>;
   onOpenFilters: () => void;
 }) {
   return (
@@ -140,7 +140,7 @@ export function MobileDiscoverFilterStrip({
             style={[st.quickChip, chip.active && st.quickChipOn]}
           >
             <Text style={[st.quickChipText, chip.active && { color: MD.coralText }]} numberOfLines={1}>{chip.label}</Text>
-            <Feather name="chevron-down" size={14} color={chip.active ? MD.coralText : MD.ink2} />
+            {chip.plain ? null : <Feather name="chevron-down" size={14} color={chip.active ? MD.coralText : MD.ink2} />}
           </Pressable>
         ))}
       </ScrollView>

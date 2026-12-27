@@ -34,6 +34,8 @@ import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
 import { palette } from '../constants/tokens';
+import { NativeRenterShellProvider } from '../components/NativeRenterChrome';
+import { DiscoverEmbedProvider } from '../contexts/DiscoverEmbedContext';
 export type RenterTabParamList = {
   Pi: undefined;
   Discover: { tab?: 'rooms' | 'explore' | 'roommates'; viewListingId?: string } | undefined;
@@ -51,7 +53,7 @@ export type RenterTabParamList = {
 const Tab = createBottomTabNavigator<RenterTabParamList>();
 
 const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
-  Discover: { icon: 'grid', label: RENTER_TAB_LABELS.Discover },
+  Discover: { icon: 'home', label: RENTER_TAB_LABELS.Discover },
   Pi: { icon: 'cpu', label: 'Pi' },
   Explore: { icon: 'search', label: 'Explore' },
   Roommates: { icon: 'users', label: RENTER_TAB_LABELS.Roommates },
@@ -76,12 +78,16 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
   // CTO-159: if the renter switches to solo whole apartment while on Groups, drop them onto Discover (listings).
   const groupsHidden = !tabOrder.includes('Groups');
+  const roommatesHidden = !tabOrder.includes('Roommates');
   const focusedTab = state.routes[state.index]?.name;
   useEffect(() => {
+    if (roommatesHidden && focusedTab === 'Roommates') {
+      try { navigation.navigate('Discover' as any); } catch { /* ignore */ }
+    }
     if (groupsHidden && (focusedTab === 'Groups' || focusedTab === 'MyGroup')) {
       try { navigation.navigate('Discover' as any); } catch { /* ignore */ }
     }
-  }, [groupsHidden, focusedTab, navigation]);
+  }, [groupsHidden, roommatesHidden, focusedTab, navigation]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: visibility ? visibility.offset.value : 0 }],
@@ -100,7 +106,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           const index = state.routes.indexOf(route);
           const isFocused = state.index === index;
           const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
-          const color = isFocused ? '#FF5A4A' : theme.tabIconDefault;
+          const color = isFocused ? '#FF5A4A' : '#65676B';
           // CTO-63: the Messages badge is real unread messages, not notifications.
           const messageBadge = route.name === 'Messages' && unreadMessageCount > 0;
           const showBadge = messageBadge;
@@ -405,13 +411,14 @@ const DiscoverTab = () => (
   <FeatureErrorBoundary featureName="Discover"><DiscoverScreen /></FeatureErrorBoundary>
 );
 const ExploreTab = () => (
-  <FeatureErrorBoundary featureName="Explore"><ExploreStackNavigator /></FeatureErrorBoundary>
+  <FeatureErrorBoundary featureName="Explore"><DiscoverEmbedProvider value={Platform.OS !== 'web'}><ExploreStackNavigator /></DiscoverEmbedProvider></FeatureErrorBoundary>
 );
 const EventsTab = () => (
   <FeatureErrorBoundary featureName="Events"><EventsStackNavigator /></FeatureErrorBoundary>
 );
 const RoommatesTab = () => (
-  <FeatureErrorBoundary featureName="Roommates"><RoommatesStackNavigator /></FeatureErrorBoundary>
+  // CTO-168: Roommates is its own bottom tab and keeps the D3 swipe deck (Pass / Save / Connect) on native.
+  <FeatureErrorBoundary featureName="Roommates"><DiscoverEmbedProvider value={Platform.OS !== 'web'}><RoommatesStackNavigator /></DiscoverEmbedProvider></FeatureErrorBoundary>
 );
 const GroupsTab = () => (
   <FeatureErrorBoundary featureName="Groups"><GroupsStackNavigator /></FeatureErrorBoundary>
@@ -450,6 +457,8 @@ export const RenterTabNavigator = () => {
   const isApartmentSeeker = !!searchType && searchType !== 'with_roommates';
   const showApartmentGroup = isApartmentSeeker;
 
+  const [shellRoute, setShellRoute] = useState('Discover');
+
   const tabKey = (showRoommates ? 'full' : showMyGroup ? 'group' : showApartmentGroup ? 'apt-group' : 'lite') + (isWideDesktop ? '-sidebar' : isDesktop ? '-web' : '');
 
   const sidebarW = width >= 1280 ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH;
@@ -486,8 +495,16 @@ export const RenterTabNavigator = () => {
     <View style={{ flex: 1 }}>
     {isDesktop ? <MarketplaceTopBar /> : null}
     <VerificationBanner />
+    <NativeRenterShellProvider routeName={shellRoute}>
     <Tab.Navigator
       key={tabKey}
+      screenListeners={{
+        state: (e: any) => {
+          const st = e?.data?.state;
+          const name = st?.routes?.[st.index]?.name;
+          if (name) setShellRoute(name);
+        },
+      }}
       initialRouteName="Discover"
       tabBar={renderTabBar}
       backBehavior="history"
@@ -510,14 +527,14 @@ export const RenterTabNavigator = () => {
       {showApartmentGroup && !showMyGroup ? (
         <Tab.Screen name="MyGroup" component={ApartmentGroupTab} />
       ) : null}
-      {(showSaved || showMyGroup || showApartmentGroup) ? (
-        <Tab.Screen name="Saved" component={SavedTab} />
-      ) : null}
+      {/* CTO-168: Saved is always registered (not in the bar) so the logo drawer's Saved / Shortlist link works for every renter. */}
+      <Tab.Screen name="Saved" component={SavedTab} />
       <Tab.Screen name="Events" component={EventsTab} />
       {user?.role === 'admin' ? (
         <Tab.Screen name="Admin" component={AdminTab} />
       ) : null}
     </Tab.Navigator>
+    </NativeRenterShellProvider>
     <TypeOnboardingNudge />
     </View>
     </TabBarVisibilityProvider>

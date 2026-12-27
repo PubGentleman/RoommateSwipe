@@ -177,6 +177,8 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
             <Text style={[s.kicker, { color: c.coralText }]}>Now in New York City</Text>
             <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>Discover</Text>
           </View>
+          {/* CTO-168 (Errol): Rooms / Roommates are bottom/top nav tabs now; All / Rooms / Whole Apts live next to Filters. */}
+          {false ? (
           <View style={s.tabBar} role="tablist" aria-label="Discover sections">
             {([
               { id: 'all', label: 'All', tab: 'rooms' as const },
@@ -218,6 +220,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
               </Pressable>
             ) : null}
           </View>
+          ) : null}
         </View>
       </View>
 

@@ -96,8 +96,9 @@ describe('Direction A Phase 1 — Follow-ups & Compliance', () => {
 
 describe('Direction A Phase 1 — Discover Hub, Route Aliases & Card Helpers', () => {
   it('unifies Explore + Roommates into Discover while preserving /explore and /roommates aliases', () => {
-    expect(RENTER_WEB_NAV.some((i) => i.key === 'WebDiscover' && i.label === 'Discover')).toBe(true);
-    expect(WHOLE_RENTER_WEB_NAV.some((i) => i.key === 'WebDiscover' && i.label === 'Discover')).toBe(true);
+    // CTO-168: Rooms and Roommates are separate nav entries (Rooms = WebExplore alias of the Discover hub).
+    expect(RENTER_WEB_NAV.some((i) => i.key === 'WebExplore' && i.label === 'Rooms')).toBe(true);
+    expect(WHOLE_RENTER_WEB_NAV.some((i) => i.key === 'WebExplore' && i.label === 'Rooms')).toBe(true);
     const app = read('App.tsx');
     expect(app).toContain("WebDiscover: 'discover'");
     expect(app).toContain("WebExplore: 'explore'");

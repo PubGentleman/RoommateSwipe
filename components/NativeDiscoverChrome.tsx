@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, TextInput, ScrollView, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -86,7 +86,7 @@ export function NativeDiscoverFilterStrip({
 }: {
   count: number;
   onOpenFilters: () => void;
-  chips: Array<{ key: string; label: string; active?: boolean; onPress: () => void }>;
+  chips: Array<{ key: string; label: string; active?: boolean; onPress: () => void; plain?: boolean }>;
 }) {
   const { isDark, theme } = useTheme();
   return (
@@ -106,7 +106,7 @@ export function NativeDiscoverFilterStrip({
             style={[ns.chip, { backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF', borderColor: isDark ? '#2E2E2E' : '#E5E7EB' }, c.active && { backgroundColor: '#FFE9E6', borderColor: '#FFE9E6' }]}
           >
             <Text style={[ns.chipText, { color: c.active ? '#C62F28' : isDark ? theme.text : '#111111' }]}>{c.label}</Text>
-            <Feather name="chevron-down" size={14} color={c.active ? '#C62F28' : '#4A4F55'} />
+            {c.plain ? null : <Feather name="chevron-down" size={14} color={c.active ? '#C62F28' : '#4A4F55'} />}
           </Pressable>
         ))}
       </ScrollView>
@@ -132,11 +132,23 @@ const ns = StyleSheet.create({
   chipText: { fontSize: 14, fontWeight: '600' },
 });
 
-const NativeSearchCtx = createContext<{ q: string; setQ: (t: string) => void }>({ q: '', setQ: () => undefined });
+// Shared native top-bar search (CTO-168): the renter shell top bar owns the input on every tab, so the value lives in a
+// module store instead of a React context that DiscoverScreen used to scope to itself.
+let nativeSearchValue = '';
+const nativeSearchListeners = new Set<(q: string) => void>();
+export function setNativeDiscoverSearch(q: string) {
+  nativeSearchValue = q;
+  nativeSearchListeners.forEach((l) => l(q));
+}
 export function NativeDiscoverSearchProvider({ children }: { children: React.ReactNode }) {
-  const [q, setQ] = useState('');
-  return <NativeSearchCtx.Provider value={{ q, setQ }}>{children}</NativeSearchCtx.Provider>;
+  return <>{children}</>;
 }
 export function useNativeDiscoverSearch() {
-  return useContext(NativeSearchCtx);
+  const [q, setQ] = React.useState(nativeSearchValue);
+  React.useEffect(() => {
+    nativeSearchListeners.add(setQ);
+    setQ(nativeSearchValue);
+    return () => { nativeSearchListeners.delete(setQ); };
+  }, []);
+  return { q, setQ: setNativeDiscoverSearch };
 }

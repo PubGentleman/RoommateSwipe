@@ -258,11 +258,12 @@ describe('3. P2 — iOS Explore filters, layout, NYC cities, and quick wins', ()
 
 describe('4. P1 — Discover tab merge (mobile + web, aliases, per-segment privacy)', () => {
   it('merges Explore and Roommates into one Discover tab (4 renter bottom tabs)', () => {
-    expect([...RENTER_TABS]).toEqual(['Discover', 'Pi', 'Groups', 'Messages', 'Profile']);
-    expect(RENTER_TAB_LABELS.Discover).toBe('Discover');
-    expect(renterTabsFor('with_roommates')).toEqual(['Discover', 'Pi', 'Groups', 'Messages', 'Profile']);
-    expect(renterTabsFor('have_group')).toEqual(['Discover', 'Pi', 'Groups', 'Messages', 'Profile']);
-    expect(renterTabsFor('entire_apartment')).toEqual(['Discover', 'Pi', 'Messages', 'Profile']);
+    // CTO-168 (Errol): Rooms / Roommates / Groups / Messages; Pi in the top bar, Profile in the logo drawer.
+    expect([...RENTER_TABS]).toEqual(['Discover', 'Roommates', 'Groups', 'Messages']);
+    expect(RENTER_TAB_LABELS.Discover).toBe('Rooms');
+    expect(renterTabsFor('with_roommates')).toEqual(['Discover', 'Roommates', 'Groups', 'Messages']);
+    expect(renterTabsFor('have_group')).toEqual(['Discover', 'Groups', 'Messages']);
+    expect(renterTabsFor('entire_apartment')).toEqual(['Discover', 'Messages']);
   });
 
   it('resolves /explore, /roommates, and /discover aliases cleanly with role/mode privacy gates', () => {

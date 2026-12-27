@@ -89,7 +89,7 @@ import { sortListingsByFit, sortedByFitInputsFromProfile, sortedByFitListingOf, 
 import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicColumns';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
-import { NativeDiscoverModeSwitcher, NativeDiscoverFilterStrip, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
+import { NativeDiscoverFilterStrip, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
 import { useDiscoverEmbedded } from '../../contexts/DiscoverEmbedContext';
 import { useFeedBadge } from '../../contexts/FeedBadgeContext';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
@@ -2609,11 +2609,14 @@ export const ExploreScreen = () => {
       />
       {discoverEmbedded ? (
         <View testID="native-discover-explore-chrome">
-          <NativeDiscoverModeSwitcher active="rooms" visible={!isEntireApartmentSeeker} />
           <NativeDiscoverFilterStrip
             count={hasActiveFilters() ? 1 : 0}
             onOpenFilters={handleFilterPress}
             chips={[
+              // CTO-168 (Errol): All / Rooms / Whole Apts first, right next to Filters. Whole-apartment seekers only see Whole Apts.
+              ...getVisibleMarketplacePills(isEntireApartmentSeeker)
+                .filter((pill) => pill.key === 'all' || pill.key === 'rooms' || pill.key === 'whole')
+                .map((pill) => ({ key: 'scope-' + pill.key, label: pill.label, active: activeMarketplaceMode === pill.key, plain: true, onPress: () => handleSelectMarketplaceMode(pill.key) })),
               { key: 'neighborhood', label: selectedNeighborhood || 'Neighborhood', active: !!selectedNeighborhood, onPress: () => setShowLocationSheet(true) },
               { key: 'budget', label: 'Budget', onPress: handleFilterPress },
               { key: 'movein', label: 'Move-in', onPress: handleFilterPress },

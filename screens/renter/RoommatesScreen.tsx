@@ -54,7 +54,7 @@ import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/
 import FeatureGateModal from '../../components/FeatureGateModal';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
-import { NativeDiscoverModeSwitcher, NativeDiscoverFilterStrip, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
+import { NativeDiscoverFilterStrip, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
 import { useDiscoverEmbedded } from '../../contexts/DiscoverEmbedContext';
 import { RoommateFilterSheet, MatchFilters, DEFAULT_FILTERS, getActiveFilterCount, getActiveFilterChips, removeFilterChip, loadSavedFilters, saveFilters, applyFiltersToProfiles } from '../../components/RoommateFilterSheet';
 import { PlanBadge } from '../../components/PlanBadge';
@@ -1475,7 +1475,7 @@ const RoommatesScreenInner = () => {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <AppHeader title="Roommates" role="renter" hideSeparator />
-        {renderCitySelector()}
+        {roommatesEmbedded ? null : renderCitySelector()} {/* CTO-168: no duplicate city row under the D3 Filters strip */}
         <View style={styles.emptyState}>
           <Feather name="loader" size={64} color="rgba(255,255,255,0.35)" />
           <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>Loading...</ThemedText>
@@ -1524,7 +1524,7 @@ const RoommatesScreenInner = () => {
             </>
           }
         />
-        {renderCitySelector()}
+        {roommatesEmbedded ? null : renderCitySelector()} {/* CTO-168: no duplicate city row under the D3 Filters strip */}
         <AIInsightBanner
           onPress={() => (navigation as any).navigate('AIAssistant')}
           rightSwipeCount={rightSwipeCount}
@@ -1727,7 +1727,6 @@ const RoommatesScreenInner = () => {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       {roommatesEmbedded ? (
         <View testID="native-discover-roommates-chrome">
-          <NativeDiscoverModeSwitcher active="roommates" visible />
           <NativeDiscoverFilterStrip
             count={activeFilterChips.length}
             onOpenFilters={() => setShowFilterSheet(true)}
@@ -1767,7 +1766,7 @@ const RoommatesScreenInner = () => {
       />
       )}
 
-      {renderCitySelector()}
+      {roommatesEmbedded ? null : renderCitySelector()} {/* CTO-168: no duplicate city row under the D3 Filters strip */}
 
       {profileCompletion < 100 && !bannerDismissed ? (
         <Pressable

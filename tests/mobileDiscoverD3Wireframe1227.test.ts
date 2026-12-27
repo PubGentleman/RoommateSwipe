@@ -14,12 +14,16 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
   const discover = read('screens/renter/DiscoverScreen.tsx');
   const tabs = read('navigation/RenterTabNavigator.tsx');
 
-  it('mode switcher uses Rooms & Apts | Swipe Roommates and lives in normal flow', () => {
-    expect(chrome).toContain('Rooms & Apts');
-    expect(chrome).toContain('Swipe Roommates');
+  it('CTO-168: Rooms & Apts | Swipe Roommates switcher is removed; All / Rooms / Whole Apts are the first quick pills next to Filters', () => {
     expect(chrome).not.toContain("position: 'sticky'");
-    expect(explore).toContain('<MobileDiscoverModeSwitcher');
-    expect(explore).toContain("visible={!wholeOrGroupOnly && canAccessRoute(viewerRole, 'WebRoommates')}");
+    expect(explore).not.toContain('<MobileDiscoverModeSwitcher');
+    expect(roommates).not.toContain('<MobileDiscoverModeSwitcher');
+    const strip = explore.slice(explore.indexOf('<MobileDiscoverFilterStrip'), explore.indexOf('</MobileDiscoverFilterStrip>'));
+    // scopePills = All / Rooms / Whole Apts (Whole Apts only for whole-apartment / group seekers), rendered before Neighborhood.
+    expect(explore).toContain("{ id: 'all', label: 'All' }, { id: 'rooms', label: 'Rooms' }, { id: 'whole', label: 'Whole Apts' }");
+    expect(explore).toContain("pill.id !== 'whole'");
+    expect(strip).toContain('...scopePills');
+    expect(strip.indexOf('...scopePills')).toBeLessThan(strip.indexOf("key: 'neighborhood'"));
   });
 
   it('filter strip leads with the black Filters pill and opens the bottom sheet', () => {
@@ -46,12 +50,23 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     expect(roommates).toContain('onConnect');
   });
 
-  it('mobile web top bar is the original coral logo plus Search NYC, bottom bar is the 5-tab D3 bar', () => {
+  it('CTO-168: mobile web top bar is the coral logo (opens account drawer) + Search NYC + Pi button; bottom bar is Rooms / Roommates / Groups / Messages', () => {
     expect(sidebar).toContain('mobile-discover-topbar');
     expect(sidebar).toContain('placeholder="Search NYC"');
-    expect(sidebar).toContain('<WebBrandLogo height={30} tone="onLight" />');
+    expect(sidebar).toContain('tone="onLight" linkHome={false}');
+    expect(sidebar).toContain('testID="top-bar-logo-button"');
+    expect(sidebar).toContain('testID="top-bar-pi-button"');
+    expect(sidebar).toContain('accessibilityLabel="Open Pi"');
+    expect(sidebar).toContain('testID="logo-account-drawer"');
+    for (const label of ['Profile', 'Saved / Shortlist', 'Account & Settings', 'Help / FAQ', 'Sign out']) expect(sidebar).toContain(label);
     expect(sidebar).not.toContain('RhomeBrandLockup');
-    for (const label of ["label: 'Discover'", "label: 'Pi'", "label: 'Groups'", "label: 'Messages'", "label: 'Profile'"]) expect(sidebar).toContain(label);
+    const bottom = sidebar.slice(sidebar.indexOf('testID="marketplace-bottombar"'), sidebar.indexOf('marketplace-bottomtab-'));
+    const order = ["label: 'Rooms'", "label: 'Roommates'", "label: 'Groups'", "label: 'Messages'"].map((l) => bottom.indexOf(l));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(bottom).not.toContain("label: 'Profile'");
+    expect(bottom).not.toContain("label: 'Pi'");
+    expect(sidebar).toContain("'#65676B'");
     expect(sidebar).toContain("'#C62F28'");
     expect(sidebar).toContain("'#FF5A4A'");
     expect(tabs).toContain('? () => null');
