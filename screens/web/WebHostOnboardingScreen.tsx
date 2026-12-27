@@ -16,6 +16,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { requestListingWalkScore } from '../../services/listingWalkScore';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { HostRolePicker } from '../../components/host/HostRolePicker';
 
 import { palette } from '../../constants/tokens';
 const C = {
@@ -223,6 +224,28 @@ export default function WebHostOnboardingScreen() {
     : step === 2 ? 'Tell renters about you'
     : step === 3 ? 'Add your first property'
     : 'You\'re all set';
+
+  // Dec 27 2026 (Errol): step 1 (host role selection) uses Designer Option 2 "Split NYC" on every surface.
+  if (step === 1 && !loading) {
+    const roleSelected: HostListingRole | null = isHostListingRoleComingSoon(s.hostType) ? null : s.hostType;
+    return (
+      <HostRolePicker
+        selected={roleSelected}
+        onSelect={(role) => { if (!isHostListingRoleComingSoon(role)) set({ hostType: role }); }}
+        onContinue={next}
+        onBack={back}
+        saving={saving}
+      >
+        {s.hostType === 'agent' || s.hostType === 'company' ? (
+          <View>
+            <Text style={st.lbl}>{s.hostType === 'agent' ? 'License Number' : 'Company Name'}</Text>
+            <TextInput value={s.license} onChangeText={(v) => set({ license: v })} placeholder={s.hostType === 'agent' ? 'Your NY license number' : 'Your company name'} placeholderTextColor={C.ink3} style={st.input} />
+          </View>
+        ) : null}
+        {error ? <Text style={{ color: C.danger, fontSize: 14 }}>{error}</Text> : null}
+      </HostRolePicker>
+    );
+  }
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>

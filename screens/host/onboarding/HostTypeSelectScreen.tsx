@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import {
   View,
-  Pressable,
-  ActivityIndicator,
   StyleSheet,
   Text,
-  ScrollView,
 } from 'react-native';
 import { Feather } from '../../../components/VectorIcons';
+import { HostRolePicker } from '../../../components/host/HostRolePicker';
 import { useTheme } from '../../../hooks/useTheme';
 import { Typography, Spacing } from '../../../constants/theme';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -20,7 +18,6 @@ import {
   listingRoleFromSettings,
   saveHostListingRole,
   isHostListingRoleComingSoon,
-  HOST_ROLE_COMING_SOON_LABEL,
   storedHostTypeForRole,
   type HostListingRole,
 } from '../../../utils/signupHostRoles';
@@ -195,18 +192,18 @@ export function HostTypeSelectScreen() {
           style={[
             styles.typeCard,
             {
-              backgroundColor: lockedType.color + '15',
-              borderColor: lockedType.color,
+              backgroundColor: '#FFF5F4',
+              borderColor: '#FF5A4A',
             },
           ]}
         >
           <View
             style={[
               styles.typeIcon,
-              { backgroundColor: lockedType.color + '20' },
+              { backgroundColor: lockedType.id === 'landlord' ? '#F2F3F5' : '#FFF0EE' },
             ]}
           >
-            <Feather name={lockedType.icon} size={22} color={lockedType.color} />
+            <Feather name={lockedType.icon} size={22} color={lockedType.id === 'landlord' ? '#111111' : '#C62F28'} />
           </View>
           <View style={{ flex: 1 }}>
             <Text
@@ -221,8 +218,8 @@ export function HostTypeSelectScreen() {
               {lockedType.description}
             </Text>
           </View>
-          <View style={[styles.checkCircle, { backgroundColor: lockedType.color }]}>
-            <Feather name="lock" size={13} color="#fff" />
+          <View style={[styles.checkCircle, { backgroundColor: '#FF5A4A' }]}>
+            <Feather name="lock" size={13} color="#111111" />
           </View>
         </View>
 
@@ -238,94 +235,23 @@ export function HostTypeSelectScreen() {
   }
 
   // --- Selection state ---
+  // Dec 27 2026 (Errol): Designer Option 2 "Split NYC" visual redesign, shared across mobile web, desktop web, iOS and Android.
+  const goBack = () => {
+    try {
+      if (navigation.canGoBack?.()) navigation.goBack();
+    } catch {
+      /* root of the onboarding stack: nothing to go back to */
+    }
+  };
+
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={[
-        styles.container,
-        { paddingTop: insets.top + Spacing.xl, paddingBottom: insets.bottom + Spacing.xl },
-      ]}
-      showsVerticalScrollIndicator={false}
+    <HostRolePicker
+      selected={selected}
+      onSelect={handleSelect}
+      onContinue={handleContinue}
+      onBack={goBack}
+      saving={saving}
     >
-      <Text style={[Typography.h2, { color: theme.text, marginBottom: 6 }]}>
-        Which describes you best?
-      </Text>
-      <Text
-        style={[
-          Typography.body,
-          { color: theme.textSecondary, marginBottom: Spacing.xl },
-        ]}
-      >
-        This shapes your host experience and can't be changed later.
-      </Text>
-
-      {visibleTypes.map(type => {
-        const isSelected = selected === type.id;
-        return (
-          <Pressable
-            key={type.id}
-            disabled={type.comingSoon}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected, disabled: type.comingSoon }}
-            accessibilityLabel={type.comingSoon ? `${type.label}, ${HOST_ROLE_COMING_SOON_LABEL}` : type.label}
-            style={[
-              styles.typeCard,
-              type.comingSoon ? { opacity: 0.6 } : null,
-              {
-                backgroundColor: isSelected
-                  ? type.color + '15'
-                  : theme.card,
-                borderColor: isSelected ? type.color : theme.border,
-              },
-            ]}
-            onPress={() => handleSelect(type.id)}
-          >
-            <View
-              style={[
-                styles.typeIcon,
-                { backgroundColor: type.color + '20' },
-              ]}
-            >
-              <Feather name={type.icon} size={22} color={type.color} />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <Text
-                  style={[
-                    Typography.body,
-                    { fontWeight: '700', color: theme.text },
-                  ]}
-                >
-                  {type.label}
-                </Text>
-                {type.comingSoon ? (
-                  <View style={styles.comingSoonBadge} testID={`host-role-coming-soon-${type.id}`}>
-                    <Text style={styles.comingSoonText}>{HOST_ROLE_COMING_SOON_LABEL}</Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text
-                style={[Typography.small, { color: theme.textSecondary }]}
-              >
-                {type.description}
-              </Text>
-            </View>
-
-            {isSelected ? (
-              <View
-                style={[
-                  styles.checkCircle,
-                  { backgroundColor: type.color },
-                ]}
-              >
-                <Feather name="check" size={14} color="#fff" />
-              </View>
-            ) : null}
-          </Pressable>
-        );
-      })}
-
       {/* Host-only notice — shown when agent or company is selected */}
       {selectedType?.hostOnly && (
         <View
@@ -342,44 +268,22 @@ export function HostTypeSelectScreen() {
         </View>
       )}
 
-      <Pressable
-        style={[
-          styles.continueBtn,
-          {
-            backgroundColor: selected ? theme.primary : theme.border,
-            marginTop: Spacing.xl,
-          },
-        ]}
-        onPress={handleContinue}
-        disabled={!selected || saving}
-      >
-        {saving ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text
-            style={[Typography.body, { color: '#fff', fontWeight: '700' }]}
-          >
-            Continue
-          </Text>
-        )}
-      </Pressable>
-
       {selected ? (
         <View style={[styles.benefitsSection, { borderTopColor: theme.border }]}>
           <Text style={[styles.benefitsTitle, { color: theme.text }]}>
             Why list on Rhome?
           </Text>
-          {(BENEFITS_BY_TYPE[selected] || []).map((item, i) => (
+          {(BENEFITS_BY_TYPE[selected === 'live_in_host' || selected === 'landlord' ? 'individual' : selected] || []).map((item, i) => (
             <View key={i} style={styles.benefitRow}>
-              <View style={[styles.benefitIcon, { backgroundColor: (HOST_TYPES.find(t => t.id === selected)?.color || '#6C63FF') + '15' }]}>
-                <Feather name={item.icon} size={14} color={HOST_TYPES.find(t => t.id === selected)?.color || '#6C63FF'} />
+              <View style={[styles.benefitIcon, { backgroundColor: '#F2F3F5' }]}>
+                <Feather name={item.icon} size={14} color="#111111" />
               </View>
               <Text style={[styles.benefitText, { color: theme.textSecondary }]}>{item.text}</Text>
             </View>
           ))}
         </View>
       ) : null}
-    </ScrollView>
+    </HostRolePicker>
   );
 }
 

@@ -165,8 +165,11 @@ describe('Agent / Company stay Coming soon in host onboarding (legal hold kept)'
   it('native/web gate picker and web host onboarding show the Coming soon badge and block selecting those roles', () => {
     const native = read('screens/host/onboarding/HostTypeSelectScreen.tsx');
     const web = read('screens/web/WebHostOnboardingScreen.tsx');
-    expect(native).toContain('HOST_ROLE_COMING_SOON_LABEL');
-    expect(native).toContain('disabled={type.comingSoon}');
+    // Dec 27 2026: the role cards moved into the shared Option 2 picker used by the native/web gate screen.
+    const picker = read('components/host/HostRolePicker.tsx');
+    expect(native).toContain('HostRolePicker');
+    expect(picker).toContain('HOST_ROLE_COMING_SOON_LABEL');
+    expect(picker).toContain('disabled={soon}');
     expect(native).toContain('isHostListingRoleComingSoon(selected)');
     expect(web).toContain('HOST_ROLE_COMING_SOON_LABEL');
     expect(web).toContain('disabled={t.comingSoon}');
