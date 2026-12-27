@@ -9,7 +9,7 @@ import { SUPER_INTEREST_FREE } from '../../supabase/functions/_shared/renterMone
 import { sendSuperInterestServer } from '../../services/superInterestCreditsService';
 import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform } from 'react-native';
+import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { extractSmartMatchSignals } from '../../utils/roommateSwipe';
@@ -39,6 +39,7 @@ import { CityPickerModal, CityPillButton } from '../../components/CityPickerModa
 import { getZodiacSymbol, getZodiacCompatibilityLevel } from '../../utils/zodiacUtils';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
+import { SubwayBullets } from '../../components/ui/DirectionACard';
 import { MatchCelebrationModal } from '../../components/MatchCelebrationModal';
 import { PaywallSheet } from '../../components/PaywallSheet';
 import { VerificationBadgeInline, getVerificationLevel } from '../../components/VerificationBadge';
@@ -154,7 +155,7 @@ const MatchInsights = ({ score }: { score: MatchScore }) => {
         <View style={insightStyles.chipRow}>
           {strengths.map((s, i) => (
             <View key={i} style={insightStyles.strengthChip}>
-              <Feather name="check-circle" size={10} color="#3ECF8E" />
+              <Feather name="check-circle" size={12} color="#0F6B3F" />
               <Text style={insightStyles.strengthText} numberOfLines={1}>{s}</Text>
             </View>
           ))}
@@ -196,18 +197,18 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   strengthChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(62,207,142,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12,
+    backgroundColor: '#E7F6EE', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
   },
-  strengthText: { fontSize: 14, color: '#3ECF8E', fontWeight: '600', maxWidth: 140 },
+  strengthText: { fontSize: 14, color: '#0F6B3F', fontWeight: '700' },
   concernChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: 'rgba(245,158,11,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12,
+    backgroundColor: '#FFF4DC', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
   },
-  concernText: { fontSize: 14, color: '#f59e0b', fontWeight: '600', maxWidth: 200 },
+  concernText: { fontSize: 14, color: '#7A4100', fontWeight: '700' },
   barsContainer: { gap: 6, marginTop: 4 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   barLabel: { fontSize: 14, color: theme.textSecondary, width: 60, fontWeight: '600' },
-  barTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
+  barTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(127,127,127,0.18)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 2 },
   barPct: { fontSize: 14, color: theme.textSecondary, width: 28, textAlign: 'right' },
 });
@@ -225,7 +226,9 @@ const RoommatesScreenInner = () => {
   const monetization = useMonetizationFlags();
   if (Platform.OS === 'web') return <WebRoommatesScreen />;
   'use no memo';
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
+  const D3D = roommateDetailD3(isDark, theme);
+  const nd = useMemo(() => createDetailD3Styles(D3D), [isDark, theme]);
   const renterAccess = useRenterAccess();   // paid renter plans (Elite extras); inert while RENTER_PAYWALL_ENABLED is OFF
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
@@ -265,6 +268,10 @@ const RoommatesScreenInner = () => {
   const [showSuperInterestFlash, setShowSuperInterestFlash] = useState(false);
   const superInterestScale = useSharedValue(1);
   const [showReportBlockModal, setShowReportBlockModal] = useState(false);
+  // Roommate Detail D3 (Dec 27 2026): overflow in the detail top bar opens the same Report/Block modal.
+  const [detailReportOpen, setDetailReportOpen] = useState(false);
+  const pdPhotoRef = useRef<ScrollView>(null);
+  const { width: pdWidth } = useWindowDimensions();
   const [matchedProfileData, setMatchedProfileData] = useState<{ profile: RoommateProfile; compatibility: number } | null>(null);
   const [gateModal, setGateModal] = useState<{ visible: boolean; feature: string; requiredTier: ProfileTier } | null>(null);
   // Keep the gate Modal mounted until it has dismissed, so iOS cannot leave a stuck invisible layer over the tab bar.
@@ -2848,7 +2855,7 @@ const RoommatesScreenInner = () => {
         transparent={false}
         onRequestClose={() => { setShowProfileDetail(false); setShowPhotoGrid(false); }}
       >
-        <View style={{ flex: 1, backgroundColor: theme.background }}>
+        <View style={{ flex: 1, backgroundColor: D3D.canvas }}>
           {(() => {
             const photosArray = Array.isArray(currentProfile.photos)
               ? currentProfile.photos
@@ -2858,183 +2865,283 @@ const RoommatesScreenInner = () => {
             const matchScore = currentProfile.compatibility ?? 50;
             const detailedScore = user ? calculateDetailedCompatibility(user, currentProfile) : null;
             const verifyLevel = getVerificationLevel(currentProfile.verification);
+            const heroW = Math.max(200, pdWidth - 24);
+            const heroH = 372;
+            const hoods: string[] = Array.isArray(currentProfile.preferred_neighborhoods) ? currentProfile.preferred_neighborhoods.filter(Boolean) : [];
+            const hoodPill = hoods.length > 0 ? hoods[0] : (currentProfile.preferences?.location || '');
+            const trainsRaw: any = (currentProfile as any).preferred_trains || (currentProfile as any)._deckRow?.profile?.preferred_trains || (currentProfile as any).profileData?.preferredTrains || (currentProfile as any).requiredTrainLines || [];
+            const trains: string[] = Array.from(new Set((Array.isArray(trainsRaw) ? trainsRaw : String(trainsRaw || '').split(/[,\s]+/)).map((t: any) => String(t || '').trim().toUpperCase()).filter(Boolean)));
+            const safePhotoIndex = Math.min(currentPhotoIndex, Math.max(0, photosArray.length - 1));
+            const stepPhoto = (delta: number) => {
+              if (photosArray.length < 2) return;
+              const next = (safePhotoIndex + delta + photosArray.length) % photosArray.length;
+              setCurrentPhotoIndex(next);
+              pdPhotoRef.current?.scrollTo({ x: next * heroW, animated: true });
+            };
+            const closeDetail = () => { setShowProfileDetail(false); setShowPhotoGrid(false); };
+            const shareProfile = async () => {
+              try {
+                const { Share } = require('react-native');
+                await Share.share({ message: (currentProfile.name || 'Roommate') + ' on Rhome: https://rhomeapp.io/roommate/' + currentProfile.id });
+              } catch { /* dismissed */ }
+            };
+            const showInsights = !!(detailedScore && matchScore >= 50);
+            const budgetText = '$' + currentProfile.budget + '/mo';
+            const moveInText = currentProfile.preferences?.moveInDate ? formatMoveInDate(currentProfile.preferences.moveInDate) : 'ASAP';
+
+            const whyAskRow = (
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+                  {true ? ( // CTO-65: match breakdown is free for renters
+                    <Pressable
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        paddingVertical: 11, minHeight: 44,
+                        borderRadius: 12,
+                        backgroundColor: D3D.card,
+                        borderWidth: 1,
+                        borderColor: D3D.border,
+                      }}
+                      onPress={() => setShowWhyModal(true)}
+                    >
+                      <Feather name="zap" size={14} color="#C62F28" />
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>
+                        Why this match?
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        paddingVertical: 11, minHeight: 44,
+                        borderRadius: 12,
+                        backgroundColor: '#FFF8EB',
+                        borderWidth: 1,
+                        borderColor: '#F3D9A4',
+                      }}
+                      onPress={() => {
+                        setShowProfileDetail(false);
+                        setShowPhotoGrid(false);
+                        setTimeout(() => (navigation as any).navigate('Plans'), 200);
+                      }}
+                    >
+                      <Feather name="lock" size={13} color={palette.amber} />
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>
+                        Why this match?
+                      </Text>
+                    </Pressable>
+                  )}
+
+                  <Pressable
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      paddingVertical: 11, minHeight: 44,
+                      borderRadius: 12,
+                      backgroundColor: '#FFF8EB',
+                      borderWidth: 1,
+                      borderColor: '#F3D9A4',
+                    }}
+                    onPress={() => {
+                      setShowProfileDetail(false);
+                      setShowPhotoGrid(false);
+                      setTimeout(() => {
+                        setAskAboutTarget({
+                          id: currentProfile.id,
+                          name: currentProfile.name,
+                          compatibility: currentProfile.compatibility,
+                          entryPoint: 'match_screen',
+                        });
+                        setAskAboutVisible(true);
+                      }, 300);
+                    }}
+                  >
+                    <Feather name="cpu" size={14} color="#FFB000" />
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>
+                      Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}
+                    </Text>
+                  </Pressable>
+              </View>
+            );
 
             return (
               <>
-                <View style={styles.pdPhotoWrap}>
-                  <ScrollView
-                    horizontal
-                    pagingEnabled
-                    nestedScrollEnabled
-                    showsHorizontalScrollIndicator={false}
-                    contentOffset={{ x: currentPhotoIndex * SCREEN_WIDTH, y: 0 }}
-                    onMomentumScrollEnd={(e) => {
-                      const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
-                      setCurrentPhotoIndex(idx);
-                    }}
-                  >
-                    {photosArray.length > 0 ? photosArray.map((uri, i) => (
-                      <Image
-                        key={i}
-                        source={{ uri }}
-                        style={styles.pdPhoto}
-                        resizeMode="cover"
-                      />
-                    )) : (
-                      <View style={[styles.pdPhoto, { backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' }]}>
-                        <Feather name="user" size={64} color="rgba(255,255,255,0.15)" />
+                <View style={[nd.topBar, { paddingTop: insets.top }]} testID="native-roommate-detail-topbar">
+                  <View style={nd.topBarRow}>
+                    <Pressable style={nd.iconBtn} onPress={closeDetail} accessibilityRole="button" accessibilityLabel="Close profile" hitSlop={4}>
+                      <Feather name="arrow-left" size={20} color={D3D.ink} />
+                    </Pressable>
+                    <Text style={nd.topTitle} numberOfLines={1}>Roommate profile</Text>
+                    <Pressable style={nd.iconBtn} onPress={shareProfile} accessibilityRole="button" accessibilityLabel="Share profile">
+                      <Feather name="share" size={18} color={D3D.ink} />
+                    </Pressable>
+                    <Pressable style={nd.iconBtn} onPress={() => setDetailReportOpen(true)} accessibilityRole="button" accessibilityLabel="More options, report or block" testID="native-roommate-detail-overflow">
+                      <Feather name="more-horizontal" size={20} color={D3D.ink} />
+                    </Pressable>
+                  </View>
+                </View>
+
+                <ScrollView
+                  style={{ flex: 1 }}
+                  contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24, gap: 12 }}
+                  showsVerticalScrollIndicator={false}
+                >
+                  {/* R1 photo language: black ROOMMATE pill, frosted neighborhood pill, 44px arrows, dots, 1/N counter. */}
+                  <View style={nd.heroShadow}>
+                    <View style={nd.heroClip}>
+                      <ScrollView
+                        ref={pdPhotoRef}
+                        horizontal
+                        pagingEnabled
+                        nestedScrollEnabled
+                        showsHorizontalScrollIndicator={false}
+                        contentOffset={{ x: safePhotoIndex * heroW, y: 0 }}
+                        onMomentumScrollEnd={(e) => {
+                          const idx = Math.round(e.nativeEvent.contentOffset.x / heroW);
+                          setCurrentPhotoIndex(idx);
+                        }}
+                      >
+                        {photosArray.length > 0 ? photosArray.map((uri, i) => (
+                          <View key={i} style={{ width: heroW, height: heroH, overflow: 'hidden' }}>
+                            {/* Top-weighted portrait crop so faces stay framed (RN has no object-position). */}
+                            <Image
+                              source={{ uri }}
+                              style={{ width: heroW, height: Math.round(heroH * 1.25), position: 'absolute', top: 0, left: 0 }}
+                              resizeMode="cover"
+                            />
+                          </View>
+                        )) : (
+                          <View style={{ width: heroW, height: heroH, backgroundColor: D3D.fallback, alignItems: 'center', justifyContent: 'center' }}>
+                            <Feather name="user" size={64} color={D3D.ink2} />
+                          </View>
+                        )}
+                      </ScrollView>
+
+                      <View style={nd.heroTopLeft} pointerEvents="none">
+                        <View style={nd.rmPill}><Text style={nd.rmPillText}>ROOMMATE</Text></View>
                       </View>
-                    )}
-                  </ScrollView>
+                      {hoodPill ? (
+                        <View style={nd.heroTopRight} pointerEvents="none">
+                          <View style={nd.hoodPill}><Text style={nd.hoodPillText} numberOfLines={1}>{String(hoodPill).toUpperCase()}</Text></View>
+                        </View>
+                      ) : null}
 
-                  <LinearGradient
-                    colors={['transparent', 'rgba(0,0,0,0.85)']}
-                    style={styles.pdPhotoGradient}
-                    pointerEvents="none"
-                  >
-                    <View style={[
-                      styles.pdMatchBadge,
-                      { backgroundColor: matchScore >= 70 ? '#2ecc71' : matchScore >= 40 ? '#f39c12' : '#e74c3c' }
-                    ]}>
-                      <Feather name="heart" size={11} color="#fff" />
-                      <Text style={styles.pdMatchText}>{matchScore}% Match</Text>
+                      {photosArray.length > 1 ? (
+                        <>
+                          <Pressable style={[nd.arrow, { left: 10 }]} onPress={() => stepPhoto(-1)} accessibilityRole="button" accessibilityLabel="Previous photo">
+                            <Feather name="chevron-left" size={22} color="#111111" />
+                          </Pressable>
+                          <Pressable style={[nd.arrow, { right: 10 }]} onPress={() => stepPhoto(1)} accessibilityRole="button" accessibilityLabel="Next photo">
+                            <Feather name="chevron-right" size={22} color="#111111" />
+                          </Pressable>
+                          <View style={nd.dots} pointerEvents="none">
+                            {photosArray.map((_, i) => (
+                              <View key={i} style={[nd.dot, i === safePhotoIndex && nd.dotActive]} />
+                            ))}
+                          </View>
+                          <View style={nd.counter} pointerEvents="none">
+                            <Text style={nd.counterText}>{safePhotoIndex + 1}/{photosArray.length}</Text>
+                          </View>
+                          <Pressable
+                            style={nd.gridBtn}
+                            accessibilityRole="button"
+                            accessibilityLabel="View all photos"
+                            onPress={() => {
+                              setPhotoGridIndex(currentPhotoIndex);
+                              setShowPhotoGrid(true);
+                            }}
+                          >
+                            <Feather name="grid" size={13} color="#FFFFFF" />
+                            <Text style={nd.gridBtnText}>{photosArray.length} photos</Text>
+                          </Pressable>
+                        </>
+                      ) : null}
                     </View>
+                  </View>
 
-                    <Text style={styles.pdName}>{nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))}</Text>
-
-                    <View style={styles.pdSubRow}>
+                  {/* Identity card: name, match badge, budget, neighborhood, What I do, verification, zodiac, gender, move-in. */}
+                  <View style={nd.card} testID="native-roommate-detail-identity">
+                    <View style={nd.idTopRow}>
+                      <Text style={nd.name}>{nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))}</Text>
+                      <View style={nd.matchBadge}>
+                        <Feather name="heart" size={13} color={D3D.green} />
+                        <Text style={nd.matchBadgeText}>{matchScore}% Match</Text>
+                      </View>
+                    </View>
+                    {currentProfile.budget ? <Text style={nd.idBudget}>{budgetText}</Text> : null}
+                    <View style={nd.idLine}>
+                      {hoodPill ? <Text style={nd.idHood}>{String(hoodPill).toUpperCase()}</Text> : null}
                       {(currentProfile as any).whatIDo ? (
-                        <Text style={styles.pdOccupation} numberOfLines={1}>What I do: {(currentProfile as any).whatIDo}</Text>
+                        <View style={nd.idItem}>
+                          <Feather name="briefcase" size={14} color={D3D.ink2} />
+                          <Text style={nd.idItemText}>What I do: {(currentProfile as any).whatIDo}</Text>
+                        </View>
                       ) : null}
                       {verifyLevel > 0 ? (
-                        <View style={styles.pdVerifiedBadge}>
-                          <Feather name="check-circle" size={11} color="#2ecc71" />
-                          <Text style={styles.pdVerifiedText}>
+                        <View style={nd.idItem}>
+                          <Feather name="check-circle" size={14} color="#15803D" />
+                          <Text style={[nd.idItemText, { fontWeight: '700' }]}>
                             {verifyLevel >= 3 ? 'Fully Verified' : verifyLevel >= 2 ? 'Verified' : 'Partial'}
                           </Text>
                         </View>
                       ) : null}
                       {currentProfile.zodiacSign ? (
-                        <View style={styles.pdZodiacPill}>
-                          <Text style={styles.pdZodiacText}>{currentProfile.zodiacSign}</Text>
+                        <View style={nd.zodiacPill}>
+                          <Text style={nd.zodiacText}>{currentProfile.zodiacSign}</Text>
                         </View>
                       ) : null}
                       {(currentProfile as any).genderLabel ? (
-                        <View style={styles.pdZodiacPill}>
-                          <Text style={styles.pdZodiacText}>{(currentProfile as any).genderLabel}</Text>
+                        <View style={nd.zodiacPill}>
+                          <Text style={nd.zodiacText}>{(currentProfile as any).genderLabel}</Text>
                         </View>
                       ) : null}
+                      <View style={nd.idItem}>
+                        <Feather name="calendar" size={14} color={D3D.ink2} />
+                        <Text style={nd.idItemText}>Move-in {moveInText}</Text>
+                      </View>
                     </View>
-                  </LinearGradient>
+                  </View>
 
-                  {photosArray.length > 1 ? (
-                    <View style={styles.pdDots} pointerEvents="none">
-                      {photosArray.map((_, i) => (
-                        <View key={i} style={[styles.pdDot, i === currentPhotoIndex && styles.pdDotActive]} />
-                      ))}
-                    </View>
-                  ) : null}
-
-                  {photosArray.length > 1 ? (
-                    <Pressable
-                      style={{
-                        position: 'absolute',
-                        bottom: 16,
-                        right: 16,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 5,
-                        backgroundColor: 'rgba(0,0,0,0.55)',
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: 20,
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.15)',
-                      }}
-                      onPress={() => {
-                        setPhotoGridIndex(currentPhotoIndex);
-                        setShowPhotoGrid(true);
-                      }}
-                    >
-                      <Feather name="grid" size={12} color="#FFFFFF" />
-                      <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>
-                        {photosArray.length} photos
-                      </Text>
-                    </Pressable>
-                  ) : null}
-
-                  <Pressable style={[styles.pdCloseBtn, { top: Math.max(14, insets.top + 6) }]} onPress={() => { setShowProfileDetail(false); setShowPhotoGrid(false); }}>
-                    <Feather name="x" size={18} color="#fff" />
-                  </Pressable>
-                </View>
-
-                <ScrollView
-                  style={{ flex: 1 }}
-                  contentContainerStyle={{ paddingBottom: 20 }}
-                  showsVerticalScrollIndicator={false}
-                >
-                  <View style={styles.pdStatStrip}>
+                  <View style={nd.statStrip}>
                     {[
-                      { icon: 'dollar-sign' as const, label: 'Budget', value: `$${currentProfile.budget}/mo` },
-                      { icon: 'map-pin' as const, label: 'Location', value: currentProfile.preferred_neighborhoods?.length > 0 ? currentProfile.preferred_neighborhoods.join(', ') : (currentProfile.preferences?.location ?? 'Flexible') },
-                      { icon: 'calendar' as const, label: 'Move-in', value: currentProfile.preferences?.moveInDate ? formatMoveInDate(currentProfile.preferences.moveInDate) : 'ASAP' },
-                      { icon: 'home' as const, label: 'Rooms', value: `${currentProfile.preferences?.bedrooms ?? 1} bd` },
+                      { icon: 'dollar-sign' as const, label: 'Budget', value: budgetText },
+                      { icon: 'map-pin' as const, label: 'Location', value: hoods.length > 0 ? hoods.join(', ') : (currentProfile.preferences?.location ?? 'Flexible') },
+                      { icon: 'calendar' as const, label: 'Move-in', value: moveInText },
+                      { icon: 'home' as const, label: 'Rooms', value: (currentProfile.preferences?.bedrooms ?? 1) + ' bd' },
                     ].map((stat, i) => (
-                      <View key={i} style={[styles.pdStat, i < 3 && styles.pdStatBorder]}>
-                        <Feather name={stat.icon} size={16} color={palette.coral} />
-                        <Text style={styles.pdStatValue}>{stat.value}</Text>
-                        <Text style={styles.pdStatLabel}>{stat.label}</Text>
+                      <View key={i} style={[nd.stat, i > 0 && nd.statBorder]}>
+                        <Feather name={stat.icon} size={16} color="#C62F28" />
+                        <Text style={nd.statValue}>{stat.value}</Text>
+                        <Text style={nd.statLabel}>{stat.label}</Text>
                       </View>
                     ))}
                   </View>
 
-                  {detailedScore && matchScore >= 50 ? (
-                    <View style={styles.pdSection}>
-                      <Text style={styles.pdSectionLabel}>Match Insights</Text>
-                      <View style={styles.pdCard}>
-                        <MatchInsights score={detailedScore} />
-                      </View>
-                    </View>
-                  ) : null}
-
                   {currentProfile.bio ? (
-                    <View style={styles.pdSection}>
-                      <Text style={styles.pdSectionLabel}>About</Text>
-                      <View style={styles.pdCard}>
-                        <Text style={styles.pdBioText}>{currentProfile.bio}</Text>
-                      </View>
+                    <View style={nd.card}>
+                      <Text style={nd.sectionTitle}>About</Text>
+                      <Text style={[nd.bioText, { marginTop: 8 }]}>{currentProfile.bio}</Text>
                     </View>
                   ) : null}
 
                   {currentProfile.profileData?.profileNote ? (
-                    <View style={styles.pdSection}>
-                      <View style={{
-                        padding: 14,
-                        backgroundColor: 'rgba(255,255,255,0.04)',
-                        borderRadius: 14,
-                        borderLeftWidth: 3,
-                        borderLeftColor: palette.coral,
-                      }}>
-                        <Text style={{
-                          color: palette.coral,
-                          fontSize: 14,
-                          fontWeight: '700',
-                          letterSpacing: 0.5,
-                          marginBottom: 6,
-                        }}>
-                          IN THEIR OWN WORDS
-                        </Text>
-                        <Text style={{
-                          color: 'rgba(255,255,255,0.85)',
-                          fontSize: 14,
-                          lineHeight: 21,
-                          fontStyle: 'italic',
-                        }}>
-                          "{currentProfile.profileData.profileNote}"
-                        </Text>
+                    <View style={nd.card}>
+                      <View style={nd.ownWords}>
+                        <Text style={nd.ownWordsLabel}>IN THEIR OWN WORDS</Text>
+                        <Text style={nd.ownWordsText}>"{currentProfile.profileData.profileNote}"</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
-                          <Feather name="eye" size={10} color="rgba(255,255,255,0.3)" />
-                          <Text style={{ color: theme.textSecondary, fontSize: 14 }}>
+                          <Feather name="eye" size={13} color={D3D.ink2} />
+                          <Text style={{ color: D3D.ink2, fontSize: 14 }}>
                             Written by {currentProfile.name?.split(' ')[0]}
                           </Text>
                         </View>
@@ -3043,40 +3150,23 @@ const RoommatesScreenInner = () => {
                   ) : null}
 
                   {currentProfile.ideal_roommate_text ? (
-                    <View style={styles.pdSection}>
-                      <View style={{
-                        padding: 14,
-                        backgroundColor: 'rgba(255,176,0,0.06)',
-                        borderRadius: 14,
-                        borderLeftWidth: 3,
-                        borderLeftColor: '#FFB000',
-                      }}>
+                    <View style={nd.card}>
+                      <View style={nd.piWant}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                          <Feather name="cpu" size={11} color="#FFB000" />
-                          <Text style={{
-                            color: '#FFB000',
-                            fontSize: 14,
-                            fontWeight: '700',
-                            letterSpacing: 0.5,
-                          }}>
+                          <Text style={{ color: D3D.concern, fontSize: 14, fontWeight: '700', letterSpacing: 0.5 }}>
                             {'\u03C0'} Looking for...
                           </Text>
                         </View>
-                        <Text style={{
-                          color: theme.text,
-                          fontSize: 14,
-                          lineHeight: 21,
-                          fontStyle: 'italic',
-                        }}>
+                        <Text style={{ color: D3D.ink, fontSize: 14, lineHeight: 21, fontStyle: 'italic' }}>
                           "{currentProfile.ideal_roommate_text}"
                         </Text>
                       </View>
                     </View>
                   ) : null}
 
-                  <View style={styles.pdSection}>
-                    <Text style={styles.pdSectionLabel}>Lifestyle</Text>
-                    <View style={{ gap: 8 }}>
+                  <View style={nd.card}>
+                    <Text style={nd.sectionTitle}>Lifestyle</Text>
+                    <View style={nd.lifeGrid}>
                       {([
                         {
                           icon: 'star' as const,
@@ -3132,35 +3222,62 @@ const RoommatesScreenInner = () => {
                       ] as (null | { icon: any; value: string; sub: string; color: string })[])
                         .filter(Boolean)
                         .map((tag, i) => (
-                          <View key={i} style={{
-                            flexDirection: 'row',
-                            alignItems: 'flex-start',
-                            gap: 12,
-                            paddingVertical: 10,
-                            paddingHorizontal: 14,
-                            backgroundColor: 'rgba(255,255,255,0.04)',
-                            borderRadius: 12,
-                            borderWidth: 1,
-                            borderColor: 'rgba(255,255,255,0.07)',
-                          }}>
+                          <View key={i} style={nd.lifeCell}>
                             <View style={{
                               width: 32, height: 32, borderRadius: 10,
-                              backgroundColor: 'rgba(255,107,91,0.1)',
+                              backgroundColor: '#FFF0EE',
                               alignItems: 'center', justifyContent: 'center',
                               marginTop: 1,
                             }}>
-                              <Feather name={tag!.icon} size={14} color={tag!.color} />
+                              <Feather name={tag!.icon} size={14} color="#C62F28" />
                             </View>
                             <View style={{ flex: 1 }}>
-                              <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>
+                              <Text style={{ fontSize: 14, fontWeight: '700', color: D3D.ink }}>
                                 {tag!.value}
                               </Text>
-                              <Text style={{ fontSize: 14, color: theme.textSecondary, marginTop: 2 }}>
+                              <Text style={{ fontSize: 14, color: D3D.ink2, marginTop: 2 }}>
                                 {tag!.sub}
                               </Text>
                             </View>
                           </View>
                         ))}
+                    </View>
+                  </View>
+
+                  {(hoods.length > 0 || trains.length > 0) ? (
+                    <View style={nd.card} testID="native-roommate-detail-neighborhoods">
+                      <Text style={nd.sectionTitle}>{trains.length > 0 ? 'Target neighborhoods & trains' : 'Target neighborhoods'}</Text>
+                      {hoods.length > 0 ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10 }}>
+                          <Feather name="map-pin" size={15} color="#C62F28" />
+                          <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: D3D.ink }}>Wants: {hoods.join(', ')}</Text>
+                        </View>
+                      ) : null}
+                      {trains.length > 0 ? (
+                        <View style={{ marginTop: 10 }}>
+                          <SubwayBullets lines={trains} commuteText={hoods.length > 0 ? 'Trains near ' + hoods[0] : undefined} mode={D3D.dark ? 'dark' : 'light'} />
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
+
+                  {/* Pi Match Insights */}
+                  <View style={nd.piShadow} testID="native-roommate-detail-insights">
+                    <View style={nd.piClip}>
+                      {showInsights ? (
+                        <>
+                          <View style={nd.piHead}>
+                            <View style={nd.piMark}><Text style={nd.piMarkText}>{'\u03C0'}</Text></View>
+                            <Text style={nd.piTitle}>Match Insights</Text>
+                            <View style={{ flex: 1 }} />
+                            <Text style={nd.piScore}>{matchScore}%</Text>
+                          </View>
+                          <MatchInsights score={detailedScore!} />
+                        </>
+                      ) : null}
+                      <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: showInsights ? 0 : 4 }}>
+                        {whyAskRow}
+                      </View>
                     </View>
                   </View>
 
@@ -3172,28 +3289,30 @@ const RoommatesScreenInner = () => {
                     const myTagSet = new Set(myTags);
                     if (profileTags.length === 0) return null;
                     return (
-                      <View style={styles.pdSection}>
-                        <Text style={styles.pdSectionLabel}>Interests</Text>
+                      <View style={nd.card}>
+                        <Text style={[nd.sectionTitle, { marginBottom: 10 }]}>Interests</Text>
                         {Object.entries(INTEREST_TAGS).map(([catKey, cat]) => {
                           const catTags = cat.tags.filter(t => profileTags.includes(t.id));
                           if (catTags.length === 0) return null;
                           return (
                             <View key={catKey} style={{ marginBottom: 12 }}>
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                                <Feather name={cat.icon as any} size={14} color="rgba(255,255,255,0.4)" />
-                                <Text style={{ fontSize: 14, color: theme.textSecondary, fontWeight: '600' }}>{cat.label}</Text>
+                                <Feather name={cat.icon as any} size={14} color={D3D.ink2} />
+                                <Text style={{ fontSize: 14, color: D3D.ink2, fontWeight: '600' }}>{cat.label}</Text>
                               </View>
                               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                 {catTags.map(tag => {
                                   const isShared = myTagSet.has(tag.id);
                                   return (
                                     <View key={tag.id} style={{
-                                      paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12,
-                                      backgroundColor: isShared ? 'rgba(255,107,91,0.15)' : 'rgba(255,255,255,0.08)',
-                                      borderWidth: isShared ? 0 : 1,
-                                      borderColor: 'rgba(255,255,255,0.15)',
+                                      flexDirection: 'row', alignItems: 'center',
+                                      paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
+                                      backgroundColor: isShared ? '#FFF0EE' : D3D.chip,
+                                      borderWidth: 1,
+                                      borderColor: isShared ? '#FFD2CC' : D3D.border,
                                     }}>
-                                      <Text style={{ fontSize: 14, fontWeight: '500', color: isShared ? palette.coral : '#FFFFFF' }}>
+                                      {isShared ? <Feather name="heart" size={12} color="#C62F28" /> : null}
+                                      <Text style={{ fontSize: 14, fontWeight: isShared ? '700' : '500', color: isShared ? '#C62F28' : D3D.ink }}>
                                         {tag.label}
                                       </Text>
                                     </View>
@@ -3208,142 +3327,57 @@ const RoommatesScreenInner = () => {
                   })()}
 
                   {user && currentProfile.zodiacSign && (user as any).zodiacShowOptIn && (user as any).zodiacCountOptIn && user.zodiacSign && (BETA_MODE || user.subscription?.plan === 'plus' || user.subscription?.plan === 'elite') ? (
-                    <View style={styles.pdSection}>
-                      <Text style={styles.pdSectionLabel}>Zodiac Compatibility</Text>
-                      <View style={styles.pdCard}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                          <Text style={{ fontSize: 22, marginRight: 8 }}>
-                            {getZodiacSymbol(user.zodiacSign)}
-                          </Text>
-                          <Feather name="heart" size={16} color={palette.coral} />
-                          <Text style={{ fontSize: 22, marginLeft: 8 }}>
-                            {getZodiacSymbol(currentProfile.zodiacSign)}
-                          </Text>
-                        </View>
-                        <Text style={styles.pdBioText}>
-                          {getZodiacCompatibilityLevel(user.zodiacSign, currentProfile.zodiacSign)}
+                    <View style={nd.card}>
+                      <Text style={nd.sectionTitle}>Zodiac Compatibility</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
+                        <Text style={{ fontSize: 22, marginRight: 8 }}>
+                          {getZodiacSymbol(user.zodiacSign)}
+                        </Text>
+                        <Feather name="heart" size={16} color={palette.coral} />
+                        <Text style={{ fontSize: 22, marginLeft: 8 }}>
+                          {getZodiacSymbol(currentProfile.zodiacSign)}
                         </Text>
                       </View>
+                      <Text style={nd.bioText}>
+                        {getZodiacCompatibilityLevel(user.zodiacSign, currentProfile.zodiacSign)}
+                      </Text>
                     </View>
                   ) : null}
                 </ScrollView>
 
-                <View style={{
-                  flexDirection: 'row',
-                  gap: 10,
-                  paddingHorizontal: 16,
-                  paddingTop: 10,
-                  paddingBottom: 6,
-                  backgroundColor: theme.background,
-                }}>
-                  {true ? ( // CTO-65: match breakdown is free for renters
-                    <Pressable
-                      style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        paddingVertical: 11,
-                        borderRadius: 12,
-                        backgroundColor: 'rgba(255,107,91,0.1)',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,107,91,0.2)',
-                      }}
-                      onPress={() => setShowWhyModal(true)}
-                    >
-                      <Feather name="zap" size={14} color={palette.coral} />
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: palette.coral }}>
-                        Why this match?
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable
-                      style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        paddingVertical: 11,
-                        borderRadius: 12,
-                        backgroundColor: 'rgba(255,176,0,0.1)',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,176,0,0.2)',
-                      }}
-                      onPress={() => {
-                        setShowProfileDetail(false);
-                        setShowPhotoGrid(false);
-                        setTimeout(() => (navigation as any).navigate('Plans'), 200);
-                      }}
-                    >
-                      <Feather name="lock" size={13} color={palette.amber} />
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: palette.amber }}>
-                        Why this match?
-                      </Text>
-                    </Pressable>
-                  )}
-
+                {/* Docked Pass / I'm Interested / Message bar above the safe area (same actions and order as live). */}
+                <View style={[nd.dock, { paddingBottom: Math.max(14, insets.bottom + 6) }]} testID="native-roommate-detail-dock">
                   <Pressable
-                    style={{
-                      flex: 1,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      paddingVertical: 11,
-                      borderRadius: 12,
-                      backgroundColor: 'rgba(255,107,91,0.08)',
-                      borderWidth: 1,
-                      borderColor: 'rgba(255,107,91,0.18)',
-                    }}
-                    onPress={() => {
-                      setShowProfileDetail(false);
-                      setShowPhotoGrid(false);
-                      setTimeout(() => {
-                        setAskAboutTarget({
-                          id: currentProfile.id,
-                          name: currentProfile.name,
-                          compatibility: currentProfile.compatibility,
-                          entryPoint: 'match_screen',
-                        });
-                        setAskAboutVisible(true);
-                      }, 300);
-                    }}
-                  >
-                    <Feather name="cpu" size={14} color="#FFB000" />
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#FFB000' }}>
-                      Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <View style={[styles.pdActionBar, { paddingBottom: Math.max(14, insets.bottom + 6) }]}>
-                  <Pressable
-                    style={styles.pdActionPass}
+                    style={nd.dockCircle}
+                    accessibilityRole="button"
+                    accessibilityLabel="Pass"
                     onPress={() => {
                       setShowProfileDetail(false);
                       setShowPhotoGrid(false);
                       handleSwipeAction('nope');
                     }}
                   >
-                    <Feather name="x" size={22} color="rgba(255,255,255,0.6)" />
+                    <Feather name="x" size={22} color={D3D.ink} />
                   </Pressable>
 
                   <Pressable
-                    style={styles.pdActionInterested}
+                    style={nd.dockInterested}
+                    accessibilityRole="button"
+                    accessibilityLabel="I'm Interested"
                     onPress={() => {
                       setShowProfileDetail(false);
                       setShowPhotoGrid(false);
                       handleSwipeAction('like');
                     }}
                   >
-                    <Feather name="heart" size={18} color="#fff" />
-                    <Text style={styles.pdActionInterestedText}>I'm Interested</Text>
+                    <Feather name="heart" size={18} color="#111111" />
+                    <Text style={nd.dockInterestedText}>I'm Interested</Text>
                   </Pressable>
 
                   <Pressable
-                    style={styles.pdActionMessage}
+                    style={nd.dockCircle}
+                    accessibilityRole="button"
+                    accessibilityLabel="Message"
                     onPress={async () => {
                       if (!currentProfile || !user) return;
                       const matches = await StorageService.getMatches();
@@ -3367,9 +3401,24 @@ const RoommatesScreenInner = () => {
                       }
                     }}
                   >
-                    <Feather name="message-circle" size={22} color="rgba(255,255,255,0.6)" />
+                    <Feather name="message-circle" size={22} color={D3D.ink} />
                   </Pressable>
                 </View>
+
+                <ReportBlockModal
+                  visible={detailReportOpen}
+                  onClose={() => setDetailReportOpen(false)}
+                  userName={currentProfile.name}
+                  onReport={async (reason) => {
+                    await reportUser(currentProfile.id, reason);
+                  }}
+                  onBlock={async () => {
+                    await blockUser(currentProfile.id);
+                    setDetailReportOpen(false);
+                    closeDetail();
+                    await loadProfiles();
+                  }}
+                />
               </>
             );
           })()}
@@ -3382,7 +3431,7 @@ const RoommatesScreenInner = () => {
         transparent={false}
         onRequestClose={() => setShowPhotoGrid(false)}
       >
-        <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <View style={{ flex: 1, backgroundColor: D3D.canvas }}>
           <View style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -3391,18 +3440,20 @@ const RoommatesScreenInner = () => {
             paddingTop: Math.max(16, insets.top + 8),
             paddingBottom: 12,
           }}>
-            <Text style={{ color: theme.text, fontSize: 16, fontWeight: '700' }}>
+            <Text style={{ color: D3D.ink, fontSize: 16, fontWeight: '700' }}>
               {currentProfile?.name?.split(' ')[0]}'s Photos
             </Text>
             <Pressable
               onPress={() => setShowPhotoGrid(false)}
               style={{
-                width: 32, height: 32, borderRadius: 16,
-                backgroundColor: 'rgba(255,255,255,0.1)',
+                width: 44, height: 44, borderRadius: 22,
+                backgroundColor: D3D.card,
+                borderWidth: 1,
+                borderColor: D3D.border,
                 alignItems: 'center', justifyContent: 'center',
               }}
             >
-              <Feather name="x" size={18} color="#fff" />
+              <Feather name="x" size={18} color={D3D.ink} />
             </Pressable>
           </View>
 
@@ -3416,7 +3467,7 @@ const RoommatesScreenInner = () => {
             if (gridPhotos.length === 0) {
               return (
                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: theme.textSecondary, fontSize: 14 }}>No photos available</Text>
+                  <Text style={{ color: D3D.ink2, fontSize: 14 }}>No photos available</Text>
                 </View>
               );
             }
@@ -4896,4 +4947,113 @@ const nativeSwipeStyles = StyleSheet.create({
   hudSignals: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: { backgroundColor: '#FFF5F4', borderWidth: 1, borderColor: '#FFD9D4', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
   pillText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+});
+
+
+// Roommate Detail D3 tap-through (Dec 27 2026), matching the locked R1 Clean Profile card, on native iOS + Android.
+// Dark mode keeps dark surfaces (native Light / Dark / System preference); coral always carries #111111 ink.
+const roommateDetailD3 = (isDark: boolean, theme: any) => isDark ? {
+  dark: true,
+  canvas: theme.background,
+  card: theme.card,
+  border: theme.borderSubtle || 'rgba(255,255,255,0.12)',
+  ink: theme.text,
+  ink2: theme.textSecondary,
+  fallback: theme.card,
+  chip: 'rgba(255,255,255,0.08)',
+  green: '#5FD6A0',
+  greenBg: 'rgba(62,207,142,0.16)',
+  concern: '#FFC266',
+} : {
+  dark: false,
+  canvas: '#F2F3F5',
+  card: '#FFFFFF',
+  border: '#E4E6EB',
+  ink: '#111111',
+  ink2: '#4A4F55',
+  fallback: '#E4E6EB',
+  chip: '#F5F6F8',
+  green: '#0F6B3F',
+  greenBg: '#E7F6EE',
+  concern: '#7A4100',
+};
+
+const createDetailD3Styles = (d: ReturnType<typeof roommateDetailD3>) => StyleSheet.create({
+  topBar: { backgroundColor: d.card, borderBottomWidth: 1, borderBottomColor: d.border },
+  topBarRow: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8 },
+  topTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '700', color: d.ink },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: d.card, borderWidth: 1, borderColor: d.border },
+  // Android: elevation lives on the outer wrapper (no overflow hidden); clipping lives on the inner view.
+  heroShadow: {
+    borderRadius: 16, backgroundColor: d.fallback,
+    ...Platform.select({
+      android: { elevation: 2 },
+      ios: { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+      default: {},
+    }),
+  },
+  heroClip: { height: 372, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: d.border, backgroundColor: d.fallback },
+  heroTopLeft: { position: 'absolute', top: 12, left: 12 },
+  heroTopRight: { position: 'absolute', top: 12, right: 12, maxWidth: '60%' },
+  rmPill: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#111111' },
+  rmPillText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', letterSpacing: 0.6 },
+  hoodPill: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.93)' },
+  hoodPillText: { color: '#111111', fontSize: 14, fontWeight: '700', letterSpacing: 0.4 },
+  arrow: { position: 'absolute', top: '50%', marginTop: -22, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
+  dots: { position: 'absolute', bottom: 14, left: 0, right: 0, flexDirection: 'row', gap: 6, justifyContent: 'center' },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.55)' },
+  dotActive: { backgroundColor: '#FFFFFF', width: 18 },
+  counter: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
+  counterText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  gridBtn: { position: 'absolute', bottom: 10, left: 10, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
+  gridBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  card: {
+    backgroundColor: d.card, borderRadius: 16, borderWidth: 1, borderColor: d.border, padding: 16,
+    ...Platform.select({
+      android: { elevation: 2 },
+      ios: { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+      default: {},
+    }),
+  },
+  idTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
+  name: { fontSize: 24, fontWeight: '800', color: d.ink, letterSpacing: -0.3, flexShrink: 1 },
+  matchBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: d.greenBg },
+  matchBadgeText: { fontSize: 14, fontWeight: '800', color: d.green },
+  idBudget: { marginTop: 6, fontSize: 18, fontWeight: '800', color: d.ink },
+  idLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6, marginTop: 8 },
+  idHood: { fontSize: 14, fontWeight: '800', color: d.dark ? '#FF8A80' : '#C62F28', letterSpacing: 0.4 },
+  idItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+  idItemText: { fontSize: 14, color: d.ink2, flexShrink: 1 },
+  zodiacPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: '#FFF8EB', borderWidth: 1, borderColor: '#F3D9A4' },
+  zodiacText: { fontSize: 14, fontWeight: '700', color: '#7A4100' },
+  statStrip: {
+    flexDirection: 'row', backgroundColor: d.card, borderRadius: 16, borderWidth: 1, borderColor: d.border,
+    ...Platform.select({ android: { elevation: 2 }, ios: { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, default: {} }),
+  },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 4, gap: 4 },
+  statBorder: { borderLeftWidth: 1, borderLeftColor: d.border },
+  statValue: { fontSize: 14, fontWeight: '700', color: d.ink, textAlign: 'center' },
+  statLabel: { fontSize: 14, color: d.ink2, fontWeight: '500' },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: d.ink },
+  bioText: { fontSize: 15, color: d.ink, lineHeight: 23 },
+  ownWords: { padding: 14, backgroundColor: d.dark ? 'rgba(255,90,74,0.10)' : '#FFF6F5', borderRadius: 12, borderLeftWidth: 3, borderLeftColor: palette.coral },
+  ownWordsLabel: { color: d.dark ? '#FF8A80' : '#C62F28', fontSize: 14, fontWeight: '700', letterSpacing: 0.5, marginBottom: 6 },
+  ownWordsText: { color: d.ink, fontSize: 14, lineHeight: 21, fontStyle: 'italic' },
+  piWant: { padding: 14, backgroundColor: d.dark ? 'rgba(255,176,0,0.10)' : '#FFF8EB', borderRadius: 12, borderLeftWidth: 3, borderLeftColor: '#FFB000' },
+  lifeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
+  lifeCell: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, flexBasis: '46%', flexGrow: 1, minWidth: 130, padding: 10, backgroundColor: d.dark ? 'rgba(255,255,255,0.04)' : '#FAFAFB', borderRadius: 12, borderWidth: 1, borderColor: d.border },
+  piShadow: {
+    borderRadius: 16, backgroundColor: d.card,
+    ...Platform.select({ android: { elevation: 2 }, ios: { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, default: {} }),
+  },
+  piClip: { borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: d.border, backgroundColor: d.card },
+  piHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#FFF8EB', borderBottomWidth: 1, borderBottomColor: '#F3D9A4' },
+  piMark: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center' },
+  piMarkText: { fontSize: 18, fontWeight: '800', color: '#111111' },
+  piTitle: { fontSize: 14, fontWeight: '800', color: '#111111', letterSpacing: 0.8, textTransform: 'uppercase' },
+  piScore: { fontSize: 18, fontWeight: '800', color: '#111111' },
+  dock: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: d.border, backgroundColor: d.card },
+  dockCircle: { width: 50, height: 50, borderRadius: 25, backgroundColor: d.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: d.border },
+  dockInterested: { flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: palette.coral, borderRadius: 14, paddingVertical: 14 },
+  dockInterestedText: { fontSize: 16, fontWeight: '800', color: '#111111', letterSpacing: 0.2 },
 });
