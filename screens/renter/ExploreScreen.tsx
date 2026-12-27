@@ -89,6 +89,8 @@ import { sortListingsByFit, sortedByFitInputsFromProfile, sortedByFitListingOf, 
 import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicColumns';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
+import { NativeDiscoverModeSwitcher, NativeDiscoverFilterStrip, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
+import { useDiscoverEmbedded } from '../../contexts/DiscoverEmbedContext';
 import { useFeedBadge } from '../../contexts/FeedBadgeContext';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
 import { NeighborhoodAISheet } from '../../components/NeighborhoodAISheet';
@@ -273,6 +275,9 @@ export const ExploreScreen = () => {
   const gateStatus = useMemo(() => getProfileGateStatus(user), [user]);
   const [displayMode, setDisplayMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
+  const nativeDiscoverSearch = useNativeDiscoverSearch();
+  const discoverEmbedded = useDiscoverEmbedded();
+  useEffect(() => { if (discoverEmbedded) setSearchQuery(nativeDiscoverSearch.q); }, [nativeDiscoverSearch.q, discoverEmbedded]);
   const [groupTallies, setGroupTallies] = useState<Record<string, VoteTally>>({});
   const [groupShortlistedIds, setGroupShortlistedIds] = useState<Set<string>>(new Set());
   const [myGroupShortlistedIds, setMyGroupShortlistedIds] = useState<Set<string>>(new Set());
@@ -2548,7 +2553,7 @@ export const ExploreScreen = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <AppHeader
+      {discoverEmbedded ? null : (<AppHeader
         title="Explore"
         role="renter"
         hideSeparator
@@ -2597,12 +2602,26 @@ export const ExploreScreen = () => {
             </View>
           </>
         }
-      />
+      />)}
       <MoveBasicsNudge
         onPress={() => (navigation as any).navigate('Main', { screen: 'Profile', params: { screen: 'ProfileQuestionnaire', params: { missingSteps: ['moveBasics'] } } })}
         colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', bg: isDark ? 'rgba(255,107,107,0.10)' : '#FFF7F5', line: isDark ? 'rgba(255,107,107,0.35)' : '#FFD9D2' }}
       />
-      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, elevation: 5, flexShrink: 0, backgroundColor: theme.background }]} testID="explore-collapsible-header">
+      {discoverEmbedded ? (
+        <View testID="native-discover-explore-chrome">
+          <NativeDiscoverModeSwitcher active="rooms" visible={!isEntireApartmentSeeker} />
+          <NativeDiscoverFilterStrip
+            count={hasActiveFilters() ? 1 : 0}
+            onOpenFilters={handleFilterPress}
+            chips={[
+              { key: 'neighborhood', label: selectedNeighborhood || 'Neighborhood', active: !!selectedNeighborhood, onPress: () => setShowLocationSheet(true) },
+              { key: 'budget', label: 'Budget', onPress: handleFilterPress },
+              { key: 'movein', label: 'Move-in', onPress: handleFilterPress },
+            ]}
+          />
+        </View>
+      ) : null}
+      {discoverEmbedded ? null : (<Animated.View style={[collapsibleAnimStyle, { zIndex: 5, elevation: 5, flexShrink: 0, backgroundColor: theme.background }]} testID="explore-collapsible-header">
         <View
           onLayout={(e) => {
             const h = Math.ceil(e.nativeEvent.layout.height);
@@ -2790,7 +2809,7 @@ export const ExploreScreen = () => {
           })}
         </ScrollView>
         </View>
-      </Animated.View>
+      </Animated.View>)}
       <View style={[{ flex: 1, zIndex: 1 }, isWebDesktop ? { flexDirection: 'row', maxWidth: 1200, width: '100%', alignSelf: 'center' } : null]}>
       {isWebDesktop ? (
         <>

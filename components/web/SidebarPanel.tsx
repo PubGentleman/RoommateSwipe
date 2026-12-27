@@ -18,6 +18,8 @@ import { useModeActions } from '../../hooks/useModeActions';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../WebBrandLogo';
+import { TextInput } from 'react-native';
+import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscoverChrome';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
 import { isWholeRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
@@ -35,7 +37,7 @@ type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
 export const SIDEBAR_PANEL_WIDTH = 240;
 export const SIDEBAR_NARROW_BREAKPOINT = 768;
-export const SIDEBAR_TOPBAR_HEIGHT = 56;
+export const SIDEBAR_TOPBAR_HEIGHT = 48;
 export const MARKETPLACE_TOPBAR_HEIGHT = 64;
 export const MARKETPLACE_BOTTOMBAR_HEIGHT = 64;
 
@@ -620,9 +622,42 @@ function marketplaceTabKeyFor(routeName: string): string {
       return 'WebMessages';
     case 'Saved':
       return 'WebSavedListings';
+    case 'Profile':
+      return 'WebProfile';
+    case 'Pi':
+    case 'AIAssistant':
+      return 'WebAIAssistant';
     default:
       return routeName;
   }
+}
+
+
+/** Mobile web renter top bar (Designer 390x844 Discover wireframe): original coral logo + "Search NYC" input. */
+function MobileDiscoverTopBar() {
+  const navigation = useNavigation<any>();
+  const q = useMobileDiscoverSearch();
+  return (
+    <View style={ss.discoverTop} testID="mobile-discover-topbar">
+      <WebBrandLogo height={30} tone="onLight" />
+      <View style={ss.discoverSearch}>
+        <Feather name="search" size={16} color="#596068" />
+        <TextInput
+          value={q}
+          onChangeText={(t) => setMobileDiscoverSearch(t)}
+          onFocus={() => {
+            try { navigation.navigate('Discover' as any); } catch { try { navigation.navigate('WebDiscover' as any); } catch { /* no-op */ } }
+          }}
+          placeholder="Search NYC"
+          placeholderTextColor="#596068"
+          accessibilityLabel="Search NYC"
+          testID="mobile-discover-search"
+          returnKeyType="search"
+          style={ss.discoverSearchInput as any}
+        />
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -662,6 +697,9 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   }
   return (
     <>
+      {isRenter ? (
+        <MobileDiscoverTopBar />
+      ) : (
       <View style={ss.topbar} testID="sidebar-topbar">
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Open menu" testID="sidebar-menu-button" style={ss.menuBtn}>
           <Feather name="menu" size={22} color={C.ink} />
@@ -674,24 +712,25 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
           </Pressable>
         ) : null}
       </View>
+      )}
       {isRenter ? (
         <View style={ss.bottomBar} testID="marketplace-bottombar">
           {[
-            { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
+            { key: 'WebDiscover', label: 'Discover', icon: 'grid' as FeatherName },
             { key: 'WebAIAssistant', label: 'Pi', icon: 'cpu' as FeatherName, pi: true },
             { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
-            { key: 'WebSavedListings', label: 'Saved', icon: 'bookmark' as FeatherName },
-            { key: 'WebMessages', label: 'Chat', icon: 'message-circle' as FeatherName },
+            { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
+            { key: 'WebProfile', label: 'Profile', icon: 'user' as FeatherName },
           ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups).map((tab) => {
             const on = marketplaceTabKeyFor(props.activeKey) === tab.key;
             return (
-              <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.label}>
+              <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.label} accessibilityState={{ selected: on }} testID={'marketplace-bottomtab-' + tab.label.toLowerCase()}>
                 {tab.pi ? (
                   <View style={ss.piTabBadge}><Text style={ss.piTabGlyph}>π</Text></View>
                 ) : (
-                  <Feather name={tab.icon} size={18} color={on ? C.primaryDark : C.ink2} />
+                  <Feather name={tab.icon} size={20} color={on ? '#FF5A4A' : '#4A4F55'} />
                 )}
-                <Text style={[ss.bottomTabText, on && { color: C.primaryDark }]}>{tab.label}</Text>
+                <Text style={[ss.bottomTabText, on && { color: '#C62F28', fontWeight: '700' }]}>{tab.label}</Text>
               </Pressable>
             );
           })}
@@ -718,6 +757,20 @@ export function useSidebarInsets(): { paddingLeft: number; paddingTop: number } 
 }
 
 const ss = StyleSheet.create({
+  discoverTop: {
+    position: 'fixed' as any, top: 0, left: 0, right: 0, height: 48,
+    backgroundColor: '#FFFFFF', zIndex: 300,
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
+    borderBottomWidth: 1, borderBottomColor: '#E5E7EB',
+  },
+  discoverSearch: {
+    flex: 1, minWidth: 0, height: 44, borderRadius: 999, backgroundColor: '#F2F3F5',
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
+  },
+  discoverSearchInput: {
+    flex: 1, minWidth: 0, fontSize: 16, color: '#111111', paddingVertical: 0, height: 44,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
+  },
   sidebar: {
     position: 'fixed' as any, top: MARKETPLACE_TOPBAR_HEIGHT, left: 0, bottom: 0, width: SIDEBAR_PANEL_WIDTH,
     backgroundColor: C.bg, zIndex: 200,
@@ -749,11 +802,11 @@ const ss = StyleSheet.create({
   menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: C.bg2 },
   bottomBar: {
     position: 'fixed' as any, left: 0, right: 0, bottom: 0, height: MARKETPLACE_BOTTOMBAR_HEIGHT,
-    backgroundColor: C.bg, zIndex: 320, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+    backgroundColor: '#FFFFFF', zIndex: 320, borderTopWidth: 1, borderTopColor: '#E5E7EB', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
     ...(Platform.OS === 'web' ? ({ boxShadow: '0 -1px 0 rgba(17,17,17,0.06)' } as any) : {}),
   },
   bottomTab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48 },
-  bottomTabText: { fontSize: 12, fontWeight: '600', color: C.ink2 },
+  bottomTabText: { fontSize: 14, fontWeight: '600', color: '#4A4F55' },
   piTabBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: palette.amber, alignItems: 'center', justifyContent: 'center' },
   piTabGlyph: { color: '#111111', fontWeight: '800', fontSize: 16 },
   drawer: { width: 280, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: C.bg },

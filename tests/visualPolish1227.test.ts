@@ -65,7 +65,7 @@ describe('tab and card icons resolve in the custom Feather set', () => {
     const nav = read('navigation/RenterTabNavigator.tsx');
     const block = nav.slice(nav.indexOf('const TAB_CONFIG'), nav.indexOf('};', nav.indexOf('const TAB_CONFIG')));
     const icons = [...block.matchAll(/icon: '([^']+)'/g)].map((m) => m[1]);
-    expect(icons).toContain('compass');
+    expect(icons).toContain('grid');
     for (const i of icons) expect(featherSvgData[i], i).toBeTruthy();
   });
   it('My Listings 3-dots icon has SVG data', () => {

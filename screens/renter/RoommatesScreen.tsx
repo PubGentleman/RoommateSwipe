@@ -54,6 +54,8 @@ import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/
 import FeatureGateModal from '../../components/FeatureGateModal';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
+import { NativeDiscoverModeSwitcher, NativeDiscoverFilterStrip, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
+import { useDiscoverEmbedded } from '../../contexts/DiscoverEmbedContext';
 import { RoommateFilterSheet, MatchFilters, DEFAULT_FILTERS, getActiveFilterCount, getActiveFilterChips, removeFilterChip, loadSavedFilters, saveFilters, applyFiltersToProfiles } from '../../components/RoommateFilterSheet';
 import { PlanBadge } from '../../components/PlanBadge';
 import { normalizeRenterPlan, getRenterPlanLimits, canSwipe } from '../../constants/renterPlanLimits';
@@ -208,6 +210,15 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
 });
 
 const RoommatesScreenInner = () => {
+  const roommatesEmbedded = useDiscoverEmbedded();
+  const [nativeSavedRoommates, setNativeSavedRoommates] = useState<Set<string>>(new Set());
+  const toggleNativeSavedRoommate = (id: string) => {
+    setNativeSavedRoommates((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
   const monetization = useMonetizationFlags();
   if (Platform.OS === 'web') return <WebRoommatesScreen />;
   'use no memo';
@@ -1714,6 +1725,20 @@ const RoommatesScreenInner = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
+      {roommatesEmbedded ? (
+        <View testID="native-discover-roommates-chrome">
+          <NativeDiscoverModeSwitcher active="roommates" visible />
+          <NativeDiscoverFilterStrip
+            count={activeFilterChips.length}
+            onOpenFilters={() => setShowFilterSheet(true)}
+            chips={[
+              { key: 'neighborhood', label: 'Neighborhood', onPress: () => setShowFilterSheet(true) },
+              { key: 'budget', label: 'Budget', onPress: () => setShowFilterSheet(true) },
+              { key: 'movein', label: 'Move-in', onPress: () => setShowFilterSheet(true) },
+            ]}
+          />
+        </View>
+      ) : (
       <AppHeader
         title="Roommates"
         role="renter"
@@ -1740,6 +1765,7 @@ const RoommatesScreenInner = () => {
           </>
         }
       />
+      )}
 
       {renderCitySelector()}
 
@@ -2191,6 +2217,28 @@ const RoommatesScreenInner = () => {
         )}
       </View>
 
+      {roommatesEmbedded ? (
+      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 28, paddingVertical: 10 }} testID="native-roommate-actions">
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Pressable onPress={() => handleSwipeAction('nope')} accessibilityRole="button" accessibilityLabel="Pass" testID="native-roommate-pass" style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: theme.card || '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' }}>
+            <Feather name="x" size={26} color={theme.text || '#111111'} />
+          </Pressable>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary }}>Pass</Text>
+        </View>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Pressable onPress={() => { if (currentProfile?.id) toggleNativeSavedRoommate(String(currentProfile.id)); }} accessibilityRole="button" accessibilityLabel="Save" testID="native-roommate-save" style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFE9E6', alignItems: 'center', justifyContent: 'center' }}>
+            <Feather name="bookmark" size={24} color="#111111" />
+          </Pressable>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary }}>Save</Text>
+        </View>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Pressable onPress={() => handleSwipeAction('like')} accessibilityRole="button" accessibilityLabel="Connect" testID="native-roommate-connect" style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}>
+            <Feather name="send" size={26} color="#111111" />
+          </Pressable>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary }}>Connect</Text>
+        </View>
+      </View>
+      ) : (
       <View style={styles.actionRow} ref={roommatesTour.setRef('matchInsights')} collapsable={false}>
         <Pressable
           style={[styles.actionBtnSm, styles.actionUndo, { opacity: lastSwipedProfile ? 1 : 0.4 }]}
@@ -2234,6 +2282,7 @@ const RoommatesScreenInner = () => {
           <Feather name="heart" size={28} color="#2ecc71" />
         </Pressable>
       </View>
+      )}
 
       <MatchCelebrationModal
         visible={showMatch}

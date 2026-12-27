@@ -15,6 +15,8 @@ import {
   type DiscoverTab,
 } from '../../utils/discoverTab';
 import { palette } from '../../constants/tokens';
+import { NativeDiscoverTopBar, NativeDiscoverSearchProvider, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
+import { useMobileDiscoverModeListener } from '../../components/web/MobileDiscoverChrome';
 
 /**
  * Merged Discover hub for iOS/Android and mobile web inside RenterTabNavigator.
@@ -23,7 +25,15 @@ import { palette } from '../../constants/tokens';
  * privacy isolation (ExploreStackNavigator never receives peer roommate fields;
  * RoommatesStackNavigator never receives listing fields).
  */
-export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: DiscoverTab }) {
+export function DiscoverScreen(props: { initialTab?: DiscoverTab }) {
+  return (
+    <NativeDiscoverSearchProvider>
+      <DiscoverScreenInner {...props} />
+    </NativeDiscoverSearchProvider>
+  );
+}
+
+function DiscoverScreenInner({ initialTab = 'rooms' }: { initialTab?: DiscoverTab }) {
   const insets = useSafeAreaInsets();
   const windowWidth = useWindowDimensions().width;
   const hideSegmentOnMobileWeb = Platform.OS === 'web' && windowWidth < 768;
@@ -70,6 +80,11 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
     }
   }, [paramTab, initialTab, wholeOnly, allowRoommates, userId, showRoommatesToggle]);
 
+  useMobileDiscoverModeListener((next) => {
+    if (!showRoommatesToggle && next === 'roommates') return;
+    setActiveTab(next);
+  });
+
   const switchSegment = (next: DiscoverTab) => {
     if (!showRoommatesToggle && next === 'roommates') return;
     setActiveTab(next);
@@ -84,7 +99,8 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]} testID="discover-screen">
-      {showRoommatesToggle && !hideSegmentOnMobileWeb ? (
+      {Platform.OS !== 'web' ? <NativeTopBarSlot /> : null}
+      {false && showRoommatesToggle && !hideSegmentOnMobileWeb ? (
         <View
           style={[
             styles.segmentBar,
@@ -163,6 +179,11 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
       </View>
     </View>
   );
+}
+
+function NativeTopBarSlot() {
+  const { q, setQ } = useNativeDiscoverSearch();
+  return <NativeDiscoverTopBar search={q} onSearch={setQ} />;
 }
 
 const styles = StyleSheet.create({

@@ -9,6 +9,7 @@ import { isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../util
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { resolveDiscoverTab, type DiscoverTab } from '../../utils/discoverTab';
+import { useMobileDiscoverModeListener } from '../../components/web/MobileDiscoverChrome';
 
 export type { DiscoverTab };
 export { resolveDiscoverTab };
@@ -92,6 +93,11 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
     }
   }, [roomsOnly, paramTab, navigation]);
 
+  useMobileDiscoverModeListener((next) => {
+    if (roomsOnly && next === 'roommates') return;
+    setActiveTab(next);
+  });
+
   const switchTab = (next: DiscoverTab) => {
     if (roomsOnly && next === 'roommates') return;
     setActiveTab(next);
@@ -104,6 +110,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
     <WebPage>
       {mobileFlow ? (
         <ScrollView style={s.mobileScroll} contentContainerStyle={s.mobileScrollContent} testID="discover-mobile-scroll">
+      {false ? (
       <View style={[s.hubHeader, s.hubHeaderMobile, { backgroundColor: c.bg }]} testID="discover-hub-header">
         <View style={[s.hubInner, mobileFlow && { flexDirection: 'column', alignItems: 'stretch', gap: 8 }]}>
           <View style={s.titleGroup}>
@@ -152,6 +159,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
           </ScrollView>
         </View>
       </View>
+      ) : null}
 
           <View style={s.contentFlow}>
         {activeTab === 'rooms' || roomsOnly ? (

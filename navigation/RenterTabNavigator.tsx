@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { ExploreStackNavigator } from './ExploreStackNavigator';
 import { DiscoverScreen } from '../screens/renter/DiscoverScreen';
+import { AIAssistantScreen } from '../screens/renter/AIAssistantScreen';
 import { EventsStackNavigator } from './EventsStackNavigator';
 import { RoommatesStackNavigator } from './RoommatesStackNavigator';
 import { GroupsStackNavigator } from './GroupsStackNavigator';
@@ -34,6 +35,7 @@ import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
 import { palette } from '../constants/tokens';
 export type RenterTabParamList = {
+  Pi: undefined;
   Discover: { tab?: 'rooms' | 'explore' | 'roommates'; viewListingId?: string } | undefined;
   Explore: { viewListingId?: string } | undefined;
   Roommates: undefined;
@@ -49,7 +51,8 @@ export type RenterTabParamList = {
 const Tab = createBottomTabNavigator<RenterTabParamList>();
 
 const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
-  Discover: { icon: 'compass', label: RENTER_TAB_LABELS.Discover },
+  Discover: { icon: 'grid', label: RENTER_TAB_LABELS.Discover },
+  Pi: { icon: 'cpu', label: 'Pi' },
   Explore: { icon: 'search', label: 'Explore' },
   Roommates: { icon: 'users', label: RENTER_TAB_LABELS.Roommates },
   Groups: { icon: 'grid', label: 'Groups' },
@@ -97,7 +100,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           const index = state.routes.indexOf(route);
           const isFocused = state.index === index;
           const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
-          const color = isFocused ? theme.primary : theme.tabIconDefault;
+          const color = isFocused ? '#FF5A4A' : theme.tabIconDefault;
           // CTO-63: the Messages badge is real unread messages, not notifications.
           const messageBadge = route.name === 'Messages' && unreadMessageCount > 0;
           const showBadge = messageBadge;
@@ -130,7 +133,13 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           return (
             <Pressable key={route.key} onPress={onPress} style={tabStyles.tab}>
               <View>
+                {route.name === 'Pi' ? (
+                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#111111', fontWeight: '800', fontSize: 15 }}>π</Text>
+                  </View>
+                ) : (
                 <Feather name={config.icon as any} size={22} color={color} />
+                )}
                 {showBadge ? (
                   <View style={tabStyles.badge}>
                     <Text style={tabStyles.badgeText}>
@@ -139,7 +148,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                   </View>
                 ) : null}
               </View>
-              <Text style={[tabStyles.label, { color }]}>{config.label}</Text>
+              <Text style={[tabStyles.label, { color: isFocused ? '#C62F28' : color, fontSize: 14 }]}>{config.label}</Text>
             </Pressable>
           );
         })}
@@ -389,6 +398,9 @@ function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+const PiTab = () => (
+  <FeatureErrorBoundary featureName="Pi"><AIAssistantScreen /></FeatureErrorBoundary>
+);
 const DiscoverTab = () => (
   <FeatureErrorBoundary featureName="Discover"><DiscoverScreen /></FeatureErrorBoundary>
 );
@@ -485,6 +497,7 @@ export const RenterTabNavigator = () => {
       {/* Visible tabs are exactly RENTER_TABS (utils/roleAccess). The screens below the first five stay registered so existing
           links keep working (My Group, Saved, Events are also reachable from Groups / Profile) but they are not in the bar. */}
       <Tab.Screen name="Discover" component={DiscoverTab} />
+      <Tab.Screen name="Pi" component={PiTab} />
       <Tab.Screen name="Groups" component={GroupsTab} />
       {/* Legacy alias tabs stay registered so existing navigate('Explore' | 'Roommates') calls keep working */}
       <Tab.Screen name="Explore" component={ExploreTab} />

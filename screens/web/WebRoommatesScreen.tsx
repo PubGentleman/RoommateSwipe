@@ -1,3 +1,5 @@
+import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
+import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { withLoadTimeout } from '../../utils/authBootstrap';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
@@ -13,6 +15,9 @@ import { whatIDoLine } from '../../utils/matchingCore';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Button, Sub, WebPage } from './_shell';
+import { MobileDiscoverModeSwitcher, MobileDiscoverFilterStrip, MD } from '../../components/web/MobileDiscoverChrome';
+import { MobileRoommateDeck } from '../../components/web/MobileRoommateDeck';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notify, confirmAction } from './_actions';
 import { reportUser, blockUser } from '../../services/moderationService';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
@@ -394,6 +399,24 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     }
   };
 
+  const mobileDeck = Platform.OS === 'web' && width < 768;
+  const [savedRoommateIds, setSavedRoommateIds] = useState<Set<string>>(new Set());
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  useEffect(() => {
+    if (!mobileDeck || !user?.id) return;
+    AsyncStorage.getItem('@rhome/saved_roommates_' + user.id).then((raw) => {
+      try { const arr = raw ? JSON.parse(raw) : []; if (Array.isArray(arr)) setSavedRoommateIds(new Set(arr)); } catch { /* ignore */ }
+    }).catch(() => undefined);
+  }, [mobileDeck, user?.id]);
+  const toggleSavedRoommate = (id: string) => {
+    setSavedRoommateIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      if (user?.id) AsyncStorage.setItem('@rhome/saved_roommates_' + user.id, JSON.stringify([...next])).catch(() => undefined);
+      return next;
+    });
+  };
+
   if (loading) {
     return (
       <Wrap>
@@ -412,6 +435,76 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           <Sub style={{ marginBottom: 12 }}>{error}</Sub>
           <Button label="Try again" onPress={() => load(deckMode)} />
         </View>
+      </Wrap>
+    );
+  }
+
+  if (mobileDeck) {
+    const deckCards = filtered.filter((c) => !hiddenIds.has(c.id));
+    const activeCount = (neighborhood ? 1 : 0) + (maxBudget ? 1 : 0) + (moveInWindow !== 'any' ? 1 : 0);
+    return (
+      <Wrap>
+        <RenterGateArea reason="roommate_swipe" mode="blur">
+        <View style={{ backgroundColor: MD.canvas, paddingBottom: 24 }} testID="mobile-roommates-screen">
+          <MobileDiscoverModeSwitcher active="roommates" visible={!isWholeOrGroupRenterProfile(user as any) && canAccessRoute(resolveAppRole(user as any), 'WebRoommates')} />
+          <MobileDiscoverFilterStrip
+            count={activeCount}
+            onOpenFilters={() => setMobileFiltersOpen((v) => !v)}
+            chips={[
+              { key: 'neighborhood', label: neighborhood || 'Neighborhood', active: !!neighborhood, onPress: () => setMobileFiltersOpen(true) },
+              { key: 'budget', label: 'Budget', active: !!maxBudget, onPress: () => setMobileFiltersOpen(true) },
+              { key: 'movein', label: moveInWindow === 'any' ? 'Move-in' : MOVE_IN_LABELS[moveInWindow], active: moveInWindow !== 'any', onPress: () => setMobileFiltersOpen(true) },
+            ]}
+          />
+          {mobileFiltersOpen ? (
+            <View style={mrs.sheet} testID="mobile-roommates-filters">
+              <Text style={mrs.sheetTitle}>Filters{activeCount ? ' · ' + activeCount : ''}</Text>
+              <Text style={mrs.label}>Neighborhood</Text>
+              <View style={mrs.row}>
+                <Pressable onPress={() => setNeighborhood('')} style={[mrs.choice, !neighborhood && mrs.choiceOn]}><Text style={mrs.choiceText}>Any</Text></Pressable>
+                {neighborhoods.slice(0, 8).map((n) => (
+                  <Pressable key={n} onPress={() => setNeighborhood(n)} style={[mrs.choice, neighborhood === n && mrs.choiceOn]}><Text style={mrs.choiceText}>{n}</Text></Pressable>
+                ))}
+              </View>
+              <Text style={mrs.label}>Move-in</Text>
+              <View style={mrs.row}>
+                {(['any', '30', '60', '90'] as MoveInWindow[]).map((k) => (
+                  <Pressable key={k} onPress={() => setMoveInWindow(k)} style={[mrs.choice, moveInWindow === k && mrs.choiceOn]}><Text style={mrs.choiceText}>{MOVE_IN_LABELS[k]}</Text></Pressable>
+                ))}
+              </View>
+              <View style={mrs.footer}>
+                <Pressable onPress={() => { setNeighborhood(''); setMoveInWindow('any'); setMaxBudget(null); }} style={mrs.reset}><Text style={mrs.resetText}>Reset</Text></Pressable>
+                <Pressable onPress={() => setMobileFiltersOpen(false)} style={mrs.show}><Text style={mrs.showText}>Show roommates</Text></Pressable>
+              </View>
+            </View>
+          ) : null}
+          {loading ? (
+            <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+          ) : error ? (
+            <View style={{ padding: 24, alignItems: 'center' }}><Sub>{error}</Sub><Button label="Try again" onPress={() => load(deckMode)} /></View>
+          ) : (
+            <MobileRoommateDeck
+              cards={deckCards.map((c) => ({
+                id: c.id,
+                name: c.name,
+                displayName: nameWithAge(c.name, renterAgeForViewer(user as any, { id: c.id, age: c.age })),
+                neighborhood: c.neighborhood,
+                budget: c.budget,
+                moveIn: c.moveInDate ? 'Move-in ' + new Date(c.moveInDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : undefined,
+                commute: c.transitWhy,
+                tags: c.tags || [],
+                photo: c.photo,
+                piTake: c.why && c.why.length ? c.why[0] : undefined,
+              }))}
+              savedIds={savedRoommateIds}
+              onPass={(id) => { const c = deckCards.find((x) => x.id === id); if (c) void onPass(c); }}
+              onSave={toggleSavedRoommate}
+              onConnect={(id) => { const c = deckCards.find((x) => x.id === id); if (c) void onLike(c); }}
+              onOpen={(id) => { const c = deckCards.find((x) => x.id === id); if (c) onView(c); }}
+            />
+          )}
+        </View>
+        </RenterGateArea>
       </Wrap>
     );
   }
@@ -916,4 +1009,19 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', padding: 48,
     borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg,
   },
+});
+
+const mrs = StyleSheet.create({
+  sheet: { marginHorizontal: 16, marginTop: 8, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, gap: 8, borderWidth: 1, borderColor: '#E5E7EB' },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: '#111111' },
+  label: { fontSize: 14, fontWeight: '700', color: '#4A4F55', marginTop: 6 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choice: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  choiceOn: { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' },
+  choiceText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  footer: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  reset: { minHeight: 48, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
+  resetText: { fontSize: 15, fontWeight: '700', color: '#111111' },
+  show: { flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
+  showText: { fontSize: 15, fontWeight: '700', color: '#111111' },
 });

@@ -45,8 +45,8 @@ describe('resolveAppRole', () => {
 
 describe('exact navigation per role', () => {
   it('renter nav is exactly Discover, Groups, Messages, Profile (Explore + Roommates merged into Discover)', () => {
-    expect([...RENTER_TABS]).toEqual(['Discover', 'Groups', 'Messages', 'Profile']);
-    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Discover', 'Groups', 'Messages', 'Profile']);
+    expect([...RENTER_TABS]).toEqual(['Discover', 'Pi', 'Groups', 'Messages', 'Profile']);
+    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Discover', 'Pi', 'Groups', 'Messages', 'Profile']);
     expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Discover', 'Pi Daily Feed', 'Groups', 'Messages', 'Profile']);
   });
   it('host bottom bar is exactly Dashboard, My Listings, Inquiries, Messages, Profile (web nav: Inquiries instead of Applications)', () => {
@@ -69,7 +69,7 @@ describe('exact navigation per role', () => {
     expect(canAccessRoute('renter', 'WebApplications')).toBe(false);
   });
   it('visibleTabs keeps only the role tabs, in the role order, and drops hidden-but-registered ones', () => {
-    const routes = ['Messages', 'Events', 'Profile', 'Discover', 'Explore', 'Saved', 'Groups', 'Roommates', 'Admin', 'MyGroup'].map((name) => ({ name }));
+    const routes = ['Pi', 'Messages', 'Events', 'Profile', 'Discover', 'Explore', 'Saved', 'Groups', 'Roommates', 'Admin', 'MyGroup'].map((name) => ({ name }));
     expect(visibleTabs(routes, RENTER_TABS).map((r) => r.name)).toEqual([...RENTER_TABS]);
     expect(visibleTabs([{ name: 'Groups' }, { name: 'Listings' }, { name: 'Messages' }, { name: 'Dashboard' }], HOST_TABS).map((r) => r.name)).toEqual(['Dashboard', 'Listings', 'Messages']);
   });

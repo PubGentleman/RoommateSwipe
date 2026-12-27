@@ -53,7 +53,7 @@ export const initialActiveMode = (role?: string | null, stored?: string | null):
 export const isHostSide = (role: AppRole): boolean => role !== 'renter';
 
 /** Exact tab order per role (React Navigation route names). Agent and company have their own tab sets in HostTabNavigator. */
-export const RENTER_TABS = ['Discover', 'Groups', 'Messages', 'Profile'] as const;
+export const RENTER_TABS = ['Discover', 'Pi', 'Groups', 'Messages', 'Profile'] as const;
 // Dec 14 2026 (Errol approved): individual hosts see Dashboard first in the bottom bar; the app still opens on Listings.
 // Dec 27 2026 (Errol approved): the redundant host Applications tab is replaced by Inquiries.
 export const HOST_TABS = ['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile'] as const;
@@ -67,7 +67,7 @@ export function renterTabsFor(searchType: string | null | undefined, listingPref
 
 /** Labels shown in the tab bars and sidebars (route name -> label). */
 export const RENTER_TAB_LABELS: Record<string, string> = {
-  Discover: 'Discover', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
+  Discover: 'Discover', Pi: 'Pi', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
 };
 export const HOST_TAB_LABELS: Record<string, string> = {
   Dashboard: 'Dashboard', Listings: 'My Listings', Inquiries: 'Inquiries', Messages: 'Messages', Profile: 'Profile',

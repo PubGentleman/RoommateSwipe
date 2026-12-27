@@ -6,6 +6,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDime
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
+import { MobileDiscoverModeSwitcher, MobileDiscoverFilterStrip, useMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
@@ -142,12 +143,22 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   // filter chips, All/Saved row and Save search fixed above a tiny inner listing scroller. On phones it now
   // uses the same flowing layout inside one page scroll, so the whole page moves together.
   const standaloneMobileFlow = !embedded && Platform.OS === 'web' && width < 768;
+  // CTO-163: the mobile web top bar owns the Search NYC input; mirror it into the listing search.
+  const topBarSearch = useMobileDiscoverSearch();
+  const [mobileHood, setMobileHood] = useState<string | null>(null);
+  const [mobileMoveIn, setMobileMoveIn] = useState<'any' | 'jan' | 'feb' | 'flex'>('any');
+  const [mobileCommute, setMobileCommute] = useState<'any' | '30' | '45'>('any');
+  const [mobileRoomType, setMobileRoomType] = useState<string | null>(null);
   // Dec 27 (Errol): mobile web Discover/Explore stays minimal above the fold. Search + one Filters button only;
   // quick chips, unit type, All/Saved, sort and Save search move into the Filters sheet.
   const compactMobile = Platform.OS === 'web' && width < 768;
   const [standaloneScope, setStandaloneScope] = useState<'all' | 'rooms' | 'whole'>('all');
   const effectiveHubScope = !embedded && compactMobile ? standaloneScope : hubScope;
   const flowLayout = mobileFlow || standaloneMobileFlow;
+  useEffect(() => {
+    if (!compactMobile) return;
+    setSearch(topBarSearch);
+  }, [topBarSearch, compactMobile]);
   const showMap = !!(route.params as any)?.focusListingId && width >= 900;
   const marketCols = width >= 1100 ? 3 : 2;
   const showMarketRail = width >= 1200 && !showMap;
@@ -515,8 +526,26 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       const hidden = new Set(passedIds);
       list = list.filter((l) => !hidden.has(l.id));
     }
+    if (compactMobile && mobileHood) list = list.filter((l) => (l.neighborhood || '').toLowerCase() === mobileHood.toLowerCase());
+    if (compactMobile && mobileRoomType) list = list.filter((l) => l.type === mobileRoomType);
+    if (compactMobile && mobileMoveIn !== 'any' && mobileMoveIn !== 'flex') {
+      const month = mobileMoveIn === 'jan' ? 0 : 1;
+      list = list.filter((l) => {
+        if (!l.availableDate) return true;
+        const d = new Date(l.availableDate);
+        if (Number.isNaN(d.getTime())) return true;
+        return d.getMonth() <= month || d.getFullYear() < 2027;
+      });
+    }
+    if (compactMobile && mobileCommute !== 'any') {
+      const cap = mobileCommute === '30' ? 30 : 45;
+      list = list.filter((l) => {
+        const m = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit).commuteMin;
+        return m == null || m <= cap;
+      });
+    }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);
@@ -618,8 +647,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   return (
     <Wrap>
     <StandaloneMobileScroll enabled={standaloneMobileFlow}>
+    {compactMobile ? null : (
     <MoveBasicsNudge onPress={() => nav.navigate('WebProfileQuestionnaire' as any, { section: 'move' } as any)}
       colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, onPrimary: C.onPrimary }} />
+    )}
     <View style={[s.layout, !showMap && { flexDirection: showMarketRail ? 'row' : 'column' }, flowLayout && s.layoutFlow]}>
       <View style={[
         showMap
@@ -645,6 +676,24 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
         )}
 
+        {compactMobile ? (
+          <View testID="mobile-discover-chrome" style={{ backgroundColor: MD.canvas }}>
+            <MobileDiscoverModeSwitcher
+              active="rooms"
+              visible={!wholeOrGroupOnly && canAccessRoute(viewerRole, 'WebRoommates')}
+            />
+            <MobileDiscoverFilterStrip
+              count={mobileFilterCount + (mobileHood ? 1 : 0) + (mobileMoveIn !== 'any' ? 1 : 0) + (mobileCommute !== 'any' ? 1 : 0) + (mobileRoomType ? 1 : 0)}
+              onOpenFilters={openFilters}
+              chips={[
+                { key: 'neighborhood', label: mobileHood || 'Neighborhood', active: !!mobileHood, onPress: openFilters },
+                { key: 'budget', label: 'Budget', active: advanced.minPrice != null || (advanced.maxPrice != null && advanced.maxPrice < BUDGET_NO_LIMIT), onPress: openFilters },
+                { key: 'movein', label: mobileMoveIn === 'any' ? 'Move-in' : mobileMoveIn === 'jan' ? 'Jan 1' : mobileMoveIn === 'feb' ? 'Feb 1' : 'Flexible', active: mobileMoveIn !== 'any', onPress: openFilters },
+              ]}
+            />
+          </View>
+        ) : null}
+        {compactMobile ? null : (
         <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: compactMobile ? 8 : 12 }]}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%' }}>
             <TextInput
@@ -716,6 +765,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           ) : null}
         </View>
 
+        )}
         {compactMobile ? null : (
         <View style={s.tabsRow}>
           <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -770,7 +820,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
         {/* Pass 21: flex:1 + minHeight:0 keeps the listing scroller filling the space above the Discover commute Pi bar,
             so on mobile /explore it never collapses to a sliver at max scroll. */}
-        <ListingScroll mobileFlow={flowLayout} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom]}>
+        <ListingScroll mobileFlow={flowLayout} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom, compactMobile && { paddingHorizontal: 16, paddingTop: 6, gap: 14 }]}>
           {canUseGroups && !compactMobile ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -873,6 +923,57 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
             const savedNow = saved.includes(l.id);
             const tInfo = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
+            if (compactMobile) {
+              const whole = l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || '');
+              const typeLabel = whole ? (l.beds === 'studio' ? 'Studio Whole Apt' : l.beds ? l.beds + 'BR Whole Apt' : 'Whole Apt') : l.type;
+              const avail = (() => {
+                if (!l.availableDate) return '';
+                const d = new Date(l.availableDate);
+                if (Number.isNaN(d.getTime())) return '';
+                return 'Available ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+              })();
+              const facts: string[] = [];
+              if (l.hostLivesIn) facts.push('Host lives here');
+              if (tInfo && (tInfo as any).label) facts.push(String((tInfo as any).label));
+              else if (tInfo && typeof (tInfo as any).commuteMin === 'number') facts.push((tInfo as any).commuteMin + ' min commute');
+              for (const a of l.amenities || []) { if (facts.length >= 3) break; if (!facts.includes(a)) facts.push(a); }
+              if (!whole && facts.length < 3 && !facts.includes('Private room') && l.type === 'Private Room') facts.push('Private room');
+              return (
+                <View key={l.id} style={mcs.card} testID={'listing-card-' + l.id}>
+                  <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={'Open ' + (l.title || l.neighborhood) + ' ' + l.price}>
+                    <View style={mcs.photo}>
+                      {l.photo ? <Image source={{ uri: l.photo }} style={s.cardImgPhoto} resizeMode="cover" /> : <Text style={s.photoPlaceholderText}>Photo</Text>}
+                      <SaveBookmarkButton saved={savedNow} onPress={() => toggleSaved(l.id)} label={savedNow ? 'Remove from saved' : 'Save listing'} testID={'explore-save-' + l.id} />
+                    </View>
+                  </Pressable>
+                  <View style={mcs.body}>
+                    <Pressable onPress={() => onCardPress(l.id)}>
+                      <Text style={mcs.price} numberOfLines={1}>{l.price.replace('/mo', '')}/mo · {typeLabel}</Text>
+                      <Text style={mcs.meta} numberOfLines={1}>{(l.neighborhood || 'NYC')}{avail ? ' · ' + avail : ''}</Text>
+                    </Pressable>
+                    {facts.length ? (
+                      <View style={mcs.chips}>
+                        {facts.slice(0, 3).map((f) => (
+                          <View key={f} style={mcs.chip}><Text style={mcs.chipText} numberOfLines={1}>{f}</Text></View>
+                        ))}
+                      </View>
+                    ) : null}
+                    <View style={mcs.actions}>
+                      <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel="Message host" testID={'message-listing-' + l.id} style={mcs.msg}>
+                        <Feather name="message-circle" size={16} color="#111111" />
+                        <Text style={mcs.msgText}>Message host</Text>
+                      </Pressable>
+                      {canUseGroups ? (
+                        <Pressable onPress={() => { try { nav.navigate('WebListingGroups' as any, { id: l.id }); } catch { try { nav.navigate('WebGroups'); } catch {} } }} accessibilityRole="button" accessibilityLabel="Group" testID={'group-listing-' + l.id} style={mcs.group}>
+                          <Feather name="users" size={16} color="#111111" />
+                          <Text style={mcs.groupText}>Group</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                </View>
+              );
+            }
             return (
               <View key={l.id} style={[s.card, listingCardWidth(marketCols)]} testID={'listing-card-' + l.id}>
                 <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
@@ -954,7 +1055,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </View>
             );
           })}
-                  {canUseGroups && compactMobile ? (
+                  {false && canUseGroups && compactMobile ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={s.groupCardTitle}>Place-With-My-Group</Text>
@@ -1015,6 +1116,59 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     </View>
     <FiltersModal
       visible={filtersOpen}
+      sheet={compactMobile}
+      activeCount={mobileFilterCount + (mobileHood ? 1 : 0) + (mobileMoveIn !== 'any' ? 1 : 0) + (mobileCommute !== 'any' ? 1 : 0) + (mobileRoomType ? 1 : 0)}
+      onMobileReset={() => { setMobileHood(null); setMobileMoveIn('any'); setMobileCommute('any'); setMobileRoomType(null); }}
+      mobileExtras={(
+        <View style={{ gap: 18 }} testID="mobile-discover-sheet-sections">
+          <View>
+            <Text style={fs.sectionLabel}>Move-in</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([['any', 'Any time'], ['jan', 'Jan 1'], ['feb', 'Feb 1'], ['flex', 'Flexible']] as const).map(([k, label]) => (
+                <Pressable key={k} onPress={() => setMobileMoveIn(k)} accessibilityRole="button" accessibilityState={{ selected: mobileMoveIn === k }} style={[fs.choice, fs.sheetChoice, mobileMoveIn === k && fs.choiceActive]}>
+                  <Text style={[fs.choiceText, mobileMoveIn === k && fs.choiceTextActive]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View>
+            <Text style={fs.sectionLabel}>Neighborhoods</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {Array.from(new Set(listings.map((l) => l.neighborhood).filter(Boolean))).slice(0, 8).map((hood) => {
+                const on = mobileHood === hood;
+                return (
+                  <Pressable key={hood} onPress={() => setMobileHood(on ? null : hood)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[fs.choice, fs.sheetChoice, on && fs.choiceActive]}>
+                    <Text style={[fs.choiceText, on && fs.choiceTextActive]}>{hood}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          <View>
+            <Text style={fs.sectionLabel}>Commute</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([['any', 'Any'], ['30', 'Under 30 min to Midtown'], ['45', 'Under 45 min']] as const).map(([k, label]) => (
+                <Pressable key={k} onPress={() => setMobileCommute(k)} accessibilityRole="button" accessibilityState={{ selected: mobileCommute === k }} style={[fs.choice, fs.sheetChoice, mobileCommute === k && fs.choiceActive]}>
+                  <Text style={[fs.choiceText, mobileCommute === k && fs.choiceTextActive]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View>
+            <Text style={fs.sectionLabel}>Room type</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([['Private Room', 'Private room'], ['Shared Room', 'Shared room'], ['Entire Unit', 'Whole apartment']] as const).filter(([k]) => !(wholeOrGroupOnly && k !== 'Entire Unit')).map(([k, label]) => {
+                const on = mobileRoomType === k;
+                return (
+                  <Pressable key={k} onPress={() => setMobileRoomType(on ? null : k)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[fs.choice, fs.sheetChoice, on && fs.choiceActive]}>
+                    <Text style={[fs.choiceText, on && fs.choiceTextActive]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      )}
       initial={advanced}
       onClose={() => setFiltersOpen(false)}
       extraTop={compactMobile ? (
@@ -1122,12 +1276,20 @@ function FiltersModal({
   onClose,
   onApply,
   extraTop,
+  sheet = false,
+  mobileExtras,
+  onMobileReset,
+  activeCount = 0,
 }: {
   visible: boolean;
   initial: ExploreAdvancedFilters;
   onClose: () => void;
   onApply: (next: ExploreAdvancedFilters) => void;
   extraTop?: React.ReactNode;
+  sheet?: boolean;
+  mobileExtras?: React.ReactNode;
+  onMobileReset?: () => void;
+  activeCount?: number;
 }) {
   const [draft, setDraft] = useState<ExploreAdvancedFilters>(initial);
   const [minStr, setMinStr] = useState<string>(initial.minPrice != null ? String(initial.minPrice) : '');
@@ -1166,17 +1328,18 @@ function FiltersModal({
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <Pressable style={fs.backdrop} onPress={onClose}>
-        <Pressable style={fs.panel} onPress={(e) => e.stopPropagation()}>
+      <Pressable style={[fs.backdrop, sheet && fs.sheetBackdrop]} onPress={onClose}>
+        <Pressable style={[fs.panel, sheet && fs.sheetPanel]} onPress={(e) => e.stopPropagation()} testID={sheet ? 'mobile-discover-filters-sheet' : undefined}>
+          {sheet ? <View style={fs.grabber} /> : null}
           <View style={fs.header}>
-            <Text style={fs.title}>Filters</Text>
+            <Text style={fs.title}>{sheet ? (activeCount > 0 ? 'Filters · ' + activeCount : 'Filters') : 'Filters'}</Text>
             <Pressable onPress={onClose} accessibilityLabel="Close filters" style={fs.closeBtn}>
               <Feather name="x" size={18} color={C.ink2} />
             </Pressable>
           </View>
 
-          <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ padding: 20, gap: 22 }}>
-            {extraTop}
+          <ScrollView style={sheet ? { flexGrow: 1 } : { maxHeight: 460 }} contentContainerStyle={{ padding: 20, gap: 22 }}>
+            {sheet ? mobileExtras : extraTop}
             <View>
               <Text style={fs.sectionLabel}>Price range</Text>
               <BudgetRangeSlider
@@ -1235,11 +1398,11 @@ function FiltersModal({
           </ScrollView>
 
           <View style={fs.footer}>
-            <Pressable onPress={handleReset} style={fs.resetBtn}>
+            <Pressable onPress={() => { handleReset(); onMobileReset?.(); }} style={[fs.resetBtn, sheet && fs.sheetReset]}>
               <Text style={fs.resetBtnText}>Reset</Text>
             </Pressable>
-            <Pressable onPress={handleApply} style={fs.applyBtn}>
-              <Text style={fs.applyBtnText}>Apply filters</Text>
+            <Pressable onPress={handleApply} style={[fs.applyBtn, sheet && fs.sheetApply]}>
+              <Text style={fs.applyBtnText}>{sheet ? 'Show listings' : 'Apply filters'}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -1285,6 +1448,12 @@ const fs = StyleSheet.create({
   resetBtnText: { fontSize: 14, color: C.ink2, fontWeight: '600' },
   applyBtn: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10, backgroundColor: C.primary },
   applyBtnText: { fontSize: 14, color: '#111111', fontWeight: '700' },
+  sheetBackdrop: { justifyContent: 'flex-end', alignItems: 'stretch', padding: 0, backgroundColor: 'rgba(17,17,17,0.45)' },
+  sheetPanel: { maxWidth: '100%' as any, borderRadius: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: 72, maxHeight: '100%' as any, flexShrink: 1, borderWidth: 0 },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D1D5DB', marginTop: 8 },
+  sheetChoice: { minHeight: 44, justifyContent: 'center' },
+  sheetReset: { minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: '#E5E7EB', justifyContent: 'center' },
+  sheetApply: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', backgroundColor: '#FF5A4A' },
 });
 
 const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode; dashed?: boolean; active?: boolean; onPress?: () => void }) => (
@@ -1485,4 +1654,29 @@ const s = StyleSheet.create({
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 999,
     paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 6,
   },
+});
+
+const mcs = StyleSheet.create({
+  card: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(17,17,17,0.06)',
+    marginBottom: 14,
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 2px rgba(17,17,17,0.05), 0 4px 14px rgba(17,17,17,0.06)' } as any) : {}),
+  },
+  photo: { width: '100%', height: 300, backgroundColor: '#F2F3F5', position: 'relative' as any, overflow: 'hidden' },
+  body: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 6 },
+  price: { fontSize: 19, fontWeight: '800', color: '#111111', letterSpacing: -0.2, ...(Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {}) },
+  meta: { fontSize: 15, color: '#4A4F55', marginTop: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, maxWidth: '100%' },
+  chip: { backgroundColor: '#F2F3F5', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '100%', flexShrink: 1 },
+  chipText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  msg: { flex: 1.4, minHeight: 44, borderRadius: 999, backgroundColor: '#FF5A4A', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
+  msgText: { fontSize: 15, fontWeight: '700', color: '#111111' },
+  group: { flex: 1, minHeight: 44, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
+  groupText: { fontSize: 15, fontWeight: '700', color: '#111111' },
 });
