@@ -115,9 +115,10 @@ describe('agent / company stay hidden in the beta', () => {
   });
   it('web sign-up, web host onboarding, native sign-up and native host-type pickers all use the helper', () => {
     expect(read('screens/web/WebSignUpScreen.tsx')).toContain('ROLES.filter((r) => isHostTypeSelectable(r.key))');
-    expect(read('screens/web/WebHostOnboardingScreen.tsx')).toContain('TYPES.filter((t) => isHostTypeSelectable(t.key))');
+    // Dec 27 2026 (Errol): host onboarding now offers the four host roles (Live-in Host, Landlord / Owner, Licensed Agent, Management Company).
+    expect(read('screens/web/WebHostOnboardingScreen.tsx')).toContain('HOST_LISTING_ROLES.map(');
+    expect(read('screens/host/onboarding/HostTypeSelectScreen.tsx')).toContain('HOST_LISTING_ROLES.map(');
     expect(read('screens/auth/SignUpFlow.tsx')).toContain('ACCOUNT_TYPES.filter((type) => isHostTypeSelectable(type.id))');
-    expect(read('screens/host/onboarding/HostTypeSelectScreen.tsx')).toContain('isHostTypeSelectable(t.id)');
   });
   it('their screens and tab sets still exist (code paths intact)', () => {
     expect(read('navigation/HostTabNavigator.tsx')).toContain("hostType === 'agent'");

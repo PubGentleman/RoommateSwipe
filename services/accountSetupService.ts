@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase';
 
 export interface HostSetupInput {
   role?: 'renter' | 'host';
-  hostType?: 'individual' | 'company' | 'agent';
+  hostType?: 'individual' | 'landlord' | 'company' | 'agent';
   /** Start (or restart inside the 24h grace window) the host-type lock. The server sets the time. */
   lock?: boolean;
   changeRequested?: boolean;

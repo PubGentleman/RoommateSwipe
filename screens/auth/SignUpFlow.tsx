@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { BEDROOM_CHOICES, WHOLE_APARTMENT_GROUP_CHOICES, wholeApartmentIntent, type BedroomChoice, type WholeApartmentGroupChoice } from '../../utils/wholeApartment';
 import { isHostTypeSelectable } from '../../utils/roleAccess';
+import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -72,12 +73,11 @@ const PROPERTY_TYPES = [
   { id: 'studio', icon: 'square', label: 'Studio' },
 ];
 
+// Dec 27 2026 (Errol): two top-level choices only, same shared metadata as web signup.
+// Host roles are picked once during host onboarding (HostTypeSelectScreen).
 const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description: string; color: string }[] = [
-  { id: 'renter', icon: 'search', label: 'Renter', description: "I'm looking for a place to rent", color: '#6C63FF' },
-  { id: 'individual', icon: 'key', label: 'Host', description: 'I rent out my own property', color: '#3B82F6' },
-
-  { id: 'agent', icon: 'briefcase', label: 'Agent', description: "I'm a licensed real estate agent", color: '#F59E0B' },
-  { id: 'company', icon: 'grid', label: 'Company', description: 'I manage properties for clients', color: '#22C55E' },
+  { id: 'renter', icon: 'search', label: SIGNUP_TOP_LEVEL_ROLES[0].title, description: SIGNUP_TOP_LEVEL_ROLES[0].description, color: '#6C63FF' },
+  { id: 'individual', icon: 'home', label: SIGNUP_TOP_LEVEL_ROLES[1].title, description: SIGNUP_TOP_LEVEL_ROLES[1].description, color: '#3B82F6' },
 ];
 
 
@@ -602,8 +602,8 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
         <RhomeLogo variant="horizontal" size="sm" />
       </View>
       <View style={styles.stepContent}>
-        <Text style={styles.headline}>Who are you?</Text>
-        <Text style={styles.subheadline}>This shapes your entire Rhome experience</Text>
+        <Text style={styles.headline}>What brings you to Rhome?</Text>
+        <Text style={styles.subheadline}>Pick one to get started</Text>
         <View style={styles.typeGrid}>
           {ACCOUNT_TYPES.filter((type) => isHostTypeSelectable(type.id)).map((type) => {
             const isSelected = selectedCard === type.id;
