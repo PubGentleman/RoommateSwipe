@@ -364,7 +364,7 @@ export default function WebChatScreen() {
         <View style={s.empty}>
           <Text style={s.emptyTitle}>Sign in to chat</Text>
           <Pressable style={s.emptyBtn} onPress={() => { try { navigation.navigate('Login' as any); } catch { /* no-op */ } }}>
-            <Text style={{ color: '#fff', fontWeight: '700' }}>Sign in</Text>
+            <Text style={{ color: C.onPrimary, fontWeight: '700' }}>Sign in</Text>
           </Pressable>
         </View>
       </WebPage>
@@ -379,7 +379,7 @@ export default function WebChatScreen() {
           <Text style={s.emptyTitle}>No conversation selected</Text>
           <Text style={s.emptySub}>Open a chat from your inbox.</Text>
           <Pressable style={s.emptyBtn} onPress={() => { try { navigation.navigate('WebMessages' as any); } catch { /* no-op */ } }}>
-            <Text style={{ color: '#fff', fontWeight: '700' }}>Go to messages</Text>
+            <Text style={{ color: C.onPrimary, fontWeight: '700' }}>Go to messages</Text>
           </Pressable>
         </View>
       </WebPage>
@@ -413,7 +413,7 @@ export default function WebChatScreen() {
                 testID="chat-listing-link"
                 style={{ maxWidth: '100%' }}
               >
-                <Text style={{ fontSize: 12, color: C.primary, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
+                <Text style={{ fontSize: 12, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                   {`Listing: ${effectiveListingTitle || 'View listing'}${roomLabel ? ` · ${roomLabel}` : ''}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}`}
                 </Text>
               </Pressable>
@@ -485,7 +485,7 @@ export default function WebChatScreen() {
             return (
               <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
                 <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
-                  <Text style={{ fontSize: 14, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{chatLock.display(m.content, isMe)}</Text>
+                  <Text style={{ fontSize: 14, color: isMe ? C.onPrimary : C.ink, lineHeight: 20 }}>{chatLock.display(m.content, isMe)}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                   <Text style={{ fontSize: 11, color: C.ink4 }}>{bubbleTime(m.created_at)}</Text>
@@ -543,7 +543,7 @@ export default function WebChatScreen() {
             {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
             testID="chat-send"
           >
-            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>
+            <Text style={{ color: C.onPrimary, fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>
           </Pressable>
         </View>
         </>

@@ -219,7 +219,7 @@ export default function WebGroupsScreen() {
                     {`${sg.suggester_name} suggested adding ${sg.invitee_name} to "${sg.group_name}"`}
                   </Text>
                   <Pressable testID="suggestion-approve" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, true)} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
-                    <Text style={{ color: '#fff', fontWeight: '700' }}>Approve</Text>
+                    <Text style={{ color: C.onPrimary, fontWeight: '700' }}>Approve</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel="Decline suggestion" testID="suggestion-decline" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, false)} style={s.smallBtn}>
                     <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
@@ -391,7 +391,7 @@ function InviteRowCard({ inv, viewerId, busy, onJoin, onDecline }: { inv: MyInvi
         <GroupFacts card={card} fit={fit} />
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
           <Pressable testID="pending-invite-join" disabled={busy} onPress={onJoin} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
-            <Text style={{ color: '#fff', fontWeight: '700' }}>{busy ? 'Working…' : 'Join'}</Text>
+            <Text style={{ color: C.onPrimary, fontWeight: '700' }}>{busy ? 'Working…' : 'Join'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Decline invite" testID="pending-invite-decline" disabled={busy} onPress={onDecline} style={s.smallBtn}>
             <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
@@ -489,5 +489,5 @@ const s = StyleSheet.create({
   tabBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   tabBtnActive: { backgroundColor: C.primary },
   tabBtnText: { fontSize: 13, color: C.ink3, fontWeight: '600' },
-  tabBtnTextActive: { color: '#fff', fontWeight: '700' },
+  tabBtnTextActive: { color: C.onPrimary, fontWeight: '700' },
 });

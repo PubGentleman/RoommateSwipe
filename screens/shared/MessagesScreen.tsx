@@ -946,7 +946,7 @@ export const MessagesScreen = () => {
                 <Text style={styles.aiConvName}>Rhome Support</Text>
                 {(supportThread.unread || 0) > 0 ? (
                   <View style={{ backgroundColor: palette.coral, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 }}>
-                    <Text style={{ color: theme.text, fontSize: 10, fontWeight: '700' }}>{supportThread.unread}</Text>
+                    <Text style={{ color: '#111111', fontSize: 10, fontWeight: '700' }}>{supportThread.unread}</Text>
                   </View>
                 ) : null}
               </View>
@@ -1379,7 +1379,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   chatFilterTextActive: {
-    color: '#FFFFFF',
+    color: '#111111',
     fontWeight: '700',
   },
   chatFilterBadge: {
@@ -1511,7 +1511,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   matchScoreText: {
     fontSize: 9,
     fontWeight: '700',
-    color: theme.text,
+    color: '#111111',
   },
   matchName: {
     fontSize: 11,
@@ -1619,7 +1619,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   unreadBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: theme.text,
+    color: '#111111',
   },
   convTagRow: {
     flexDirection: 'row',

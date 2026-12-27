@@ -707,7 +707,7 @@ export const ProfileScreen = () => {
                 </View>
               ) : (
                 <View style={[styles.boostBtn, { backgroundColor: palette.coral }]}>
-                  <Feather name="zap" size={14} color={theme.text} />
+                  <Feather name="zap" size={14} color="#111111" />
                   <Text style={styles.boostBtnText}>Boost Profile</Text>
                 </View>
               )}
@@ -1414,7 +1414,7 @@ export const ProfileScreen = () => {
             >
               <View style={styles.becomeHostLeft}>
                 <View style={styles.becomeHostIcon}>
-                  <Feather name="home" size={18} color={theme.text} />
+                  <Feather name="home" size={18} color="#111111" />
                 </View>
                 <View>
                   <Text style={styles.becomeHostTitle}>Become a Host</Text>
@@ -2482,7 +2482,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textSecondary,
   },
   themeSegmentTextActive: {
-    color: '#FFFFFF',
+    color: '#111111',
     fontWeight: '700',
   },
   settingsItem: {
@@ -2682,7 +2682,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: theme.text,
+    color: '#111111',
   },
   boostActiveBtn: {
     backgroundColor: 'rgba(255,215,0,0.12)',

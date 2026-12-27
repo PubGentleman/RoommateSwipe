@@ -391,7 +391,7 @@ export default function WebHostOnboardingScreen() {
 
         {narrow ? null : <View style={st.right}>
           <View style={{ alignItems: 'center', maxWidth: 320 }}>
-            <View style={st.heroOrb}><Text style={{ fontSize: 56, color: '#fff', fontWeight: '900' }}>R</Text></View>
+            <View style={st.heroOrb}><Text style={{ fontSize: 56, color: '#111111', fontWeight: '900' }}>R</Text></View>
             <Text style={st.rTitle}>Share Your Space</Text>
             <Text style={st.rSub}>List your property and find responsible tenants or roommates quickly</Text>
           </View>
@@ -423,8 +423,8 @@ const st = StyleSheet.create({
   sumRow: { fontSize: 13, color: C.ink2 },
   sumVal: { color: C.ink, fontWeight: '700' },
   callout: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#F8FAFC' },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF5A4A 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral }) },
-  heroOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  rTitle: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 14, textAlign: 'center' },
-  rSub: { fontSize: 16, color: 'rgba(255,255,255,0.9)', lineHeight: 24, textAlign: 'center' },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#F2F3F5', borderLeftWidth: 1, borderLeftColor: '#E4E6EB' },
+  heroOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+  rTitle: { fontSize: 28, fontWeight: '800', color: '#111111', marginBottom: 14, textAlign: 'center' },
+  rSub: { fontSize: 16, color: '#111111', lineHeight: 24, textAlign: 'center' },
 });

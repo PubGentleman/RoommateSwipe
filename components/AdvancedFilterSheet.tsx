@@ -385,7 +385,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                                 );
                               }}
                             >
-                              <Feather name={amenity.icon} size={12} color={isSelected ? '#fff' : 'rgba(255,255,255,0.5)'} style={{ marginRight: 4 }} />
+                              <Feather name={amenity.icon} size={12} color={isSelected ? '#111111' : '#65676B'} style={{ marginRight: 4 }} />
                               <Text style={[styles.amenityText, isSelected && styles.amenityTextActive]}>{amenity.label}</Text>
                             </Pressable>
                           );
@@ -461,10 +461,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   lockedText: { color: theme.textSecondary, fontSize: 13 },
   subLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginTop: 12, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  chipActive: { backgroundColor: AMBER_PI, borderColor: AMBER_PI },
-  chipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
-  chipTextActive: { color: '#FFFFFF' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4E6EB' },
+  chipActive: { backgroundColor: palette.coral, borderColor: palette.coral },
+  chipText: { color: '#111111', fontSize: 13, fontWeight: '500' },
+  chipTextActive: { color: '#111111' },
   transitRow: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
   transitBadge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   transitText: { fontSize: 14, fontWeight: '800' },
@@ -477,10 +477,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   catBadge: { backgroundColor: AMBER_PI, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1, minWidth: 18, alignItems: 'center' },
   catBadgeText: { color: theme.text, fontSize: 10, fontWeight: '700' },
   amenityWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  amenityChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-  amenityChipActive: { backgroundColor: AMBER_PI, borderColor: AMBER_PI },
-  amenityText: { color: theme.textSecondary, fontSize: 12 },
-  amenityTextActive: { color: '#FFFFFF' },
+  amenityChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4E6EB' },
+  amenityChipActive: { backgroundColor: palette.coral, borderColor: palette.coral },
+  amenityText: { color: '#111111', fontSize: 12 },
+  amenityTextActive: { color: '#111111' },
   footer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: theme.background, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 16, paddingTop: 12 },
   resultCount: { color: theme.textSecondary, fontSize: 12, textAlign: 'center', marginBottom: 8 },
   applyBtn: { backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
