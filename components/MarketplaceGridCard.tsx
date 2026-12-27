@@ -14,8 +14,18 @@ import { useMyTransit } from '../hooks/useMyTransit';
 import { listingEligibleForGroup } from '../utils/wholeApartment';
 import { CardPhotoCarousel } from './CardPhotoCarousel';
 import { CardHostRow } from './CardHostRow';
+import { ApartmentCardPhotoActions } from './ApartmentCardPhotoActions';
+import { ApartmentCardActionBar } from './ApartmentCardActionBar';
+import { ApartmentCardMetaBadges } from './ApartmentCardMetaBadges';
 import { formatAvailableMoveIn } from '../utils/formatMoveInDate';
 import { listingCardFactChips } from '../utils/cardFacts';
+import {
+  formatUpfrontCostTag,
+  formatFreshnessBadge,
+  extractDealbreakers,
+  dedupeFactChips,
+  formatPerPersonSplit,
+} from '../utils/apartmentCardMeta';
 import type { CardHostIdentity } from '../utils/cardHostIdentity';
 
 export interface MarketplaceGridCardProps {
@@ -29,6 +39,12 @@ export interface MarketplaceGridCardProps {
   fitScore?: number | null;
   onPress: () => void;
   onSavePress: () => void;
+  onHidePress?: () => void;
+  onSharePress?: () => void;
+  onInterestedPress?: () => void;
+  onSuperPress?: () => void;
+  isInterested?: boolean;
+  interestCount?: number | null;
   onPiPress?: () => void;
   onShortlistPress?: () => void;
   isDark?: boolean;
@@ -55,6 +71,12 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
   fitScore = null,
   onPress,
   onSavePress,
+  onHidePress,
+  onSharePress,
+  onInterestedPress,
+  onSuperPress,
+  isInterested = false,
+  interestCount = null,
   onPiPress,
   onShortlistPress,
   isDark = false,
@@ -81,13 +103,36 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
     : item.availableDate
       ? (formatAvailableMoveIn(item.availableDate as any) ?? '')
       : '';
-  const facts: string[] = listingCardFactChips({
+  const metaInput = {
+    monthlyRent: item.price,
+    bedrooms: item.bedrooms,
+    bedroomsNum: item.bedroomsNum,
+    roomType: item.roomType,
+    roomTypeRaw: item.roomTypeRaw,
+    listingType: item.listing_type,
+    depositMode: item.depositMode,
+    securityDeposit: item.securityDeposit,
+    noFee: (item as any).noFee ?? (item as any).no_fee,
+    brokerFee: (item as any).brokerFee ?? (item as any).broker_fee,
+    createdAt: item.createdAt,
+    amenities: item.amenities,
+    privateBath: (item as any).privateBath ?? (item as any).privateBathroom,
+    petsAllowed: (item as any).petsAllowed,
+    petPolicy: item.petPolicy,
+    rooms: item.rooms,
+  };
+  const perPerson = formatPerPersonSplit(metaInput);
+  const upfront = formatUpfrontCostTag(metaInput);
+  const freshness = formatFreshnessBadge(item.createdAt);
+  const dealbreakers = extractDealbreakers(metaInput, 3);
+  const rawFacts: string[] = listingCardFactChips({
     hostLivesIn: item.hostLivesIn,
     leaseTerm: item.leaseTerm,
     leaseTermsOffered: item.leaseTermsOffered,
     propertyType: item.propertyType,
     amenities: item.amenities,
   }, 5);
+  const facts = dedupeFactChips(rawFacts, dealbreakers, upfront);
   const showShortlist = !!canShortlist && !!onShortlistPress && (groupEligible ?? listingEligibleForGroup(item as any));
   const priceLabel = formatMarketplacePrice(item.price);
   const subtitle = formatMarketplaceCardSubtitle(item);
@@ -122,36 +167,33 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
           accessibilityLabel={`Photo of ${item.title || subtitle}`}
           testID={`marketplace-card-photos-${item.id}`}
         />
-        <Pressable
-          onPress={(e) => {
-            e.stopPropagation?.();
-            onSavePress();
-          }}
-          hitSlop={8}
-          style={[
-            styles.saveBtn,
-            isSaved && { backgroundColor: NATIVE_D3_TOKENS.coralTint },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={isSaved ? 'Remove from saved listings' : 'Save listing'}
-          accessibilityState={{ selected: isSaved }}
-          testID={`marketplace-save-btn-${item.id}`}
-        >
-          <Feather
-            name="heart"
-            size={15}
-            color={isSaved ? NATIVE_D3_TOKENS.coralText : NATIVE_D3_TOKENS.ink}
-          />
-        </Pressable>
+        <ApartmentCardPhotoActions
+          listingId={item.id}
+          title={item.title}
+          neighborhood={item.neighborhood}
+          priceLabel={priceLabel}
+          compact
+          onHide={onHidePress}
+          onShare={onSharePress}
+          hideTestID={`marketplace-hide-btn-${item.id}`}
+          shareTestID={`marketplace-share-btn-${item.id}`}
+        />
       </View>
 
       <View style={styles.body}>
-        <Text
-          style={[styles.price, { color: inkCol }]}
-          numberOfLines={1}
-        >
-          {priceLabel}
-        </Text>
+        <View style={styles.priceRow}>
+          <Text
+            style={[styles.price, { color: inkCol }]}
+            numberOfLines={1}
+          >
+            {priceLabel}
+          </Text>
+          {perPerson ? (
+            <View style={styles.perPersonPill} testID={`marketplace-card-per-person-${item.id}`}>
+              <Text style={styles.perPersonText} numberOfLines={1}>{perPerson.label}</Text>
+            </View>
+          ) : null}
+        </View>
         {item.title ? (
           <Text style={[styles.title, { color: inkCol }]} numberOfLines={2} testID={`marketplace-card-title-${item.id}`}>
             {item.title}
@@ -182,6 +224,15 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
           </Text>
         ) : null}
         <CardHostRow host={(item as any).hostCard as CardHostIdentity | undefined} hostLivesIn={item.hostLivesIn} compact ink={inkCol} muted={mutedCol} testID={`marketplace-card-host-${item.id}`} />
+        <ApartmentCardMetaBadges
+          upfrontCostTag={upfront}
+          freshnessBadge={freshness}
+          interestCount={interestCount}
+          dealbreakers={dealbreakers}
+          compact
+          isDark={isDark}
+          testIDPrefix={`marketplace-meta-${item.id}`}
+        />
         {facts.length ? (
           <View style={styles.chips}>
             {facts.map((f) => (
@@ -238,6 +289,18 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
           ) : null}
         </View>
       </View>
+      <ApartmentCardActionBar
+        saved={isSaved}
+        interested={isInterested}
+        compact
+        isDark={isDark}
+        onSave={onSavePress}
+        onInterested={onInterestedPress ?? onPress}
+        onSuper={onSuperPress ?? onInterestedPress ?? onPress}
+        saveTestID={`marketplace-save-btn-${item.id}`}
+        interestedTestID={`marketplace-interested-btn-${item.id}`}
+        superTestID={`marketplace-super-btn-${item.id}`}
+      />
     </Pressable>
   );
 };
@@ -286,11 +349,30 @@ const styles = StyleSheet.create({
     paddingBottom: 11,
     gap: 4,
   },
+  priceRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 5,
+  },
   price: {
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
+  },
+  perPersonPill: {
+    backgroundColor: '#FFF0EE',
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderWidth: 1,
+    borderColor: '#FFD2CC',
+  },
+  perPersonText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#C93A2B',
   },
   subtitle: {
     fontSize: 14,

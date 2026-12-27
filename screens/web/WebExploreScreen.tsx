@@ -55,11 +55,24 @@ import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit, shouldS
 import { getMyGroups } from '../../services/groupService';
 import { getGroupVotes, setGroupVote, groupShortlistFromTallies, groupShortlistCountLabel } from '../../services/groupFeaturesService';
 import { piPrefillParams, PI_DRAFT_INTRO_PROMPT } from '../../utils/piPrefill';
-import { ListingTypeTag, SaveBookmarkButton, CardFooterActions } from '../../components/ui/DirectionACard';
+import { ListingTypeTag } from '../../components/ui/DirectionACard';
 import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
 import { CardHostRow } from '../../components/CardHostRow';
+import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
+import { ApartmentCardActionBar } from '../../components/ApartmentCardActionBar';
+import { ApartmentCardMetaBadges } from '../../components/ApartmentCardMetaBadges';
 import { formatAvailableMoveIn } from '../../utils/formatMoveInDate';
 import { listingCardFactChips } from '../../utils/cardFacts';
+import {
+  formatUpfrontCostTag,
+  formatFreshnessBadge,
+  extractDealbreakers,
+  dedupeFactChips,
+  formatPerPersonSplit,
+  optimisticInterestCount,
+} from '../../utils/apartmentCardMeta';
+import { sendListingInterest } from '../../services/listingInterestService';
+import { fetchMyInterestedListingIds } from '../../services/listingInterestCountService';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
 const AMENITY_OPTIONS = ['Pet Friendly', 'No Fee', 'Furnished', 'Laundry', 'Gym', 'Parking'];
@@ -135,6 +148,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const dc = getRhomeColors('light');
   const [passedIds, setPassedIds] = useState<string[]>([]);
   const [lastPassed, setLastPassed] = useState<{ id: string; title: string } | null>(null);
+  const [interestedIds, setInterestedIds] = useState<Set<string>>(() => new Set());
+  const [interestCountOverrides, setInterestCountOverrides] = useState<Record<string, number>>({});
   const [piListing, setPiListing] = useState<WebListing | null>(null);
   const nav = useNavigation<any>();
   const route = useRoute<any>();
@@ -642,8 +657,74 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     [filteredListings, focusListingId, listings],
   );
 
+  useEffect(() => {
+    if (!authUser?.id) {
+      setInterestedIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    fetchMyInterestedListingIds(authUser.id).then((ids) => {
+      if (!cancelled) setInterestedIds(ids);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [authUser?.id]);
+
   const onCardPress = (id: string) => {
     try { nav.navigate('WebListingDetail' as any, { listingId: id }); } catch {}
+  };
+
+  const handleCardInterest = async (l: WebListing, superInterest: boolean) => {
+    if (!authUser?.id) {
+      onCardPress(l.id);
+      return;
+    }
+    const already = interestedIds.has(l.id);
+    if (!superInterest && already) {
+      onCardPress(l.id);
+      return;
+    }
+    const baseCount = interestCountOverrides[l.id] ?? l.interestCount ?? 0;
+    // Optimistically mark Interested ✓ and increment count if not already interested
+    if (!already) {
+      setInterestedIds((prev) => {
+        const next = new Set(prev);
+        next.add(l.id);
+        return next;
+      });
+      setInterestCountOverrides((prev) => ({
+        ...prev,
+        [l.id]: optimisticInterestCount(baseCount, false),
+      }));
+    }
+    if (!l.hostId) {
+      onCardPress(l.id);
+      return;
+    }
+    const res = await sendListingInterest({
+      renterId: authUser.id,
+      hostId: l.hostId,
+      listingId: l.id,
+      listingTitle: l.title || l.neighborhood,
+      superInterest,
+    });
+    if (!res.ok) {
+      // Revert optimistic state on failure
+      if (!already) {
+        setInterestedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(l.id);
+          return next;
+        });
+        setInterestCountOverrides((prev) => {
+          const copy = { ...prev };
+          delete copy[l.id];
+          return copy;
+        });
+      }
+      notify(res.message || 'Could not send interest right now.');
+      return;
+    }
+    notify(superInterest ? 'Super Interest sent!' : 'Interest sent to host!');
   };
   const openFilters = () => setFiltersOpen(true);
   const openAi = () => nav.navigate('WebAIAssistant' as any);
@@ -880,7 +961,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           ) : null}
           {lastPassed && tab === 'all' ? (
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10, marginBottom: 12, borderWidth: 1, borderColor: dc.rule, backgroundColor: dc.surface }}>
-              <Text style={{ fontSize: 13, color: dc.ink, flex: 1 }}>Passed on {lastPassed.title}.</Text>
+              <Text style={{ fontSize: 13, color: dc.ink, flex: 1 }}>Hidden {lastPassed.title}.</Text>
               <Pressable
                 onPress={() => { setPassedIds((arr) => arr.filter((x) => x !== lastPassed.id)); setLastPassed(null); }}
                 accessibilityRole="button"
@@ -952,19 +1033,48 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                     accessibilityLabel={`Photo of ${l.title || l.neighborhood}`}
                     testID={'card-photos-' + l.id}
                   >
-                    <SaveBookmarkButton
-                      saved={savedNow}
-                      onPress={() => toggleSaved(l.id)}
-                      label={savedNow ? 'Remove from saved' : 'Save listing'}
-                      testID={'explore-save-' + l.id}
+                    <ApartmentCardPhotoActions
+                      listingId={l.id}
+                      title={l.title}
+                      neighborhood={l.neighborhood}
+                      priceLabel={l.price}
+                      compact={compactMobile}
+                      onHide={() => {
+                        setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id]));
+                        setLastPassed({ id: l.id, title: l.title || l.neighborhood });
+                      }}
+                      hideTestID={'hide-listing-' + l.id}
+                      shareTestID={'share-listing-' + l.id}
                     />
                   </CardPhotoCarousel>
                 </Pressable>
                 <View style={s.cardBody}>
                   <Pressable onPress={() => onCardPress(l.id)}>
-                    <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
-                      {l.price.replace('/mo', '')}/mo · {l.neighborhood || 'NYC'}
-                    </Text>
+                    {(() => {
+                      const perPerson = formatPerPersonSplit({
+                        monthlyRent: l.rent,
+                        bedroomsNum: l.bedroomsNum,
+                        roomType: l.type,
+                        roomTypeRaw: l.roomTypeRaw,
+                        listingType: l.listingType,
+                        perRoomPrice: l.perRoomPrice,
+                      });
+                      return (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
+                          <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
+                            {l.price.replace('/mo', '')}/mo · {l.neighborhood || 'NYC'}
+                          </Text>
+                          {perPerson ? (
+                            <View
+                              style={{ backgroundColor: '#FFF0EE', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: '#FFD2CC' }}
+                              testID={'card-per-person-' + l.id}
+                            >
+                              <Text style={{ fontSize: 12, fontWeight: '700', color: '#C93A2B' }}>{perPerson.label}</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      );
+                    })()}
                     {l.title ? <Text style={s.cardTitle} numberOfLines={1} testID={'desktop-card-title-' + l.id}>{l.title}</Text> : null}
                     <Text style={s.cardMeta} numberOfLines={2} testID={'card-title-' + l.id}>
                       {l.rooms && l.rooms.length ? `${roomsOpenText(l.rooms)} · ` : ''}{l.meta || typeTag}
@@ -976,16 +1086,46 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                       return <Text style={s.cardMeta} testID={'card-movein-' + l.id}>{label}</Text>;
                     })()}
                     {(() => {
-                      const facts = listingCardFactChips({ hostLivesIn: l.hostLivesIn, leaseTerm: l.leaseTerm, leaseTermsOffered: l.leaseTermsOffered, propertyType: l.propertyType, amenities: l.amenities, amenityIds: l.amenityIds }, 6);
-                      if (!facts.length) return null;
+                      const metaInput = {
+                        monthlyRent: l.rent,
+                        depositMode: l.depositMode,
+                        securityDeposit: l.securityDeposit,
+                        noFee: l.noFee,
+                        brokerFee: l.brokerFee,
+                        createdAt: l.createdAt,
+                        amenities: l.amenities,
+                        amenityIds: l.amenityIds,
+                        privateBath: l.privateBath,
+                        petsAllowed: l.petsAllowed,
+                        petPolicy: l.petPolicy,
+                        rooms: l.rooms,
+                      };
+                      const upfront = formatUpfrontCostTag(metaInput);
+                      const freshness = formatFreshnessBadge(l.createdAt);
+                      const dealbreakers = extractDealbreakers(metaInput, 3);
+                      const liveInterestCount = interestCountOverrides[l.id] ?? l.interestCount ?? 0;
+                      const rawFacts = listingCardFactChips({ hostLivesIn: l.hostLivesIn, leaseTerm: l.leaseTerm, leaseTermsOffered: l.leaseTermsOffered, propertyType: l.propertyType, amenities: l.amenities, amenityIds: l.amenityIds }, 6);
+                      const facts = dedupeFactChips(rawFacts, dealbreakers, upfront);
                       return (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }} testID={'card-facts-' + l.id}>
-                          {facts.slice(0, 6).map((f) => (
-                            <View key={f} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
-                              <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1E21' }} numberOfLines={1}>{f}</Text>
+                        <>
+                          <ApartmentCardMetaBadges
+                            upfrontCostTag={upfront}
+                            freshnessBadge={freshness}
+                            interestCount={liveInterestCount}
+                            dealbreakers={dealbreakers}
+                            compact={compactMobile}
+                            testIDPrefix={'card-meta-' + l.id}
+                          />
+                          {facts.length ? (
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }} testID={'card-facts-' + l.id}>
+                              {facts.slice(0, 6).map((f) => (
+                                <View key={f} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
+                                  <Text style={{ fontSize: 13, fontWeight: '600', color: '#1C1E21' }} numberOfLines={1}>{f}</Text>
+                                </View>
+                              ))}
                             </View>
-                          ))}
-                        </View>
+                          ) : null}
+                        </>
                       );
                     })()}
                   </Pressable>
@@ -1035,14 +1175,16 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                     </Pressable>
                   ) : null}
                 </View>
-                <CardFooterActions
-                  primaryLabel={compactMobile ? "Message" : "Message host"}
+                <ApartmentCardActionBar
+                  saved={savedNow}
+                  interested={interestedIds.has(l.id)}
                   compact={compactMobile}
-                  passLabel="Pass"
-                  onPass={() => { setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id])); setLastPassed({ id: l.id, title: l.title || l.neighborhood }); }}
-                  onPrimary={() => onCardPress(l.id)}
-                  passTestID={'pass-listing-' + l.id}
-                  primaryTestID={'message-listing-' + l.id}
+                  onSave={() => toggleSaved(l.id)}
+                  onInterested={() => { void handleCardInterest(l, false); }}
+                  onSuper={() => { void handleCardInterest(l, true); }}
+                  saveTestID={'explore-save-' + l.id}
+                  interestedTestID={'interested-listing-' + l.id}
+                  superTestID={'super-listing-' + l.id}
                 />
               </View>
             );
