@@ -17,6 +17,7 @@ import {
 import { palette } from '../../constants/tokens';
 import { NativeDiscoverTopBar, NativeDiscoverSearchProvider, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
 import { useMobileDiscoverModeListener } from '../../components/web/MobileDiscoverChrome';
+import { useNativeRenterShell } from '../../components/NativeRenterChrome';
 
 /**
  * Merged Discover hub for iOS/Android and mobile web inside RenterTabNavigator.
@@ -95,11 +96,19 @@ function DiscoverScreenInner({ initialTab = 'rooms' }: { initialTab?: DiscoverTa
     }
   };
 
-  const effectiveTab: DiscoverTab = showRoommatesToggle ? activeTab : 'rooms';
+  const inRenterShell = useNativeRenterShell();
+  // CTO-168 (Errol): Roommates is its own bottom tab, so the Rooms tab always shows listings; old ?tab=roommates links go to Roommates.
+  useEffect(() => {
+    const raw = typeof paramTab === 'string' ? paramTab.toLowerCase() : undefined;
+    if (raw !== 'roommates' || !showRoommatesToggle) return;
+    try { navigation.navigate('Roommates' as any); } catch { /* no-op */ }
+    try { navigation.setParams?.({ tab: 'rooms' }); } catch { /* no-op */ }
+  }, [paramTab, showRoommatesToggle, navigation]);
+  const effectiveTab: DiscoverTab = 'rooms';
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]} testID="discover-screen">
-      {Platform.OS !== 'web' ? <NativeTopBarSlot /> : null}
+      {Platform.OS !== 'web' && !inRenterShell ? <NativeTopBarSlot /> : null}
       {false && showRoommatesToggle && !hideSegmentOnMobileWeb ? (
         <View
           style={[
@@ -173,7 +182,7 @@ function DiscoverScreenInner({ initialTab = 'rooms' }: { initialTab?: DiscoverTa
       ) : null}
 
       <View style={styles.body}>
-        <DiscoverEmbedProvider value={showRoommatesToggle}>
+        <DiscoverEmbedProvider value>
           {effectiveTab === 'rooms' ? <ExploreStackNavigator /> : <RoommatesStackNavigator />}
         </DiscoverEmbedProvider>
       </View>

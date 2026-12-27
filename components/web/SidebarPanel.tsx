@@ -10,7 +10,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Modal, Image, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeContext } from '../../contexts/ThemeContext';
 import { webVar } from '../../constants/webThemeVars';
@@ -21,7 +21,7 @@ import { WebBrandLogo } from '../WebBrandLogo';
 import { TextInput } from 'react-native';
 import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscoverChrome';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
-import { isWholeRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
+import { isWholeRenterProfile, isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
 import { ownNameParts, safeInitials } from '../../utils/displayName';
@@ -165,6 +165,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
   const [listingCount, setListingCount] = useState<number | null>(null);
   const [emailVerified, setEmailVerified] = useState<boolean | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [sidebarDrawerOpen, setSidebarDrawerOpen] = useState(false);
   const [tick, setTick] = useState(0);
   const focusSeenRef = React.useRef(false);
   const hostReqRef = React.useRef(0);
@@ -390,7 +391,13 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
     <View style={{ flex: 1 }} testID="sidebar-panel">
       <ScrollView style={{ flex: 1 }} contentContainerStyle={ss.inner} showsVerticalScrollIndicator={false}>
         <View style={ss.logoRow}>
-          <WebBrandLogo height={32} tone={isDark ? 'onDark' : 'onLight'} />
+          {isRenter ? (
+            <Pressable onPress={() => setSidebarDrawerOpen(true)} accessibilityRole="button" accessibilityLabel="Open profile and account menu" testID="sidebar-logo-button" style={{ alignSelf: 'flex-start' }}>
+              <WebBrandLogo height={32} tone={isDark ? 'onDark' : 'onLight'} linkHome={false} onPress={() => setSidebarDrawerOpen(true)} />
+            </Pressable>
+          ) : (
+            <WebBrandLogo height={32} tone={isDark ? 'onDark' : 'onLight'} />
+          )}
           <View style={ss.modeBadge}>
             <View style={[ss.modeDot, { backgroundColor: isHost ? C.success : C.primary }]} />
             <Text style={[ss.modeText, { color: isHost ? C.success : C.primaryDark }]}>{isHost ? 'Host Mode' : isRenter ? 'Renter Mode' : appRole === 'agent' ? 'Agent Mode' : 'Company Mode'}</Text>
@@ -551,6 +558,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           </View>
         </View>
 
+      {isRenter ? <LogoAccountDrawer open={sidebarDrawerOpen} onClose={() => setSidebarDrawerOpen(false)} /> : null}
       <EmailSettingsSheet
         visible={emailOpen}
         onClose={() => { setEmailOpen(false); refresh(); }}
@@ -571,40 +579,74 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   const { isDark } = useThemeContext();
   const { user } = useAuth();
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const [drawerOpen, setDrawerOpen] = useState(false);
   if (mode !== 'wide' || !user) return null;
   const appRole = resolveAppRole(user);
+  const isRenter = appRole === 'renter';
   const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
   const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
+  const canSeeRoommates = canAccessRoute(appRole, 'WebRoommates') && !isWholeOrGroupRenterProfile(user);
+  const current = marketplaceTabKeyFor(activeKey || route?.name || '');
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
+  const tabs = isRenter
+    ? [
+        { key: 'WebExplore', label: 'Rooms', icon: 'home' as FeatherName },
+        { key: 'WebRoommates', label: 'Roommates', icon: 'users' as FeatherName },
+        { key: 'WebGroups', label: 'Groups', icon: 'grid' as FeatherName },
+        { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
+      ].filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates))
+    : [
+        { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
+        { key: 'WebExplore', label: 'Whole Apts', icon: 'home' as FeatherName },
+        { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
+        { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
+      ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups);
   return (
+    <>
     <View style={ss.marketTop} testID="marketplace-topbar">
-      <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} />
+      {isRenter ? (
+        <Pressable onPress={() => setDrawerOpen(true)} accessibilityRole="button" accessibilityLabel="Open profile and account menu" testID="top-bar-logo-button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} linkHome={false} onPress={() => setDrawerOpen(true)} />
+        </Pressable>
+      ) : (
+        <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} />
+      )}
       <Pressable onPress={() => go('WebExplore')} style={ss.searchPill} accessibilityRole="search">
         <Feather name="search" size={16} color={C.ink3} />
         <Text style={ss.searchPillText}>Search NYC rooms and apartments</Text>
       </Pressable>
       <View style={ss.topTabs}>
-        {[
-          { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
-          { key: 'WebExplore', label: 'Whole Apts', icon: 'home' as FeatherName },
-          { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
-          { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-        ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups).map((tab) => {
-          const on = activeKey === tab.key;
+        {tabs.map((tab) => {
+          const on = current === tab.key || (!isRenter && activeKey === tab.key);
           return (
-            <Pressable key={tab.key} onPress={() => go(tab.key, tab.key === 'WebExplore' ? { scope: 'whole', tab: 'rooms' } : undefined)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label}>
+            <Pressable key={tab.key} onPress={() => go(tab.key, !isRenter && tab.key === 'WebExplore' ? { scope: 'whole', tab: 'rooms' } : undefined)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label} accessibilityState={{ selected: on }} testID={'marketplace-toptab-' + tab.label.toLowerCase()}>
               <Feather name={tab.icon} size={16} color={on ? C.primaryDark : C.ink2} />
               <Text style={[ss.topTabText, on && { color: C.primaryDark, fontWeight: '700' }]}>{tab.label}</Text>
             </Pressable>
           );
         })}
       </View>
+      {isRenter ? <WebPiButton onPress={() => go('WebAIAssistant')} /> : null}
       {canPostListing ? (
         <Pressable onPress={() => go('WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
           <Text style={ss.postCtaText}>Post a room</Text>
         </Pressable>
       ) : null}
     </View>
+    {isRenter ? <LogoAccountDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} /> : null}
+    </>
+  );
+}
+
+/** One-tap Pi button for the top bar (CTO-168). */
+export function WebPiButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Open Pi" testID="top-bar-pi-button" style={ss.piTopBtn}>
+      <Text style={ss.piTopGlyph}>π</Text>
+      <Text style={ss.piTopText}>Pi</Text>
+      <Feather name="zap" size={12} color="#C62F28" />
+    </Pressable>
   );
 }
 
@@ -613,8 +655,12 @@ function marketplaceTabKeyFor(routeName: string): string {
   switch (routeName) {
     case 'Discover':
     case 'Explore':
+    case 'WebDiscover':
+    case 'WebExplore':
+      return 'WebExplore';
     case 'Roommates':
-      return 'WebDiscover';
+    case 'WebRoommates':
+      return 'WebRoommates';
     case 'Groups':
     case 'MyGroup':
       return 'WebGroups';
@@ -633,30 +679,123 @@ function marketplaceTabKeyFor(routeName: string): string {
 }
 
 
-/** Mobile web renter top bar (Designer 390x844 Discover wireframe): original coral logo + "Search NYC" input. */
-function MobileDiscoverTopBar() {
-  const navigation = useNavigation<any>();
+const MOBILE_TITLES: Record<string, string> = {
+  WebRoommates: 'Roommates', Roommates: 'Roommates',
+  WebGroups: 'Groups', Groups: 'Groups', WebMyGroup: 'Groups', MyGroup: 'Groups',
+  WebMessages: 'Messages', Messages: 'Messages',
+  WebProfile: 'Profile', Profile: 'Profile',
+  WebSavedListings: 'Saved', Saved: 'Saved',
+  WebAIAssistant: 'Pi', Pi: 'Pi', AIAssistant: 'Pi',
+  WebSettings: 'Settings',
+};
+
+/** Mobile web renter top bar (CTO-168): coral Rhome logo (opens Profile & account drawer) + Search NYC on Rooms, or the screen title + Pi button. */
+function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; onLogoPress: () => void }) {
   const q = useMobileDiscoverSearch();
+  const key = marketplaceTabKeyFor(activeKey);
+  const isRooms = key === 'WebExplore';
+  const title = MOBILE_TITLES[activeKey] || (activeKey.startsWith('Web') ? activeKey.slice(3).replace(/([a-z])([A-Z])/g, '$1 $2') : activeKey);
+  const navigation = useNavigation<any>();
   return (
     <View style={ss.discoverTop} testID="mobile-discover-topbar">
-      <WebBrandLogo height={30} tone="onLight" />
-      <View style={ss.discoverSearch}>
-        <Feather name="search" size={16} color="#596068" />
-        <TextInput
-          value={q}
-          onChangeText={(t) => setMobileDiscoverSearch(t)}
-          onFocus={() => {
-            try { navigation.navigate('Discover' as any); } catch { try { navigation.navigate('WebDiscover' as any); } catch { /* no-op */ } }
-          }}
-          placeholder="Search NYC"
-          placeholderTextColor="#596068"
-          accessibilityLabel="Search NYC"
-          testID="mobile-discover-search"
-          returnKeyType="search"
-          style={ss.discoverSearchInput as any}
-        />
-      </View>
+      <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel="Open profile and account menu" testID="top-bar-logo-button" style={{ minHeight: 44, justifyContent: 'center' }}>
+        <WebBrandLogo height={28} tone="onLight" linkHome={false} onPress={onLogoPress} />
+      </Pressable>
+      {isRooms ? (
+        <View style={ss.discoverSearch}>
+          <Feather name="search" size={16} color="#596068" />
+          <TextInput
+            value={q}
+            onChangeText={(t) => setMobileDiscoverSearch(t)}
+            placeholder="Search NYC"
+            placeholderTextColor="#596068"
+            accessibilityLabel="Search NYC"
+            testID="mobile-discover-search"
+            returnKeyType="search"
+            style={ss.discoverSearchInput as any}
+          />
+        </View>
+      ) : (
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>
+        </View>
+      )}
+      <WebPiButton onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* no-op */ } }} />
     </View>
+  );
+}
+
+/**
+ * Slide-out Profile & account panel opened by tapping the Rhome logo (CTO-168, Errol Dec 27 2026).
+ * Profile, Saved / Shortlist, Account & Settings, Help / FAQ, Sign out.
+ */
+export function LogoAccountDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const navigation = useNavigation<any>();
+  const auth: any = useAuth();
+  const user = auth?.user;
+  const { signOut } = useModeActions();
+  const appRole = resolveAppRole(user);
+  const own = ownNameParts(user);
+  const name = [own.first, own.last].filter(Boolean).join(' ') || (appRole === 'host' ? 'Host' : 'Renter');
+  const initials = safeInitials(name);
+  const photos: any[] = user?.photos || user?.profileData?.photos || [];
+  const avatar = pickAvatar(user?.profilePicture, photos);
+  const roleLabel = appRole === 'renter' ? 'Renter' : appRole === 'host' ? 'Host' : appRole === 'agent' ? 'Agent' : 'Company';
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  const go = (route: string, params?: any) => {
+    onClose();
+    try { navigation.navigate(route as any, params); } catch { /* no-op */ }
+  };
+  const items: Array<{ key: string; label: string; icon: FeatherName; route: string }> = [
+    { key: 'profile', label: 'Profile', icon: 'user', route: 'WebProfile' },
+    { key: 'saved', label: 'Saved / Shortlist', icon: 'bookmark', route: 'WebSavedListings' },
+    { key: 'settings', label: 'Account & Settings', icon: 'settings', route: 'WebSettings' },
+    { key: 'help', label: 'Help / FAQ', icon: 'help-circle', route: 'WebFAQ' },
+  ];
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <View style={ss.accountDrawer} testID="logo-account-drawer" accessibilityViewIsModal>
+          <View style={ss.drawerHead}>
+            <WebBrandLogo height={24} tone="onLight" linkHome={false} />
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" testID="logo-drawer-close" style={ss.drawerClose}>
+              <Feather name="x" size={20} color="#111111" />
+            </Pressable>
+          </View>
+          <Pressable onPress={() => go('WebProfile')} style={ss.drawerUser} accessibilityRole="link" accessibilityLabel="Open profile" testID="logo-drawer-user">
+            <AvatarBubble uri={avatar} initials={initials} size={44} />
+            <View style={{ flex: 1, minWidth: 0 as any }}>
+              <Text style={ss.drawerName} numberOfLines={1}>{name}</Text>
+              <Text style={ss.drawerRole} numberOfLines={1}>{roleLabel}{user?.email ? ' · ' + user.email : ''}</Text>
+            </View>
+          </Pressable>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 8 }}>
+            {items.map((it) => (
+              <Pressable key={it.key} onPress={() => go(it.route)} accessibilityRole="link" accessibilityLabel={it.label} testID={'logo-drawer-' + it.key} style={ss.drawerItem}>
+                <Feather name={it.icon} size={18} color="#4A4F55" />
+                <Text style={ss.drawerItemText}>{it.label}</Text>
+                <Feather name="chevron-right" size={16} color="#65676B" />
+              </Pressable>
+            ))}
+            <Pressable onPress={() => go('WebAIAssistant')} accessibilityRole="link" accessibilityLabel="Pi assistant" testID="logo-drawer-pi" style={ss.drawerItem}>
+              <View style={ss.piDrawerGlyph}><Text style={{ color: '#C62F28', fontWeight: '800', fontSize: 14 }}>π</Text></View>
+              <Text style={ss.drawerItemText}>Pi assistant</Text>
+              <Feather name="chevron-right" size={16} color="#65676B" />
+            </Pressable>
+          </ScrollView>
+          <Pressable onPress={() => { onClose(); void signOut(); }} accessibilityRole="button" accessibilityLabel="Sign out" testID="logo-drawer-sign-out" style={[ss.drawerItem, ss.drawerSignOut]}>
+            <Feather name="log-out" size={18} color="#4A4F55" />
+            <Text style={ss.drawerItemText}>Sign out</Text>
+          </Pressable>
+        </View>
+        <Pressable style={ss.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
+      </View>
+    </Modal>
   );
 }
 
@@ -669,6 +808,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   const { isDark } = useThemeContext();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [logoDrawerOpen, setLogoDrawerOpen] = useState(false);
   const insideTabSidebar = useInsideTabSidebar();
   const navigation = useNavigation<any>();
   useEffect(() => { if (mode !== 'narrow') setOpen(false); }, [mode]);
@@ -683,6 +823,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   const isRenter = appRole === 'renter';
   const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
   const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
+  const canSeeRoommates = canAccessRoute(appRole, 'WebRoommates') && !isWholeOrGroupRenterProfile(user);
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
 
   if (mode === 'wide') {
@@ -698,7 +839,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   return (
     <>
       {isRenter ? (
-        <MobileDiscoverTopBar />
+        <MobileDiscoverTopBar activeKey={props.activeKey} onLogoPress={() => setLogoDrawerOpen(true)} />
       ) : (
       <View style={ss.topbar} testID="sidebar-topbar">
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Open menu" testID="sidebar-menu-button" style={ss.menuBtn}>
@@ -716,26 +857,22 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
       {isRenter ? (
         <View style={ss.bottomBar} testID="marketplace-bottombar">
           {[
-            { key: 'WebDiscover', label: 'Discover', icon: 'grid' as FeatherName },
-            { key: 'WebAIAssistant', label: 'Pi', icon: 'cpu' as FeatherName, pi: true },
-            { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
+            { key: 'WebExplore', label: 'Rooms', icon: 'home' as FeatherName },
+            { key: 'WebRoommates', label: 'Roommates', icon: 'users' as FeatherName },
+            { key: 'WebGroups', label: 'Groups', icon: 'grid' as FeatherName },
             { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-            { key: 'WebProfile', label: 'Profile', icon: 'user' as FeatherName },
-          ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups).map((tab) => {
+          ].filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates)).map((tab) => {
             const on = marketplaceTabKeyFor(props.activeKey) === tab.key;
             return (
               <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.label} accessibilityState={{ selected: on }} testID={'marketplace-bottomtab-' + tab.label.toLowerCase()}>
-                {tab.pi ? (
-                  <View style={ss.piTabBadge}><Text style={ss.piTabGlyph}>π</Text></View>
-                ) : (
-                  <Feather name={tab.icon} size={20} color={on ? '#FF5A4A' : '#4A4F55'} />
-                )}
-                <Text style={[ss.bottomTabText, on && { color: '#C62F28', fontWeight: '700' }]}>{tab.label}</Text>
+                <Feather name={tab.icon} size={20} color={on ? '#FF5A4A' : '#65676B'} />
+                <Text style={[ss.bottomTabText, on ? { color: '#C62F28', fontWeight: '700' } : { color: '#65676B' }]}>{tab.label}</Text>
               </Pressable>
             );
           })}
         </View>
       ) : null}
+      {isRenter ? <LogoAccountDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} /> : null}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View style={ss.drawer} testID="sidebar-drawer">
@@ -809,6 +946,23 @@ const ss = StyleSheet.create({
   bottomTabText: { fontSize: 14, fontWeight: '600', color: '#4A4F55' },
   piTabBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: palette.amber, alignItems: 'center', justifyContent: 'center' },
   piTabGlyph: { color: '#111111', fontWeight: '800', fontSize: 16 },
+  piTopBtn: {
+    minHeight: 36, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+  },
+  piTopGlyph: { color: '#C62F28', fontWeight: '800', fontSize: 17 },
+  piTopText: { color: '#C62F28', fontWeight: '800', fontSize: 14 },
+  accountDrawer: { width: 300, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 16 },
+  drawerHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 12 },
+  drawerClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F3F5' },
+  drawerUser: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#FFF1EF' },
+  drawerName: { fontSize: 16, fontWeight: '800', color: '#111111' },
+  drawerRole: { fontSize: 12.5, color: '#4A4F55', marginTop: 2 },
+  drawerItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 10, borderRadius: 12 },
+  drawerItemText: { flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' },
+  drawerSignOut: { borderTopWidth: 1, borderTopColor: '#E5E7EB', borderRadius: 0 },
+  piDrawerGlyph: { width: 20, alignItems: 'center' },
   drawer: { width: 280, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: C.bg },
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' },
   inner: { paddingHorizontal: 12, paddingTop: 20, paddingBottom: 16, minHeight: '100%' as any },

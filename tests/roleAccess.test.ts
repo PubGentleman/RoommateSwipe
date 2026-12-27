@@ -45,9 +45,10 @@ describe('resolveAppRole', () => {
 
 describe('exact navigation per role', () => {
   it('renter nav is exactly Discover, Groups, Messages, Profile (Explore + Roommates merged into Discover)', () => {
-    expect([...RENTER_TABS]).toEqual(['Discover', 'Pi', 'Groups', 'Messages', 'Profile']);
-    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Discover', 'Pi', 'Groups', 'Messages', 'Profile']);
-    expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Discover', 'Pi Daily Feed', 'Groups', 'Messages', 'Profile']);
+    // CTO-168 (Errol): Rooms / Roommates / Groups / Messages.
+    expect([...RENTER_TABS]).toEqual(['Discover', 'Roommates', 'Groups', 'Messages']);
+    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Rooms', 'Roommates', 'Groups', 'Messages']);
+    expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Rooms', 'Roommates', 'Groups', 'Messages']);
   });
   it('host bottom bar is exactly Dashboard, My Listings, Inquiries, Messages, Profile (web nav: Inquiries instead of Applications)', () => {
     expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile']);
@@ -56,7 +57,9 @@ describe('exact navigation per role', () => {
     expect(HOST_WEB_NAV.map((i) => i.key)).toContain('WebHostInquiries');
   });
   it('each role lands on a page that is in its own nav and that it may open', () => {
-    expect(RENTER_WEB_NAV.map((i) => i.key)).toContain(ROLE_HOME_WEB.renter);
+    // CTO-168: the renter home stays WebDiscover (/discover), which is the Rooms feed (WebExplore is its /explore alias).
+    expect(ROLE_HOME_WEB.renter).toBe('WebDiscover');
+    expect(RENTER_WEB_NAV.map((i) => i.key)).toContain('WebExplore');
     expect(HOST_WEB_NAV.map((i) => i.key)).toContain(ROLE_HOME_WEB.host);
     for (const role of ['renter', 'host', 'agent', 'company'] as const) expect(canAccessRoute(role, ROLE_HOME_WEB[role])).toBe(true);
   });

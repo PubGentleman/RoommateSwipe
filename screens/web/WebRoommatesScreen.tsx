@@ -15,7 +15,7 @@ import { whatIDoLine } from '../../utils/matchingCore';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Button, Sub, WebPage } from './_shell';
-import { MobileDiscoverModeSwitcher, MobileDiscoverFilterStrip, MD } from '../../components/web/MobileDiscoverChrome';
+import { MobileDiscoverFilterStrip, MD } from '../../components/web/MobileDiscoverChrome';
 import { MobileRoommateDeck } from '../../components/web/MobileRoommateDeck';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notify, confirmAction } from './_actions';
@@ -446,7 +446,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       <Wrap>
         <RenterGateArea reason="roommate_swipe" mode="blur">
         <View style={{ backgroundColor: MD.canvas, paddingBottom: 24 }} testID="mobile-roommates-screen">
-          <MobileDiscoverModeSwitcher active="roommates" visible={!isWholeOrGroupRenterProfile(user as any) && canAccessRoute(resolveAppRole(user as any), 'WebRoommates')} />
           <MobileDiscoverFilterStrip
             count={activeCount}
             onOpenFilters={() => setMobileFiltersOpen((v) => !v)}

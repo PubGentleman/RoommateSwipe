@@ -6,7 +6,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDime
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
-import { MobileDiscoverModeSwitcher, MobileDiscoverFilterStrip, useMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
+import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
@@ -153,7 +153,6 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   // quick chips, unit type, All/Saved, sort and Save search move into the Filters sheet.
   const compactMobile = Platform.OS === 'web' && width < 768;
   const [standaloneScope, setStandaloneScope] = useState<'all' | 'rooms' | 'whole'>('all');
-  const effectiveHubScope = !embedded && compactMobile ? standaloneScope : hubScope;
   const flowLayout = mobileFlow || standaloneMobileFlow;
   useEffect(() => {
     if (!compactMobile) return;
@@ -176,7 +175,15 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const { user: authUser } = useAuth();
   const wholeOrGroupOnly = isWholeOrGroupRenterProfile(authUser);
   const groupSeeker = isGroupSeekerProfile(authUser);
+  // CTO-168 (Errol, Dec 27): All / Rooms / Whole Apts are one-tap quick pills on every Rooms feed, embedded or standalone.
+  useEffect(() => {
+    if (embedded && (hubScope === 'all' || hubScope === 'rooms' || hubScope === 'whole')) setStandaloneScope(hubScope);
+  }, [embedded, hubScope]);
+  const scopeChoice = standaloneScope;
+  const effectiveHubScope = wholeOrGroupOnly ? 'whole' : scopeChoice;
   const viewerRole = resolveAppRole(authUser as any);
+  const scopePills = ([{ id: 'all', label: 'All' }, { id: 'rooms', label: 'Rooms' }, { id: 'whole', label: 'Whole Apts' }] as Array<{ id: 'all' | 'rooms' | 'whole'; label: string }>)
+    .filter((pill) => !(wholeOrGroupOnly && pill.id !== 'whole'));
   // CTO-159: group cards/rails are hidden for solo whole-apartment renters (live, from AuthContext user).
   const canUseGroups = !!authUser && canAccessRoute(viewerRole, 'WebGroups') && (viewerRole !== 'renter' || shouldShowGroupFeatures(authUser));
   const canUseSavedSearches = !!authUser && canAccessRoute(viewerRole, 'WebSavedSearches');
@@ -678,14 +685,13 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
         {compactMobile ? (
           <View testID="mobile-discover-chrome" style={{ backgroundColor: MD.canvas }}>
-            <MobileDiscoverModeSwitcher
-              active="rooms"
-              visible={!wholeOrGroupOnly && canAccessRoute(viewerRole, 'WebRoommates')}
-            />
             <MobileDiscoverFilterStrip
               count={mobileFilterCount + (mobileHood ? 1 : 0) + (mobileMoveIn !== 'any' ? 1 : 0) + (mobileCommute !== 'any' ? 1 : 0) + (mobileRoomType ? 1 : 0)}
               onOpenFilters={openFilters}
               chips={[
+                // CTO-168 (Errol): All / Rooms / Whole Apts first, right next to Filters. Whole-apartment / group seekers only see Whole Apts.
+                ...scopePills
+                  .map((pill) => ({ key: 'scope-' + pill.id, label: pill.label, active: effectiveHubScope === pill.id, plain: true, onPress: () => setStandaloneScope(pill.id) })),
                 { key: 'neighborhood', label: mobileHood || 'Neighborhood', active: !!mobileHood, onPress: openFilters },
                 { key: 'budget', label: 'Budget', active: advanced.minPrice != null || (advanced.maxPrice != null && advanced.maxPrice < BUDGET_NO_LIMIT), onPress: openFilters },
                 { key: 'movein', label: mobileMoveIn === 'any' ? 'Move-in' : mobileMoveIn === 'jan' ? 'Jan 1' : mobileMoveIn === 'feb' ? 'Feb 1' : 'Flexible', active: mobileMoveIn !== 'any', onPress: openFilters },
@@ -724,6 +730,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           {compactMobile ? null : (
           <>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+            {scopePills.map((pill) => (
+              <Chip key={pill.id} active={effectiveHubScope === pill.id} onPress={() => setStandaloneScope(pill.id)}>{pill.label}</Chip>
+            ))}
             {quickFilters.map((f) => (
               <Chip key={f} active={activeQuick.includes(f)} onPress={() => toggleQuick(f)}>{f}</Chip>
             ))}

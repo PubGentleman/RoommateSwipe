@@ -98,12 +98,10 @@ export const WHOLE_RENTER_TABS: readonly WholeTab[] = ['Explore', 'Saved', 'Inqu
 
 /** Web sidebar for a whole-apartment renter. */
 export const WHOLE_RENTER_WEB_NAV = [
-  { key: 'WebDiscover', label: 'Discover' },
-  { key: 'WebAIAssistant', label: 'Pi Daily Feed' },
+  { key: 'WebExplore', label: 'Rooms' },
   { key: 'WebSavedListings', label: 'Saved' },
   { key: 'WebMyApartments', label: 'My apartments' },
   { key: 'WebMessages', label: 'Messages' },
-  { key: 'WebProfile', label: 'Profile' },
 ] as const;
 
 /** Routes a whole-apartment renter doesn't see in their menus (still reachable if they switch type). */

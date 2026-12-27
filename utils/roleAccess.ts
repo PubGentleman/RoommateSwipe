@@ -53,7 +53,9 @@ export const initialActiveMode = (role?: string | null, stored?: string | null):
 export const isHostSide = (role: AppRole): boolean => role !== 'renter';
 
 /** Exact tab order per role (React Navigation route names). Agent and company have their own tab sets in HostTabNavigator. */
-export const RENTER_TABS = ['Discover', 'Pi', 'Groups', 'Messages', 'Profile'] as const;
+// Dec 27 2026 (Errol, CTO-168): bottom bar is Rooms (Discover) / Roommates / Groups / Messages. Pi moves to a top-bar
+// button and Profile / Saved / Settings / Help / Sign out live in the drawer opened by the Rhome logo.
+export const RENTER_TABS = ['Discover', 'Roommates', 'Groups', 'Messages'] as const;
 // Dec 14 2026 (Errol approved): individual hosts see Dashboard first in the bottom bar; the app still opens on Listings.
 // Dec 27 2026 (Errol approved): the redundant host Applications tab is replaced by Inquiries.
 export const HOST_TABS = ['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile'] as const;
@@ -61,13 +63,16 @@ export const HOST_TABS = ['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Pro
 /** CTO-65/CTO-67 (Wave 1): whole-apartment renters hide Roommates & Groups; have_group renters hide Roommates (keep Groups). */
 export function renterTabsFor(searchType: string | null | undefined, listingPref?: string | null): readonly string[] {
   // CTO-159: solo whole apartment (entire_apartment, or solo/partner set to whole units) hides Groups; have_group keeps it.
-  if (isWholeApartmentRenter(searchType, listingPref)) return RENTER_TABS.filter((t) => t !== 'Groups');
-  return RENTER_TABS;
+  // CTO-168: whole-apartment and pre-formed group seekers do not swipe roommates, so Roommates is hidden for them.
+  let tabs: readonly string[] = RENTER_TABS;
+  if (searchType === 'have_group' || isWholeApartmentRenter(searchType, listingPref)) tabs = tabs.filter((t) => t !== 'Roommates');
+  if (isWholeApartmentRenter(searchType, listingPref)) tabs = tabs.filter((t) => t !== 'Groups');
+  return tabs;
 }
 
 /** Labels shown in the tab bars and sidebars (route name -> label). */
 export const RENTER_TAB_LABELS: Record<string, string> = {
-  Discover: 'Discover', Pi: 'Pi', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
+  Discover: 'Rooms', Pi: 'Pi', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
 };
 export const HOST_TAB_LABELS: Record<string, string> = {
   Dashboard: 'Dashboard', Listings: 'My Listings', Inquiries: 'Inquiries', Messages: 'Messages', Profile: 'Profile',
@@ -75,11 +80,10 @@ export const HOST_TAB_LABELS: Record<string, string> = {
 
 /** Same menus for the web sidebar (route keys of the web stack). */
 export const RENTER_WEB_NAV = [
-  { key: 'WebDiscover', label: 'Discover' },
-  { key: 'WebAIAssistant', label: 'Pi Daily Feed' },
+  { key: 'WebExplore', label: 'Rooms' },
+  { key: 'WebRoommates', label: 'Roommates' },
   { key: 'WebGroups', label: 'Groups' },
   { key: 'WebMessages', label: 'Messages' },
-  { key: 'WebProfile', label: 'Profile' },
 ] as const;
 export const HOST_WEB_NAV = [
   { key: 'WebMyListings', label: 'My Listings' },

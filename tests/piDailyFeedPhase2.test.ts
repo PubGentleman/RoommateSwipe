@@ -24,9 +24,10 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
   });
 
   it('places Pi Daily Feed second under Discover with the amber Pi badge', () => {
-    expect(RENTER_WEB_NAV[0].key).toBe('WebDiscover');
-    expect(RENTER_WEB_NAV[1]).toEqual({ key: 'WebAIAssistant', label: 'Pi Daily Feed' });
-    expect(WHOLE_RENTER_WEB_NAV[1]).toEqual({ key: 'WebAIAssistant', label: 'Pi Daily Feed' });
+    // CTO-168: nav leads with Rooms; Pi is a one-tap top-bar button instead of a nav entry.
+    expect(RENTER_WEB_NAV[0]).toEqual({ key: 'WebExplore', label: 'Rooms' });
+    expect(RENTER_WEB_NAV.some((i: { key: string }) => i.key === 'WebAIAssistant')).toBe(false);
+    expect(read('components/web/SidebarPanel.tsx')).toContain("go('WebAIAssistant')");
     expect(read('components/web/SidebarPanel.tsx')).toContain('piBadge={it.key === \'WebAIAssistant\'}');
     expect(read('components/web/SidebarPanel.tsx')).toContain('pi-badge-light-128.png');
     expect(read('components/web/SidebarPanel.tsx')).toContain('width: 28, height: 28');
