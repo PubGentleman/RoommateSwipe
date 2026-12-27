@@ -105,17 +105,17 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
       {mobileFlow ? (
         <ScrollView style={s.mobileScroll} contentContainerStyle={s.mobileScrollContent} testID="discover-mobile-scroll">
       <View style={[s.hubHeader, s.hubHeaderMobile, { backgroundColor: c.bg }]} testID="discover-hub-header">
-        <View style={s.hubInner}>
+        <View style={[s.hubInner, mobileFlow && { flexDirection: 'column', alignItems: 'stretch', gap: 8 }]}>
           <View style={s.titleGroup}>
-                        <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>Discover</Text>
+                        <Text role="heading" aria-level={1} style={[s.title, { fontSize: 22, color: c.ink }]}>Discover</Text>
           </View>
-          <View style={s.tabBar} role="tablist" aria-label="Discover sections">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={s.tabBarRow} role="tablist" aria-label="Discover sections">
             {([
               { id: 'all', label: 'All', tab: 'rooms' as const },
               { id: 'rooms', label: wholeOnly ? 'Apartments' : 'Rooms', tab: 'rooms' as const },
               { id: 'whole', label: 'Whole Apts', tab: 'rooms' as const },
               { id: 'groups', label: 'Groups', tab: 'rooms' as const },
-            ]).filter((pill) => (pill.id !== 'groups' || allowGroups) && (pill.id !== 'rooms' || !wholeOnly)).map((pill) => {
+            ]).filter((pill) => pill.id !== 'groups' && (pill.id !== 'rooms' || !wholeOnly)).map((pill) => {
               const on = pill.id !== 'groups' && activeTab === 'rooms' && hubScope === pill.id;
               return (
                 <Pressable
@@ -149,7 +149,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
                 <Text style={[s.tabText, { color: activeTab === 'roommates' ? c.coralText : c.ink }]}>Roommates</Text>
               </Pressable>
             ) : null}
-          </View>
+          </ScrollView>
         </View>
       </View>
 
@@ -264,9 +264,10 @@ const s = StyleSheet.create({
     maxWidth: '100%',
     flexShrink: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 8,
   },
+  tabBarRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8 },
   tabBtn: {
     minHeight: 40,
     paddingHorizontal: 16,

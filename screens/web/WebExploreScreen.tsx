@@ -145,6 +145,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   // Dec 27 (Errol): mobile web Discover/Explore stays minimal above the fold. Search + one Filters button only;
   // quick chips, unit type, All/Saved, sort and Save search move into the Filters sheet.
   const compactMobile = Platform.OS === 'web' && width < 768;
+  const [standaloneScope, setStandaloneScope] = useState<'all' | 'rooms' | 'whole'>('all');
+  const effectiveHubScope = !embedded && compactMobile ? standaloneScope : hubScope;
   const flowLayout = mobileFlow || standaloneMobileFlow;
   const showMap = !!(route.params as any)?.focusListingId && width >= 900;
   const marketCols = width >= 1100 ? 3 : 2;
@@ -486,8 +488,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     if (activeType) list = list.filter((l) => l.type === activeType);
     // D3 review fix: Discover hub pills "Rooms" / "Whole Apts" scope the grid without touching the saved type filter.
     const isWholeListing = (l: WebListing) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '');
-    if (hubScope === 'whole') list = list.filter(isWholeListing);
-    else if (hubScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
+    if (effectiveHubScope === 'whole') list = list.filter(isWholeListing);
+    else if (effectiveHubScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
     // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
     // Effective max is min(userMax, 1999) when "Under $2k" is ON (strictly < $2,000) and userMax when OFF.
     const effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
@@ -514,7 +516,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       list = list.filter((l) => !hidden.has(l.id));
     }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, hubScope]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);
@@ -624,7 +626,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           ? { width: 480, flexGrow: 0, flexShrink: 0, flexBasis: 480, borderRightWidth: 1, borderRightColor: C.lineLight }
           : flowLayout ? { flexGrow: 0, flexShrink: 0, width: '100%' } : { flex: 1, width: '100%' },
       ]}>
-        {compactMobile && embedded ? null : (
+        {compactMobile ? null : (
         <View style={[s.topBar, isNarrow && { paddingHorizontal: 14, paddingTop: compactMobile ? 10 : 14, paddingBottom: compactMobile ? 8 : 12 }]}>
           <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
             {compactMobile ? null : (
@@ -646,7 +648,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: compactMobile ? 8 : 12 }]}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%' }}>
             <TextInput
-              placeholder={isNarrow ? "Search NYC" : "Search neighborhoods or areas"}
+              placeholder={compactMobile ? "Search NYC rooms" : isNarrow ? "Search NYC" : "Search neighborhoods or areas"}
               placeholderTextColor={C.ink4}
               value={search}
               onChangeText={onSearchChange}
@@ -685,6 +687,33 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           </View>
           </>
           )}
+          {!embedded && compactMobile ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.scopePills} testID="explore-mobile-scope-pills">
+            {([
+              { id: 'all', label: 'All' },
+              { id: 'rooms', label: 'Rooms' },
+              { id: 'whole', label: 'Whole Apts' },
+            ] as const).filter((pill) => !(wholeOrGroupOnly && pill.id === 'rooms')).map((pill) => {
+              const on = standaloneScope === pill.id;
+              return (
+                <Pressable key={pill.id} onPress={() => setStandaloneScope(pill.id)} accessibilityRole="button" accessibilityState={{ selected: on }} testID={'explore-scope-' + pill.id} style={[s.scopePill, on && s.scopePillOn]}>
+                  <Text style={[s.scopePillText, on && s.scopePillTextOn]}>{pill.label}</Text>
+                </Pressable>
+              );
+            })}
+            {canUseGroups ? (
+              <Pressable onPress={() => { try { nav.navigate('WebGroups'); } catch { /* no-op */ } }} accessibilityRole="button" testID="explore-scope-groups" style={s.scopePill}>
+                <Text style={s.scopePillText}>Groups</Text>
+              </Pressable>
+            ) : null}
+            {/* Solo whole-apartment / group renters and non-renters never see Roommates (same gate as Discover hub). */}
+            {!wholeOrGroupOnly && canAccessRoute(viewerRole, 'WebRoommates') ? (
+            <Pressable onPress={() => { try { nav.navigate('Discover', { tab: 'roommates' }); } catch { try { nav.navigate('Roommates'); } catch { /* no-op */ } } }} accessibilityRole="button" testID="explore-scope-roommates" style={s.scopePill}>
+              <Text style={s.scopePillText}>Roommates</Text>
+            </Pressable>
+            ) : null}
+          </ScrollView>
+          ) : null}
         </View>
 
         {compactMobile ? null : (
@@ -914,7 +943,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   ) : null}
                 </View>
                 <CardFooterActions
-                  primaryLabel="Message host"
+                  primaryLabel={compactMobile ? "Message" : "Message host"}
+                  compact={compactMobile}
                   passLabel="Pass"
                   onPass={() => { setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id])); setLastPassed({ id: l.id, title: l.title || l.neighborhood }); }}
                   onPrimary={() => onCardPress(l.id)}
@@ -1362,6 +1392,11 @@ const s = StyleSheet.create({
   sortStatus: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6, paddingHorizontal: 16 },
   inputNarrow: { flexBasis: '100%' as any, width: '100%' },
   inputCompact: { flexBasis: 0, flexGrow: 1, flexShrink: 1, width: 'auto' as any },
+  scopePills: { flexDirection: 'row', gap: 8, paddingTop: 10, paddingBottom: 2 },
+  scopePill: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  scopePillOn: { backgroundColor: '#FF5A4A' },
+  scopePillText: { fontSize: 14, fontWeight: '700', color: '#111111' },
+  scopePillTextOn: { color: '#111111' },
   card: {
     marginBottom: 8,
     backgroundColor: '#FFFFFF', borderRadius: 16,
