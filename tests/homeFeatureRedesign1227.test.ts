@@ -19,7 +19,7 @@ describe('Feature-forward home page redesign (Designer & Marketer, Dec 27 2026)'
       'Swipe on compatible roommates',
       'Team up with Place with my group',
       'Meet Pi, your match assistant',
-      'Message hosts directly — zero paywall',
+      'Message hosts directly — free to chat',
       'Price competitively with Host Smart Pricing',
       'Three steps to your next NYC place.',
       'Ready for a simpler NYC move?',
@@ -39,6 +39,8 @@ describe('Feature-forward home page redesign (Designer & Marketer, Dec 27 2026)'
 
   it('keeps pricing off the home page and Fair Housing only in the footer', () => {
     expect(markup).not.toMatch(/\$14\.99|\$29\.99|Renter Plus|Renter Elite/);
+    expect(markup).not.toMatch(/paywall/i);
+    expect(home).not.toMatch(/paywall/i);
     const footerAt = markup.indexOf('<footer');
     expect(footerAt).toBeGreaterThan(0);
     const beforeFooter = markup.slice(0, footerAt);
