@@ -1,16 +1,17 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Btn } from './host/_shell';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { notify } from './_actions';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
 import { signInWithProvider, takeOAuthError } from '../../services/socialAuthService';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
+import { OAuthProviderIcon } from '../../components/OAuthProviderIcons';
 
 const ORDER: SocialProvider[] = ['google', 'apple', 'facebook'];
 
 /**
  * Web "Continue with …" buttons. Only providers that are enabled in Supabase are shown
  * (read from /auth/v1/settings); nothing renders, not even the divider, when none are.
+ * Each button carries the provider's official logo (Google G, Apple mark, Facebook f).
  */
 export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'signup'; onBusyChange?: (b: boolean) => void }) {
   const providers = useSocialProviders();
@@ -51,15 +52,23 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
         <View style={s.orLine} />
       </View>
       <View style={{ gap: 10 }}>
-        {ORDER.filter((p) => providers[p]).map((p) => (
-          <Btn
-            key={p}
-            label={busyProvider === p ? 'Opening…' : `${verb} with ${SOCIAL_LABELS[p]}`}
-            variant="outline"
-            full
-            onPress={() => run(p)}
-          />
-        ))}
+        {ORDER.filter((p) => providers[p]).map((p) => {
+          const label = busyProvider === p ? 'Opening…' : `${verb} with ${SOCIAL_LABELS[p]}`;
+          return (
+            <Pressable
+              key={p}
+              accessibilityRole="button"
+              accessibilityLabel={`${verb} with ${SOCIAL_LABELS[p]}`}
+              accessibilityState={{ disabled: busyProvider !== null, busy: busyProvider === p }}
+              disabled={busyProvider !== null}
+              onPress={() => run(p)}
+              style={({ pressed }: any) => [s.btn, pressed ? s.btnPressed : null, busyProvider !== null && busyProvider !== p ? { opacity: 0.6 } : null]}
+            >
+              <View style={s.icon}><OAuthProviderIcon provider={p} size={20} appleColor="#000000" /></View>
+              <Text style={s.label} numberOfLines={1}>{label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
       {mode === 'signup' ? (
         <Text style={s.note}>Signing up with a social account creates a renter account.</Text>
@@ -73,6 +82,15 @@ const s = StyleSheet.create({
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
   orLine: { flex: 1, height: 1, backgroundColor: '#E2E8F0' },
   orText: { fontSize: 12, color: '#64748B', fontWeight: '600' },
+  // White button with Google's hairline grey border, used for all three providers for a consistent stack.
+  btn: {
+    width: '100%', minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999, borderWidth: 1,
+    backgroundColor: '#FFFFFF', borderColor: '#DADCE0',
+  },
+  btnPressed: { backgroundColor: '#F8F9FA' },
+  icon: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  label: { color: '#1F1F1F', fontWeight: '700', fontSize: 14, flexShrink: 1 },
   note: { marginTop: 10, fontSize: 12, color: '#64748B', textAlign: 'center' },
   error: { marginTop: 10, fontSize: 13, color: '#B42318', textAlign: 'center' },
 });
