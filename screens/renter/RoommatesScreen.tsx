@@ -28,6 +28,7 @@ import { isBoostExpired, getBoostDuration, getBoostTimeRemaining, RENTER_BOOST_O
 import { dispatchInsightTrigger } from '../../utils/insightRefresh';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scaleFont, moderateScale, getResponsiveSpacing } from '../../utils/responsive';
+import { formatRoommateMoveIn } from '../../utils/formatMoveInDate';
 import { calculateCompatibility, calculateDetailedCompatibility, MatchScore, getMatchQualityColor, getCleanlinessLabel, getSocialLevelLabel, getWorkScheduleLabel, getWorkStyleTag, validateProfileDataConsistency, formatMoveInDate, getGenderSymbol } from '../../utils/matchingAlgorithm';
 import { getTagLabel, INTEREST_TAGS } from '../../constants/interestTags';
 import { getCityFromNeighborhood } from '../../utils/locationData';
@@ -1983,6 +1984,12 @@ const RoommatesScreenInner = () => {
               </View>
             ) : null}
 
+            {photosArray.length > 1 ? (
+              <View style={styles.photoCountPill} pointerEvents="none" testID="native-roommate-photo-count">
+                <Text style={styles.photoCountPillText}>{Math.min(currentPhotoIndex, photosArray.length - 1) + 1}/{photosArray.length}</Text>
+              </View>
+            ) : null}
+
             {user?.receivedSuperLikes?.some((sl: { superLikerId: string }) => sl.superLikerId === currentProfile.id) ? (
               <View style={styles.superInterestCardBadge}>
                 <LinearGradient colors={['#4A90E2', '#1a5fc4']} style={{ width: 28, height: 28, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }}>
@@ -2049,7 +2056,7 @@ const RoommatesScreenInner = () => {
                 const pd: any = cp.profileData || {};
                 const bits: string[] = [];
                 const mv = cp.moveInDate || cp.preferences?.moveInDate || pd.move_in_date;
-                if (mv) { const d = new Date(mv); if (!Number.isNaN(d.getTime())) bits.push('Move-in ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })); }
+                if (mv) { const label = formatRoommateMoveIn(mv); if (label) bits.push(label); }
                 const add = (label: string, v: any) => { if (v === null || v === undefined || v === '') return; const t = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v).replace(/_/g, ' '); bits.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1)); };
                 add('Cleanliness', pd.cleanliness ?? cp.lifestyle?.cleanliness);
                 add('Sleep', pd.sleep_schedule);
@@ -3676,6 +3683,21 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 20,
+  },
+  photoCountPill: {
+    position: 'absolute',
+    top: 30,
+    right: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: 'rgba(17,17,17,0.62)',
+    zIndex: 10,
+  },
+  photoCountPillText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   photoDots: {
     position: 'absolute',

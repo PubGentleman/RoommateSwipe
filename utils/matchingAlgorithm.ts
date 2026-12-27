@@ -352,6 +352,10 @@ export const formatMoveInDate = (dateString: string): string => {
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
     const [month, day, year] = dateString.split('/').map(Number);
     date = new Date(year, month - 1, day);
+  } else if (/^\d{4}-\d{2}-\d{2}/.test(dateString.trim())) {
+    // Date-only values are UTC midnight in `new Date(...)`, which is the day before in US time zones.
+    const [y, m, d] = dateString.trim().slice(0, 10).split('-').map(Number);
+    date = new Date(y, m - 1, d);
   } else {
     date = new Date(dateString);
   }

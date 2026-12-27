@@ -17,6 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isWholeOrGroupRenterProfile, isSoloWholeApartmentMode } from '../../utils/wholeApartment';
 import { PiBadge, PI_POWERED_LABEL } from '../ui/PiBadge';
 import { ListingPhoto } from '../ListingPhoto';
+import { formatRoommateMoveIn } from '../../utils/formatMoveInDate';
 import {
   BookmarkIcon, XIcon, CheckIcon, MessageIcon, UsersIcon, SettingsIcon,
   SplitIcon, SlidersHorizontalIcon, PencilIcon, SendIcon, ArrowUpIcon, BellIcon, TrainFrontIcon, LoaderCircleIcon,
@@ -550,8 +551,8 @@ function PiRoommateDetails({ pick }: { pick: PiDailyPick }) {
   if (typeof pick.score === 'number' && pick.score > 0) chips.push(Math.round(pick.score) + '% match');
   const moveIn = p.move_in_date ?? raw.move_in_date;
   if (moveIn) {
-    const d = new Date(moveIn);
-    if (!Number.isNaN(d.getTime())) chips.push('Move-in ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+    const label = formatRoommateMoveIn(moveIn);
+    if (label) chips.push(label);
   }
   const hoods: string[] = Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods.filter((h: any) => typeof h === 'string') : [];
   if (hoods.length) { const h = piSafeText('Wants: ' + hoods.slice(0, 3).join(', ')); if (h) chips.push(h); }
