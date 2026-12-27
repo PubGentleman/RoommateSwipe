@@ -33,6 +33,7 @@ import { palette, MIN_TAP } from '../../constants/tokens';
 import { listingCardActions, type ListingActionId } from '../../utils/listingActions';
 import { ActionMenuSheet } from '../../components/ActionMenuSheet';
 import { displayNameOf } from '../../utils/displayName';
+import { pluralLabel } from '../../utils/pluralize';
 import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import { listingWasPublished } from '../../services/stateTermsService';
 const ACCENT = palette.coral;
@@ -572,7 +573,7 @@ export const MyListingsScreen = () => {
             <View style={listingInquiries.length > 0 ? styles.chipCoral : styles.chipMuted}>
               <Feather name="heart" size={12} color={listingInquiries.length > 0 ? palette.coral : theme.textFaint} />
               <Text style={listingInquiries.length > 0 ? styles.chipCoralText : styles.chipMutedText}>
-                {listingInquiries.length} inquiries
+                {listingInquiries.length} {pluralLabel(listingInquiries.length, 'inquiry', 'inquiries')}
               </Text>
             </View>
             {listingInquiries.length > 0 ? (

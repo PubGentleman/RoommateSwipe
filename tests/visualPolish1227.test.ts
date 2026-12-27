@@ -53,6 +53,11 @@ describe('pluralized stat labels', () => {
     expect(p).toContain("pluralLabel(hostListingCount, 'Listing')");
     expect(p).not.toContain('<Text style={styles.statLabel}>Inquiries</Text>');
   });
+  it('is used on MyListingsScreen inquiry chip', () => {
+    const m = read('screens/host/MyListingsScreen.tsx');
+    expect(m).toContain("{listingInquiries.length} {pluralLabel(listingInquiries.length, 'inquiry', 'inquiries')}");
+    expect(m).not.toContain("{listingInquiries.length} inquiries");
+  });
 });
 
 describe('tab and card icons resolve in the custom Feather set', () => {
