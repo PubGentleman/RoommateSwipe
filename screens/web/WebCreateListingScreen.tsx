@@ -994,7 +994,7 @@ export default function WebCreateListingScreen() {
               />
               <Button label={savingDraft ? 'Saving\u2026' : (isEdit ? 'Save changes' : 'Save draft')} variant="outline" onPress={onSaveDraft} disabled={publishing || savingDraft || loadingListing} />
             </View>
-            <Text style={{ fontSize: 11, color: C.ink3 }}>{isEdit ? 'Editing existing listing' : 'Progress auto-saves on this device'}</Text>
+            <Text style={{ fontSize: 14, color: C.ink3 }}>{isEdit ? 'Editing existing listing' : 'Progress auto-saves on this device'}</Text>
           </View>
         </View>
         {loadingListing ? (
@@ -1009,7 +1009,7 @@ export default function WebCreateListingScreen() {
             <View key={label} style={s.stepItem}>
               <Pressable onPress={() => { if (i >= step) return; if (step === REVIEW_STEP) { editFromReview(i); } else { setStep(i); } }} style={[s.stepDot, i <= step && { backgroundColor: C.primary, borderColor: C.primary }]}>
                 {i < step ? <Feather name="check" size={12} color="#fff" /> : (
-                  <Text style={{ color: i === step ? '#fff' : C.ink4, fontSize: 12, fontWeight: '700' }}>{i + 1}</Text>
+                  <Text style={{ color: i === step ? '#fff' : C.ink4, fontSize: 14, fontWeight: '700' }}>{i + 1}</Text>
                 )}
               </Pressable>
               {narrow && i !== step ? null : (
@@ -1067,7 +1067,7 @@ export default function WebCreateListingScreen() {
                   </Field>
                 </View>
                 {askWhoLives ? (
-                  <View testID="web-who-lives-here" style={{ gap: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: roomsError ? C.error : C.line }}>
+                  <View testID="web-who-lives-here" style={{ gap: 14, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: roomsError ? C.error : C.line }}>
                     <View>
                       <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>Who lives here now?</Text>
                       <Text style={[s.hint, { marginTop: 2, marginBottom: 0 }]}>We use this to work out how many rooms are open to rent.</Text>
@@ -1125,15 +1125,15 @@ export default function WebCreateListingScreen() {
                       <LiveInHostAboutYou value={aboutYou.answers} onChange={aboutYou.setAnswers} userId={user?.id ?? null} colors={{ ink: C.ink, muted: C.ink3, line: C.line, accent: C.primaryText }} />
                     ) : null}
                     {roomsSummary ? (
-                      <View testID="web-rooms-summary" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 10, backgroundColor: roomsError ? 'rgba(239,68,68,0.08)' : C.bg2 }}>
+                      <View testID="web-rooms-summary" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 16, backgroundColor: roomsError ? 'rgba(239,68,68,0.08)' : C.bg2 }}>
                         <Feather name={roomsError ? 'alert-circle' : 'users'} size={16} color={roomsError ? C.error : C.primaryText} style={{ marginTop: 1 }} />
                         <View style={{ flex: 1 }}>
                           <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: '600', color: roomsError ? C.error : C.ink }}>{roomsSummary}</Text>
-                          {roomsError ? <Text testID="web-rooms-error" style={{ fontSize: 13, lineHeight: 18, color: C.error, marginTop: 2 }}>{roomsError}</Text> : null}
+                          {roomsError ? <Text testID="web-rooms-error" style={{ fontSize: 14, lineHeight: 18, color: C.error, marginTop: 2 }}>{roomsError}</Text> : null}
                         </View>
                       </View>
                     ) : (
-                      <Text style={{ fontSize: 13, color: C.ink3 }}>Enter the number of bedrooms to see how many rooms are open.</Text>
+                      <Text style={{ fontSize: 14, color: C.ink3 }}>Enter the number of bedrooms to see how many rooms are open.</Text>
                     )}
                   </View>
                 ) : null}
@@ -1143,7 +1143,7 @@ export default function WebCreateListingScreen() {
                   </Text>
                 ) : null}
                 {roomsEligible ? (
-                  <View testID="web-rooms-for-rent" style={{ gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: isMissing('rooms') ? C.error : C.line }}>
+                  <View testID="web-rooms-for-rent" style={{ gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: isMissing('rooms') ? C.error : C.line }}>
                     <View>
                       <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>Rooms for rent</Text>
                       <Text style={[s.hint, { marginTop: 2, marginBottom: 0 }]}>One listing for the apartment. Give each of the {openRoomsNow} open rooms its own price and date if they differ.</Text>
@@ -1176,11 +1176,11 @@ export default function WebCreateListingScreen() {
                       error={isMissing('rentRange') ? 'Monthly rent must be between $200 and $50,000.' : null}
                     />
                     {usePerRoom ? (
-                      <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>Worked out from the room prices above. Renters see each room's own price.</Text>
+                      <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>Worked out from the room prices above. Renters see each room's own price.</Text>
                     ) : rentInfo.perRoomHint ? (
-                      <Text testID="web-rent-per-room" style={{ fontSize: 13, color: C.ink2, marginTop: 6, fontWeight: '600' }}>{rentInfo.perRoomHint}</Text>
+                      <Text testID="web-rent-per-room" style={{ fontSize: 14, color: C.ink2, marginTop: 6, fontWeight: '600' }}>{rentInfo.perRoomHint}</Text>
                     ) : rentInfo.openRooms && rentInfo.openRooms > 1 ? (
-                      <Text style={{ fontSize: 12, color: C.ink3, marginTop: 6 }}>Enter the total for all {rentInfo.openRooms} open rooms. Renters each pay about 1/{rentInfo.openRooms} of it.</Text>
+                      <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>Enter the total for all {rentInfo.openRooms} open rooms. Renters each pay about 1/{rentInfo.openRooms} of it.</Text>
                     ) : null}
                   </Field>
                   <Field label="Square feet" containerStyle={{ flex: 1 }}>
@@ -1210,16 +1210,16 @@ export default function WebCreateListingScreen() {
                   />
                 </View>
                 {form.propType === 'sublet' || form.roomType !== 'entire' ? (
-                  <View testID="tenant-host-235f-notice" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line }}>
-                    <Text style={{ color: C.ink3, fontSize: 13, lineHeight: 18 }}>{TENANT_HOST_235F_NOTICE}</Text>
+                  <View testID="tenant-host-235f-notice" style={{ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: C.line }}>
+                    <Text style={{ color: C.ink3, fontSize: 14, lineHeight: 18 }}>{TENANT_HOST_235F_NOTICE}</Text>
                   </View>
                 ) : null}
-                <View testID="fair-housing-notice" style={{ padding: 12, borderRadius: 10, backgroundColor: C.bg2 }}>
-                  <Text style={{ color: C.ink3, fontSize: 13, lineHeight: 18 }}>{FAIR_HOUSING_NOTICE.text}</Text>
+                <View testID="fair-housing-notice" style={{ padding: 12, borderRadius: 16, backgroundColor: C.bg2 }}>
+                  <Text style={{ color: C.ink3, fontSize: 14, lineHeight: 18 }}>{FAIR_HOUSING_NOTICE.text}</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
                     {FAIR_HOUSING_NOTICE.links.map((lk) => (
                       <Pressable key={lk.url} onPress={() => Linking.openURL(lk.url)} accessibilityRole="link">
-                        <Text style={{ color: C.primaryText, fontSize: 13, textDecorationLine: 'underline' }}>{lk.label}</Text>
+                        <Text style={{ color: C.primaryText, fontSize: 14, textDecorationLine: 'underline' }}>{lk.label}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -1248,14 +1248,14 @@ export default function WebCreateListingScreen() {
                   />
                 </Field>
                 {geocodeWarn ? (
-                  <Text accessibilityRole="alert" style={{ fontSize: 12, color: '#B45309', marginTop: -8, marginBottom: 6 }}>{geocodeWarn}</Text>
+                  <Text accessibilityRole="alert" style={{ fontSize: 14, color: '#B45309', marginTop: -8, marginBottom: 6 }}>{geocodeWarn}</Text>
                 ) : null}
                 {addrSuggestions.length > 0 ? (
-                  <View style={{ marginTop: -10, borderWidth: 1, borderColor: C.line ?? '#E5E7EB', borderRadius: 10, backgroundColor: '#fff', overflow: 'hidden' }}>
+                  <View style={{ marginTop: -10, borderWidth: 1, borderColor: C.line ?? '#E5E7EB', borderRadius: 16, backgroundColor: '#fff', overflow: 'hidden' }}>
                     {addrSuggestions.map((sug) => (
                       <Pressable key={sug.placeId} onPress={() => onPickAddrSuggestion(sug)} accessibilityRole="button" style={{ paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F1F1F1' }}>
                         <Text style={{ fontSize: 14, color: C.ink }}>{sug.mainText}</Text>
-                        {sug.secondaryText ? <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{sug.secondaryText}</Text> : null}
+                        {sug.secondaryText ? <Text style={{ fontSize: 14, color: C.ink3, marginTop: 2 }}>{sug.secondaryText}</Text> : null}
                       </Pressable>
                     ))}
                   </View>
@@ -1336,7 +1336,7 @@ export default function WebCreateListingScreen() {
                   return (
                     <View style={s.mapPreview}>
                       <Feather name="map" size={48} color={C.ink4} />
-                      <Text style={{ fontSize: 13, color: C.ink3, marginTop: 8 }}>
+                      <Text style={{ fontSize: 14, color: C.ink3, marginTop: 8 }}>
                         Start typing the street address to see a map preview
                       </Text>
                     </View>
@@ -1421,7 +1421,7 @@ export default function WebCreateListingScreen() {
                       <Text style={{ marginTop: 10, fontSize: 14, color: C.ink2, fontWeight: '700' }}>
                         {uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}…` : 'Uploading…'}
                       </Text>
-                      <Text style={{ marginTop: 4, fontSize: 12, color: C.ink3 }}>Photos are compressed before upload to save time.</Text>
+                      <Text style={{ marginTop: 4, fontSize: 14, color: C.ink3 }}>Photos are compressed before upload to save time.</Text>
                     </>
                   ) : (
                     <>
@@ -1429,7 +1429,7 @@ export default function WebCreateListingScreen() {
                       <Text style={{ marginTop: 10, fontSize: 15, color: C.ink, fontWeight: '700' }}>
                         {form.photos.length >= 20 ? 'Photo limit reached' : 'Click to upload photos'}
                       </Text>
-                      <Text style={{ marginTop: 4, fontSize: 12, color: C.ink3 }}>
+                      <Text style={{ marginTop: 4, fontSize: 14, color: C.ink3 }}>
                         JPG, PNG, or WebP · up to 20 photos
                       </Text>
                     </>
@@ -1443,7 +1443,7 @@ export default function WebCreateListingScreen() {
                         <Image source={{ uri: url }} style={s.thumb} resizeMode="cover" />
                         {i === 0 ? (
                           <View style={s.coverBadge}>
-                            <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>COVER</Text>
+                            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>COVER</Text>
                           </View>
                         ) : (
                           <Pressable
@@ -1455,7 +1455,7 @@ export default function WebCreateListingScreen() {
                             }}
                             style={s.makeCoverBtn}
                           >
-                            <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>Set cover</Text>
+                            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>Set cover</Text>
                           </Pressable>
                         )}
                         <Pressable
@@ -1472,7 +1472,7 @@ export default function WebCreateListingScreen() {
                   </View>
                 ) : null}
 
-                <Sub style={{ fontSize: 12 }}>
+                <Sub style={{ fontSize: 14 }}>
                   Tip: use a bright, well-lit cover photo that shows the space clearly.
                 </Sub>
                 {usePerRoom && form.photos.length > 0 ? (
@@ -1566,7 +1566,7 @@ export default function WebCreateListingScreen() {
                       <Image source={{ uri: form.photos[0] }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                       {form.photos.length > 1 ? (
                         <View style={{ position: 'absolute', bottom: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14 }}>
-                          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>+{form.photos.length - 1} more</Text>
+                          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>+{form.photos.length - 1} more</Text>
                         </View>
                       ) : null}
                     </View>
@@ -1580,11 +1580,11 @@ export default function WebCreateListingScreen() {
                       <Text testID="web-review-title" style={{ fontWeight: '800', color: C.ink, fontSize: 18, marginBottom: 4 }}>{form.title.trim()}</Text>
                     ) : null}
                     <Text style={{ fontWeight: '800', color: C.ink, fontSize: 20 }}>{usePerRoom && reviewRentRange ? reviewRentRange : `$${num(form.rent).toLocaleString()}/mo`}</Text>
-                    {reviewRent ? <Text testID="web-review-rent-note" style={{ fontSize: 13, color: C.ink2, marginTop: 2 }}>{reviewRent}</Text> : null}
+                    {reviewRent ? <Text testID="web-review-rent-note" style={{ fontSize: 14, color: C.ink2, marginTop: 2 }}>{reviewRent}</Text> : null}
                     <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>
                       {[form.address, form.neighborhood, form.city, form.state].filter(Boolean).join(' · ') || 'Address pending'}
                     </Text>
-                    <Text style={{ fontSize: 13, color: C.ink3, marginTop: 6 }}>
+                    <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>
                       {form.bedrooms || '?'}BR · {form.bathrooms || '?'}BA{form.sqft ? ` · ${form.sqft} sqft` : ''}{form.availableDate ? ` · Available ${form.availableDate}` : ''}
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
@@ -1593,7 +1593,7 @@ export default function WebCreateListingScreen() {
                   </View>
                 </View>
                 {askWhoLives && roomsSummary ? (
-                  <View testID="web-review-rooms-summary" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: roomsError ? C.error : C.line, gap: 4 }}>
+                  <View testID="web-review-rooms-summary" style={{ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: roomsError ? C.error : C.line, gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Who lives here now?</Text>
                       <Pressable onPress={() => editFromReview(2)} accessibilityRole="button" accessibilityLabel="Edit who lives here now">
@@ -1604,11 +1604,11 @@ export default function WebCreateListingScreen() {
                       {askHostLives ? `Do you live here? ${form.hostLivesInAnswered === true && form.hostLivesIn ? (form.hostLivesIn === 'yes' ? 'Yes' : 'No') : 'Not answered'} · ` : ''}{othersLiveHereLabel(effHostLivesIn, isProfessional)} {Math.max(0, Math.round(num(form.existingRoommates) || 0))}
                     </Text>
                     <Text style={{ fontSize: 14, fontWeight: '600', color: roomsError ? C.error : C.ink }}>{roomsSummary}</Text>
-                    {roomsError ? <Text style={{ fontSize: 13, color: C.error }}>{roomsError}</Text> : null}
+                    {roomsError ? <Text style={{ fontSize: 14, color: C.error }}>{roomsError}</Text> : null}
                   </View>
                 ) : null}
                 {usePerRoom ? (
-                  <View testID="web-review-rooms" style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, gap: 4 }}>
+                  <View testID="web-review-rooms" style={{ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: C.line, gap: 4 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Rooms for rent</Text>
                       <Pressable onPress={() => editFromReview(2)} accessibilityRole="button" accessibilityLabel="Edit rooms for rent"><Text style={{ color: C.primary, fontSize: 14, fontWeight: '700' }}>Edit</Text></Pressable>
@@ -1638,9 +1638,9 @@ export default function WebCreateListingScreen() {
             ) : null}
 
             {returnToReview && reviewNote && step !== REVIEW_STEP ? (
-              <Text testID="web-review-return-note" style={{ color: C.ink2, marginTop: 16, fontSize: 13 }}>{reviewNote}</Text>
+              <Text testID="web-review-return-note" style={{ color: C.ink2, marginTop: 16, fontSize: 14 }}>{reviewNote}</Text>
             ) : null}
-            {error ? <Text style={{ color: C.error, marginTop: 16, fontSize: 13 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.error, marginTop: 16, fontSize: 14 }}>{error}</Text> : null}
 
             <View style={[s.footerRow, narrow && { flexWrap: 'wrap', gap: 10 }]}>
               <Button
@@ -1667,7 +1667,7 @@ export default function WebCreateListingScreen() {
                 <Feather name="info" size={14} color={C.primary} />
                 <H3 style={{ marginVertical: 0 }}>Tips for this step</H3>
               </View>
-              <Text style={{ fontSize: 13, color: C.ink2, lineHeight: 19 }}>
+              <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 19 }}>
                 {step === 0 ? 'Write a clear, specific title. Mention the neighborhood and a standout feature.' :
                  step === 2 ? 'Set a clear monthly rent and include whether utilities or fees are separate.' :
                  step === 1 ? 'Renters search by neighborhood. Make sure to pick the most accurate one — not just the nearest.' :
@@ -1692,7 +1692,7 @@ const Field = ({ label, hint, required, missing, children, containerStyle }: { l
     </Text>
     {hint ? <Text style={s.hint}>{hint}</Text> : null}
     {children}
-    {missing ? <Text style={{ color: C.error, fontSize: 11, marginTop: 4, fontWeight: '600' }}>Required</Text> : null}
+    {missing ? <Text style={{ color: C.error, fontSize: 14, marginTop: 4, fontWeight: '600' }}>Required</Text> : null}
   </View>
 );
 
@@ -1701,17 +1701,17 @@ const s = StyleSheet.create({
   stepperRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 24, gap: 0 },
   stepItem: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   stepDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
-  stepLabel: { fontSize: 12, color: C.ink3, marginLeft: 8, fontWeight: '600' },
+  stepLabel: { fontSize: 14, color: C.ink3, marginLeft: 8, fontWeight: '600' },
   stepLine: { flex: 1, height: 2, backgroundColor: C.line, marginHorizontal: 12 },
   bodyRow: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
-  label: { fontSize: 13, color: C.ink2, fontWeight: '700', marginBottom: 4 },
-  hint: { fontSize: 12, color: C.ink3, marginBottom: 8 },
-  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  label: { fontSize: 14, color: C.ink2, fontWeight: '700', marginBottom: 4 },
+  hint: { fontSize: 14, color: C.ink3, marginBottom: 8 },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   inputError: { borderColor: C.error, backgroundColor: 'rgba(239,68,68,0.04)' },
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   optBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   optBtnActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
-  optBtnText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
+  optBtnText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
   optBtnTextActive: { color: C.primaryDark },
   amenityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   amenityChip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, width: 'calc(33.333% - 7px)' as any },

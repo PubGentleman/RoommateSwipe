@@ -1,6 +1,6 @@
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
 import WebMessagesScreen from '../web/WebMessagesScreen';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -66,14 +66,14 @@ function highlightSearchText(text: string, query: string): React.ReactNode {
 type MessagesScreenNavigationProp = NativeStackNavigationProp<MessagesStackParamList, 'MessagesList'>;
 
 const AVATAR_GRADIENTS: [string, string][] = [
-  ['#667eea', '#764ba2'],
-  ['#f7971e', '#ffd200'],
-  ['#11998e', '#38ef7d'],
-  ['#fc4a1a', '#f7b733'],
-  ['#f093fb', '#f5576c'],
-  ['#4facfe', '#00f2fe'],
-  ['#a18cd1', '#fbc2eb'],
-  ['#ff9a9e', '#fecfef'],
+  ['#C62F28', '#9A241E'],
+  ['#B45309', '#92400E'],
+  ['#15803D', '#166534'],
+  ['#9A3412', '#7C2D12'],
+  ['#C62F28', '#B91C1C'],
+  ['#374151', '#1F2937'],
+  ['#7A4B00', '#5C3800'],
+  ['#B45309', '#9A3412'],
 ];
 
 const ICE_BREAKERS = [
@@ -745,7 +745,7 @@ export const MessagesScreen = () => {
               <Text style={[styles.convName, isUnmatched && styles.convNameMuted, { flexShrink: 1 }]} numberOfLines={1}>
                 {item.participant.name}
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textSecondary, borderWidth: 1, borderColor: theme.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }} testID="chat-row-tag">
+              <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary, borderWidth: 1, borderColor: theme.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }} testID="chat-row-tag">
                 {chatRowTag(item as any, isHostMode)}
               </Text>
             </View>
@@ -785,7 +785,7 @@ export const MessagesScreen = () => {
             ) : null}
           </View>
           {canSeeOnlineStatus() && isUserOnline(item.participant.id) && !isUnmatched ? (
-            <Text style={{ fontSize: 11, color: '#22C55E', marginTop: 2 }}>Online</Text>
+            <Text style={{ fontSize: 14, color: '#22C55E', marginTop: 2 }}>Online</Text>
           ) : null}
 
           {isUnmatched ? (
@@ -867,7 +867,7 @@ export const MessagesScreen = () => {
               color={group.addressRevealed ? palette.coral : theme.textFaint}
               style={{ marginRight: 4 }}
             />
-            <Text style={{ fontSize: 12, color: theme.textMuted }} numberOfLines={1}>
+            <Text style={{ fontSize: 14, color: theme.textMuted }} numberOfLines={1}>
               {group.addressRevealed
                 ? (group.listingAddress || 'No address')
                 : (group.listingAddress?.split(',').slice(-2).join(',').trim() || 'No address')}
@@ -876,16 +876,16 @@ export const MessagesScreen = () => {
         </View>
         {group.inquiryStatus === 'accepted' ? (
           <View style={[styles.inquiryStatusPill, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-            <Text style={{ fontSize: 10, color: palette.coral, fontWeight: '600' }}>Accepted</Text>
+            <Text style={{ fontSize: 14, color: palette.coral, fontWeight: '600' }}>Accepted</Text>
           </View>
         ) : group.inquiryStatus === 'declined' ? (
           <View style={[styles.inquiryStatusPill, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
-            <Text style={{ fontSize: 10, color: '#ef4444', fontWeight: '600' }}>Declined</Text>
+            <Text style={{ fontSize: 14, color: '#ef4444', fontWeight: '600' }}>Declined</Text>
           </View>
         ) : (
           <View style={styles.inquiryMembersBadge}>
             <Feather name="users" size={12} color={theme.textMuted} />
-            <Text style={{ fontSize: 11, color: theme.textMuted, marginLeft: 4 }}>
+            <Text style={{ fontSize: 14, color: theme.textMuted, marginLeft: 4 }}>
               {count}
             </Text>
           </View>
@@ -946,7 +946,7 @@ export const MessagesScreen = () => {
                 <Text style={styles.aiConvName}>Rhome Support</Text>
                 {(supportThread.unread || 0) > 0 ? (
                   <View style={{ backgroundColor: palette.coral, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 }}>
-                    <Text style={{ color: theme.text, fontSize: 10, fontWeight: '700' }}>{supportThread.unread}</Text>
+                    <Text style={{ color: theme.text, fontSize: 14, fontWeight: '700' }}>{supportThread.unread}</Text>
                   </View>
                 ) : null}
               </View>
@@ -1114,6 +1114,7 @@ export const MessagesScreen = () => {
   ];
 
   return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title={isHostMode ? 'Renter Chats' : 'Messages'}
@@ -1231,8 +1232,8 @@ export const MessagesScreen = () => {
                         } as any);
                       }}
                     >
-                      <View style={[styles.searchAvatarFallback, { backgroundColor: 'rgba(99,102,241,0.15)' }]}>
-                        <Feather name="users" size={16} color="#6366f1" />
+                      <View style={[styles.searchAvatarFallback, { backgroundColor: '#FFE9E6' }]}>
+                        <Feather name="users" size={16} color="#C62F28" />
                       </View>
                       <View style={styles.searchResultContent}>
                         <Text style={styles.searchResultName}>{result.groupName}</Text>
@@ -1281,6 +1282,7 @@ export const MessagesScreen = () => {
         onComplete={messagesTour.completeTour}
       />
     </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -1316,7 +1318,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 7,
   },
   chatHeaderBadgeText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -1374,7 +1376,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'transparent',
   },
   chatFilterText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
   },
@@ -1394,7 +1396,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface3,
   },
   chatFilterBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.textMuted,
   },
@@ -1428,7 +1430,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   aiConvSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
   },
   proBadge: {
@@ -1447,7 +1449,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(255,176,0,0.25)',
   },
   proBadgeText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '800',
     color: palette.amber,
     letterSpacing: 0.5,
@@ -1458,7 +1460,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 8,
   },
   sectionLabelText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textSecondary,
     letterSpacing: 1.2,
@@ -1491,6 +1493,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     shadowOpacity: 0.6,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 0 },
+    elevation: 2,
   },
   matchAvatarText: {
     fontSize: 20,
@@ -1509,12 +1512,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 1,
   },
   matchScoreText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
   matchName: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
     textAlign: 'center',
@@ -1582,7 +1585,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textFaint,
   },
   convTime: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     fontWeight: '500',
     flexShrink: 0,
@@ -1597,7 +1600,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   convPreview: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     flex: 1,
     marginRight: 8,
@@ -1617,7 +1620,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexShrink: 0,
   },
   unreadBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -1636,7 +1639,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   matchTagText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: palette.coral,
   },
@@ -1650,7 +1653,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   directTagText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
   },
@@ -1672,7 +1675,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   iceChipText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '500',
     color: theme.textFaint,
   },
@@ -1700,7 +1703,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   nudgeSubtitle: {
-    fontSize: 12.5,
+    fontSize: 14,
     color: theme.textSecondary,
     lineHeight: 18,
     textAlign: 'center',
@@ -1830,16 +1833,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 3,
   },
   inquiryStatusLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
   },
   inquiryConvPrice: {
     color: theme.textFaint,
-    fontSize: 12,
+    fontSize: 14,
   },
   inquiryConvLastMsg: {
     color: theme.textMuted,
-    fontSize: 12,
+    fontSize: 14,
   },
   superInterestRow: {
     backgroundColor: 'rgba(255,215,0,0.04)',
@@ -1863,7 +1866,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   superInterestConvBadgeText: {
     color: '#FFD700',
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
   },
   coldTag: {
@@ -1876,7 +1879,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   coldTagText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
   },
@@ -1893,7 +1896,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderSubtle,
   },
   coldDividerLabel: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textSecondary,
     letterSpacing: 0.8,
@@ -1927,11 +1930,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 40,
   },
   searchLoadingText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
   },
   searchSectionTitle: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700' as const,
     color: theme.textFaint,
     textTransform: 'uppercase' as const,
@@ -1975,12 +1978,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   searchResultMessage: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     lineHeight: 18,
   },
   searchResultDate: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },

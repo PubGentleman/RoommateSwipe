@@ -11,6 +11,7 @@ import {
   View, Text, Pressable, ScrollView, TextInput, StyleSheet, ActivityIndicator, Platform, KeyboardAvoidingView,
   useWindowDimensions, type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -60,6 +61,9 @@ export default function PiDailyFeedView() {
   const route = useRoute<any>();
   const { width } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && width >= 1024;
+  // Wave 1 D3 P1: native safe-area padding (Dynamic Island / home indicator / Android system bars).
+  const insets = useSafeAreaInsets();
+  const nativeSafe = Platform.OS !== 'web';
   const showRail = Platform.OS === 'web' && width >= 1200;
   const stackButtons = width < 560;
 
@@ -357,7 +361,7 @@ export default function PiDailyFeedView() {
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID="pi-daily-feed">
       <View style={[s.layout, isDesktop ? { flexDirection: 'row', justifyContent: 'center' } : null]}>
         <View style={[s.column, isDesktop ? s.columnDesktop : null]}>
-          <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={[s.scroll, nativeSafe ? { paddingTop: insets.top + 8 } : null]} keyboardShouldPersistTaps="handled">
             <View style={s.header}>
               <PiBadge size={piSize.badgeHeader} />
               <View style={{ flex: 1 }}>
@@ -453,7 +457,7 @@ export default function PiDailyFeedView() {
             ) : null}
           </ScrollView>
 
-          <View style={s.composer} testID="pi-qa-bar">
+          <View style={[s.composer, nativeSafe ? { paddingBottom: Math.max(insets.bottom, 12) } : null]} testID="pi-qa-bar">
             {/* Desktop (>=1200px web) shows the same max-4 intelligent pills in the Ask Pi rail instead, so there is one bar. */}
             {showRail ? null : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }} testID="pi-starter-pills">
@@ -822,8 +826,8 @@ const s = StyleSheet.create({
   appliedBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.surface, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   actionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   table: { marginTop: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: PI.bg },
-  tr: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, paddingHorizontal: 10, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: PI.border },
-  splitInput: { width: 90, height: 36, borderRadius: 12, paddingHorizontal: 8, fontSize: 16, color: PI.text, textAlign: 'right', backgroundColor: PI.surface },
+  tr: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 10, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: PI.border },
+  splitInput: { width: 90, height: 44, borderRadius: 12, paddingHorizontal: 8, fontSize: 16, color: PI.text, textAlign: 'right', backgroundColor: PI.surface },
   quote: { backgroundColor: PI.bg, marginTop: 10, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 12 },
   quoteInput: { ...BODY, flex: 1, fontSize: 16, lineHeight: 23, color: PI.text, minHeight: 44 },
   quoteText: { ...BODY, flex: 1, fontSize: 16, lineHeight: 23, color: PI.text },

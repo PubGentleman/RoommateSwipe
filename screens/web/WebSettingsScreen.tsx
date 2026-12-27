@@ -6,7 +6,7 @@ import { PHONE_VERIFICATION_ACTIVE } from '../../constants/verificationFlags';
 import { getMyInvitePreference, setMyInvitePreference } from '../../services/inviteToApplyService';
 import { INVITE_NOT_LIVE_TEXT } from '../../utils/inviteToApply';
 import { useMonetizationFlags, BETA_PAID_OFF_COPY } from '../../hooks/useMonetizationFlags';
-import { View, Text, ScrollView, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -43,7 +43,7 @@ const NOTIF_DEFAULTS = { matches: true, superLikes: true, messages: true, groupI
 
 function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; label?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} {...a11yState({ checked: on })} style={[s.toggle, { backgroundColor: on ? SETTINGS_TOGGLE_COLORS.trackOn : SETTINGS_TOGGLE_COLORS.trackOff }]}>
+    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} {...a11yState({ checked: on })} hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }} style={[s.toggle, { backgroundColor: on ? SETTINGS_TOGGLE_COLORS.trackOn : SETTINGS_TOGGLE_COLORS.trackOff }]}>
       <View style={[s.toggleKnob, on ? { right: 2 } : { left: 2 }]} />
     </Pressable>
   );
@@ -54,7 +54,7 @@ function Row({ title, subtitle, action, last }: { title: string; subtitle?: stri
     <View style={[s.row, last ? null : s.rowDivider]}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: '600', color: C.ink, fontSize: 14 }}>{title}</Text>
-        {subtitle ? <Sub style={{ marginTop: 4, fontSize: 13 }}>{subtitle}</Sub> : null}
+        {subtitle ? <Sub style={{ marginTop: 4, fontSize: 14 }}>{subtitle}</Sub> : null}
       </View>
       {action}
     </View>
@@ -71,6 +71,7 @@ function LinkRow({ title, onPress, last }: { title: string; onPress: () => void;
 }
 
 export default function WebSettingsScreen() {
+  const isNarrow = useWindowDimensions().width < 768;
   const navigation = useNavigation<any>();
   const { user, logout, updateUser, canSwitchMode, switchMode, softDeleteAccount, cancelSubscriptionAtPeriodEnd } = useAuth();
   const monetization = useMonetizationFlags();
@@ -195,7 +196,7 @@ export default function WebSettingsScreen() {
 
   return (
     <Shell {...shellProps}>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: isNarrow ? 16 : 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
         <H2 style={{ marginBottom: 24 }}>Settings</H2>
 
         {/* Account */}
@@ -324,7 +325,7 @@ export default function WebSettingsScreen() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter</Text>
-                  <Sub style={{ fontSize: 13, marginTop: 2 }}>Free. Searching, matching and messaging cost nothing.</Sub>
+                  <Sub style={{ fontSize: 14, marginTop: 2 }}>Free. Searching, matching and messaging cost nothing.</Sub>
                 </View>
                 <Badge variant="success">Free</Badge>
               </View>

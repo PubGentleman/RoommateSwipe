@@ -36,8 +36,8 @@ function initialsOf(name?: string) {
 }
 
 const AV_GRADIENTS: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], ['#3ECF8E', '#4ECDC4'],
-  [palette.amber, palette.coral], ['#5B7FFF', palette.amber], ['#FFA500', palette.coral],
+  [palette.coral, '#FFA500'], ['#15803D', '#166534'], ['#15803D', '#3ECF8E'],
+  [palette.amber, palette.coral], ['#374151', palette.amber], ['#FFA500', palette.coral],
 ];
 
 export default function WebGroupsScreen() {
@@ -342,7 +342,7 @@ function PrimaryGroupCard({ group, onManage, onOpen, previewMembers }: { group: 
           <View key={m.user_id || i} style={s.memberTile}>
             <Avatar initials={initialsOf(name)} size={56} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
             <Text style={{ fontWeight: '600', color: C.ink, marginTop: 12 }} numberOfLines={1}>{name}</Text>
-            <Text style={{ fontSize: 13, color: C.ink3, marginTop: 2 }}>{m.role === 'admin' || m.role === 'leader' ? 'Admin' : 'Member'}</Text>
+            <Text style={{ fontSize: 14, color: C.ink3, marginTop: 2 }}>{m.role === 'admin' || m.role === 'leader' ? 'Admin' : 'Member'}</Text>
           </View>
           );
         })}
@@ -351,19 +351,19 @@ function PrimaryGroupCard({ group, onManage, onOpen, previewMembers }: { group: 
       <View style={s.kpiRow}>
         <View style={s.kpiCard}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.primary }}>{combined}</Text>
-          <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Budget range</Text>
+          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Budget range</Text>
         </View>
         <View style={s.kpiCard}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.secondary }}>{members.length}/{group.max_members || 4}</Text>
-          <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Members</Text>
+          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Members</Text>
         </View>
         <View style={s.kpiCard}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.info }}>{moveIn}</Text>
-          <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Move-in</Text>
+          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Move-in</Text>
         </View>
         <View style={s.kpiCard}>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.success }}>{group.city || group.state || '—'}</Text>
-          <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Searching in</Text>
+          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Searching in</Text>
         </View>
       </View>
     </Card>
@@ -417,8 +417,8 @@ function DiscoverFit({ groupId, viewerId }: { groupId: string; viewerId?: string
   const note = dealbreakerNote(fit.dealbreakers);
   return (
     <View style={{ marginBottom: 4 }}>
-      <Text testID="discover-group-score" style={{ color: '#16A34A', fontWeight: '800', fontSize: 13 }}>{`${fit.overall}% match with you`}</Text>
-      {note ? <Text testID="group-dealbreaker-note" style={{ color: '#B45309', fontWeight: '700', fontSize: 12 }}>{note}</Text> : null}
+      <Text testID="discover-group-score" style={{ color: '#16A34A', fontWeight: '800', fontSize: 14 }}>{`${fit.overall}% match with you`}</Text>
+      {note ? <Text testID="group-dealbreaker-note" style={{ color: '#B45309', fontWeight: '700', fontSize: 14 }}>{note}</Text> : null}
     </View>
   );
 }
@@ -454,7 +454,7 @@ function DiscoverCard({ narrow, group, onAction, actionLabel, viewerId, showFit,
       <View onStartShouldSetResponder={() => true}>
         <Button label={actionLabel} variant="outline" size="sm" full onPress={(...a: any[]) => { stop(a[0]); onAction(); }} />
       </View>
-      <Text style={{ marginTop: 8, textAlign: 'center', color: C.ink3, fontSize: 12 }}>Tap to see who's in this group</Text>
+      <Text style={{ marginTop: 8, textAlign: 'center', color: C.ink3, fontSize: 14 }}>Tap to see who's in this group</Text>
     </Card>
     </Pressable>
   );
@@ -464,7 +464,7 @@ function Row({ icon, text }: { icon: keyof typeof Feather.glyphMap; text: string
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
       <Feather name={icon} size={12} color={C.ink3} />
-      <Text style={{ color: C.ink3, fontSize: 13 }}>{text}</Text>
+      <Text style={{ color: C.ink3, fontSize: 14 }}>{text}</Text>
     </View>
   );
 }
@@ -488,6 +488,6 @@ const s = StyleSheet.create({
   tabsBar: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
   tabBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   tabBtnActive: { backgroundColor: C.primary },
-  tabBtnText: { fontSize: 13, color: C.ink3, fontWeight: '600' },
+  tabBtnText: { fontSize: 14, color: C.ink3, fontWeight: '600' },
   tabBtnTextActive: { color: '#fff', fontWeight: '700' },
 });

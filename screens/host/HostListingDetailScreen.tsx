@@ -274,7 +274,7 @@ export function HostListingDetailScreen() {
           <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.stat}>
             <Feather name={property.roomType === 'entire' ? 'key' : property.roomType === 'shared_room' ? 'users' : 'user'} size={16} color={palette.coral} />
-            <Text style={[styles.statValue, { color: theme.text, fontSize: 12 }]}>
+            <Text style={[styles.statValue, { color: theme.text, fontSize: 14 }]}>
               {property.roomType === 'entire' ? 'Entire' : property.roomType === 'shared_room' ? 'Shared' : 'Room'}
             </Text>
             <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Type</Text>
@@ -301,7 +301,7 @@ export function HostListingDetailScreen() {
                 </View>
               ))}
               {property.amenities.length > 12 ? (
-                <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 4 }}>
+                <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 4 }}>
                   +{property.amenities.length - 12} more
                 </Text>
               ) : null}
@@ -351,7 +351,7 @@ export function HostListingDetailScreen() {
                             <SubwayLineBadge key={line} line={line} size="md" />
                           ))}
                           {lines.length > 6 ? (
-                            <Text style={{ color: theme.textFaint, fontSize: 10, alignSelf: 'center' }}>+{lines.length - 6}</Text>
+                            <Text style={{ color: theme.textFaint, fontSize: 14, alignSelf: 'center' }}>+{lines.length - 6}</Text>
                           ) : null}
                         </View>
                       ) : null}
@@ -443,7 +443,7 @@ export function HostListingDetailScreen() {
 
         {property.available ? (
           <Pressable style={[styles.quickAction, { borderColor: theme.border }]} onPress={handleMarkRented}>
-            <Feather name="check-circle" size={16} color="#3B82F6" />
+            <Feather name="check-circle" size={16} color="#15803D" />
           </Pressable>
         ) : null}
 
@@ -542,8 +542,8 @@ const galleryStyles = StyleSheet.create({
 const DetailRow = ({ icon, label, value, theme }: { icon: string; label: string; value: string; theme: any }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
     <Feather name={icon as any} size={14} color={theme.textSecondary} />
-    <Text style={{ color: theme.textSecondary, fontSize: 13, flex: 1 }}>{label}</Text>
-    <Text style={{ color: theme.text, fontSize: 13, fontWeight: '600' }}>{value}</Text>
+    <Text style={{ color: theme.textSecondary, fontSize: 14, flex: 1 }}>{label}</Text>
+    <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{value}</Text>
   </View>
 );
 
@@ -568,7 +568,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
   },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 12, fontWeight: '700' },
+  statusText: { fontSize: 14, fontWeight: '700' },
   photoDots: {
     position: 'absolute', bottom: 50,
     flexDirection: 'row', alignSelf: 'center', gap: 4,
@@ -579,7 +579,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
     backgroundColor: 'rgba(0,0,0,0.65)',
   },
-  viewAllBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
+  viewAllBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.textFaint },
   dotActive: { backgroundColor: theme.card, width: 18 },
   priceGradient: {
@@ -593,7 +593,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 10 },
   title: { fontSize: 22, fontWeight: '700' },
   location: { fontSize: 14 },
-  address: { fontSize: 13, marginTop: 4 },
+  address: { fontSize: 14, marginTop: 4 },
   descriptionText: { fontSize: 14, lineHeight: 22 },
 
   statsStrip: {
@@ -603,7 +603,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   stat: { alignItems: 'center', gap: 4 },
   statValue: { fontSize: 16, fontWeight: '700' },
-  statLabel: { fontSize: 11 },
+  statLabel: { fontSize: 14 },
   statDivider: { width: 1, height: 30 },
 
   amenitiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -611,7 +611,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1,
   },
-  amenityText: { fontSize: 12, fontWeight: '500' },
+  amenityText: { fontSize: 14, fontWeight: '500' },
 
   transitCard: {
     flexDirection: 'row',
@@ -620,8 +620,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: theme.borderSubtle,
+    borderColor: '#E4E6EB',
     gap: 10,
+    shadowColor: '#111111',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 1,
   },
   transitIcon: {
     width: 32,
@@ -631,7 +636,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   transitName: { fontSize: 14, fontWeight: '600', color: theme.text },
-  transitMeta: { fontSize: 12, color: theme.textFaint },
+  transitMeta: { fontSize: 14, color: theme.textFaint },
   transitLines: {
     flexDirection: 'row',
     gap: 3,

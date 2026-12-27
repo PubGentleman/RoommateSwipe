@@ -80,11 +80,11 @@ const byNewest = (a: { lastMessageAt?: string | null }, b: { lastMessageAt?: str
   (new Date(b.lastMessageAt || 0).getTime() || 0) - (new Date(a.lastMessageAt || 0).getTime() || 0);
 
 const GRADIENTS: Array<[string, string]> = [
-  ['#4ECDC4', '#5B7FFF'],
+  ['#15803D', '#166534'],
   ['#FFA500', palette.coral],
   [palette.amber, palette.coral],
-  ['#3ECF8E', '#4ECDC4'],
-  ['#5B7FFF', palette.amber],
+  ['#15803D', '#3ECF8E'],
+  ['#374151', palette.amber],
   [palette.coral, '#FFA500'],
 ];
 
@@ -673,7 +673,7 @@ export default function WebMessagesScreen() {
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
                         <Text style={s.rowName} numberOfLines={1}>{name}</Text>
-                        <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink3, borderWidth: 1, borderColor: C.line, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink3, borderWidth: 1, borderColor: C.line, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">
                           {chatRowTag({ id: c.matchId, listingId: c.listingId, participant: c.participant, isInquiryThread: !!(c.isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle || (!isHost && isHostThread(c))), isGroup: !!c.isGroup }, isHost)}
                         </Text>
                       </View>
@@ -686,7 +686,7 @@ export default function WebMessagesScreen() {
                     </Text>
                   </View>
                   {c.unreadCount ? (
-                    <View style={s.unreadDot}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{c.unreadCount}</Text></View>
+                    <View style={s.unreadDot}><Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{c.unreadCount}</Text></View>
                   ) : null}
                 </Pressable>
               );
@@ -707,9 +707,9 @@ export default function WebMessagesScreen() {
                     onPress={() => setMobileShowChat(false)}
                     accessibilityRole="button"
                     accessibilityLabel="Back to conversations"
-                    style={{ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, flexShrink: 0 }}
+                    style={{ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, flexShrink: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>←</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>←</Text>
                   </Pressable>
                 ) : null}
                 <Avatar
@@ -728,12 +728,12 @@ export default function WebMessagesScreen() {
                       testID="messages-listing-link"
                       style={{ maxWidth: '100%' }}
                     >
-                      <Text style={{ fontSize: 13, color: C.primary, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
+                      <Text style={{ fontSize: 14, color: C.primary, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                         {`Listing: ${activeConv.listingTitle || 'View listing'}${activeRoomLabel ? ` · ${activeRoomLabel}` : ''}${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`}
                       </Text>
                     </Pressable>
                   ) : (
-                    <Text style={{ fontSize: 13, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
+                    <Text style={{ fontSize: 14, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
                       {activeConv.isGroup
                         ? (activeConv.memberCount ? `Group chat · ${activeConv.memberCount} member${activeConv.memberCount === 1 ? '' : 's'}` : 'Group chat')
                         : (activeConv.participant?.city || activeConv.matchType || '')}
@@ -930,7 +930,7 @@ const Bubble = ({ side, children, avatar }: { side: 'me' | 'them'; children: Rea
 );
 
 const s = StyleSheet.create({
-  senderName: { fontSize: 12, fontWeight: '700', color: C.primary },
+  senderName: { fontSize: 14, fontWeight: '700', color: C.primary },
   layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' },
   list: { width: 360, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column', minWidth: 0 },
   listNarrow: { flex: 1, width: '100%', maxWidth: '100%', borderRightWidth: 0 },
@@ -938,18 +938,18 @@ const s = StyleSheet.create({
   listTitle: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 14 },
   search: {
     paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line,
-    backgroundColor: C.bg2, fontSize: 14, color: C.ink,
+    backgroundColor: C.bg2, fontSize: 16, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },
   filterTabs: { flexDirection: 'row', gap: 4, padding: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   filterTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   filterTabActive: { backgroundColor: C.primaryLight },
-  filterTabText: { fontSize: 13, color: C.ink3, fontWeight: '600' },
+  filterTabText: { fontSize: 14, color: C.ink3, fontWeight: '600' },
   filterTabTextActive: { color: C.primaryDark, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: C.lineLight, alignItems: 'center' },
   rowActive: { backgroundColor: C.primaryLight, borderLeftWidth: 3, borderLeftColor: C.primary },
   rowName: { fontWeight: '700', color: C.ink, fontSize: 15 },
-  rowTime: { fontSize: 12, color: C.ink3 },
+  rowTime: { fontSize: 14, color: C.ink3 },
   rowLast: { fontSize: 14, color: C.ink3 },
   unreadDot: {
     width: 22, height: 22, borderRadius: 999, backgroundColor: C.primary,
@@ -957,9 +957,9 @@ const s = StyleSheet.create({
   },
 
   emptyTitle: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 6 },
-  emptySub: { fontSize: 13, color: C.ink3, lineHeight: 18 },
+  emptySub: { fontSize: 14, color: C.ink3, lineHeight: 18 },
   retryBtn: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: C.line, alignSelf: 'flex-start' },
-  retryBtnText: { fontSize: 13, fontWeight: '700', color: C.ink },
+  retryBtnText: { fontSize: 14, fontWeight: '700', color: C.ink },
 
   guest: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   guestTitle: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 8 },
@@ -973,8 +973,8 @@ const s = StyleSheet.create({
     padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg,
   },
-  matchInfo: { textAlign: 'center', color: C.ink4, fontSize: 13, marginBottom: 24 },
-  bubbleTime: { fontSize: 11, color: C.ink4, marginTop: 4, display: 'block' as any },
+  matchInfo: { textAlign: 'center', color: C.ink4, fontSize: 14, marginBottom: 24 },
+  bubbleTime: { fontSize: 14, color: C.ink4, marginTop: 4, display: 'block' as any },
   composer: {
     padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line,
     flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.bg,
@@ -982,11 +982,11 @@ const s = StyleSheet.create({
   composerInput: {
     flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999,
     borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
-    fontSize: 14, color: C.ink,
+    fontSize: 16, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },
   sendBtn: { backgroundColor: C.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 },
-  counter: { fontSize: 12, color: C.ink3, minWidth: 56, textAlign: 'right' },
+  counter: { fontSize: 14, color: C.ink3, minWidth: 56, textAlign: 'right' },
   safetyBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, minHeight: 36, justifyContent: 'center' },
-  safetyBtnText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
+  safetyBtnText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
 });

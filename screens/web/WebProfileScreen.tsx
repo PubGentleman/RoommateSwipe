@@ -122,6 +122,8 @@ function WebRenterProfile() {
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
+        {/* Wave 1 D3 P1: centered desktop shell */}
+        <View style={{ width: '100%' as any, maxWidth: 1040, alignSelf: 'center' }}>
         <View style={[s.layout, !showRail && { flexDirection: 'column' }]}>
           <View style={{ flex: 1, gap: 24 }}>
             <View style={{ position: 'relative', marginBottom: 8 }}>
@@ -130,7 +132,7 @@ function WebRenterProfile() {
                   <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover" accessibilityLabel="Cover photo" />
                 ) : null}
                 <Pressable onPress={onUploadCover} disabled={uploading === 'cover'} style={s.coverEdit}>
-                  <Text style={{ color: '#0F172A', fontSize: 13, fontWeight: '600' }}>
+                  <Text style={{ color: '#0F172A', fontSize: 14, fontWeight: '600' }}>
                     {uploading === 'cover' ? 'Uploading…' : 'Edit cover'}
                   </Text>
                 </Pressable>
@@ -145,7 +147,7 @@ function WebRenterProfile() {
                     accessibilityLabel="Your profile photo"
                   />
                 ) : (
-                  <Avatar initials={initials} size={96} gradient={[palette.coral, '#FF8787']} style={{ borderWidth: 4, borderColor: '#fff' }} />
+                  <Avatar initials={initials} size={96} gradient={[palette.coral, palette.coral]} style={{ borderWidth: 4, borderColor: '#fff' }} />
                 )}
                 <View style={{ paddingTop: 56, flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -227,9 +229,9 @@ function WebRenterProfile() {
                 <Pressable
                   onPress={onAddPhoto}
                   disabled={uploading === 'photo'}
-                  style={[s.photo, { backgroundColor: '#5B7FFF', alignItems: 'center', justifyContent: 'center', opacity: uploading === 'photo' ? 0.6 : 1 }]}
+                  style={[s.photo, { backgroundColor: '#FFE9E6', alignItems: 'center', justifyContent: 'center', opacity: uploading === 'photo' ? 0.6 : 1 }]}
                 >
-                  <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>
+                  <Text style={{ color: '#111111', fontSize: 18, fontWeight: '700' }}>
                     {uploading === 'photo' ? '…' : '+ Add'}
                   </Text>
                 </Pressable>
@@ -258,7 +260,7 @@ function WebRenterProfile() {
                     { l: 'Neighborhoods', v: prefs.neighborhoods },
                   ].map((it) => (
                     <View key={it.l}>
-                      <Text style={{ fontSize: 12, color: C.ink4 }}>{it.l}</Text>
+                      <Text style={{ fontSize: 14, color: C.ink4 }}>{it.l}</Text>
                       <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink, marginTop: 2 }}>{it.v}</Text>
                     </View>
                   ))}
@@ -274,6 +276,7 @@ function WebRenterProfile() {
             </View>
           ) : null}
         </View>
+        </View>
       </ScrollView>
     </WebPage>
   );
@@ -282,15 +285,15 @@ function WebRenterProfile() {
 const s = StyleSheet.create({
   avatarPhoto: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#E2E8F0' },
   layout: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
-  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #4ECDC4 100%)' } as any) : { backgroundColor: palette.coral }), position: 'relative' as any },
+  cover: { aspectRatio: 4, borderRadius: 16, ...(Platform.OS === 'web' ? ({ backgroundColor: '#FFE9E6' } as any) : { backgroundColor: palette.coral }), position: 'relative' as any },
   coverEdit: { position: 'absolute' as any, top: 16, right: 16, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
   headerRow: { flexDirection: 'row', gap: 20, alignItems: 'flex-start', marginTop: -40, paddingHorizontal: 4 },
   statsRow: { flexDirection: 'row', gap: 16 },
-  stat: { flex: 1, padding: 18, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.line },
-  barLabel: { fontSize: 12, fontWeight: '700', color: C.ink, marginBottom: 8 },
+  stat: { flex: 1, padding: 18, backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.line },
+  barLabel: { fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 8 },
   tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary, alignSelf: 'flex-start' as any },
-  tagText: { fontSize: 12, fontWeight: '600', color: C.primaryDark },
+  tagText: { fontSize: 14, fontWeight: '600', color: C.primaryDark },
   photo: { width: 'calc(25% - 9px)' as any, aspectRatio: 1, borderRadius: 12 },
-  miniHead: { fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginBottom: 12 },
-  boostCard: { padding: 18, borderRadius: 14, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary },
+  miniHead: { fontSize: 14, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginBottom: 12 },
+  boostCard: { padding: 18, borderRadius: 16, backgroundColor: C.primaryLight, borderWidth: 1, borderColor: C.primary },
 });

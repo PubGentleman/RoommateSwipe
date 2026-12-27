@@ -299,6 +299,8 @@ export default function WebListingDetailScreen() {
           </Pressable>
         </View>
       </View>
+      {/* Wave 1 D3 P1: centered desktop maxWidth shell */}
+      <View style={st.pageShell}>
       <View style={[st.row, narrow && { flexDirection: 'column', gap: 16 }]}>
         <View style={[st.left, narrow && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' }]}>
           <View style={[st.mosaic, narrow && { flexDirection: 'column', minHeight: 240 }]}>
@@ -402,9 +404,9 @@ export default function WebListingDetailScreen() {
                 {fit.status === 'ok' ? (
                   <View style={{ marginTop: 10, gap: 4 }}>
                     {fit.parts.map((p) => (
-                      <Text key={p.factor} style={{ fontSize: 13, color: p.bad ? C.ink3 : C.ink2 }}>{p.bad ? '✕' : '✓'} {p.text}</Text>
+                      <Text key={p.factor} style={{ fontSize: 14, color: p.bad ? C.ink3 : C.ink2 }}>{p.bad ? '✕' : '✓'} {p.text}</Text>
                     ))}
-                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 6 }}>Based only on what you told us (budget, move-in, areas, commute, pets, room or size, lease) and this listing's details. Only you can see this.</Text>
+                    <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>Based only on what you told us (budget, move-in, areas, commute, pets, room or size, lease) and this listing's details. Only you can see this.</Text>
                   </View>
                 ) : null}
               </Card>
@@ -596,11 +598,13 @@ export default function WebListingDetailScreen() {
         type="listing"
         onReport={async (reason, details) => { await reportListing(authUser!.id, property.id, reason, details); }}
       />
+      </View>
     </WebPage>
   );
 }
 
 const st = StyleSheet.create({
+  pageShell: { width: '100%' as any, maxWidth: 1120, alignSelf: 'center' },
   topBar: {
     paddingHorizontal: 20,
     paddingVertical: 12,
@@ -612,10 +616,10 @@ const st = StyleSheet.create({
     flexWrap: 'wrap',
     backgroundColor: LIGHT.surface,
   },
-  backText: { fontSize: 13, fontWeight: '700', color: LIGHT.ink },
-  hostLives: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.muted },
+  backText: { fontSize: 14, fontWeight: '700', color: LIGHT.ink },
+  hostLives: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.muted },
   iconBtn: {
-    width: 40, height: 40, borderRadius: 999, backgroundColor: LIGHT.surface2,
+    width: 44, height: 44, borderRadius: 999, backgroundColor: LIGHT.surface2,
     alignItems: 'center', justifyContent: 'center', backgroundColor: LIGHT.surface,
   },
   row: { flexDirection: 'row', gap: 0, alignItems: 'flex-start' },
@@ -627,7 +631,7 @@ const st = StyleSheet.create({
   mosaicTile: { flex: 1, minHeight: 120, overflow: 'hidden', borderRadius: 16 },
   photoCount: {
     position: 'absolute' as any, left: 10, bottom: 10, backgroundColor: LIGHT.ink, color: LIGHT.onInk,
-    paddingHorizontal: 8, paddingVertical: 4, fontSize: 11, fontWeight: '700',
+    paddingHorizontal: 8, paddingVertical: 4, fontSize: 14, fontWeight: '700',
   },
   heroImg: { width: '100%', height: '100%' },
   heroEmpty: { color: LIGHT.muted, fontSize: 14, fontWeight: '700', textAlign: 'center', marginTop: 80 },
@@ -640,8 +644,8 @@ const st = StyleSheet.create({
   ledgerVal: { fontSize: 14, fontWeight: '700', color: LIGHT.ink, textAlign: 'right', flexShrink: 1 },
   fairBox: { marginTop: 14, padding: 12, backgroundColor: LIGHT.bg, borderRadius: 16 },
   fairTitle: { fontSize: 14, fontWeight: '700', color: LIGHT.ink, marginBottom: 4 },
-  fairBody: { fontSize: 13, lineHeight: 19, color: LIGHT.ink },
-  railHood: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.ink, marginTop: 4 },
+  fairBody: { fontSize: 14, lineHeight: 19, color: LIGHT.ink },
+  railHood: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: LIGHT.ink, marginTop: 4 },
   price: { fontSize: 36, fontWeight: '800', color: LIGHT.ink },
   desc: { color: C.ink2, marginTop: 12, lineHeight: 22 },
   amenities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

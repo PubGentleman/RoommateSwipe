@@ -1,7 +1,7 @@
 import { groupMemberCount } from '../../utils/groupCounts';
 import { getGroupRoomsNeeded } from '../../utils/groupUtils';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, InteractionManager, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, InteractionManager, Platform, KeyboardAvoidingView } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { whatIDoLine } from '../../utils/matchingCore';
 import WebGroupsScreen from '../web/WebGroupsScreen';
@@ -948,19 +948,19 @@ export const GroupsScreen = () => {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {group.isArchived ? (
               <View style={[styles.inquiryBadge, { backgroundColor: theme.surface2 }]}>
-                <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>Archived</ThemedText>
+                <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>Archived</ThemedText>
               </View>
             ) : group.inquiryStatus === 'accepted' ? (
               <View style={[styles.inquiryBadge, { backgroundColor: 'rgba(255,107,91,0.15)' }]}>
-                <ThemedText style={[Typography.small, { color: palette.coral }]}>Address Unlocked 🔓</ThemedText>
+                <ThemedText style={[Typography.caption, { color: palette.coral }]}>Address Unlocked 🔓</ThemedText>
               </View>
             ) : group.inquiryStatus === 'declined' ? (
               <View style={[styles.inquiryBadge, { backgroundColor: 'rgba(239,68,68,0.15)' }]}>
-                <ThemedText style={[Typography.small, { color: '#ef4444' }]}>Declined</ThemedText>
+                <ThemedText style={[Typography.caption, { color: '#ef4444' }]}>Declined</ThemedText>
               </View>
             ) : (
               <View style={[styles.inquiryBadge, { backgroundColor: theme.surface2 }]}>
-                <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>Pending</ThemedText>
+                <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>Pending</ThemedText>
               </View>
             )}
           </View>
@@ -1012,7 +1012,7 @@ export const GroupsScreen = () => {
                       { backgroundColor: theme.primary, borderColor: theme.card, zIndex: 3 - i, marginLeft: i === 0 ? 0 : -10, alignItems: 'center', justifyContent: 'center' },
                     ]}
                   >
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: theme.text }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: theme.text }}>
                       {(profile.name || '?').charAt(0).toUpperCase()}
                     </Text>
                   </View>
@@ -1025,7 +1025,7 @@ export const GroupsScreen = () => {
               ) : null}
               {filled > 3 ? (
                 <View style={[styles.stackAvatar, { backgroundColor: theme.border, borderColor: theme.card, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }]}>
-                  <Text style={{ fontSize: 9, fontWeight: '700', color: theme.textSecondary }}>+{filled - 3}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>+{filled - 3}</Text>
                 </View>
               ) : null}
             </View>
@@ -1037,7 +1037,7 @@ export const GroupsScreen = () => {
                 </ThemedText>
                 {isCreator ? (
                   <View style={[styles.adminPill, { backgroundColor: theme.primary + '25' }]}>
-                    <Text style={{ fontSize: 10, color: theme.primary, fontWeight: '700' }}>Admin</Text>
+                    <Text style={{ fontSize: 14, color: theme.primary, fontWeight: '700' }}>Admin</Text>
                   </View>
                 ) : null}
               </View>
@@ -1056,7 +1056,7 @@ export const GroupsScreen = () => {
                 </View>
                 <Text style={[styles.slotText, { color: theme.textSecondary }]}>{filled}/{total}</Text>
               </View>
-              <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>
+              <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }}>
                 {filled} member{filled !== 1 ? 's' : ''} · {(() => { const rn = Array.isArray(group.members) && group.members.length ? getGroupRoomsNeeded(group.members as any[]) : filled; return rn + ' room' + (rn !== 1 ? 's' : ''); })()} needed
               </Text>
 
@@ -1064,7 +1064,7 @@ export const GroupsScreen = () => {
 
             {pendingCount > 0 ? (
               <View style={[styles.pendingBadge, { backgroundColor: '#F59E0B' }]}>
-                <Text style={{ fontSize: 10, fontWeight: '800', color: theme.text }}>{pendingCount}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: theme.text }}>{pendingCount}</Text>
               </View>
             ) : null}
             {isCreator && (groupLikeCounts.get(group.id) ?? 0) > 0 ? (
@@ -1085,7 +1085,7 @@ export const GroupsScreen = () => {
 
           {group.description ? (
             <ThemedText
-              style={[Typography.small, { color: theme.textSecondary, marginTop: 8, marginBottom: 8 }]}
+              style={[Typography.caption, { color: theme.textSecondary, marginTop: 8, marginBottom: 8 }]}
               numberOfLines={2}
             >
               {group.description}
@@ -1192,10 +1192,10 @@ export const GroupsScreen = () => {
             {group.members.length <= 1 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 4 }}>
                 <Feather name="user-plus" size={12} color={theme.primary} />
-                <Text style={{ fontSize: 12, color: theme.primary, fontWeight: '600' }}>Looking for roommates</Text>
+                <Text style={{ fontSize: 14, color: theme.primary, fontWeight: '600' }}>Looking for roommates</Text>
               </View>
             ) : (
-              <Text style={{ fontSize: 12, color: theme.textSecondary, flex: 1 }} numberOfLines={1}>
+              <Text style={{ fontSize: 14, color: theme.textSecondary, flex: 1 }} numberOfLines={1}>
                 {memberProfiles.map(p => p.name?.split(' ')[0] || '').filter(Boolean).join(', ')}
               </Text>
             )}
@@ -1206,7 +1206,7 @@ export const GroupsScreen = () => {
                 onPress={() => handleOpenGroupChat(group)}
               >
                 <Feather name="message-circle" size={13} color="#fff" />
-                <Text style={{ fontSize: 12, color: theme.text, fontWeight: '700', marginLeft: 4 }}>Chat</Text>
+                <Text style={{ fontSize: 14, color: theme.text, fontWeight: '700', marginLeft: 4 }}>Chat</Text>
               </Pressable>
               <Pressable
                 style={[styles.cardActionBtn, { backgroundColor: theme.border }]}
@@ -1267,7 +1267,7 @@ export const GroupsScreen = () => {
                         {invite.companyName} selected {invite.groupName} · {invite.matchScore}% match
                       </ThemedText>
                       {invite.price ? (
-                        <ThemedText style={{ fontSize: 12, color: palette.coral, marginTop: 2 }}>
+                        <ThemedText style={{ fontSize: 14, color: palette.coral, marginTop: 2 }}>
                           ${invite.price.toLocaleString()}/mo
                         </ThemedText>
                       ) : null}
@@ -1380,7 +1380,7 @@ export const GroupsScreen = () => {
             <ThemedText style={[styles.sectionLabel, { color: theme.textSecondary }]}>
               MY ROOMMATE GROUPS
             </ThemedText>
-            <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+            <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
               {myGroups.length} {myGroups.length === 1 ? 'group' : 'groups'}
             </ThemedText>
           </View>
@@ -1389,7 +1389,7 @@ export const GroupsScreen = () => {
           />
           {piPendingCount > 0 ? (
             <Pressable
-              style={[styles.piCtaCard, { backgroundColor: '#1a1a2e', borderColor: 'rgba(255,107,91,0.3)', borderWidth: 1 }]}
+              style={[styles.piCtaCard, { backgroundColor: '#FFF1D6', borderColor: '#FFB000', borderWidth: 1 }]}
               onPress={() => navigation.navigate('PiGroupInvite', {})}
             >
               <View style={styles.piCtaIconWrap}>
@@ -1443,11 +1443,11 @@ export const GroupsScreen = () => {
                 </Pressable>
               )}
               <Pressable
-                style={[styles.piCtaBtn, { backgroundColor: '#3B82F6', marginTop: 12 }]}
+                style={[styles.piCtaBtn, { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4E6EB', marginTop: 12 }]}
                 onPress={() => navigation.navigate('OpenGroups')}
               >
-                <Feather name="search" size={16} color="#fff" />
-                <Text style={styles.piCtaBtnText}>Find a Group to Join</Text>
+                <Feather name="search" size={16} color="#111111" />
+                <Text style={[styles.piCtaBtnText, { color: '#111111' }]}>Find a Group to Join</Text>
               </Pressable>
             </View>
           ) : (
@@ -1469,7 +1469,7 @@ export const GroupsScreen = () => {
             <ThemedText style={[styles.sectionLabel, { color: theme.textSecondary }]}>
               LISTING INQUIRIES
             </ThemedText>
-            <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+            <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
               {activeInquiries.length} {activeInquiries.length === 1 ? 'inquiry' : 'inquiries'}
             </ThemedText>
           </View>
@@ -1538,6 +1538,7 @@ export const GroupsScreen = () => {
         <View style={styles.cardContainer}>
           <GestureDetector gesture={cardGesture}>
             <Animated.View style={[styles.card, animatedCardStyle]}>
+            <View style={styles.cardClip}>
               <ScrollView 
                 style={{ flex: 1 }}
                 contentContainerStyle={styles.cardContent}
@@ -1555,7 +1556,7 @@ export const GroupsScreen = () => {
 
                 <View style={styles.dkAvatarCluster}>
                   {memberProfiles.slice(0, 3).map((profile, i) => {
-                    const gradients: [string, string][] = [['#667eea', '#764ba2'], ['#f093fb', '#f5576c'], ['#11998e', '#38ef7d']];
+                    const gradients: [string, string][] = [['#C62F28', '#9A241E'], ['#B45309', '#92400E'], ['#15803D', '#166534']];
                     return (
                       <Pressable
                         key={profile.id}
@@ -1598,7 +1599,7 @@ export const GroupsScreen = () => {
                   </View>
                 ) : null}
                 {dealbreakerNote(fitByGroup[currentGroup.id]?.dealbreakers || 0) ? (
-                  <Text style={{ color: '#B45309', fontWeight: '700', fontSize: 12, marginTop: 4 }}>{dealbreakerNote(fitByGroup[currentGroup.id]?.dealbreakers || 0)}</Text>
+                  <Text style={{ color: '#B45309', fontWeight: '700', fontSize: 14, marginTop: 4 }}>{dealbreakerNote(fitByGroup[currentGroup.id]?.dealbreakers || 0)}</Text>
                 ) : null}
 
                 <Text style={styles.dkGroupName}>{currentGroup.name}</Text>
@@ -1636,7 +1637,7 @@ export const GroupsScreen = () => {
                     <Text style={styles.dkMembersLabel}>CURRENT MEMBERS</Text>
                     <View style={styles.dkMembersList}>
                       {memberProfiles.map((profile, i) => {
-                        const gradients: [string, string][] = [['#667eea', '#764ba2'], ['#f093fb', '#f5576c'], ['#11998e', '#38ef7d']];
+                        const gradients: [string, string][] = [['#C62F28', '#9A241E'], ['#B45309', '#92400E'], ['#15803D', '#166534']];
                         return (
                           <Pressable
                             key={profile.id}
@@ -1647,14 +1648,14 @@ export const GroupsScreen = () => {
                               <Image source={{ uri: profile.photos[0] }} style={styles.dkMemberAvatar} />
                             ) : (
                               <LinearGradient colors={gradients[i % 3]} style={styles.dkMemberAvatar}>
-                                <Text style={{ fontSize: 12, fontWeight: '700', color: theme.text }}>{profile.name[0]}</Text>
+                                <Text style={{ fontSize: 14, fontWeight: '700', color: theme.text }}>{profile.name[0]}</Text>
                               </LinearGradient>
                             )}
                             <View>
                               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                 <Text style={styles.dkMemberName}>{profile.name.split(' ')[0]}</Text>
                                 {getVerificationLevel(profile.verification) >= 2 ? (
-                                  <Feather name="check-circle" size={12} color="#2563EB" style={{ marginLeft: 3 }} />
+                                  <Feather name="check-circle" size={12} color="#15803D" style={{ marginLeft: 3 }} />
                                 ) : null}
                               </View>
                               <Text style={styles.dkMemberMeta}>
@@ -1668,6 +1669,7 @@ export const GroupsScreen = () => {
                   </View>
                 ) : null}
               </ScrollView>
+            </View>
             </Animated.View>
           </GestureDetector>
 
@@ -1741,6 +1743,7 @@ export const GroupsScreen = () => {
 
 
   return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View style={[styles.container, { backgroundColor: theme.background, paddingTop: 0, paddingBottom: insets.bottom + 80 }]}>
       <AppHeader
         title="Groups"
@@ -1801,7 +1804,7 @@ export const GroupsScreen = () => {
         transparent={true}
         onRequestClose={() => setEditingGroup(null)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={[styles.editGroupModal, { backgroundColor: theme.backgroundSecondary }]}>
             <View style={styles.editGroupModalHeader}>
               <ThemedText style={[Typography.h3]}>Edit Group</ThemedText>
@@ -1851,7 +1854,7 @@ export const GroupsScreen = () => {
               </Pressable>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal
@@ -1881,7 +1884,7 @@ export const GroupsScreen = () => {
                 <ThemedText style={[Typography.h1, { color: theme.warning, marginBottom: Spacing.xs }]}>
                   $2.99
                 </ThemedText>
-                <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                   One-time charge, not a subscription
                 </ThemedText>
               </View>
@@ -1980,9 +1983,9 @@ export const GroupsScreen = () => {
                         ) : (
                           memberProfiles.slice(0, 4).map((profile, i) => {
                             const gradients: [string, string][] = [
-                              ['#667eea', '#764ba2'],
-                              ['#f093fb', '#f5576c'],
-                              ['#11998e', '#38ef7d'],
+                              ['#C62F28', '#9A241E'],
+                              ['#B45309', '#92400E'],
+                              ['#15803D', '#166534'],
                               ['#f7971e', '#ffd200'],
                             ];
                             const size = 56;
@@ -2141,9 +2144,9 @@ export const GroupsScreen = () => {
                         <Text style={styles.gdSectionLabel}>MEMBERS</Text>
                         {memberProfiles.map((profile, i) => {
                           const gradients: [string, string][] = [
-                            ['#667eea', '#764ba2'],
-                            ['#f093fb', '#f5576c'],
-                            ['#11998e', '#38ef7d'],
+                            ['#C62F28', '#9A241E'],
+                            ['#B45309', '#92400E'],
+                            ['#15803D', '#166534'],
                           ];
                           const memberPhoto = profile.photos?.[0] || profile.profilePicture;
                           // Opt-in only: a sign the member picked and chose to show (never the legacy derived column).
@@ -2170,13 +2173,13 @@ export const GroupsScreen = () => {
                                   {(() => {
                                     const mf = fitByGroup[currentGroup.id]?.members.find((x) => x.id === profile.id);
                                     return mf ? (
-                                      <Text style={{ fontSize: 12, fontWeight: '800', color: mf.dealbreaker ? '#B45309' : '#2ecc71' }}>
+                                      <Text style={{ fontSize: 14, fontWeight: '800', color: mf.dealbreaker ? '#B45309' : '#2ecc71' }}>
                                         {`${mf.score}%${mf.dealbreaker ? ' · possible dealbreaker' : ''}`}
                                       </Text>
                                     ) : null;
                                   })()}
                                   {getVerificationLevel(profile.verification) >= 2 ? (
-                                    <Feather name="check-circle" size={13} color="#3b82f6" />
+                                    <Feather name="check-circle" size={13} color="#15803D" />
                                   ) : null}
                                 </View>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
@@ -2253,7 +2256,7 @@ export const GroupsScreen = () => {
                 <ThemedText style={[Typography.h1, { color: theme.primary, marginBottom: Spacing.xs }]}>
                   From $0.99
                 </ThemedText>
-                <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                   1 credit opens 1 new conversation. Credits don't expire. One-time charge, not a subscription
                 </ThemedText>
               </View>
@@ -2408,6 +2411,7 @@ export const GroupsScreen = () => {
         } : undefined}
       />
     </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -2435,7 +2439,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
   },
   groupsAiBtnLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
     letterSpacing: 0.5,
@@ -2622,12 +2626,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.surface3,
     borderRadius: 24,
-    overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 12,
     elevation: 8,
+  },
+  // Wave 1 D3 P2: inner clip frame so Android elevation shadow is not clipped by overflow:'hidden'.
+  cardClip: {
+    flex: 1,
+    width: '100%',
+    borderRadius: 24,
+    overflow: 'hidden',
   },
   cardContent: {
     padding: 24,
@@ -2683,7 +2693,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   dkMatchBadgeText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: palette.coral,
   },
@@ -2702,7 +2712,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   dkMembersCountText: {
-    fontSize: 12.5,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500',
   },
@@ -2715,12 +2725,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 8,
   },
   dkSpotPillText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#2ecc71',
   },
   dkGroupDesc: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 21,
@@ -2755,7 +2765,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   dkStatLabel: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
     letterSpacing: 0.5,
@@ -2776,7 +2786,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: '100%',
   },
   dkMembersLabel: {
-    fontSize: 10.5,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
     letterSpacing: 0.8,
@@ -2809,13 +2819,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   dkMemberName: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
     lineHeight: 15,
   },
   dkMemberMeta: {
-    fontSize: 10.5,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500',
   },
@@ -2878,7 +2888,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
   },
   dkHintText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
     letterSpacing: 0.3,
@@ -3070,7 +3080,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
   },
   gdAvatarPlus: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textSecondary,
   },
@@ -3090,7 +3100,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   gdMatchBadgeText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
   },
   gdGroupName: {
@@ -3108,7 +3118,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   gdMembersText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500',
   },
@@ -3121,12 +3131,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 8,
   },
   gdSpotPillText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#2ecc71',
   },
   gdDescription: {
-    fontSize: 13.5,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 21,
@@ -3159,7 +3169,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   gdInfoLabel: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
     letterSpacing: 0.6,
@@ -3174,7 +3184,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 6,
   },
   gdSectionLabel: {
-    fontSize: 10.5,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
     letterSpacing: 0.8,
@@ -3211,7 +3221,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   gdMemberTagText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
   },
@@ -3343,7 +3353,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   soloGroupDesc: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 3,
     lineHeight: 17,
   },
@@ -3368,7 +3378,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inviteFrom: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   inviteActions: {
@@ -3384,7 +3394,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inviteAcceptText: {
     color: theme.text,
     fontWeight: '600',
-    fontSize: 13,
+    fontSize: 14,
   },
   inviteDecline: {
     backgroundColor: theme.surface3,
@@ -3395,7 +3405,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inviteDeclineText: {
     color: theme.textSecondary,
     fontWeight: '600',
-    fontSize: 13,
+    fontSize: 14,
   },
   codeEntry: {
     flexDirection: 'row',
@@ -3472,7 +3482,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 2,
   },
   slotText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
   },
   pendingBadge: {
@@ -3497,7 +3507,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 3,
   },
   likeBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -3517,7 +3527,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
   },
   chipText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
   },
   actionRow: {
@@ -3542,7 +3552,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 1.2,
   },
@@ -3560,7 +3570,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   companyInviteBadgeText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: palette.coral,
   },
@@ -3576,15 +3586,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 4,
   },
   healthLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   healthScore: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#888',
   },
   conflictSnippet: {
-    fontSize: 11,
+    fontSize: 14,
     color: '#f39c12',
     marginTop: 2,
   },
@@ -3605,7 +3615,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   bestGroupLabel: {
     color: palette.coral,
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 1,
   },
@@ -3620,16 +3630,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   bestGroupScore: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   bestGroupNeighborhoods: {
-    fontSize: 13,
+    fontSize: 14,
     color: '#888',
   },
   readyBadge: {
     color: '#2ecc71',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     marginTop: 6,
   },
@@ -3650,7 +3660,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   quickStatText: {
     color: palette.coral,
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
   },
   piCtaCard: {
@@ -3664,7 +3674,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,107,91,0.2)',
+    backgroundColor: '#FFB000',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3679,7 +3689,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   piCtaDesc: {
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   piCtaBadge: {
@@ -3691,7 +3701,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   piCtaBadgeText: {
     color: theme.text,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
   },
   piCtaBtn: {

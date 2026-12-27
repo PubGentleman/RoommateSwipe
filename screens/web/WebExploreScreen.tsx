@@ -869,7 +869,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </Pressable>
             ))}
           </View>
-          <Text style={{ fontSize: 13, color: C.ink3 }}>
+          <Text style={{ fontSize: 14, color: C.ink3 }}>
             {loadState === 'loading' ? 'Loading…' : `${filteredListings.length} ${filteredListings.length === 1 ? 'result' : 'results'}`}
           </Text>
         </View>
@@ -938,7 +938,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           {loadState === 'loading' ? (
             <View style={{ padding: 32, alignItems: 'center', width: '100%' }}>
               <ActivityIndicator color={C.primary} />
-              <Text style={{ marginTop: 10, fontSize: 13, color: C.ink3 }}>Loading listings…</Text>
+              <Text style={{ marginTop: 10, fontSize: 14, color: C.ink3 }}>Loading listings…</Text>
             </View>
           ) : loadState === 'error' ? (
             <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
@@ -961,14 +961,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           ) : null}
           {lastPassed && tab === 'all' ? (
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10, marginBottom: 12, borderWidth: 1, borderColor: dc.rule, backgroundColor: dc.surface }}>
-              <Text style={{ fontSize: 13, color: dc.ink, flex: 1 }}>Hidden {lastPassed.title}.</Text>
+              <Text style={{ fontSize: 14, color: dc.ink, flex: 1 }}>Hidden {lastPassed.title}.</Text>
               <Pressable
                 onPress={() => { setPassedIds((arr) => arr.filter((x) => x !== lastPassed.id)); setLastPassed(null); }}
                 accessibilityRole="button"
                 accessibilityLabel="Undo pass"
                 style={{ paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: dc.rule, borderRadius: 4, backgroundColor: dc.bg }}
               >
-                <Text style={{ fontSize: 12.5, fontWeight: '700', color: dc.ink }}>Undo</Text>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: dc.ink }}>Undo</Text>
               </Pressable>
             </View>
           ) : null}
@@ -1006,7 +1006,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                     backgroundColor: on ? palette.coral : '#FFFFFF',
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#111111' }}>{opt.label}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>{opt.label}</Text>
                 </Pressable>
               );
             })}
@@ -1069,7 +1069,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                               style={{ backgroundColor: '#FFF0EE', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: '#FFD2CC' }}
                               testID={'card-per-person-' + l.id}
                             >
-                              <Text style={{ fontSize: 12, fontWeight: '700', color: '#C93A2B' }}>{perPerson.label}</Text>
+                              <Text style={{ fontSize: 14, fontWeight: '700', color: '#C93A2B' }}>{perPerson.label}</Text>
                             </View>
                           ) : null}
                         </View>
@@ -1120,7 +1120,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }} testID={'card-facts-' + l.id}>
                               {facts.slice(0, 6).map((f) => (
                                 <View key={f} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
-                                  <Text style={{ fontSize: 13, fontWeight: '600', color: '#1C1E21' }} numberOfLines={1}>{f}</Text>
+                                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1E21' }} numberOfLines={1}>{f}</Text>
                                 </View>
                               ))}
                             </View>
@@ -1560,9 +1560,9 @@ const fs = StyleSheet.create({
   },
   title: { fontSize: 18, fontWeight: '800', color: C.ink },
   closeBtn: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  sectionLabel: { fontSize: 13, fontWeight: '700', color: C.ink2, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: C.ink2, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
   priceField: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.bg },
-  priceFieldLabel: { fontSize: 11, color: C.ink3, fontWeight: '600' },
+  priceFieldLabel: { fontSize: 14, color: C.ink3, fontWeight: '600' },
   priceInput: {
     height: 28, fontSize: 15, color: C.ink, paddingVertical: 0,
     ...(({ outlineStyle: 'none' } as any)),
@@ -1572,7 +1572,7 @@ const fs = StyleSheet.create({
     borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
   },
   choiceActive: { backgroundColor: palette.coral, borderColor: palette.coral },
-  choiceText: { fontSize: 13, color: C.ink2, fontWeight: '600' },
+  choiceText: { fontSize: 14, color: C.ink2, fontWeight: '600' },
   choiceTextActive: { color: '#111111' },
   footer: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -1633,7 +1633,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 24, paddingTop: 20, paddingBottom: 14,
     borderBottomWidth: 1, borderBottomColor: C.lineLight, backgroundColor: C.bg,
   },
-  locText: { fontSize: 13, color: C.ink3, marginBottom: 2 },
+  locText: { fontSize: 14, color: C.ink3, marginBottom: 2 },
   title: { fontSize: 24, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   iconBtn: {
     width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: C.line,
@@ -1647,41 +1647,41 @@ const s = StyleSheet.create({
   },
   outlineBtn: { height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, flexShrink: 0 },
   outlineBtnActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
-  outlineBtnText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
+  outlineBtnText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
   filterCountPill: {
     minWidth: 18, height: 18, borderRadius: 999, backgroundColor: C.primary,
     paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center',
   },
-  filterCountPillText: { fontSize: 11, fontWeight: '800', color: '#111111' },
+  filterCountPillText: { fontSize: 14, fontWeight: '800', color: '#111111' },
   primaryBtn: { height: 40, paddingHorizontal: 12, borderRadius: 999, backgroundColor: LIGHT.amber, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, flexShrink: 0 },
-  primaryBtnText: { fontSize: 13, fontWeight: '700', color: '#111111' },
+  primaryBtnText: { fontSize: 14, fontWeight: '700', color: '#111111' },
   tabsRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.lineLight,
   },
   tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
   tabActive: { backgroundColor: C.primaryLight },
-  tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
+  tabText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },
   activeChipsRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     paddingHorizontal: 24, paddingVertical: 10,
     borderBottomWidth: 1, borderBottomColor: C.lineLight, backgroundColor: C.bg,
   },
-  activeChipsLabel: { fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 0.4, textTransform: 'uppercase' },
+  activeChipsLabel: { fontSize: 14, fontWeight: '700', color: C.ink3, letterSpacing: 0.4, textTransform: 'uppercase' },
   activeChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
     backgroundColor: C.primaryLight, borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)',
   },
-  activeChipText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
+  activeChipText: { fontSize: 14, fontWeight: '700', color: C.primaryDark },
   saveSearchBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
     backgroundColor: C.bg, borderWidth: 1, borderColor: C.primary,
   },
-  saveSearchText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
-  clearAllText: { fontSize: 12, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
+  saveSearchText: { fontSize: 14, fontWeight: '700', color: C.primaryDark },
+  clearAllText: { fontSize: 14, fontWeight: '700', color: C.primary, textDecorationLine: 'underline' },
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
   // Pass 20: room under the last mobile card so the Discover commute Pi bar (and bottom nav) never covers it.
   gridEmbeddedNarrow: { paddingBottom: 112 },
@@ -1692,7 +1692,7 @@ const s = StyleSheet.create({
   // Pass 21: room under the last card on every narrow Explore/Discover view (bottom tab bar + commute Pi bar).
   gridNarrowBottom: { paddingBottom: 112 },
   sortHeader: { width: '100%', flexBasis: '100%' as any },
-  sortStatus: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6, paddingHorizontal: 16 },
+  sortStatus: { fontSize: 14, fontWeight: '700', color: C.ink2, marginBottom: 6, paddingHorizontal: 16 },
   inputNarrow: { flexBasis: '100%' as any, width: '100%' },
   inputCompact: { flexBasis: 0, flexGrow: 1, flexShrink: 1, width: 'auto' as any },
   scopePills: { flexDirection: 'row', gap: 8, paddingTop: 10, paddingBottom: 2 },
@@ -1717,7 +1717,7 @@ const s = StyleSheet.create({
   groupCardBtnText: { color: '#111111', fontWeight: '700', fontSize: 14 },
   avatarStack: { flexDirection: 'row', alignItems: 'center' },
   avatarDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
-  avatarDotText: { fontSize: 12, fontWeight: '800', color: '#111111' },
+  avatarDotText: { fontSize: 14, fontWeight: '800', color: '#111111' },
   piPill: { alignSelf: 'flex-start', backgroundColor: LIGHT.amberTint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   piPillText: { fontSize: 14, fontWeight: '700', color: LIGHT.amberText },
   marketRail: { width: 300, padding: 16, gap: 12 },
@@ -1730,16 +1730,16 @@ const s = StyleSheet.create({
   railNote: { fontSize: 14, color: LIGHT.amberText, marginTop: 4 },
   cardTagBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, gap: 8 },
   cardHostTag: { position: 'absolute' as any, left: 10, bottom: 10, fontSize: 14, fontWeight: '700', color: '#111111', backgroundColor: '#FFFFFF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  photoPlaceholderText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: '#4A4F55' },
+  photoPlaceholderText: { fontSize: 14, fontWeight: '700', letterSpacing: 1, color: '#4A4F55' },
   cardBody: { padding: 12, gap: 6 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  cardMo: { fontSize: 12, fontWeight: '500', color: '#4A4F55' },
-  cardNeigh: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: '#4A4F55', flexShrink: 1 },
-  cardTitle: { fontSize: 13.5, fontWeight: '700', color: '#111111' },
+  cardMo: { fontSize: 14, fontWeight: '500', color: '#4A4F55' },
+  cardNeigh: { fontSize: 14, fontWeight: '700', letterSpacing: 0.4, color: '#4A4F55', flexShrink: 1 },
+  cardTitle: { fontSize: 14, fontWeight: '700', color: '#111111' },
   cardImg: { width: '100%', aspectRatio: 4 / 3, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden', margin: 10, borderRadius: 16 },
   cardImgPhoto: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   saveBtn: {
-    position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,
+    position: 'absolute' as any, top: 8, right: 8, width: 44, height: 44, borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.95)', alignItems: 'center', justifyContent: 'center',
     opacity: 1, zIndex: 2, borderWidth: 1, borderColor: 'rgba(15,23,42,0.08)',
   },
@@ -1748,22 +1748,22 @@ const s = StyleSheet.create({
     borderRadius: 6, backgroundColor: 'rgba(62,207,142,0.12)', borderWidth: 1, borderColor: 'rgba(62,207,142,0.25)',
     flexDirection: 'row', alignItems: 'center', gap: 3,
   },
-  verifiedBadgeText: { fontSize: 9, fontWeight: '700', color: '#3ECF8E', letterSpacing: 0.4 },
+  verifiedBadgeText: { fontSize: 14, fontWeight: '700', color: '#3ECF8E', letterSpacing: 0.4 },
   hotBadge: {
     position: 'absolute' as any, bottom: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3,
     borderRadius: 6, backgroundColor: palette.coral,
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
-  hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
+  hotBadgeText: { fontSize: 14, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
   cardPrice: { fontSize: 16, fontWeight: '800', color: '#111111', fontVariantNumeric: 'tabular-nums' },
-  cardLoc: { fontSize: 13, color: C.ink2, fontWeight: '600', marginTop: 4 },
+  cardLoc: { fontSize: 14, color: C.ink2, fontWeight: '600', marginTop: 4 },
   cardMeta: { fontSize: 14, color: C.ink3, marginTop: 2 },
   matchPill: {
     backgroundColor: 'rgba(255,107,91,0.15)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.3)',
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
-  matchPillText: { fontSize: 11, fontWeight: '700', color: palette.coral },
+  matchPillText: { fontSize: 14, fontWeight: '700', color: palette.coral },
 
   mapPane: { flex: 1, backgroundColor: C.bg2, position: 'relative' as any },
   mapInner: {
@@ -1773,14 +1773,14 @@ const s = StyleSheet.create({
     } as any)),
   },
   mapNeighborhood: {
-    position: 'absolute' as any, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, color: C.ink3, opacity: 0.45,
+    position: 'absolute' as any, fontSize: 14, fontWeight: '700', letterSpacing: 1.5, color: C.ink3, opacity: 0.45,
   },
   pin: { position: 'absolute' as any, transform: [{ translateX: -30 }, { translateY: -100 }] },
   pinLabel: { backgroundColor: C.ink, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
-  pinLabelText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  pinLabelText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   mapControls: { position: 'absolute' as any, top: 16, right: 16 },
   mapCtrl: {
-    width: 36, height: 36, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line,
+    width: 44, height: 44, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line,
     alignItems: 'center', justifyContent: 'center',
   },
   searchAreaBtn: {
