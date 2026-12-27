@@ -173,7 +173,7 @@ export const ApplicationsScreen = () => {
                   </ThemedText>
                 </View>
                 <View style={[styles.statusBadge, { backgroundColor: getStatusColor(app.status) }]}>
-                  <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '600' }]}>
+                  <ThemedText style={[Typography.small, { color: '#FFFFFF', fontWeight: '600' }]}>
                     {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
                   </ThemedText>
                 </View>
@@ -210,8 +210,8 @@ export const ApplicationsScreen = () => {
                     style={[styles.actionButton, { backgroundColor: theme.success, flex: 1 }]}
                     onPress={() => updateApplicationStatus(app.id, 'approved')}
                   >
-                    <Feather name="check" size={20} color={theme.text} />
-                    <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
+                    <Feather name="check" size={20} color="#FFFFFF" />
+                    <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.sm, fontWeight: '600' }]}>
                       Approve
                     </ThemedText>
                   </Pressable>

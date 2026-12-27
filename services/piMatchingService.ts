@@ -13,11 +13,35 @@ import type {
   PiParsedPreferences,
 } from '../types/models';
 import { isRenterFeatureLocked } from './renterPaywallService';
+import { humanizePiInsight, hasPiRefToken } from '../utils/piRefTokens';
+import { displayNameOf } from '../utils/displayName';
 
 const DECK_SWIPED_INVALIDATION_RATIO = 0.5;
 
 function isExpired(expiresAt: string): boolean {
   return new Date(expiresAt) <= new Date();
+}
+
+/**
+ * Pi copy can echo the model's per-request refs ("[c2]"). Swap them for the peer's display name the viewer already sees.
+ * The name lookup only runs when a token is actually present, and only reads public display_name columns.
+ */
+async function cleanInsightRefs<T extends PiMatchInsight | null>(insight: T, targetUserId: string): Promise<T> {
+  if (!insight) return insight;
+  const texts: string[] = [
+    typeof insight.summary === 'string' ? insight.summary : '',
+    ...(Array.isArray(insight.highlights) ? insight.highlights.filter((h) => typeof h === 'string') : []),
+    ...(Array.isArray(insight.warnings) ? insight.warnings.filter((w) => typeof w === 'string') : []),
+  ];
+  if (!texts.some((t) => hasPiRefToken(t))) return insight;
+  let peerName: string | null = null;
+  try {
+    const { data } = await supabase.from('users').select('display_name, first_name, host_type, company_name').eq('id', targetUserId).maybeSingle();
+    peerName = data ? displayNameOf(data as any, '') || null : null;
+  } catch {
+    peerName = null;
+  }
+  return humanizePiInsight(insight as any, peerName) as T;
 }
 
 export async function getCachedOrGenerateInsight(
@@ -37,11 +61,11 @@ export async function getCachedOrGenerateInsight(
       .single();
 
     if (cached && !isExpired(cached.expires_at)) {
-      return cached as PiMatchInsight;
+      return cleanInsightRefs(cached as PiMatchInsight, targetUserId);
     }
 
     const quotaOk = await checkAIQuota(userId, 'match_insight');
-    if (!quotaOk) return cached as PiMatchInsight | null;
+    if (!quotaOk) return cleanInsightRefs(cached as PiMatchInsight | null, targetUserId);
 
     const { data, error } = await withTimeout(
     supabase.functions.invoke('pi-match-insight', {
@@ -51,9 +75,9 @@ export async function getCachedOrGenerateInsight(
     'pi-match-insight'
   );
 
-    if (error || !data) return cached as PiMatchInsight | null;
+    if (error || !data) return cleanInsightRefs(cached as PiMatchInsight | null, targetUserId);
     logAIUsage(userId, 'match_insight', 0, data.model_used).catch(createErrorHandler('piMatchingService', 'logAIUsage'));
-    return data as PiMatchInsight;
+    return cleanInsightRefs(data as PiMatchInsight, targetUserId);
   } catch {
     return null;
   }
@@ -74,7 +98,7 @@ export async function getCachedInsight(
       .single();
 
     if (data && !isExpired(data.expires_at)) {
-      return data as PiMatchInsight;
+      return cleanInsightRefs(data as PiMatchInsight, targetUserId);
     }
     return null;
   } catch {

@@ -49,7 +49,7 @@ export function SortedByFitBar({
 
   return (
     <View style={st.wrap} testID="sorted-by-fit-bar">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.chipScroll} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
         <Pressable
           onPress={() => onSelect(!active)}
           style={[st.chip, active ? st.chipOn : null]}
@@ -154,7 +154,9 @@ export function FitReasonLine({ reason, score }: { reason: string; score: number
 }
 
 const st = StyleSheet.create({
-  wrap: { paddingHorizontal: 16, paddingVertical: 6, gap: 6 },
+  wrap: { paddingHorizontal: 16, paddingVertical: 6, gap: 6, flexShrink: 0 },
+  // Keep the horizontal chip row at its natural height so it can never collapse and paint over the location box above.
+  chipScroll: { flexGrow: 0, flexShrink: 0, minHeight: 44 },
   chip: { height: 44, paddingHorizontal: 12, borderRadius: 2, borderWidth: 1, borderColor: '#111111', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF' },
   chipOn: { backgroundColor: '#FFB000' },
   chipText: { fontSize: 14, lineHeight: 18, fontWeight: '600', color: '#111111' },

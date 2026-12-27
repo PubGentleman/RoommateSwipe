@@ -67,6 +67,7 @@ const AnimatedScrollView = Animated.ScrollView;
 import WebProfileScreen from '../web/WebProfileScreen';
 import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
 import { nameWithAge, ownAgeOf } from '../../utils/ageDisplay';
+import { pluralLabel } from '../../utils/pluralize';
 export const ProfileScreen = () => {
   const monetization = useMonetizationFlags();
   if (Platform.OS === 'web') return <WebProfileScreen />;
@@ -606,7 +607,7 @@ export const ProfileScreen = () => {
               <>
                 <Pressable style={styles.statBox}>
                   <Text style={[styles.statValue, styles.statPurple]}>{hostListingCount}</Text>
-                  <Text style={styles.statLabel}>Listings</Text>
+                  <Text style={styles.statLabel}>{pluralLabel(hostListingCount, 'Listing')}</Text>
                 </Pressable>
                 <View style={styles.statDivider} />
                 <Pressable style={styles.statBox}>
@@ -621,19 +622,19 @@ export const ProfileScreen = () => {
                 <View style={styles.statDivider} />
                 <Pressable style={styles.statBox}>
                   <Text style={styles.statValue}>{hostInquiryCount}</Text>
-                  <Text style={styles.statLabel}>Inquiries</Text>
+                  <Text style={styles.statLabel}>{pluralLabel(hostInquiryCount, 'Inquiry', 'Inquiries')}</Text>
                 </Pressable>
               </>
             ) : isHost ? (
               <>
                 <Pressable style={styles.statBox}>
                   <Text style={[styles.statValue, styles.statPurple]}>{hostListingCount}</Text>
-                  <Text style={styles.statLabel}>Listings</Text>
+                  <Text style={styles.statLabel}>{pluralLabel(hostListingCount, 'Listing')}</Text>
                 </Pressable>
                 <View style={styles.statDivider} />
                 <Pressable style={styles.statBox}>
                   <Text style={styles.statValue}>{hostInquiryCount}</Text>
-                  <Text style={styles.statLabel}>Inquiries</Text>
+                  <Text style={styles.statLabel}>{pluralLabel(hostInquiryCount, 'Inquiry', 'Inquiries')}</Text>
                 </Pressable>
                 <View style={styles.statDivider} />
                 <Pressable style={styles.statBox}>
@@ -656,7 +657,7 @@ export const ProfileScreen = () => {
                   onPress={() => navigateToSub('MyInterests')}
                 >
                   <Text style={styles.statValue}>{inquirySentCount}</Text>
-                  <Text style={styles.statLabel}>Inquiries</Text>
+                  <Text style={styles.statLabel}>{pluralLabel(inquirySentCount, 'Inquiry', 'Inquiries')}</Text>
                 </Pressable>
               </>
             ) : (
@@ -753,9 +754,7 @@ export const ProfileScreen = () => {
             </View>
 
             <View style={styles.rpIdentity}>
-              <Text style={styles.rpProfileName}>
-                {nameWithAge(ownProfileDisplayName(user as any, 'Your Name'), ownAgeOf(user as any))}
-              </Text>
+              {/* Visual polish 1227: name + age already shown once in the profile header above; no duplicate here. */}
               <View style={styles.rpInfoRow}>
                 <Feather name="map-pin" size={12} color={palette.coral} />
                 <Text style={styles.rpInfoText}>

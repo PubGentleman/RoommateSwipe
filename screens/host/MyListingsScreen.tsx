@@ -1021,12 +1021,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: theme.text,
+    backgroundColor: '#FFFFFF',
   },
   statusBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: theme.text,
+    color: '#FFFFFF',
     letterSpacing: 0.2,
   },
   priceOnPhoto: {
@@ -1041,7 +1041,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   priceText: {
     fontSize: 18,
     fontWeight: '900',
-    color: theme.text,
+    color: '#FFFFFF',
     letterSpacing: -0.3,
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 0, height: 1 },

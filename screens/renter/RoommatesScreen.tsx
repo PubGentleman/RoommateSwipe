@@ -101,6 +101,7 @@ import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCo
 
 import { palette } from '../../constants/tokens';
 import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
+import { humanizePiRefTokens } from '../../utils/piRefTokens';
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
 const PROFILE_PROMPT_DISMISS_KEY = 'profile_prompt_dismissed_date';
 const PROFILE_PROMPT_COOLDOWN_DAYS = 7;
@@ -2112,7 +2113,7 @@ const RoommatesScreenInner = () => {
                 <View style={styles.piSummaryRow}>
                   <Feather name="cpu" size={11} color="#FFB000" />
                   <ThemedText style={styles.piSummaryText} numberOfLines={2}>
-                    {'\u03C0'} Pi's Take: {piCardSummary}
+                    {'\u03C0'} Pi's Take: {humanizePiRefTokens(piCardSummary, currentProfile?.name)}
                   </ThemedText>
                 </View>
               ) : null}

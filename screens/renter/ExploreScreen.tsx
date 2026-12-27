@@ -342,14 +342,11 @@ export const ExploreScreen = () => {
   const exploreScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => { exploreScrollY.value = event.contentOffset.y; },
   });
+  // Visual polish 1227: the header always stays in normal flow at its full content height. The old scroll-linked
+  // maxHeight collapse clipped the lower rows (filter chips) on iOS while the content kept painting, so the listings
+  // list started too high and covered the chips in hit-testing. No maxHeight / overflow clipping is applied now.
   const collapsibleAnimStyle = useAnimatedStyle(() => {
-    const h = collapsibleHeightSV.value || 260;
-    if (exploreScrollY.value <= 1) {
-      return { opacity: 1 };
-    }
-    const opacity = interpolate(exploreScrollY.value, [0, h * 0.6], [1, 0], Extrapolation.CLAMP);
-    const maxH = interpolate(exploreScrollY.value, [0, h], [h, 0], Extrapolation.CLAMP);
-    return { opacity, maxHeight: maxH, overflow: 'hidden' as const };
+    return { opacity: 1 };
   });
   const eligibleGroups = userGroups.filter(g => {
     if (g.type !== 'roommate' && g.type) return false;
@@ -2378,7 +2375,7 @@ export const ExploreScreen = () => {
         onPress={() => (navigation as any).navigate('Main', { screen: 'Profile', params: { screen: 'ProfileQuestionnaire', params: { missingSteps: ['moveBasics'] } } })}
         colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', bg: isDark ? 'rgba(255,107,107,0.10)' : '#FFF7F5', line: isDark ? 'rgba(255,107,107,0.35)' : '#FFD9D2' }}
       />
-      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: theme.background }]}>
+      <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, elevation: 5, flexShrink: 0, backgroundColor: theme.background }]} testID="explore-collapsible-header">
         <View
           onLayout={(e) => {
             const h = Math.ceil(e.nativeEvent.layout.height);
@@ -3119,7 +3116,7 @@ export const ExploreScreen = () => {
                       <FitWithHostRow listing={selectedProperty} fit={myFit.fitFor(selectedProperty)} ink="#FFFFFF" muted="rgba(255,255,255,0.75)" onPressPrompt={openFitPrefs} />
                       <Text style={styles.pdTitle} numberOfLines={2}>{selectedProperty.title}</Text>
                       <Text style={styles.pdLocation}>
-                        <Feather name="map-pin" size={11} color={theme.textMuted} /> {formatLocation(selectedProperty)}
+                        <Feather name="map-pin" size={11} color="rgba(255,255,255,0.88)" /> {formatLocation(selectedProperty)}
                       </Text>
                     </View>
                   </LinearGradient>
@@ -5955,7 +5952,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdPrice: {
     fontSize: 26,
     fontWeight: '800',
-    color: theme.text,
+    color: '#FFFFFF',
     letterSpacing: -0.5,
   },
   pdFeaturedBadge: {
@@ -5978,11 +5975,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   pdTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: theme.text,
+    color: '#FFFFFF',
   },
   pdLocation: {
     fontSize: 12,
-    color: theme.textSecondary,
+    color: 'rgba(255,255,255,0.88)',
     fontWeight: '500',
   },
   pdDots: {

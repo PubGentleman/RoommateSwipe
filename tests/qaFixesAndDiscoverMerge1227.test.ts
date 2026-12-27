@@ -205,7 +205,8 @@ describe('3. P2 — iOS Explore filters, layout, NYC cities, and quick wins', ()
     const explore = read('screens/renter/ExploreScreen.tsx');
     expect(explore).not.toContain('const COLLAPSIBLE_HEIGHT = 190;');
     expect(explore).toContain('collapsibleHeightSV');
-    expect(explore).toContain('if (exploreScrollY.value <= 1)');
+    // Visual polish 1227: the scroll-linked maxHeight collapse was removed entirely so the header never clips.
+    expect(explore).not.toContain('maxHeight: maxH');
     const fitBar = read('components/pi/SortedByFitBar.tsx');
     expect(fitBar).toContain('/^\\d{4}-\\d{2}-\\d{2}$/.test(v)');
   });

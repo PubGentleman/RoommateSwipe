@@ -2264,7 +2264,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <SafeMessageText
               text={messageText}
               safetyMode={!contactInfoVisible && !isOwnMessage}
-              style={[Typography.body, { color: isOwnMessage ? theme.text : theme.text }]}
+              style={[Typography.body, { color: isOwnMessage ? '#FFFFFF' : theme.text }]}
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
             {urls.length > 0 ? <LinkPreviewCard url={urls[0]} /> : null}
@@ -2863,12 +2863,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           accessibilityLabel={`Create a group with ${otherUser.name.split(' ')[0]}`}
           accessibilityRole="button"
         >
-          <Feather name="users" size={20} color={theme.text} />
-          <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.md }]}>
+          <Feather name="users" size={20} color="#FFFFFF" />
+          <ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.md }]}>
             Create a group with {otherUser.name.split(' ')[0]} to find more roommates
           </ThemedText>
           <Pressable onPress={() => setShowGroupOption(false)} style={styles.dismissButton} accessibilityLabel="Dismiss" accessibilityRole="button">
-            <Feather name="x" size={20} color={theme.text} />
+            <Feather name="x" size={20} color="#FFFFFF" />
           </Pressable>
         </Pressable>
       ) : null}

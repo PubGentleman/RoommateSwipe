@@ -429,7 +429,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
 
                 {/* Filter bar */}
         <View style={s.filterBarOuter}>
-          <View style={s.filterBar}>
+          <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null]}>
             <View style={s.filterChips}>
               <FilterChip label="Best Match" active={sort === 'match'} onPress={() => setSort('match')} />
               <FilterChip
@@ -469,7 +469,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 onPress={() => setShowAdvanced((v) => !v)}
               />
             </View>
-            <View style={s.search}>
+            <View style={[s.search, width < 720 ? s.searchNarrow : null]}>
               <Feather name="search" size={14} color={C.ink3} />
               <TextInput
                 value={search}
@@ -780,7 +780,10 @@ const s = StyleSheet.create({
     maxWidth: 1200, alignSelf: 'center', width: '100%' as any,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
   },
-  filterChips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', flex: 1 as any },
+  filterChips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', flex: 1 as any, minWidth: 0, maxWidth: '100%' as any },
+  // Visual polish 1227: on narrow screens (e.g. 390px) stack the search under the chips so the Neighborhood chip never overlaps it.
+  filterBarNarrow: { flexDirection: 'column', alignItems: 'stretch' },
+  searchNarrow: { width: '100%' as any, minWidth: 0, alignSelf: 'stretch' },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 4,
