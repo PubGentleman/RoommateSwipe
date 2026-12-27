@@ -263,7 +263,7 @@ export function isLiveInHostListing(l: { host_lives_in?: boolean | null; hostLiv
   const rt = String(l.room_type ?? l.roomType ?? '').trim().toLowerCase();
   if (!ROOM_TYPES.includes(rt)) return false;
   const ht = l.host_type ?? l.hostType ?? 'individual';
-  return ht !== 'agent' && ht !== 'company';
+  return ht !== 'agent' && ht !== 'company' && ht !== 'broker' && ht !== 'landlord';
 }
 
 /** Categories the listing's Apartment fit already covers. Never part of "You & the host", never stored as a live-in learning feature. */

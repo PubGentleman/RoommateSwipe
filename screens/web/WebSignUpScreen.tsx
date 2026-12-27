@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { isHostTypeSelectable } from '../../utils/roleAccess';
+import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
@@ -24,12 +25,14 @@ const C = {
   primaryText: palette.coralText,
 };
 
-const ROLES = [
-  { key: 'renter', title: 'Renter', l1: 'Find roommates', l2: 'in NYC' },
-  { key: 'host', title: 'Host', l1: 'List your', l2: 'apartment' },
-  { key: 'agent', title: 'Agent', l1: 'List properties &', l2: 'manage clients' },
-  { key: 'company', title: 'Company', l1: 'Corporate', l2: 'housing' },
-];
+// Dec 27 2026 (Errol): two top-level choices only. Host roles (Live-in Host, Landlord / Owner, Licensed Agent,
+// Management Company) are picked once during host onboarding, from the shared utils/signupHostRoles metadata.
+const ROLES = SIGNUP_TOP_LEVEL_ROLES.map((r) => ({
+  key: r.key,
+  title: r.title,
+  l1: r.description,
+  l2: '',
+}));
 
 function RoleIcon({ roleKey }: { roleKey: string }) {
   switch (roleKey) {
@@ -90,9 +93,10 @@ export default function WebSignUpScreen() {
     }
     setBusy(true);
     try {
-      const isHost = role === 'host' || role === 'agent' || role === 'company';
+      const isHost = role === 'host';
       const userRole = isHost ? 'host' : 'renter';
-      const hostType = role === 'host' ? 'individual' : role === 'agent' ? 'agent' : role === 'company' ? 'company' : null;
+      // Host type stays 'individual' at sign-up; the 4-role choice happens once in host onboarding.
+      const hostType = role === 'host' ? 'individual' : null;
       // Separate first / last boxes (Errol, Dec 7 2026). The full-name value stays "First Last" so nothing downstream breaks.
       const first = cleanNamePart(firstName);
       const last = cleanNamePart(lastName);
@@ -103,10 +107,6 @@ export default function WebSignUpScreen() {
       }
       if (role === 'host') {
         try { navigation.navigate('WebHostOnboarding' as any); } catch { /* no-op */ }
-      } else if (role === 'agent') {
-        try { navigation.navigate('WebAgentOnboarding' as any); } catch { /* no-op */ }
-      } else if (role === 'company') {
-        try { navigation.navigate('WebCompanyOnboarding' as any); } catch { /* no-op */ }
       }
       // Renters: RootNavigator auto-routes to the intent picker (WhatAreYouLookingFor) once user is loaded.
     } catch (e: any) {
@@ -220,7 +220,7 @@ export default function WebSignUpScreen() {
             </WebSignupForm>
 
             <Text role="heading" aria-level={2} style={s.h3}>What are you looking for?</Text>
-            <Text style={[s.sub, { marginBottom: 16 }]}>Choose the role that fits you best</Text>
+            <Text style={[s.sub, { marginBottom: 16 }]}>Pick one to get started</Text>
 
             <View style={s.roleGrid}>
               {ROLES.filter((r) => isHostTypeSelectable(r.key)).map((r) => {

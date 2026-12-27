@@ -10,6 +10,7 @@ import { NewPasswordScreen } from '../screens/auth/NewPasswordScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
 import { PlanSelectionScreen } from '../screens/shared/PlanSelectionScreen';
 import { HostTypeSelectScreen } from '../screens/host/onboarding/HostTypeSelectScreen';
+import { hostRoleAlreadyChosen } from '../utils/signupHostRoles';
 import { HostCompanySetupScreen } from '../screens/host/onboarding/HostCompanySetupScreen';
 import { HostAgentSetupScreen } from '../screens/host/onboarding/HostAgentSetupScreen';
 import WhatAreYouLookingForScreen from '../screens/renter/WhatAreYouLookingForScreen';
@@ -820,6 +821,18 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="FairHousing" component={FairHousingScreen} options={nativeLegalScreenOptions('Fair Housing Disclaimer')} />
           </>
         )}
+      </Stack.Navigator>
+    );
+  }
+
+  // Dec 27 2026 (Errol): a host who picked "Listing a Place" chooses one of four host roles once, before the plan step.
+  // onboarding_step can't store 'hostType' (DB CHECK: profile | plan | complete), so this rides on the 'plan' gate.
+  if (step === 'plan' && user.role === 'host' && !hostRoleAlreadyChosen(user as any)) {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="OnboardingHostType" component={HostTypeSelectScreen} />
+        <Stack.Screen name="HostCompanySetup" component={HostCompanySetupScreen} />
+        <Stack.Screen name="HostAgentSetup" component={HostAgentSetupScreen} />
       </Stack.Navigator>
     );
   }

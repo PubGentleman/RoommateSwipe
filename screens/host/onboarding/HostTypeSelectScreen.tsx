@@ -11,51 +11,46 @@ import { Feather } from '../../../components/VectorIcons';
 import { useTheme } from '../../../hooks/useTheme';
 import { Typography, Spacing } from '../../../constants/theme';
 import { useAuth } from '../../../contexts/AuthContext';
-import { isHostTypeSelectable } from '../../../utils/roleAccess';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { isHostTypeEditable, type HostType } from '../../../utils/hostTypeUtils';
+import { isHostTypeEditable } from '../../../utils/hostTypeUtils';
+import {
+  HOST_LISTING_ROLES,
+  listingRoleFromSettings,
+  saveHostListingRole,
+  storedHostTypeForRole,
+  type HostListingRole,
+} from '../../../utils/signupHostRoles';
 
+// Dec 27 2026 (Errol): four host roles, from the shared metadata used by web host onboarding too.
 const HOST_TYPES: Array<{
-  id: HostType;
+  id: HostListingRole;
   icon: string;
   label: string;
   description: string;
   color: string;
   hostOnly: boolean;
   lockWarning: string;
-}> = [
-  {
-    id: 'individual',
-    icon: 'user',
-    label: 'Host',
-    description: "I'm renting out my own property",
-    color: '#6C63FF',
-    hostOnly: false,
-    lockWarning: 'You can switch between Renter and Host mode at any time.',
-  },
-  {
-    id: 'agent',
-    icon: 'award',
-    label: 'Licensed Agent',
-    description: "I'm a real estate professional",
-    color: '#F59E0B',
-    hostOnly: true,
-    lockWarning:
-      'Agent accounts are host-only. To use Rhome as a renter, create a separate renter account.',
-  },
-  {
-    id: 'company',
-    icon: 'briefcase',
-    label: 'Property Company',
-    description: 'I manage multiple properties',
-    color: '#22C55E',
-    hostOnly: true,
-    lockWarning:
-      'Company accounts are host-only. To use Rhome as a renter, create a separate renter account.',
-  },
-];
+}> = HOST_LISTING_ROLES.map((r) => ({
+  id: r.key,
+  icon: r.icon,
+  label: r.title,
+  description: r.description,
+  color: r.color,
+  hostOnly: r.hostOnly,
+  lockWarning: r.hostOnly
+    ? `${r.title} accounts are host-only. To use Rhome as a renter, create a separate renter account.`
+    : 'You can switch between Renter and Host mode at any time.',
+}));
+
+/** Preselect from the saved host_type (agent / company) or the remembered listing role. */
+function initialRole(user: any): HostListingRole | null {
+  const remembered = listingRoleFromSettings(user?.privacySettings);
+  if (remembered) return remembered;
+  if (user?.hostType === 'agent' || user?.hostType === 'company') return user.hostType;
+  return null;
+}
 
 const BENEFITS_BY_TYPE: Record<string, Array<{ icon: string; text: string }>> = {
   individual: [
@@ -84,26 +79,21 @@ export function HostTypeSelectScreen() {
   const { confirm, alert: showAlert } = useConfirm();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const [selected, setSelected] = useState<HostType | null>(
-    user?.hostType ?? null,
-  );
+  const [selected, setSelected] = useState<HostListingRole | null>(initialRole(user));
   const [saving, setSaving] = useState(false);
 
   const isRenterSwitching = user?.role === 'renter' || user?.onboardingStep === 'complete';
   const hasValidLock = !!user?.hostTypeLockedAt && !!user?.hostType;
   const isLocked = hasValidLock && !isHostTypeEditable(user?.hostTypeLockedAt || null);
   const lockedType = isLocked
-    ? HOST_TYPES.find(t => t.id === user?.hostType)
+    ? (HOST_TYPES.find(t => t.id === initialRole(user)) ?? HOST_TYPES.find(t => t.id === 'live_in_host') ?? null)
     : null;
 
-  const visibleTypes = (isRenterSwitching
-    ? HOST_TYPES.filter(t => t.id === 'individual')
-    : HOST_TYPES
-  ).filter(t => isHostTypeSelectable(t.id) || t.id === user?.hostType);
+  const visibleTypes = HOST_TYPES;
 
   const selectedType = HOST_TYPES.find(t => t.id === selected);
 
-  function handleSelect(typeId: HostType) {
+  function handleSelect(typeId: HostListingRole) {
     if (isLocked) return;
     setSelected(typeId);
   }
@@ -132,16 +122,19 @@ export function HostTypeSelectScreen() {
   }
 
   async function proceedWithSelection(
-    hostType: HostType,
+    role: HostListingRole,
     isFromSettings: boolean,
   ) {
     setSaving(true);
     try {
+      const hostType = storedHostTypeForRole(role);
+      // Live-in Host / Landlord are stored as host_type 'individual' (DB CHECK); the role is remembered on the account.
+      const merged = await saveHostListingRole(user!.id, role, { lock: hostType === 'individual' });
       if (hostType === 'company') {
-        await updateUser({ hostType, role: 'host', hostTypeLockedAt: undefined });
+        await updateUser({ hostType, role: 'host', hostTypeLockedAt: undefined, privacySettings: merged as any });
         navigation.navigate('HostCompanySetup');
       } else if (hostType === 'agent') {
-        await updateUser({ hostType, role: 'host', hostTypeLockedAt: undefined });
+        await updateUser({ hostType, role: 'host', hostTypeLockedAt: undefined, privacySettings: merged as any });
         navigation.navigate('HostAgentSetup');
       } else {
         await updateUser({
@@ -150,16 +143,19 @@ export function HostTypeSelectScreen() {
           hostTypeLockedAt: new Date().toISOString(),
           hasCompletedHostOnboarding: true,
           activeMode: 'host' as 'renter' | 'host',
+          privacySettings: merged as any,
         });
         if (isFromSettings) {
           navigation.replace('HostSubscription');
+        } else if (user?.onboardingStep === 'plan') {
+          await completeOnboardingStep('complete');
         } else {
           await completeOnboardingStep('plan');
         }
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      showAlert({ title: 'Something went wrong', message: 'Please try again.' });
+      showAlert({ title: 'Something went wrong', message: e?.message || 'Please try again.' });
     } finally {
       setSaving(false);
     }
@@ -246,7 +242,7 @@ export function HostTypeSelectScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[Typography.h2, { color: theme.text, marginBottom: 6 }]}>
-        What describes you?
+        Which describes you best?
       </Text>
       <Text
         style={[
