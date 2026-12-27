@@ -437,6 +437,12 @@ export const RenterTabNavigator = () => {
     ? (props: BottomTabBarProps) => <WebSidebarTab {...props} />
     : isDesktop
       ? (props: BottomTabBarProps) => <WebSidebarTab {...props} />
+      : Platform.OS === 'web'
+      // Dec 27: on mobile web the renter tabs drew the native 4-tab bar (Discover / Groups / Messages / Profile)
+      // on top of the D3 marketplace 5-tab bar (Discover / Pi / Groups / Saved / Chat) that each web page renders,
+      // and the yellow Pi tab peeked out as a sliver above the native bar. Mobile web now shows only the
+      // marketplace bottom bar, the same one Pi, Discover, Groups, Saved and Chat use.
+      ? () => null
       : (props: BottomTabBarProps) => <MemoCustomTabBar {...props} />,
     [isDesktop, isWideDesktop]);
 

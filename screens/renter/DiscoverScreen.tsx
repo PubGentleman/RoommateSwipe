@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -25,6 +25,8 @@ import { palette } from '../../constants/tokens';
  */
 export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: DiscoverTab }) {
   const insets = useSafeAreaInsets();
+  const windowWidth = useWindowDimensions().width;
+  const hideSegmentOnMobileWeb = Platform.OS === 'web' && windowWidth < 768;
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
   const route = useRoute<any>();
@@ -82,7 +84,7 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]} testID="discover-screen">
-      {showRoommatesToggle ? (
+      {showRoommatesToggle && !hideSegmentOnMobileWeb ? (
         <View
           style={[
             styles.segmentBar,

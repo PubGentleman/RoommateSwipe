@@ -105,6 +105,7 @@ export function CardFooterActions({
   mode = 'light',
   passTestID,
   primaryTestID,
+  compact = false,
 }: {
   primaryLabel: string;
   onPass: () => void;
@@ -114,10 +115,11 @@ export function CardFooterActions({
   mode?: RhomeThemeMode;
   passTestID?: string;
   primaryTestID?: string;
+  compact?: boolean;
 }) {
   const c = getRhomeColors(mode);
   return (
-    <View style={[s.footer, { borderTopColor: c.rule }]}>
+    <View style={[s.footer, compact && { paddingHorizontal: 6, gap: 6 }, { borderTopColor: c.rule }]}>
       <Pressable
         onPress={onPass}
         disabled={disabled}
@@ -126,11 +128,12 @@ export function CardFooterActions({
         testID={passTestID}
         style={({ pressed }) => [
           s.passBtn,
+          compact && { paddingHorizontal: 4, gap: 2 },
           { backgroundColor: c.surface2, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
         ]}
       >
-        <XIcon size={15} color={c.ink} />
-        <Text style={[s.passText, { color: c.ink }]}>{passLabel}</Text>
+        {compact ? null : <XIcon size={15} color={c.ink} />}
+        <Text style={[s.passText, compact && { fontSize: 13 }, { color: c.ink }]} numberOfLines={1}>{passLabel}</Text>
       </Pressable>
       <Pressable
         onPress={onPrimary}
@@ -140,10 +143,11 @@ export function CardFooterActions({
         testID={primaryTestID}
         style={({ pressed }) => [
           s.primaryBtn,
+          compact && { paddingHorizontal: 4 },
           { backgroundColor: pressed ? c.coralPressed : c.coral, opacity: disabled ? 0.5 : 1 },
         ]}
       >
-        <Text style={[s.primaryText, { color: c.onCoral }]} numberOfLines={1}>{primaryLabel}</Text>
+        <Text style={[s.primaryText, compact && { fontSize: 13 }, { color: c.onCoral }]} numberOfLines={1}>{primaryLabel}</Text>
       </Pressable>
     </View>
   );

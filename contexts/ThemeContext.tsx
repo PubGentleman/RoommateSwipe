@@ -72,7 +72,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode; initialPrefere
     void saveThemePreference(pref);
   }, []);
 
-  const colorScheme = resolveTheme(themePreference, systemColorScheme);
+  // D3 web is light-only until dark mode is approved (theme/rhomeTokens.ts). iPhone Safari Dark Mode was
+  // turning the mobile web Explore header, search, chips and bars black. Web ignores System/Dark.
+  const colorScheme = Platform.OS === 'web' ? 'light' : resolveTheme(themePreference, systemColorScheme);
   const isDark = colorScheme === 'dark';
   const theme = isDark ? Colors.dark : Colors.light;
 

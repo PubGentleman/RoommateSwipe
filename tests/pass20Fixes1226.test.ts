@@ -216,7 +216,7 @@ describe('Fix 5: role gating and polish', () => {
 
   it('narrow Explore search uses the short "Search NYC" placeholder and a full-width input', () => {
     const e = read('screens/web/WebExploreScreen.tsx');
-    expect(e).toContain('placeholder={isNarrow ? "Search NYC" : "Search neighborhoods or areas"}');
+    expect(e).toContain('placeholder={compactMobile ? "Search NYC rooms" : isNarrow ? "Search NYC" : "Search neighborhoods or areas"}');
     expect(e).toContain('isNarrow && s.inputNarrow');
   });
 

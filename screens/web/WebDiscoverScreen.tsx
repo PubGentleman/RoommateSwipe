@@ -9,7 +9,6 @@ import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { resolveDiscoverTab, type DiscoverTab } from '../../utils/discoverTab';
-import { PiBadge, PI_POWERED_LABEL } from '../../components/ui/PiBadge';
 
 export type { DiscoverTab };
 export { resolveDiscoverTab };
@@ -104,19 +103,18 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
     <WebPage>
       {mobileFlow ? (
         <ScrollView style={s.mobileScroll} contentContainerStyle={s.mobileScrollContent} testID="discover-mobile-scroll">
-      <View style={[s.hubHeader, { backgroundColor: c.bg }]} testID="discover-hub-header">
-        <View style={s.hubInner}>
+      <View style={[s.hubHeader, s.hubHeaderMobile, { backgroundColor: c.bg }]} testID="discover-hub-header">
+        <View style={[s.hubInner, mobileFlow && { flexDirection: 'column', alignItems: 'stretch', gap: 8 }]}>
           <View style={s.titleGroup}>
-            <Text style={[s.kicker, { color: c.coralText }]}>Now in New York City</Text>
-            <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>Discover</Text>
+                        <Text role="heading" aria-level={1} style={[s.title, { fontSize: 22, color: c.ink }]}>Discover</Text>
           </View>
-          <View style={s.tabBar} role="tablist" aria-label="Discover sections">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={s.tabBarRow} role="tablist" aria-label="Discover sections">
             {([
               { id: 'all', label: 'All', tab: 'rooms' as const },
               { id: 'rooms', label: wholeOnly ? 'Apartments' : 'Rooms', tab: 'rooms' as const },
               { id: 'whole', label: 'Whole Apts', tab: 'rooms' as const },
               { id: 'groups', label: 'Groups', tab: 'rooms' as const },
-            ]).filter((pill) => (pill.id !== 'groups' || allowGroups) && (pill.id !== 'rooms' || !wholeOnly)).map((pill) => {
+            ]).filter((pill) => pill.id !== 'groups' && (pill.id !== 'rooms' || !wholeOnly)).map((pill) => {
               const on = pill.id !== 'groups' && activeTab === 'rooms' && hubScope === pill.id;
               return (
                 <Pressable
@@ -150,7 +148,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
                 <Text style={[s.tabText, { color: activeTab === 'roommates' ? c.coralText : c.ink }]}>Roommates</Text>
               </Pressable>
             ) : null}
-          </View>
+          </ScrollView>
         </View>
       </View>
 
@@ -224,20 +222,6 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
       </>
       )}
 
-      <Pressable
-        onPress={() => { try { navigation.navigate('WebAIAssistant'); } catch { /* no-op */ } }}
-        accessibilityRole="button"
-        accessibilityLabel="Ask Pi"
-        testID="discover-pi-bar"
-        style={[s.piBar, { backgroundColor: c.amberTint }]}
-      >
-        <PiBadge size={22} />
-        <Text style={[s.piBarText, { color: c.ink }]}>Not sure where your commute lands?</Text>
-        <Text style={[s.piBarMeta, { color: c.amberText }]}>{PI_POWERED_LABEL}</Text>
-        <View style={[s.piAsk, { backgroundColor: c.amber }]}>
-          <Text style={[s.piAskText, { color: c.onAmber }]}>Ask Pi</Text>
-        </View>
-      </Pressable>
     </WebPage>
   );
 }
@@ -261,6 +245,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
+  hubHeaderMobile: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6 },
   hubInner: {
     width: '100%',
     maxWidth: '100%',
@@ -278,9 +263,10 @@ const s = StyleSheet.create({
     maxWidth: '100%',
     flexShrink: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 8,
   },
+  tabBarRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8 },
   tabBtn: {
     minHeight: 40,
     paddingHorizontal: 16,
@@ -298,20 +284,4 @@ const s = StyleSheet.create({
   mobileScroll: { flex: 1, minHeight: 0 },
   mobileScrollContent: { flexGrow: 1, paddingBottom: 24 },
   contentFlow: { flexGrow: 0, flexShrink: 0 },
-  piBar: {
-    flexShrink: 0,
-    minHeight: 48,
-    margin: 12,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flexWrap: 'wrap',
-  },
-  piBarText: { fontSize: 14, fontWeight: '700', flex: 1, ...FONT_DISPLAY },
-  piBarMeta: { fontSize: 14, fontWeight: '600', ...FONT_MONO },
-  piAsk: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  piAskText: { fontSize: 14, fontWeight: '700', ...FONT_MONO },
 });

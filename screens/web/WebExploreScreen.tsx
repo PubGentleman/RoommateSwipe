@@ -138,6 +138,16 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const isNarrow = width < 520;
   // Pass 22: embedded in Discover on phones, the header/filters/listings flow in the outer Discover scroll.
   const mobileFlow = embedded && width < 768;
+  // Dec 27: the standalone Explore tab on mobile web (inside RenterTabNavigator) kept the title, search,
+  // filter chips, All/Saved row and Save search fixed above a tiny inner listing scroller. On phones it now
+  // uses the same flowing layout inside one page scroll, so the whole page moves together.
+  const standaloneMobileFlow = !embedded && Platform.OS === 'web' && width < 768;
+  // Dec 27 (Errol): mobile web Discover/Explore stays minimal above the fold. Search + one Filters button only;
+  // quick chips, unit type, All/Saved, sort and Save search move into the Filters sheet.
+  const compactMobile = Platform.OS === 'web' && width < 768;
+  const [standaloneScope, setStandaloneScope] = useState<'all' | 'rooms' | 'whole'>('all');
+  const effectiveHubScope = !embedded && compactMobile ? standaloneScope : hubScope;
+  const flowLayout = mobileFlow || standaloneMobileFlow;
   const showMap = !!(route.params as any)?.focusListingId && width >= 900;
   const marketCols = width >= 1100 ? 3 : 2;
   const showMarketRail = width >= 1200 && !showMap;
@@ -477,8 +487,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     if (activeType) list = list.filter((l) => l.type === activeType);
     // D3 review fix: Discover hub pills "Rooms" / "Whole Apts" scope the grid without touching the saved type filter.
     const isWholeListing = (l: WebListing) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '');
-    if (hubScope === 'whole') list = list.filter(isWholeListing);
-    else if (hubScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
+    if (effectiveHubScope === 'whole') list = list.filter(isWholeListing);
+    else if (effectiveHubScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
     // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
     // Effective max is min(userMax, 1999) when "Under $2k" is ON (strictly < $2,000) and userMax when OFF.
     const effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
@@ -505,7 +515,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       list = list.filter((l) => !hidden.has(l.id));
     }
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, hubScope]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);
@@ -546,6 +556,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   }, [fitRanked, filteredListings, sortMode]);
 
   const advancedCount = countAdvanced(advanced);
+  const mobileFilterCount = advancedCount + activeQuick.length + (activeType ? 1 : 0) + (tab === 'saved' ? 1 : 0);
 
   const mapPins = useMemo(
     () => displayListings.slice(0, PIN_POSITIONS.length).map((l, i) => ({ ...PIN_POSITIONS[i], label: l.price.replace('/mo', '') })),
@@ -605,20 +616,24 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const Wrap: React.ComponentType<any> = embedded ? React.Fragment : WebPage;
   return (
     <Wrap>
+    <StandaloneMobileScroll enabled={standaloneMobileFlow}>
     <MoveBasicsNudge onPress={() => nav.navigate('WebProfileQuestionnaire' as any, { section: 'move' } as any)}
       colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, onPrimary: C.onPrimary }} />
-    <View style={[s.layout, !showMap && { flexDirection: showMarketRail ? 'row' : 'column' }, mobileFlow && s.layoutFlow]}>
+    <View style={[s.layout, !showMap && { flexDirection: showMarketRail ? 'row' : 'column' }, flowLayout && s.layoutFlow]}>
       <View style={[
         showMap
           ? { width: 480, flexGrow: 0, flexShrink: 0, flexBasis: 480, borderRightWidth: 1, borderRightColor: C.lineLight }
-          : mobileFlow ? { flexGrow: 0, flexShrink: 0, width: '100%' } : { flex: 1, width: '100%' },
+          : flowLayout ? { flexGrow: 0, flexShrink: 0, width: '100%' } : { flex: 1, width: '100%' },
       ]}>
-        <View style={[s.topBar, isNarrow && { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12 }]}>
+        {compactMobile ? null : (
+        <View style={[s.topBar, isNarrow && { paddingHorizontal: 14, paddingTop: compactMobile ? 10 : 14, paddingBottom: compactMobile ? 8 : 12 }]}>
           <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+            {compactMobile ? null : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}>
               <Feather name="map-pin" size={12} color={C.primary} />
               <Text style={s.locText} testID="explore-browse-city">{search.trim() ? exploreLocationLabel(search, user) : browseCity ? `${browseCity === 'New York' ? 'New York, NY' : browseCity}` : 'All locations'}</Text>
             </View>
+            )}
             <Text style={s.title}>{embedded ? (hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Rooms') : 'Explore'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -627,31 +642,37 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           </View>
         </View>
 
-        <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: 12 }]}>
+        )}
+
+        <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: compactMobile ? 8 : 12 }]}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%' }}>
             <TextInput
-              placeholder={isNarrow ? "Search NYC" : "Search neighborhoods or areas"}
+              placeholder={compactMobile ? "Search NYC rooms" : isNarrow ? "Search NYC" : "Search neighborhoods or areas"}
               placeholderTextColor={C.ink4}
               value={search}
               onChangeText={onSearchChange}
-              style={[s.input, isNarrow && s.inputNarrow]}
+              style={[s.input, isNarrow && s.inputNarrow, compactMobile && s.inputCompact]}
             />
             <Pressable
-              style={[s.outlineBtn, advancedCount > 0 && s.outlineBtnActive]}
+              style={[s.outlineBtn, (compactMobile ? mobileFilterCount : advancedCount) > 0 && s.outlineBtnActive]}
               onPress={openFilters}
               accessibilityLabel="Open filters"
             >
-              <Feather name="sliders" size={14} color={advancedCount > 0 ? C.primary : C.ink2} />
-              <Text style={[s.outlineBtnText, advancedCount > 0 && { color: C.primary }]}>Filters</Text>
-              {advancedCount > 0 ? (
-                <View style={s.filterCountPill}><Text style={s.filterCountPillText}>{advancedCount}</Text></View>
+              <Feather name="sliders" size={14} color={(compactMobile ? mobileFilterCount : advancedCount) > 0 ? C.primary : C.ink2} />
+              <Text style={[s.outlineBtnText, (compactMobile ? mobileFilterCount : advancedCount) > 0 && { color: C.primary }]}>Filters</Text>
+              {(compactMobile ? mobileFilterCount : advancedCount) > 0 ? (
+                <View style={s.filterCountPill}><Text style={s.filterCountPillText}>{compactMobile ? mobileFilterCount : advancedCount}</Text></View>
               ) : null}
             </Pressable>
+            {compactMobile ? null : (
             <Pressable style={s.primaryBtn} onPress={openAi}>
               <Feather name="cpu" size={14} color="#111111" />
               <Text style={s.primaryBtnText}>Ask Pi</Text>
             </Pressable>
+            )}
           </View>
+          {compactMobile ? null : (
+          <>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
             {quickFilters.map((f) => (
               <Chip key={f} active={activeQuick.includes(f)} onPress={() => toggleQuick(f)}>{f}</Chip>
@@ -663,8 +684,35 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               <Chip key={f} active={activeType === f} onPress={() => setActiveType((cur) => (cur === f ? null : f))}>{f}</Chip>
             ))}
           </View>
+          </>
+          )}
+          {!embedded && compactMobile ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.scopePills} testID="explore-mobile-scope-pills">
+            {([
+              { id: 'all', label: 'All' },
+              { id: 'rooms', label: 'Rooms' },
+              { id: 'whole', label: 'Whole Apts' },
+            ] as const).filter((pill) => !(wholeOrGroupOnly && pill.id === 'rooms')).map((pill) => {
+              const on = standaloneScope === pill.id;
+              return (
+                <Pressable key={pill.id} onPress={() => setStandaloneScope(pill.id)} accessibilityRole="button" accessibilityState={{ selected: on }} testID={'explore-scope-' + pill.id} style={[s.scopePill, on && s.scopePillOn]}>
+                  <Text style={[s.scopePillText, on && s.scopePillTextOn]}>{pill.label}</Text>
+                </Pressable>
+              );
+            })}
+            {canUseGroups ? (
+              <Pressable onPress={() => { try { nav.navigate('WebGroups'); } catch { /* no-op */ } }} accessibilityRole="button" testID="explore-scope-groups" style={s.scopePill}>
+                <Text style={s.scopePillText}>Groups</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => { try { nav.navigate('Discover', { tab: 'roommates' }); } catch { try { nav.navigate('Roommates'); } catch { /* no-op */ } } }} accessibilityRole="button" testID="explore-scope-roommates" style={s.scopePill}>
+              <Text style={s.scopePillText}>Roommates</Text>
+            </Pressable>
+          </ScrollView>
+          ) : null}
         </View>
 
+        {compactMobile ? null : (
         <View style={s.tabsRow}>
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {(['all', 'saved'] as const).map((t) => (
@@ -677,8 +725,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             {loadState === 'loading' ? 'Loading…' : `${filteredListings.length} ${filteredListings.length === 1 ? 'result' : 'results'}`}
           </Text>
         </View>
+        )}
 
-        {activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim() ? (
+        {!compactMobile && (activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim()) ? (
           <View style={s.activeChipsRow}>
             {activeFilterChips.length > 0 ? (
               <>
@@ -717,8 +766,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
         {/* Pass 21: flex:1 + minHeight:0 keeps the listing scroller filling the space above the Discover commute Pi bar,
             so on mobile /explore it never collapses to a sliver at max scroll. */}
-        <ListingScroll mobileFlow={mobileFlow} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom]}>
-          {canUseGroups ? (
+        <ListingScroll mobileFlow={flowLayout} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom]}>
+          {canUseGroups && !compactMobile ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={s.groupCardTitle}>Place-With-My-Group</Text>
@@ -776,6 +825,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             </View>
           ) : null}
           {/* Pass 20: sort header lives in its own full-width row, outside the card flow, so the card grid starts in column 1. */}
+          {compactMobile ? null : (
           <View style={s.sortHeader} testID="explore-sort-header">
           <SortedByFitBar
             active={fitSortOn}
@@ -814,6 +864,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             })}
           </View>
           </View>
+          )}
           {loadState === 'ready' && displayListings.map((l) => {
             const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
             const savedNow = saved.includes(l.id);
@@ -888,7 +939,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   ) : null}
                 </View>
                 <CardFooterActions
-                  primaryLabel="Message host"
+                  primaryLabel={compactMobile ? "Message" : "Message host"}
+                  compact={compactMobile}
                   passLabel="Pass"
                   onPass={() => { setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id])); setLastPassed({ id: l.id, title: l.title || l.neighborhood }); }}
                   onPrimary={() => onCardPress(l.id)}
@@ -898,6 +950,26 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </View>
             );
           })}
+                  {canUseGroups && compactMobile ? (
+          <View style={s.groupCard} testID="place-with-my-group-card">
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.groupCardTitle}>Place-With-My-Group</Text>
+              <Text style={s.groupCardBody}>
+                {myGroupId
+                  ? groupShortlistCountLabel(shortlistedIds.size)
+                  : 'Shortlist places together, then invite friends to shortlist.'}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => { try { nav.navigate(myGroupId ? 'WebMyGroup' : 'WebGroups'); } catch { /* no-op */ } }}
+              style={s.groupCardBtn}
+              accessibilityRole="button"
+              accessibilityLabel={myGroupId ? 'Open Group' : '+ Invite'}
+            >
+              <Text style={s.groupCardBtnText}>{myGroupId ? 'Open Group' : '+ Invite'}</Text>
+            </Pressable>
+          </View>
+          ) : null}
         </ListingScroll>
       </View>
 
@@ -941,6 +1013,72 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       visible={filtersOpen}
       initial={advanced}
       onClose={() => setFiltersOpen(false)}
+      extraTop={compactMobile ? (
+        <View style={{ gap: 18 }} testID="explore-mobile-filter-extras">
+          <View>
+            <Text style={fs.sectionLabel}>Show</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {(['all', 'saved'] as const).map((t) => (
+                <Pressable key={t} style={[fs.choice, tab === t && fs.choiceActive]} onPress={() => setTab(t)} accessibilityRole="button" accessibilityState={{ selected: tab === t }}>
+                  <Text style={[fs.choiceText, tab === t && fs.choiceTextActive]}>{t === 'all' ? 'All listings' : 'Saved'}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View>
+            <Text style={fs.sectionLabel}>Quick filters</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {quickFilters.map((f) => (
+                <Pressable key={f} style={[fs.choice, activeQuick.includes(f) && fs.choiceActive]} onPress={() => toggleQuick(f)} accessibilityRole="button" accessibilityState={{ selected: activeQuick.includes(f) }}>
+                  <Text style={[fs.choiceText, activeQuick.includes(f) && fs.choiceTextActive]}>{f}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View>
+            <Text style={fs.sectionLabel}>Unit type</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {(wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS).map((f) => (
+                <Pressable key={f} style={[fs.choice, activeType === f && fs.choiceActive]} onPress={() => setActiveType((cur) => (cur === f ? null : f))} accessibilityRole="button" accessibilityState={{ selected: activeType === f }}>
+                  <Text style={[fs.choiceText, activeType === f && fs.choiceTextActive]}>{f}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View>
+            <Text style={fs.sectionLabel}>Sort</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([
+                { key: 'default', label: 'Newest' },
+                { key: 'price_asc', label: 'Price: Low → High' },
+                { key: 'price_desc', label: 'Price: High → Low' },
+              ] as const).map((opt) => {
+                const on = !fitSortOn && sortMode === opt.key;
+                return (
+                  <Pressable key={opt.key} style={[fs.choice, on && fs.choiceActive]} onPress={() => { setFitSortOn(false); setSortMode(opt.key); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                    <Text style={[fs.choiceText, on && fs.choiceTextActive]}>{opt.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={{ marginTop: 10 }}>
+              <SortedByFitBar
+                active={fitSortOn}
+                onSelect={(on) => { setFitSortOn(on); if (on) setSortMode('default'); }}
+                inputs={fitInputs}
+                onChangeInputs={setFitInputs}
+                resultCount={displayListings.length}
+              />
+            </View>
+          </View>
+          {(activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim()) ? (
+            <Pressable onPress={onSaveSearch} disabled={savingSearch} accessibilityLabel="Save this search" style={s.saveSearchBtn}>
+              <Feather name="bookmark" size={12} color={C.primaryDark} />
+              <Text style={s.saveSearchText}>{savingSearch ? 'Saving…' : 'Save search'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : undefined}
       onApply={(next) => {
         setAdvanced(next);
         setActiveQuick((arr) => {
@@ -969,6 +1107,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       actionLabel="Open full chat with Pi"
       onAction={() => { setPiListing(null); openAi(); }}
     />
+    </StandaloneMobileScroll>
     </Wrap>
   );
 }
@@ -978,11 +1117,13 @@ function FiltersModal({
   initial,
   onClose,
   onApply,
+  extraTop,
 }: {
   visible: boolean;
   initial: ExploreAdvancedFilters;
   onClose: () => void;
   onApply: (next: ExploreAdvancedFilters) => void;
+  extraTop?: React.ReactNode;
 }) {
   const [draft, setDraft] = useState<ExploreAdvancedFilters>(initial);
   const [minStr, setMinStr] = useState<string>(initial.minPrice != null ? String(initial.minPrice) : '');
@@ -1031,6 +1172,7 @@ function FiltersModal({
           </View>
 
           <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ padding: 20, gap: 22 }}>
+            {extraTop}
             <View>
               <Text style={fs.sectionLabel}>Price range</Text>
               <BudgetRangeSlider
@@ -1158,6 +1300,16 @@ const Chip = ({ children, dashed, active, onPress }: { children: React.ReactNode
 );
 
 
+/** Dec 27: standalone mobile-web Explore scrolls the whole page (header, filters, listings) as one. */
+function StandaloneMobileScroll({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
+  if (!enabled) return <>{children}</>;
+  return (
+    <ScrollView style={s.standaloneMobileScroll} contentContainerStyle={s.standaloneMobileScrollContent} testID="explore-standalone-mobile-scroll">
+      {children}
+    </ScrollView>
+  );
+}
+
 /** Pass 22: on mobile Discover the listing grid is a plain block so it grows with its cards inside the page scroll. */
 function ListingScroll({ mobileFlow, contentContainerStyle, children }: { mobileFlow: boolean; contentContainerStyle: any; children: React.ReactNode }) {
   if (mobileFlow) {
@@ -1228,11 +1380,19 @@ const s = StyleSheet.create({
   gridEmbeddedNarrow: { paddingBottom: 112 },
   gridScroll: { flex: 1, minHeight: 0 },
   layoutFlow: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' as any, overflow: 'visible' },
+  standaloneMobileScroll: { flex: 1, minHeight: 0 },
+  standaloneMobileScrollContent: { flexGrow: 1, paddingBottom: 24 },
   // Pass 21: room under the last card on every narrow Explore/Discover view (bottom tab bar + commute Pi bar).
   gridNarrowBottom: { paddingBottom: 112 },
   sortHeader: { width: '100%', flexBasis: '100%' as any },
   sortStatus: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6, paddingHorizontal: 16 },
   inputNarrow: { flexBasis: '100%' as any, width: '100%' },
+  inputCompact: { flexBasis: 0, flexGrow: 1, flexShrink: 1, width: 'auto' as any },
+  scopePills: { flexDirection: 'row', gap: 8, paddingTop: 10, paddingBottom: 2 },
+  scopePill: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  scopePillOn: { backgroundColor: '#FF5A4A' },
+  scopePillText: { fontSize: 14, fontWeight: '700', color: '#111111' },
+  scopePillTextOn: { color: '#111111' },
   card: {
     marginBottom: 8,
     backgroundColor: '#FFFFFF', borderRadius: 16,
