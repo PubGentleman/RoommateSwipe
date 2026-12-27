@@ -7,6 +7,7 @@ import { pickAvatar } from '../../utils/avatar';
 import { getUserProfile } from '../../services/profileService';
 import { getMyListings, mapListingToProperty } from '../../services/listingService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
+import { nameWithAge, liveInHostAgeOnProfile } from '../../utils/ageDisplay';
 
 import { palette } from '../../constants/tokens';
 const GRADIENTS: Array<[string, string]> = [
@@ -98,7 +99,7 @@ export default function WebHostPublicProfileScreen() {
               ) : <Avatar initials={initialsOf(name)} size={88} gradient={GRADIENTS[0]} />}
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{name}</Text>
+                  <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{nameWithAge(name, liveInHostAgeOnProfile(user, listings, user?.host_type ?? null))}</Text>
                   {verified ? <Badge variant="success">✓ Verified</Badge> : null}
                   {isSelect ? <Badge variant="primary">Rhome Select</Badge> : null}
                 </View>

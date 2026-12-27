@@ -66,6 +66,7 @@ const AnimatedScrollView = Animated.ScrollView;
 
 import WebProfileScreen from '../web/WebProfileScreen';
 import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
+import { nameWithAge, ownAgeOf } from '../../utils/ageDisplay';
 export const ProfileScreen = () => {
   const monetization = useMonetizationFlags();
   if (Platform.OS === 'web') return <WebProfileScreen />;
@@ -544,7 +545,7 @@ export const ProfileScreen = () => {
           </View>
 
           <View style={styles.nameRow}>
-            <Text style={styles.profileName}>{user?.hostType === 'company' ? (user?.companyName || user?.brokerageName || user?.name || 'Company') : ownProfileDisplayName(user as any, 'User')}</Text>
+            <Text style={styles.profileName}>{user?.hostType === 'company' ? (user?.companyName || user?.brokerageName || user?.name || 'Company') : nameWithAge(ownProfileDisplayName(user as any, 'User'), ownAgeOf(user as any))}</Text>
             {user?.licenseVerificationStatus === 'verified' ? (
               <View style={styles.verifiedBadge}>
                 <Feather name="shield" size={14} color="#3ECF8E" />
@@ -730,7 +731,7 @@ export const ProfileScreen = () => {
 
             <View style={styles.rpIdentity}>
               <Text style={styles.rpProfileName}>
-                {ownProfileDisplayName(user as any, 'Your Name')}{user?.profileData?.age ? `, ${user.profileData.age}` : ''}
+                {nameWithAge(ownProfileDisplayName(user as any, 'Your Name'), ownAgeOf(user as any))}
               </Text>
               <View style={styles.rpInfoRow}>
                 <Feather name="map-pin" size={12} color={palette.coral} />

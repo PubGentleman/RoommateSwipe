@@ -24,6 +24,7 @@ import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { parseLocalDate } from '../../utils/dateUtils';
 
 import { palette } from '../../constants/tokens';
+import { nameWithAge, ownAgeOf } from '../../utils/ageDisplay';
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
 const titleCase = (v: unknown) => String(v).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -148,7 +149,7 @@ function WebRenterProfile() {
                 )}
                 <View style={{ paddingTop: 56, flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <H2>{fullName}</H2>
+                    <H2>{nameWithAge(fullName, ownAgeOf(user as any))}</H2>
                     {isVerified ? <Badge variant="success">{`✓ ${ID_VERIFIED_BADGE_SHORT}`}</Badge> : null}
                     {isPremium ? <Badge variant="info">{plan === 'elite' ? 'Elite' : 'Plus'}</Badge> : null}
                   </View>

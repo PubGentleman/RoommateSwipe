@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 import { USER_PUBLIC_SELECT, PROFILE_PUBLIC_SELECT } from '../../lib/publicColumns';
 import { palette } from '../../constants/tokens';
+import { nameWithAge, liveInHostAgeOnProfile } from '../../utils/ageDisplay';
 const ACCENT = '#f59e0b';
 
 type HostPublicProfileParams = {
@@ -210,7 +211,7 @@ export const HostPublicProfileScreen = () => {
               <Text style={profileStyles.avatarText}>{initials}</Text>
             </LinearGradient>
           )}
-          <Text style={profileStyles.displayName}>{displayName}</Text>
+          <Text style={profileStyles.displayName}>{nameWithAge(displayName, liveInHostAgeOnProfile(profile, listings, hostType ?? null))}</Text>
           <View style={[profileStyles.typeBadge, { backgroundColor: badgeColor + '20', borderColor: badgeColor + '40' }]}>
             <Feather
               name={hostType === 'company' ? 'briefcase' : hostType === 'agent' ? 'award' : 'user'}

@@ -44,6 +44,7 @@ import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
 import { resolveAppRole, isHostSide, initialActiveMode } from '../utils/roleAccess';
+import { displayAgeOf, ownAgeSyncValue } from '../utils/ageDisplay';
 import { RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY } from '../supabase/functions/_shared/pricing.ts';
 
 function betaPlan(plan: string): string {
@@ -385,7 +386,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       role: supabaseUser.role || 'renter',
       onboardingStep: supabaseUser.onboarding_step || 'profile',
       profilePicture: pickAvatar(supabaseUser.avatar_url, profile?.photos) || undefined,
-      age: supabaseUser.age,
+      // Own age (Dec 26 2026): users.age is never filled server-side today, so work it out from the own birthday.
+      age: displayAgeOf({ age: supabaseUser.age, birthday: supabaseUser.birthday }) ?? undefined,
       birthday: supabaseUser.birthday,
       restrictedReason: supabaseUser.restricted_reason || undefined,
       accountRestricted: supabaseUser.account_restricted === true,
@@ -876,6 +878,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // The person signed out while this load was running: do not sign them back in or re-cache the user.
       if (signedOutSince()) return;
       setUser(mappedUser);
+
+      // Age for other roommate-side viewers (Dec 26 2026): keep the signed-in user's own public users.age in step with
+      // their private birthday, so renter cards and eligible live-in host cards can show it. Own row only; best effort.
+      try {
+        const syncAge = ownAgeSyncValue({ role: userData?.role, host_type: userData?.host_type, birthday: userData?.birthday, age: userData?.age });
+        if (syncAge !== null && userData?.id) {
+          void supabase.from('users').update({ age: syncAge }).eq('id', userData.id).then(({ error }) => {
+            if (error) console.warn('[Auth] own age sync skipped:', error.message);
+          });
+        }
+      } catch { /* never block sign-in on the age sync */ }
 
       StorageService.setCurrentUser(mappedUser).catch(createErrorHandler('AuthContext', 'setCurrentUser'));
       StorageService.addOrUpdateUser(mappedUser).catch(createErrorHandler('AuthContext', 'addOrUpdateUser'));

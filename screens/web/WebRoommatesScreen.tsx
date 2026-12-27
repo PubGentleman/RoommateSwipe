@@ -22,6 +22,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getSwipeDeck, sendLike, sendPass, undoLastAction, getLastDeckMeta, setNewMatchAlert, getNewMatchAlert, type DeckMode, type DeckMeta } from '../../services/discoverService';
 import { EmptyDeckState } from '../../components/EmptyDeckState';
 import { displayNameOf, endSentence } from '../../utils/displayName';
+import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
 import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { getRhomeColors } from '../../theme/rhomeTokens';
@@ -31,6 +32,8 @@ import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge
 type RoommateCard = {
   id: string;
   name: string;
+  /** users.age (Dec 26 2026): shown to roommate-side viewers only, see utils/ageDisplay.ts. */
+  age?: number | null;
   /** R5: schedule overlap shown instead of occupation (age is not shown on cards). */
   work: string;
   /** Optional line the renter wrote themselves (users.what_i_do). Never occupation; not searched or scored. */
@@ -107,6 +110,7 @@ import {
 function mapToCard(p: any): RoommateCard {
   const profile = p.profile || {};
   const name = displayNameOf(p, '') || p.name || 'Roommate';
+  const age = p.age ?? profile.age ?? null;
   const hoods = profile.preferred_neighborhoods || p.preferred_neighborhoods || [];
   const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
   const city = p.city || profile.city || null;
@@ -136,6 +140,7 @@ function mapToCard(p: any): RoommateCard {
   return {
     id: p.id,
     name,
+    age,
     city,
     work: workLine(profile),
     whatIDo: whatIDoLine(p),
@@ -646,7 +651,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                     <View style={s.cardBody}>
                       <Pressable onPress={() => onView(c)}>
                         <View style={s.nameBudgetRow}>
-                          <Text style={s.cardName} numberOfLines={1}>{c.name}</Text>
+                          <Text style={s.cardName} numberOfLines={1}>{nameWithAge(c.name, renterAgeForViewer(user as any, { id: c.id, age: c.age }))}</Text>
                           {c.budget ? (
                             <Text style={s.cardBudget} numberOfLines={1}>{c.budget.replace(/\/mo/i, '')}<Text style={s.cardMo}>/mo</Text></Text>
                           ) : null}

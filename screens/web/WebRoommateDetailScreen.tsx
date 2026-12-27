@@ -15,6 +15,7 @@ import { whatIDoLine } from '../../utils/matchingCore';
 import { useAuth } from '../../contexts/AuthContext';
 import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
+import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
 import { sendLike, sendPass } from '../../services/discoverService';
 import { sendSuperInterest } from '../../services/superInterestService';
 import { getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory } from '../../services/compatibilityBreakdownService';
@@ -327,7 +328,7 @@ export default function WebRoommateDetailScreen() {
               <Text style={s.matchBadgeText}>{score}% {matchLabel(score)}</Text>
             </View>
           ) : null}
-          <Text style={s.heroName}>{displayNameOf(user, '') || firstName}</Text>
+          <Text style={s.heroName}>{nameWithAge(displayNameOf(user, '') || firstName, renterAgeForViewer(me as any, user ? { ...user, id: user.id ?? userId } : null))}</Text>
           {whatIDoLine(user) ? <Text style={s.heroOccupation}>What I do: {whatIDoLine(user)}</Text> : null}
           {genderDisplayLabel(user?.gender) ? <Text style={s.heroOccupation} testID="detail-gender">{genderDisplayLabel(user?.gender)}</Text> : null}
         </View>

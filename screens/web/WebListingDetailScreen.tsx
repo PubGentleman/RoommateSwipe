@@ -42,6 +42,7 @@ import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens'
 import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
 import { PiTriggerStrip } from '../../components/ui/PiBadge';
 import { leaseTermLabel } from '../../utils/leaseTerm';
+import { nameWithAge, liveInHostAgeForListing } from '../../utils/ageDisplay';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 const LIGHT = getRhomeColors('light');
@@ -73,7 +74,7 @@ export default function WebListingDetailScreen() {
 
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
-  const [hostProfile, setHostProfile] = useState<{ id: string; name: string; photo?: string; rating?: number } | null>(null);
+  const [hostProfile, setHostProfile] = useState<{ id: string; name: string; photo?: string; rating?: number; age?: number | null; hostType?: string | null; role?: string | null } | null>(null);
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; comment: string; author?: string; created_at?: string }>>([]);
   const [activePhoto, setActivePhoto] = useState(0);
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
@@ -527,7 +528,7 @@ export default function WebListingDetailScreen() {
             >
               <Avatar initials={safeInitials(hostProfile?.name || property.hostName || 'H')} size={48} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '600', color: C.ink }}>{hostProfile?.name || property.hostName || 'Host'}</Text>
+                <Text style={{ fontWeight: '600', color: C.ink }}>{nameWithAge(hostProfile?.name || property.hostName || 'Host', liveInHostAgeForListing({ ...(property as any), hostType: (property as any).hostType ?? hostProfile?.hostType ?? null }, hostProfile as any))}</Text>
                 {hostProfile?.rating ? <Sub>{hostProfile.rating.toFixed(1)} ★ average</Sub> : <Sub>View profile</Sub>}
               </View>
             </Pressable>

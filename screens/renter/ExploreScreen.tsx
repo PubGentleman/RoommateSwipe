@@ -173,6 +173,7 @@ const getAvatarGradient = (id: string): [string, string] => {
 };
 
 import WebExploreScreen from '../web/WebExploreScreen';
+import { nameWithAge, liveInHostAgeForListing } from '../../utils/ageDisplay';
 export const ExploreScreen = () => {
   if (Platform.OS === 'web') return <WebExploreScreen />;
   const { theme, isDark } = useTheme();
@@ -646,7 +647,7 @@ export const ExploreScreen = () => {
       const result = await Promise.race([
         supabase
           .from('users')
-          .select('id, display_name, avatar_url, host_type, company_name, agency_name, license_verified, license_number, bio, host_avg_rating, host_review_count')
+          .select('id, display_name, avatar_url, host_type, company_name, agency_name, license_verified, license_number, bio, host_avg_rating, host_review_count, age')
           .eq('role', 'host'),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
       ]);
@@ -660,6 +661,7 @@ export const ExploreScreen = () => {
             name: displayNameOf(u, 'Host'),
             profilePicture: u.avatar_url,
             hostType: u.host_type,
+            age: u.age ?? undefined,
             companyName: u.company_name,
             agencyName: u.agency_name,
             licenseVerified: u.license_verified,
@@ -2144,7 +2146,7 @@ export const ExploreScreen = () => {
                   <Text style={styles.hostName}>
                     {itemHostType === 'company' && hostUser?.companyName
                       ? hostUser.companyName
-                      : `${hostName.split(' ')[0]}${hostName.split(' ')[1]?.[0] ? ` ${hostName.split(' ')[1][0]}.` : ''}`}
+                      : nameWithAge(`${hostName.split(' ')[0]}${hostName.split(' ')[1]?.[0] ? ` ${hostName.split(' ')[1][0]}.` : ''}`, liveInHostAgeForListing({ ...(item as any), hostType: itemHostType }, hostUser as any))}
                   </Text>
                   {hostUser?.licenseVerificationStatus === 'verified' ? (
                     <View style={styles.verifiedHostBadge}>
@@ -3228,7 +3230,7 @@ export const ExploreScreen = () => {
                             <Text style={styles.pdHostName}>
                               {detailHostType === 'company' && detailHostUser?.companyName
                                 ? detailHostUser.companyName
-                                : selectedProperty.hostName}
+                                : nameWithAge(selectedProperty.hostName || 'Host', liveInHostAgeForListing({ ...(selectedProperty as any), hostType: detailHostType }, detailHostUser as any))}
                             </Text>
                             <Feather name="chevron-right" size={14} color={theme.textSecondary} />
                           </View>

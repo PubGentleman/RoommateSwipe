@@ -9,7 +9,7 @@ import { displayNameOf } from '../utils/displayName';
  */
 
 export type ListingReview = { id: string; rating: number; comment: string; author: string; created_at?: string };
-export type HostSummary = { id: string; name: string; photo?: string; rating?: number };
+export type HostSummary = { id: string; name: string; photo?: string; rating?: number; age?: number | null; hostType?: string | null; role?: string | null };
 
 export async function fetchHostSummary(hostId: string): Promise<HostSummary | null> {
   // Pass 22: anon has no SELECT on users (401). The listing row already carries host_name for signed-out visitors.
@@ -21,14 +21,14 @@ export async function fetchHostSummary(hostId: string): Promise<HostSummary | nu
   }
   const { data, error } = await supabase
     .from('users')
-    .select('id, display_name, avatar_url, host_avg_rating')
+    .select('id, display_name, avatar_url, host_avg_rating, age, host_type, role')
     .eq('id', hostId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const d: any = data;
   const name = displayNameOf(d, 'Host');
-  return { id: d.id, name, photo: d.avatar_url || undefined, rating: d.host_avg_rating != null ? Number(d.host_avg_rating) : undefined };
+  return { id: d.id, name, photo: d.avatar_url || undefined, rating: d.host_avg_rating != null ? Number(d.host_avg_rating) : undefined, age: d.age ?? null, hostType: d.host_type ?? null, role: d.role ?? null };
 }
 
 export async function fetchListingReviews(listingId: string, limit = 6): Promise<ListingReview[]> {

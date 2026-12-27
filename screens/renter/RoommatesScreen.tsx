@@ -100,6 +100,7 @@ import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCounter';
 
 import { palette } from '../../constants/tokens';
+import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
 const PROFILE_PROMPT_DISMISS_KEY = 'profile_prompt_dismissed_date';
 const PROFILE_PROMPT_COOLDOWN_DAYS = 7;
@@ -1897,7 +1898,7 @@ const RoommatesScreenInner = () => {
               style={[styles.cardGradient, { pointerEvents: 'none' }]}
             />
             <View style={styles.cardInfo}>
-              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nextProfile.name}</ThemedText>
+              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nameWithAge(nextProfile.name, renterAgeForViewer(user as any, nextProfile as any))}</ThemedText>
             </View>
           </View>
         ) : null}
@@ -1967,7 +1968,7 @@ const RoommatesScreenInner = () => {
             <View style={styles.cardInfo}>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
                 <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]} numberOfLines={1}>
-                  {currentProfile.name}
+                  {nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))}
                 </ThemedText>
                 <PlanBadge plan={subscriptionPlan} size={16} />
                 <VerificationBadgesFor userId={currentProfile.id} compact tone="dark" />
@@ -2771,7 +2772,7 @@ const RoommatesScreenInner = () => {
                       <Text style={styles.pdMatchText}>{matchScore}% Match</Text>
                     </View>
 
-                    <Text style={styles.pdName}>{currentProfile.name}</Text>
+                    <Text style={styles.pdName}>{nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))}</Text>
 
                     <View style={styles.pdSubRow}>
                       {(currentProfile as any).whatIDo ? (
