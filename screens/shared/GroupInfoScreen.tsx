@@ -4,7 +4,7 @@ import { VerificationStatusChips } from '../../components/verification/Verificat
 import {
   View, ScrollView, Pressable, Switch,
   ActivityIndicator, StyleSheet, Platform,
-  Share, Dimensions,
+  Share, Dimensions, Modal,
 } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as Haptics from 'expo-haptics';
@@ -39,9 +39,11 @@ import {
   adminLikeBack,
   dismissGroupLiker,
   groupSupportsInviteCode,
+  joinGroup,
 } from '../../services/groupService';
 import * as Clipboard from 'expo-clipboard';
 import { GroupPropertySearchModal } from '../../components/GroupPropertySearchModal';
+import { GroupMembersDetailList } from '../../components/groups/GroupMembersDetailList';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -131,6 +133,8 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   const renterLimits = { ...getRenterPlanLimits(renterPlan), hasCompatibilityBreakdown: true, hasConflictDetection: true, hasAIApartmentSuggestions: true };
 
   const [group, setGroup] = useState<any>(null);
+  const [previewMemberId, setPreviewMemberId] = useState<string | null>(null);
+  const [previewJoining, setPreviewJoining] = useState(false);
   const verificationStatuses = useVerificationStatuses(useMemo(() => (group?.members ?? []).map((m: any) => m.id), [group]));
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -1056,7 +1060,10 @@ export function GroupInfoScreen({ route, navigation }: Props) {
           }
           theme={theme}
         >
-          {!loading && group && (group.members || []).length === 0 ? (
+          {group?.isPreview && groupId ? (
+            <GroupMembersDetailList groupId={groupId} />
+          ) : null}
+          {!loading && group && !group.isPreview && (group.members || []).length === 0 ? (
             <View style={{ padding: 24, alignItems: 'center' }}>
               <Feather name="users" size={40} color={theme.textSecondary} />
               <ThemedText style={[Typography.body, { marginTop: 12, fontWeight: '600' }]}>No members yet</ThemedText>
@@ -1071,9 +1078,13 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             const isRemoving = removingId === member.id;
 
             return (
-              <View
+              <Pressable
                 key={member.id}
                 style={[styles.memberRow, { backgroundColor: theme.card, borderColor: theme.border }]}
+                accessibilityRole="button"
+                accessibilityLabel={`View ${member.name || 'member'}'s profile`}
+                testID={`group-detail-member-${member.id}`}
+                onPress={() => setPreviewMemberId(member.id)}
               >
                 {member.photo ? (
                   <Image source={{ uri: member.photo }} style={styles.memberAvatar} accessibilityLabel={`${member.name} photo`} accessibilityRole="image" />
@@ -1180,7 +1191,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     <Feather name="more-vertical" size={14} color={theme.textSecondary} />
                   </Pressable>
                 ) : null}
-              </View>
+              </Pressable>
             );
           })}
 
@@ -1514,6 +1525,32 @@ export function GroupInfoScreen({ route, navigation }: Props) {
           )
         ) : null}
 
+        {group?.isPreview ? (
+          <View style={[styles.section, { marginTop: Spacing.sm }]}>
+            <Pressable
+              testID="group-preview-join"
+              disabled={previewJoining || (group.memberCount ?? 0) >= (group.memberLimit ?? 4)}
+              style={[styles.dangerBtn, { borderColor: palette.coral, backgroundColor: palette.coral, opacity: previewJoining ? 0.6 : 1 }]}
+              accessibilityRole="button"
+              onPress={async () => {
+                if (!user?.id || !groupId) return;
+                setPreviewJoining(true);
+                try {
+                  await joinGroup(user.id, groupId);
+                  await loadGroup();
+                } catch (e: any) {
+                  await alert({ title: 'Could not join group', message: e?.message || 'Try again.', variant: 'warning' });
+                } finally {
+                  setPreviewJoining(false);
+                }
+              }}
+            >
+              <ThemedText style={[Typography.body, { color: '#fff', fontWeight: '700' }]}>
+                {(group.memberCount ?? 0) >= (group.memberLimit ?? 4) ? 'Group is full' : previewJoining ? 'Joining…' : 'Join group'}
+              </ThemedText>
+            </Pressable>
+          </View>
+        ) : (
         <View style={[styles.section, { marginTop: Spacing.sm }]}>
           {isAdmin ? (
             <Pressable
@@ -1552,7 +1589,26 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             </Pressable>
           ) : null}
         </View>
+        )}
       </ScrollView>
+
+      <Modal visible={!!previewMemberId} transparent animationType="slide" onRequestClose={() => setPreviewMemberId(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }} onPress={() => setPreviewMemberId(null)}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, maxHeight: '80%' }} testID="group-member-profile-preview">
+            {previewMemberId ? (
+              <GroupMembersDetailList
+                groupId={groupId}
+                title="Profile preview"
+                onlyMemberId={previewMemberId}
+                fallbackMembers={(group?.members || []).filter((m: any) => m.id === previewMemberId)}
+              />
+            ) : null}
+            <Pressable onPress={() => setPreviewMemberId(null)} style={{ alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 24 }} accessibilityRole="button">
+              <ThemedText style={{ color: theme.primary, fontWeight: '700' }}>Close</ThemedText>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <GroupPropertySearchModal
         visible={showPropertySearch}

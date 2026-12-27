@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, Platform } from 'react-native';
+import { GroupMemberStack } from '../../components/groups/GroupMemberStack';
+import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, WebPage } from './_shell';
@@ -23,6 +25,7 @@ export default function WebListingGroupsScreen() {
   const listingId: string | undefined = route.params?.listingId || route.params?.id;
 
   const [groups, setGroups] = useState<Group[]>([]);
+  const cardMembers = useGroupCardMembers(groups.map((g) => g.id));
   const [loading, setLoading] = useState(true);
   const [requesting, setRequesting] = useState<string | null>(null);
 
@@ -88,7 +91,14 @@ export default function WebListingGroupsScreen() {
           </View>
         ) : (
           groups.map((g) => (
-            <View key={g.id} style={s.card}>
+            <Pressable
+              key={g.id}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${g.name} and the people in it`}
+              testID={`group-card-${g.id}`}
+              onPress={() => navigation.navigate('WebGroupInfo' as any, { id: g.id, groupId: g.id })}
+              style={({ pressed, hovered }: any) => [s.card, Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null, hovered ? { borderColor: C.primary } : null, pressed ? { opacity: 0.9 } : null]}
+            >
               <View style={{ flex: 1 }}>
                 <Text style={s.name}>{g.name}</Text>
                 <View style={s.membersRow}>
@@ -97,6 +107,7 @@ export default function WebListingGroupsScreen() {
                     {g.members} of {g.max} members{g.city ? ` · ${g.city}` : ''}
                   </Text>
                 </View>
+                <GroupMemberStack members={cardMembers[g.id]} loaded={cardMembers[g.id] !== undefined} />
               </View>
               {g.is_member ? (
                 <View style={s.requestedBadge}>
@@ -105,13 +116,13 @@ export default function WebListingGroupsScreen() {
               ) : (
                 <Pressable
                   style={[s.joinBtn, requesting === g.id && { opacity: 0.7 }]}
-                  onPress={() => onRequest(g)}
+                  onPress={(e: any) => { try { e?.stopPropagation?.(); } catch { /* no-op */ } onRequest(g); }}
                   disabled={requesting === g.id}
                 >
                   <Text style={s.joinText}>{requesting === g.id ? 'Sending…' : 'Request to join'}</Text>
                 </Pressable>
               )}
-            </View>
+            </Pressable>
           ))
         )}
       </ScrollView>

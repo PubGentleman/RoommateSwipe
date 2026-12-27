@@ -16,6 +16,9 @@ import type { GroupFit } from '../../utils/groupFit';
 import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 import { parseLocalDate } from '../../utils/dateUtils';
 import { formatGroupBudget } from '../../utils/groupBudget';
+import { GroupMemberStack, pointerCursor } from '../../components/groups/GroupMemberStack';
+import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
+import type { GroupCardMember } from '../../utils/groupCardMembers';
 
 import { palette } from '../../constants/tokens';
 type GroupRow = any;
@@ -53,8 +56,11 @@ export default function WebGroupsScreen() {
   const [suggestions, setSuggestions] = useState<SuggestionRow[]>([]);
   const [answering, setAnswering] = useState<string | null>(null);
 
+  const loadedOnce = React.useRef(false);
   const load = useCallback(async () => {
-    setLoading(true);
+    // Leave-group glitch fix: only the very first load swaps the page for a spinner; later focus reloads refresh in
+    // place so returning from a group you just left doesn't flicker.
+    if (!loadedOnce.current) setLoading(true);
     try {
       const [mine, all] = await withTimeout(Promise.all([
         user ? getMyGroups(user.id) : Promise.resolve([]),
@@ -79,6 +85,7 @@ export default function WebGroupsScreen() {
     } catch (e: any) {
       notify(e?.message || 'Could not load groups');
     } finally {
+      loadedOnce.current = true;
       setLoading(false);
     }
   }, [user?.id]);
@@ -134,6 +141,12 @@ export default function WebGroupsScreen() {
   };
 
   const primaryGroup = myGroups[0];
+  const cardMemberIds = useMemo(() => [...myGroups.map((g: any) => g.id), ...discover.map((g: any) => g.id)], [myGroups, discover]);
+  const cardMembers = useGroupCardMembers(cardMemberIds, !!user?.id);
+  const openGroupDetail = (id: string) => {
+    if (!id) return;
+    try { navigation.navigate('WebGroupInfo' as any, { id, groupId: id }); } catch { /* no-op */ }
+  };
 
   const answerInvite = async (inv: MyInviteRow, accept: boolean) => {
     setAnswering(inv.id);
@@ -178,7 +191,7 @@ export default function WebGroupsScreen() {
           </View>
         </View>
 
-        {primaryGroup ? <PrimaryGroupCard group={primaryGroup} onManage={onManagePrimary} /> : (
+        {primaryGroup ? <PrimaryGroupCard group={primaryGroup} onManage={onManagePrimary} onOpen={() => openGroupDetail(primaryGroup.id)} previewMembers={cardMembers[primaryGroup.id]} /> : (
           <Card style={{ marginBottom: 32, padding: 32, alignItems: 'center' }}>
             <H3 style={{ marginBottom: 8 }}>You're not in a group yet</H3>
             <Sub style={{ marginBottom: 18, textAlign: 'center', maxWidth: 420 }}>Create your own group and invite roommates, or browse open groups below and join one.</Sub>
@@ -222,7 +235,7 @@ export default function WebGroupsScreen() {
             <H3 style={{ marginBottom: 12 }}>Other groups you're in</H3>
             <View style={[s.suggestRow, { flexWrap: 'wrap' }]}>
               {myGroups.slice(1).map((g: any) => (
-                <DiscoverCard key={g.id} group={g} onAction={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: g.id }); } catch { /* no-op */ } }} actionLabel="Open" />
+                <DiscoverCard narrow={isNarrow} key={g.id} group={g} members={cardMembers[g.id]} onOpen={() => openGroupDetail(g.id)} onAction={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: g.id }); } catch { /* no-op */ } }} actionLabel="Open" />
               ))}
             </View>
           </View>
@@ -257,11 +270,14 @@ export default function WebGroupsScreen() {
                 : 'No public groups yet — be the first to create one in your city.'}</Sub>
           </Card>
         ) : (
-          <View style={s.suggestRow}>
+          <View style={[s.suggestRow, isNarrow ? { flexDirection: 'column' } : null]}>
             {filteredDiscover.slice(0, 6).map((g: any) => (
               <DiscoverCard
+                narrow={isNarrow}
                 key={g.id}
                 group={g}
+                members={cardMembers[g.id]}
+                onOpen={() => openGroupDetail(g.id)}
                 viewerId={user?.id}
                 showFit
                 onAction={() => { if ((g.member_count ?? 0) >= (g.max_members || 4)) { try { navigation.navigate('WebGroupInfo' as any, { id: g.id }); } catch { /* no-op */ } } else onJoin(g); }}
@@ -286,7 +302,7 @@ function fmtDate(v: any): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => void }) {
+function PrimaryGroupCard({ group, onManage, onOpen, previewMembers }: { group: any; onManage: () => void; onOpen?: () => void; previewMembers?: GroupCardMember[] }) {
   const members = group.members || [];
   const budgetMin = group.budget_min;
   const budgetMax = group.budget_max;
@@ -294,13 +310,21 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
   const moveIn = fmtDate(group.move_in_date);
 
   return (
-    <Card elevated style={{ marginBottom: 32 }}>
+    <Pressable
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${group.name || 'group'} and its members`}
+      testID={`group-card-${group.id}`}
+      style={({ pressed, hovered }: any) => [pointerCursor, hovered ? { opacity: 0.96 } : null, pressed ? { opacity: 0.9 } : null, { marginBottom: 32 }]}
+    >
+    <Card elevated>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 200 }}>
           <View style={{ marginBottom: 8 }}>
             <Badge variant={group.is_archived ? 'neutral' : 'success'}>{group.is_archived ? 'Archived' : 'Active'}</Badge>
           </View>
           <H2 style={{ marginBottom: 4 }}>{group.name}</H2>
+          <GroupMemberStack members={previewMembers ?? members.map((m: any) => ({ id: m.user_id, name: displayNameOf(m.user, '') || displayNameOf(m, '') || 'Member', photo: m.user?.avatar_url || null }))} />
           <Sub>
             {group.description ||
               `${members.length} of ${group.max_members || 4} members · Move in ${moveIn}${group.city ? ` · ${group.city}` : ''}`}
@@ -343,6 +367,7 @@ function PrimaryGroupCard({ group, onManage }: { group: any; onManage: () => voi
         </View>
       </View>
     </Card>
+    </Pressable>
   );
 }
 
@@ -398,7 +423,7 @@ function DiscoverFit({ groupId, viewerId }: { groupId: string; viewerId?: string
   );
 }
 
-function DiscoverCard({ group, onAction, actionLabel, viewerId, showFit }: { group: any; onAction: () => void; actionLabel: string; viewerId?: string; showFit?: boolean }) {
+function DiscoverCard({ narrow, group, onAction, actionLabel, viewerId, showFit, members: previewMembers, onOpen }: { group: any; onAction: () => void; actionLabel: string; viewerId?: string; showFit?: boolean; members?: GroupCardMember[]; onOpen?: () => void; narrow?: boolean }) {
   const count = group.member_count ?? (group.members || []).length;
   const max = group.max_members || 4;
   const moveIn = fmtDate(group.move_in_date);
@@ -406,8 +431,16 @@ function DiscoverCard({ group, onAction, actionLabel, viewerId, showFit }: { gro
     ? `$${Number(group.budget_min).toLocaleString()} - $${Number(group.budget_max).toLocaleString()}`
     : 'Budget TBD';
 
+  const stop = (e: any) => { try { e?.stopPropagation?.(); } catch { /* no-op */ } };
   return (
-    <Card style={{ flex: 1 }}>
+    <Pressable
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${group.name || 'group'} and the people in it`}
+      testID={`group-card-${group.id}`}
+      style={({ pressed, hovered }: any) => [narrow ? { width: '100%' } : { flex: 1 }, pointerCursor, hovered ? { transform: [{ translateY: -2 }] } : null, pressed ? { opacity: 0.9 } : null]}
+    >
+    <Card style={[{ flex: 1 }, { minWidth: 220 }]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
         <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15, flex: 1 }}>{group.name}</Text>
         <Badge variant={count < max ? 'success' : 'neutral'}>{count}/{max}</Badge>
@@ -415,10 +448,15 @@ function DiscoverCard({ group, onAction, actionLabel, viewerId, showFit }: { gro
       <Row icon="map-pin" text={[group.city, group.state].filter(Boolean).join(', ') || 'Location TBD'} />
       <Row icon="dollar-sign" text={budget} />
       <Row icon="calendar" text={`Move in ${moveIn}`} />
+      <GroupMemberStack members={previewMembers} loaded={previewMembers !== undefined} />
       {showFit && group?.id ? <DiscoverFit groupId={group.id} viewerId={viewerId} /> : null}
       <View style={{ height: 14 }} />
-      <Button label={actionLabel} variant="outline" size="sm" full onPress={onAction} />
+      <View onStartShouldSetResponder={() => true}>
+        <Button label={actionLabel} variant="outline" size="sm" full onPress={(...a: any[]) => { stop(a[0]); onAction(); }} />
+      </View>
+      <Text style={{ marginTop: 8, textAlign: 'center', color: C.ink3, fontSize: 12 }}>Tap to see who's in this group</Text>
     </Card>
+    </Pressable>
   );
 }
 
