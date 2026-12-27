@@ -1,11 +1,14 @@
 /**
- * Application Draft Helper (CTO-145, Errol Dec 26 2026). Prefill-only, renter-side.
+ * Listing Intro Helper (CTO-145, Errol Dec 26 2026; intro framing + Fair Housing tweaks per Brainstorm review).
+ * Prefill-only, renter-side.
  *
- * Builds an application draft from the SAFE parts of the renter's own profile, lets the renter fill or change anything,
- * shows a preview of exactly what the host / agent will receive, and only sends when the renter taps Send.
+ * Builds a friendly, structured intro message to the host / agent from the SAFE parts of the renter's own profile,
+ * lets the renter fill or change anything, shows a preview of exactly what the host / agent will receive, and only
+ * sends when the renter taps "Send intro". It is an intro message, not a formal rental application.
  *
- * Fair Housing & privacy invariants (never auto-pulled, never in a draft):
- *   gender, age, birthday, zodiac sign, private work address / commute prefs (work_location, renter_commute_prefs),
+ * Fair Housing & privacy invariants (never auto-pulled, never in an intro):
+ *   gender, age, birthday, zodiac sign, occupation (NYCHRL lawful occupation / lawful source of income),
+ *   raw income or credit score, private work address / commute prefs (work_location, renter_commute_prefs),
  *   email, phone, last name. Only the allow-listed keys below are ever read from the profile rows.
  */
 import { formatFriendlyMoveInDate } from './dateUtils';
@@ -14,7 +17,7 @@ import { resolveAppRole, isHostSide } from './roleAccess';
 import { MESSAGE_MAX_LENGTH } from './messageLimits';
 
 /** The only profile keys the helper may read. Anything else on the row is ignored. */
-export const DRAFT_SAFE_USER_KEYS = ['display_name', 'first_name', 'occupation', 'bio', 'move_in_timeline'] as const;
+export const DRAFT_SAFE_USER_KEYS = ['display_name', 'first_name', 'bio', 'move_in_timeline'] as const;
 export const DRAFT_SAFE_PROFILE_KEYS = [
   'move_in_date', 'budget_min', 'budget_max', 'lease_duration', 'household_size', 'desired_roommate_count',
   'apartment_search_type', 'profile_note',
@@ -23,10 +26,11 @@ export const DRAFT_SAFE_PROFILE_KEYS = [
 /** Keys that must never appear in a draft, whatever the source. Used by the guard and the tests. */
 export const DRAFT_FORBIDDEN_KEYS = [
   'gender', 'gender_self_description', 'age', 'birthday', 'date_of_birth', 'dob', 'zodiac_sign', 'zodiac_sign_selected',
+  'occupation', 'what_i_do', 'annual_income', 'income', 'credit_score',
   'work_location', 'work_address', 'renter_commute_prefs', 'commute_prefs', 'email', 'phone',
 ] as const;
 
-export type DraftFieldKey = 'name' | 'moveIn' | 'budget' | 'leaseTerm' | 'household' | 'occupation' | 'bio';
+export type DraftFieldKey = 'name' | 'moveIn' | 'budget' | 'leaseTerm' | 'household' | 'bio';
 
 export const DRAFT_CORE_FIELDS: ReadonlyArray<{ key: DraftFieldKey; label: string; multiline?: boolean }> = [
   { key: 'name', label: 'Your name' },
@@ -34,21 +38,24 @@ export const DRAFT_CORE_FIELDS: ReadonlyArray<{ key: DraftFieldKey; label: strin
   { key: 'budget', label: 'Budget' },
   { key: 'leaseTerm', label: 'Lease term' },
   { key: 'household', label: 'Who is moving in' },
-  { key: 'occupation', label: 'Occupation' },
   { key: 'bio', label: 'Short intro', multiline: true },
 ];
 
 export type DraftFields = Record<DraftFieldKey, string>;
 
+/** Safe, optional readiness toggles. No raw income or credit numbers are ever collected. */
 export type DraftOptional = {
-  /** Self-reported annual income, free text (e.g. "$85,000" or "$80k-$90k"). Optional. */
-  annualIncome: string;
-  incomeProofReady: boolean;
+  incomeDocsReady: boolean;
   referencesReady: boolean;
-  /** Self-reported credit score or range (e.g. "720" or "700-749"). Optional. */
-  creditScore: string;
+  readyToTour: boolean;
   note: string;
 };
+
+export const READINESS_TOGGLES: ReadonlyArray<{ key: 'incomeDocsReady' | 'referencesReady' | 'readyToTour'; label: string }> = [
+  { key: 'incomeDocsReady', label: 'Income/guarantor docs ready' },
+  { key: 'referencesReady', label: 'References ready' },
+  { key: 'readyToTour', label: 'Ready to tour' },
+];
 
 export type ApplicationDraft = {
   fields: DraftFields;
@@ -58,7 +65,6 @@ export type ApplicationDraft = {
 };
 
 export const OPTIONAL_LABEL = 'Optional (only needed if the host asks)';
-export const READY_TEXT = 'Available on request';
 
 const clean = (v: unknown): string => (v == null ? '' : String(v).replace(/\s+/g, ' ').trim());
 
@@ -112,7 +118,6 @@ export function buildApplicationDraft(userRow: any, profileRow: any): Applicatio
     budget: draftBudgetText(p.budget_min, p.budget_max),
     leaseTerm: clean(leaseTermLabel(p.lease_duration)),
     household: draftHouseholdText(p),
-    occupation: clean(u.occupation),
     bio: clean(u.bio) || clean(p.profile_note),
   };
   const fromProfile = {} as Record<DraftFieldKey, boolean>;
@@ -120,7 +125,7 @@ export function buildApplicationDraft(userRow: any, profileRow: any): Applicatio
   return {
     fields,
     fromProfile,
-    optional: { annualIncome: '', incomeProofReady: false, referencesReady: false, creditScore: '', note: '' },
+    optional: { incomeDocsReady: false, referencesReady: false, readyToTour: false, note: '' },
   };
 }
 
@@ -131,7 +136,7 @@ export function missingDraftFields(draft: ApplicationDraft): DraftFieldKey[] {
 
 export type DraftListing = { id: string; title?: string | null; hostId?: string | null; assignedAgentId?: string | null };
 
-/** The exact message the host / agent receives. Blank fields are left out. */
+/** The exact intro message the host / agent receives. Blank fields and unticked toggles are left out. */
 export function buildDraftPreview(draft: ApplicationDraft, listing?: DraftListing | null): string {
   const f = draft.fields;
   const o = draft.optional;
@@ -144,7 +149,6 @@ export function buildDraftPreview(draft: ApplicationDraft, listing?: DraftListin
     ['Budget', f.budget],
     ['Lease term', f.leaseTerm],
     ['Moving in', f.household],
-    ['Occupation', f.occupation],
   ];
   const filled = detail.filter(([, v]) => clean(v));
   if (filled.length) {
@@ -156,10 +160,7 @@ export function buildDraftPreview(draft: ApplicationDraft, listing?: DraftListin
     lines.push(`About me: ${clean(f.bio)}`);
   }
   const extra: string[] = [];
-  if (clean(o.annualIncome)) extra.push(`Annual income: ${clean(o.annualIncome)}`);
-  if (o.incomeProofReady) extra.push(`Income proof: ${READY_TEXT}`);
-  if (o.referencesReady) extra.push(`References: ${READY_TEXT}`);
-  if (clean(o.creditScore)) extra.push(`Credit score (self-reported): ${clean(o.creditScore)}`);
+  for (const t of READINESS_TOGGLES) if (o[t.key]) extra.push(t.label);
   if (extra.length) {
     lines.push('');
     lines.push(...extra);

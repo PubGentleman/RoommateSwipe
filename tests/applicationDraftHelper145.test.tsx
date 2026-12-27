@@ -1,4 +1,4 @@
-/** CTO-145 Application Draft Helper: prefill, Fair Housing stripping, optional fields, preview, no auto-send, visibility. */
+/** CTO-145 Listing Intro Helper: intro framing, prefill, Fair Housing stripping (incl. occupation), readiness toggles, preview, no auto-send, visibility. */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -22,7 +22,7 @@ vi.mock('../lib/publicColumns', () => ({
 
 import {
   buildApplicationDraft, buildDraftPreview, missingDraftFields, canSubmitDraft, canShowApplicationDraft,
-  DRAFT_FORBIDDEN_KEYS, OPTIONAL_LABEL,
+  DRAFT_FORBIDDEN_KEYS, DRAFT_SAFE_USER_KEYS, OPTIONAL_LABEL, READINESS_TOGGLES,
 } from '../utils/applicationDraft';
 import { loadApplicationDraft, sendApplicationDraft } from '../services/applicationDraftService';
 import ApplicationDraftSheet from '../components/ApplicationDraftSheet';
@@ -30,6 +30,7 @@ import { LIGHT } from '../components/wholeApartment/ui';
 
 const root = path.resolve(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
+const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
 const fullUser = {
   id: 'r1', display_name: 'Jane D.', first_name: 'Jane', last_name: 'Doe', occupation: 'Teacher',
@@ -43,7 +44,11 @@ const fullProfile = {
 };
 const listing = { id: 'L1', hostId: 'H1', title: 'Sunny Williamsburg' };
 
-const FORBIDDEN_VALUES = ['female', '31', '1995', 'Aries', 'aries', '350 5th Ave', 'secret office', 'jane@example.com', '555-0100', 'Doe'];
+const FORBIDDEN_VALUES = ['female', '31', '1995', 'Aries', 'aries', '350 5th Ave', 'secret office', 'jane@example.com', '555-0100', 'Doe', 'Teacher'];
+
+const sheetHtml = () => renderToStaticMarkup(
+  <ApplicationDraftSheet inline visible listing={listing} renterId="r1" p={LIGHT} onClose={() => {}} onSent={() => {}} />,
+);
 
 beforeEach(() => {
   spy.inquiry.mockClear(); spy.message.mockClear(); spy.interest.mockClear();
@@ -51,14 +56,14 @@ beforeEach(() => {
 });
 
 describe('auto-prefill from the renter profile', () => {
-  it('pulls name, move-in, budget, lease term, household, occupation and bio', () => {
+  it('pulls name, move-in, budget, lease term, household and bio (never occupation)', () => {
     const d = buildApplicationDraft(fullUser, fullProfile);
     expect(d.fields.name).toBe('Jane D.');
     expect(d.fields.moveIn).toBe('Mar 1, 2027');
     expect(d.fields.budget).toBe('$1,500-$2,000/mo');
     expect(d.fields.leaseTerm).toBe('12 Months');
     expect(d.fields.household).toBe('2 people');
-    expect(d.fields.occupation).toBe('Teacher');
+    expect(d.fields).not.toHaveProperty('occupation');
     expect(d.fields.bio).toContain('Quiet, tidy');
     expect(missingDraftFields(d)).toEqual([]);
     expect(Object.values(d.fromProfile).every(Boolean)).toBe(true);
@@ -68,15 +73,15 @@ describe('auto-prefill from the renter profile', () => {
     const d = buildApplicationDraft({ display_name: 'Sam K.' }, { budget_max: 1800 });
     expect(d.fields.name).toBe('Sam K.');
     expect(d.fields.budget).toBe('Up to $1,800/mo');
-    expect(missingDraftFields(d).sort()).toEqual(['bio', 'household', 'leaseTerm', 'moveIn', 'occupation'].sort());
+    expect(missingDraftFields(d).sort()).toEqual(['bio', 'household', 'leaseTerm', 'moveIn'].sort());
     const text = buildDraftPreview(d, listing);
     expect(text).toContain('Name: Sam K.');
-    expect(text).not.toMatch(/Occupation:|Move-in:|Lease term:/);
+    expect(text).not.toMatch(/Occupation|Move-in:|Lease term:/);
   });
 
   it('handles an empty / missing profile without throwing', () => {
     const d = buildApplicationDraft(null, undefined);
-    expect(missingDraftFields(d)).toHaveLength(7);
+    expect(missingDraftFields(d)).toHaveLength(6);
     expect(buildDraftPreview(d, listing)).toBe("Hi! I'm interested in Sunny Williamsburg.");
     expect(canSubmitDraft(buildDraftPreview(d, null)).ok).toBe(true);
   });
@@ -86,14 +91,16 @@ describe('auto-prefill from the renter profile', () => {
     expect(buildApplicationDraft({}, { desired_roommate_count: 2 }).fields.household).toBe('Me + 2 roommates');
   });
 
-  it('loads through the renter\'s own profile RPCs', async () => {
+  it("loads through the renter's own profile RPCs", async () => {
     const d = await loadApplicationDraft();
-    expect(d.fields.occupation).toBe('Teacher');
+    expect(d.fields.name).toBe('Jane D.');
+    expect(d.fields).not.toHaveProperty('occupation');
+    expect(JSON.stringify(d)).not.toContain('Teacher');
   });
 });
 
 describe('Fair Housing & privacy stripping', () => {
-  it('never includes gender, age, birthday, zodiac, work address, email, phone or last name', () => {
+  it('never includes gender, age, birthday, zodiac, occupation, work address, email, phone or last name', () => {
     const d = buildApplicationDraft(fullUser, fullProfile);
     const text = buildDraftPreview(d, listing);
     const json = JSON.stringify(d);
@@ -104,9 +111,9 @@ describe('Fair Housing & privacy stripping', () => {
     for (const k of DRAFT_FORBIDDEN_KEYS) expect(Object.keys(d.fields)).not.toContain(k);
   });
 
-  it('still strips them when optional fields are filled in', () => {
+  it('still strips them when optional toggles are on', () => {
     const d = buildApplicationDraft(fullUser, fullProfile);
-    d.optional = { annualIncome: '$90,000', incomeProofReady: true, referencesReady: true, creditScore: '720', note: 'Thanks!' };
+    d.optional = { incomeDocsReady: true, referencesReady: true, readyToTour: true, note: 'Thanks!' };
     const text = buildDraftPreview(d, listing);
     for (const v of FORBIDDEN_VALUES) expect(text, v).not.toContain(v);
   });
@@ -114,57 +121,99 @@ describe('Fair Housing & privacy stripping', () => {
   it('the helper source only reads allow-listed profile keys', () => {
     const src = read('utils/applicationDraft.ts');
     const body = src.replace(/export const DRAFT_FORBIDDEN_KEYS[\s\S]*?\] as const;/, '').replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const k of ['gender', 'birthday', 'zodiac', 'work_location', 'renter_commute_prefs']) {
+    for (const k of ['gender', 'birthday', 'zodiac', 'occupation', 'what_i_do', 'income', 'credit', 'work_location', 'renter_commute_prefs']) {
       expect(body, k).not.toMatch(new RegExp(`\\.${k}|\\['${k}`));
     }
   });
 });
 
-describe('optional fields: income, income proof, references, credit score', () => {
-  it('profile stores no income, so annual income starts blank and optional', () => {
-    const d = buildApplicationDraft({ ...fullUser, annual_income: 90000 }, { ...fullProfile, annual_income: 90000 });
-    expect(d.optional.annualIncome).toBe('');
-    expect(d.optional.creditScore).toBe('');
-    expect(d.optional.incomeProofReady).toBe(false);
-    expect(d.optional.referencesReady).toBe(false);
+describe('occupation is explicitly stripped (NYCHRL lawful occupation)', () => {
+  it('occupation is not on the safe allow-list and is on the forbidden list', () => {
+    expect(DRAFT_SAFE_USER_KEYS as readonly string[]).not.toContain('occupation');
+    expect(DRAFT_FORBIDDEN_KEYS as readonly string[]).toContain('occupation');
+    expect(DRAFT_FORBIDDEN_KEYS as readonly string[]).toContain('what_i_do');
   });
 
-  it('blank optional fields are omitted from the preview', () => {
+  it('a profile occupation never reaches the draft, the preview, or the loaded draft', async () => {
+    const d = buildApplicationDraft({ ...fullUser, occupation: 'Teacher', what_i_do: 'Teacher' }, { ...fullProfile, occupation: 'Teacher' });
+    expect(JSON.stringify(d)).not.toMatch(/occupation|Teacher/i);
+    expect(buildDraftPreview(d, listing)).not.toMatch(/occupation|Teacher/i);
+    const loaded = await loadApplicationDraft();
+    expect(JSON.stringify(loaded)).not.toMatch(/occupation|Teacher/i);
+    expect(buildDraftPreview(loaded, listing)).not.toMatch(/occupation|Teacher/i);
+  });
+
+  it('the sheet and service never read or render occupation', () => {
+    for (const f of ['utils/applicationDraft.ts', 'services/applicationDraftService.ts', 'components/ApplicationDraftSheet.tsx']) {
+      const code = stripComments(read(f));
+      // Only the forbidden-key list may name occupation.
+      const withoutList = code.replace(/export const DRAFT_FORBIDDEN_KEYS[\s\S]*?\] as const;/, '');
+      expect(withoutList, f).not.toMatch(/occupation/i);
+    }
+    const html = sheetHtml();
+    expect(html).not.toMatch(/Occupation/);
+    expect(html).not.toContain('appdraft-field-occupation');
+  });
+});
+
+describe('optional readiness toggles replace raw income and credit score', () => {
+  it('defines exactly the three safe toggles', () => {
+    expect(READINESS_TOGGLES.map((t) => t.label)).toEqual(['Income/guarantor docs ready', 'References ready', 'Ready to tour']);
+  });
+
+  it('optional state holds only the toggles and the note (no income or credit fields)', () => {
+    const d = buildApplicationDraft({ ...fullUser, annual_income: 90000, credit_score: 720 }, { ...fullProfile, annual_income: 90000 });
+    expect(Object.keys(d.optional).sort()).toEqual(['incomeDocsReady', 'note', 'readyToTour', 'referencesReady']);
+    expect(d.optional).toEqual({ incomeDocsReady: false, referencesReady: false, readyToTour: false, note: '' });
+  });
+
+  it('toggles that are off are omitted from the preview', () => {
     const text = buildDraftPreview(buildApplicationDraft(fullUser, fullProfile), listing);
-    expect(text).not.toMatch(/Annual income|Credit score|Income proof|References/);
+    expect(text).not.toMatch(/Income\/guarantor docs ready|References ready|Ready to tour|Annual income|Credit score|Income proof/);
   });
 
-  it('entered optional fields are included cleanly', () => {
+  it('each toggle that is on is included cleanly, and only that one', () => {
+    for (const t of READINESS_TOGGLES) {
+      const d = buildApplicationDraft(fullUser, fullProfile);
+      d.optional[t.key] = true;
+      const text = buildDraftPreview(d, listing);
+      expect(text.split('\n'), t.label).toContain(t.label);
+      for (const other of READINESS_TOGGLES) if (other.key !== t.key) expect(text, other.label).not.toContain(other.label);
+    }
+  });
+
+  it('all three toggles on plus a note are included cleanly', () => {
     const d = buildApplicationDraft(fullUser, fullProfile);
-    d.optional = { annualIncome: ' $80k-$90k ', incomeProofReady: true, referencesReady: true, creditScore: '700-749', note: 'Happy to tour this week.' };
+    d.optional = { incomeDocsReady: true, referencesReady: true, readyToTour: true, note: 'Happy to tour this week.' };
     const text = buildDraftPreview(d, listing);
-    expect(text).toContain('Annual income: $80k-$90k');
-    expect(text).toContain('Income proof: Available on request');
-    expect(text).toContain('References: Available on request');
-    expect(text).toContain('Credit score (self-reported): 700-749');
+    expect(text).toContain('Income/guarantor docs ready\nReferences ready\nReady to tour');
     expect(text).toContain('Happy to tour this week.');
+    expect(text).not.toMatch(/Annual income|Credit score|Available on request/);
   });
 
-  it('optional fields never block submission, blank or filled', () => {
+  it('optional toggles never block submission, off or on', () => {
     const d = buildApplicationDraft(null, null);
     expect(canSubmitDraft(buildDraftPreview(d, listing)).ok).toBe(true);
-    d.optional.creditScore = '650';
-    d.optional.annualIncome = '$50,000';
+    d.optional = { incomeDocsReady: true, referencesReady: true, readyToTour: true, note: '' };
     expect(canSubmitDraft(buildDraftPreview(d, listing)).ok).toBe(true);
     expect(canSubmitDraft('   ').ok).toBe(false);
   });
 
-  it('the sheet labels income, credit score, income proof and references as optional', () => {
-    const html = renderToStaticMarkup(
-      <ApplicationDraftSheet inline visible listing={listing} renterId="r1" p={LIGHT} onClose={() => {}} onSent={() => {}} />,
-    );
-    expect(html).toContain('Annual income (optional)');
-    expect(html).toContain('Credit score (optional, self-reported)');
-    expect(html).toContain('Income proof ready (optional)');
+  it('the sheet shows the three optional toggles and no raw income, credit score or occupation inputs', () => {
+    const html = sheetHtml();
+    expect(html).toContain('Income/guarantor docs ready (optional)');
     expect(html).toContain('References ready (optional)');
+    expect(html).toContain('Ready to tour (optional)');
+    expect(html).toContain('Note to the host (optional)');
     expect(html).toContain(OPTIONAL_LABEL);
     expect(html).toContain('Review preview');
+    expect(html).not.toContain('appdraft-income"');
+    expect(html).not.toContain('appdraft-credit');
+    expect(html).not.toMatch(/Annual income|Credit score|Occupation/);
+    const src = read('components/ApplicationDraftSheet.tsx');
+    expect(src).not.toMatch(/annualIncome|creditScore|incomeProofReady/);
     // No send button before the preview step.
+    expect(html).not.toContain('Send intro');
     expect(html).not.toContain('Send application');
   });
 
@@ -182,7 +231,8 @@ describe('preview, editability and no auto-send', () => {
   it('preview shows the listing and the prefilled details', () => {
     const text = buildDraftPreview(buildApplicationDraft(fullUser, fullProfile), listing);
     expect(text.split('\n')[0]).toBe("Hi! I'm interested in Sunny Williamsburg.");
-    expect(text).toContain('Occupation: Teacher');
+    expect(text).toContain('Name: Jane D.');
+    expect(text).not.toContain('Occupation');
   });
 
   it('building, loading and previewing never sends anything', async () => {
@@ -194,7 +244,7 @@ describe('preview, editability and no auto-send', () => {
     expect(spy.interest).not.toHaveBeenCalled();
   });
 
-  it('the sheet only sends from the explicit Send application tap on the preview step', () => {
+  it('the sheet only sends from the explicit Send intro tap on the preview step', () => {
     const src = read('components/ApplicationDraftSheet.tsx');
     const calls = src.match(/sendApplicationDraft\(/g) || [];
     expect(calls).toHaveLength(1);
@@ -212,7 +262,7 @@ describe('preview, editability and no auto-send', () => {
   });
 
   it('explicit submit sends the exact preview text through the existing inquiry chat path', async () => {
-    const edited = 'Hi! My edited application text.';
+    const edited = 'Hi! My edited intro text.';
     const r = await sendApplicationDraft({ renterId: 'r1', listing, text: edited });
     expect(r).toEqual({ ok: true, matchId: 'match-1', interestRecorded: true });
     expect(spy.inquiry).toHaveBeenCalledWith('r1', 'H1', 'L1');
@@ -256,12 +306,36 @@ describe('listing types and visibility', () => {
       const src = read(f);
       expect(src, f).toContain('<ApplicationDraftSheet');
       expect(src, f).toContain('canShowApplicationDraft(');
-      expect(src, f).toContain('Draft an application');
+      expect(src, f).toContain('Draft an intro');
+      expect(src, f).not.toContain('Draft an application');
+      expect(src, f).not.toMatch(/Application sent/);
     }
   });
 
   it('needs no database migration or edge function change', () => {
     const src = read('services/applicationDraftService.ts');
     expect(src).not.toMatch(/supabase\.from|\.rpc\(/);
+  });
+});
+
+describe('intro framing (not a formal rental application)', () => {
+  it('entry buttons on web and native say "Draft an intro"', () => {
+    expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('<Button label="Draft an intro"');
+    const native = read('screens/renter/ExploreScreen.tsx');
+    expect(native).toContain('accessibilityLabel="Draft an intro"');
+    expect(native).toContain('>Draft an intro</Text>');
+  });
+
+  it('the sheet header is "Draft an intro" and frames it as a friendly intro, not an application', () => {
+    const html = sheetHtml();
+    expect(html).toContain('Draft an intro');
+    // The details hint renders after the profile loads; assert the copy in source.
+    expect(read('components/ApplicationDraftSheet.tsx')).toContain('A friendly intro to the host, not a formal application.');
+    expect(html).not.toMatch(/Application draft|Draft an application/);
+    const src = read('components/ApplicationDraftSheet.tsx');
+    expect(src).toContain("'Preview your intro'");
+    expect(src).toContain("label={busy ? 'Sending…' : 'Send intro'}");
+    expect(src).toContain('accessibilityLabel="Intro preview, editable"');
+    expect(src).not.toMatch(/Send application|Application preview/);
   });
 });

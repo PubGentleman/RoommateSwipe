@@ -4086,12 +4086,12 @@ export const ExploreScreen = () => {
               <Pressable
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setDraftSheetOpen(true); }}
                 accessibilityRole="button"
-                accessibilityLabel="Draft an application"
+                accessibilityLabel="Draft an intro"
                 testID="native-application-draft"
                 style={{ marginHorizontal: 16, marginBottom: 10, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: palette.coral, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}
               >
                 <Feather name="file-text" size={16} color={palette.coral} />
-                <Text style={{ color: palette.coral, fontWeight: '700' }}>Draft an application</Text>
+                <Text style={{ color: palette.coral, fontWeight: '700' }}>Draft an intro</Text>
               </Pressable>
             ) : null}
 
@@ -4231,7 +4231,7 @@ export const ExploreScreen = () => {
               onClose={() => setDraftSheetOpen(false)}
               onSent={() => {
                 setDraftSheetOpen(false);
-                showAlert({ title: 'Application sent', message: 'The host will see it in their inbox and in Messages.', variant: 'success' });
+                showAlert({ title: 'Intro sent', message: 'The host will see it in their inbox and in Messages.', variant: 'success' });
               }}
             />
           ) : null}
