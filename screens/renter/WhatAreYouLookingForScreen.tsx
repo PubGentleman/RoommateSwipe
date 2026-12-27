@@ -15,7 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { saveRenterIntent } from '../../utils/renterIntent';
-import { HOUSEHOLD_CHOICES, wholeApartmentIntentForHousehold, type HouseholdChoice } from '../../utils/wholeApartment';
+import { BEDROOM_CHOICES, WHOLE_APARTMENT_GROUP_CHOICES, wholeApartmentIntent, type BedroomChoice, type WholeApartmentGroupChoice } from '../../utils/wholeApartment';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -61,6 +61,12 @@ interface Props {
   initialListingPref?: string;
 }
 
+const CHIP = (on: boolean, theme: any) => ({
+                      paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1,
+                      borderColor: on ? palette.coral : theme.surface2,
+                      backgroundColor: on ? palette.coral : theme.card,
+                    } as const);
+
 export default function WhatAreYouLookingForScreen({ onComplete, isSettings, initialIntent, initialSubIntent }: Props) {
   if (Platform.OS === 'web') return <WebWhatAreYouLookingForScreen onComplete={() => onComplete()} isSettings={isSettings} />;
   const { theme } = useTheme();
@@ -68,8 +74,9 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
   const insets = useSafeAreaInsets();
   const { user, updateUser } = useAuth();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
-  // CTO-159: "Find a whole apartment" asks how many people are moving in before saving.
-  const [household, setHousehold] = useState<HouseholdChoice | null>(null);
+  // CTO-159: "Find a whole apartment" asks bedrooms needed + optional group choice (default: on my own) before saving.
+  const [bedrooms, setBedrooms] = useState<BedroomChoice | null>(null);
+  const [groupChoice, setGroupChoice] = useState<WholeApartmentGroupChoice>('on_my_own');
   const { applyLocalProfileData } = useAuth() as any;
   const [saving, setSaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
@@ -89,19 +96,18 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
     }
   }, []);
 
-  const doSave = async (path: typeof PATHS[0], householdOverride?: HouseholdChoice) => {
-    const householdNow = householdOverride ?? household;
+  const doSave = async (path: typeof PATHS[0]) => {
     if (!user) return;
     setSaving(true);
 
     const updates: { apartment_search_type: string; listing_type_preference: string; household_size?: number; desired_bedrooms?: number } =
       path.id === 'entire_apartment'
-        ? wholeApartmentIntentForHousehold(householdNow ?? 1)
+        ? wholeApartmentIntent(bedrooms, groupChoice)
         : {
             apartment_search_type: path.searchType,
             listing_type_preference: path.listingPref,
           };
-    const groupWhole = path.id === 'entire_apartment' && (householdNow ?? 1) > 1;
+    const groupWhole = path.id === 'entire_apartment' && groupChoice === 'with_group';
 
     updateUser({
       profileData: {
@@ -122,7 +128,6 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
 
     // Whole apartment: reveal the household question and wait for an answer instead of saving right away.
     if (path.id === 'entire_apartment') {
-      setHousehold(null);
       return;
     }
 
@@ -172,18 +177,17 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
     await doSave(path);
   };
 
-  const chooseHousehold = async (size: HouseholdChoice) => {
-    if (saving) return;
-    setHousehold(size);
+  const confirmWholeApartment = async () => {
+    if (saving || bedrooms == null) return;
     const path = PATHS.find((p) => p.id === 'entire_apartment')!;
-    const effective = size > 1 ? 'have_group' : 'entire_apartment';
+    const effective = groupChoice === 'with_group' ? 'have_group' : 'entire_apartment';
     const currentSearch = user?.profileData?.apartment_search_type;
     if (isSettings && currentSearch && currentSearch !== effective) {
       if (currentSearch === 'with_roommates') {
         setConfirmAction({
           title: 'Leave Roommate Matching?',
           message: 'This will remove you from roommate matching and Pi auto-groups. Continue?',
-          onConfirm: async () => { setConfirmAction(null); await doSave(path, size); },
+          onConfirm: async () => { setConfirmAction(null); await doSave(path); },
         });
         return;
       }
@@ -191,12 +195,12 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
         setConfirmAction({
           title: 'Leave Your Group?',
           message: 'Changing your search intent will remove you from your current group. Continue?',
-          onConfirm: async () => { setConfirmAction(null); await doSave(path, size); },
+          onConfirm: async () => { setConfirmAction(null); await doSave(path); },
         });
         return;
       }
     }
-    await doSave(path, size);
+    await doSave(path);
   };
 
   const currentSearchType = user?.profileData?.apartment_search_type;
@@ -254,31 +258,55 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
           );
         })}
         {selectedPath === 'entire_apartment' ? (
-          <View style={{ marginTop: 8 }} testID="intent-household-question">
-            <Text style={[styles.optionLabel, { marginBottom: 4 }]}>How many people are moving in?</Text>
-            <Text style={[styles.optionDesc, { marginBottom: 12 }]}>Helps match bedroom count and group tools. Just you keeps things simple, with no group features.</Text>
+          <View style={{ marginTop: 8 }} testID="intent-whole-followup">
+            <Text style={[styles.optionLabel, { marginBottom: 8 }]}>Bedrooms needed</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {HOUSEHOLD_CHOICES.map((h) => {
-                const on = household === h.value;
+              {BEDROOM_CHOICES.map((h) => {
+                const on = bedrooms === h.value;
                 return (
                   <Pressable
                     key={h.value}
-                    onPress={() => { void chooseHousehold(h.value); }}
+                    onPress={() => setBedrooms(h.value)}
                     disabled={saving}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
-                    testID={'intent-household-' + h.value}
-                    style={{
-                      paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1,
-                      borderColor: on ? palette.coral : theme.surface2,
-                      backgroundColor: on ? palette.coral : theme.card,
-                    }}
+                    testID={'intent-bedrooms-' + h.value}
+                    style={CHIP(on, theme)}
                   >
                     <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : theme.text }}>{h.label}</Text>
                   </Pressable>
                 );
               })}
             </View>
+            <Text style={[styles.optionLabel, { marginTop: 16, marginBottom: 8 }]}>Applying with a group on Rhome?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {WHOLE_APARTMENT_GROUP_CHOICES.map((g) => {
+                const on = groupChoice === g.value;
+                return (
+                  <Pressable
+                    key={g.value}
+                    onPress={() => setGroupChoice(g.value)}
+                    disabled={saving}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    testID={'intent-group-choice-' + g.value}
+                    style={CHIP(on, theme)}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : theme.text }}>{g.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Pressable
+              onPress={() => { void confirmWholeApartment(); }}
+              disabled={saving || bedrooms == null}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: saving || bedrooms == null }}
+              testID="intent-whole-continue"
+              style={{ marginTop: 16, alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999, backgroundColor: palette.coral, opacity: bedrooms == null ? 0.5 : 1 }}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Continue</Text>
+            </Pressable>
           </View>
         ) : null}
       </View>

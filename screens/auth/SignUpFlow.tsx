@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
-import { HOUSEHOLD_CHOICES, wholeApartmentIntentForHousehold } from '../../utils/wholeApartment';
+import { BEDROOM_CHOICES, WHOLE_APARTMENT_GROUP_CHOICES, wholeApartmentIntent, type BedroomChoice, type WholeApartmentGroupChoice } from '../../utils/wholeApartment';
 import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Feather } from '../../components/VectorIcons';
@@ -60,7 +60,7 @@ interface SignUpState {
   profilePhoto: string | null;
   referralCode: string;
   renterIntent: 'with_roommates' | 'solo' | 'entire_apartment' | 'have_group' | null;
-  renterHousehold?: number | null;
+  renterBedrooms?: number | null;
   renterListingPref: 'room' | 'entire_apartment' | null;
 }
 
@@ -140,6 +140,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const [showPassword, setShowPassword] = useState(false);
   const [agentNotice, setAgentNotice] = useState(false);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const [signupBedrooms, setSignupBedrooms] = useState<BedroomChoice | null>(null);
+  const [signupGroupChoice, setSignupGroupChoice] = useState<WholeApartmentGroupChoice>('on_my_own');
+
   const [autoCompleting, setAutoCompleting] = useState(false);
 
   useEffect(() => {
@@ -338,13 +341,11 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
         if (authUser) {
           const saveErr = await saveSignupChoices(authUser.id, state as any);
           if (saveErr) console.warn('[SignUp] Saving location/search choices failed:', saveErr);
-          if (state.accountType === 'renter' && typeof state.renterHousehold === 'number' && state.renterHousehold >= 1) {
-            // Best effort: household size lives on profiles only and must never block the intent save.
+          if (state.accountType === 'renter' && typeof state.renterBedrooms === 'number' && state.renterBedrooms >= 1) {
+            // Best effort: bedrooms needed lives on profiles only and must never block the intent save.
             try {
-              const hh: Record<string, number> = { household_size: state.renterHousehold };
-              if (state.renterHousehold > 1) hh.desired_bedrooms = state.renterHousehold;
-              await sb.from('profiles').update(hh).eq('user_id', authUser.id);
-            } catch (_hh) {}
+              await sb.from('profiles').update({ desired_bedrooms: state.renterBedrooms }).eq('user_id', authUser.id);
+            } catch (_br) {}
           }
           if (state.accountType === 'renter' && state.renterIntent) {
             try {
@@ -497,15 +498,16 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
 
   const handleIntentSelect = (option: typeof INTENT_OPTIONS[0]) => {
     setSelectedCard(option.id);
-    updateState({ renterIntent: option.searchType, renterListingPref: option.listingPref, renterHousehold: null });
-    // CTO-159: whole apartment asks how many people are moving in before moving on.
+    updateState({ renterIntent: option.searchType, renterListingPref: option.listingPref, renterBedrooms: null });
+    // CTO-159: whole apartment asks bedrooms needed + optional group choice before moving on.
     if (option.id === 'entire_apartment') return;
     advanceAfterIntent();
   };
 
-  const handleHouseholdSelect = (size: 1 | 2 | 3 | 4) => {
-    const intent = wholeApartmentIntentForHousehold(size);
-    updateState({ renterIntent: intent.apartment_search_type, renterListingPref: 'entire_apartment', renterHousehold: intent.household_size });
+  const confirmWholeApartment = () => {
+    if (signupBedrooms == null) return;
+    const intent = wholeApartmentIntent(signupBedrooms, signupGroupChoice);
+    updateState({ renterIntent: intent.apartment_search_type, renterListingPref: 'entire_apartment', renterBedrooms: signupBedrooms });
     advanceAfterIntent();
   };
 
@@ -542,22 +544,52 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
           })}
         </View>
         {selectedCard === 'entire_apartment' ? (
-          <View style={{ marginTop: 16 }} testID="signup-household-question">
-            <Text style={styles.subheadline}>How many people are moving in?</Text>
-            <Text style={{ fontSize: 13, marginBottom: 10 }}>Helps match bedroom count and group tools.</Text>
+          <View style={{ marginTop: 16 }} testID="signup-whole-followup">
+            <Text style={styles.subheadline}>Bedrooms needed</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {HOUSEHOLD_CHOICES.map((h) => (
-                <Pressable
-                  key={h.value}
-                  onPress={() => handleHouseholdSelect(h.value)}
-                  accessibilityRole="button"
-                  testID={'signup-household-' + h.value}
-                  style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: palette.coral }}
-                >
-                  <Text style={styles.typeLabel}>{h.label}</Text>
-                </Pressable>
-              ))}
+              {BEDROOM_CHOICES.map((h) => {
+                const on = signupBedrooms === h.value;
+                return (
+                  <Pressable
+                    key={h.value}
+                    onPress={() => setSignupBedrooms(h.value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    testID={'signup-bedrooms-' + h.value}
+                    style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: palette.coral, backgroundColor: on ? palette.coral : 'transparent' }}
+                  >
+                    <Text style={[styles.typeLabel, on ? { color: '#FFFFFF' } : null]}>{h.label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
+            <Text style={[styles.subheadline, { marginTop: 14 }]}>Applying with a group on Rhome?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {WHOLE_APARTMENT_GROUP_CHOICES.map((g) => {
+                const on = signupGroupChoice === g.value;
+                return (
+                  <Pressable
+                    key={g.value}
+                    onPress={() => setSignupGroupChoice(g.value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    testID={'signup-group-choice-' + g.value}
+                    style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: palette.coral, backgroundColor: on ? palette.coral : 'transparent' }}
+                  >
+                    <Text style={[styles.typeLabel, on ? { color: '#FFFFFF' } : null]}>{g.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Pressable
+              onPress={confirmWholeApartment}
+              disabled={signupBedrooms == null}
+              accessibilityRole="button"
+              testID="signup-whole-continue"
+              style={{ marginTop: 16, alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999, backgroundColor: palette.coral, opacity: signupBedrooms == null ? 0.5 : 1 }}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Continue</Text>
+            </Pressable>
           </View>
         ) : null}
       </View>

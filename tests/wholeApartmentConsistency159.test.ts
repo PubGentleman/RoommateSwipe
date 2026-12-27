@@ -5,8 +5,9 @@ import { join } from 'path';
 import {
   isSoloWholeApartmentMode,
   shouldShowGroupFeatures,
-  wholeApartmentIntentForHousehold,
-  HOUSEHOLD_CHOICES,
+  wholeApartmentIntent,
+  BEDROOM_CHOICES,
+  WHOLE_APARTMENT_GROUP_CHOICES,
 } from '../utils/wholeApartment';
 import { renterTabsFor } from '../utils/roleAccess';
 
@@ -31,10 +32,10 @@ describe('CTO-159 whole-apartment consistency', () => {
   it('switching modes mid-session flips the answer from the live user object', () => {
     let user = u('with_roommates', 'room');
     expect(shouldShowGroupFeatures(user)).toBe(true);
-    user = { ...user, profileData: { ...user.profileData, ...wholeApartmentIntentForHousehold(1) } };
+    user = { ...user, profileData: { ...user.profileData, ...wholeApartmentIntent(2, 'on_my_own') } };
     expect(shouldShowGroupFeatures(user)).toBe(false);
     expect(renterTabsFor(user.profileData.apartment_search_type, user.profileData.listing_type_preference)).not.toContain('Groups');
-    user = { ...user, profileData: { ...user.profileData, ...wholeApartmentIntentForHousehold(3) } };
+    user = { ...user, profileData: { ...user.profileData, ...wholeApartmentIntent(3, 'with_group') } };
     expect(shouldShowGroupFeatures(user)).toBe(true);
     expect(renterTabsFor(user.profileData.apartment_search_type, user.profileData.listing_type_preference)).toContain('Groups');
     user = { ...user, profileData: { ...user.profileData, apartment_search_type: 'with_roommates', listing_type_preference: 'room' } };
@@ -42,11 +43,16 @@ describe('CTO-159 whole-apartment consistency', () => {
     expect(renterTabsFor(user.profileData.apartment_search_type, user.profileData.listing_type_preference)).toContain('Groups');
   });
 
-  it('household question maps Just me to entire_apartment and 2+ to have_group with whole units', () => {
-    expect(HOUSEHOLD_CHOICES.map((h) => h.value)).toEqual([1, 2, 3, 4]);
-    expect(wholeApartmentIntentForHousehold(1)).toEqual({ apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment', household_size: 1 });
-    expect(wholeApartmentIntentForHousehold(2)).toMatchObject({ apartment_search_type: 'have_group', listing_type_preference: 'entire_apartment', household_size: 2, desired_bedrooms: 2 });
-    expect(wholeApartmentIntentForHousehold(4)).toMatchObject({ apartment_search_type: 'have_group', household_size: 4, desired_bedrooms: 4 });
+  it('bedrooms needed never implies a group; the group choice alone decides entire_apartment vs have_group', () => {
+    expect(BEDROOM_CHOICES.map((h) => h.label)).toEqual(['Studio / 1BR', '2BR', '3BR', '4+ BR']);
+    expect(WHOLE_APARTMENT_GROUP_CHOICES.map((g) => g.label)).toEqual(['Searching on my own', 'Team up with a group']);
+    expect(wholeApartmentIntent(1)).toEqual({ apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment', desired_bedrooms: 1 });
+    // A couple or family needing 3BR and searching on their own stays solo whole apartment.
+    expect(wholeApartmentIntent(3, 'on_my_own')).toEqual({ apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment', desired_bedrooms: 3 });
+    expect(wholeApartmentIntent(2, 'with_group')).toEqual({ apartment_search_type: 'have_group', listing_type_preference: 'entire_apartment', desired_bedrooms: 2 });
+    expect(wholeApartmentIntent(4, 'with_group')).toMatchObject({ apartment_search_type: 'have_group', desired_bedrooms: 4 });
+    expect(shouldShowGroupFeatures({ profileData: wholeApartmentIntent(3, 'on_my_own') })).toBe(false);
+    expect(shouldShowGroupFeatures({ profileData: wholeApartmentIntent(2, 'with_group') })).toBe(true);
   });
 
   it('native tabs hide Groups for solo whole apartment, including solo/partner set to whole units', () => {
@@ -60,8 +66,11 @@ describe('CTO-159 whole-apartment consistency', () => {
     for (const f of ['screens/web/WebWhatAreYouLookingForScreen.tsx', 'screens/renter/WhatAreYouLookingForScreen.tsx']) {
       const src = read(f);
       expect(src).not.toContain("id: 'have_group'");
-      expect(src).toContain('intent-household-question');
-      expect(src).toContain('wholeApartmentIntentForHousehold');
+      expect(src).toContain('intent-whole-followup');
+      expect(src).toContain('Bedrooms needed');
+      expect(src).toContain('Applying with a group on Rhome?');
+      expect(src).not.toContain('How many people are moving in?');
+      expect(src).toContain('wholeApartmentIntent(');
       expect(src).toContain('applyLocalProfileData');
     }
     const web = read('screens/web/WebWhatAreYouLookingForScreen.tsx');
@@ -84,7 +93,6 @@ describe('CTO-159 whole-apartment consistency', () => {
 
   it('the mode switcher records household size and sends native renters back to Discover', () => {
     const pill = read('components/SearchModeSwitcherPill.tsx');
-    expect(pill).toContain("choice === 'entire_apartment' ? { household_size: 1 }");
     expect(pill).toContain("navigation.navigate('Discover')");
     expect(pill).toContain('applyLocalProfileData(updates)');
   });

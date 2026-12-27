@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimen
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { Badge, Button } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
-import { HOUSEHOLD_CHOICES, wholeApartmentIntentForHousehold, type HouseholdChoice } from '../../utils/wholeApartment';
+import { BEDROOM_CHOICES, WHOLE_APARTMENT_GROUP_CHOICES, wholeApartmentIntent, type BedroomChoice, type WholeApartmentGroupChoice } from '../../utils/wholeApartment';
 import { intentUpdatesForWebPath, saveRenterIntent } from '../../utils/renterIntent';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
@@ -25,8 +25,9 @@ const PATHS = [
 export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }: { onComplete: () => void; isSettings?: boolean }) {
   const { user, updateUser, logout, applyLocalProfileData } = useAuth();
   const [pick, setPick] = useState<string>('roommates');
-  // CTO-159: follow-up under "Find a whole apartment". null until answered.
-  const [household, setHousehold] = useState<HouseholdChoice | null>(null);
+  // CTO-159: follow-up under "Find a whole apartment": bedrooms needed + optional group choice (default: on my own).
+  const [bedrooms, setBedrooms] = useState<BedroomChoice | null>(null);
+  const [groupChoice, setGroupChoice] = useState<WholeApartmentGroupChoice>('on_my_own');
   const [signingOut, setSigningOut] = useState(false);
   const { width } = useWindowDimensions();
   const narrow = width < 768;
@@ -49,10 +50,10 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
   };
 
   const onContinue = () => {
-    if (pick === 'entire_apartment' && household == null) return;
-    const groupWhole = pick === 'entire_apartment' && (household ?? 1) > 1;
+    if (pick === 'entire_apartment' && bedrooms == null) return;
+    const groupWhole = pick === 'entire_apartment' && groupChoice === 'with_group';
     const updates = pick === 'entire_apartment'
-      ? wholeApartmentIntentForHousehold(household ?? 1)
+      ? wholeApartmentIntent(bedrooms, groupChoice)
       : intentUpdatesForWebPath(pick);
     if (user?.id) {
       updateUser({ profileData: { ...user.profileData, ...updates } });
@@ -106,22 +107,39 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
       </View>
 
       {pick === 'entire_apartment' ? (
-        <View style={s.householdCard} testID="intent-household-question">
-          <Text role="heading" aria-level={3} style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>How many people are moving in?</Text>
-          <Text style={{ marginTop: 4, fontSize: 13, lineHeight: 18, color: C.ink2 }}>Helps match bedroom count and group tools. Just you keeps things simple, with no group features.</Text>
+        <View style={s.householdCard} testID="intent-whole-followup">
+          <Text role="heading" aria-level={3} style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>Bedrooms needed</Text>
           <View style={s.householdRow}>
-            {HOUSEHOLD_CHOICES.map((h) => {
-              const on = household === h.value;
+            {BEDROOM_CHOICES.map((h) => {
+              const on = bedrooms === h.value;
               return (
                 <Pressable
                   key={h.value}
-                  onPress={() => setHousehold(h.value)}
+                  onPress={() => setBedrooms(h.value)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  testID={'intent-household-' + h.value}
+                  testID={'intent-bedrooms-' + h.value}
                   style={[s.householdChip, on && s.householdChipOn]}
                 >
                   <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : C.ink }}>{h.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text role="heading" aria-level={3} style={{ fontSize: 17, fontWeight: '800', color: C.ink, marginTop: 16 }}>Applying with a group on Rhome?</Text>
+          <View style={s.householdRow}>
+            {WHOLE_APARTMENT_GROUP_CHOICES.map((g) => {
+              const on = groupChoice === g.value;
+              return (
+                <Pressable
+                  key={g.value}
+                  onPress={() => setGroupChoice(g.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  testID={'intent-group-choice-' + g.value}
+                  style={[s.householdChip, on && s.householdChipOn]}
+                >
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : C.ink }}>{g.label}</Text>
                 </Pressable>
               );
             })}
@@ -137,7 +155,7 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {/* No skip (Errol, Dec 2 2026): every path, including "I'm not sure yet", is a saved choice. */}
-            <Button label="Continue →" size="lg" onPress={onContinue} disabled={pick === 'entire_apartment' && household == null} />
+            <Button label="Continue →" size="lg" onPress={onContinue} disabled={pick === 'entire_apartment' && bedrooms == null} />
           </View>
         </View>
       </View>

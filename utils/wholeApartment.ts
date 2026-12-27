@@ -58,30 +58,39 @@ export function shouldShowGroupFeatures(p: any): boolean {
   return !isSoloWholeApartmentMode(p);
 }
 
-/** "How many people are moving in?" answers under "Find a whole apartment". 4 means 4+. */
-export type HouseholdChoice = 1 | 2 | 3 | 4;
-export const HOUSEHOLD_CHOICES: { value: HouseholdChoice; label: string }[] = [
-  { value: 1, label: 'Just me (1)' },
-  { value: 2, label: '2 people' },
-  { value: 3, label: '3 people' },
-  { value: 4, label: '4+ people' },
+/** Bedrooms needed, asked under "Find a whole apartment". Fair Housing: asks about the apartment, never about who is moving in. */
+export type BedroomChoice = 1 | 2 | 3 | 4;
+export const BEDROOM_CHOICES: { value: BedroomChoice; label: string }[] = [
+  { value: 1, label: 'Studio / 1BR' },
+  { value: 2, label: '2BR' },
+  { value: 3, label: '3BR' },
+  { value: 4, label: '4+ BR' },
+];
+
+/** "Applying with a group on Rhome?" under "Find a whole apartment". Default: searching on my own. */
+export type WholeApartmentGroupChoice = 'on_my_own' | 'with_group';
+export const WHOLE_APARTMENT_GROUP_CHOICES: { value: WholeApartmentGroupChoice; label: string }[] = [
+  { value: 'on_my_own', label: 'Searching on my own' },
+  { value: 'with_group', label: 'Team up with a group' },
 ];
 
 /**
- * Whole-apartment answer + household size -> stored intent.
- * Just me (1): apartment_search_type 'entire_apartment' (solo whole apartment, no group features).
- * 2+: apartment_search_type 'have_group' (the existing value for a pre-formed group looking for a whole place;
- * allowed by the users/profiles CHECK constraints), listing_type_preference 'entire_apartment'.
- * household_size (profiles, 1-10) records the people moving in; 2+ also sets desired_bedrooms as the bedroom signal.
+ * Whole-apartment answer -> stored intent (Errol, Dec 27 2026: couples and families searching on their own must not be
+ * routed into group tools, and the app never asks about spouse, kids or family).
+ * Searching on my own (default): apartment_search_type 'entire_apartment' (no Groups / roommate features).
+ * Team up with a group: apartment_search_type 'have_group' (keeps Groups and group tools).
+ * Bedrooms needed is saved as desired_bedrooms (1 = Studio / 1BR, 4 = 4+ BR) and never implies a group.
  */
-export function wholeApartmentIntentForHousehold(size: HouseholdChoice): {
+export function wholeApartmentIntent(bedrooms: BedroomChoice | null, group: WholeApartmentGroupChoice = 'on_my_own'): {
   apartment_search_type: 'entire_apartment' | 'have_group';
   listing_type_preference: 'entire_apartment';
-  household_size: number;
   desired_bedrooms?: number;
 } {
-  if (size <= 1) return { apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment', household_size: 1 };
-  return { apartment_search_type: 'have_group', listing_type_preference: 'entire_apartment', household_size: size, desired_bedrooms: size };
+  const base = {
+    apartment_search_type: (group === 'with_group' ? 'have_group' : 'entire_apartment') as 'entire_apartment' | 'have_group',
+    listing_type_preference: 'entire_apartment' as const,
+  };
+  return bedrooms == null ? base : { ...base, desired_bedrooms: bedrooms };
 }
 
 /** Phone tab bar for a whole-apartment renter (no Roommates, no Groups). */

@@ -22,7 +22,6 @@ export interface SignupLocationState {
   accountType?: string;
   renterIntent?: string | null;
   renterListingPref?: string | null;
-  renterHousehold?: number | null;
 }
 
 /** Fields for `users.update(...)`: only columns that exist. */

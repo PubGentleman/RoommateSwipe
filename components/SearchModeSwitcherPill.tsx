@@ -77,11 +77,7 @@ export function SearchModeSwitcherPill({
       apartment_search_type: pd?.apartment_search_type ?? (user as any)?.apartment_search_type ?? null,
       listing_type_preference: pd?.listing_type_preference ?? (user as any)?.listing_type_preference ?? 'any',
     };
-    // CTO-159: record the household implied by the mode (solo whole apartment = 1; with my group = at least 2).
-    const updates: { apartment_search_type: string; listing_type_preference: string; household_size?: number } = {
-      ...searchTypeUpdate(choice),
-      ...(choice === 'entire_apartment' ? { household_size: 1 } : choice === 'have_group' ? { household_size: 2 } : {}),
-    };
+    const updates = searchTypeUpdate(choice);
     // Single server write via saveRenterIntentStrict; optimistic local mirror rolls back cleanly on error.
     await applyLocalProfileData(updates);
     try {
