@@ -158,8 +158,9 @@ export const Card = ({ children, style, elevated }: { children: React.ReactNode;
     {
       backgroundColor: C.bg,
       borderRadius: 16,
-      borderWidth: 0,
-      borderColor: 'transparent',
+      // D3 hairline so white cards stay clearly separated from the #F2F3F5 canvas (Dec 27 2026).
+      borderWidth: 1,
+      borderColor: C.line,
       padding: 20,
       ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}),
     },

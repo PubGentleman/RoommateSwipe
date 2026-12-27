@@ -311,7 +311,14 @@ export default function WebMyGroupScreen() {
                   onPress={() => { try { navigation.navigate('WebPromoteAdmin' as any, { id: group.id, groupId: group.id }); } catch { /* no-op */ } }}
                 />
               ) : null}
-              <Button label={leaving ? 'Leaving…' : 'Leave group'} variant="outline" onPress={onLeave} disabled={leaving} />
+              <Button
+                label={leaving ? 'Leaving…' : isAdmin && members.length <= 1 ? 'Dissolve group' : 'Leave group'}
+                variant="danger"
+                icon="log-out"
+                onPress={onLeave}
+                disabled={leaving}
+                style={{ backgroundColor: '#B91C1C', borderColor: '#B91C1C', borderWidth: 1 }}
+              />
             </View>
           </Card>
         </View>

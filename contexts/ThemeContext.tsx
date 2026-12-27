@@ -72,7 +72,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode; initialPrefere
     void saveThemePreference(pref);
   }, []);
 
-  const colorScheme = resolveTheme(themePreference, systemColorScheme);
+  // Web is pinned to the D3 light palette (Dec 27 2026): OS dark mode on iPhone was flipping signed-in web screens
+  // (Groups, Messages, Profile...) to low-contrast dark slabs. Native keeps the Light / Dark / System preference.
+  const colorScheme: ResolvedTheme = Platform.OS === 'web' ? 'light' : resolveTheme(themePreference, systemColorScheme);
   const isDark = colorScheme === 'dark';
   const theme = isDark ? Colors.dark : Colors.light;
 

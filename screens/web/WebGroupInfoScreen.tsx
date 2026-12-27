@@ -454,11 +454,13 @@ export default function WebGroupInfoScreen() {
         ) : null}
 
         <Pressable
-          style={[s.dangerBtn, { borderColor: RED, opacity: busy ? 0.5 : 1 }]}
+          style={[s.dangerBtn, { borderColor: '#B91C1C', backgroundColor: '#B91C1C', opacity: busy ? 0.6 : 1 }]}
           onPress={onLeave}
           disabled={busy}
+          accessibilityRole="button"
+          testID="group-info-leave"
         >
-          <Text style={{ color: RED, fontSize: 14, fontWeight: '600' }}>{busy ? 'Leaving…' : 'Leave Group'}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>{busy ? 'Leaving…' : isAdmin && details.members.filter((m: any) => !m.isHost).length <= 1 ? 'Dissolve Group' : 'Leave Group'}</Text>
         </Pressable>
       </ScrollView>
     </WebPage>
