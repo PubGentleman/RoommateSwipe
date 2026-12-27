@@ -494,7 +494,8 @@ export const RenterTabNavigator = () => {
     <TabBarVisibilityProvider>
     <View style={{ flex: 1 }}>
     {isDesktop ? <MarketplaceTopBar /> : null}
-    <VerificationBanner />
+    {/* Mobile web: the D3 top bar is position:fixed at the top, so this banner sat hidden behind it and left a blank gap above Filters. */}
+    {Platform.OS === 'web' && !isDesktop ? null : <VerificationBanner />}
     <NativeRenterShellProvider routeName={shellRoute}>
     <Tab.Navigator
       key={tabKey}

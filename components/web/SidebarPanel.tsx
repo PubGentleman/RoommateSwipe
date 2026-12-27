@@ -655,6 +655,7 @@ function marketplaceTabKeyFor(routeName: string): string {
   switch (routeName) {
     case 'Discover':
     case 'Explore':
+    case 'ExploreMain':
     case 'WebDiscover':
     case 'WebExplore':
       return 'WebExplore';
@@ -694,7 +695,9 @@ function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; o
   const q = useMobileDiscoverSearch();
   const key = marketplaceTabKeyFor(activeKey);
   const isRooms = key === 'WebExplore';
-  const title = MOBILE_TITLES[activeKey] || (activeKey.startsWith('Web') ? activeKey.slice(3).replace(/([a-z])([A-Z])/g, '$1 $2') : activeKey);
+  // Never surface raw internal route names (e.g. ExploreMain, GroupsList) as the visible title: drop Main/List suffixes first.
+  const titleKey = activeKey.replace(/(Main|List)$/, '');
+  const title = MOBILE_TITLES[activeKey] || MOBILE_TITLES[titleKey] || (titleKey.startsWith('Web') ? titleKey.slice(3) : titleKey).replace(/([a-z])([A-Z])/g, '$1 $2');
   const navigation = useNavigation<any>();
   return (
     <View style={ss.discoverTop} testID="mobile-discover-topbar">
