@@ -9,6 +9,7 @@ import { useTheme } from '../hooks/useTheme';
 import { calculateCompatibility, getMatchQualityColor } from '../utils/matchingAlgorithm';
 
 import { palette } from '../constants/tokens';
+import { getLocateMePosition } from '../utils/locateMe';
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
 interface Props {
@@ -432,11 +433,10 @@ export default function InteractiveMapView({
 
   const handleLocateMe = useCallback(async () => {
     try {
-      const Location = await import('expo-location');
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const loc = await Location.getCurrentPositionAsync({});
-      callIframeFunction('recenterTo', loc.coords.latitude, loc.coords.longitude);
+      // Web uses navigator.geolocation (with timeout); native iOS/Android keep expo-location.
+      const pos = await getLocateMePosition();
+      if (pos.status !== 'ok' || pos.latitude === undefined || pos.longitude === undefined) return;
+      callIframeFunction('recenterTo', pos.latitude, pos.longitude);
     } catch (err) {
       console.warn('[InteractiveMapView] Location error:', err);
     }
