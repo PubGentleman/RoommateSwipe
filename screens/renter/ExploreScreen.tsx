@@ -50,9 +50,21 @@ import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill'
 import { MarketplaceGridCard } from '../../components/MarketplaceGridCard';
 import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
 import { CardHostRow } from '../../components/CardHostRow';
+import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
+import { ApartmentCardActionBar } from '../../components/ApartmentCardActionBar';
+import { ApartmentCardMetaBadges } from '../../components/ApartmentCardMetaBadges';
 import { fetchListingHostPreviews, hostKeyOf } from '../../services/listingHostPreviewService';
+import { fetchListingInterestCounts, fetchMyInterestedListingIds } from '../../services/listingInterestCountService';
 import type { CardHostIdentity } from '../../utils/cardHostIdentity';
 import { listingCardFactChips } from '../../utils/cardFacts';
+import {
+  formatUpfrontCostTag,
+  formatFreshnessBadge,
+  extractDealbreakers,
+  dedupeFactChips,
+  formatPerPersonSplit,
+  optimisticInterestCount,
+} from '../../utils/apartmentCardMeta';
 import { PlaceWithMyGroupCard } from '../../components/PlaceWithMyGroupCard';
 import {
   NATIVE_D3_TOKENS,
@@ -257,7 +269,21 @@ export const ExploreScreen = () => {
     }));
   }, [fitSortOn, filteredProperties, fitInputs, myTransit]);
   const fitReasonById = useMemo(() => new Map((fitRanked ?? []).map((r) => [String(r.item.id), r])), [fitRanked]);
-  const displayProperties = useMemo(() => (fitRanked ? fitRanked.map((r) => r.item) : filteredProperties), [fitRanked, filteredProperties]);
+  const [hiddenListingIds, setHiddenListingIds] = useState<Set<string>>(() => new Set());
+  const [interestCountsById, setInterestCountsById] = useState<Record<string, number>>({});
+  const [myInterestedIds, setMyInterestedIds] = useState<Set<string>>(() => new Set());
+  const hideListing = useCallback((id: string) => {
+    setHiddenListingIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
+  const displayProperties = useMemo(() => {
+    const base = fitRanked ? fitRanked.map((r) => r.item) : filteredProperties;
+    return hiddenListingIds.size ? base.filter((p) => !hiddenListingIds.has(p.id)) : base;
+  }, [fitRanked, filteredProperties, hiddenListingIds]);
   const [tempFilters, setTempFilters] = useState<AdvancedPropertyFilter>({});
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   // CTO-145: renter-side Application Draft Helper (prefill-only).
@@ -303,6 +329,30 @@ export const ExploreScreen = () => {
   const [hostProfiles, setHostProfiles] = useState<Map<string, User>>(new Map());
   // Card host rows (Dec 27 2026): public host fields only (name, avatar, type, verified, rating).
   const [hostCardById, setHostCardById] = useState<Record<string, CardHostIdentity>>({});
+
+  useEffect(() => {
+    if (!user?.id) {
+      setMyInterestedIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    fetchMyInterestedListingIds(user.id).then((ids) => {
+      if (!cancelled) setMyInterestedIds(ids);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const ids = properties.map((p) => p.id).filter(Boolean);
+    if (!ids.length) return;
+    let cancelled = false;
+    fetchListingInterestCounts(ids).then((counts) => {
+      if (!cancelled && Object.keys(counts).length) {
+        setInterestCountsById((prev) => ({ ...prev, ...counts }));
+      }
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [properties]);
   const [interestMap, setInterestMap] = useState<Map<string, InterestCard>>(new Map());
   const [discoverableGroups, setDiscoverableGroups] = useState<Map<string, number>>(new Map());
   const [showUnifiedInterestSheet, setShowUnifiedInterestSheet] = useState(false);
@@ -1255,11 +1305,24 @@ export const ExploreScreen = () => {
       });
 
       await StorageService.addInterestCard(interestRecord);
+      const alreadySent = myInterestedIds.has(selectedProperty.id) || interestMap.has(selectedProperty.id);
       setInterestMap(prev => {
         const next = new Map(prev);
         next.set(selectedProperty.id, interestRecord);
         return next;
       });
+      setMyInterestedIds((prev) => {
+        if (prev.has(selectedProperty.id)) return prev;
+        const next = new Set(prev);
+        next.add(selectedProperty.id);
+        return next;
+      });
+      if (!alreadySent) {
+        setInterestCountsById((prev) => ({
+          ...prev,
+          [selectedProperty.id]: optimisticInterestCount(prev[selectedProperty.id], false),
+        }));
+      }
       await refreshUnreadCount();
       setShowUnifiedInterestSheet(false);
       setConfirmationWasSuper(isSuperInterest);
@@ -2125,22 +2188,40 @@ export const ExploreScreen = () => {
               </View>
             ) : null}
           </View>
-          <Pressable
-            style={[styles.saveBtn, saved.has(item.id) ? styles.saveBtnActive : null]}
-            onPress={(e) => { e.stopPropagation(); toggleSave(item.id); }}
-            accessibilityLabel={saved.has(item.id) ? 'Unsave listing' : 'Save listing'}
-            {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
-          >
-            <Feather
-              name="heart"
-              size={14}
-              color={saved.has(item.id) ? ACCENT : theme.surface3}
-              fill={saved.has(item.id) ? ACCENT : 'none'}
-            />
-          </Pressable>
+          <ApartmentCardPhotoActions
+            listingId={item.id}
+            title={item.title}
+            neighborhood={item.neighborhood}
+            priceLabel={(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)) || `$${item.price.toLocaleString()}/mo`}
+            onHide={() => hideListing(item.id)}
+            hideTestID={`explore-card-hide-${item.id}`}
+            shareTestID={`explore-card-share-${item.id}`}
+          />
           <View style={styles.photoBottom}>
             <View style={styles.priceOverlay}>
-              <Text style={styles.priceText} testID={`native-card-price-${item.id}`}>{(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)) || `$${item.price.toLocaleString()}/mo`}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.priceText} testID={`native-card-price-${item.id}`}>{(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)) || `$${item.price.toLocaleString()}/mo`}</Text>
+                {(() => {
+                  const split = formatPerPersonSplit({
+                    monthlyRent: item.price,
+                    bedrooms: item.bedrooms,
+                    bedroomsNum: item.bedroomsNum,
+                    roomType: item.roomType,
+                    roomTypeRaw: item.roomTypeRaw,
+                    listingType: item.listing_type,
+                    perRoomPrice: Boolean(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)),
+                  });
+                  if (!split) return null;
+                  return (
+                    <View
+                      style={{ backgroundColor: 'rgba(255,90,74,0.92)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}
+                      testID={`native-card-per-person-${item.id}`}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>{split.label}</Text>
+                    </View>
+                  );
+                })()}
+              </View>
               <Text style={styles.propNameText} numberOfLines={1}>{item.title}</Text>
             </View>
             {showMatch && compatibility !== null ? (
@@ -2217,37 +2298,63 @@ export const ExploreScreen = () => {
               ));
             })()}
             {(() => {
-              const amenityTags: string[] = [];
-              if (laundryType) amenityTags.push(laundryType === 'In-unit' ? 'W/D In-unit' : 'Laundry');
-              if (isPetFriendly) amenityTags.push('Pet OK');
+              const metaInput = {
+                monthlyRent: item.price,
+                depositMode: item.depositMode,
+                securityDeposit: item.securityDeposit,
+                noFee: (item as any).noFee ?? (item as any).no_fee,
+                brokerFee: (item as any).brokerFee ?? (item as any).broker_fee,
+                createdAt: item.createdAt,
+                amenities: item.amenities,
+                privateBath: (item as any).privateBath ?? (item as any).privateBathroom,
+                petsAllowed: (item as any).petsAllowed,
+                petPolicy: item.petPolicy,
+                rooms: item.rooms,
+              };
+              const upfront = formatUpfrontCostTag(metaInput);
+              const dealbreakers = extractDealbreakers(metaInput, 3);
+              const rawExtra: string[] = [];
               const dishwasher = item.amenities?.find(a => a.toLowerCase().includes('dishwasher'));
-              if (dishwasher && amenityTags.length < 2) amenityTags.push('Dishwasher');
-              const isVirtualDoorman = (a: string) => /virtual[\s_-]*doorman/i.test(String(a ?? ''));
-              const doorman = item.amenities?.find(a => String(a ?? '').toLowerCase().includes('doorman') && !isVirtualDoorman(a));
-              if (doorman && amenityTags.length < 2) amenityTags.push('Doorman');
-              const virtualDoorman = item.amenities?.find(a => isVirtualDoorman(a));
-              if (virtualDoorman && amenityTags.length < 2) amenityTags.push('Virtual Doorman');
+              if (dishwasher) rawExtra.push('Dishwasher');
               const gym = item.amenities?.find(a => a.toLowerCase().includes('gym') || a.toLowerCase().includes('fitness'));
-              if (gym && amenityTags.length < 2) amenityTags.push('Gym');
-              const totalAmenities = item.amenities?.length || 0;
-              const shown = amenityTags.slice(0, 2);
-              const extraCount = totalAmenities - shown.length;
-              return (
-                <>
-                  {shown.map((tag, idx) => (
-                    <View key={idx} style={styles.availBadge}>
-                      <Text style={styles.availBadgeText}>{tag}</Text>
-                    </View>
-                  ))}
-                  {extraCount > 0 ? (
-                    <View style={[styles.availBadge, { borderColor: theme.surface3 }]}>
-                      <Text style={[styles.availBadgeText, { color: theme.surface3 }]}>+{extraCount} more</Text>
-                    </View>
-                  ) : null}
-                </>
-              );
+              if (gym) rawExtra.push('Gym');
+              const shown = dedupeFactChips(rawExtra, dealbreakers, upfront).slice(0, 2);
+              return shown.map((tag, idx) => (
+                <View key={idx} style={styles.availBadge}>
+                  <Text style={styles.availBadgeText}>{tag}</Text>
+                </View>
+              ));
             })()}
           </View>
+          {(() => {
+            const metaInput = {
+              monthlyRent: item.price,
+              depositMode: item.depositMode,
+              securityDeposit: item.securityDeposit,
+              noFee: (item as any).noFee ?? (item as any).no_fee,
+              brokerFee: (item as any).brokerFee ?? (item as any).broker_fee,
+              createdAt: item.createdAt,
+              amenities: item.amenities,
+              privateBath: (item as any).privateBath ?? (item as any).privateBathroom,
+              petsAllowed: (item as any).petsAllowed,
+              petPolicy: item.petPolicy,
+              rooms: item.rooms,
+            };
+            const upfront = formatUpfrontCostTag(metaInput);
+            const freshness = formatFreshnessBadge(item.createdAt);
+            const dealbreakers = extractDealbreakers(metaInput, 3);
+            const liveCount = interestCountsById[item.id] ?? (item as any).interestCount ?? 0;
+            return (
+              <ApartmentCardMetaBadges
+                upfrontCostTag={upfront}
+                freshnessBadge={freshness}
+                interestCount={liveCount}
+                dealbreakers={dealbreakers}
+                isDark={isDark}
+                testIDPrefix={`explore-meta-${item.id}`}
+              />
+            );
+          })()}
           <View style={styles.locationRow2}>
             <Feather name="map-pin" size={12} color="rgba(255,107,91,0.55)" />
             <Text style={styles.locationText}>{formatLocation(item)}</Text>
@@ -2399,18 +2506,23 @@ export const ExploreScreen = () => {
             </Pressable>
           ) : null}
           {!isBasic ? (
-            <Pressable
-              style={styles.inquireTogetherBtn}
-              onPress={(e) => {
-                e.stopPropagation?.();
+            <ApartmentCardActionBar
+              saved={saved.has(item.id)}
+              interested={myInterestedIds.has(item.id) || interestMap.has(item.id)}
+              isDark={isDark}
+              onSave={() => toggleSave(item.id)}
+              onInterested={() => {
+                setIsSuperInterest(false);
                 handleInterestPress(item);
               }}
-              accessibilityLabel="I'm Interested in this listing"
-              {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
-            >
-              <Feather name="heart" size={14} color={ACCENT} />
-              <Text style={styles.inquireTogetherText}>I'm Interested</Text>
-            </Pressable>
+              onSuper={() => {
+                setIsSuperInterest(true);
+                handleInterestPress(item);
+              }}
+              saveTestID={`explore-card-save-${item.id}`}
+              interestedTestID={`explore-card-interested-${item.id}`}
+              superTestID={`explore-card-super-${item.id}`}
+            />
           ) : shouldShowUpgradeBanner(isBasic, BETA_MODE) && (index % 4 === 3) ? (
             <View style={styles.premiumRow}>
               <Feather name="lock" size={13} color="rgba(255,215,0,0.6)" />
@@ -2420,7 +2532,7 @@ export const ExploreScreen = () => {
         </View>
       </Pressable>
     );
-  }, [hostProfiles, user, saved, exploreTour, isBasic, discoverableGroups, criticalAgentIds, navigation, toggleSave, handleInterestPress, canViewListing, useListingView, myFit, openFitPrefs]);
+  }, [hostProfiles, user, saved, exploreTour, isBasic, discoverableGroups, criticalAgentIds, navigation, toggleSave, handleInterestPress, canViewListing, useListingView, myFit, openFitPrefs, hideListing, myInterestedIds, interestMap, interestCountsById, isDark]);
 
   const handleLoadMoreListings = useCallback(async () => {
     if (loadingMore || !hasMoreListings || !listingsCursor) return;
@@ -2500,6 +2612,11 @@ export const ExploreScreen = () => {
         fitScore={fitScore}
         onPress={openDetail}
         onSavePress={() => { toggleSave(item.id); }}
+        onHidePress={() => { hideListing(item.id); }}
+        onInterestedPress={() => { setIsSuperInterest(false); handleInterestPress(item); }}
+        onSuperPress={() => { setIsSuperInterest(true); handleInterestPress(item); }}
+        isInterested={myInterestedIds.has(item.id) || interestMap.has(item.id)}
+        interestCount={interestCountsById[item.id] ?? (item as any).interestCount ?? 0}
         onPiPress={openDetail}
         onShortlistPress={() => { void toggleGroupShortlist(item.id); }}
         isDark={isDark}
@@ -2521,6 +2638,11 @@ export const ExploreScreen = () => {
     toggleGroupShortlist,
     isDark,
     hostCardById,
+    hideListing,
+    handleInterestPress,
+    myInterestedIds,
+    interestMap,
+    interestCountsById,
   ]);
 
   const activeMarketplaceMode: MarketplaceModeKey =

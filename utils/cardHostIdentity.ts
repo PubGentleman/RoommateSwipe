@@ -23,10 +23,11 @@ export function hostTypeBadgeLabel(hostType?: string | null, hostLivesIn?: boole
   const t = String(hostType ?? '').trim().toLowerCase();
   if (t === 'agent') return 'Agent';
   if (t === 'broker') return 'Broker';
-  if (t === 'company') return 'Company';
+  if (t === 'company' || t === 'property_management' || t === 'management') return 'Company';
+  if (t === 'landlord') return 'Landlord';
   if (hostLivesIn === true) return 'Live-in Host';
-  if (t === 'individual' || t === '') return 'Landlord';
-  return null;
+  if (t === 'individual' || t === 'host' || !t) return 'Host';
+  return 'Host';
 }
 
 export function hostInitials(name?: string | null): string {

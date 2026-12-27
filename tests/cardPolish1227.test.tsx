@@ -53,7 +53,11 @@ describe('host identity row', () => {
   });
   it('labels host types', () => {
     expect(hostTypeBadgeLabel('individual', true)).toBe('Live-in Host');
-    expect(hostTypeBadgeLabel('individual', false)).toBe('Landlord');
+    expect(hostTypeBadgeLabel('individual', false)).toBe('Host');
+    expect(hostTypeBadgeLabel('host', false)).toBe('Host');
+    expect(hostTypeBadgeLabel('', false)).toBe('Host');
+    expect(hostTypeBadgeLabel('landlord', false)).toBe('Landlord');
+    expect(hostTypeBadgeLabel('broker', false)).toBe('Broker');
     expect(hostTypeBadgeLabel('agent', true)).toBe('Agent');
     expect(hostTypeBadgeLabel('company', false)).toBe('Company');
     expect(formatHostRating(4.9, 12)).toBe('★ 4.9 (12)');

@@ -11,6 +11,7 @@ import { fetchRoomsForListings } from '../../services/listingRoomsService';
 import { palette } from '../../constants/tokens';
 import { normalizeCardPhotos } from '../../utils/cardHostIdentity';
 import { fetchListingHostPreviews, hostKeyOf } from '../../services/listingHostPreviewService';
+import { fetchListingInterestCounts } from '../../services/listingInterestCountService';
 export type WebListingBeds = 'studio' | '1' | '2' | '3+';
 
 export type WebListing = {
@@ -75,6 +76,15 @@ export type WebListing = {
   rooms?: ListingRoom[];
   /** True when price shows the per-room line instead of the listing total. */
   perRoomPrice?: boolean;
+  /** Upfront cost & dealbreaker fields for apartment card v2. */
+  depositMode?: 'none' | 'required' | 'amount' | null;
+  securityDeposit?: number | null;
+  noFee?: boolean | null;
+  brokerFee?: number | null;
+  privateBath?: boolean | null;
+  petsAllowed?: boolean | null;
+  /** Live aggregate interest count from server RPC (0 / undefined = hidden on card). */
+  interestCount?: number | null;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -203,6 +213,13 @@ export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListin
     leaseTermsOffered: Array.isArray(l.lease_terms_offered) ? l.lease_terms_offered : null,
     idealRenterPrefs: l.ideal_renter_prefs ?? null,
     hostLivesIn: typeof l.host_lives_in === 'boolean' ? l.host_lives_in : null,
+    depositMode: l.deposit_mode ?? null,
+    securityDeposit: typeof l.security_deposit === 'number' ? l.security_deposit : null,
+    noFee: typeof l.no_fee === 'boolean' ? l.no_fee : null,
+    brokerFee: typeof l.broker_fee === 'number' ? l.broker_fee : null,
+    privateBath: typeof l.private_bath === 'boolean' ? l.private_bath : (typeof l.private_bathroom === 'boolean' ? l.private_bathroom : null),
+    petsAllowed: typeof l.pets_allowed === 'boolean' ? l.pets_allowed : null,
+    interestCount: typeof l.interest_count === 'number' ? l.interest_count : null,
     ...(ROOMS_FOR_RENT_ENABLED && rooms && rooms.length ? { rooms } : {}),
   };
 }
@@ -268,13 +285,27 @@ export function useWebListings(opts?: { excludeHostId?: string | null }) {
       const mapped = rows.map((r: any) => mapToWebListing(r, roomsBy[String(r.id)]));
       setListings(mapped);
       setState('ready');
-      // Host identity row (Dec 27 2026): public host fields only, bounded so a slow lookup never stalls Explore.
-      const hosts = await raceWithFallback(fetchListingHostPreviews(rows), 5000, {} as Record<string, any>);
+      // Host identity row + live interest counts (Dec 27 2026): public/aggregate fields only, bounded so a slow lookup never stalls Explore.
+      const [hosts, interestCounts] = await Promise.all([
+        raceWithFallback(fetchListingHostPreviews(rows), 5000, {} as Record<string, any>),
+        raceWithFallback(fetchListingInterestCounts(rows.map((r: any) => String(r.id))), 4000, {} as Record<string, number>),
+      ]);
       if (!mountedRef.current || seq !== reqSeqRef.current) return;
-      if (Object.keys(hosts).length) {
+      const hasHosts = Object.keys(hosts).length > 0;
+      const hasCounts = Object.keys(interestCounts).length > 0;
+      if (hasHosts || hasCounts) {
         const byListing = new Map<string, any>();
-        rows.forEach((r: any) => { const k = hostKeyOf(r); if (k && hosts[k]) byListing.set(String(r.id), hosts[k]); });
-        setListings((prev) => prev.map((l) => (byListing.has(l.id) ? { ...l, host: { ...(l.host || {}), ...byListing.get(l.id) } } : l)));
+        if (hasHosts) {
+          rows.forEach((r: any) => { const k = hostKeyOf(r); if (k && hosts[k]) byListing.set(String(r.id), hosts[k]); });
+        }
+        setListings((prev) =>
+          prev.map((l) => {
+            const nextHost = byListing.has(l.id) ? { ...(l.host || {}), ...byListing.get(l.id) } : l.host;
+            const nextCount = typeof interestCounts[l.id] === 'number' ? interestCounts[l.id] : l.interestCount;
+            if (nextHost === l.host && nextCount === l.interestCount) return l;
+            return { ...l, host: nextHost, interestCount: nextCount };
+          })
+        );
       }
     } catch (e: any) {
       if (!mountedRef.current || seq !== reqSeqRef.current) return;

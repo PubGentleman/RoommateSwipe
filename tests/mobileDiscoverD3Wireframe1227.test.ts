@@ -34,10 +34,11 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     for (const label of ['Move-in', 'Neighborhoods', 'Commute', 'Room type']) expect(explore).toContain(label);
   });
 
-  it('mobile listing cards use Message host and hide Group for solo whole-apartment renters', () => {
-    expect(explore).toContain('Message host');
-    // Dec 27 (Errol): mobile web went back to the rich original card (Pass / Message host footer).
-    expect(explore).toContain("primaryTestID={'message-listing-' + l.id}");
+  it('mobile listing cards use Save / Interested / Super bar (with Hide & Share on photo) and hide Group for solo whole-apartment renters', () => {
+    // Dec 27 (Errol): replaced Pass + Message host with Save / Interested / Super bottom bar and Hide + Share photo corner icons.
+    expect(explore).toContain('<ApartmentCardActionBar');
+    expect(explore).toContain("interestedTestID={'interested-listing-' + l.id}");
+    expect(explore).toContain("superTestID={'super-listing-' + l.id}");
     expect(explore).toContain('groupSeeker && myGroupId && groupEligible');
   });
 
