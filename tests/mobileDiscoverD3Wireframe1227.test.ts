@@ -51,7 +51,7 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     expect(roommates).toContain('onConnect');
   });
 
-  it('CTO-168: mobile web top bar is the coral logo (opens account drawer) + Search NYC + Pi button; bottom bar is Rooms / Roommates / Groups / Messages', () => {
+  it('CTO-168: mobile web top bar is the coral logo (opens account drawer) + Search NYC + Pi button; bottom bar is Places / Roommates / Groups / Messages', () => {
     expect(sidebar).toContain('mobile-discover-topbar');
     expect(sidebar).toContain('placeholder="Search NYC"');
     expect(sidebar).toContain('tone="onLight" linkHome={false}');
@@ -62,7 +62,7 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     for (const label of ['Profile', 'Saved / Shortlist', 'Account & Settings', 'Help / FAQ', 'Sign out']) expect(sidebar).toContain(label);
     expect(sidebar).not.toContain('RhomeBrandLockup');
     const bottom = sidebar.slice(sidebar.indexOf('testID="marketplace-bottombar"'), sidebar.indexOf('marketplace-bottomtab-'));
-    const order = ["label: 'Rooms'", "label: 'Roommates'", "label: 'Groups'", "label: 'Messages'"].map((l) => bottom.indexOf(l));
+    const order = ["label: 'Places'", "label: 'Roommates'", "label: 'Groups'", "label: 'Messages'"].map((l) => bottom.indexOf(l));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(bottom).not.toContain("label: 'Profile'");

@@ -14,7 +14,7 @@ import { useNativeDiscoverSearch } from './NativeDiscoverChrome';
 /**
  * CTO-168 (Errol, Dec 27 2026): native iOS/Android renter chrome.
  * Top bar on every renter tab: coral Rhome logo (opens the Profile & account drawer) + Search NYC (Rooms) or the
- * screen title + one-tap Pi button. Bottom bar: Rooms / Roommates / Groups / Messages.
+ * screen title + one-tap Pi button. Bottom bar: Places / Roommates / Groups / Messages.
  */
 
 const logoOnLight = require('../assets/web/rhome-logo-onlight.png');
@@ -34,8 +34,8 @@ export function useNativeRenterShell(): boolean {
 }
 
 const TITLES: Record<string, string> = {
-  Discover: 'Rooms',
-  Explore: 'Rooms',
+  Discover: 'Places',
+  Explore: 'Places',
   Roommates: 'Roommates',
   Groups: 'Groups',
   MyGroup: 'Groups',

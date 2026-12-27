@@ -159,7 +159,7 @@ describe('CTO-129 Part B: Whole-apartment renter & One-Tap Switcher Pill', () =>
 
   it('WHOLE_RENTER_WEB_NAV includes Pi and _shell enforces WHOLE_RENTER_HIDDEN_WEB', () => {
     // CTO-168: Pi moved to the top-bar Pi button; whole-apartment nav leads with Rooms and hides Roommates.
-    expect(WHOLE_RENTER_WEB_NAV[0]).toEqual({ key: 'WebExplore', label: 'Rooms' });
+    expect(WHOLE_RENTER_WEB_NAV[0]).toEqual({ key: 'WebExplore', label: 'Places' });
     expect(WHOLE_RENTER_WEB_NAV.some((i: { key: string }) => i.key === 'WebRoommates')).toBe(false);
     expect(read('components/web/SidebarPanel.tsx')).toContain('testID="top-bar-pi-button"');
     expect(WHOLE_RENTER_HIDDEN_WEB).toContain('WebRoommates');

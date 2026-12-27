@@ -138,7 +138,7 @@ describe('Pass 17 pool resilience & bug fixes', () => {
     it('Item 4 & 8: WebExploreScreen retries getMyGroups, preserves myGroupId on error, and adapts Apartments heading/chips', () => {
       const src = read('screens/web/WebExploreScreen.tsx');
       // Pass 19: scope=whole shows "Whole Apartments" and hides Private/Shared Room chips too.
-      expect(src).toContain("hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Rooms'");
+      expect(src).toContain("hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Places'");
       expect(src).toContain("wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS");
       expect(src).toContain('1200');
       expect(src).not.toMatch(/\.catch\(\(\) => \{\s*if \(alive\) setMyGroupId\(null\);\s*\}\)/);
