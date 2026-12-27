@@ -46,6 +46,16 @@ export const HostInquiriesScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
+  // Dec 27 2026: as the root of the host Inquiries tab there is nothing to go Back to, so show the tab header (logo)
+  // instead of a dead Back arrow. Pushed from the Dashboard stack (or with history behind it) it keeps the Back arrow.
+  const isInquiriesTabRoot = (() => {
+    try {
+      const parentState = (navigation.getParent?.() as any)?.getState?.();
+      const parentRoute = parentState?.routes?.[parentState.index]?.name;
+      const stackState = navigation.getState?.();
+      return parentRoute === 'Inquiries' && (stackState?.index ?? 0) === 0;
+    } catch { return false; }
+  })();
   const isAgent = user?.hostType === 'agent';
   const agentPlanRaw = isAgent ? (user?.agentPlan || (user?.hostSubscription?.plan || '').replace(/^(agent_|company_)/, '') || 'pay_per_use') : null;
   const agentPlan = agentPlanRaw as AgentPlan | null;
@@ -465,7 +475,7 @@ export const HostInquiriesScreen = () => {
     <ScreenScrollView>
       <View style={styles.container}>
         <AppHeader
-          mode="back"
+          mode={isInquiriesTabRoot ? 'tab' : 'back'}
           title="Inquiries"
           hideSeparator
           rightActions={

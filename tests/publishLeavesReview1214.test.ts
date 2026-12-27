@@ -25,7 +25,7 @@ function makeNav(routeNames: string[], index: number, parent?: any) {
   return nav;
 }
 
-const tabs = () => makeNav(['Dashboard', 'Listings', 'Applications', 'Messages', 'Profile'], 1);
+const tabs = () => makeNav(['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile'], 1);
 
 describe('publish leaves the Review step (Dec 14 2026)', () => {
   it('wizard opened from the Listings tab: pops the wizard and shows My Listings (old code navigated to the already-focused Listings tab and stayed on Review)', () => {

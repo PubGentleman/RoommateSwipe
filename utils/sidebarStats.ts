@@ -59,7 +59,7 @@ export function thisWeekStats(i: ThisWeekInput): ThisWeekStat[] {
   const days = i.viewsDays && i.viewsDays > 0 ? i.viewsDays : 7;
   return [
     { key: 'listings', label: 'Active listings', value: activeListingsValue(i.activeListings, i.listingLimit), route: 'WebMyListings' },
-    { key: 'applications', label: 'New applications', value: fmt(i.newApplications), route: 'WebApplications' },
+    { key: 'applications', label: 'New inquiries', value: fmt(i.newApplications), route: 'WebHostInquiries' },
     { key: 'messages', label: 'Unread messages', value: fmt(i.unreadMessages), route: 'WebMessages' },
     { key: 'views', label: days === 7 ? 'Listing views (7 days)' : `Listing views (${days} days)`, value: fmt(i.listingViews), route: 'WebHostAnalytics' },
   ];

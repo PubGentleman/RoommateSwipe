@@ -36,10 +36,10 @@ export const H = {
 
 export const R = { sm: 12, md: 16, lg: 16, xl: 16, full: 999 };
 
-// Host menu is exactly: My Listings, Applications, Messages, Profile (utils/roleAccess HOST_WEB_NAV). Analytics, boosts,
+// Host menu is exactly: My Listings, Inquiries, Messages, Profile (utils/roleAccess HOST_WEB_NAV). Analytics, boosts,
 // pricing etc. stay reachable from those pages and by route; they are not top-level menu items.
 const NAV_ICONS: Record<string, IconName> = {
-  WebMyListings: 'home', WebApplications: 'inbox', WebMessages: 'message-circle', WebProfile: 'user',
+  WebMyListings: 'home', WebHostInquiries: 'inbox', WebMessages: 'message-circle', WebProfile: 'user',
 };
 const NAV: { key: string; icon: IconName; label: string }[] =
   HOST_WEB_NAV.map((it) => ({ key: it.key, icon: NAV_ICONS[it.key], label: it.label }));

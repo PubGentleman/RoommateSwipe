@@ -49,10 +49,11 @@ describe('exact navigation per role', () => {
     expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Discover', 'Groups', 'Messages', 'Profile']);
     expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Discover', 'Pi Daily Feed', 'Groups', 'Messages', 'Profile']);
   });
-  it('host bottom bar is exactly Dashboard, My Listings, Applications, Messages, Profile (web nav unchanged)', () => {
-    expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Applications', 'Messages', 'Profile']);
-    expect(HOST_TABS.map((t) => HOST_TAB_LABELS[t])).toEqual(['Dashboard', 'My Listings', 'Applications', 'Messages', 'Profile']);
-    expect(HOST_WEB_NAV.map((i) => i.label)).toEqual(['My Listings', 'Applications', 'Messages', 'Profile']);
+  it('host bottom bar is exactly Dashboard, My Listings, Inquiries, Messages, Profile (web nav: Inquiries instead of Applications)', () => {
+    expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile']);
+    expect(HOST_TABS.map((t) => HOST_TAB_LABELS[t])).toEqual(['Dashboard', 'My Listings', 'Inquiries', 'Messages', 'Profile']);
+    expect(HOST_WEB_NAV.map((i) => i.label)).toEqual(['My Listings', 'Inquiries', 'Messages', 'Profile']);
+    expect(HOST_WEB_NAV.map((i) => i.key)).toContain('WebHostInquiries');
   });
   it('each role lands on a page that is in its own nav and that it may open', () => {
     expect(RENTER_WEB_NAV.map((i) => i.key)).toContain(ROLE_HOME_WEB.renter);
@@ -137,7 +138,8 @@ describe('navigators use the single role module', () => {
     const src = read('navigation/HostTabNavigator.tsx');
     expect(src).not.toMatch(/\bRoommatesScreen\b/);
     expect(src).toContain('hostType === \'agent\' || hostType === \'company\' ? undefined : HOST_TABS');
-    expect(src).toContain('<Tab.Screen name="Applications" component={HostApplicationsTab} />');
+    expect(src).toContain('<Tab.Screen name="Inquiries" component={HostInquiriesTab} />');
+    expect(src).not.toContain('name="Applications"');
     // Dec 14 2026: Dashboard visible for individual hosts, app still opens on Listings; agent/company unchanged.
     expect(src).toContain('      initialRouteName="Listings"');
     expect(src).toContain('<Tab.Screen name="Dashboard" component={HostDashboardTab} />\n      <Tab.Screen name="Listings" component={HostListingsTab} />');

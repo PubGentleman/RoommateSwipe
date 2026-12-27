@@ -17,7 +17,6 @@ import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
 import { MyListingsScreen } from '../screens/host/MyListingsScreen';
 import { CreateEditListingScreen } from '../screens/host/CreateEditListingScreen';
 import { HostInquiriesScreen } from '../screens/host/HostInquiriesScreen';
-import { ApplicationsScreen } from '../screens/host/ApplicationsScreen';
 import { HostAnalyticsScreen } from '../screens/host/HostAnalyticsScreen';
 import { HostPricingScreen } from '../screens/host/HostPricingScreen';
 import { HostSubscriptionScreen } from '../screens/host/HostSubscriptionScreen';
@@ -150,7 +149,7 @@ export type HostTabParamList = {
   Listings: undefined;
   Team: undefined;
   Groups: undefined;
-  Applications: undefined;
+  Inquiries: undefined;
   BrowseRenters: undefined;
   AgentGroups: undefined;
   Messages: { role?: string } | undefined;
@@ -164,9 +163,9 @@ const GroupsStack = createNativeStackNavigator<HostGroupsStackParamList>();
 const AgentBrowseStack = createNativeStackNavigator<AgentBrowseStackParamList>();
 const AgentGroupsStack = createNativeStackNavigator<AgentGroupsStackParamList>();
 
-function DashboardStackNavigator() {
+function DashboardStackNavigator({ initialRouteName = 'DashboardMain' }: { initialRouteName?: keyof HostDashboardStackParamList } = {}) {
   return (
-    <DashboardStack.Navigator screenOptions={{ headerShown: false }}>
+    <DashboardStack.Navigator initialRouteName={initialRouteName} screenOptions={{ headerShown: false }}>
       <DashboardStack.Screen name="DashboardMain" component={HostDashboardScreen} />
       <DashboardStack.Screen name="CreateEditListing" component={CreateEditListingScreen} />
       <DashboardStack.Screen name="HostListingDetail" component={HostListingDetailScreen} />
@@ -267,7 +266,7 @@ function AgentGroupsStackNavigator() {
 const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Dashboard: { icon: 'grid', label: 'Dashboard' },
   Listings: { icon: 'home', label: HOST_TAB_LABELS.Listings },
-  Applications: { icon: 'inbox', label: HOST_TAB_LABELS.Applications },
+  Inquiries: { icon: 'inbox', label: HOST_TAB_LABELS.Inquiries },
   Groups: { icon: 'users', label: 'Groups' },
   Roommates: { icon: 'heart', label: 'Match' },
   BrowseRenters: { icon: 'search', label: 'Renters' },
@@ -330,6 +329,9 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
                 navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
               } else if (route.name === 'Groups') {
                 navigation.navigate('Groups' as any, { screen: 'GroupMatchesRoot' } as any);
+              } else if (route.name === 'Inquiries') {
+                // Back to the Inquiries list if the tab was left on Chat / a group detail.
+                navigation.navigate('Inquiries' as any, { screen: 'Inquiries' } as any);
               } else if (!isFocused) {
                 navigation.navigate(route.name);
               }
@@ -419,6 +421,8 @@ function HostWebSidebarTab({ state, navigation, order }: HostBarProps) {
           navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
         } else if (key === 'Groups') {
           navigation.navigate('Groups' as any, { screen: 'GroupMatchesRoot' } as any);
+        } else if (key === 'Inquiries') {
+          navigation.navigate('Inquiries' as any, { screen: 'Inquiries' } as any);
         } else {
           navigation.navigate(key);
         }
@@ -448,8 +452,11 @@ const HostAdminTab = () => (
 const HostListingsTab = () => (
   <FeatureErrorBoundary featureName="Listings"><ListingsStackNavigator /></FeatureErrorBoundary>
 );
-const HostApplicationsTab = () => (
-  <FeatureErrorBoundary featureName="Applications"><ApplicationsScreen /></FeatureErrorBoundary>
+// Dec 27 2026: the 3rd host tab is Inquiries. It reuses the Dashboard stack's screen set with Inquiries as the root, so
+// every screen HostInquiriesScreen opens (Chat, BrowseRenterGroups -> RenterGroupDetail, AI sheet targets such as
+// CreateEditListing / MyListings / HostSubscription) is registered, and Back from those returns to the Inquiries list.
+const HostInquiriesTab = () => (
+  <FeatureErrorBoundary featureName="Inquiries"><DashboardStackNavigator initialRouteName="Inquiries" /></FeatureErrorBoundary>
 );
 const HostGroupsScreenTab = () => (
   <FeatureErrorBoundary featureName="Groups"><HostGroupsStackNavigator /></FeatureErrorBoundary>
@@ -546,12 +553,12 @@ export const HostTabNavigator = () => {
       screenOptions={HOST_SCREEN_OPTIONS}
       sceneContainerStyle={sceneStyle}
     >
-      {/* Visible tabs are exactly HOST_TABS (utils/roleAccess): Dashboard, Listings, Applications, Messages, Profile.
+      {/* Visible tabs are exactly HOST_TABS (utils/roleAccess): Dashboard, Listings, Inquiries, Messages, Profile.
           initialRouteName stays Listings. Groups stays registered (not in the bar) so its inner screens keep working;
           the renter-only Roommates tab is gone from the host role. */}
       <Tab.Screen name="Dashboard" component={HostDashboardTab} />
       <Tab.Screen name="Listings" component={HostListingsTab} />
-      <Tab.Screen name="Applications" component={HostApplicationsTab} />
+      <Tab.Screen name="Inquiries" component={HostInquiriesTab} />
       <Tab.Screen name="Messages" component={HostMessagesTab} />
       <Tab.Screen name="Profile" component={HostProfileTab} />
       <Tab.Screen name="Groups" component={HostGroupsScreenTab} />

@@ -54,7 +54,8 @@ export const isHostSide = (role: AppRole): boolean => role !== 'renter';
 /** Exact tab order per role (React Navigation route names). Agent and company have their own tab sets in HostTabNavigator. */
 export const RENTER_TABS = ['Discover', 'Groups', 'Messages', 'Profile'] as const;
 // Dec 14 2026 (Errol approved): individual hosts see Dashboard first in the bottom bar; the app still opens on Listings.
-export const HOST_TABS = ['Dashboard', 'Listings', 'Applications', 'Messages', 'Profile'] as const;
+// Dec 27 2026 (Errol approved): the redundant host Applications tab is replaced by Inquiries.
+export const HOST_TABS = ['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile'] as const;
 
 /** CTO-65/CTO-67 (Wave 1): whole-apartment renters hide Roommates & Groups; have_group renters hide Roommates (keep Groups). */
 export function renterTabsFor(searchType: string | null | undefined): readonly string[] {
@@ -67,7 +68,7 @@ export const RENTER_TAB_LABELS: Record<string, string> = {
   Discover: 'Discover', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
 };
 export const HOST_TAB_LABELS: Record<string, string> = {
-  Dashboard: 'Dashboard', Listings: 'My Listings', Applications: 'Applications', Messages: 'Messages', Profile: 'Profile',
+  Dashboard: 'Dashboard', Listings: 'My Listings', Inquiries: 'Inquiries', Messages: 'Messages', Profile: 'Profile',
 };
 
 /** Same menus for the web sidebar (route keys of the web stack). */
@@ -80,7 +81,7 @@ export const RENTER_WEB_NAV = [
 ] as const;
 export const HOST_WEB_NAV = [
   { key: 'WebMyListings', label: 'My Listings' },
-  { key: 'WebApplications', label: 'Applications' },
+  { key: 'WebHostInquiries', label: 'Inquiries' },
   { key: 'WebMessages', label: 'Messages' },
   { key: 'WebProfile', label: 'Profile' },
 ] as const;

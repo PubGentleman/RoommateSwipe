@@ -124,6 +124,11 @@ function ThemedNavigation() {
             '/payment': '/payment',
             '/waitlist': '/download',
             '/waitlist/': '/download',
+            // Dec 27 2026: the host Applications tab/page became Inquiries. Old links keep working.
+            '/applications': Platform.OS === 'web' ? '/WebHostInquiries' : '/Inquiries/Inquiries',
+            '/applications/': Platform.OS === 'web' ? '/WebHostInquiries' : '/Inquiries/Inquiries',
+            '/webapplications': Platform.OS === 'web' ? '/WebHostInquiries' : '/Inquiries/Inquiries',
+            '/webapplications/': Platform.OS === 'web' ? '/WebHostInquiries' : '/Inquiries/Inquiries',
           };
           let normalized = ALIASES[lower] ? `${ALIASES[lower]}${query}` : path;
           // qa12: /join-team/:id is the native JoinTeam route, which the signed-out web stack does not register (it fell back
@@ -327,7 +332,12 @@ function ThemedNavigation() {
                     MyListings: 'Dashboard/MyListings',
                   },
                 },
-                Applications: 'Applications',
+                Inquiries: {
+                  screens: {
+                    Inquiries: 'Inquiries/Inquiries',
+                    Chat: 'Inquiries/Chat',
+                  },
+                },
                 Messages: {
                   screens: {
                     MessagesList: 'Messages/MessagesList',

@@ -142,7 +142,7 @@ import WebMatchesListScreen from '../screens/web/WebMatchesListScreen';
 import WebMatchPrioritiesScreen from '../screens/web/WebMatchPrioritiesScreen';
 import WebMyGroupScreen from '../screens/web/WebMyGroupScreen';
 import WebMyListingsScreen from '../screens/web/WebMyListingsScreen';
-import WebApplicationsScreen from '../screens/web/WebApplicationsScreen';
+import { StackActions, useNavigation } from '@react-navigation/native';
 import { roleScreen } from '../components/RoleGate';
 import BirthdayGateScreen from '../screens/auth/BirthdayGateScreen';
 import UpdateRequiredScreen from '../screens/auth/UpdateRequiredScreen';
@@ -239,6 +239,16 @@ const GuardedDiagnosticScreen = withAdminGuard(WebDiagnosticScreen);
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 // Signed-out visitors only see public pages; every other linkable route shows the sign-in gate (never the member app shell).
+// Dec 27 2026: the host Applications page was replaced by Inquiries. The legacy /WebApplications route stays registered
+// (so old links and bookmarks don't 404) and replaces itself (history entry included) with WebHostInquiries, which renders meanwhile.
+const LegacyWebApplicationsRedirect: React.ComponentType<any> = () => {
+  const navigation = useNavigation<any>();
+  useEffect(() => {
+    try { navigation.dispatch(StackActions.replace('WebHostInquiries')); } catch { /* no-op */ }
+  }, [navigation]);
+  return <WebHostInquiriesScreen />;
+};
+
 const signedOutScreen = (name: string, C: React.ComponentType<any>): React.ComponentType<any> =>
   isSignedOutPublicRoute(name) ? C : WebSignedOutGateScreen;
 
@@ -643,7 +653,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebMatchPriorities" component={signedOutScreen('WebMatchPriorities', WebMatchPrioritiesScreen)} />
             <Stack.Screen name="WebMyGroup" component={signedOutScreen('WebMyGroup', WebMyGroupScreen)} />
             <Stack.Screen name="WebMyListings" component={signedOutScreen('WebMyListings', WebMyListingsScreen)} />
-            <Stack.Screen name="WebApplications" component={signedOutScreen('WebApplications', WebApplicationsScreen)} />
+            <Stack.Screen name="WebApplications" component={signedOutScreen('WebApplications', LegacyWebApplicationsRedirect)} />
             <Stack.Screen name="WebMyReports" component={signedOutScreen('WebMyReports', WebMyReportsScreen)} />
             <Stack.Screen name="WebNotificationPreferences" component={signedOutScreen('WebNotificationPreferences', WebNotificationPreferencesScreen)} />
             <Stack.Screen name="WebNotifications" component={signedOutScreen('WebNotifications', WebNotificationsScreen)} />
@@ -959,7 +969,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebMatchPriorities" component={roleScreen('WebMatchPriorities', WebMatchPrioritiesScreen)} />
             <Stack.Screen name="WebMyGroup" component={roleScreen('WebMyGroup', WebMyGroupScreen)} />
             <Stack.Screen name="WebMyListings" component={roleScreen('WebMyListings', WebMyListingsScreen)} />
-            <Stack.Screen name="WebApplications" component={roleScreen('WebApplications', WebApplicationsScreen)} />
+            <Stack.Screen name="WebApplications" component={roleScreen('WebApplications', LegacyWebApplicationsRedirect)} />
             <Stack.Screen name="WebMyReports" component={WebMyReportsScreen} />
             <Stack.Screen name="WebNotificationPreferences" component={WebNotificationPreferencesScreen} />
             <Stack.Screen name="WebNotifications" component={WebNotificationsScreen} />

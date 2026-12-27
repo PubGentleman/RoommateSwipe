@@ -52,7 +52,7 @@ const ICONS: Record<string, FeatherName> = {
   Discover: 'compass', WebDiscover: 'compass', Explore: 'home', WebExplore: 'home', Roommates: 'users', WebRoommates: 'users', Groups: 'grid', WebGroups: 'grid',
   MyGroup: 'grid', Messages: 'message-circle', WebMessages: 'message-circle', Profile: 'user', WebProfile: 'user',
   Saved: 'bookmark', WebSavedListings: 'bookmark', WebMyApartments: 'home', Dashboard: 'bar-chart-2',
-  Listings: 'home', WebMyListings: 'home', Applications: 'inbox', WebApplications: 'inbox',
+  Listings: 'home', WebMyListings: 'home', Applications: 'inbox', WebApplications: 'inbox', Inquiries: 'inbox', WebHostInquiries: 'inbox',
 };
 
 /** Which sidebar layout the current web width gets. */

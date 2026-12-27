@@ -93,7 +93,8 @@ describe('sidebar This week stats mapping', () => {
     const s = thisWeekStats({ activeListings: 1, listingLimit: 1, newApplications: null, unreadMessages: 0, listingViews: 12, viewsDays: 7 });
     expect(s.map((x) => x.key)).toEqual(['listings', 'applications', 'messages', 'views']);
     expect(s.map((x) => x.value)).toEqual(['1 of 1', '\u2013', '0', '12']);
-    expect(s.map((x) => x.route)).toEqual(['WebMyListings', 'WebApplications', 'WebMessages', 'WebHostAnalytics']);
+    expect(s.map((x) => x.route)).toEqual(['WebMyListings', 'WebHostInquiries', 'WebMessages', 'WebHostAnalytics']);
+    expect(s[1].label).toBe('New inquiries');
     expect(s[3].label).toBe('Listing views (7 days)');
   });
 
