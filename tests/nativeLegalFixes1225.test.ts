@@ -148,9 +148,8 @@ describe('native Terms of Service theme + copyright', () => {
 describe('Login logo pill', () => {
   it('horizontal RhomeLogo uses the transparent logo assets, not the opaque white-background PNG', () => {
     const src = read('components/RhomeLogo.tsx');
-    // Dec 27 2026: vector D3 lockup replaces the PNG logos entirely (no opaque plate possible).
-    expect(src).toContain('RhomeBrandLockup');
-    expect(src).not.toContain('.png');
+    expect(src).toContain('assets/web/rhome-logo-onlight.png');
+    expect(src).toContain('assets/web/rhome-logo-ondark.png');
     expect(src).not.toContain("require('../assets/rhome-logo-light.png')");
     expect(read('screens/auth/LoginScreen.tsx')).not.toMatch(/logoWrap:\s*\{[^}]*backgroundColor/);
   });
