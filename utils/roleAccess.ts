@@ -72,7 +72,7 @@ export function renterTabsFor(searchType: string | null | undefined, listingPref
 
 /** Labels shown in the tab bars and sidebars (route name -> label). */
 export const RENTER_TAB_LABELS: Record<string, string> = {
-  Discover: 'Rooms', Pi: 'Pi', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
+  Discover: 'Places', Pi: 'Pi', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
 };
 export const HOST_TAB_LABELS: Record<string, string> = {
   Dashboard: 'Dashboard', Listings: 'My Listings', Inquiries: 'Inquiries', Messages: 'Messages', Profile: 'Profile',
@@ -80,7 +80,7 @@ export const HOST_TAB_LABELS: Record<string, string> = {
 
 /** Same menus for the web sidebar (route keys of the web stack). */
 export const RENTER_WEB_NAV = [
-  { key: 'WebExplore', label: 'Rooms' },
+  { key: 'WebExplore', label: 'Places' },
   { key: 'WebRoommates', label: 'Roommates' },
   { key: 'WebGroups', label: 'Groups' },
   { key: 'WebMessages', label: 'Messages' },

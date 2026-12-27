@@ -591,7 +591,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
   const tabs = isRenter
     ? [
-        { key: 'WebExplore', label: 'Rooms', icon: 'home' as FeatherName },
+        { key: 'WebExplore', label: 'Places', icon: 'home' as FeatherName },
         { key: 'WebRoommates', label: 'Roommates', icon: 'users' as FeatherName },
         { key: 'WebGroups', label: 'Groups', icon: 'grid' as FeatherName },
         { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
@@ -860,7 +860,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
       {isRenter ? (
         <View style={ss.bottomBar} testID="marketplace-bottombar">
           {[
-            { key: 'WebExplore', label: 'Rooms', icon: 'home' as FeatherName },
+            { key: 'WebExplore', label: 'Places', icon: 'home' as FeatherName },
             { key: 'WebRoommates', label: 'Roommates', icon: 'users' as FeatherName },
             { key: 'WebGroups', label: 'Groups', icon: 'grid' as FeatherName },
             { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },

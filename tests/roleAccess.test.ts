@@ -47,8 +47,8 @@ describe('exact navigation per role', () => {
   it('renter nav is exactly Discover, Groups, Messages, Profile (Explore + Roommates merged into Discover)', () => {
     // CTO-168 (Errol): Rooms / Roommates / Groups / Messages.
     expect([...RENTER_TABS]).toEqual(['Discover', 'Roommates', 'Groups', 'Messages']);
-    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Rooms', 'Roommates', 'Groups', 'Messages']);
-    expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Rooms', 'Roommates', 'Groups', 'Messages']);
+    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Places', 'Roommates', 'Groups', 'Messages']);
+    expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Places', 'Roommates', 'Groups', 'Messages']);
   });
   it('host bottom bar is exactly Dashboard, My Listings, Inquiries, Messages, Profile (web nav: Inquiries instead of Applications)', () => {
     expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile']);

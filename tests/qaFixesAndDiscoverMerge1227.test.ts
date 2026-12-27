@@ -260,7 +260,7 @@ describe('4. P1 — Discover tab merge (mobile + web, aliases, per-segment priva
   it('merges Explore and Roommates into one Discover tab (4 renter bottom tabs)', () => {
     // CTO-168 (Errol): Rooms / Roommates / Groups / Messages; Pi in the top bar, Profile in the logo drawer.
     expect([...RENTER_TABS]).toEqual(['Discover', 'Roommates', 'Groups', 'Messages']);
-    expect(RENTER_TAB_LABELS.Discover).toBe('Rooms');
+    expect(RENTER_TAB_LABELS.Discover).toBe('Places');
     expect(renterTabsFor('with_roommates')).toEqual(['Discover', 'Roommates', 'Groups', 'Messages']);
     expect(renterTabsFor('have_group')).toEqual(['Discover', 'Groups', 'Messages']);
     expect(renterTabsFor('entire_apartment')).toEqual(['Discover', 'Messages']);
