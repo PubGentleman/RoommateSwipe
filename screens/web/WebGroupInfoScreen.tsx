@@ -14,6 +14,9 @@ import { WebGroupInvitesAdmin, WebGroupMemberFit } from './_groupInvite';
 import { getGroupCard, type GroupCard } from '../../services/groupInviteService';
 import { getGroupDetails, leaveGroup, updateGroup, setGroupDiscoverable, getInviteCode, joinGroup, groupSupportsInviteCode, removeMember, listGroupBans, unbanGroupMember } from '../../services/groupService';
 import { cleanRouteId, canManageMember } from '../../utils/groupAdmin';
+import { GroupMembersDetailList } from '../../components/groups/GroupMembersDetailList';
+import { spotsFilledLabel } from '../../utils/groupCardMembers';
+import { goToGroupsAfterLeave } from '../../utils/groupLeaveNavigation';
 
 import { palette } from '../../constants/tokens';
 const RED = '#EF4444';
@@ -176,7 +179,7 @@ export default function WebGroupInfoScreen() {
     try {
       await leaveGroup(user.id, groupId);
       notify('You left the group');
-      try { navigation.navigate('WebGroups' as any); } catch { back(); }
+      goToGroupsAfterLeave(navigation, back);
     } catch (e: any) {
       if (e?.message === 'PROMOTE_REQUIRED') {
         // Pass 21 (P1-1): the admin has to hand admin over first; take them straight to the promote-admin screen.
@@ -249,7 +252,10 @@ export default function WebGroupInfoScreen() {
               ) : null}
             </View>
             <Text style={[s.groupSubtitle, { marginTop: 12 }]}>This is an open group. Join to chat with the members.</Text>
-            {groupId && user?.id ? <PreviewMembers groupId={groupId} viewerId={user.id} /> : null}
+            <View style={s.metaRow}>
+              <View style={s.meta}><Feather name="check-circle" size={13} color={C.ink2} /><Text style={s.metaText}>{spotsFilledLabel(pc, pl)}</Text></View>
+            </View>
+            {groupId ? <GroupMembersDetailList groupId={groupId} /> : null}
             <Pressable
               onPress={onJoin}
               disabled={busy || pc >= pl}
@@ -342,8 +348,16 @@ export default function WebGroupInfoScreen() {
             </Pressable>
           ) : null}
         </View>
-        {details.members.map((m: any, i: number) => (
-          <View key={m.id || i} style={s.memberCard}>
+        {groupId && !isAdmin ? <GroupMembersDetailList groupId={groupId} fallbackMembers={details.members} /> : null}
+        {(isAdmin ? details.members : []).map((m: any, i: number) => (
+          <Pressable
+            key={m.id || i}
+            style={[s.memberCard, Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null]}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${m.name || 'member'}'s profile`}
+            testID={`group-detail-member-${m.id}`}
+            onPress={() => { if (m.id) { try { navigation.navigate('WebRoommateDetail' as any, { userId: m.id }); } catch { /* no-op */ } } }}
+          >
             {m.photo ? (
               <Image
                 source={{ uri: m.photo }}
@@ -375,7 +389,7 @@ export default function WebGroupInfoScreen() {
             </View>
             {canManageMember({ viewerIsAdmin: isAdmin, viewerId: user?.id, member: m, groupType: details.type }) ? (
               <Pressable
-                onPress={() => onRemoveMember(m.id, m.name || 'this member')}
+                onPress={(e: any) => { try { e?.stopPropagation?.(); } catch { /* no-op */ } onRemoveMember(m.id, m.name || 'this member'); }}
                 disabled={memberBusy === m.id}
                 style={[s.removeBtn, memberBusy === m.id && { opacity: 0.5 }]}
                 accessibilityRole="button"
@@ -386,8 +400,9 @@ export default function WebGroupInfoScreen() {
                 <Text style={s.removeBtnText}>{memberBusy === m.id ? 'Removing…' : 'Remove'}</Text>
               </Pressable>
             ) : null}
-          </View>
+          </Pressable>
         ))}
+        {isAdmin && groupId ? <GroupMembersDetailList groupId={groupId} fallbackMembers={details.members} title="Member profiles" /> : null}
 
         {isAdmin && bans.length > 0 ? (
           <View style={{ marginTop: 8 }} testID="group-removed-list">

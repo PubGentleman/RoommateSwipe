@@ -1,10 +1,13 @@
 import { groupMemberCount } from '../../utils/groupCounts';
 import { getGroupRoomsNeeded } from '../../utils/groupUtils';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextInput, ScrollView, Modal, InteractionManager, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { whatIDoLine } from '../../utils/matchingCore';
 import WebGroupsScreen from '../web/WebGroupsScreen';
+import { GroupMemberStack } from '../../components/groups/GroupMemberStack';
+import { GroupMembersDetailList } from '../../components/groups/GroupMembersDetailList';
+import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withSpring, withTiming, runOnJS, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -123,6 +126,8 @@ export const GroupsScreen = () => {
   const cardOpacity = useSharedValue(1);
 
   const lastLoadedRef = React.useRef<number>(0);
+  const nativeCardMemberIds = useMemo(() => [...myGroups.map((g: any) => g.id), ...allGroups.map((g: any) => g.id)], [myGroups, allGroups]);
+  const nativeCardMembers = useGroupCardMembers(nativeCardMemberIds, !!user?.id && (Platform.OS as string) !== 'web');
   const STALE_AFTER_MS = 30000;
 
   useFocusEffect(
@@ -130,14 +135,9 @@ export const GroupsScreen = () => {
       // Always refresh server group_likes on focus so fresh web/other-device like-backs appear immediately.
       loadLikedGroupState();
 
-      const now = Date.now();
-      const isStale = now - lastLoadedRef.current > STALE_AFTER_MS;
-
-      if (!isStale && myGroups.length > 0) {
-        return;
-      }
-
-      lastLoadedRef.current = now;
+      // Leave-group glitch fix (Dec 27 2026): always reload on focus. The old 30s "fresh" skip kept a group you just
+      // joined and then left (from Group Info / My Group) stuck in My Groups and missing from Discover.
+      lastLoadedRef.current = Date.now();
       loadGroups();
       if (user) {
         getMyPendingInvites(user.id)
@@ -983,7 +983,10 @@ export const GroupsScreen = () => {
       <Pressable
         key={group.id}
         style={[styles.redesignCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-        onPress={() => handleOpenGroupChat(group)}
+        onPress={() => navigation.navigate('GroupInfo', { groupId: group.id, groupName: group.name })}
+        accessibilityRole="button"
+        accessibilityLabel={`View ${group.name} and its members`}
+        testID={`group-card-${group.id}`}
       >
         <View style={[styles.accentBar, { backgroundColor: theme.primary }]} />
 
@@ -1038,6 +1041,7 @@ export const GroupsScreen = () => {
                   </View>
                 ) : null}
               </View>
+              <GroupMemberStack members={nativeCardMembers[group.id]} loaded={nativeCardMembers[group.id] !== undefined} textColor={theme.textSecondary} />
               <View style={styles.progressRow}>
                 <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
                   <View
@@ -1598,6 +1602,7 @@ export const GroupsScreen = () => {
                 ) : null}
 
                 <Text style={styles.dkGroupName}>{currentGroup.name}</Text>
+                <GroupMemberStack members={nativeCardMembers[currentGroup.id]} loaded={nativeCardMembers[currentGroup.id] !== undefined} textColor={theme.textSecondary} />
 
                 {currentGroup.description ? (
                   <Text style={styles.dkGroupDesc}>{currentGroup.description}</Text>
@@ -2088,6 +2093,8 @@ export const GroupsScreen = () => {
                         <Text style={styles.gdDescription}>{currentGroup.description}</Text>
                       ) : null}
                     </View>
+
+                    <GroupMembersDetailList groupId={currentGroup.id} />
 
                     <View style={styles.gdInfoRow}>
                       <View style={styles.gdInfoCard}>

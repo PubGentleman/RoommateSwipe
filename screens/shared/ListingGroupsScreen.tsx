@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { GroupMemberStack } from '../../components/groups/GroupMemberStack';
+import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import {
   View, StyleSheet, Pressable, FlatList, ActivityIndicator,
 } from 'react-native';
@@ -20,6 +22,7 @@ export function ListingGroupsScreen({ navigation, route }: any) {
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
   const [groups, setGroups] = useState<any[]>([]);
+  const cardMembers = useGroupCardMembers(groups.map((g: any) => g.id));
   const [loading, setLoading] = useState(true);
   const [requestingId, setRequestingId] = useState<string | null>(null);
   const [requestedIds, setRequestedIds] = useState<Set<string>>(new Set());
@@ -85,7 +88,13 @@ export function ListingGroupsScreen({ navigation, route }: any) {
           keyExtractor={item => item.id}
           contentContainerStyle={{ paddingHorizontal: Spacing.lg }}
           renderItem={({ item }) => (
-            <View style={[styles.groupCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+            <Pressable
+              style={[styles.groupCard, { backgroundColor: theme.card, borderColor: theme.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${item.name} and the people in it`}
+              testID={`group-card-${item.id}`}
+              onPress={() => navigation.navigate('GroupInfo', { groupId: item.id, groupName: item.name })}
+            >
               <View style={{ flex: 1 }}>
                 <ThemedText style={[Typography.body, { fontWeight: '700' }]}>
                   {item.name}
@@ -96,6 +105,7 @@ export function ListingGroupsScreen({ navigation, route }: any) {
                     {item.memberCount} {item.memberCount === 1 ? 'member' : 'members'}
                   </ThemedText>
                 </View>
+                <GroupMemberStack members={cardMembers[item.id]} loaded={cardMembers[item.id] !== undefined} textColor={theme.textSecondary} />
               </View>
               {requestedIds.has(item.id) ? (
                 <View style={[styles.requestedBadge, { backgroundColor: theme.primary + '20' }]}>
@@ -118,7 +128,7 @@ export function ListingGroupsScreen({ navigation, route }: any) {
                   }
                 </Pressable>
               )}
-            </View>
+            </Pressable>
           )}
         />
       )}

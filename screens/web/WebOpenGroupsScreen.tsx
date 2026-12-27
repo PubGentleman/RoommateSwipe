@@ -1,7 +1,9 @@
 import { safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput, useWindowDimensions, Pressable, Platform } from 'react-native';
+import { GroupMemberStack } from '../../components/groups/GroupMemberStack';
+import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
@@ -36,6 +38,7 @@ export default function WebOpenGroupsScreen() {
   const isNarrow = width < 520;
   const navigation = useNavigation<any>();
   const [groups, setGroups] = useState<any[]>([]);
+  const cardMembers = useGroupCardMembers(groups.map((g: any) => g.id));
   const [myIds, setMyIds] = useState<Set<string>>(new Set());
   const [declinedGroupIds, setDeclinedGroupIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -176,7 +179,14 @@ export default function WebOpenGroupsScreen() {
               const count = g.member_count ?? 0;
               const loc = [g.city, g.state].filter(Boolean).join(', ') || 'Location TBD';
               return (
-                <Card key={g.id} style={[s.card, isNarrow && { width: '100%' }]}>
+                <Pressable
+                  key={g.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View ${g.name} and the people in it`}
+                  testID={`group-card-${g.id}`}
+                  onPress={() => navigation.navigate('WebGroupInfo' as any, { id: g.id, groupId: g.id })}
+                  style={({ pressed, hovered }: any) => [s.card, isNarrow && { width: '100%' }, { backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 20 }, Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null, hovered ? { borderColor: C.primary } : null, pressed ? { opacity: 0.9 } : null]}
+                >
                   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                     <Avatar initials={initialsOf(g.name)} size={48} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
                     <View style={{ flex: 1 }}>
@@ -189,11 +199,12 @@ export default function WebOpenGroupsScreen() {
                     <Badge variant="info">Move in {fmtDate(g.move_in_date)}</Badge>
                     <Badge variant="neutral">{openSpots(g)} open spot{openSpots(g) === 1 ? '' : 's'}</Badge>
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+                  <GroupMemberStack members={cardMembers[g.id]} loaded={cardMembers[g.id] !== undefined} />
+                  <View onStartShouldSetResponder={() => true} style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
                     <Button label={joining === g.id ? 'Joining…' : 'Join group'} onPress={() => onJoin(g)} />
                     <Button label="View" variant="outline" onPress={() => navigation.navigate('WebGroupInfo' as any, { id: g.id })} />
                   </View>
-                </Card>
+                </Pressable>
               );
             })}
           </View>

@@ -10,6 +10,7 @@ import { listGroupInvites } from '../../services/groupInviteService';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { formatGroupBudget } from '../../utils/groupBudget';
 import { groupInfoParams } from '../../utils/groupAdmin';
+import { goToGroupsAfterLeave } from '../../utils/groupLeaveNavigation';
 
 import { palette } from '../../constants/tokens';
 const GRADS: [string, string][] = [
@@ -116,6 +117,9 @@ export default function WebMyGroupScreen() {
       setGroup(null);
       setMembers([]);
       setPendingInvites([]);
+      // Leave-group glitch fix: go back to the Groups tab (which reloads My groups + Discover) instead of leaving the
+      // stale "You're not in a group yet" My Group page with the old groupId still in the URL.
+      goToGroupsAfterLeave(navigation);
     } catch (e: any) {
       if (e?.message === 'PROMOTE_REQUIRED') {
         // Pass 21 (P1-1): send the admin to the promote-admin screen instead of leaving them stuck.

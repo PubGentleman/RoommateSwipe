@@ -39,7 +39,7 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
     expect(groups).toContain('const joiningGroupRef = React.useRef<string | null>(null);');
     expect(groups).toContain('if (currentGroup && mutualGroupIds.has(currentGroup.id))');
     expect(groups).toContain('handleRequestToJoin(currentGroup);');
-    expect(groups).toContain('loadLikedGroupState();\n\n      const now = Date.now();');
+    expect(groups).toContain('loadLikedGroupState();');
   });
 
   it('4 & 5. Native deep links for /l/:id and /groups/accept?code=... + live groupService join', () => {
