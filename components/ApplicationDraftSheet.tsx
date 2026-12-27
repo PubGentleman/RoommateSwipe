@@ -1,16 +1,18 @@
 /**
- * Application Draft Helper (CTO-145). Renter-side only, prefill-only.
- * Step 1 "details": profile fields prefilled and editable; missing ones asked for; optional extras
- *   (annual income, income proof ready, references ready, credit score, note) clearly marked optional.
+ * Listing Intro Helper (CTO-145). Renter-side only, prefill-only.
+ * Builds a friendly, structured intro message to the host / agent (not a formal rental application).
+ * Step 1 "details": profile fields prefilled and editable; missing ones asked for; optional readiness toggles
+ *   (Income/guarantor docs ready, References ready, Ready to tour) and an optional note, all clearly optional.
+ *   Never asks for occupation, income amounts or credit score.
  * Step 2 "preview": exactly what the host / agent receives, editable.
- * Nothing is sent until the renter taps "Send application" on the preview.
+ * Nothing is sent until the renter taps "Send intro" on the preview.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Modal, Platform, KeyboardAvoidingView } from 'react-native';
 import { Chip, Btn, Label, Hint, type Palette } from './wholeApartment/ui';
 import { loadApplicationDraft, sendApplicationDraft } from '../services/applicationDraftService';
 import {
-  DRAFT_CORE_FIELDS, OPTIONAL_LABEL, READY_TEXT, buildApplicationDraft, buildDraftPreview, canSubmitDraft,
+  DRAFT_CORE_FIELDS, OPTIONAL_LABEL, READINESS_TOGGLES, buildApplicationDraft, buildDraftPreview, canSubmitDraft,
   type ApplicationDraft, type DraftFieldKey,
 } from '../utils/applicationDraft';
 import { MESSAGE_MAX_LENGTH } from '../utils/messageLimits';
@@ -60,7 +62,7 @@ export default function ApplicationDraftSheet({
     setStep('preview');
   };
 
-  // The ONLY place anything is sent, and only from the renter's tap on "Send application".
+  // The ONLY place anything is sent, and only from the renter's tap on "Send intro".
   const submit = async () => {
     if (step !== 'preview' || busy) return;
     const check = canSubmitDraft(preview);
@@ -95,7 +97,7 @@ export default function ApplicationDraftSheet({
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ color: p.ink, fontSize: 20, fontWeight: '800', flex: 1 }} numberOfLines={2}>
-              {step === 'details' ? 'Application draft' : 'Preview'}{listing.title ? ` · ${listing.title}` : ''}
+              {step === 'details' ? 'Draft an intro' : 'Preview your intro'}{listing.title ? ` · ${listing.title}` : ''}
             </Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{ padding: 8 }} testID="appdraft-close">
               <Text style={{ color: p.muted, fontSize: 22 }}>×</Text>
@@ -105,7 +107,7 @@ export default function ApplicationDraftSheet({
           {step === 'details' ? (
             <>
               <Hint p={p}>
-                {loading ? 'Filling in your profile…' : 'We filled in what your profile already has. Change or remove anything. Nothing is sent until you review the preview and tap Send.'}
+                {loading ? 'Filling in your profile…' : 'A friendly intro to the host, not a formal application. We filled in what your profile already has. Change or remove anything. Nothing is sent until you review the preview and tap Send intro.'}
               </Hint>
               {DRAFT_CORE_FIELDS.map((f) => {
                 const fromProfile = draft.fromProfile[f.key];
@@ -133,43 +135,14 @@ export default function ApplicationDraftSheet({
               })}
 
               <View style={{ height: 1, backgroundColor: p.line, marginVertical: 4 }} />
-              <Label p={p}>Extras</Label>
-              <Hint p={p}>{OPTIONAL_LABEL}. Leave any of these blank.</Hint>
-
-              <View style={{ gap: 6 }}>
-                <Label p={p}>Annual income (optional)</Label>
-                <TextInput
-                  value={draft.optional.annualIncome}
-                  onChangeText={(v) => setOpt('annualIncome', v.slice(0, 60))}
-                  placeholder="e.g. $85,000 or $80k-$90k"
-                  placeholderTextColor={p.muted}
-                  accessibilityLabel="Annual income, optional"
-                  testID="appdraft-income"
-                  style={inputStyle}
-                />
-              </View>
+              <Label p={p}>Ready to share?</Label>
+              <Hint p={p}>{OPTIONAL_LABEL}. Tick any that apply; unticked ones are left out of your intro.</Hint>
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <Chip p={p} label={`${draft.optional.incomeProofReady ? '✓ ' : ''}Income proof ready (optional)`} on={draft.optional.incomeProofReady}
-                  onPress={() => setOpt('incomeProofReady', !draft.optional.incomeProofReady)} testID="appdraft-income-proof" />
-                <Chip p={p} label={`${draft.optional.referencesReady ? '✓ ' : ''}References ready (optional)`} on={draft.optional.referencesReady}
-                  onPress={() => setOpt('referencesReady', !draft.optional.referencesReady)} testID="appdraft-references" />
-              </View>
-              {draft.optional.incomeProofReady || draft.optional.referencesReady ? (
-                <Hint p={p}>Ticked items show as "{READY_TEXT}" in your message.</Hint>
-              ) : null}
-
-              <View style={{ gap: 6 }}>
-                <Label p={p}>Credit score (optional, self-reported)</Label>
-                <TextInput
-                  value={draft.optional.creditScore}
-                  onChangeText={(v) => setOpt('creditScore', v.slice(0, 30))}
-                  placeholder="e.g. 720 or 700-749"
-                  placeholderTextColor={p.muted}
-                  accessibilityLabel="Credit score, optional, self-reported"
-                  testID="appdraft-credit"
-                  style={inputStyle}
-                />
+                {READINESS_TOGGLES.map((t) => (
+                  <Chip key={t.key} p={p} label={`${draft.optional[t.key] ? '✓ ' : ''}${t.label} (optional)`} on={draft.optional[t.key]}
+                    onPress={() => setOpt(t.key, !draft.optional[t.key])} testID={`appdraft-ready-${t.key}`} />
+                ))}
               </View>
 
               <View style={{ gap: 6 }}>
@@ -190,12 +163,12 @@ export default function ApplicationDraftSheet({
             </>
           ) : (
             <>
-              <Hint p={p}>This is exactly what the host will receive. Edit it here if you like. It is only sent when you tap Send application.</Hint>
+              <Hint p={p}>This is exactly what the host will receive. Edit it here if you like. It is only sent when you tap Send intro.</Hint>
               <TextInput
                 value={preview}
                 onChangeText={(v) => { setPreview(v.slice(0, MESSAGE_MAX_LENGTH)); setPreviewEdited(true); }}
                 multiline
-                accessibilityLabel="Application preview, editable"
+                accessibilityLabel="Intro preview, editable"
                 testID="appdraft-preview"
                 style={[inputStyle, { minHeight: 220, textAlignVertical: 'top', lineHeight: 21 }]}
               />
@@ -208,7 +181,7 @@ export default function ApplicationDraftSheet({
                 ) : null}
               </View>
               {error ? <Text style={{ color: p.danger, fontWeight: '600' }} accessibilityLiveRegion="polite" testID="appdraft-error">{error}</Text> : null}
-              <Btn p={p} label={busy ? 'Sending…' : 'Send application'} onPress={submit} busy={busy} disabled={!canSubmitDraft(preview).ok} testID="appdraft-send" />
+              <Btn p={p} label={busy ? 'Sending…' : 'Send intro'} onPress={submit} busy={busy} disabled={!canSubmitDraft(preview).ok} testID="appdraft-send" />
               <Btn p={p} kind="outline" label="Back to details" onPress={() => { setError(null); setStep('details'); }} testID="appdraft-back" />
               <Hint p={p} style={{ textAlign: 'center' }}>Free. It goes to your Messages too, so you can keep chatting with the host.</Hint>
             </>

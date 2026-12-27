@@ -509,7 +509,7 @@ export default function WebListingDetailScreen() {
             {canShowApplicationDraft({ viewer: authUser as any, listing: { hostId: property.hostId, assignedAgentId: (property as any).assigned_agent_id } }) ? (
               <>
                 <View style={{ height: 8 }} />
-                <Button label="Draft an application" variant="outline" onPress={() => setDraftOpen(true)} />
+                <Button label="Draft an intro" variant="outline" onPress={() => setDraftOpen(true)} />
               </>
             ) : null}
             <View style={{ height: 8 }} />
@@ -560,7 +560,7 @@ export default function WebListingDetailScreen() {
           renterId={authUser.id}
           p={WA_LIGHT}
           onClose={() => setDraftOpen(false)}
-          onSent={(r) => { setDraftOpen(false); setInquirySent(true); if (r?.matchId) setInquiryMatchId(r.matchId); notify('Application sent. Track it in Messages.'); }}
+          onSent={(r) => { setDraftOpen(false); setInquirySent(true); if (r?.matchId) setInquiryMatchId(r.matchId); notify('Intro sent. Track it in Messages.'); }}
         />
       ) : null}
       {aptSheet && property ? (

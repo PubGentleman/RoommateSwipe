@@ -1,5 +1,5 @@
 /**
- * Application Draft Helper (CTO-145): loads the renter's own profile and sends the reviewed draft through the
+ * Listing Intro Helper (CTO-145): loads the renter's own profile (never occupation, income or credit) and sends the reviewed intro through the
  * existing listing inquiry path (same as "Message host" / the note on "I'm Interested"):
  *   1. startListingInquiry  -> finds or creates the renter <-> listing host conversation (matches)
  *   2. sendMessage          -> posts the exact preview text into that conversation (messages)
@@ -34,7 +34,7 @@ export async function sendApplicationDraft(input: {
   if (!input.renterId) return { ok: false, message: 'Please sign in again.' };
   const hostId = draftRecipientId(input.listing);
   if (!hostId || !input.listing.id) return { ok: false, message: 'This listing is missing its host. Please try again later.' };
-  if (hostId === input.renterId) return { ok: false, message: 'You cannot apply to your own listing.' };
+  if (hostId === input.renterId) return { ok: false, message: 'You cannot send an intro on your own listing.' };
   const text = input.text.trim();
 
   let matchId: string;
@@ -46,7 +46,7 @@ export async function sendApplicationDraft(input: {
   try {
     await sendMessage(input.renterId, matchId, text);
   } catch (e: any) {
-    return { ok: false, message: e?.message || 'Could not send your application. Please try again.' };
+    return { ok: false, message: e?.message || 'Could not send your intro. Please try again.' };
   }
   let interestRecorded = false;
   try {
