@@ -38,7 +38,8 @@ describe('Dec 27 mobile card restore (Errol: cards look like the old app)', () =
     expect(src).not.toContain('if (compactMobile) {\n              const whole');
     expect(src).toContain('<WebTransitRow view={tInfo.view}');
     expect(src).toContain("testID={'desktop-card-title-' + l.id}");
-    expect(src).toContain('<ListingTypeTag label={typeTag} />');
+    // A1 (Dec 27 2026): the unit-type tag moved from the bar above the photo onto the photo as a frosted pill.
+    expect(src).toContain('<ListingTypeTag label={typeTag} variant="photoFrosted" />');
     expect(src).toContain('groupSeeker && myGroupId && groupEligible');
     expect(src).toContain("compactMobile ? { width: '100%' }");
   });

@@ -204,15 +204,16 @@ describe('apartment card v2: action bar, photo corner icons, host initial polish
     expect(src).toContain('await onShare()');
   });
 
-  it('renders enlarged crisp white fallback initial on coral circle in CardHostRow', () => {
+  it('renders enlarged crisp white fallback initial on deep coral circle in CardHostRow (A1)', () => {
     const html = renderToStaticMarkup(
       <CardHostRow host={{ name: 'Maya Rivera', hostType: 'individual', verified: true }} hostLivesIn />
     );
     expect(html).toContain('MR');
-    expect(html).toContain('width:30px;height:30px');
+    expect(html).toContain('width:32px;height:32px');
     expect(html).toContain('font-size:14px');
     const src = readRepo('components/CardHostRow.tsx');
-    expect(src).toContain("backgroundColor: '#FF5A4A'");
+    // A1 (Dec 27 2026): deep coral #C62F28 avatar with white initials (WCAG AA).
+    expect(src).toContain("backgroundColor: '#C62F28'");
     expect(src).toContain("color: '#FFFFFF'");
   });
 

@@ -35,6 +35,7 @@ import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
+import { roommateTagIcon } from '../../theme/cardDesignA1R1';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 
 type RoommateCard = {
@@ -715,22 +716,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 const isLiked = likedIds.has(c.id);
                 return (
                   <View key={c.id} style={[s.card, { width: cardWidth as any, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' }]} testID={`roommate-card-${c.id}`}>
-                    <View style={s.cardTopBar}>
-                      <ListingTypeTag label="ROOMMATE" />
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                        {c.neighborhood ? <Text style={s.cardHoodTop} numberOfLines={1}>{c.neighborhood.toUpperCase()}</Text> : null}
-                        <Pressable
-                          onPress={() => { if (!user?.id) { notify('Please sign in to report or block'); return; } setReportTarget(c); }}
-                          accessibilityRole="button"
-                          accessibilityLabel={`More options for ${c.name}: report or block`}
-                          testID={`more-${c.id}`}
-                          style={s.reportBtn}
-                        >
-                          <Feather name="more-horizontal" size={14} color="#4A4F55" />
-                        </Pressable>
-                      </View>
-                    </View>
-
                     <Pressable
                       onPress={() => onView(c)}
                       accessibilityRole="button"
@@ -750,6 +735,27 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                       />
                     </Pressable>
                     {/* M4: actions are siblings of the profile button, never nested inside it */}
+                    {/* R1 Clean Profile: ROOMMATE tag, neighborhood pill and 44px more-options button sit on the photo. */}
+                    <View style={s.cardPhotoTopLeft} pointerEvents="none">
+                      <ListingTypeTag label="ROOMMATE" variant="photoDark" />
+                    </View>
+                    <View style={s.cardPhotoTopRight} pointerEvents="box-none">
+                      {c.neighborhood ? (
+                        <View style={s.cardHoodPill} pointerEvents="none">
+                          <Text style={s.cardHoodTop} numberOfLines={1}>{c.neighborhood.toUpperCase()}</Text>
+                        </View>
+                      ) : null}
+                      <Pressable
+                        onPress={() => { if (!user?.id) { notify('Please sign in to report or block'); return; } setReportTarget(c); }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`More options for ${c.name}: report or block`}
+                        testID={`more-${c.id}`}
+                        style={s.reportBtn}
+                      >
+                        <Feather name="more-horizontal" size={18} color="#111111" />
+                      </Pressable>
+                    </View>
+                    {/* M4: actions are siblings of the profile button, never nested inside it */}
                     <View style={s.cardBody}>
                       <Pressable onPress={() => onView(c)}>
                         <View style={s.nameBudgetRow}>
@@ -758,24 +764,40 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                             <Text style={s.cardBudget} numberOfLines={1}>{c.budget.replace(/\/mo/i, '')}<Text style={s.cardMo}>/mo</Text></Text>
                           ) : null}
                         </View>
+                        {/* R1 identity line: the same neighborhood, status, hosting, work, zodiac, verified and move-in items as one wrapping row. */}
+                        <View style={s.identityLine}>
                         {c.neighborhood ? <Text style={s.cardHoodLine} numberOfLines={1}>{c.neighborhood.toUpperCase()}</Text> : null}
                         {c.alsoHosting ? <Text style={s.cardSubLine} testID="deck-also-hosting">Also hosting</Text> : null}
-                        {c.match > 0 && !c.matchKnown ? <Text style={s.cardSubLine} accessibilityLabel="Not enough profile answers to score yet">New</Text> : null}
-                        {c.match > 0 && c.matchKnown ? <Text style={s.cardSubLine}>{c.match}% Match</Text> : null}
-                        {c.whatIDo ? <Text style={s.cardSubLine} numberOfLines={1}>{c.whatIDo}</Text> : null}
+                        {c.match > 0 && !c.matchKnown ? <View style={s.newPill}><Text style={s.newPillText} accessibilityLabel="Not enough profile answers to score yet">New</Text></View> : null}
+                        {c.match > 0 && c.matchKnown ? <View style={s.newPill}><Text style={s.newPillText}>{c.match}% Match</Text></View> : null}
+                        {c.whatIDo ? (
+                          <View style={s.idItem}>
+                            <Feather name="briefcase" size={14} color="#4A4F55" />
+                            <Text style={[s.cardSubLine, { flexShrink: 1 }]}>{c.whatIDo}</Text>
+                          </View>
+                        ) : null}
                         {c.zodiac ? <Text style={s.cardSubLine} numberOfLines={1}>{c.zodiac.charAt(0).toUpperCase() + c.zodiac.slice(1)}</Text> : null}
                         {isVerifiedStatus(verificationStatuses[c.id]) ? (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} testID={'roommate-verified-' + c.id} accessibilityLabel="Verified">
-                            <Feather name="check-circle" size={13} color="#2563EB" />
+                            <Feather name="check-circle" size={15} color="#2563EB" />
                             <Text style={s.cardSubLine}>Verified</Text>
                           </View>
                         ) : null}
                         {c.moveInDate && formatRoommateMoveIn(c.moveInDate) ? (
-                          <Text style={s.cardSubLine} testID={'roommate-movein-' + c.id}>{formatRoommateMoveIn(c.moveInDate)}</Text>
+                          <View style={s.idItem}>
+                            <Feather name="calendar" size={14} color="#4A4F55" />
+                            <Text style={s.cardSubLine} testID={'roommate-movein-' + c.id}>{formatRoommateMoveIn(c.moveInDate)}</Text>
+                          </View>
                         ) : null}
-                        {c.bio ? <Text style={[s.cardSubLine, { color: '#1C1E21' }]} numberOfLines={2} testID={'roommate-bio-' + c.id}>{c.bio}</Text> : null}
+                        </View>
+                        {c.bio ? <Text style={s.cardBio} numberOfLines={2} testID={'roommate-bio-' + c.id}>{c.bio}</Text> : null}
                         {c.lookingFor ? <Text style={s.cardSubLine} numberOfLines={1}>{'Looking for: ' + c.lookingFor}</Text> : null}
-                        {c.why && c.why.length && c.why[0] !== c.transitWhy ? <Text style={s.cardSubLine} numberOfLines={2} testID={'roommate-why-' + c.id}>{c.why[0]}</Text> : null}
+                        {c.why && c.why.length && c.why[0] !== c.transitWhy ? (
+                          <View style={s.whyRow}>
+                            <Feather name="star" size={14} color="#4A4F55" style={{ marginTop: 2 } as any} />
+                            <Text style={[s.cardSubLine, { flex: 1 }]} numberOfLines={2} testID={'roommate-why-' + c.id}>{c.why[0]}</Text>
+                          </View>
+                        ) : null}
                       </Pressable>
                       {(() => {
                         const pr: any = c.profileRow || {};
@@ -792,10 +814,11 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         const uniq = Array.from(new Set(all)).slice(0, 8);
                         if (!uniq.length) return null;
                         return (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} testID={'roommate-tags-' + c.id}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 }} testID={'roommate-tags-' + c.id}>
                           {uniq.map((t) => (
-                            <View key={t} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
-                              <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1E21' }}>{t}</Text>
+                            <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
+                              <Feather name={roommateTagIcon(t) as any} size={14} color={t.startsWith('Wants:') ? '#C62F28' : '#4A4F55'} />
+                              <Text style={{ fontSize: 14, fontWeight: t.startsWith('Wants:') ? '700' : '600', color: t.startsWith('Wants:') ? '#111111' : '#1F2937', flexShrink: 1 }}>{t}</Text>
                             </View>
                           ))}
                         </View>
@@ -812,18 +835,19 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         title="HOW PI RANKED THIS"
                         onPress={() => setPiCard(c)}
                         testID={`why-${c.id}`}
+                        variant="r1"
                       />
                     </View>
 
-                    <View style={{ flexDirection: 'row', gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: '#E4E6EB' }}>
+                    <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#E4E6EB' }}>
                       <Pressable
                         onPress={() => onPass(c)}
                         accessibilityRole="button"
                         accessibilityLabel={`Pass on ${c.name}`}
                         testID={`pass-${c.id}`}
-                        style={{ flex: 1, minHeight: 46, borderRadius: 999, backgroundColor: '#F2F3F5', alignItems: 'center', justifyContent: 'center' }}
+                        style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: '#F2F3F5', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' }}
                       >
-                        <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111' }}>Pass</Text>
+                        <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>Pass</Text>
                       </Pressable>
                       <Pressable
                         onPress={() => { if (!isLiked) onLike(c); }}
@@ -831,9 +855,9 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         accessibilityRole="button"
                         accessibilityLabel={isLiked ? `Interested in ${c.name}` : `Interested in ${c.name}`}
                         testID={`like-${c.id}`}
-                        style={{ flex: 1.6, minHeight: 46, borderRadius: 999, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', opacity: isLiked ? 0.65 : 1 }}
+                        style={{ flex: 1.6, minHeight: 46, borderRadius: 12, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', opacity: isLiked ? 0.65 : 1 }}
                       >
-                        <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111' }}>{isLiked ? 'Interested ✓' : 'Interested'}</Text>
+                        <Text style={{ fontSize: 15, fontWeight: '800', color: '#111111' }}>{isLiked ? 'Interested ✓' : 'Interested'}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -966,15 +990,24 @@ const s = StyleSheet.create({
     backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E4E6EB', overflow: 'hidden',
   },
   cardTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, gap: 6 },
-  cardHoodTop: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: '#4A4F55', flexShrink: 1 },
-  reportBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
-  cardBody: { padding: 12, gap: 7 },
+  cardHoodTop: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: '#111111', flexShrink: 1 },
+  reportBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)', ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.16)', cursor: 'pointer' } as any) : {}) },
+  cardPhotoTopLeft: { position: 'absolute' as any, top: 12, left: 12, zIndex: 4 },
+  cardPhotoTopRight: { position: 'absolute' as any, top: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 5, maxWidth: '70%' as any },
+  cardHoodPill: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.93)', flexShrink: 1 },
+  identityLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6, marginTop: 2 },
+  idItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+  newPill: { height: 24, paddingHorizontal: 9, borderRadius: 999, backgroundColor: '#FFF0EE', alignItems: 'center', justifyContent: 'center' },
+  newPillText: { fontSize: 14, fontWeight: '800', color: '#C62F28' },
+  cardBio: { fontSize: 15, lineHeight: 21, color: '#1C1E21' },
+  whyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
+  cardBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 8 },
   nameBudgetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  cardName: { fontSize: 19, fontWeight: '800', color: '#111111', flex: 1 },
+  cardName: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: '#111111', flex: 1 },
   cardBudget: { fontSize: 19, fontWeight: '800', color: '#111111' },
   cardMo: { fontSize: 14, fontWeight: '500', color: '#4A4F55' },
-  cardHoodLine: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: '#4A4F55', marginTop: 2 },
-  cardSubLine: { fontSize: 14, color: '#4A4F55', marginTop: 1 },
+  cardHoodLine: { fontSize: 14, fontWeight: '800', letterSpacing: 0.6, color: '#374151' },
+  cardSubLine: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: '#374151' },
   cardHover: Platform.OS === 'web'
     ? ({ boxShadow: '0 8px 24px rgba(15, 23, 42, 0.16)', transform: 'translateY(-2px)' } as any)
     : {},

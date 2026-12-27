@@ -10,12 +10,15 @@ import type { ListingTransitView } from '../../utils/transitFit';
 import { palette } from '../../constants/tokens';
 export default function WebTransitRow({
   view, myLines = [], commuteMin, commuteApprox, ink = '#4A4A5A', muted = '#8A8A95', accent = palette.coral, maxBadges = 7,
+  readable = false,
 }: {
   view: ListingTransitView | null;
   myLines?: string[];
   commuteMin?: number | null;
   commuteApprox?: boolean;
   ink?: string; muted?: string; accent?: string; maxBadges?: number;
+  /** A1 card typography: 14px floor and 24px subway bullets. */
+  readable?: boolean;
 }) {
   if (!view && !commuteMin) return null;
   const lines = view?.lines || [];
@@ -30,22 +33,22 @@ export default function WebTransitRow({
             return (
               <View key={l.line} accessibilityLabel={`${l.line} train${mine ? ', one of your lines' : ''}`}
                 style={mine ? { borderWidth: 2, borderColor: accent, borderRadius: 999, padding: 1 } : { padding: 3 }}>
-                <SubwayLineBadge line={l.line} size="sm" />
+                <SubwayLineBadge line={l.line} size={readable ? "md" : "sm"} />
               </View>
             );
           })}
-          {extra > 0 ? <Text style={{ fontSize: 11, color: muted }}>+{extra}</Text> : null}
+          {extra > 0 ? <Text style={{ fontSize: readable ? 14 : 11, color: muted }}>+{extra}</Text> : null}
           {view?.stop ? (
-            <Text style={{ fontSize: 12, color: ink, marginLeft: 4 }} numberOfLines={1}>
+            <Text style={{ fontSize: readable ? 14 : 12, color: ink, marginLeft: 4 }} numberOfLines={readable ? 2 : 1}>
               {view.stop.name} · {view.stop.walkMin} min walk
             </Text>
           ) : view?.source === 'neighborhood' ? (
-            <Text style={{ fontSize: 11, color: muted, marginLeft: 4 }}>Lines in this area</Text>
+            <Text style={{ fontSize: readable ? 14 : 11, color: muted, marginLeft: 4 }}>Lines in this area</Text>
           ) : null}
         </View>
       ) : null}
       {commuteMin ? (
-        <Text style={{ fontSize: 12, fontWeight: '700', color: accent }} accessibilityLabel={`About ${commuteMin} minutes to work`}>
+        <Text style={{ fontSize: readable ? 14 : 12, fontWeight: '700', color: accent }} accessibilityLabel={`About ${commuteMin} minutes to work`}>
           {commuteApprox ? 'About' : 'About'} {commuteMin} min to work
         </Text>
       ) : null}

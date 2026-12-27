@@ -4,6 +4,7 @@ import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { factChipIcon } from '../../theme/cardDesignA1R1';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
@@ -1020,10 +1021,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             const groupEligible = listingEligibleForGroup(l as any);
             return (
               <View key={l.id} style={[s.card, compactMobile ? { width: '100%' } : listingCardWidth(marketCols), { borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }]} testID={'listing-card-' + l.id}>
-                <View style={s.cardTagBar}>
-                  <ListingTypeTag label={typeTag} />
-                  {l.boosted ? <Text style={[s.cardHostTag, { position: 'relative' as any, left: 0, bottom: 0 }]}>BOOSTED</Text> : null}
-                </View>
+                {/* A1 Clean Marketplace: the unit-type tag (and BOOSTED) move from the blank bar above the photo onto the photo as pills. */}
                 <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
                   <CardPhotoCarousel
                     photos={l.photos}
@@ -1033,6 +1031,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                     accessibilityLabel={`Photo of ${l.title || l.neighborhood}`}
                     testID={'card-photos-' + l.id}
                   >
+                    <View style={s.cardPhotoTagRow} pointerEvents="none" testID={'card-tag-row-' + l.id}>
+                      <ListingTypeTag label={typeTag} variant="photoFrosted" />
+                      {l.boosted ? <Text style={s.cardBoostedPill}>BOOSTED</Text> : null}
+                    </View>
                     <ApartmentCardPhotoActions
                       listingId={l.id}
                       title={l.title}
@@ -1060,31 +1062,29 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                         perRoomPrice: l.perRoomPrice,
                       });
                       return (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7 }}>
                           <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
                             {l.price.replace('/mo', '')}/mo · {l.neighborhood || 'NYC'}
                           </Text>
                           {perPerson ? (
                             <View
-                              style={{ backgroundColor: '#FFF0EE', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: '#FFD2CC' }}
+                              style={{ backgroundColor: '#FFF0EE', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginLeft: 'auto' as any }}
                               testID={'card-per-person-' + l.id}
                             >
-                              <Text style={{ fontSize: 12, fontWeight: '700', color: '#C93A2B' }}>{perPerson.label}</Text>
+                              <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>{perPerson.label}</Text>
                             </View>
                           ) : null}
                         </View>
                       );
                     })()}
-                    {l.title ? <Text style={s.cardTitle} numberOfLines={1} testID={'desktop-card-title-' + l.id}>{l.title}</Text> : null}
+                    {l.title ? <Text style={s.cardTitle} numberOfLines={2} testID={'desktop-card-title-' + l.id}>{l.title}</Text> : null}
                     <Text style={s.cardMeta} numberOfLines={2} testID={'card-title-' + l.id}>
                       {l.rooms && l.rooms.length ? `${roomsOpenText(l.rooms)} · ` : ''}{l.meta || typeTag}
+                      {(() => {
+                        const label = l.availableDate ? formatAvailableMoveIn(l.availableDate) : null;
+                        return label ? <Text testID={'card-movein-' + l.id}>{` · ${label}`}</Text> : null;
+                      })()}
                     </Text>
-                    {(() => {
-                      if (!l.availableDate) return null;
-                      const label = formatAvailableMoveIn(l.availableDate);
-                      if (!label) return null;
-                      return <Text style={s.cardMeta} testID={'card-movein-' + l.id}>{label}</Text>;
-                    })()}
                     {(() => {
                       const metaInput = {
                         monthlyRent: l.rent,
@@ -1117,10 +1117,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                             testIDPrefix={'card-meta-' + l.id}
                           />
                           {facts.length ? (
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }} testID={'card-facts-' + l.id}>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 4, paddingVertical: 2 }} testID={'card-facts-' + l.id}>
                               {facts.slice(0, 6).map((f) => (
-                                <View key={f} style={{ backgroundColor: '#F7F7F7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: '#E5E7EB' }}>
-                                  <Text style={{ fontSize: 13, fontWeight: '600', color: '#1C1E21' }} numberOfLines={1}>{f}</Text>
+                                <View key={f} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+                                  <Feather name={factChipIcon(f) as any} size={15} color="#4A4F55" />
+                                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#1F2937' }}>{f}</Text>
                                 </View>
                               ))}
                             </View>
@@ -1131,30 +1132,36 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   </Pressable>
                   <CardHostRow host={l.host} hostLivesIn={l.hostLivesIn} testID={'card-host-' + l.id} />
                   <View testID={'desktop-card-transit-' + l.id}>
-                    <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />
+                    <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} readable />
                   </View>
-                  {(() => {
-                    const cardFit = myFit.fitFor(l);
-                    const fr = fitReasonById.get(l.id);
-                    // Unify badge score and Pi fit line score so they never contradict each other on the same card.
-                    const unifiedScore = cardFit?.status === 'ok' ? cardFit.score : fr?.score ?? null;
-                    return (
-                      <>
-                        <FitWithHostRow listing={l} fit={cardFit} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
-                        {fitSortOn && fr ? <FitReasonLine reason={fr.reason} score={unifiedScore} /> : null}
-                      </>
-                    );
-                  })()}
-                  <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
-                  <Pressable
-                    onPress={() => setPiListing(l)}
-                    testID={'pi-trigger-listing-' + l.id}
-                    style={s.piPill}
-                    accessibilityRole="button"
-                    accessibilityLabel={fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}
-                  >
-                    <Text style={s.piPillText}>{fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}</Text>
-                  </Pressable>
+                  <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} readable />
+                  {/* A1 warm Pi strip: fit prompt / % fit on the left, amber Ask Pi pill on the right. */}
+                  <View style={s.piStrip} testID={'card-pi-strip-' + l.id}>
+                    <View style={s.piStripLeft}>
+                      {(() => {
+                        const cardFit = myFit.fitFor(l);
+                        const fr = fitReasonById.get(l.id);
+                        // Unify badge score and Pi fit line score so they never contradict each other on the same card.
+                        const unifiedScore = cardFit?.status === 'ok' ? cardFit.score : fr?.score ?? null;
+                        return (
+                          <>
+                            <FitWithHostRow listing={l} fit={cardFit} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} readable />
+                            {fitSortOn && fr ? <FitReasonLine reason={fr.reason} score={unifiedScore} /> : null}
+                          </>
+                        );
+                      })()}
+                    </View>
+                    <Pressable
+                      onPress={() => setPiListing(l)}
+                      testID={'pi-trigger-listing-' + l.id}
+                      style={s.piPill}
+                      accessibilityRole="button"
+                      accessibilityLabel={fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}
+                    >
+                      <View style={s.piGlyph}><Text style={s.piGlyphText}>π</Text></View>
+                      <Text style={s.piPillText}>{fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}</Text>
+                    </Pressable>
+                  </View>
                   {groupSeeker && myGroupId && groupEligible ? (
                     <Pressable
                       onPress={() => { void toggleGroupShortlist(l.id); }}
@@ -1163,8 +1170,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                       accessibilityRole="button"
                       accessibilityState={{ selected: shortlistedIds.has(l.id), disabled: shortlistBusyIds.has(l.id) }}
                       style={{
-                        marginTop: 6, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
-                        paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999,
+                        marginTop: 6, alignSelf: 'stretch', justifyContent: 'center', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6,
+                        paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12,
                         backgroundColor: shortlistedIds.has(l.id) ? LIGHT.coralTint : LIGHT.surface2,
                       }}
                     >
@@ -1718,8 +1725,8 @@ const s = StyleSheet.create({
   avatarStack: { flexDirection: 'row', alignItems: 'center' },
   avatarDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   avatarDotText: { fontSize: 12, fontWeight: '800', color: '#111111' },
-  piPill: { alignSelf: 'flex-start', backgroundColor: LIGHT.amberTint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  piPillText: { fontSize: 14, fontWeight: '700', color: LIGHT.amberText },
+  piPill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, backgroundColor: '#FFB000', borderRadius: 999, paddingLeft: 8, paddingRight: 14, paddingVertical: 6 },
+  piPillText: { fontSize: 14, fontWeight: '800', color: '#111111' },
   marketRail: { width: 300, padding: 16, gap: 12 },
   railCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, gap: 8, ...( { boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) },
   railCardAmber: { backgroundColor: LIGHT.amberTint, borderRadius: 16, padding: 16, gap: 8 },
@@ -1729,14 +1736,20 @@ const s = StyleSheet.create({
   railPromptText: { fontSize: 14, fontWeight: '600', color: '#111111' },
   railNote: { fontSize: 14, color: LIGHT.amberText, marginTop: 4 },
   cardTagBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, gap: 8 },
+  cardPhotoTagRow: { position: 'absolute' as any, top: 12, left: 12, right: 112, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, zIndex: 4 },
+  cardBoostedPill: { fontSize: 14, fontWeight: '800', color: '#111111', backgroundColor: '#FFB000', paddingHorizontal: 10, minHeight: 30, lineHeight: 30, borderRadius: 999, overflow: 'hidden' },
+  piStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, backgroundColor: '#FFF8EB', borderWidth: 1, borderColor: '#F3D9A4', borderRadius: 12, paddingVertical: 6, paddingLeft: 12, paddingRight: 6, minHeight: 56, marginTop: 4 },
+  piStripLeft: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, minHeight: 44, justifyContent: 'center' },
+  piGlyph: { width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
+  piGlyphText: { fontSize: 16, fontWeight: '900', color: '#111111' },
   cardHostTag: { position: 'absolute' as any, left: 10, bottom: 10, fontSize: 14, fontWeight: '700', color: '#111111', backgroundColor: '#FFFFFF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   photoPlaceholderText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: '#4A4F55' },
-  cardBody: { padding: 12, gap: 6 },
+  cardBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 8 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   cardMo: { fontSize: 12, fontWeight: '500', color: '#4A4F55' },
   cardNeigh: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: '#4A4F55', flexShrink: 1 },
-  cardTitle: { fontSize: 13.5, fontWeight: '700', color: '#111111' },
-  cardImg: { width: '100%', aspectRatio: 4 / 3, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden', margin: 10, borderRadius: 16 },
+  cardTitle: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: '#111111' },
+  cardImg: { width: '100%', aspectRatio: 4 / 3, minHeight: 220, alignItems: 'center', justifyContent: 'center', position: 'relative' as any, overflow: 'hidden' },
   cardImgPhoto: { position: 'absolute' as any, top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   saveBtn: {
     position: 'absolute' as any, top: 8, right: 8, width: 32, height: 32, borderRadius: 999,
@@ -1755,9 +1768,9 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
   hotBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
-  cardPrice: { fontSize: 16, fontWeight: '800', color: '#111111', fontVariantNumeric: 'tabular-nums' },
+  cardPrice: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: '#111111', fontVariantNumeric: 'tabular-nums' },
   cardLoc: { fontSize: 13, color: C.ink2, fontWeight: '600', marginTop: 4 },
-  cardMeta: { fontSize: 14, color: C.ink3, marginTop: 2 },
+  cardMeta: { fontSize: 14, lineHeight: 19, fontWeight: '500', color: '#4A4F55' },
   matchPill: {
     backgroundColor: 'rgba(255,107,91,0.15)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.3)',
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,

@@ -43,7 +43,7 @@ export function useHostRenterScore(listingId: string | null | undefined, renterI
   return useCached(ok ? 'h:' + hostPairKey(listingId!, renterId!) : null);
 }
 
-export function HouseholdScorePill({ label, payload, onPress, compact }: { label: string; payload: HouseholdScorePayload; onPress: () => void; compact?: boolean }) {
+export function HouseholdScorePill({ label, payload, onPress, compact, readable = false }: { label: string; payload: HouseholdScorePayload; onPress: () => void; compact?: boolean; readable?: boolean }) {
   const c = fitColor(payload.score);
   return (
     <Pressable
@@ -54,8 +54,8 @@ export function HouseholdScorePill({ label, payload, onPress, compact }: { label
       style={[st.pill, { borderColor: c + '66', backgroundColor: c + '1F' }, compact && { paddingVertical: 1 }]}
       hitSlop={6}
     >
-      <Text style={[st.pillText, { color: c }]}>{label} {payload.score}%</Text>
-      <Text style={[st.pillText, { color: c, marginLeft: 4 }]}>{'\u203A'}</Text>
+      <Text style={[st.pillText, readable && { fontSize: 14 }, { color: c }]}>{label} {payload.score}%</Text>
+      <Text style={[st.pillText, readable && { fontSize: 14 }, { color: c, marginLeft: 4 }]}>{'\u203A'}</Text>
     </Pressable>
   );
 }
@@ -116,22 +116,24 @@ export function HouseholdBreakdownSheet({
  * "Apartment fit X%" and "You & the host Y%" side by side; otherwise it is exactly ApartmentFitRow.
  */
 export function FitWithHostRow({
-  listing, fit, ink, muted, compact, onPressPrompt, dark = false, enabled = LIVE_IN_HOST_MATCHING_ENABLED,
+  listing, fit, ink, muted, compact, onPressPrompt, dark = false, enabled = LIVE_IN_HOST_MATCHING_ENABLED, readable = false,
 }: {
   listing: ListingLike | null | undefined;
   fit: FitResult | null | undefined;
   ink?: string; muted?: string; compact?: boolean; onPressPrompt?: () => void; dark?: boolean; enabled?: boolean;
+  /** A1 card typography: 14px floor. */
+  readable?: boolean;
 }) {
   const host = useRenterHostScore(listing, enabled);
   const [open, setOpen] = React.useState(false);
   const [thanks, setThanks] = React.useState(false);
-  if (!host) return <ApartmentFitRow result={fit} ink={ink} muted={muted} compact={compact} onPressPrompt={onPressPrompt} />;
+  if (!host) return <ApartmentFitRow result={fit} ink={ink} muted={muted} compact={compact} onPressPrompt={onPressPrompt} readable={readable} />;
   const id = listing!.id;
   return (
     <View testID="fit-with-host-row">
-      {fit ? <ApartmentFitRow result={fit} ink={ink} muted={muted} compact={compact} onPressPrompt={onPressPrompt} labelPrefix="Apartment fit" /> : null}
+      {fit ? <ApartmentFitRow result={fit} ink={ink} muted={muted} compact={compact} onPressPrompt={onPressPrompt} labelPrefix="Apartment fit" readable={readable} /> : null}
       <View style={[st.hostRow, compact && { marginTop: 4 }]}>
-        <HouseholdScorePill label="You & the host" payload={host} compact={compact} onPress={() => { markHostBreakdownViewed(id); setOpen(true); }} />
+        <HouseholdScorePill label="You & the host" payload={host} compact={compact} readable={readable} onPress={() => { markHostBreakdownViewed(id); setOpen(true); }} />
         {!compact && host.reasons[0] ? <Text style={[st.reason, { color: ink ?? '#E8E8E8' }]} numberOfLines={1}>{host.reasons[0]}</Text> : null}
         {thanks ? <Text style={[st.reason, { color: muted ?? '#9AA0A6' }]} numberOfLines={1}>Thanks, noted for your roommate matches.</Text> : null}
       </View>

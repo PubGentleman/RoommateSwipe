@@ -2142,7 +2142,7 @@ export const ExploreScreen = () => {
               </View>
             ) : null}
             <View style={item.roomType === 'entire' ? styles.tagEntire : styles.tagRoom}>
-              <Text style={[styles.tagText, { color: '#FFFFFF' }]}>
+              <Text style={[styles.tagText]}>
                 {item.roomType === 'entire' ? 'ENTIRE UNIT' : item.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM'}
               </Text>
             </View>
@@ -2214,10 +2214,10 @@ export const ExploreScreen = () => {
                   if (!split) return null;
                   return (
                     <View
-                      style={{ backgroundColor: 'rgba(255,90,74,0.92)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}
+                      style={{ backgroundColor: '#FFF0EE', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}
                       testID={`native-card-per-person-${item.id}`}
                     >
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>{split.label}</Text>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>{split.label}</Text>
                     </View>
                   );
                 })()}
@@ -5704,7 +5704,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   propCard: {
-    borderRadius: 22,
+    borderRadius: 16,
     backgroundColor: theme.card,
     marginBottom: 16,
     borderWidth: 1,
@@ -5717,11 +5717,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     elevation: 4,
   },
   cardPhoto: {
-    height: 185,
+    height: 250,
     position: 'relative',
     overflow: 'hidden',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
   },
   photoBg: {
     ...StyleSheet.absoluteFillObject,
@@ -5735,39 +5735,40 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     top: 10,
     left: 10,
+    right: 112,
     flexDirection: 'row',
     gap: 5,
     flexWrap: 'wrap',
   },
   tagLease: {
-    backgroundColor: ACCENT,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: 'rgba(255,255,255,0.93)',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   tagSublet: {
-    backgroundColor: 'rgba(255,107,91,0.95)',
+    backgroundColor: 'rgba(255,255,255,0.93)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,1)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    borderColor: 'rgba(255,255,255,0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   tagEntire: {
-    backgroundColor: theme.surface3,
+    backgroundColor: 'rgba(255,255,255,0.93)',
     borderWidth: 1,
-    borderColor: theme.surface3,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    borderColor: 'rgba(255,255,255,0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   tagRoom: {
-    backgroundColor: 'rgba(46,204,113,0.95)',
+    backgroundColor: 'rgba(255,255,255,0.93)',
     borderWidth: 1,
-    borderColor: 'rgba(46,204,113,1)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    borderColor: 'rgba(255,255,255,0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   boostFeaturedBadge: {
     flexDirection: 'row',
@@ -5794,8 +5795,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 6,
   },
   tagText: {
-    color: '#FFFFFF',
-    fontSize: 10,
+    color: '#111111',
+    fontSize: 14,
     fontWeight: '800',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -5844,7 +5845,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   propNameText: {
     color: '#FFFFFF',
-    fontSize: 12.5,
+    fontSize: 16,
     fontWeight: '700',
     marginTop: 2,
     textShadowColor: 'rgba(0,0,0,0.7)',
@@ -5865,7 +5866,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   matchScoreText: {
     color: '#ff8878',
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
   },
   cardDetails: {
@@ -5892,7 +5893,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   detailChipText: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
   },
   availBadge: {
     backgroundColor: 'rgba(46,204,113,0.12)',
@@ -5904,7 +5905,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   availBadgeText: {
     color: '#2ecc71',
-    fontSize: 10.5,
+    fontSize: 14,
     fontWeight: '700',
   },
   locationRow2: {
@@ -5924,13 +5925,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginLeft: 'auto',
   },
   areaInfoPillText: {
-    color: palette.coral,
-    fontSize: 11,
+    color: '#C62F28',
+    fontSize: 14,
     fontWeight: '600',
   },
   locationText: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
   },
   transitRow: {
     flexDirection: 'row',
@@ -5941,24 +5942,24 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexWrap: 'wrap',
   },
   transitLineBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   transitLineText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
   transitExtraText: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginLeft: 2,
   },
   transitDistanceText: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginLeft: 6,
   },
@@ -5980,7 +5981,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hostAvatarText: {
     color: theme.text,
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
   },
   hostInfo: {
@@ -5993,7 +5994,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hostName: {
     color: theme.textSecondary,
-    fontSize: 11.5,
+    fontSize: 14,
     fontWeight: '600',
   },
   verifiedHostBadge: {
@@ -6008,13 +6009,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 2,
   },
   verifiedHostText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '700',
     color: '#3ECF8E',
   },
   hostStatus: {
     color: theme.textSecondary,
-    fontSize: 10.5,
+    fontSize: 14,
     marginTop: 1,
   },
   respBadge: {

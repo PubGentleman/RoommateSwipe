@@ -31,85 +31,55 @@ export function ApartmentCardMetaBadges({
   const hasDealbreakers = dealbreakers.length > 0;
   if (!hasMetaRow && !hasDealbreakers) return null;
 
-  const upfrontBg = isDark ? 'rgba(16,185,129,0.18)' : '#ECFDF5';
-  const upfrontBorder = isDark ? 'rgba(16,185,129,0.35)' : '#A7F3D0';
-  const upfrontInk = isDark ? '#6EE7B7' : '#065F46';
-
-  const freshBg = isDark ? '#262626' : '#F3F4F6';
-  const freshInk = isDark ? '#D1D5DB' : '#4B5563';
-
-  const interestBg = isDark ? 'rgba(255,90,74,0.18)' : '#FFF0EE';
-  const interestBorder = isDark ? 'rgba(255,90,74,0.35)' : '#FFD2CC';
-  const interestInk = isDark ? '#FF8B7F' : '#C93A2B';
-
-  const dealBg = isDark ? '#232326' : '#F8F9FA';
-  const dealBorder = isDark ? '#323236' : '#E5E7EB';
+  // A1 Clean Marketplace (Dec 27 2026): upfront / freshness / interest become a typographic "deal strip";
+  // dealbreakers become a borderless icon + text flow. Every label, icon and testID is kept.
+  const upfrontInk = isDark ? '#6EE7B7' : '#166534';
+  const freshInk = isDark ? '#D1D5DB' : '#374151';
+  const interestInk = isDark ? '#FF8B7F' : '#C62F28';
   const dealInk = isDark ? '#E5E7EB' : '#1F2937';
+  const dealIcon = isDark ? '#B8B8B8' : '#4A4F55';
+  const stripBg = isDark ? '#232326' : '#F8F9FA';
+  const stripBorder = isDark ? '#323236' : 'rgba(17,17,17,0.06)';
 
   return (
     <View style={styles.container}>
       {hasMetaRow ? (
-        <View style={[styles.row, compact && styles.rowCompact]}>
+        <View
+          style={[styles.dealStrip, compact && styles.dealStripCompact, { backgroundColor: stripBg, borderColor: stripBorder }]}
+          testID={testIDPrefix ? `${testIDPrefix}-deal-strip` : undefined}
+        >
           {upfrontCostTag ? (
-            <View
-              style={[
-                styles.pill,
-                compact && styles.pillCompact,
-                { backgroundColor: upfrontBg, borderColor: upfrontBorder, borderWidth: 1 },
-              ]}
-              testID={testIDPrefix ? `${testIDPrefix}-upfront` : undefined}
-            >
-              <Text style={[styles.pillText, compact && styles.pillTextCompact, { color: upfrontInk }]} numberOfLines={1}>
-                {upfrontCostTag}
-              </Text>
+            <View style={styles.item} testID={testIDPrefix ? `${testIDPrefix}-upfront` : undefined}>
+              <Text style={[styles.upfrontText, { color: upfrontInk }]}>{upfrontCostTag}</Text>
             </View>
           ) : null}
+          {upfrontCostTag && freshnessBadge ? <Text style={[styles.sep, { color: isDark ? '#B8BDC7' : '#5F6672' }]}>·</Text> : null}
           {freshnessBadge ? (
-            <View
-              style={[styles.pill, compact && styles.pillCompact, { backgroundColor: freshBg }]}
-              testID={testIDPrefix ? `${testIDPrefix}-freshness` : undefined}
-            >
-              <Feather name="clock" size={compact ? 10 : 11} color={freshInk} />
-              <Text style={[styles.pillText, compact && styles.pillTextCompact, { color: freshInk }]} numberOfLines={1}>
-                {freshnessBadge}
-              </Text>
+            <View style={styles.item} testID={testIDPrefix ? `${testIDPrefix}-freshness` : undefined}>
+              <Feather name="clock" size={14} color={freshInk} />
+              <Text style={[styles.freshText, { color: freshInk }]}>{freshnessBadge}</Text>
             </View>
           ) : null}
           {interestLabel ? (
             <View
-              style={[
-                styles.pill,
-                compact && styles.pillCompact,
-                { backgroundColor: interestBg, borderColor: interestBorder, borderWidth: 1 },
-              ]}
+              style={[styles.item, styles.interestItem]}
               testID={testIDPrefix ? `${testIDPrefix}-interest-count` : undefined}
             >
-              <Feather name="users" size={compact ? 10 : 11} color={interestInk} />
-              <Text style={[styles.pillText, compact && styles.pillTextCompact, { color: interestInk }]} numberOfLines={1}>
-                {interestLabel}
-              </Text>
+              <Feather name="users" size={14} color={interestInk} />
+              <Text style={[styles.interestText, { color: interestInk }]}>{interestLabel}</Text>
             </View>
           ) : null}
         </View>
       ) : null}
       {hasDealbreakers ? (
         <View
-          style={[styles.row, compact && styles.rowCompact]}
+          style={[styles.flow, compact && styles.flowCompact]}
           testID={testIDPrefix ? `${testIDPrefix}-dealbreakers` : undefined}
         >
           {dealbreakers.map((spec) => (
-            <View
-              key={spec.key}
-              style={[
-                styles.pill,
-                compact && styles.pillCompact,
-                { backgroundColor: dealBg, borderColor: dealBorder, borderWidth: 1 },
-              ]}
-            >
-              <Feather name={spec.icon as any} size={compact ? 10 : 12} color={dealInk} />
-              <Text style={[styles.pillText, compact && styles.pillTextCompact, { color: dealInk }]} numberOfLines={1}>
-                {spec.label}
-              </Text>
+            <View key={spec.key} style={styles.flowItem}>
+              <Feather name={spec.icon as any} size={15} color={dealIcon} />
+              <Text style={[styles.flowText, { color: dealInk }]}>{spec.label}</Text>
             </View>
           ))}
         </View>
@@ -120,38 +90,74 @@ export function ApartmentCardMetaBadges({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 5,
+    gap: 8,
     marginTop: 4,
   },
-  row: {
+  dealStrip: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 5,
+    columnGap: 7,
+    rowGap: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
-  rowCompact: {
-    gap: 4,
+  dealStripCompact: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
-  pill: {
+  item: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
     maxWidth: '100%',
   },
-  pillCompact: {
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+  interestItem: {
+    flexBasis: '100%',
   },
-  pillText: {
-    fontSize: 12,
+  sep: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  upfrontText: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '700',
+  },
+  freshText: {
+    fontSize: 14,
+    lineHeight: 19,
     fontWeight: '600',
   },
-  pillTextCompact: {
-    fontSize: 10.5,
+  interestText: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '700',
+  },
+  flow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 14,
+    rowGap: 6,
+    paddingVertical: 2,
+  },
+  flowCompact: {
+    columnGap: 10,
+  },
+  flowItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    maxWidth: '100%',
+  },
+  flowText: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '600',
+    flexShrink: 1,
   },
 });
 

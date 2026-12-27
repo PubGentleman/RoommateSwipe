@@ -37,14 +37,16 @@ export function ApartmentCardActionBar({
   superTestID,
 }: ApartmentCardActionBarProps) {
   const borderTopColor = isDark ? '#2E2E2E' : '#EAEAE6';
-  const neutralBg = isDark ? '#262626' : '#F4F4F2';
+  // A1 Clean Marketplace (Dec 27 2026): Save = white outline, Interested = coral with #111111 ink, Super = amber tint.
+  const neutralBg = isDark ? '#262626' : '#FFFFFF';
+  const saveBorder = isDark ? '#3A3A3A' : '#D1D5DB';
   const neutralInk = isDark ? '#F4F4F2' : '#111111';
   const coral = '#FF5A4A';
   const coralTint = isDark ? 'rgba(255,90,74,0.2)' : '#FFF0EE';
   const coralText = isDark ? '#FF8B7F' : '#C93A2B';
   const superBg = isDark ? 'rgba(245,158,11,0.2)' : '#FFF7E6';
-  const superBorder = isDark ? 'rgba(245,158,11,0.35)' : '#FDE68A';
-  const superInk = isDark ? '#FCD34D' : '#92400E';
+  const superBorder = isDark ? 'rgba(245,158,11,0.35)' : '#FFB000';
+  const superInk = isDark ? '#FCD34D' : '#111111';
   const interestedActiveBg = isDark ? 'rgba(22,163,74,0.22)' : '#ECFDF5';
   const interestedActiveBorder = isDark ? 'rgba(22,163,74,0.45)' : '#A7F3D0';
   const interestedActiveInk = isDark ? '#86EFAC' : '#065F46';
@@ -70,13 +72,13 @@ export function ApartmentCardActionBar({
           {
             flex: compact ? 0.9 : 1,
             backgroundColor: saved ? coralTint : neutralBg,
-            borderColor: saved ? coral : 'transparent',
-            borderWidth: saved ? 1 : 0,
+            borderColor: saved ? coral : saveBorder,
+            borderWidth: 1,
             opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
           },
         ]}
       >
-        <Feather name="bookmark" size={compact ? 12 : 14} color={saved ? coralText : neutralInk} />
+        <Feather name="bookmark" size={compact ? 14 : 16} color={saved ? coralText : neutralInk} />
         <Text
           style={[styles.btnText, compact && styles.btnTextCompact, { color: saved ? coralText : neutralInk }]}
           numberOfLines={1}
@@ -106,11 +108,11 @@ export function ApartmentCardActionBar({
       >
         <Feather
           name={interested ? 'check' : 'heart'}
-          size={compact ? 12 : 14}
-          color={interested ? interestedActiveInk : '#FFFFFF'}
+          size={compact ? 14 : 16}
+          color={interested ? interestedActiveInk : '#111111'}
         />
         <Text
-          style={[styles.btnText, compact && styles.btnTextCompact, { color: interested ? interestedActiveInk : '#FFFFFF' }]}
+          style={[styles.btnText, compact && styles.btnTextCompact, { color: interested ? interestedActiveInk : '#111111' }]}
           numberOfLines={1}
         >
           {interested ? 'Interested ✓' : 'Interested'}
@@ -135,7 +137,7 @@ export function ApartmentCardActionBar({
           },
         ]}
       >
-        <Feather name="star" size={compact ? 12 : 14} color={superInk} />
+        <Feather name="star" size={compact ? 14 : 16} color={superInk} />
         <Text
           style={[styles.btnText, compact && styles.btnTextCompact, { color: superInk }]}
           numberOfLines={1}
@@ -162,27 +164,27 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   btn: {
-    minHeight: 40,
-    borderRadius: 999,
+    minHeight: 46,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
+    gap: 3,
+    paddingHorizontal: 2,
     minWidth: 0,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   btnCompact: {
-    minHeight: 32,
+    minHeight: 44,
     gap: 3,
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
   },
   btnText: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
   },
   btnTextCompact: {
-    fontSize: 11,
+    fontSize: 14,
   },
 });
 
