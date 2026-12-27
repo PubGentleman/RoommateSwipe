@@ -514,7 +514,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 
         <View style={{ flex: 1, minHeight: 16 }} />
         <Text style={{ fontSize: 14, lineHeight: 20, color: C.ink3, paddingHorizontal: 10, marginTop: 8 }} testID="sidebar-legal-footer">
-          Free to start for hosts and renters. NYC 18+ · Fair Housing · Tech platform, no broker fees.
+          Free to start for hosts and renters.
         </Text>
 
         {showUpgrade ? (

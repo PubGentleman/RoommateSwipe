@@ -27,16 +27,16 @@ CREATE POLICY plan_catalog_read ON public.plan_catalog FOR SELECT USING (true);
 
 INSERT INTO public.plan_catalog (plan_id, account_type, label, monthly_cents, annual_cents, claims_per_month, active_groups, listings, seats, outreach_per_day, pi_calls_per_month, ai_chat_per_day, shortlist, free_boosts_per_month, simultaneous_boosts, contract_only) VALUES
   ('agent_free', 'agent', 'Agent Free (listings only)', 0, 0, 0, 0, 1, 1, 0, 10, 5, 5, 0, 0, false),
-  ('agent_solo', 'agent', 'Agent Solo', 14900, 149000, 5, 3, 10, 1, 5, 150, 20, 10, 2, 3, false),
-  ('agent_pro', 'agent', 'Agent Pro', 24900, 249000, 15, 10, -1, 1, 10, 300, 100, 50, 3, 5, false),
-  ('agent_business', 'agent', 'Agent Business', 44900, 449000, 40, -1, -1, 1, 20, 600, 500, -1, 5, 15, false),
-  ('company_starter', 'company', 'Company Starter', 24900, 249000, 12, 10, 25, 3, 10, 300, 100, 100, 3, 5, false),
-  ('company_pro', 'company', 'Company Pro', 49900, 499000, 40, -1, 100, 10, 20, 800, 500, -1, 5, 10, false),
+  ('agent_solo', 'agent', 'Agent Solo', 4900, 49000, 5, 3, 10, 1, 5, 150, 20, 10, 2, 3, false),
+  ('agent_pro', 'agent', 'Agent Pro', 9900, 99000, 15, 10, -1, 1, 10, 300, 100, 50, 3, 5, false),
+  ('agent_business', 'agent', 'Agent Business', 17900, 179000, 40, -1, -1, 1, 20, 600, 500, -1, 5, 15, false),
+  ('company_starter', 'company', 'Company Starter', 12900, 129000, 12, 10, 25, 3, 10, 300, 100, 100, 3, 5, false),
+  ('company_pro', 'company', 'Company Pro', 24900, 249000, 40, -1, 100, 10, 20, 800, 500, -1, 5, 10, false),
   ('company_enterprise', 'company', 'Enterprise', NULL, NULL, -1, -1, -1, -1, -1, -1, -1, -1, 10, -1, true),
   ('host_free', 'host', 'Host Free', 0, 0, 1, 1, 1, 1, 0, 5, 5, 0, 0, 0, false),
-  ('host_starter', 'host', 'Host Starter', 2499, 24990, 5, 3, 5, 1, 3, 30, 20, 0, 1, 1, false),
-  ('host_pro', 'host', 'Host Pro', 5499, 54990, 15, 5, -1, 1, 5, 100, 100, 0, 1, 3, false),
-  ('host_business', 'host', 'Host Business', 10999, 109990, 40, 10, -1, 1, 10, 200, 200, 0, 2, 10, false),
+  ('host_starter', 'host', 'Host Starter', 1999, 19990, 5, 3, 5, 1, 3, 30, 20, 0, 1, 1, false),
+  ('host_pro', 'host', 'Host Pro', 3999, 39990, 15, 5, -1, 1, 5, 100, 100, 0, 1, 3, false),
+  ('host_business', 'host', 'Host Business', 7999, 79990, 40, 10, -1, 1, 10, 200, 200, 0, 2, 10, false),
   ('renter_free', 'renter', 'Renter (free)', 0, 0, 0, 0, 0, 1, 0, 0, 5, 0, 0, 0, false)
 ON CONFLICT (plan_id) DO UPDATE SET
   account_type = EXCLUDED.account_type,

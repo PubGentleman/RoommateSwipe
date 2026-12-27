@@ -98,19 +98,19 @@ export function PiSmartPricingCard({ subject, onApply, rentEditable = true, curr
 }
 
 const st = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFFFFF', padding: 12, gap: 8, marginTop: 4, marginBottom: 16 },
+  card: { borderWidth: 1, borderColor: '#E4E6EB', borderRadius: 16, backgroundColor: '#FFFFFF', padding: 14, gap: 8, marginTop: 4, marginBottom: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#111111' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rangeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   range: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: '#111111' },
-  badge: { borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFB000', paddingHorizontal: 8, paddingVertical: 3 },
+  badge: { borderRadius: 999, backgroundColor: '#FFB000', paddingHorizontal: 10, paddingVertical: 3 },
   badgeText: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#111111' },
   body: { fontSize: 15, lineHeight: 21, color: '#111111' },
   disclosure: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: '#111111', borderLeftWidth: 3, borderLeftColor: '#FFB000', paddingLeft: 8 },
   list: { gap: 4 },
   bullet: { fontSize: 14, lineHeight: 19, color: '#111111' },
-  apply: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 4, backgroundColor: '#FFB000', borderWidth: 1, borderColor: '#111111', justifyContent: 'center' },
+  apply: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFB000', justifyContent: 'center' },
   applyText: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#111111' },
   small: { fontSize: 14, lineHeight: 18, color: '#111111' },
 });

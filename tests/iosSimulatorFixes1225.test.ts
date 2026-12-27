@@ -182,7 +182,9 @@ describe('6. Messages empty state is not duplicated', () => {
 describe('7. Pricing renter subtitle', () => {
   it('says paid upgrades are off during beta', () => {
     const src = read('screens/web/marketing/WebPricingScreen.tsx');
-    expect(src).toContain('sub="Paid upgrades are turned off during beta."');
+    // Dec 27 2026: the single renter card became three renter cards; the beta note now sits under the grid.
+    expect(src).toContain('Paid upgrades are turned off during beta.');
+    expect(src).toContain('sub="Free during beta · Coming soon"');
     expect(src).not.toContain('sub="Optional paid upgrades are available"');
   });
 });

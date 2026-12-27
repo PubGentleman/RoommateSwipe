@@ -31,7 +31,9 @@ describe('Explore Wave 1 (CTO-64)', () => {
   it('Ask Pi button uses Direction A flat amber with ink keyline (violet retired) and renders once on Listing Detail', () => {
     const piBtn = read('components/pi/PiAskListingBreakdown.tsx');
     expect(piBtn).toContain("backgroundColor: '#FFB000'");
-    expect(piBtn).toContain("borderColor: '#111111'");
+    // Dec 27 2026: D3 cleanup removed the black keyline from the amber Ask Pi button.
+    expect(piBtn).not.toContain("borderColor: '#111111'");
+    expect(piBtn).toContain("#FFB000");
     expect(s).toContain('<PiAskListingBreakdown');
     expect(s).not.toContain('style={styles.askPiFab}');
   });

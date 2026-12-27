@@ -88,25 +88,6 @@ export default function WebHomeScreen() {
         </View>
       </View>
 
-      <View style={s.priceBand}>
-        <View style={s.bandHead}>
-          <Text style={s.priceTitle}>Pricing</Text>
-          <Text style={s.priceNote}>Plans are flat monthly fees. Not per match, lease, or placement.</Text>
-        </View>
-        <View style={[s.priceGrid, { flexDirection: isWide ? 'row' : 'column' }]}>
-          {[
-            { name: 'Free', price: '$0' },
-            { name: 'Plus', price: '$14.99' },
-            { name: 'Elite', price: '$29.99' },
-          ].map((plan) => (
-            <View key={plan.name} style={s.priceCell}>
-              <Text style={s.priceName}>{plan.name}</Text>
-              <Text style={s.priceVal}>{plan.price}{plan.price !== '$0' ? <Text style={s.priceMo}>/mo</Text> : null}</Text>
-              <Text style={s.priceFee}>Flat monthly fee.</Text>
-            </View>
-          ))}
-        </View>
-      </View>
     </MarketingShell>
   );
 }
@@ -198,26 +179,4 @@ const s = StyleSheet.create({
   howNum: { fontSize: 16, fontWeight: '800', color: M.onPrimary, ...FONT_DISPLAY },
   howStep: { fontSize: 18, fontWeight: '700', color: M.ink, ...FONT_DISPLAY },
   howBody: { fontSize: 14, lineHeight: 21, color: M.ink2, ...FONT_BODY },
-  priceBand: { backgroundColor: M.bg2, paddingBottom: 36 },
-  priceTitle: { fontSize: 28, fontWeight: '800', color: M.ink, letterSpacing: -0.4, ...FONT_DISPLAY },
-  priceNote: { fontSize: 14, color: M.ink2, ...FONT_BODY },
-  priceGrid: {
-    width: '100%',
-    maxWidth: 1200,
-    marginHorizontal: 'auto' as any,
-    paddingHorizontal: 20,
-    gap: 16,
-  },
-  priceCell: {
-    flex: 1,
-    padding: 20,
-    gap: 6,
-    backgroundColor: M.bg,
-    borderRadius: 16,
-    ...CARD_SHADOW,
-  },
-  priceName: { fontSize: 14, fontWeight: '700', color: M.ink, ...FONT_BODY },
-  priceVal: { fontSize: 32, fontWeight: '800', color: M.ink, fontVariantNumeric: 'tabular-nums', ...FONT_DISPLAY },
-  priceMo: { fontSize: 14, fontWeight: '500', color: M.ink2, ...FONT_BODY },
-  priceFee: { fontSize: 14, color: M.ink2, ...FONT_BODY },
 });

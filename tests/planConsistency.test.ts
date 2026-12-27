@@ -22,16 +22,16 @@ const ROOT = path.resolve(__dirname, '..');
 /** Brainstorm pricing-suggestion.md §1.2 + host tiers (§2/§6), as approved. */
 const EXPECTED: Record<string, { monthly: number | null; claims: number; groups: number; listings: number; seats: number; outreach: number; pi: number }> = {
   agent_free:         { monthly: 0,     claims: 0,  groups: 0,  listings: 1,   seats: 1,  outreach: 0,  pi: 10 },
-  agent_solo:         { monthly: 14900, claims: 5,  groups: 3,  listings: 10,  seats: 1,  outreach: 5,  pi: 150 },
-  agent_pro:          { monthly: 24900, claims: 15, groups: 10, listings: -1,  seats: 1,  outreach: 10, pi: 300 },
-  agent_business:     { monthly: 44900, claims: 40, groups: -1, listings: -1,  seats: 1,  outreach: 20, pi: 600 },
-  company_starter:    { monthly: 24900, claims: 12, groups: 10, listings: 25,  seats: 3,  outreach: 10, pi: 300 },
-  company_pro:        { monthly: 49900, claims: 40, groups: -1, listings: 100, seats: 10, outreach: 20, pi: 800 },
+  agent_solo:         { monthly: 4900, claims: 5,  groups: 3,  listings: 10,  seats: 1,  outreach: 5,  pi: 150 },
+  agent_pro:          { monthly: 9900, claims: 15, groups: 10, listings: -1,  seats: 1,  outreach: 10, pi: 300 },
+  agent_business:     { monthly: 17900, claims: 40, groups: -1, listings: -1,  seats: 1,  outreach: 20, pi: 600 },
+  company_starter:    { monthly: 12900, claims: 12, groups: 10, listings: 25,  seats: 3,  outreach: 10, pi: 300 },
+  company_pro:        { monthly: 24900, claims: 40, groups: -1, listings: 100, seats: 10, outreach: 20, pi: 800 },
   company_enterprise: { monthly: null,  claims: -1, groups: -1, listings: -1,  seats: -1, outreach: -1, pi: -1 },
 };
 const HOST_EXPECTED: Record<string, { monthly: number; listings: number }> = {
-  host_free: { monthly: 0, listings: 1 }, host_starter: { monthly: 2499, listings: 5 },
-  host_pro: { monthly: 5499, listings: -1 }, host_business: { monthly: 10999, listings: -1 },
+  host_free: { monthly: 0, listings: 1 }, host_starter: { monthly: 1999, listings: 5 },
+  host_pro: { monthly: 3999, listings: -1 }, host_business: { monthly: 7999, listings: -1 },
 };
 
 describe('pricing.ts matches the approved tables', () => {
@@ -42,7 +42,7 @@ describe('pricing.ts matches the approved tables', () => {
       if (p.monthlyCents) expect(p.annualCents).toBe(p.monthlyCents * 10);
     }
   });
-  it('hosts: Free, $24.99, $54.99, $109.99; listings 1/5/∞/∞', () => {
+  it('hosts: Free, $19.99, $39.99, $79.99; listings 1/5/∞/∞', () => {
     for (const [id, e] of Object.entries(HOST_EXPECTED)) {
       expect({ monthly: PLANS[id as PlanId].monthlyCents, listings: PLANS[id as PlanId].listings }, id).toEqual(e);
     }
@@ -64,8 +64,10 @@ describe('pricing.ts matches the approved tables', () => {
       const c = r.split('|').slice(1, -1).map((x) => x.replace(/\*/g, '').trim());
       const id = byLabel[c[0]]; if (!id) continue;
       const p = PLANS[id as PlanId];
-      expect([num(c[1]) * 100, num(c[3]), num(c[4]), num(c[5]), num(c[6]), num(c[7]), num(c[8])], id)
-        .toEqual([p.monthlyCents, p.claimsPerMonth, p.activeGroups, p.listings, p.seats, p.outreachPerDay, p.piCallsPerMonth]);
+      // Dec 27 2026 (Errol, 5:25 AM ET): Agent/Company monthly prices were lowered for launch, so the historical
+      // brainstorm doc keeps the old prices. Allowances (claims, groups, listings, seats, outreach, Pi) must still match.
+      expect([num(c[3]), num(c[4]), num(c[5]), num(c[6]), num(c[7]), num(c[8])], id)
+        .toEqual([p.claimsPerMonth, p.activeGroups, p.listings, p.seats, p.outreachPerDay, p.piCallsPerMonth]);
       checked++;
     }
     expect(checked).toBe(6);
@@ -105,7 +107,7 @@ describe('client copies are generated from pricing.ts', () => {
   it('utils/hostPricing HOST_PLANS', () => {
     for (const [k, id] of Object.entries(HOST_PLAN_KEY_TO_ID)) {
       const h = (HOST_PLANS as any)[k], p = PLANS[id];
-      expect([h.price * 100, h.listingsIncluded === Infinity ? -1 : h.listingsIncluded, h.freeBoosts, h.simultaneousBoosts, h.overagePerListing], k)
+      expect([Math.round(h.price * 100), h.listingsIncluded === Infinity ? -1 : h.listingsIncluded, h.freeBoosts, h.simultaneousBoosts, h.overagePerListing], k)
         .toEqual([p.monthlyCents ?? 0, p.listings, p.freeBoostsPerMonth, p.simultaneousBoosts, 0]);
     }
   });

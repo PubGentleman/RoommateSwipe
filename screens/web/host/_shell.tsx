@@ -113,7 +113,7 @@ export function Btn({
   const padV = size === 'sm' ? 6 : 10;
   const fontSize = size === 'sm' ? 12 : 14;
   const variantBg =
-    variant === 'primary' ? { backgroundColor: H.primary, borderColor: '#111111' } :
+    variant === 'primary' ? { backgroundColor: H.primary, borderColor: H.primary } :
     variant === 'outline' ? { backgroundColor: H.bg, borderColor: H.line } :
     { backgroundColor: 'transparent', borderColor: 'transparent' };
   const txt = variant === 'primary' ? AA.onBrand : // AA: white on coral was 2.78:1, dark ink is 6.43:1
@@ -126,7 +126,7 @@ export function Btn({
       accessibilityLabel={label}
       style={[{
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-        paddingHorizontal: padH, paddingVertical: padV, borderRadius: 10, borderWidth: 1,
+        paddingHorizontal: padH, paddingVertical: padV, borderRadius: 999, borderWidth: 1,
       }, variantBg, full ? { width: '100%' } : null, disabled ? { opacity: 0.5 } : null, style]}
     >
       {feather ? <Feather name={feather} size={fontSize + 2} color={txt} /> : icon ? <Text style={{ fontSize: fontSize + 2, color: txt }}>{icon}</Text> : null}

@@ -205,7 +205,9 @@ describe('one-tap apply', () => {
     expect(card).toMatch(/onApply\(rent\)/);
     expect(card).not.toMatch(/supabase|\.insert\(|\.update\(|\.upsert\(|handlePublish|handleSave\(/i);
     expect(card).toMatch(/#FFB000/);
-    expect(card).toMatch(/borderColor: '#111111'/);
+    // Dec 27 2026: D3 cleanup replaced the black Transit Grid keyline with a soft #E4E6EB hairline.
+    expect(card).toMatch(/borderColor: '#E4E6EB'/);
+    expect(card).not.toMatch(/borderColor: '#111111'/);
     expect(card).not.toMatch(/shadow(Color|Offset|Opacity|Radius)|elevation/i);
     expect(card).not.toMatch(/#(7c3aed|8b5cf6|6d28d9|a78bfa|violet)/i);
     const mobile = read('screens/host/CreateEditListingScreen.tsx');

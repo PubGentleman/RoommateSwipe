@@ -803,12 +803,12 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   accessibilityState={{ selected: on }}
                   testID={'explore-sort-' + opt.key}
                   style={{
-                    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4,
-                    borderWidth: 1, borderColor: on ? '#111111' : '#D4D4D0',
-                    backgroundColor: on ? '#111111' : '#FFFFFF',
+                    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999,
+                    borderWidth: 1, borderColor: on ? palette.coral : '#E4E6EB',
+                    backgroundColor: on ? palette.coral : '#FFFFFF',
                   }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: on ? '#FFFFFF' : '#111111' }}>{opt.label}</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#111111' }}>{opt.label}</Text>
                 </Pressable>
               );
             })}
@@ -965,7 +965,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         ...(piListing.amenities?.length ? [`Amenities: ${piListing.amenities.slice(0, 5).join(', ')}`] : []),
         'Messaging the host on this listing is free.',
       ] : []}
-      footnote="Pi summarizes listing facts entered by the host. Pi chat learning is off by default and strictly opt-in. Fair Housing laws apply."
+      footnote="Pi summarizes listing facts entered by the host. Pi chat learning is off by default and strictly opt-in."
       actionLabel="Open full chat with Pi"
       onAction={() => { setPiListing(null); openAi(); }}
     />
@@ -1128,7 +1128,7 @@ const fs = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999,
     borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
   },
-  choiceActive: { backgroundColor: palette.coral, borderColor: '#111111' },
+  choiceActive: { backgroundColor: palette.coral, borderColor: palette.coral },
   choiceText: { fontSize: 13, color: C.ink2, fontWeight: '600' },
   choiceTextActive: { color: '#111111' },
   footer: {
@@ -1212,7 +1212,7 @@ const s = StyleSheet.create({
   activeChipsLabel: { fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 0.4, textTransform: 'uppercase' },
   activeChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 2,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
     backgroundColor: C.primaryLight, borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)',
   },
   activeChipText: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
@@ -1261,7 +1261,7 @@ const s = StyleSheet.create({
   railPrompt: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 10 },
   railPromptText: { fontSize: 14, fontWeight: '600', color: '#111111' },
   railNote: { fontSize: 14, color: LIGHT.amberText, marginTop: 4 },
-  cardTagBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#111111', gap: 8 },
+  cardTagBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, gap: 8 },
   cardHostTag: { position: 'absolute' as any, left: 10, bottom: 10, fontSize: 14, fontWeight: '700', color: '#111111', backgroundColor: '#FFFFFF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   photoPlaceholderText: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: '#4A4F55' },
   cardBody: { padding: 12, gap: 6 },

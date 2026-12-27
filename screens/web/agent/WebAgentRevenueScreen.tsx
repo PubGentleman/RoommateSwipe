@@ -36,10 +36,10 @@ const PLAN_INFO: Record<string, { label: string; priceCents: number; perks: stri
   pay_per_use: { label: 'Free', priceCents: 0, perks: ['Up to 5 active groups', 'Basic AI suggestions'], nextLabel: 'Upgrade to Starter' },
   starter: { label: 'Starter', priceCents: 4900, perks: ['Up to 10 active groups', 'Basic AI suggestions'], nextLabel: 'Upgrade to Pro' },
   pro: { label: 'Pro', priceCents: 9900, perks: ['AI group suggestions', '25 active groups', 'Priority matching'], nextLabel: 'Upgrade to Business' },
-  business: { label: 'Business', priceCents: 14900, perks: ['Unlimited groups', 'Top of search', 'Dedicated support'] },
+  business: { label: 'Business', priceCents: 17900, perks: ['Unlimited groups', 'Top of search', 'Dedicated support'] },
   agent_starter: { label: 'Starter', priceCents: 4900, perks: ['Up to 10 active groups', 'Basic AI suggestions'], nextLabel: 'Upgrade to Pro' },
   agent_pro: { label: 'Pro', priceCents: 9900, perks: ['AI group suggestions', '25 active groups', 'Priority matching'], nextLabel: 'Upgrade to Business' },
-  agent_business: { label: 'Business', priceCents: 14900, perks: ['Unlimited groups', 'Top of search', 'Dedicated support'] },
+  agent_business: { label: 'Business', priceCents: 17900, perks: ['Unlimited groups', 'Top of search', 'Dedicated support'] },
 };
 
 export default function WebAgentRevenueScreen() {

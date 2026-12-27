@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
-import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
+import { getRhomeColors } from '../../theme/rhomeTokens';
+import { Badge, Button } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import { intentUpdatesForWebPath, saveRenterIntent } from '../../utils/renterIntent';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
-import { palette } from '../../constants/tokens';
+// D3 light theme, pinned (Errol, Dec 27 2026 5:39 AM ET): this gate used the CSS-variable palette, which
+// turns dark when the device prefers dark mode, hiding the logo. Light D3 tokens keep it readable.
+const L = getRhomeColors('light');
+const C = { bg: L.surface, bg2: L.bg, ink: L.ink, ink2: L.muted, ink3: L.muted, line: L.rule, primaryDark: L.coralText };
 const PATHS = [
-  { id: 'roommates', icon: '👥', emoji: '🤝', label: 'Find roommates first', desc: 'Match with compatible people, then find an apartment together.', features: ['Swipe-to-match', 'Group apartment shortlisting', 'Compatibility insights'], color: palette.coral, gradient: [palette.coral, palette.coral] },
-  { id: 'have_group', icon: '👨‍👩‍👧', emoji: '🏘️', label: 'I have a group already', desc: 'You and your roommates are set — just need a place to live.', features: ['Group profile', 'Coordinated apartment search', 'Shortlist together'], color: '#4ECDC4', gradient: ['#4ECDC4', '#5B7FFF'] },
-  { id: 'with_partner', icon: '💑', emoji: '💕', label: "I'm searching with my partner", desc: 'Looking for a place for two — or to add one more roommate.', features: ['Couple profile', 'Joint preferences', 'Optional 3rd roommate'], color: '#FFB000', gradient: ['#FFB000', '#FFB000'] },
-  { id: 'solo', icon: '🛏️', emoji: '✨', label: 'Solo room or studio', desc: 'Just looking for a private room or a studio of your own.', features: ['Curated listings', 'No roommate matching', 'Direct host messaging'], color: '#3ECF8E', gradient: ['#3ECF8E', '#4ECDC4'] },
-  { id: 'entire_apartment', icon: '🏠', emoji: '🏡', label: 'Entire apartment, just for me', desc: "I'll rent the whole place — no roommates needed.", features: ['Premium listings', 'Direct host outreach', 'Full apartments only'], color: '#FFA500', gradient: ['#FFA500', palette.coral] },
-  { id: 'not_sure', icon: '🤔', emoji: '🧭', label: "I'm not sure yet", desc: 'Keep your options open. You can browse roommates and every kind of listing.', features: ['Roommate matching', 'All listing types', 'Change any time'], color: '#64748B', gradient: ['#94A3B8', '#64748B'] },
+  { id: 'roommates', icon: '👥', label: 'Find roommates', desc: 'Match with compatible roommates and shortlist apartments together.' },
+  { id: 'solo', icon: '🛏️', label: 'Find a room or studio', desc: 'Browse private rooms and studios with direct host messaging.' },
+  { id: 'entire_apartment', icon: '🏠', label: 'Find a whole apartment', desc: 'Rent an entire apartment on your own — direct host inquiries.' },
+  { id: 'have_group', icon: '🏘️', label: 'I have a group or partner', desc: 'Searching with friends or a partner? Form a group and shortlist together.' },
 ];
 
 /**
@@ -24,6 +26,8 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
   const { user, updateUser, logout } = useAuth();
   const [pick, setPick] = useState<string>('roommates');
   const [signingOut, setSigningOut] = useState(false);
+  const { width } = useWindowDimensions();
+  const narrow = width < 768;
 
   // qa17: the onboarding gate had no way out for someone signed in with the wrong account.
   const onSignOut = async () => {
@@ -57,54 +61,55 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg2 }}>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, paddingBottom: 60 }}>
-      <View style={{ marginBottom: 20 }} testID="intent-brand"><WebBrandLogo height={34} /></View>
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: narrow ? 16 : 32, paddingBottom: 60 }}>
+      <View style={{ marginBottom: 20 }} testID="intent-brand"><WebBrandLogo height={34} tone="onLight" /></View>
       <View style={s.heroBlock}>
-        <Text style={s.kicker}>WELCOME TO RHOME</Text>
-        <H2 style={{ fontSize: 32, marginBottom: 12, marginTop: 8 }}>What are you looking for?</H2>
-        <Sub style={{ fontSize: 16, lineHeight: 24, maxWidth: 580 }}>
+        <Text style={s.kicker}>Welcome to Rhome</Text>
+        <Text role="heading" aria-level={2} style={{ fontSize: narrow ? 26 : 32, fontWeight: '800', color: C.ink, letterSpacing: -0.4, marginBottom: 12, marginTop: 8 }}>What are you looking for?</Text>
+        <Text style={{ fontSize: 16, lineHeight: 24, maxWidth: 580, color: C.ink2 }}>
           Pick the path that fits where you are right now. You can always change this later in your profile.
-        </Sub>
+        </Text>
       </View>
 
-      <View style={s.grid}>
+      <View style={[s.grid, narrow && s.gridNarrow]}>
         {PATHS.map((p) => {
           const active = pick === p.id;
           return (
-            <Pressable key={p.id} onPress={() => setPick(p.id)} style={[s.pathCard, active && { borderColor: p.color, borderWidth: 2 }, active && (Platform.OS === 'web' ? ({ boxShadow: `0 8px 24px ${p.color}33` } as any) : null)]}>
-              <View style={[s.pathIcon, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${p.gradient[0]}, ${p.gradient[1]})` } as any) : { backgroundColor: p.color }]}>
-                <Text style={{ fontSize: 36 }}>{p.icon}</Text>
+            <Pressable
+              key={p.id}
+              onPress={() => setPick(p.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              testID={`intent-path-${p.id}`}
+              style={[s.pathCard, narrow ? s.pathCardNarrow : s.pathCardWide, active && s.pathCardActive]}
+            >
+              <View style={s.pathIcon}>
+                <Text style={{ fontSize: 22 }}>{p.icon}</Text>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <Text style={s.pathLabel}>{p.label}</Text>
-                {active ? <Badge variant="success">✓ Selected</Badge> : null}
-              </View>
-              <Text style={s.pathDesc}>{p.desc}</Text>
-              <View style={{ marginTop: 14, gap: 8 }}>
-                {p.features.map((f) => (
-                  <View key={f} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={{ color: p.color, fontWeight: '700' }}>✓</Text>
-                    <Text style={{ fontSize: 13, color: C.ink2 }}>{f}</Text>
-                  </View>
-                ))}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <Text style={[s.pathLabel, { flexShrink: 1 }]}>{p.label}</Text>
+                  {active ? <Badge variant="success">Selected</Badge> : null}
+                </View>
+                <Text style={s.pathDesc}>{p.desc}</Text>
               </View>
             </Pressable>
           );
         })}
       </View>
 
-      <Card style={{ marginTop: 32, padding: 24 }}>
+      <View style={s.noteCard}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
-          <View style={{ flex: 1, minWidth: 280 }}>
-            <H3>You're not locked in</H3>
-            <Sub style={{ marginTop: 4 }}>Change your path anytime from Settings → Search preferences. We'll keep your existing matches and listings.</Sub>
+          <View style={{ flex: 1, minWidth: narrow ? 0 : 280 }}>
+            <Text role="heading" aria-level={3} style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>You're not locked in</Text>
+            <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: C.ink2 }}>Change your path anytime from Settings → Search preferences. We'll keep your existing matches and listings.</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {/* No skip (Errol, Dec 2 2026): every path, including "I'm not sure yet", is a saved choice. */}
             <Button label="Continue →" size="lg" onPress={onContinue} />
           </View>
         </View>
-      </Card>
+      </View>
       {!isSettings ? (
         <Pressable
           onPress={onSignOut}
@@ -123,11 +128,16 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
 }
 
 const s = StyleSheet.create({
-  heroBlock: { marginBottom: 32, maxWidth: 720 },
-  kicker: { fontSize: 12, color: C.primaryDark, fontWeight: '800', letterSpacing: 1.4 },
+  heroBlock: { marginBottom: 20, maxWidth: 720 },
+  kicker: { alignSelf: 'flex-start', fontSize: 13, color: C.primaryDark, fontWeight: '700', backgroundColor: L.coralTint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden' },
   grid: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
-  pathCard: { width: 'calc(33.333% - 11px)' as any, padding: 24, backgroundColor: C.bg, borderRadius: R.lg, borderWidth: 1, borderColor: C.line },
-  pathIcon: { width: 64, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  gridNarrow: { flexDirection: 'column', flexWrap: 'nowrap' },
+  pathCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}) },
+  pathCardWide: { width: 'calc(50% - 8px)' as any },
+  pathCardNarrow: { width: '100%' as any, padding: 14 },
+  pathCardActive: { borderColor: '#FF5A4A', borderWidth: 2 },
+  noteCard: { marginTop: 20, padding: 16, backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.line },
+  pathIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFE9E6' },
   pathLabel: { fontSize: 17, fontWeight: '800', color: C.ink, letterSpacing: -0.2 },
   pathDesc: { fontSize: 14, color: C.ink3, lineHeight: 20 },
 });

@@ -19,8 +19,8 @@ import { SELFIE_CHECK_ACTIVE } from '../../constants/verificationFlags';
 
 import { palette } from '../../constants/tokens';
 const C = {
-  bg: '#F4F4F2', card: '#FFFFFF', ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55',
-  primary: palette.coral, secondary: '#FFB000', line: '#111111',
+  bg: '#F2F3F5', card: '#FFFFFF', ink: '#111111', ink2: '#4A4F55', ink3: '#4A4F55',
+  primary: palette.coral, secondary: '#FFB000', line: '#E4E6EB',
 };
 
 // Plain statements about how Rhome works. No people, quotes, ratings or numbers.
@@ -75,7 +75,7 @@ export default function WebLoginScreen() {
   const goSignup = () => { try { navigation.navigate('WebSignUp' as any, { redirect: route?.params?.redirect, ref: route?.params?.ref }); } catch { /* no-op */ } };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={[s.split, isNarrow && { flexDirection: 'column' }]}>
         <View style={s.left}>
           <View style={s.form}>
@@ -167,7 +167,7 @@ export default function WebLoginScreen() {
                 </View>
               </View>
               {isPendingGroupInviteRedirect(readPendingRedirect()) ? (
-                <View testID="login-group-invite-banner" style={{ padding: 12, borderRadius: 8, backgroundColor: '#FFF9E8', borderWidth: 1, borderColor: '#111111' }}>
+                <View testID="login-group-invite-banner" style={{ padding: 12, borderRadius: 12, backgroundColor: '#FFF1D6' }}>
                   <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>
                     Sign in or create an account to join your friend's group
                     {extractGroupInviteCode(readPendingRedirect()) ? ` (code ${extractGroupInviteCode(readPendingRedirect())})` : ''}.
@@ -201,7 +201,7 @@ export default function WebLoginScreen() {
 
         {isNarrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'center', maxWidth: 360 }}>
-            <View style={{ borderWidth: 1, borderColor: '#F4F4F2', paddingHorizontal: 10, paddingVertical: 4, marginBottom: 20 }}><Text style={{ color: '#FFB000', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>NYC ONLY · 18+ · BETA</Text></View>
+            <View style={{ backgroundColor: '#FFB000', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 20 }}><Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>NYC only · 18+ · Beta</Text></View>
             <Text style={s.panelTitle}>Find your people, then your home</Text>
             <View style={{ gap: 18, alignSelf: 'stretch' }}>
               {VALUE_POINTS.map((v) => (
@@ -223,24 +223,24 @@ export default function WebLoginScreen() {
 }
 
 const s = StyleSheet.create({
-  split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#fff' },
-  left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#fff' },
+  split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#F2F3F5' },
+  left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#F2F3F5' },
   form: { width: '100%' as any, maxWidth: 400 },
   logo: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 28 },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8 },
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
-  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFFFFF', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   pwWrap: { position: 'relative', justifyContent: 'center' },
   pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
-  orLine: { flex: 1, height: 1, backgroundColor: '#D4D4CE' },
+  orLine: { flex: 1, height: 1, backgroundColor: '#E4E6EB' },
   orText: { fontSize: 12, color: C.ink3, fontWeight: '600' },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#111111', borderLeftWidth: 1, borderLeftColor: '#111111' },
-  panelTitle: { color: '#F4F4F2', fontSize: 28, fontWeight: '900', lineHeight: 32, marginBottom: 28, textAlign: 'center', textTransform: 'uppercase' as any, letterSpacing: -0.5 },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#FFFFFF', borderLeftWidth: 1, borderLeftColor: '#E4E6EB' },
+  panelTitle: { color: '#111111', fontSize: 28, fontWeight: '800', lineHeight: 34, marginBottom: 28, textAlign: 'center', letterSpacing: -0.5 },
   pointRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  pointIcon: { width: 38, height: 38, borderRadius: 4, backgroundColor: palette.coral, borderWidth: 1, borderColor: '#F4F4F2', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  pointTitle: { color: '#F4F4F2', fontWeight: '800', fontSize: 14, marginBottom: 2, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
-  pointBody: { color: '#B8B8B8', fontSize: 13.5, lineHeight: 20 },
-  panelNote: { color: '#B8B8B8', fontSize: 12, marginTop: 28 },
+  pointIcon: { width: 38, height: 38, borderRadius: 999, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  pointTitle: { color: '#111111', fontWeight: '700', fontSize: 15, marginBottom: 2 },
+  pointBody: { color: '#4A4F55', fontSize: 13.5, lineHeight: 20 },
+  panelNote: { color: '#4A4F55', fontSize: 12, marginTop: 28 },
 });

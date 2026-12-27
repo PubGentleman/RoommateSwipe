@@ -7,9 +7,8 @@ import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../../componen
 import { PiBadge, PI_POWERED_LABEL } from '../../../components/ui/PiBadge';
 
 import { palette } from '../../../constants/tokens';
-const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Archivo', system-ui, sans-serif" } as any) : {};
+const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
 const FONT_BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
-const FONT_MONO = Platform.OS === 'web' ? ({ fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontVariantNumeric: 'tabular-nums' } as any) : {};
 
 type StepKey = 'profile' | 'discover' | 'groups' | 'home';
 
@@ -27,7 +26,7 @@ const STEPS: Array<{
     key: 'profile',
     title: 'Create your profile',
     body: 'Set your monthly budget, target NYC neighborhoods, move-in window, and household habits. Optional roommate preferences start off by default and stay separate from Terms.',
-    asideHead: 'WHAT YOU SET',
+    asideHead: 'What you set',
     asideBody: 'Neighborhoods · Monthly budget · Move-in date · Lifestyle habits · Optional opt-ins (all OFF by default)',
   },
   {
@@ -35,7 +34,7 @@ const STEPS: Array<{
     key: 'discover',
     title: 'Discover rooms & roommates',
     body: 'Browse shared rooms, whole units, and potential roommates inside one Discover hub with clear subway commute times. Pi chat learning is off by default and strictly opt-in.',
-    asideHead: 'WHAT YOU SEE',
+    asideHead: 'What you see',
     asideBody: 'Listing type tags · MTA subway lines & commute minutes · Flat amber Pi notes based on stated inputs',
     reverse: true,
   },
@@ -44,25 +43,25 @@ const STEPS: Array<{
     key: 'groups',
     title: 'Form groups & message',
     body: 'Connect with matches, form a group of 2–6 people, and message directly. Messaging hosts is free.',
-    asideHead: 'GROUP TOOLS',
+    asideHead: 'Group tools',
     asideBody: 'Built-in messaging · Shared shortlists · Move-in coordination · Zero per-match fees',
   },
   {
     n: 4,
     key: 'home',
     title: 'Move into your block',
-    body: 'Filter by rent, lease timing, and location. Coordinate tours directly with hosts — Rhome is a technology platform, not a real estate broker.',
-    asideHead: 'HOUSING CLARITY',
-    asideBody: 'Direct host contact · Fair Housing notice on every listing · Flat monthly plans, zero placement fees',
+    body: 'Filter by rent, lease timing, and location. Coordinate tours directly with hosts.',
+    asideHead: 'Housing clarity',
+    asideBody: 'Direct host contact · Flat monthly plans, zero placement fees',
     reverse: true,
   },
 ];
 
 const TIMELINE = [
-  { step: '01', week: 'WEEK 1–2', title: 'Profile & Discover', body: 'Create your profile and browse NYC rooms and roommates.' },
-  { step: '02', week: 'WEEK 2–3', title: 'Conversations & matches', body: 'Chat with matches and align on budget, timing, and neighborhoods.' },
-  { step: '03', week: 'WEEK 3–4', title: 'Tours & shortlists', body: 'Message hosts for free and schedule tours with your group.' },
-  { step: '04', week: 'WEEK 4–6', title: 'Lease & move in', body: 'Finalize directly with the host or landlord and coordinate move-in.' },
+  { step: '01', week: 'Week 1–2', title: 'Profile & Discover', body: 'Create your profile and browse NYC rooms and roommates.' },
+  { step: '02', week: 'Week 2–3', title: 'Conversations & matches', body: 'Chat with matches and align on budget, timing, and neighborhoods.' },
+  { step: '03', week: 'Week 3–4', title: 'Tours & shortlists', body: 'Message hosts for free and schedule tours with your group.' },
+  { step: '04', week: 'Week 4–6', title: 'Lease & move in', body: 'Finalize directly with the host or landlord and coordinate move-in.' },
 ];
 
 function StepIcon({ stepKey }: { stepKey: StepKey }) {
@@ -79,15 +78,15 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
     return (
       <View style={ds.frame}>
         <View style={ds.frameHead}>
-          <Text style={ds.frameLabel}>01 · PROFILE SETUP</Text>
-          <Text style={ds.frameMeta}>EXAMPLE</Text>
+          <Text style={ds.frameLabel}>Profile setup</Text>
+          <Text style={ds.frameMeta}>Example</Text>
         </View>
         <View style={ds.frameBody}>
-          <View style={ds.fieldRow}><Text style={ds.fieldK}>BUDGET</Text><Text style={ds.fieldV}>$1,200 – $1,600/MO</Text></View>
-          <View style={ds.fieldRow}><Text style={ds.fieldK}>AREAS</Text><Text style={ds.fieldV}>BED-STUY · BUSHWICK</Text></View>
-          <View style={ds.fieldRow}><Text style={ds.fieldK}>MOVE-IN</Text><Text style={ds.fieldV}>JAN 15</Text></View>
+          <View style={ds.fieldRow}><Text style={ds.fieldK}>Budget</Text><Text style={ds.fieldV}>$1,200 – $1,600/mo</Text></View>
+          <View style={ds.fieldRow}><Text style={ds.fieldK}>Areas</Text><Text style={ds.fieldV}>Bed-Stuy · Bushwick</Text></View>
+          <View style={ds.fieldRow}><Text style={ds.fieldK}>Move-in</Text><Text style={ds.fieldV}>Jan 15</Text></View>
           <View style={ds.optInBox}>
-            <Text style={ds.optInHead}>4 OPTIONAL OPT-INS · ALL OFF BY DEFAULT</Text>
+            <Text style={ds.optInHead}>4 optional opt-ins · all off by default</Text>
             <Text style={ds.optInSub}>Gender · Age range · Zodiac · Pi chat learning</Text>
           </View>
         </View>
@@ -98,21 +97,21 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
     return (
       <View style={ds.frame}>
         <View style={ds.frameHead}>
-          <Text style={ds.frameLabel}>02 · DISCOVER CARD</Text>
+          <Text style={ds.frameLabel}>Discover card</Text>
           <BookmarkIcon size={16} color="#111111" filled fillColor={palette.coral} />
         </View>
         <View style={ds.frameBody}>
-          <ListingTypeTag label="ROOM IN SHARED APT" />
+          <ListingTypeTag label="Room in shared apt" />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text style={ds.rent}>$1,450<Text style={ds.mo}>/mo</Text></Text>
-            <Text style={ds.frameMeta}>BUSHWICK</Text>
+            <Text style={ds.frameMeta}>Bushwick</Text>
           </View>
-          <SubwayBullets lines={['L', 'M']} commuteText="24 MIN TO MIDTOWN" />
-          <AttributeChips items={['LAUNDRY', 'ELEVATOR', 'FURNISHED']} />
+          <SubwayBullets lines={['L', 'M']} commuteText="24 min to Midtown" />
+          <AttributeChips items={['Laundry', 'Elevator', 'Furnished']} />
           <View style={ds.piRow}>
             <PiBadge size={24} mode="light" />
             <View style={{ flex: 1 }}>
-              <Text style={ds.piHead}>ASK PI ABOUT THIS ROOM</Text>
+              <Text style={ds.piHead}>Ask Pi about this room</Text>
               <Text style={ds.piSub}>{PI_POWERED_LABEL}</Text>
             </View>
           </View>
@@ -124,16 +123,16 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
     return (
       <View style={ds.frame}>
         <View style={ds.frameHead}>
-          <Text style={ds.frameLabel}>03 · GROUP & CHAT</Text>
+          <Text style={ds.frameLabel}>Group & chat</Text>
           <MessageIcon size={16} color="#111111" />
         </View>
         <View style={ds.frameBody}>
-          <View style={ds.fieldRow}><Text style={ds.fieldK}>GROUP SIZE</Text><Text style={ds.fieldV}>2–6 ROOMMATES</Text></View>
-          <View style={ds.fieldRow}><Text style={ds.fieldK}>HOST CHAT</Text><Text style={[ds.fieldV, { color: '#166534' }]}>FREE</Text></View>
+          <View style={ds.fieldRow}><Text style={ds.fieldK}>Group size</Text><Text style={ds.fieldV}>2–6 roommates</Text></View>
+          <View style={ds.fieldRow}><Text style={ds.fieldK}>Host chat</Text><Text style={[ds.fieldV, { color: '#166534' }]}>Free</Text></View>
           <View style={ds.msgBar}>
-            <Text style={ds.msgBarLabel}>SHARED SHORTLIST · 3 APARTMENTS</Text>
+            <Text style={ds.msgBarLabel}>Shared shortlist · 3 apartments</Text>
           </View>
-          <SubwayBullets lines={['A', 'C', 'G']} commuteText="MATCHED COMMUTES" />
+          <SubwayBullets lines={['A', 'C', 'G']} commuteText="Matched commutes" />
         </View>
       </View>
     );
@@ -141,19 +140,16 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
   return (
     <View style={ds.frame}>
       <View style={ds.frameHead}>
-        <Text style={ds.frameLabel}>04 · LISTING DETAIL</Text>
-        <Text style={ds.frameMeta}>WHOLE UNIT</Text>
+        <Text style={ds.frameLabel}>Listing detail</Text>
+        <Text style={ds.frameMeta}>Whole unit</Text>
       </View>
       <View style={ds.frameBody}>
-        <ListingTypeTag label="WHOLE UNIT" />
+        <ListingTypeTag label="Whole unit" />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={ds.rent}>$2,900<Text style={ds.mo}>/mo</Text></Text>
-          <Text style={ds.frameMeta}>ASTORIA</Text>
+          <Text style={ds.frameMeta}>Astoria</Text>
         </View>
-        <SubwayBullets lines={['N', 'W']} commuteText="22 MIN TO MIDTOWN" />
-        <View style={ds.fairBox}>
-          <Text style={ds.fairText}>FAIR HOUSING NOTICE · Technology platform, not a broker. Zero placement fees.</Text>
-        </View>
+        <SubwayBullets lines={['N', 'W']} commuteText="22 min to Midtown" />
       </View>
     </View>
   );
@@ -168,7 +164,7 @@ export default function WebHowItWorksScreen() {
     <MarketingShell active="WebHowItWorks">
       <Section bg={M.bg2} pad={52}>
         <View style={{ alignItems: 'flex-start', maxWidth: 680 }}>
-          <Eyebrow>STEP BY STEP</Eyebrow>
+          <Eyebrow>Step by step</Eyebrow>
           <H1 style={{ marginTop: 14, marginBottom: 12 }}>How Rhome works</H1>
           <Lead>From setting your budget and neighborhoods to messaging hosts directly — with clear rules and zero placement fees.</Lead>
         </View>
@@ -183,7 +179,7 @@ export default function WebHowItWorksScreen() {
                   <StepIcon stepKey={st.key} />
                 </View>
                 <View style={ds.stepBadge}>
-                  <Text style={ds.stepBadgeText}>STEP 0{st.n} OF 04</Text>
+                  <Text style={ds.stepBadgeText}>Step {st.n} of 4</Text>
                 </View>
               </View>
               <H2 style={{ marginBottom: 12 }}>{st.title}</H2>
@@ -202,7 +198,7 @@ export default function WebHowItWorksScreen() {
 
       <Section bg={M.bg} pad={48}>
         <View style={{ marginBottom: 28 }}>
-          <Eyebrow>TIMELINE</Eyebrow>
+          <Eyebrow>Timeline</Eyebrow>
           <H2 style={{ marginTop: 12 }}>Typical search rhythm</H2>
         </View>
         <View style={ds.timeline}>
@@ -233,93 +229,95 @@ export default function WebHowItWorksScreen() {
   );
 }
 
+const CARD_SHADOW = Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {};
+
 const ds = StyleSheet.create({
   stepTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   iconBox: {
     width: 44,
     height: 44,
-    borderWidth: 1,
-    borderColor: '#111111',
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    backgroundColor: M.bg3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepBadge: {
-    borderWidth: 1,
-    borderColor: '#111111',
-    borderRadius: 2,
-    backgroundColor: '#FFB000',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: M.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  stepBadgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, color: '#111111', ...FONT_MONO },
+  stepBadgeText: { fontSize: 13, fontWeight: '700', color: M.onPrimary, ...FONT_BODY },
   body: { fontSize: 15.5, color: M.ink2, lineHeight: 25, marginBottom: 18, ...FONT_BODY },
   asideBox: {
     padding: 16,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: M.bg,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#111111',
-    borderLeftWidth: 4,
-    borderLeftColor: palette.coral,
+    borderColor: M.line,
+    ...CARD_SHADOW,
   },
-  asideHead: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, color: '#111111', marginBottom: 6, ...FONT_MONO },
+  asideHead: { fontSize: 13, fontWeight: '700', color: M.ink, marginBottom: 6, ...FONT_DISPLAY },
   asideBody: { fontSize: 13.5, color: M.ink2, lineHeight: 21, ...FONT_BODY },
-  frame: { borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFFFFF' },
+  frame: {
+    backgroundColor: M.bg,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: M.line,
+    overflow: 'hidden',
+    ...CARD_SHADOW,
+  },
   frameHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#111111',
-    backgroundColor: '#F4F4F2',
+    borderBottomColor: M.line,
+    backgroundColor: M.bg2,
   },
-  frameLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: '#111111', ...FONT_MONO },
-  frameMeta: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.5, color: '#4A4F55', ...FONT_MONO },
+  frameLabel: { fontSize: 14, fontWeight: '700', color: M.ink, ...FONT_DISPLAY },
+  frameMeta: { fontSize: 13, fontWeight: '600', color: M.ink2, ...FONT_BODY },
   frameBody: { padding: 18, gap: 12 },
   fieldRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#D4D4CE',
+    borderBottomColor: M.line,
     paddingBottom: 8,
   },
-  fieldK: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, color: '#4A4F55', ...FONT_MONO },
-  fieldV: { fontSize: 12.5, fontWeight: '700', color: '#111111', ...FONT_MONO },
-  optInBox: { borderWidth: 1, borderColor: '#111111', backgroundColor: '#F4F4F2', padding: 12, gap: 3 },
-  optInHead: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.5, color: '#111111', ...FONT_MONO },
-  optInSub: { fontSize: 12.5, color: '#4A4F55', ...FONT_BODY },
-  rent: { fontSize: 26, fontWeight: '800', color: '#111111', ...FONT_DISPLAY },
-  mo: { fontSize: 12.5, fontWeight: '500', color: '#4A4F55', ...FONT_MONO },
+  fieldK: { fontSize: 13, fontWeight: '600', color: M.ink2, ...FONT_BODY },
+  fieldV: { fontSize: 13.5, fontWeight: '700', color: M.ink, fontVariantNumeric: 'tabular-nums', ...FONT_BODY },
+  optInBox: { backgroundColor: M.bg2, borderRadius: 12, padding: 12, gap: 3 },
+  optInHead: { fontSize: 13, fontWeight: '700', color: M.ink, ...FONT_BODY },
+  optInSub: { fontSize: 12.5, color: M.ink2, ...FONT_BODY },
+  rent: { fontSize: 26, fontWeight: '800', color: M.ink, fontVariantNumeric: 'tabular-nums', ...FONT_DISPLAY },
+  mo: { fontSize: 13, fontWeight: '500', color: M.ink2, ...FONT_BODY },
   piRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 10,
-    backgroundColor: '#FFF1D6',
-    borderWidth: 1,
-    borderColor: '#111111',
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: M.amberTint,
   },
-  piHead: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, color: '#111111', ...FONT_MONO },
-  piSub: { fontSize: 10, fontWeight: '500', color: '#7A4B00', ...FONT_MONO },
-  msgBar: { borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFE9E6', padding: 10 },
-  msgBarLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, color: '#111111', ...FONT_MONO },
-  fairBox: { borderWidth: 1, borderColor: '#111111', backgroundColor: '#F4F4F2', padding: 10 },
-  fairText: { fontSize: 11.5, color: '#111111', lineHeight: 17, ...FONT_MONO },
-  timeline: { borderTopWidth: 1, borderTopColor: '#111111' },
+  piHead: { fontSize: 13, fontWeight: '700', color: M.ink, ...FONT_BODY },
+  piSub: { fontSize: 12, fontWeight: '500', color: M.amberText, ...FONT_BODY },
+  msgBar: { backgroundColor: M.primaryLight, borderRadius: 12, padding: 12 },
+  msgBarLabel: { fontSize: 13, fontWeight: '700', color: M.ink, ...FONT_BODY },
+  timeline: { gap: 12 },
   tlRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 16,
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: '#111111',
+    padding: 18,
+    backgroundColor: M.bg2,
+    borderRadius: 16,
   },
   tlLeft: { width: 132, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tlStep: { fontSize: 14, fontWeight: '900', color: '#111111', ...FONT_DISPLAY },
-  tlWeekBox: { borderWidth: 1, borderColor: '#111111', borderRadius: 2, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: '#F4F4F2' },
-  tlWeekText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.4, color: '#111111', ...FONT_MONO },
+  tlStep: { fontSize: 14, fontWeight: '800', color: M.ink, ...FONT_DISPLAY },
+  tlWeekBox: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: M.amber },
+  tlWeekText: { fontSize: 12, fontWeight: '700', color: M.ink, ...FONT_BODY },
 });

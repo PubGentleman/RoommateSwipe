@@ -347,10 +347,6 @@ export default function WebListingDetailScreen() {
             <View style={{ marginTop: 12 }}>
               <PiTriggerStrip title={isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"} onPress={() => nav.navigate('WebAIAssistant' as any, piPrefillParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole: isWholeUnit(property as any) })))} />
             </View>
-            <View style={st.fairBox}>
-              <Text style={st.fairTitle}>FAIR HOUSING NOTICE</Text>
-              <Text style={st.fairBody}>Equal Housing Opportunity. Rhome is a technology platform, not a real estate broker. No placement or broker fees.</Text>
-            </View>
           </View>
 
           <Card style={{ padding: 20, marginTop: 16 }}>

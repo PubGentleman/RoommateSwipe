@@ -1,6 +1,6 @@
 import { fetchMyUserRow } from '../../lib/publicColumns';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Btn } from './host/_shell';
 import { useAuth } from '../../contexts/AuthContext';
@@ -51,6 +51,8 @@ const EMPTY: State = {
 };
 
 export default function WebHostOnboardingScreen() {
+  const { width } = useWindowDimensions();
+  const narrow = width < 768;
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const [step, setStep] = useState(1);
@@ -213,7 +215,7 @@ export default function WebHostOnboardingScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={st.split}>
+      <View style={[st.split, narrow && { flexDirection: 'column' }]}>
         <View style={st.left}>
           <View style={st.form}>
             <View style={{ marginBottom: 24 }}><WebBrandLogo height={40} /></View>
@@ -280,7 +282,7 @@ export default function WebHostOnboardingScreen() {
                       <Text style={st.lbl}>City</Text>
                       <TextInput value={s.city} onChangeText={(v) => set({ city: v })} placeholder="City" placeholderTextColor={C.ink3} style={st.input} />
                     </View>
-                    <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={{ flexDirection: narrow ? 'column' : 'row', gap: 12 }}>
                       <View style={{ flex: 1 }}>
                         <Text style={st.lbl}>Monthly rent (USD)</Text>
                         <TextInput value={s.rent} onChangeText={(v) => set({ rent: v.replace(/[^0-9]/g, '') })} placeholder="2500" keyboardType="numeric" placeholderTextColor={C.ink3} style={st.input} />
@@ -344,13 +346,13 @@ export default function WebHostOnboardingScreen() {
           </View>
         </View>
 
-        <View style={st.right}>
+        {narrow ? null : <View style={st.right}>
           <View style={{ alignItems: 'center', maxWidth: 320 }}>
             <View style={st.heroOrb}><Text style={{ fontSize: 56, color: '#fff', fontWeight: '900' }}>R</Text></View>
             <Text style={st.rTitle}>Share Your Space</Text>
             <Text style={st.rSub}>List your property and find responsible tenants or roommates quickly</Text>
           </View>
-        </View>
+        </View>}
       </View>
     </ScrollView>
   );
@@ -376,7 +378,7 @@ const st = StyleSheet.create({
   sumRow: { fontSize: 13, color: C.ink2 },
   sumVal: { color: C.ink, fontWeight: '700' },
   callout: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#F8FAFC' },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral }) },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, #FF5A4A 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral }) },
   heroOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   rTitle: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 14, textAlign: 'center' },
   rSub: { fontSize: 16, color: 'rgba(255,255,255,0.9)', lineHeight: 24, textAlign: 'center' },

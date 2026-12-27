@@ -206,7 +206,7 @@ export function MarketingShell({
           </View>
           <View style={s.rule} />
           <View style={s.footerBottom}>
-            <Text style={s.footerMeta}>© 2026 Rhome · NYC 18+ · Fair Housing · Tech platform, no broker fees.</Text>
+            <Text style={s.footerMeta}>© 2026 Rhome · NYC 18+</Text>
             <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
               {CONTACT_EMAIL ? (
                 <Text accessibilityRole="link" {...({ href: `mailto:${CONTACT_EMAIL}` } as any)} style={s.footerMeta}>{CONTACT_EMAIL}</Text>

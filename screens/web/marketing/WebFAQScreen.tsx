@@ -40,12 +40,12 @@ function FaqItem({ qa, bg, defaultOpen = false }: { qa: QA; bg: string; defaultO
   const [open, setOpen] = useState(defaultOpen);
   return (
     <View style={{ marginBottom: 12 }}>
-      <Pressable onPress={() => setOpen((v) => !v)} style={{ padding: 16, paddingHorizontal: 20, backgroundColor: bg, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: open ? 0 : 12, borderBottomRightRadius: open ? 0 : 12, borderLeftWidth: 4, borderLeftColor: qa.accent, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Pressable onPress={() => setOpen((v) => !v)} style={{ padding: 16, paddingHorizontal: 20, backgroundColor: M.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: open ? 0 : 16, borderBottomRightRadius: open ? 0 : 16, borderWidth: 1, borderColor: M.line, borderBottomWidth: open ? 0 : 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}) }}>
         <Text style={{ fontWeight: '600', color: M.ink, fontSize: 15, flex: 1 }}>{qa.q}</Text>
         <Text style={{ color: M.ink2, fontSize: 16 }}>{open ? '−' : '+'}</Text>
       </Pressable>
       {open ? (
-        <View style={{ padding: 16, paddingHorizontal: 20, backgroundColor: bg, borderBottomLeftRadius: 12, borderBottomRightRadius: 12, borderLeftWidth: 4, borderLeftColor: qa.accent }}>
+        <View style={{ padding: 16, paddingHorizontal: 20, backgroundColor: M.bg, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, borderWidth: 1, borderTopWidth: 0, borderColor: M.line }}>
           <Text style={{ color: M.ink2, fontSize: 14, lineHeight: 25 }}>{qa.a}</Text>
         </View>
       ) : null}
@@ -91,7 +91,7 @@ export default function WebFAQScreen() {
       </Section>
 
       <Section bg={M.bg} pad={40}>
-        <View style={{ maxWidth: 600, width: '100%', marginHorizontal: 'auto' as any, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: M.line, backgroundColor: M.bg }}>
+        <View style={{ maxWidth: 600, width: '100%', marginHorizontal: 'auto' as any, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: M.line, backgroundColor: M.bg }}>
           <Text style={{ fontSize: 16 }}>🔍</Text>
           <TextInput
             value={query}

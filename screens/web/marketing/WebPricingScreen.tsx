@@ -4,7 +4,8 @@ import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Btn, Card, Grid } from './_shell';
 import { BADGE_DISCLAIMER } from '../../../constants/verification';
-import { PLANS, plansFor, priceLabel, type AccountType, type PlanDef } from '../../../supabase/functions/_shared/pricing.ts';
+import { PLANS, RENTER_PAID_PLANS, plansFor, priceLabel, type AccountType, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
+import { SUPER_INTEREST_FREE, SUPER_INTEREST_PACKS } from '../../../supabase/functions/_shared/renterMonetization.ts';
 
 type PlanFeat = { txt: string; ok: boolean };
 
@@ -16,8 +17,8 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
   return (
     <View style={{ position: 'relative' as any, paddingTop: popular ? 12 : 0 }}>
       {popular ? (
-        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primary, borderWidth: 1, borderColor: '#111111', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 2, zIndex: 2 }}>
-          <Text style={{ color: '#111111', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>Most Popular</Text>
+        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
+          <Text style={{ color: M.ink, fontSize: 12, fontWeight: '700' }}>Most popular</Text>
         </View>
       ) : null}
       <Card style={popular ? { borderColor: M.primary, borderWidth: 2 } : null}>
@@ -43,6 +44,42 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
 
 // Prices and allowances come from the single source of truth (supabase/functions/_shared/pricing.ts).
 // Legal / pricing (Dec 2 2026): free to use for renters and hosts; renter upgrades coming, not for sale yet; flat plans; no per-match/per-lease/placement fees; no "verified badge" perk.
+const usd = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
+const plural = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
+
+// Renter cards (Errol, Dec 27 2026 5:27 AM ET). Paid-plan values come from RENTER_PAID_PLANS and the
+// Super Interest allowances/packs from renterMonetization.ts so the cards can't drift from the source of truth.
+const RENTER_FREE_FEATURES: PlanFeat[] = [
+  { txt: 'Browse listings', ok: true },
+  { txt: '"I\'m Interested" and host messaging are free', ok: true },
+  { txt: 'Blurred Roommates preview', ok: true },
+  { txt: 'Join unlimited roommate groups', ok: true },
+  { txt: `${PLANS.renter_free.aiChatPerDay} Pi AI messages/day`, ok: true },
+  { txt: `${plural(SUPER_INTEREST_FREE.freePerMonth, 'Super Interest', 'Super Interests')}/mo`, ok: true },
+];
+
+function paidRenterFeatures(d: RenterPaidPlanDef, superInterests: number): PlanFeat[] {
+  const out: PlanFeat[] = [];
+  if (d.dailyRoommateSwipes === -1) out.push({ txt: d.undoLastSwipe ? 'Unlimited roommate swipes & Undo' : 'Unlimited roommate swipes', ok: true });
+  else {
+    out.push({ txt: `${d.dailyRoommateSwipes} roommate swipes/day`, ok: true });
+    if (d.undoLastSwipe) out.push({ txt: 'Undo last swipe', ok: true });
+  }
+  if (d.seeWhoLiked) out.push({ txt: 'See who liked you', ok: true });
+  out.push({ txt: 'Unlimited matches & 1:1 roommate chats', ok: true });
+  out.push({
+    txt: d.activeRoommateGroups === -1 ? 'Unlimited created roommate groups'
+      : `Create ${plural(d.activeRoommateGroups, 'roommate group', 'roommate groups')}`,
+    ok: true,
+  });
+  out.push({ txt: `${d.piPerDay} Pi AI messages/day with ${d.piInsight === 'full' ? 'full insights' : 'highlights'}`, ok: true });
+  if (d.priority) out.push({ txt: 'Priority deck placement', ok: true });
+  if (d.freeBoostsPerMonth > 0) out.push({ txt: `${d.freeBoostsPerMonth} free ${d.freeBoostHours}h profile boost/mo`, ok: true });
+  out.push({ txt: d.filters === 'advanced' ? (d.readReceipts ? 'Advanced filters & read receipts' : 'Advanced filters') : (d.readReceipts ? 'Basic filters & read receipts' : 'Basic filters'), ok: true });
+  out.push({ txt: `${plural(superInterests, 'Super Interest', 'Super Interests')}/mo`, ok: true });
+  return out;
+}
+
 const n = (v: number, one: string, many: string) => (v === -1 ? `Unlimited ${many}` : `${v} ${v === 1 ? one : many}`);
 function planFeatures(d: PlanDef): PlanFeat[] {
   const out: PlanFeat[] = [];
@@ -68,11 +105,11 @@ function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: 
           <PlanCard
             key={d.id}
             title={d.label}
-            sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Get started' : annual ? 'Billed annually' : 'Billed monthly'}
+            sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Get started' : 'Free during beta · Coming soon'}
             price={d.contractOnly ? 'Contact us' : priceLabel(d, annual && d.monthlyCents ? 'annual' : 'monthly')}
             accent={M.primaryText}
             features={planFeatures(d)}
-            ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Get started'}
+            ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Join free beta'}
             ctaVariant={d.monthlyCents === 0 ? 'outline' : 'primary'}
             onCta={onCta}
           />
@@ -87,7 +124,6 @@ export default function WebPricingScreen() {
   const navigation = useNavigation<any>();
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
   const [annual, setAnnual] = useState(false);
-  const renter = PLANS.renter_free;
 
   return (
     <MarketingShell active="WebPricing">
@@ -95,6 +131,9 @@ export default function WebPricingScreen() {
         <View style={{ alignItems: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Eyebrow>Pricing</Eyebrow>
+            <View testID="pricing-beta-pill" style={{ backgroundColor: M.amber, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: M.ink }}>Coming soon · Free during beta</Text>
+            </View>
           </View>
           <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
@@ -105,12 +144,12 @@ export default function WebPricingScreen() {
 
       <Section bg={M.bg} pad={40}>
         <View style={{ alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', backgroundColor: M.bg, borderWidth: 1, borderColor: '#111111', borderRadius: 4, overflow: 'hidden' }}>
-            <Pressable onPress={() => setAnnual(false)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRightWidth: 1, borderRightColor: '#111111', backgroundColor: !annual ? M.primary : M.bg }}>
-              <Text style={{ fontWeight: '700', color: '#111111' }}>Monthly</Text>
+          <View style={{ flexDirection: 'row', backgroundColor: M.bg, borderWidth: 1, borderColor: M.line, borderRadius: 999, padding: 4, gap: 4 }}>
+            <Pressable onPress={() => setAnnual(false)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRadius: 999, backgroundColor: !annual ? M.primary : 'transparent' }}>
+              <Text style={{ fontWeight: '700', color: M.ink }}>Monthly</Text>
             </Pressable>
-            <Pressable onPress={() => setAnnual(true)} style={{ paddingHorizontal: 28, paddingVertical: 10, backgroundColor: annual ? M.primary : M.bg }}>
-              <Text style={{ fontWeight: '700', color: '#111111' }}>Annual</Text>
+            <Pressable onPress={() => setAnnual(true)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRadius: 999, backgroundColor: annual ? M.primary : 'transparent' }}>
+              <Text style={{ fontWeight: '700', color: M.ink }}>Annual</Text>
             </Pressable>
           </View>
           <Text style={{ color: M.ink3, fontSize: 14, marginTop: 12 }}>Annual plans: 2 months free (10 × monthly)</Text>
@@ -121,10 +160,21 @@ export default function WebPricingScreen() {
         <View style={{ alignItems: 'center', marginBottom: 40 }}>
           <H2>Renters</H2>
         </View>
-        <View style={{ maxWidth: 420, width: '100%', marginHorizontal: 'auto' as any }}>
-          <PlanCard title="Renter" sub="Paid upgrades are turned off during beta." price="Free" accent={M.primaryText}
-            features={planFeatures(renter)} ctaLabel="Sign up free" ctaVariant="primary" onCta={() => go('WebSignUp')} />
-        </View>
+        <Grid cols={3}>
+          <PlanCard title="Renter Free" sub="Free forever" price="$0" accent={M.primaryText}
+            features={RENTER_FREE_FEATURES} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
+          <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Free during beta · Coming soon"
+            price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.primaryText}
+            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, SUPER_INTEREST_FREE.plusPerMonth)}
+            ctaLabel="Join free beta" ctaVariant="primary" popular onCta={() => go('WebSignUp')} />
+          <PlanCard title={RENTER_PAID_PLANS.renter_elite.label} sub="Free during beta · Coming soon"
+            price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)} period="/mo" accent={M.primaryText}
+            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, SUPER_INTEREST_FREE.elitePerMonth)}
+            ctaLabel="Join free beta" ctaVariant="outline" onCta={() => go('WebSignUp')} />
+        </Grid>
+        <Text style={{ fontSize: 13, color: M.ink3, textAlign: 'center', marginTop: 20 }}>
+          Paid upgrades are turned off during beta. Optional Super Interest packs ({Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity} for ${usd(p.cents)}`).join(', ')}) never expire.
+        </Text>
       </Section>
 
       <PlanGroup title="Hosts & landlords" lead="For people who own or manage the property they list." type="host" annual={annual} onCta={() => go('WebSignUp')} />

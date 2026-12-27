@@ -75,7 +75,7 @@ export function DraftWithPiButton({
 const st = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 16 },
   btn: {
-    minHeight: 44, paddingHorizontal: 14, borderRadius: 4, backgroundColor: '#FFB000', borderWidth: 1, borderColor: '#111111',
+    minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFB000',
     flexDirection: 'row', alignItems: 'center', gap: 8,
   },
   label: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: '#111111' },

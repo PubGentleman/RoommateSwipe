@@ -222,7 +222,8 @@ describe('Fix 5: role gating and polish', () => {
 
   it('onboarding says Group apartment shortlisting', () => {
     const o = read('screens/web/WebWhatAreYouLookingForScreen.tsx');
-    expect(o).toContain("'Group apartment shortlisting'");
+    // Dec 27 2026: the six verbose cards became four compact D3 cards; the group card keeps the shortlisting idea.
+    expect(o).toContain('shortlist together');
     expect(o).not.toContain("'Group apartment voting'");
   });
 });

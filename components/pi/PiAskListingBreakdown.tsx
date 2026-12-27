@@ -103,7 +103,7 @@ export function PiAskListingBreakdown({ listingId, listing, budget }: { listingI
 
 const st = StyleSheet.create({
   wrap: { marginVertical: 12, gap: 8 },
-  btn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FFB000', borderWidth: 1, borderColor: '#111111', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FFB000', flexDirection: 'row', alignItems: 'center', gap: 8 },
   btnText: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#111111' },
   panel: { backgroundColor: '#FFF1D6', padding: 12, gap: 8, borderRadius: 16 },
   paused: { fontSize: 14, lineHeight: 20, color: '#7A4B00', backgroundColor: '#FFF1D6', padding: 8, borderRadius: 12 },

@@ -421,8 +421,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       <RenterGateArea reason="roommate_swipe" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: 48 }}>
 {!embedded ? (
-          <View style={[s.hero, { backgroundColor: '#F4F4F2', borderBottomWidth: 1, borderBottomColor: '#111111' }]}>
-            <Text style={[s.heroTitle, { color: '#111111' }]}>FIND ROOMMATES IN NYC</Text>
+          <View style={[s.hero, { backgroundColor: '#F2F3F5' }]}>
+            <Text style={[s.heroTitle, { color: '#111111' }]}>Find roommates in NYC</Text>
             <Text style={[s.heroSub, { color: '#4A4F55' }]}>Browse compatible roommates by budget, neighborhood, move-in date, and lifestyle.</Text>
           </View>
         ) : null}
@@ -677,13 +677,13 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                       />
                     </View>
 
-                    <View style={{ flexDirection: 'row', gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: '#111111' }}>
+                    <View style={{ flexDirection: 'row', gap: 8, padding: 8, borderTopWidth: 1, borderTopColor: '#E4E6EB' }}>
                       <Pressable
                         onPress={() => onPass(c)}
                         accessibilityRole="button"
                         accessibilityLabel={`Pass on ${c.name}`}
                         testID={`pass-${c.id}`}
-                        style={{ flex: 1, minHeight: 46, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
+                        style={{ flex: 1, minHeight: 46, borderRadius: 999, backgroundColor: '#F2F3F5', alignItems: 'center', justifyContent: 'center' }}
                       >
                         <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111' }}>Pass</Text>
                       </Pressable>
@@ -693,7 +693,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         accessibilityRole="button"
                         accessibilityLabel={isLiked ? `Interested in ${c.name}` : `Interested in ${c.name}`}
                         testID={`like-${c.id}`}
-                        style={{ flex: 1.6, minHeight: 46, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', opacity: isLiked ? 0.65 : 1 }}
+                        style={{ flex: 1.6, minHeight: 46, borderRadius: 999, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', opacity: isLiked ? 0.65 : 1 }}
                       >
                         <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111' }}>{isLiked ? 'Interested ✓' : 'Interested'}</Text>
                       </Pressable>
@@ -786,8 +786,8 @@ const s = StyleSheet.create({
   searchNarrow: { width: '100%' as any, minWidth: 0, alignSelf: 'stretch' },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 4,
-    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#111111',
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4E6EB',
   },
   chipText: { fontSize: MIN_TEXT, fontWeight: '500', color: C.ink2 },
   search: {
@@ -825,11 +825,11 @@ const s = StyleSheet.create({
 
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   card: {
-    backgroundColor: '#FFFFFF', borderRadius: 0, borderWidth: 1, borderColor: '#111111', overflow: 'hidden',
+    backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E4E6EB', overflow: 'hidden',
   },
-  cardTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#111111', gap: 6 },
+  cardTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, gap: 6 },
   cardHoodTop: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: '#4A4F55', flexShrink: 1 },
-  reportBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 4 },
+  reportBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   cardBody: { padding: 12, gap: 7 },
   nameBudgetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   cardName: { fontSize: 19, fontWeight: '800', color: '#111111', flex: 1 },
@@ -840,7 +840,7 @@ const s = StyleSheet.create({
   cardHover: Platform.OS === 'web'
     ? ({ boxShadow: '0 8px 24px rgba(15, 23, 42, 0.16)', transform: 'translateY(-2px)' } as any)
     : {},
-  photoBox: { width: '100%', aspectRatio: 4 / 3, position: 'relative' as any, backgroundColor: '#E8E8E4', overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: '#111111' },
+  photoBox: { width: '100%', aspectRatio: 4 / 3, position: 'relative' as any, backgroundColor: '#E4E6EB', overflow: 'hidden' },
   photoImg: { width: '100%', height: '100%' },
   photoFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   fallbackInitials: { color: 'rgba(255,255,255,0.7)', fontSize: 64, fontWeight: '700' },

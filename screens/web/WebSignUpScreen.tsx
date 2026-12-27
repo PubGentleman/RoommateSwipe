@@ -117,7 +117,7 @@ export default function WebSignUpScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={[s.split, narrow && { flexDirection: 'column' }]}>
         <View style={[s.left, narrow && { padding: 20, paddingTop: 24, justifyContent: 'flex-start' }]}>
           <View style={s.form}>
@@ -174,7 +174,7 @@ export default function WebSignUpScreen() {
               </View>
               <View>
                 {isPendingGroupInviteRedirect(readPendingRedirect()) ? (
-                  <View testID="signup-group-invite-banner" style={{ padding: 12, borderRadius: 8, backgroundColor: '#FFF9E8', borderWidth: 1, borderColor: '#111111', marginBottom: 12 }}>
+                  <View testID="signup-group-invite-banner" style={{ padding: 12, borderRadius: 12, backgroundColor: '#FFF1D6', marginBottom: 12 }}>
                     <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>
                       Sign in or create an account to join your friend's group
                       {extractGroupInviteCode(readPendingRedirect()) ? ` (code ${extractGroupInviteCode(readPendingRedirect())})` : ''}.
@@ -232,9 +232,9 @@ export default function WebSignUpScreen() {
                     accessibilityRole="radio"
                     accessibilityLabel={`${r.title}: ${r.l1} ${r.l2}`}
                     aria-checked={sel}
-                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: '#111111', borderLeftWidth: 4, borderLeftColor: palette.coral, backgroundColor: '#FFE9E6' }]}
+                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: palette.coral, borderWidth: 2, backgroundColor: '#FFE9E6' }]}
                   >
-                    <View style={{ width: 42, height: 42, borderWidth: 1, borderColor: '#111111', borderRadius: 4, backgroundColor: sel ? palette.coral : '#F4F4F2', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                    <View style={{ width: 42, height: 42, borderRadius: 999, backgroundColor: sel ? palette.coral : '#F2F3F5', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
                       <RoleIcon roleKey={r.key} />
                     </View>
                     <Text style={s.roleTitle}>{r.title}</Text>
@@ -266,8 +266,8 @@ export default function WebSignUpScreen() {
 
         {narrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'flex-start', maxWidth: 360, gap: 16 }}>
-            <View style={{ borderWidth: 1, borderColor: '#F4F4F2', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 2 }}>
-              <Text style={{ color: '#FFB000', fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>NYC ONLY · 18+</Text>
+            <View style={{ backgroundColor: '#FFB000', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>NYC only · 18+</Text>
             </View>
             <Text style={s.rTitle}>Find your people.{'\n'}Find your block.</Text>
             <Text style={s.rSub}>Core profile, Discover, and host messaging are free right now. Optional matching preferences start off by default and are never bundled into Terms.</Text>
@@ -279,8 +279,8 @@ export default function WebSignUpScreen() {
 }
 
 const s = StyleSheet.create({
-  split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#fff' },
-  left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#fff' },
+  split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#F2F3F5' },
+  left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#F2F3F5' },
   form: { width: '100%' as any, maxWidth: 460 },
   logo: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 24 },
   steps: { flexDirection: 'row', gap: 8, marginBottom: 32 },
@@ -291,7 +291,7 @@ const s = StyleSheet.create({
   sub: { fontSize: 13, color: C.ink3 },
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
   lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
-  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 4, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFFFFF', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   nameRow: { flexDirection: 'row', gap: 12 },
   nameCol: { flex: 1, minWidth: 0 },
   inputError: { borderColor: '#DC2626' },
@@ -299,10 +299,10 @@ const s = StyleSheet.create({
   pwWrap: { position: 'relative', justifyContent: 'center' },
   pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   roleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 28 },
-  roleCard: { width: 'calc(50% - 6px)' as any, padding: 16, borderRadius: 0, borderWidth: 1, borderColor: '#111111', backgroundColor: '#FFFFFF', alignItems: 'center' },
+  roleCard: { width: 'calc(50% - 6px)' as any, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', alignItems: 'center', ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}) },
   roleTitle: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 4 },
   roleSub: { fontSize: 12, color: C.ink3, textAlign: 'center' },
-  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#111111', borderLeftWidth: 1, borderLeftColor: '#111111' },
-  rTitle: { fontSize: 34, fontWeight: '900', color: '#F4F4F2', lineHeight: 36, textTransform: 'uppercase' as any, letterSpacing: -0.8 },
-  rSub: { fontSize: 15, color: '#B8B8B8', lineHeight: 23 },
+  right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#FFFFFF', borderLeftWidth: 1, borderLeftColor: '#E4E6EB' },
+  rTitle: { fontSize: 34, fontWeight: '800', color: '#111111', lineHeight: 40, letterSpacing: -0.8 },
+  rSub: { fontSize: 15, color: '#4A4F55', lineHeight: 23 },
 });

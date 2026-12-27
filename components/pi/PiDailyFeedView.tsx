@@ -466,8 +466,6 @@ export default function PiDailyFeedView() {
             <View style={s.note}>
               <Text style={[s.chipText, { color: PI.amberText }]}>Pi learning is off by default. Turn it on or off in Preferences.</Text>
             </View>
-            <Text style={s.meta}>NYC 18+ · Fair Housing</Text>
-            <Text style={s.legal}>Rhome is a technology platform, not a real estate broker. No broker fees.</Text>
           </View>
         ) : null}
       </View>

@@ -77,9 +77,9 @@ describe('plan mapping to the live subscriptions.plan values', () => {
   });
   it('cycle price math: annual = 10 months, 3 month = 10% off; period end/cycle read from the event', () => {
     const d = PLANS.host_starter;
-    expect(cycleCentsFor(d, 'monthly')).toBe(2499);
-    expect(cycleCentsFor(d, 'annual')).toBe(24990);
-    expect(cycleCentsFor(d, '3month')).toBe(Math.round(2499 * 3 * 0.9));
+    expect(cycleCentsFor(d, 'monthly')).toBe(1999);
+    expect(cycleCentsFor(d, 'annual')).toBe(19990);
+    expect(cycleCentsFor(d, '3month')).toBe(Math.round(1999 * 3 * 0.9));
     expect(cycleFromStripeSubscription({ metadata: {}, items: { data: [{ price: { recurring: { interval: 'year', interval_count: 1 } } }] } })).toBe('annual');
     expect(periodEndFromStripeSubscription({ items: { data: [{ current_period_end: 1800000000 }] } })).toBe(new Date(1800000000 * 1000).toISOString());
   });
