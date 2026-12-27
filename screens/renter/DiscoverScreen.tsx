@@ -88,8 +88,8 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
             styles.segmentBar,
             {
               paddingTop: Math.max(insets.top, 8) + 6,
-              backgroundColor: theme.headerBackground || theme.background,
-              borderBottomColor: theme.borderSubtle || (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(17,17,17,0.08)'),
+              backgroundColor: isDark ? (theme.headerBackground || theme.background) : '#FFFFFF',
+              borderBottomColor: isDark ? 'rgba(255,255,255,0.08)' : '#E4E6EB',
             },
           ]}
           accessibilityRole="tablist"
@@ -100,7 +100,7 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
             style={[
               styles.segmentTrack,
               {
-                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(17,17,17,0.06)',
+                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#F2F3F5',
               },
             ]}
           >
@@ -109,7 +109,7 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
                 styles.segmentBtn,
                 effectiveTab === 'rooms' && [
                   styles.segmentBtnActive,
-                  { backgroundColor: isDark ? '#FFFFFF' : '#111111' },
+                  { backgroundColor: palette.coral },
                 ],
               ]}
               onPress={() => switchSegment('rooms')}
@@ -121,7 +121,7 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
               <Text
                 style={[
                   styles.segmentText,
-                  { color: effectiveTab === 'rooms' ? (isDark ? '#111111' : '#FFFFFF') : theme.textSecondary },
+                  { color: effectiveTab === 'rooms' ? palette.ink : theme.textSecondary },
                 ]}
               >
                 Explore
@@ -132,7 +132,7 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
                 styles.segmentBtn,
                 effectiveTab === 'roommates' && [
                   styles.segmentBtnActive,
-                  { backgroundColor: isDark ? '#FFFFFF' : '#111111' },
+                  { backgroundColor: palette.coral },
                 ],
               ]}
               onPress={() => switchSegment('roommates')}
@@ -144,7 +144,7 @@ export function DiscoverScreen({ initialTab = 'rooms' }: { initialTab?: Discover
               <Text
                 style={[
                   styles.segmentText,
-                  { color: effectiveTab === 'roommates' ? (isDark ? '#111111' : '#FFFFFF') : theme.textSecondary },
+                  { color: effectiveTab === 'roommates' ? palette.ink : theme.textSecondary },
                 ]}
               >
                 Roommates
@@ -174,14 +174,14 @@ const styles = StyleSheet.create({
   },
   segmentTrack: {
     flexDirection: 'row',
-    borderRadius: 10,
+    borderRadius: 999,
     padding: 3,
     gap: 4,
   },
   segmentBtn: {
     flex: 1,
     minHeight: 38,
-    borderRadius: 8,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,

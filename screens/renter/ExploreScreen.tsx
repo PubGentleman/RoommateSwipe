@@ -46,6 +46,22 @@ import { getUserPreformedGroup, addToShortlist } from '../../services/preformedG
 import { Property, PropertyFilter, AdvancedPropertyFilter, User, RoommateProfile, InterestCard, Conversation, Group } from '../../types/models';
 import AdvancedFilterSheet from '../../components/AdvancedFilterSheet';
 import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
+import { MarketplaceGridCard } from '../../components/MarketplaceGridCard';
+import { PlaceWithMyGroupCard } from '../../components/PlaceWithMyGroupCard';
+import {
+  NATIVE_D3_TOKENS,
+  computeMarketplaceGridLayout,
+  getVisibleMarketplacePills,
+  matchesMarketplaceSearchQuery,
+  buildPlaceWithMyGroupSummary,
+  type MarketplaceModeKey,
+} from '../../utils/nativeMarketplaceLayout';
+import {
+  getGroupVotes,
+  setGroupVote,
+  groupShortlistFromTallies,
+  type VoteTally,
+} from '../../services/groupFeaturesService';
 import { markMatchesSeen, SavedSearchFilters } from '../../services/savedSearchService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -255,7 +271,13 @@ export const ExploreScreen = () => {
   const gateModalMounted = useKeepMountedWhileClosing(!!gateModal);
   const gateModalShown = useLastPresent(gateModal);
   const gateStatus = useMemo(() => getProfileGateStatus(user), [user]);
-  const [displayMode, setDisplayMode] = useState<'list' | 'map'>('list');
+  const [displayMode, setDisplayMode] = useState<'grid' | 'list' | 'map'>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [groupTallies, setGroupTallies] = useState<Record<string, VoteTally>>({});
+  const [groupShortlistedIds, setGroupShortlistedIds] = useState<Set<string>>(new Set());
+  const [myGroupShortlistedIds, setMyGroupShortlistedIds] = useState<Set<string>>(new Set());
+  const [shortlistBusyIds, setShortlistBusyIds] = useState<Set<string>>(new Set());
+  const gridLayout = useMemo(() => computeMarketplaceGridLayout(windowWidth), [windowWidth]);
   const [showLocationSheet, setShowLocationSheet] = useState(false);
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<string | null>(null);
   const { activeCity, activeSubArea, recentCities, setActiveCity, setActiveSubArea } = useCityContext();
@@ -388,9 +410,111 @@ export const ExploreScreen = () => {
     else setListingTypeFilter([]);
   }, [user?.profileData?.listing_type_preference]);
 
+  const activeMarketplaceGroup = useMemo(() => {
+    return (
+      userGroups.find((g) => (!g.type || g.type === 'roommate') && !(g as any).listingId) ||
+      userGroups[0] ||
+      null
+    );
+  }, [userGroups]);
+
+  useEffect(() => {
+    let alive = true;
+    const gid = activeMarketplaceGroup?.id;
+    const uid = user?.id;
+    if (!gid || !uid) {
+      setGroupTallies({});
+      setGroupShortlistedIds(new Set());
+      setMyGroupShortlistedIds(new Set());
+      return;
+    }
+    getGroupVotes(gid, uid)
+      .then((tallies) => {
+        if (!alive) return;
+        setGroupTallies(tallies);
+        const { group, mine } = groupShortlistFromTallies(tallies);
+        setGroupShortlistedIds(group);
+        setMyGroupShortlistedIds(mine);
+      })
+      .catch(() => {
+        /* keep prior shortlist state on transient error */
+      });
+    return () => { alive = false; };
+  }, [activeMarketplaceGroup?.id, user?.id]);
+
+  const toggleGroupShortlist = useCallback(async (listingId: string) => {
+    const gid = activeMarketplaceGroup?.id;
+    const uid = user?.id;
+    if (!gid || !uid) {
+      (navigation as any).getParent()?.navigate('Groups');
+      return;
+    }
+    if (shortlistBusyIds.has(listingId)) return;
+    if (groupShortlistedIds.has(listingId) && !myGroupShortlistedIds.has(listingId)) {
+      return;
+    }
+    const removing = myGroupShortlistedIds.has(listingId);
+    setShortlistBusyIds((prev) => new Set(prev).add(listingId));
+    try {
+      await setGroupVote(gid, listingId, uid, removing ? null : 'yes');
+      setGroupShortlistedIds((prev) => {
+        const next = new Set(prev);
+        if (removing) next.delete(listingId);
+        else next.add(listingId);
+        return next;
+      });
+      setMyGroupShortlistedIds((prev) => {
+        const next = new Set(prev);
+        if (removing) next.delete(listingId);
+        else next.add(listingId);
+        return next;
+      });
+      setGroupTallies((prev) => {
+        const cur = prev[listingId] || { yes: 0, maybe: 0, no: 0, mine: null };
+        const nextYes = Math.max(0, cur.yes + (removing ? -1 : 1));
+        return { ...prev, [listingId]: { ...cur, yes: nextYes, mine: removing ? null : 'yes' } };
+      });
+    } catch {
+      /* non-fatal */
+    } finally {
+      setShortlistBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(listingId);
+        return next;
+      });
+    }
+  }, [activeMarketplaceGroup?.id, user?.id, shortlistBusyIds, groupShortlistedIds, myGroupShortlistedIds, navigation]);
+
+  const listingNeighborhoodById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const p of properties) {
+      if (p.id && p.neighborhood) map[p.id] = p.neighborhood;
+    }
+    return map;
+  }, [properties]);
+
+  const placeWithMyGroupSummary = useMemo(() => buildPlaceWithMyGroupSummary({
+    activeGroupId: activeMarketplaceGroup?.id ?? null,
+    shortlistedCount: groupShortlistedIds.size,
+    tallies: groupTallies,
+    memberDetails: (activeMarketplaceGroup as any)?._memberDetails,
+    listingNeighborhoodById,
+  }), [activeMarketplaceGroup, groupShortlistedIds.size, groupTallies, listingNeighborhoodById]);
+
+  const handleOpenGroupsFromMarketplace = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      const parent = (navigation as any).getParent?.();
+      if (parent) parent.navigate('Groups');
+      else (navigation as any).navigate('Groups');
+    } catch {
+      /* no-op */
+    }
+  }, [navigation]);
+
   useEffect(() => {
     applyFilters();
-  }, [properties, filters, viewMode, activeCity, activeSubArea, selectedNeighborhood, activeQuickFilters, listingTypeFilter, leaseTypeFilter]);
+  }, [properties, filters, viewMode, activeCity, activeSubArea, selectedNeighborhood, searchQuery, activeQuickFilters, listingTypeFilter, leaseTypeFilter]);
 
   useEffect(() => {
     if (viewMode === 'saved') {
@@ -1291,6 +1415,10 @@ export const ExploreScreen = () => {
         p.address?.toLowerCase().includes(selectedNeighborhood.toLowerCase()) ||
         p.title?.toLowerCase().includes(selectedNeighborhood.toLowerCase())
       );
+    }
+
+    if (searchQuery.trim().length > 0) {
+      filtered = filtered.filter((p) => matchesMarketplaceSearchQuery(p, searchQuery));
     }
 
     if (filters.minPrice !== undefined) {
@@ -2291,6 +2419,95 @@ export const ExploreScreen = () => {
     );
   }
 
+  const renderGridProperty = useCallback(({ item }: { item: Property; index: number }) => {
+    const isSavedItem = saved.has(item.id);
+    const rankedScore = fitReasonById.get(String(item.id))?.score ?? null;
+    const localFitRes = myFit.enabled ? myFit.fitFor(item) : null;
+    const localFit = localFitRes && localFitRes.status === 'ok' ? localFitRes.score : null;
+    const fitScore = typeof rankedScore === 'number' ? rankedScore : (typeof localFit === 'number' ? localFit : null);
+
+    const openDetail = () => {
+      const viewCheck = canViewListing();
+      if (!viewCheck.canView) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        setPaywallFeature('Unlimited Listing Views');
+        setPaywallPlan('plus');
+        setShowPaywall(true);
+        return;
+      }
+      trackImpression(item.id, 'detail_view', { section: 'main_feed' });
+      useListingView();
+      setSelectedProperty(item);
+      setPhotoIndex(0);
+      setShowPropertyDetail(true);
+    };
+
+    return (
+      <MarketplaceGridCard
+        item={item}
+        cardWidth={gridLayout.cardWidth}
+        photoHeight={gridLayout.photoHeight}
+        isSaved={isSavedItem}
+        isShortlisted={groupShortlistedIds.has(item.id)}
+        canShortlist={Boolean(activeMarketplaceGroup?.id) && !isEntireApartmentSeeker}
+        shortlistBusy={shortlistBusyIds.has(item.id)}
+        fitScore={fitScore}
+        onPress={openDetail}
+        onSavePress={() => { toggleSave(item.id); }}
+        onPiPress={openDetail}
+        onShortlistPress={() => { void toggleGroupShortlist(item.id); }}
+        isDark={isDark}
+      />
+    );
+  }, [
+    saved,
+    fitReasonById,
+    myFit,
+    canViewListing,
+    useListingView,
+    gridLayout.cardWidth,
+    gridLayout.photoHeight,
+    groupShortlistedIds,
+    activeMarketplaceGroup?.id,
+    isEntireApartmentSeeker,
+    shortlistBusyIds,
+    toggleSave,
+    toggleGroupShortlist,
+    isDark,
+  ]);
+
+  const activeMarketplaceMode: MarketplaceModeKey =
+    viewMode === 'saved'
+      ? 'saved'
+      : fitSortOn
+        ? 'pi'
+        : listingTypeFilter.length === 1 && listingTypeFilter[0] === 'room'
+          ? 'rooms'
+          : listingTypeFilter.length === 1 && listingTypeFilter[0] === 'entire'
+            ? 'whole'
+            : 'all';
+
+  const handleSelectMarketplaceMode = useCallback((mode: MarketplaceModeKey) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (mode === 'saved') {
+      setViewMode('saved');
+      return;
+    }
+    setViewMode('all');
+    if (mode === 'all') {
+      setListingTypeFilter([]);
+      setFitSortOn(false);
+    } else if (mode === 'rooms') {
+      setListingTypeFilter(['room']);
+      setFitSortOn(false);
+    } else if (mode === 'whole') {
+      setListingTypeFilter(['entire']);
+      setFitSortOn(false);
+    } else if (mode === 'pi') {
+      setFitSortOn(true);
+    }
+  }, []);
+
   const AREA_MODAL_CONFIG: Record<string, {
     title: string;
     icon: string;
@@ -2348,16 +2565,26 @@ export const ExploreScreen = () => {
               onPress={() => (navigation as any).getParent()?.navigate('Events', { screen: 'EventsMain' })}
             />
             {!isWebDesktop ? (
-              <View ref={exploreTour.setRef('mapToggle')} collapsable={false}>
+              <>
                 <HeaderIconButton
-                  icon={displayMode === 'list' ? 'map' : 'list'}
+                  icon={displayMode === 'grid' ? 'list' : 'grid'}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setDisplayMode(displayMode === 'list' ? 'map' : 'list');
+                    setDisplayMode(displayMode === 'grid' ? 'list' : 'grid');
                   }}
-                  active={displayMode === 'map'}
+                  active={displayMode === 'grid'}
                 />
-              </View>
+                <View ref={exploreTour.setRef('mapToggle')} collapsable={false}>
+                  <HeaderIconButton
+                    icon={displayMode === 'map' ? 'grid' : 'map'}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setDisplayMode(displayMode === 'map' ? 'grid' : 'map');
+                    }}
+                    active={displayMode === 'map'}
+                  />
+                </View>
+              </>
             ) : null}
             {user?.role === 'renter' ? <SearchModeSwitcherPill variant="compact" /> : null}
             <View ref={exploreTour.setRef('filter')} collapsable={false}>
@@ -2386,19 +2613,139 @@ export const ExploreScreen = () => {
           }}
           style={isWebDesktop ? { maxWidth: 1200, width: '100%', alignSelf: 'center' } : null}
         >
-        <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 }}>
-          <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
-            <Feather name="map-pin" size={18} color={ACCENT} />
-            <View style={styles.locationPickerText}>
-              <Text style={styles.locationCity} numberOfLines={1}>{activeCity || 'Select your location'}</Text>
-              {selectedNeighborhood
-                ? <Text style={styles.locationNeighborhood} numberOfLines={1}>{selectedNeighborhood}</Text>
-                : <Text style={styles.locationNeighborhood}>{filteredProperties.length} listing{filteredProperties.length !== 1 ? 's' : ''}</Text>
-              }
+        <View
+          style={{
+            backgroundColor: isDark ? theme.headerBackground : NATIVE_D3_TOKENS.surface,
+            paddingHorizontal: 12,
+            paddingTop: 6,
+            paddingBottom: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: isDark ? 'rgba(255,255,255,0.08)' : NATIVE_D3_TOKENS.hairline,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: isDark ? '#262626' : NATIVE_D3_TOKENS.canvas,
+                borderRadius: NATIVE_D3_TOKENS.pillRadius,
+                paddingHorizontal: 14,
+                minHeight: 42,
+                gap: 8,
+              }}
+              testID="marketplace-search-bar"
+            >
+              <Feather name="search" size={16} color={theme.textSecondary} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search NYC rooms"
+                placeholderTextColor={theme.textSecondary}
+                style={{
+                  flex: 1,
+                  fontSize: 16,
+                  color: theme.text,
+                  paddingVertical: 8,
+                }}
+                returnKeyType="search"
+                accessibilityLabel="Search NYC rooms, neighborhoods, or listings"
+                testID="marketplace-search-input"
+              />
+              {searchQuery.length > 0 ? (
+                <Pressable
+                  onPress={() => setSearchQuery('')}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                >
+                  <Feather name="x" size={16} color={theme.textSecondary} />
+                </Pressable>
+              ) : null}
             </View>
-            <Feather name="chevron-down" size={18} color={theme.textSecondary} />
-          </Pressable>
+            <Pressable
+              onPress={() => setShowLocationSheet(true)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                backgroundColor: isDark ? '#262626' : NATIVE_D3_TOKENS.canvas,
+                borderRadius: NATIVE_D3_TOKENS.pillRadius,
+                paddingHorizontal: 11,
+                minHeight: 42,
+              }}
+              accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`}
+              accessibilityRole="button"
+              testID="marketplace-location-pill"
+            >
+              <Feather name="map-pin" size={14} color={NATIVE_D3_TOKENS.coralText} />
+              <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text, maxWidth: 84 }} numberOfLines={1}>
+                {selectedNeighborhood || activeCity || 'NYC'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0, flexShrink: 0 }}
+          contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, gap: 8, alignItems: 'center' }}
+          testID="marketplace-mode-pills"
+        >
+          {getVisibleMarketplacePills(isEntireApartmentSeeker).map((pill) => {
+            const active = activeMarketplaceMode === pill.key;
+            const isPi = pill.key === 'pi';
+            const bg = active
+              ? (isPi ? NATIVE_D3_TOKENS.piAmber : NATIVE_D3_TOKENS.coral)
+              : (isDark ? '#1A1A1A' : NATIVE_D3_TOKENS.surface);
+            const fg = active
+              ? (isPi ? NATIVE_D3_TOKENS.onPiAmber : NATIVE_D3_TOKENS.onCoral)
+              : theme.text;
+            return (
+              <Pressable
+                key={pill.key}
+                onPress={() => handleSelectMarketplaceMode(pill.key)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: bg,
+                  borderRadius: NATIVE_D3_TOKENS.pillRadius,
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  minHeight: 36,
+                  borderWidth: active ? 0 : 1,
+                  borderColor: isDark ? '#2E2E2E' : NATIVE_D3_TOKENS.hairline,
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={pill.key === 'saved' && saved.size > 0 ? `Saved, ${saved.size} items` : pill.label}
+                testID={`marketplace-pill-${pill.key}`}
+              >
+                {isPi ? (
+                  <Text style={{ fontSize: 13, fontWeight: '900', color: active ? NATIVE_D3_TOKENS.onPiAmber : NATIVE_D3_TOKENS.piAmberText }}>π</Text>
+                ) : null}
+                <Text style={{ fontSize: 14, fontWeight: '700', color: fg }}>
+                  {pill.label}
+                </Text>
+                {pill.key === 'saved' && saved.size > 0 ? (
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: active ? NATIVE_D3_TOKENS.onCoral : NATIVE_D3_TOKENS.coralText }}>
+                    {saved.size}
+                  </Text>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         <SortedByFitBar
           active={fitSortOn}
           onSelect={setFitSortOn}
@@ -2406,58 +2753,6 @@ export const ExploreScreen = () => {
           onChangeInputs={setFitInputs}
           resultCount={displayProperties.length}
         />
-
-        <View style={styles.tabsRow}>
-          <Pressable
-            style={viewMode === 'all' ? styles.tabActive : styles.tabInactive}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setViewMode('all'); }}
-            accessibilityLabel="All Listings"
-            accessibilityRole="button"
-          >
-            {viewMode === 'all' ? (
-              <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.tabGradient}>
-                <Feather name="home" size={13} color="#fff" />
-                <Text style={styles.tabActiveText}>All Listings</Text>
-              </LinearGradient>
-            ) : (
-              <>
-                <Feather name="home" size={13} color={theme.textSecondary} />
-                <Text style={styles.tabInactiveText}>All Listings</Text>
-              </>
-            )}
-          </Pressable>
-          <Pressable
-            style={viewMode === 'saved' ? styles.tabActive : styles.tabInactive}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setViewMode('saved'); }}
-            accessibilityLabel={`Saved${saved.size > 0 ? `, ${saved.size} items` : ''}`}
-            accessibilityRole="button"
-          >
-            {viewMode === 'saved' ? (
-              <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.tabGradient}>
-                <View style={styles.tabLabelRow}>
-                  <Feather name="heart" size={13} color="#fff" />
-                  <Text style={styles.tabActiveText}>Saved</Text>
-                  {saved.size > 0 ? (
-                    <View style={styles.savedBadge}>
-                      <Text style={styles.savedBadgeText}>{saved.size}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </LinearGradient>
-            ) : (
-              <View style={styles.tabLabelRow}>
-                <Feather name="heart" size={13} color={theme.textSecondary} />
-                <Text style={styles.tabInactiveText}>Saved</Text>
-                {saved.size > 0 ? (
-                  <View style={styles.savedBadge}>
-                    <Text style={styles.savedBadgeText}>{saved.size}</Text>
-                  </View>
-                ) : null}
-              </View>
-            )}
-          </Pressable>
-          {/* CTO-64: the For You tab is cut (it duplicated All with an upsell). */}
-        </View>
 
         <ScrollView
           horizontal
@@ -2743,12 +3038,15 @@ export const ExploreScreen = () => {
         />
       ) : (
         <AnimatedFlatList
+          key={displayMode === 'grid' ? `marketplace-grid-${gridLayout.numColumns}` : 'marketplace-list-1'}
+          numColumns={displayMode === 'grid' ? gridLayout.numColumns : 1}
+          columnWrapperStyle={displayMode === 'grid' ? { gap: gridLayout.columnGap, paddingHorizontal: gridLayout.paddingHorizontal, marginBottom: gridLayout.rowGap } : undefined}
           data={displayProperties}
-          renderItem={renderProperty}
+          renderItem={(displayMode === 'grid' ? renderGridProperty : renderProperty) as any}
           keyExtractor={(item: any, index: number) => `${item.id}-${index}`}
           contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 100, paddingTop: Spacing.lg },
+            displayMode === 'grid' ? { paddingTop: 6 } : styles.list,
+            { paddingBottom: insets.bottom + 100 },
           ]}
           showsVerticalScrollIndicator={false}
           onScroll={exploreScrollHandler}
@@ -2769,11 +3067,19 @@ export const ExploreScreen = () => {
                 </View>
               );
             }
+            const showPlaceWithGroup = !isEntireApartmentSeeker && viewMode !== 'saved';
             const showProfileNudge = user && profileCompletion < 60 && !profileNudgeDismissed && viewMode !== 'saved';
-            const showRecommendations = viewMode === 'all' && displayMode !== 'map' && recommendations.length > 0;
-            if (!showProfileNudge && !showRecommendations) return null;
+            const showRecommendations = viewMode === 'all' && displayMode === 'list' && recommendations.length > 0;
+            if (!showPlaceWithGroup && !showProfileNudge && !showRecommendations) return null;
             return (
               <View>
+                {showPlaceWithGroup ? (
+                  <PlaceWithMyGroupCard
+                    summary={placeWithMyGroupSummary}
+                    onActionPress={handleOpenGroupsFromMarketplace}
+                    isDark={isDark}
+                  />
+                ) : null}
                 {showProfileNudge ? (
                   <Pressable
                     onPress={() => (navigation as any).navigate('Profile', { screen: 'ProfileQuestionnaire' })}

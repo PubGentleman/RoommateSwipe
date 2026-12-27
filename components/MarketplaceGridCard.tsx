@@ -1,0 +1,273 @@
+import React from 'react';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { Feather } from './VectorIcons';
+import { ListingPhoto } from './ListingPhoto';
+import {
+  NATIVE_D3_TOKENS,
+  formatMarketplacePrice,
+  formatMarketplaceCardSubtitle,
+} from '../utils/nativeMarketplaceLayout';
+import type { Property } from '../types/models';
+
+export interface MarketplaceGridCardProps {
+  item: Property;
+  cardWidth: number;
+  photoHeight: number;
+  isSaved: boolean;
+  isShortlisted?: boolean;
+  canShortlist?: boolean;
+  shortlistBusy?: boolean;
+  fitScore?: number | null;
+  onPress: () => void;
+  onSavePress: () => void;
+  onPiPress?: () => void;
+  onShortlistPress?: () => void;
+  isDark?: boolean;
+}
+
+/**
+ * Native Direction 3 (Facebook Marketplace) 2-column photo-first listing card.
+ * Max 3 clean scannable lines below the photo:
+ *   1) Price ($1,450/mo)
+ *   2) Neighborhood · Room / Whole Apt
+ *   3) Compact amber Pi pill ([π] Ask Pi / [π] Fit %) + optional factual live-in host cue
+ * Zero text clutter over the photo and zero Fair Housing leaks.
+ */
+export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
+  item,
+  cardWidth,
+  photoHeight,
+  isSaved,
+  isShortlisted = false,
+  canShortlist = false,
+  shortlistBusy = false,
+  fitScore = null,
+  onPress,
+  onSavePress,
+  onPiPress,
+  onShortlistPress,
+  isDark = false,
+}) => {
+  const priceLabel = formatMarketplacePrice(item.price);
+  const subtitle = formatMarketplaceCardSubtitle(item);
+  const surfaceBg = isDark ? '#1A1A1A' : NATIVE_D3_TOKENS.surface;
+  const borderCol = isDark ? '#2E2E2E' : NATIVE_D3_TOKENS.hairline;
+  const inkCol = isDark ? '#F4F4F2' : NATIVE_D3_TOKENS.ink;
+  const mutedCol = isDark ? '#B8B8B8' : NATIVE_D3_TOKENS.inkSecondary;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          width: cardWidth,
+          backgroundColor: surfaceBg,
+          borderColor: borderCol,
+          opacity: pressed ? 0.96 : 1,
+        },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title || subtitle}, ${priceLabel}, ${subtitle}`}
+      testID={`marketplace-grid-card-${item.id}`}
+    >
+      <View style={[styles.photoWrap, { height: photoHeight }]}>
+        <ListingPhoto
+          photos={item.photos}
+          uri={(item as any).images?.[0]}
+          style={styles.photo}
+          accessibilityLabel={`Photo of ${item.title || subtitle}`}
+        />
+        <Pressable
+          onPress={(e) => {
+            e.stopPropagation?.();
+            onSavePress();
+          }}
+          hitSlop={8}
+          style={[
+            styles.saveBtn,
+            isSaved && { backgroundColor: NATIVE_D3_TOKENS.coralTint },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? 'Remove from saved listings' : 'Save listing'}
+          accessibilityState={{ selected: isSaved }}
+          testID={`marketplace-save-btn-${item.id}`}
+        >
+          <Feather
+            name="heart"
+            size={15}
+            color={isSaved ? NATIVE_D3_TOKENS.coralText : NATIVE_D3_TOKENS.ink}
+          />
+        </Pressable>
+      </View>
+
+      <View style={styles.body}>
+        <Text
+          style={[styles.price, { color: inkCol }]}
+          numberOfLines={1}
+        >
+          {priceLabel}
+        </Text>
+        <Text
+          style={[styles.subtitle, { color: mutedCol }]}
+          numberOfLines={1}
+        >
+          {subtitle}
+        </Text>
+
+        <View style={styles.footerRow}>
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation?.();
+              (onPiPress || onPress)();
+            }}
+            style={styles.piPill}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={typeof fitScore === 'number' ? `Pi fit ${Math.round(fitScore)} percent` : 'Ask Pi about this listing'}
+            testID={`marketplace-pi-pill-${item.id}`}
+          >
+            <View style={styles.piBadge}>
+              <Text style={styles.piSymbol}>π</Text>
+            </View>
+            <Text style={styles.piPillText} numberOfLines={1}>
+              {typeof fitScore === 'number' ? `${Math.round(fitScore)}% Fit` : 'Ask Pi'}
+            </Text>
+          </Pressable>
+
+          {canShortlist && onShortlistPress ? (
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation?.();
+                onShortlistPress();
+              }}
+              disabled={shortlistBusy}
+              hitSlop={6}
+              style={[
+                styles.shortlistBtn,
+                isShortlisted && styles.shortlistBtnActive,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={isShortlisted ? 'Shortlisted with group' : 'Shortlist with group'}
+              accessibilityState={{ selected: isShortlisted, disabled: shortlistBusy }}
+              testID={`marketplace-shortlist-btn-${item.id}`}
+            >
+              <Feather
+                name={isShortlisted ? 'check' : 'users'}
+                size={12}
+                color={isShortlisted ? NATIVE_D3_TOKENS.coralText : mutedCol}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: NATIVE_D3_TOKENS.cardRadius,
+    borderWidth: 1,
+    overflow: 'hidden',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#111111',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  photoWrap: {
+    width: '100%',
+    backgroundColor: NATIVE_D3_TOKENS.surfaceMuted,
+    position: 'relative',
+  },
+  photo: {
+    width: '100%',
+    height: '100%',
+  },
+  saveBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    paddingHorizontal: 10,
+    paddingTop: 10,
+    paddingBottom: 11,
+    gap: 4,
+  },
+  price: {
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+  },
+  subtitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    lineHeight: 18,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    gap: 6,
+  },
+  piPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: NATIVE_D3_TOKENS.piAmberTint,
+    paddingVertical: 4,
+    paddingLeft: 5,
+    paddingRight: 9,
+    borderRadius: NATIVE_D3_TOKENS.pillRadius,
+    flexShrink: 1,
+  },
+  piBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    backgroundColor: NATIVE_D3_TOKENS.piAmber,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  piSymbol: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: NATIVE_D3_TOKENS.onPiAmber,
+    lineHeight: 14,
+  },
+  piPillText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: NATIVE_D3_TOKENS.piAmberText,
+  },
+  shortlistBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: NATIVE_D3_TOKENS.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shortlistBtnActive: {
+    backgroundColor: NATIVE_D3_TOKENS.coralTint,
+  },
+});
+
+export default MarketplaceGridCard;
