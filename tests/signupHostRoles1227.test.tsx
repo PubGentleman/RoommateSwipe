@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  isHostListingRoleComingSoon,
   SIGNUP_TOP_LEVEL_ROLES,
   HOST_LISTING_ROLES,
   storedHostTypeForRole,
@@ -45,9 +46,9 @@ describe('host onboarding: four host roles', () => {
     expect(HOST_LISTING_ROLES.map((r) => r.title)).toEqual(['Live-in Host', 'Landlord / Owner', 'Licensed Agent', 'Management Company']);
     expect(HOST_LISTING_ROLES.map((r) => r.badge)).toEqual(['Live-in Host', 'Landlord', 'Agent', 'Company']);
   });
-  it('stores Live-in Host and Landlord as host_type individual (DB CHECK allows individual | agent | company only)', () => {
+  it('stores all four roles 1-to-1: Live-in Host -> individual, Landlord / Owner -> landlord, Agent -> agent, Company -> company', () => {
     expect(storedHostTypeForRole('live_in_host')).toBe('individual');
-    expect(storedHostTypeForRole('landlord')).toBe('individual');
+    expect(storedHostTypeForRole('landlord')).toBe('landlord');
     expect(storedHostTypeForRole('agent')).toBe('agent');
     expect(storedHostTypeForRole('company')).toBe('company');
   });
@@ -63,6 +64,7 @@ describe('host onboarding: four host roles', () => {
     expect(hostRoleAlreadyChosen({ hostType: 'individual', privacySettings: { listing_role: 'landlord' } })).toBe(true);
     expect(hostRoleAlreadyChosen({ hostType: 'agent' })).toBe(true);
     expect(hostRoleAlreadyChosen({ hostType: 'company' })).toBe(true);
+    expect(hostRoleAlreadyChosen({ hostType: 'landlord' })).toBe(true);
     expect(hostRoleAlreadyChosen({ hostType: 'individual', hostTypeLockedAt: '2026-12-01T00:00:00Z' })).toBe(true);
   });
   it('web and native host onboarding share the same four-role metadata, and the plan gate shows the picker', () => {
@@ -123,5 +125,51 @@ describe('Fair Housing: landlord / agent / broker / company are non-exempt', () 
     expect(card.age).toBeUndefined();
     expect(card.gender).toBeUndefined();
     expect(card.occupation).toBeUndefined();
+  });
+});
+
+describe('migration 20261227130000: landlord allowed, agent / company legal hold kept (not applied to prod)', () => {
+  const mig = read('supabase/migrations/20261227130000_add_landlord_and_enable_agent_company_host_roles.sql');
+  const rb = read('supabase/migrations/rollbacks/20261227130000_add_landlord_and_enable_agent_company_host_roles.rollback.sql');
+  it('allows landlord on users and groups host_type checks', () => {
+    expect(mig).toMatch(/users_host_type_check[\s\S]*'individual'::text, 'landlord'::text, 'agent'::text, 'company'::text/);
+    expect(mig).toMatch(/groups_host_type_check[\s\S]*'landlord'::text/);
+  });
+  it('set_my_host_setup accepts landlord, KEEPS the Dec 2 legal hold, keeps auth / lock / business-email / search_path checks', () => {
+    expect(mig).toContain("p_host_type not in ('individual', 'landlord', 'company', 'agent')");
+    expect(mig).toContain('Agent and company accounts are not available yet.');
+    expect(mig).toContain("p_host_type in ('agent', 'company')")
+    for (const keep of ['Not authenticated', 'This account is scheduled for removal.', 'This account type cannot be changed here.', 'Invalid account type.', 'Invalid license status.', 'Your host type is locked.', 'Agent and company accounts require a business email address.', "set search_path to ''", 'security definer', 'for update']) {
+      expect(mig, keep).toContain(keep);
+    }
+  });
+  it('rollback restores the old checks and the legal hold', () => {
+    expect(rb).toContain("array['individual'::text, 'agent'::text, 'company'::text]");
+    expect(rb).toContain('Agent and company accounts are not available yet.');
+    expect(rb).not.toContain("'landlord'::text");
+  });
+  it('client saves Landlord as landlord and treats landlord as already chosen', () => {
+    expect(read('services/accountSetupService.ts')).toContain("'individual' | 'landlord' | 'company' | 'agent'");
+    expect(read('screens/web/WebHostOnboardingScreen.tsx')).toContain("savedHt === 'landlord'");
+  });
+});
+
+describe('Agent / Company stay Coming soon in host onboarding (legal hold kept)', () => {
+  it('marks only Licensed Agent and Management Company as coming soon', () => {
+    expect(HOST_LISTING_ROLES.filter((r) => r.comingSoon).map((r) => r.key)).toEqual(['agent', 'company']);
+    expect(isHostListingRoleComingSoon('agent')).toBe(true);
+    expect(isHostListingRoleComingSoon('company')).toBe(true);
+    expect(isHostListingRoleComingSoon('landlord')).toBe(false);
+    expect(isHostListingRoleComingSoon('live_in_host')).toBe(false);
+  });
+  it('native/web gate picker and web host onboarding show the Coming soon badge and block selecting those roles', () => {
+    const native = read('screens/host/onboarding/HostTypeSelectScreen.tsx');
+    const web = read('screens/web/WebHostOnboardingScreen.tsx');
+    expect(native).toContain('HOST_ROLE_COMING_SOON_LABEL');
+    expect(native).toContain('disabled={type.comingSoon}');
+    expect(native).toContain('isHostListingRoleComingSoon(selected)');
+    expect(web).toContain('HOST_ROLE_COMING_SOON_LABEL');
+    expect(web).toContain('disabled={t.comingSoon}');
+    expect(web).toContain('isHostListingRoleComingSoon(s.hostType)');
   });
 });

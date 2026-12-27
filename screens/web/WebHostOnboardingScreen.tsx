@@ -10,6 +10,8 @@ import {
   saveHostListingRole,
   storedHostTypeForRole,
   type HostListingRole,
+  isHostListingRoleComingSoon,
+  HOST_ROLE_COMING_SOON_LABEL,
 } from '../../utils/signupHostRoles';
 import { supabase } from '../../lib/supabase';
 import { requestListingWalkScore } from '../../services/listingWalkScore';
@@ -23,7 +25,7 @@ const C = {
 };
 
 // Dec 27 2026 (Errol): four host roles from the shared metadata (same list as native HostTypeSelectScreen).
-const TYPES = HOST_LISTING_ROLES.map((r) => ({ key: r.key, emoji: r.badge.charAt(0), title: r.title, sub: r.description }));
+const TYPES = HOST_LISTING_ROLES.map((r) => ({ key: r.key, emoji: r.badge.charAt(0), title: r.title, sub: r.description, comingSoon: r.comingSoon }));
 type HostType = HostListingRole;
 
 const ROOM_TYPES = ['Entire place', 'Private room', 'Shared room'];
@@ -75,7 +77,7 @@ export default function WebHostOnboardingScreen() {
       if (data) {
         const savedHt = (data as any).host_type;
         const ht: HostType = listingRoleFromSettings((data as any).privacy_settings)
-          ?? (savedHt === 'agent' || savedHt === 'company' ? savedHt : 'live_in_host');
+          ?? (savedHt === 'agent' || savedHt === 'company' || savedHt === 'landlord' ? savedHt : 'live_in_host');
         const licenseValue =
           ht === 'agent' ? ((data as any).license_number ?? '')
           : ht === 'company' ? ((data as any).company_name ?? '')
@@ -139,10 +141,14 @@ export default function WebHostOnboardingScreen() {
   const persistStep = async (): Promise<boolean> => {
     if (!user) { try { navigation.navigate('WebSignUp' as any); } catch {} return false; }
     if (step === 1) {
+      if (isHostListingRoleComingSoon(s.hostType)) {
+        setError(`${HOST_ROLE_COMING_SOON_LABEL}: Licensed Agent and Management Company accounts aren't open yet. Choose Live-in Host or Landlord / Owner.`);
+        return false;
+      }
       // Always clear the inverse field so switching host types doesn't leave stale data.
       const trimmed = s.license.trim();
       // host_type and role are server-controlled (locked columns): the RPC validates the change.
-      // Live-in Host / Landlord are stored as host_type 'individual' (DB CHECK); the role is remembered on the account.
+      // Roles save 1-to-1 to host_type (individual / landlord / agent / company); the role is also remembered on the account.
       await saveHostListingRole(user.id, s.hostType);
       const updates: any = {
         company_name: s.hostType === 'company' ? (trimmed || null) : null,
@@ -243,10 +249,17 @@ export default function WebHostOnboardingScreen() {
                     {TYPES.map((t) => {
                       const sel = s.hostType === t.key;
                       return (
-                        <Pressable key={t.key} onPress={() => set({ hostType: t.key })} style={[st.typeCard, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }]}>
+                        <Pressable key={t.key} disabled={t.comingSoon} accessibilityRole="radio" accessibilityState={{ checked: sel, disabled: t.comingSoon }} accessibilityLabel={t.comingSoon ? `${t.title}, ${HOST_ROLE_COMING_SOON_LABEL}` : t.title} onPress={() => { if (!t.comingSoon) set({ hostType: t.key }); }} style={[st.typeCard, sel && { borderColor: C.primary, backgroundColor: C.primaryLight, borderWidth: 2 }, t.comingSoon && { opacity: 0.6 }]}>
                           <View style={st.typeBadge}><Text style={{ fontSize: 16, fontWeight: '800', color: C.primary }}>{t.emoji}</Text></View>
                           <View style={{ flex: 1 }}>
-                            <Text style={st.typeTitle}>{t.title}</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <Text style={st.typeTitle}>{t.title}</Text>
+                              {t.comingSoon ? (
+                                <View style={st.comingSoonBadge} testID={`host-role-coming-soon-${t.key}`}>
+                                  <Text style={st.comingSoonText}>{HOST_ROLE_COMING_SOON_LABEL}</Text>
+                                </View>
+                              ) : null}
+                            </View>
                             <Text style={st.typeSub}>{t.sub}</Text>
                           </View>
                         </Pressable>
@@ -375,6 +388,8 @@ const st = StyleSheet.create({
   stepDone: { backgroundColor: C.primary },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8 },
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
+  comingSoonBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: '#EEF0F3', borderWidth: 1, borderColor: '#D9DCE1' },
+  comingSoonText: { fontSize: 11, fontWeight: '700', color: '#4A4F55' },
   typeCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff' },
   typeBadge: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },
   typeTitle: { fontSize: 15, fontWeight: '700', color: C.ink, marginBottom: 4 },

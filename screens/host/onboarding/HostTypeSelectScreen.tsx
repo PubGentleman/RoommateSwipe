@@ -19,6 +19,8 @@ import {
   HOST_LISTING_ROLES,
   listingRoleFromSettings,
   saveHostListingRole,
+  isHostListingRoleComingSoon,
+  HOST_ROLE_COMING_SOON_LABEL,
   storedHostTypeForRole,
   type HostListingRole,
 } from '../../../utils/signupHostRoles';
@@ -31,6 +33,7 @@ const HOST_TYPES: Array<{
   description: string;
   color: string;
   hostOnly: boolean;
+  comingSoon: boolean;
   lockWarning: string;
 }> = HOST_LISTING_ROLES.map((r) => ({
   id: r.key,
@@ -39,6 +42,7 @@ const HOST_TYPES: Array<{
   description: r.description,
   color: r.color,
   hostOnly: r.hostOnly,
+  comingSoon: r.comingSoon,
   lockWarning: r.hostOnly
     ? `${r.title} accounts are host-only. To use Rhome as a renter, create a separate renter account.`
     : 'You can switch between Renter and Host mode at any time.',
@@ -48,7 +52,7 @@ const HOST_TYPES: Array<{
 function initialRole(user: any): HostListingRole | null {
   const remembered = listingRoleFromSettings(user?.privacySettings);
   if (remembered) return remembered;
-  if (user?.hostType === 'agent' || user?.hostType === 'company') return user.hostType;
+  if (user?.hostType === 'agent' || user?.hostType === 'company' || user?.hostType === 'landlord') return user.hostType;
   return null;
 }
 
@@ -95,11 +99,13 @@ export function HostTypeSelectScreen() {
 
   function handleSelect(typeId: HostListingRole) {
     if (isLocked) return;
+    // Agent / Company stay "Coming soon" while the Dec 2 legal hold is in place.
+    if (isHostListingRoleComingSoon(typeId)) return;
     setSelected(typeId);
   }
 
   async function handleContinue() {
-    if (!selected || !user || saving) return;
+    if (!selected || !user || saving || isHostListingRoleComingSoon(selected)) return;
 
     const isFromSettings = user.onboardingStep === 'complete';
     const typeInfo = HOST_TYPES.find(t => t.id === selected)!;
@@ -128,8 +134,8 @@ export function HostTypeSelectScreen() {
     setSaving(true);
     try {
       const hostType = storedHostTypeForRole(role);
-      // Live-in Host / Landlord are stored as host_type 'individual' (DB CHECK); the role is remembered on the account.
-      const merged = await saveHostListingRole(user!.id, role, { lock: hostType === 'individual' });
+      // Roles save 1-to-1 to host_type (individual / landlord / agent / company); the role is also remembered on the account.
+      const merged = await saveHostListingRole(user!.id, role, { lock: hostType === 'individual' || hostType === 'landlord' });
       if (hostType === 'company') {
         await updateUser({ hostType, role: 'host', hostTypeLockedAt: undefined, privacySettings: merged as any });
         navigation.navigate('HostCompanySetup');
@@ -138,7 +144,7 @@ export function HostTypeSelectScreen() {
         navigation.navigate('HostAgentSetup');
       } else {
         await updateUser({
-          hostType,
+          hostType: hostType as any,
           role: 'host',
           hostTypeLockedAt: new Date().toISOString(),
           hasCompletedHostOnboarding: true,
@@ -258,8 +264,13 @@ export function HostTypeSelectScreen() {
         return (
           <Pressable
             key={type.id}
+            disabled={type.comingSoon}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isSelected, disabled: type.comingSoon }}
+            accessibilityLabel={type.comingSoon ? `${type.label}, ${HOST_ROLE_COMING_SOON_LABEL}` : type.label}
             style={[
               styles.typeCard,
+              type.comingSoon ? { opacity: 0.6 } : null,
               {
                 backgroundColor: isSelected
                   ? type.color + '15'
@@ -279,14 +290,21 @@ export function HostTypeSelectScreen() {
             </View>
 
             <View style={{ flex: 1 }}>
-              <Text
-                style={[
-                  Typography.body,
-                  { fontWeight: '700', color: theme.text },
-                ]}
-              >
-                {type.label}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Text
+                  style={[
+                    Typography.body,
+                    { fontWeight: '700', color: theme.text },
+                  ]}
+                >
+                  {type.label}
+                </Text>
+                {type.comingSoon ? (
+                  <View style={styles.comingSoonBadge} testID={`host-role-coming-soon-${type.id}`}>
+                    <Text style={styles.comingSoonText}>{HOST_ROLE_COMING_SOON_LABEL}</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text
                 style={[Typography.small, { color: theme.textSecondary }]}
               >
@@ -409,6 +427,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     marginTop: Spacing.lg,
+  },
+  comingSoonBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: '#EEF0F3',
+    borderWidth: 1,
+    borderColor: '#D9DCE1',
+  },
+  comingSoonText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#4A4F55',
   },
   continueBtn: {
     paddingVertical: 16,

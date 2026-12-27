@@ -6,10 +6,10 @@
  * Anyone who picks Listing a Place chooses ONE of four host roles once, during host onboarding:
  *   Live-in Host | Landlord / Owner | Licensed Agent | Management Company
  *
- * Storage note: live public.users.host_type is CHECK-constrained to ('individual', 'agent', 'company')
- * (users_host_type_check), and set_my_host_setup rejects anything else. So Live-in Host and Landlord / Owner are both
- * stored as host_type 'individual' (never 'landlord'), and the chosen role is remembered on the account in
- * users.privacy_settings.listing_role (owner-only, merged, never public). Agent / Company map 1-to-1 to host_type.
+ * Storage (Errol approved Dec 27 2026 11:32 AM ET): migration 20261227130000 lets users.host_type be
+ * 'individual' | 'landlord' | 'agent' | 'company' and lifts the Dec 2 legal hold in set_my_host_setup.
+ *   Live-in Host -> 'individual', Landlord / Owner -> 'landlord', Licensed Agent -> 'agent', Management Company -> 'company'.
+ * The chosen role is also remembered in users.privacy_settings.listing_role (owner-only) so Live-in Host vs plain Host is known.
  *
  * Pure metadata + helpers (no React), shared by web and native so all four surfaces stay in sync.
  */
@@ -29,7 +29,7 @@ export const SIGNUP_TOP_LEVEL_ROLES: ReadonlyArray<SignupTopLevelRoleDef> = [
 ];
 
 export type HostListingRole = 'live_in_host' | 'landlord' | 'agent' | 'company';
-export type StoredHostType = 'individual' | 'agent' | 'company';
+export type StoredHostType = 'individual' | 'landlord' | 'agent' | 'company';
 
 export interface HostListingRoleDef {
   key: HostListingRole;
@@ -45,6 +45,11 @@ export interface HostListingRoleDef {
   hostOnly: boolean;
   /** Eligible for live-in roommate matching (only when the listing is a shared room the host lives in). */
   liveInEligible: boolean;
+  /**
+   * Dec 2 2026 legal hold, kept by Errol on Dec 27 2026 11:38 AM ET: shown with a "Coming soon" badge and not selectable.
+   * set_my_host_setup still rejects 'agent' / 'company'.
+   */
+  comingSoon: boolean;
 }
 
 export const HOST_LISTING_ROLES: ReadonlyArray<HostListingRoleDef> = [
@@ -58,17 +63,19 @@ export const HOST_LISTING_ROLES: ReadonlyArray<HostListingRoleDef> = [
     color: '#6C63FF',
     hostOnly: false,
     liveInEligible: true,
+    comingSoon: false,
   },
   {
     key: 'landlord',
     title: 'Landlord / Owner',
     description: "Renting whole apartments or units you don't live in",
     badge: 'Landlord',
-    hostType: 'individual',
+    hostType: 'landlord',
     icon: 'key',
     color: '#3B82F6',
     hostOnly: false,
     liveInEligible: false,
+    comingSoon: false,
   },
   {
     key: 'agent',
@@ -80,6 +87,7 @@ export const HOST_LISTING_ROLES: ReadonlyArray<HostListingRoleDef> = [
     color: '#F59E0B',
     hostOnly: true,
     liveInEligible: false,
+    comingSoon: true,
   },
   {
     key: 'company',
@@ -91,10 +99,18 @@ export const HOST_LISTING_ROLES: ReadonlyArray<HostListingRoleDef> = [
     color: '#22C55E',
     hostOnly: true,
     liveInEligible: false,
+    comingSoon: true,
   },
 ];
 
 export const LISTING_ROLE_SETTINGS_KEY = 'listing_role';
+
+export const HOST_ROLE_COMING_SOON_LABEL = 'Coming soon';
+
+/** True when the role is visible but cannot be chosen yet (Agent / Company legal hold). */
+export function isHostListingRoleComingSoon(role: HostListingRole | string | null | undefined): boolean {
+  return HOST_LISTING_ROLES.find((r) => r.key === role)?.comingSoon === true;
+}
 
 export function hostListingRoleDef(role: HostListingRole | null | undefined): HostListingRoleDef | null {
   return HOST_LISTING_ROLES.find((r) => r.key === role) ?? null;
@@ -104,7 +120,7 @@ export function isHostListingRole(v: unknown): v is HostListingRole {
   return v === 'live_in_host' || v === 'landlord' || v === 'agent' || v === 'company';
 }
 
-/** users.host_type value for a chosen role. Landlord / Live-in Host are stored as 'individual' (DB CHECK). */
+/** users.host_type value for a chosen role (1-to-1; Live-in Host is stored as 'individual'). */
 export function storedHostTypeForRole(role: HostListingRole): StoredHostType {
   return hostListingRoleDef(role)?.hostType ?? 'individual';
 }
@@ -137,7 +153,7 @@ export function hostRoleAlreadyChosen(u: {
   if (!u) return false;
   if (listingRoleFromSettings(u.privacySettings ?? u.privacy_settings)) return true;
   const ht = u.hostType ?? u.host_type ?? null;
-  if (ht === 'agent' || ht === 'company') return true;
+  if (ht === 'agent' || ht === 'company' || ht === 'landlord') return true;
   // Locked individual host_type = confirmed on the previous host-type picker; don't ask existing hosts again.
   return !!u.hostTypeLockedAt;
 
@@ -152,8 +168,8 @@ export function isNonExemptHostRole(roleOrHostType: string | null | undefined, l
 }
 
 /**
- * Save the chosen role for the signed-in host. Writes host_type through the server RPC (individual for
- * Live-in Host / Landlord), then remembers the role in privacy_settings. Throws with a user-facing message.
+ * Save the chosen role for the signed-in host. Writes host_type through the server RPC (individual / landlord /
+ * agent / company), then remembers the role in privacy_settings. Throws with a user-facing message.
  */
 export async function saveHostListingRole(userId: string, role: HostListingRole, opts: { lock?: boolean } = {}): Promise<Record<string, unknown>> {
   const { supabase } = await import('../lib/supabase');
