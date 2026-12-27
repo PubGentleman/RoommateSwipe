@@ -28,8 +28,11 @@ describe('Explore Wave 1 (CTO-64)', () => {
     expect(w).toContain('(route.params as any)?.focusListingId');
     expect(w).toContain('center={focusCenter}');
   });
-  it('Ask Pi button uses Direction A flat amber with ink keyline (violet retired)', () => {
-    expect(s).toContain("backgroundColor: '#FFB000', // Direction A:");
-    expect(s).toContain("borderColor: '#111111'");
+  it('Ask Pi button uses Direction A flat amber with ink keyline (violet retired) and renders once on Listing Detail', () => {
+    const piBtn = read('components/pi/PiAskListingBreakdown.tsx');
+    expect(piBtn).toContain("backgroundColor: '#FFB000'");
+    expect(piBtn).toContain("borderColor: '#111111'");
+    expect(s).toContain('<PiAskListingBreakdown');
+    expect(s).not.toContain('style={styles.askPiFab}');
   });
 });

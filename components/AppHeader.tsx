@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { RhomeLogo } from './RhomeLogo';
 import { useTheme } from '../hooks/useTheme';
+import { useDiscoverEmbedded } from '../contexts/DiscoverEmbedContext';
 
 const DESKTOP_MAX_WIDTH = 1200;
 
@@ -37,6 +38,7 @@ export function AppHeader({
   const navigation = useNavigation<any>();
   const { theme } = useTheme();
   const { width } = useWindowDimensions();
+  const isDiscoverEmbedded = useDiscoverEmbedded();
   const isDesktop = Platform.OS === 'web' && width >= 768;
 
   const handleBack = () => {
@@ -53,8 +55,8 @@ export function AppHeader({
     } else {
       const parent = navigation.getParent?.();
       if (role === 'renter') {
-        if (parent) parent.navigate('Explore');
-        else { try { navigation.navigate('Explore'); } catch {} }
+        if (parent) parent.navigate('Discover');
+        else { try { navigation.navigate('Discover'); } catch {} }
       } else {
         if (parent) parent.navigate('Dashboard', { screen: 'DashboardMain' });
         else { try { navigation.navigate('DashboardMain'); } catch {} }
@@ -70,7 +72,7 @@ export function AppHeader({
   if (Platform.OS === 'web') return null;
 
   return (
-    <View style={[styles.wrapper, { paddingTop: insets.top + 10, backgroundColor: opaque(theme.headerBackground, theme.background || palette.darkBg) }]}>{/* R9: never see-through, so content can't scroll visibly under the title */}
+    <View style={[styles.wrapper, { paddingTop: isDiscoverEmbedded ? 6 : insets.top + 10, backgroundColor: opaque(theme.headerBackground, theme.background || palette.darkBg) }]}>{/* R9: never see-through, so content can't scroll visibly under the title */}
       <View style={[styles.row, isDesktop && { maxWidth: DESKTOP_MAX_WIDTH, width: '100%', alignSelf: 'center' }]}>
         {mode === 'tab' ? (
           <Pressable onPress={handleLogoPress} hitSlop={8} style={styles.logoWrap} accessibilityRole="button" accessibilityLabel="Home">

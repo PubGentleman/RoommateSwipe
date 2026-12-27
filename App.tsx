@@ -338,6 +338,7 @@ function ThemedNavigation() {
                     ProfileMain: 'Profile/ProfileMain',
                   },
                 },
+                Discover: 'Discover',
                 Explore: {
                   screens: {
                     ExploreMain: 'Explore/ExploreMain',

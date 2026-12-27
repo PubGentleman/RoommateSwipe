@@ -217,21 +217,44 @@ export const ProfileScreen = () => {
           // CTO-69: load the stats for the mode on screen. A host in renter mode used to load host stats and show
           // empty renter stats.
           if (isHost) {
-            const [allProperties, interestCards, groups] = await Promise.all([
-              StorageService.getProperties(),
-              StorageService.getInterestCardsForHost(userId),
+            const { supabase: sb } = await import('../../lib/supabase');
+            const [listingsRes, inquiriesRes, groups] = await Promise.all([
+              sb.from('listings').select('id, is_active, is_rented, is_paused').eq('host_id', userId),
+              sb.from('interest_cards').select('id', { count: 'exact', head: true }).eq('recipient_id', userId),
               (user?.hostType === 'agent' || user?.hostType === 'company') ? StorageService.getGroups() : Promise.resolve([]),
             ]);
             if (!isMounted) return;
-            const myListings = allProperties.filter(p => p.hostId === userId);
-            setHostListingCount(myListings.length);
-            setHostViewCount(myListings.filter(p => p.available && !p.rentedDate).length);
-            setHostInquiryCount(interestCards.length);
+            let totalListings = 0;
+            let activeListings = 0;
+            let rentedListings = 0;
+            if (!listingsRes.error && Array.isArray(listingsRes.data)) {
+              totalListings = listingsRes.data.length;
+              activeListings = listingsRes.data.filter((l: any) => l.is_active && !l.is_rented && !l.is_paused).length;
+              rentedListings = listingsRes.data.filter((l: any) => l.is_rented).length;
+            } else {
+              if (listingsRes.error) console.warn('[ProfileScreen] host listings stats error:', listingsRes.error);
+              const allProperties = await StorageService.getProperties().catch(() => []);
+              const myListings = allProperties.filter(p => p.hostId === userId);
+              totalListings = myListings.length;
+              activeListings = myListings.filter(p => p.available && !p.rentedDate).length;
+              rentedListings = myListings.filter(p => p.rentedDate).length;
+            }
+            let totalInquiries = 0;
+            if (!inquiriesRes.error && typeof inquiriesRes.count === 'number') {
+              totalInquiries = inquiriesRes.count;
+            } else {
+              if (inquiriesRes.error) console.warn('[ProfileScreen] host inquiries stats error:', inquiriesRes.error);
+              const localCards = await StorageService.getInterestCardsForHost(userId).catch(() => []);
+              totalInquiries = localCards.length;
+            }
+            setHostListingCount(totalListings);
+            setHostViewCount(activeListings);
+            setHostInquiryCount(totalInquiries);
 
             if (user?.hostType === 'agent' || user?.hostType === 'company') {
               const myGroups = groups.filter((g: any) => g.createdByAgent === userId || g.agentId === userId);
               setAgentGroupCount(myGroups.length);
-              setAgentPlacementCount(myListings.filter(p => p.rentedDate).length);
+              setAgentPlacementCount(rentedListings);
             }
           } else {
             const [matches, allUsers, saved, renterCards] = await Promise.all([

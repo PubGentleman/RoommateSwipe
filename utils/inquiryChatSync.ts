@@ -149,3 +149,78 @@ export function reconcileInquiryConversations<T extends Record<string, any>>(
 
   return { merged, replacedLocalIds };
 }
+
+/**
+ * True when a conversation is a Supabase-backed match row (conv_<matchId>) tied to a listing
+ * intro or cold direct message (sent from web or another device without a local conv-interest- row).
+ */
+export function isSupabaseListingOrColdConv(conv: Record<string, any> | null | undefined): boolean {
+  if (!conv || typeof conv.id !== 'string' || !conv.id.startsWith('conv_')) return false;
+  return Boolean(conv.listingId || conv.propertyId || conv.matchType === 'cold');
+}
+
+/**
+ * Filter visible direct/match conversations for the Messages list across host, place-seeker,
+ * and roommate-seeker modes. Keeps web-sent listing intros (conv_<matchId> with listingId
+ * or matchType: 'cold') visible for place-seekers instead of dropping them.
+ */
+export function filterVisibleConversations<T extends Record<string, any>>(
+  conversations: T[],
+  opts: {
+    userId: string;
+    isHostMode: boolean;
+    isPlaceSeeker: boolean;
+    blockedIds?: string[];
+    matches?: Array<{ userId1: string; userId2: string }>;
+  }
+): T[] {
+  const blocked = new Set(opts.blockedIds || []);
+  const matches = opts.matches || [];
+  return conversations.filter((c) => {
+    const participantId = c?.participant?.id;
+    if (participantId && blocked.has(participantId)) return false;
+
+    if (opts.isHostMode) {
+      return (
+        (typeof c.id === 'string' && c.id.startsWith('conv-interest-') && c.hostId === opts.userId) ||
+        (!!c.isInquiryThread && c.hostId === opts.userId) ||
+        // fixes-1215b: renter "Contact host" threads are 1:1 matches (conv_<matchId>) that carry the listing id.
+        (typeof c.id === 'string' && c.id.startsWith('conv_') && !!c.listingId)
+      );
+    }
+
+    if (opts.isPlaceSeeker) {
+      return (
+        (!!c.isInquiryThread && c.hostId !== opts.userId) ||
+        (typeof c.id === 'string' && c.id.startsWith('conv-interest-') && participantId !== opts.userId) ||
+        (isSupabaseListingOrColdConv(c) && participantId !== opts.userId)
+      );
+    }
+
+    const isSupabaseMatchConv =
+      typeof c.id === 'string' &&
+      c.id.startsWith('conv_') &&
+      (c.matchType === 'mutual' || c.matchType === 'super_interest' || c.matchType === 'cold' || !!c.listingId);
+    return (
+      (!!c.isInquiryThread && c.hostId !== opts.userId) ||
+      (typeof c.id === 'string' && c.id.startsWith('conv-interest-') && participantId !== opts.userId) ||
+      isSupabaseMatchConv ||
+      matches.some(
+        (match) =>
+          (match.userId1 === opts.userId && match.userId2 === participantId) ||
+          (match.userId2 === opts.userId && match.userId1 === participantId)
+      )
+    );
+  });
+}
+
+/**
+ * Bucket a conversation under 'direct' (listing inquiries / cold listing intros) or 'people'
+ * (peer roommate matches) so place-seekers see Supabase listing intros under the Direct filter too.
+ */
+export function getConversationCategory(conv: Record<string, any> | null | undefined): 'people' | 'direct' | 'groups' {
+  if (conv?.isInquiryThread || conv?.listingId || conv?.propertyId || conv?.matchType === 'cold') {
+    return 'direct';
+  }
+  return 'people';
+}

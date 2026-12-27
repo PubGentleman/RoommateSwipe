@@ -32,7 +32,7 @@ import { findOpenSupportThread, SUPPORT_USER_ID } from '../../services/supportCh
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
-import { reconcileInquiryConversations, isLocalInterestConvId } from '../../utils/inquiryChatSync';
+import { reconcileInquiryConversations, isLocalInterestConvId , filterVisibleConversations, getConversationCategory } from '../../utils/inquiryChatSync';
 import { startListingInquiry } from '../../services/listingInquiryService';
 import { chatParamsForMatch } from '../../utils/chatRoute';
 
@@ -101,6 +101,7 @@ export const MessagesScreen = () => {
   const [newMatches, setNewMatches] = useState<{ profile: RoommateProfile; match: Match; compatibility: number }[]>([]);
   const [matchesMap, setMatchesMap] = useState<Map<string, Match>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [messageResults, setMessageResults] = useState<any[]>([]);
@@ -170,6 +171,7 @@ export const MessagesScreen = () => {
       } as any,
       // fixes-1215b: "Contact host" threads carry the listing; the host inbox shows them.
       listingId: sc.listingId || undefined,
+      listingTitle: sc.listingTitle || undefined,
       lastMessage: sc.lastMessage || 'You matched!',
       timestamp: safeDate(sc.lastMessageAt),
       unread: sc.unreadCount || 0,
@@ -184,9 +186,15 @@ export const MessagesScreen = () => {
     try {
       setIsLoading(true);
 
+      let supaFailed = false;
+      setLoadError(null);
       const [localConversations, supaConvResult, hostConvResult, matches, profiles, allUsers] = await Promise.all([
         StorageService.getConversations().catch(() => [] as Conversation[]),
-        loadConversationsFromSupabase().catch(createErrorHandler('MessagesScreen', 'loadConversationsFromSupabase')),
+        loadConversationsFromSupabase().catch((err) => {
+          supaFailed = true;
+          createErrorHandler('MessagesScreen', 'loadConversationsFromSupabase')(err);
+          return null;
+        }),
         (isHostMode && user?.id) ? getHostConversations(user.id).catch(() => []) : Promise.resolve([]),
         isHostMode ? Promise.resolve([]) : StorageService.getMatches().catch(() => []),
         isHostMode ? Promise.resolve([]) : StorageService.getRoommateProfiles().catch(() => []),
@@ -308,34 +316,12 @@ export const MessagesScreen = () => {
       const reconciled = reconcileInquiryConversations(existingConversations, user.id);
       existingConversations = reconciled.merged;
 
-      const blockedIds = user.blockedUsers || [];
-      const userConversations = existingConversations.filter(c => {
-        if (blockedIds.includes(c.participant.id)) return false;
-
-        if (isHostMode) {
-          return (
-            (c.id.startsWith('conv-interest-') && c.hostId === user.id) ||
-            (c.isInquiryThread && c.hostId === user.id) ||
-            // fixes-1215b: renter "Contact host" threads are 1:1 matches (conv_<matchId>) that carry the listing id.
-            (c.id.startsWith('conv_') && !!(c as any).listingId)
-          );
-        } else if (isPlaceSeeker()) {
-          return (
-            (c.isInquiryThread && c.hostId !== user.id) ||
-            (c.id.startsWith('conv-interest-') && c.participant.id !== user.id)
-          );
-        } else {
-          const isSupabaseMatchConv = c.id.startsWith('conv_') && (c.matchType === 'mutual' || c.matchType === 'super_interest' || c.matchType === 'cold');
-          return (
-            (c.isInquiryThread && c.hostId !== user.id) ||
-            (c.id.startsWith('conv-interest-') && c.participant.id !== user.id) ||
-            isSupabaseMatchConv ||
-            matches.some(match =>
-              (match.userId1 === user.id && match.userId2 === c.participant.id) ||
-              (match.userId2 === user.id && match.userId1 === c.participant.id)
-            )
-          );
-        }
+      const userConversations = filterVisibleConversations(existingConversations, {
+        userId: user.id,
+        isHostMode: !!isHostMode,
+        isPlaceSeeker: isPlaceSeeker(),
+        blockedIds: user.blockedUsers || [],
+        matches,
       });
 
       const accessibleConversations = userConversations.map(c => ({
@@ -357,6 +343,9 @@ export const MessagesScreen = () => {
         return c;
       });
       await StorageService.setConversations(safeToSave);
+      if (supaFailed && accessibleConversations.length === 0) {
+        setLoadError('Could not load messages right now. Pull down to retry.');
+      }
       setConversations(accessibleConversations);
       if (!isHostMode) {
         try {
@@ -696,8 +685,7 @@ export const MessagesScreen = () => {
   };
 
   const getConvType = (conv: Conversation): 'people' | 'direct' | 'groups' => {
-    if (conv.isInquiryThread) return 'direct';
-    return 'people';
+    return getConversationCategory(conv as any);
   };
 
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unread || 0), 0);
@@ -1025,9 +1013,11 @@ export const MessagesScreen = () => {
       <View style={styles.chatEmptyIcon}>
         <Feather name="message-circle" size={30} color="rgba(255,107,91,0.5)" />
       </View>
-      <Text style={styles.chatEmptyTitle}>No conversations yet</Text>
+      <Text style={styles.chatEmptyTitle}>{loadError ? 'Unable to load messages' : 'No conversations yet'}</Text>
       <Text style={styles.chatEmptySubtitle}>
-        {chatFilter === 'people'
+        {loadError
+          ? loadError
+          : chatFilter === 'people'
           ? 'Match with someone to start chatting'
           : chatFilter === 'direct'
           ? 'No listing conversations yet'

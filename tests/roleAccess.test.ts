@@ -44,9 +44,9 @@ describe('resolveAppRole', () => {
 });
 
 describe('exact navigation per role', () => {
-  it('renter nav is exactly Explore, Roommates, Groups, Messages, Profile', () => {
-    expect([...RENTER_TABS]).toEqual(['Explore', 'Roommates', 'Groups', 'Messages', 'Profile']);
-    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Explore', 'Roommates', 'Groups', 'Messages', 'Profile']);
+  it('renter nav is exactly Discover, Groups, Messages, Profile (Explore + Roommates merged into Discover)', () => {
+    expect([...RENTER_TABS]).toEqual(['Discover', 'Groups', 'Messages', 'Profile']);
+    expect(RENTER_TABS.map((t) => RENTER_TAB_LABELS[t])).toEqual(['Discover', 'Groups', 'Messages', 'Profile']);
     expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Discover', 'Pi Daily Feed', 'Groups', 'Messages', 'Profile']);
   });
   it('host bottom bar is exactly Dashboard, My Listings, Applications, Messages, Profile (web nav unchanged)', () => {
@@ -68,7 +68,7 @@ describe('exact navigation per role', () => {
     expect(canAccessRoute('renter', 'WebApplications')).toBe(false);
   });
   it('visibleTabs keeps only the role tabs, in the role order, and drops hidden-but-registered ones', () => {
-    const routes = ['Messages', 'Events', 'Profile', 'Explore', 'Saved', 'Groups', 'Roommates', 'Admin', 'MyGroup'].map((name) => ({ name }));
+    const routes = ['Messages', 'Events', 'Profile', 'Discover', 'Explore', 'Saved', 'Groups', 'Roommates', 'Admin', 'MyGroup'].map((name) => ({ name }));
     expect(visibleTabs(routes, RENTER_TABS).map((r) => r.name)).toEqual([...RENTER_TABS]);
     expect(visibleTabs([{ name: 'Groups' }, { name: 'Listings' }, { name: 'Messages' }, { name: 'Dashboard' }], HOST_TABS).map((r) => r.name)).toEqual(['Dashboard', 'Listings', 'Messages']);
   });
@@ -124,9 +124,9 @@ describe('agent / company stay hidden in the beta', () => {
 });
 
 describe('navigators use the single role module', () => {
-  it('renter tabs: all five always registered; only RENTER_TABS are drawn', () => {
+  it('renter tabs: Discover + legacy aliases always registered; only RENTER_TABS are drawn', () => {
     const src = read('navigation/RenterTabNavigator.tsx');
-    for (const t of ['Explore', 'Roommates', 'Groups', 'Messages', 'Profile'])
+    for (const t of ['Discover', 'Explore', 'Roommates', 'Groups', 'Messages', 'Profile'])
       expect(src).toMatch(new RegExp(`^      <Tab\\.Screen name="${t}" component=`, 'm'));
     // Wave 1 (CTO-65): the drawn order is RENTER_TABS, minus Roommates for whole-apartment renters (renterTabsFor).
     expect(src).toContain('visibleTabs(state.routes, tabOrder)');

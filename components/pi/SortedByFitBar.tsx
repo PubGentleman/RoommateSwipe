@@ -119,7 +119,7 @@ export function SortedByFitBar({
             <Text style={st.label}>{FIT_INPUT_LABELS.moveIn}</Text>
             <TextInput
               value={inputs.moveInDate ?? ''}
-              onChangeText={(v) => onChangeInputs({ ...inputs, moveInDate: /^d{4}-d{2}-d{2}$/.test(v) ? v : v.trim() === '' ? null : v })}
+              onChangeText={(v) => onChangeInputs({ ...inputs, moveInDate: /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : v.trim() === '' ? null : v })}
               placeholder="YYYY-MM-DD"
               placeholderTextColor="#4A4F55"
               style={[st.input, { width: 130 }]}

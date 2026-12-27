@@ -11,8 +11,10 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
   it('1. iOS Messages keeps cross-platform Supabase conv_* matches and ChatScreen checks Supabase match row', () => {
     const messages = read('screens/shared/MessagesScreen.tsx');
-    expect(messages).toContain("const isSupabaseMatchConv = c.id.startsWith('conv_')");
-    expect(messages).toContain('isSupabaseMatchConv ||');
+    const syncUtil = read('utils/inquiryChatSync.ts');
+    expect(messages).toContain('filterVisibleConversations(');
+    expect(syncUtil).toContain('const isSupabaseMatchConv =');
+    expect(syncUtil).toContain('isSupabaseMatchConv ||');
 
     const chat = read('screens/shared/ChatScreen.tsx');
     expect(chat).toContain(".from('matches')");

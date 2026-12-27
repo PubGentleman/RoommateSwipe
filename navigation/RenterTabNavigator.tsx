@@ -9,6 +9,7 @@ import { TabBarVisibilityProvider, useTabBarVisibility } from '../contexts/TabBa
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { ExploreStackNavigator } from './ExploreStackNavigator';
+import { DiscoverScreen } from '../screens/renter/DiscoverScreen';
 import { EventsStackNavigator } from './EventsStackNavigator';
 import { RoommatesStackNavigator } from './RoommatesStackNavigator';
 import { GroupsStackNavigator } from './GroupsStackNavigator';
@@ -33,6 +34,7 @@ import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
 import { palette } from '../constants/tokens';
 export type RenterTabParamList = {
+  Discover: { tab?: 'rooms' | 'explore' | 'roommates'; viewListingId?: string } | undefined;
   Explore: { viewListingId?: string } | undefined;
   Roommates: undefined;
   Groups: undefined;
@@ -47,6 +49,7 @@ export type RenterTabParamList = {
 const Tab = createBottomTabNavigator<RenterTabParamList>();
 
 const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
+  Discover: { icon: 'compass', label: RENTER_TAB_LABELS.Discover },
   Explore: { icon: 'search', label: 'Explore' },
   Roommates: { icon: 'users', label: RENTER_TAB_LABELS.Roommates },
   Groups: { icon: 'grid', label: 'Groups' },
@@ -105,6 +108,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                 navigation.navigate('Profile' as any, { screen: 'ProfileMain' } as any);
               } else if (route.name === 'Groups') {
                 navigation.navigate('Groups' as any, { screen: 'GroupsList' } as any);
+              } else if (route.name === 'Discover' && isFocused) {
+                navigation.navigate('Discover' as any);
               } else if (route.name === 'Explore' && isFocused) {
                 navigation.navigate('Explore' as any, { screen: 'ExploreMain' } as any);
               } else if (!isFocused) {
@@ -375,6 +380,9 @@ function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+const DiscoverTab = () => (
+  <FeatureErrorBoundary featureName="Discover"><DiscoverScreen /></FeatureErrorBoundary>
+);
 const ExploreTab = () => (
   <FeatureErrorBoundary featureName="Explore"><ExploreStackNavigator /></FeatureErrorBoundary>
 );
@@ -453,7 +461,7 @@ export const RenterTabNavigator = () => {
     <VerificationBanner />
     <Tab.Navigator
       key={tabKey}
-      initialRouteName={showRoommates ? 'Roommates' : 'Explore'}
+      initialRouteName="Discover"
       tabBar={renderTabBar}
       backBehavior="history"
       screenOptions={screenOptions}
@@ -461,9 +469,11 @@ export const RenterTabNavigator = () => {
     >
       {/* Visible tabs are exactly RENTER_TABS (utils/roleAccess). The screens below the first five stay registered so existing
           links keep working (My Group, Saved, Events are also reachable from Groups / Profile) but they are not in the bar. */}
+      <Tab.Screen name="Discover" component={DiscoverTab} />
+      <Tab.Screen name="Groups" component={GroupsTab} />
+      {/* Legacy alias tabs stay registered so existing navigate('Explore' | 'Roommates') calls keep working */}
       <Tab.Screen name="Explore" component={ExploreTab} />
       <Tab.Screen name="Roommates" component={RoommatesTab} />
-      <Tab.Screen name="Groups" component={GroupsTab} />
       <Tab.Screen name="Messages" component={MessagesTab} />
       <Tab.Screen name="Profile" component={ProfileTab} />
       {showMyGroup ? (

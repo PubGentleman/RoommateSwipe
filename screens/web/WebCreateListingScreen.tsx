@@ -15,6 +15,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
+import { MAX_BEDROOMS, sanitizeBedroomsInput, isValidBedroomsCount } from '../../utils/exploreFilters';
 import { useAuth } from '../../contexts/AuthContext';
 import { geocodeAddress } from '../../utils/transitService';
 import { transitInfoFromPoint } from '../../utils/transitFit';
@@ -692,7 +693,7 @@ export default function WebCreateListingScreen() {
         else if (!checkRent(num(form.rent), loadedRentRef.current).ok) missing.push('rentRange');
         if (!checkDeposit({ mode: form.depositMode, amount: form.depositAmount }, num(form.rent), loadedDepositRef.current).ok) missing.push('deposit');
       }
-      if (!form.bedrooms.trim() || num(form.bedrooms) < 0) missing.push('bedrooms');
+      if (!form.bedrooms.trim() || !isValidBedroomsCount(form.bedrooms)) missing.push('bedrooms');
       if (!form.bathrooms.trim() || num(form.bathrooms) <= 0) missing.push('bathrooms');
       // "Who lives here now?": block when no room would be open (same formula as listings.rooms_available).
       if (roomsError) missing.push('roomsOpen');
@@ -716,7 +717,7 @@ export default function WebCreateListingScreen() {
     if (missing.length === 1 && missing[0] === 'rooms' && roomsCheck?.message) { setShowRoomErrors(true); return { error: roomsCheck.message, missing }; }
     if (missing.includes('rooms')) setShowRoomErrors(true);
     const labels: Record<string, string> = {
-      title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: 'bedrooms', bathrooms: 'bathrooms', roomsOpen: 'at least one open room (see "Who lives here now?")', hostLivesIn: 'your answer to "Do you live here?" (Yes or No)',
+      title: 'listing title', rent: 'monthly rent', rentRange: 'a monthly rent between $200 and $50,000', deposit: 'a security deposit of at most one month of rent', bedrooms: `bedrooms (0–${MAX_BEDROOMS})`, bathrooms: 'bathrooms', roomsOpen: 'at least one open room (see "Who lives here now?")', hostLivesIn: 'your answer to "Do you live here?" (Yes or No)',
       address: 'street address', neighborhood: 'neighborhood', city: 'city', state: 'state', zip: 'ZIP code',
       photos: 'at least one photo', availableDate: 'available date', rooms: 'a rent for each room (see Rooms for rent)',
     };
@@ -730,7 +731,7 @@ export default function WebCreateListingScreen() {
     title: form.title.trim(),
     description: form.description.trim() || undefined,
     rent: num(form.rent),
-    bedrooms: form.bedrooms ? num(form.bedrooms) : undefined,
+    bedrooms: form.bedrooms ? Math.min(MAX_BEDROOMS, Math.max(0, Math.round(num(form.bedrooms)))) : undefined,
     bathrooms: form.bathrooms ? num(form.bathrooms) : undefined,
     sqft: form.sqft ? num(form.sqft) : undefined,
     property_type: form.propType,
@@ -1059,7 +1060,7 @@ export default function WebCreateListingScreen() {
                 <H3>Details</H3>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <Field label="Bedrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bedrooms')}>
-                    <TextInput value={form.bedrooms} onChangeText={(v) => set('bedrooms', v)} placeholder="2" placeholderTextColor={C.ink4} style={[s.input, isMissing('bedrooms') && s.inputError]} keyboardType="numeric" />
+                    <TextInput value={form.bedrooms} onChangeText={(v) => set('bedrooms', sanitizeBedroomsInput(v))} placeholder="2" placeholderTextColor={C.ink4} style={[s.input, isMissing('bedrooms') && s.inputError]} keyboardType="numeric" maxLength={2} />
                   </Field>
                   <Field label="Bathrooms" containerStyle={{ flex: 1 }} required missing={isMissing('bathrooms')}>
                     <TextInput value={form.bathrooms} onChangeText={(v) => set('bathrooms', v)} placeholder="1" placeholderTextColor={C.ink4} style={[s.input, isMissing('bathrooms') && s.inputError]} keyboardType="numeric" />

@@ -176,6 +176,7 @@ const getAvatarGradient = (id: string): [string, string] => {
 
 import WebExploreScreen from '../web/WebExploreScreen';
 import { nameWithAge, liveInHostAgeForListing } from '../../utils/ageDisplay';
+import { isStrictEntireApartmentSeeker, shouldShowListingCompatibility, NYC_POPULAR_LOCATIONS } from '../../utils/exploreFilters';
 export const ExploreScreen = () => {
   if (Platform.OS === 'web') return <WebExploreScreen />;
   const { theme, isDark } = useTheme();
@@ -284,7 +285,7 @@ export const ExploreScreen = () => {
   const [filterLoading, setFilterLoading] = useState(false);
   const intentPref = user?.profileData?.listing_type_preference;
   const searchType = user?.profileData?.apartment_search_type;
-  const isEntireApartmentSeeker = intentPref === 'entire_apartment' || (intentPref !== 'room' && (searchType === 'solo' || searchType === 'with_partner' || searchType === 'have_group'));
+  const isEntireApartmentSeeker = isStrictEntireApartmentSeeker(intentPref, searchType);
   const [listingTypeFilter, setListingTypeFilter] = useState<string[]>(() => {
     if (intentPref === 'room') return ['room'];
     if (intentPref === 'entire_apartment') return ['entire'];
@@ -335,14 +336,19 @@ export const ExploreScreen = () => {
     return Math.round((filled / total) * 100);
   }, [user]);
 
-  const COLLAPSIBLE_HEIGHT = 190;
+  const [measuredHeaderHeight, setMeasuredHeaderHeight] = useState(260);
+  const collapsibleHeightSV = useSharedValue(260);
   const exploreScrollY = useSharedValue(0);
   const exploreScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => { exploreScrollY.value = event.contentOffset.y; },
   });
   const collapsibleAnimStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(exploreScrollY.value, [0, COLLAPSIBLE_HEIGHT * 0.6], [1, 0], Extrapolation.CLAMP);
-    const maxH = interpolate(exploreScrollY.value, [0, COLLAPSIBLE_HEIGHT], [COLLAPSIBLE_HEIGHT, 0], Extrapolation.CLAMP);
+    const h = collapsibleHeightSV.value || 260;
+    if (exploreScrollY.value <= 1) {
+      return { opacity: 1 };
+    }
+    const opacity = interpolate(exploreScrollY.value, [0, h * 0.6], [1, 0], Extrapolation.CLAMP);
+    const maxH = interpolate(exploreScrollY.value, [0, h], [h, 0], Extrapolation.CLAMP);
     return { opacity, maxHeight: maxH, overflow: 'hidden' as const };
   });
   const eligibleGroups = userGroups.filter(g => {
@@ -1861,7 +1867,7 @@ export const ExploreScreen = () => {
         ? 'Laundry'
         : null;
     const itemHostType: HostType = (item.hostType || hostUser?.hostType || 'individual') as HostType;
-    const showMatch = shouldShowMatchScore(itemHostType);
+    const showMatch = shouldShowMatchScore(itemHostType) && shouldShowListingCompatibility(item);
 
     const isBoostedActive = item.listingBoost?.isActive && new Date(item.listingBoost.expiresAt) > new Date();
     const boostType = isBoostedActive ? (item.listingBoost as any)?.boostType as 'quick' | 'standard' | 'extended' | undefined : undefined;
@@ -2373,7 +2379,16 @@ export const ExploreScreen = () => {
         colors={{ ink: theme.text, muted: theme.textSecondary, primary: palette.coral, onPrimary: '#FFFFFF', bg: isDark ? 'rgba(255,107,107,0.10)' : '#FFF7F5', line: isDark ? 'rgba(255,107,107,0.35)' : '#FFD9D2' }}
       />
       <Animated.View style={[collapsibleAnimStyle, { zIndex: 5, backgroundColor: theme.background }]}>
-        <View style={isWebDesktop ? { maxWidth: 1200, width: '100%', alignSelf: 'center' } : null}>
+        <View
+          onLayout={(e) => {
+            const h = Math.ceil(e.nativeEvent.layout.height);
+            if (h > 100 && Math.abs(h - measuredHeaderHeight) > 4) {
+              setMeasuredHeaderHeight(h);
+              collapsibleHeightSV.value = h;
+            }
+          }}
+          style={isWebDesktop ? { maxWidth: 1200, width: '100%', alignSelf: 'center' } : null}
+        >
         <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 }}>
           <Pressable style={styles.locationPickerBtn} onPress={() => setShowLocationSheet(true)} accessibilityLabel={`Location: ${activeCity || 'Select your location'}${selectedNeighborhood ? ', ' + selectedNeighborhood : ''}`} accessibilityRole="button">
             <Feather name="map-pin" size={18} color={ACCENT} />
@@ -2982,14 +2997,18 @@ export const ExploreScreen = () => {
                       {user?.profileData?.preferences?.moveInDate || 'Flexible'}
                     </Text>
                   </View>
-                  <View style={styles.renterSnapshotDivider} />
-                  <View style={styles.renterSnapshotItem}>
-                    <Feather name="percent" size={13} color={theme.textSecondary} />
-                    <Text style={styles.renterSnapshotLabel}>Match</Text>
-                    <Text style={styles.renterSnapshotValue}>
-                      {getPropertyCompatibility(selectedProperty)}%
-                    </Text>
-                  </View>
+                  {shouldShowListingCompatibility(selectedProperty) && shouldShowMatchScore((selectedProperty.hostType || 'individual') as HostType) ? (
+                    <>
+                      <View style={styles.renterSnapshotDivider} />
+                      <View style={styles.renterSnapshotItem}>
+                        <Feather name="percent" size={13} color={theme.textSecondary} />
+                        <Text style={styles.renterSnapshotLabel}>Match</Text>
+                        <Text style={styles.renterSnapshotValue}>
+                          {getPropertyCompatibility(selectedProperty)}%
+                        </Text>
+                      </View>
+                    </>
+                  ) : null}
                 </View>
               </View>
             ) : null}
@@ -3162,7 +3181,7 @@ export const ExploreScreen = () => {
                   : null;
                 const detailHostPhoto = detailHostUser?.profilePicture;
                 const detailHostType: HostType = (selectedProperty.hostType || detailHostUser?.hostType || 'individual') as HostType;
-                const detailShowMatch = shouldShowMatchScore(detailHostType);
+                const detailShowMatch = shouldShowMatchScore(detailHostType) && shouldShowListingCompatibility(selectedProperty);
                 const detailHostProfile = detailHostUser ? getUserAsRoommateProfile(detailHostUser) : null;
                 const detailCompatibility = detailHostProfile && user ? calculateCompatibility(user, detailHostProfile) : null;
 
@@ -3882,38 +3901,7 @@ export const ExploreScreen = () => {
               })() : null}
             </ScrollView>
 
-            <Pressable
-              style={styles.askPiFab}
-              accessibilityLabel="Ask Pi about this listing"
-              accessibilityRole="button"
-              onPress={() => {
-                if (!selectedProperty) return;
-                setShowPropertyDetail(false);
-                (navigation as any).navigate('Messages', {
-                  screen: 'AIMatchAssistant',
-                  params: {
-                    listingContext: {
-                      listingId: selectedProperty.id,
-                      title: selectedProperty.title,
-                      price: selectedProperty.price,
-                      location: formatLocation(selectedProperty),
-                      zipCode: selectedProperty.zip_code,
-                      city: selectedProperty.city || user?.city,
-                      bedrooms: selectedProperty.bedrooms,
-                      bathrooms: selectedProperty.bathrooms,
-                      sqft: selectedProperty.sqft,
-                      amenities: selectedProperty.amenities,
-                      description: selectedProperty.description,
-                      hostName: selectedProperty.hostName,
-                    },
-                    mode: 'listing_advisor',
-                  },
-                });
-              }}
-            >
-              <Feather name="message-circle" size={20} color="#111111" />
-              <Text style={styles.askPiFabLabel}>Ask Pi</Text>
-            </Pressable>
+            {/* Single "Ask Pi" button renders inline via <PiAskListingBreakdown /> inside Listing Detail */}
             </View>
 
             {selectedProperty ? (
@@ -4160,14 +4148,18 @@ export const ExploreScreen = () => {
                       {user?.profileData?.preferences?.moveInDate || 'Flexible'}
                     </Text>
                   </View>
-                  <View style={styles.renterSnapshotDivider} />
-                  <View style={styles.renterSnapshotItem}>
-                    <Feather name="percent" size={13} color={theme.textSecondary} />
-                    <Text style={styles.renterSnapshotLabel}>Match</Text>
-                    <Text style={styles.renterSnapshotValue}>
-                      {getPropertyCompatibility(selectedProperty)}%
-                    </Text>
-                  </View>
+                  {shouldShowListingCompatibility(selectedProperty) && shouldShowMatchScore((selectedProperty.hostType || 'individual') as HostType) ? (
+                    <>
+                      <View style={styles.renterSnapshotDivider} />
+                      <View style={styles.renterSnapshotItem}>
+                        <Feather name="percent" size={13} color={theme.textSecondary} />
+                        <Text style={styles.renterSnapshotLabel}>Match</Text>
+                        <Text style={styles.renterSnapshotValue}>
+                          {getPropertyCompatibility(selectedProperty)}%
+                        </Text>
+                      </View>
+                    </>
+                  ) : null}
                 </View>
               </View>
             ) : null}
@@ -4359,7 +4351,7 @@ export const ExploreScreen = () => {
       />
 
       <CompatibilityBreakdownSheet
-        visible={showMatchBreakdown && selectedProperty != null}
+        visible={showMatchBreakdown && selectedProperty != null && shouldShowListingCompatibility(selectedProperty)}
         onClose={() => setShowMatchBreakdown(false)}
         currentUser={user}
         targetProfile={(() => {
@@ -4439,17 +4431,29 @@ export const ExploreScreen = () => {
               <View style={{ paddingHorizontal: 20 }}>
                 <Text style={styles.locSheetSectionLabel}>Popular Cities</Text>
                 <View style={styles.locNeighborhoodGrid}>
-                  {getAllCities().slice(0, 8).map((city) => (
-                    <Pressable
-                      key={city}
-                      style={[styles.locCityChip, activeCity === city && styles.locCityChipActive]}
-                      onPress={() => selectLocationResult({ label: city, city, neighborhood: null, type: 'city' })}
-                      accessibilityLabel={`${city}${activeCity === city ? ', selected' : ''}`}
-                      accessibilityRole="button"
-                    >
-                      <Text style={[styles.locCityText, activeCity === city && styles.locCityTextActive]}>{city}</Text>
-                    </Pressable>
-                  ))}
+                  {NYC_POPULAR_LOCATIONS.map((loc) => {
+                    const isSelected = loc.subArea
+                      ? activeCity === loc.city && activeSubArea === loc.subArea
+                      : activeCity === loc.city && !activeSubArea;
+                    return (
+                      <Pressable
+                        key={loc.label}
+                        style={[styles.locCityChip, isSelected && styles.locCityChipActive]}
+                        onPress={() => {
+                          setActiveCity(loc.city);
+                          setActiveSubArea(loc.subArea);
+                          setSelectedNeighborhood(null);
+                          setLocationSearchQuery('');
+                          setLocationSearchResults([]);
+                          setShowLocationSheet(false);
+                        }}
+                        accessibilityLabel={`${loc.label}${isSelected ? ', selected' : ''}`}
+                        accessibilityRole="button"
+                      >
+                        <Text style={[styles.locCityText, isSelected && styles.locCityTextActive]}>{loc.label}</Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
 
                 {activeCity ? (

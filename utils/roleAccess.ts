@@ -52,20 +52,19 @@ export const initialActiveMode = (role?: string | null, stored?: string | null):
 export const isHostSide = (role: AppRole): boolean => role !== 'renter';
 
 /** Exact tab order per role (React Navigation route names). Agent and company have their own tab sets in HostTabNavigator. */
-export const RENTER_TABS = ['Explore', 'Roommates', 'Groups', 'Messages', 'Profile'] as const;
+export const RENTER_TABS = ['Discover', 'Groups', 'Messages', 'Profile'] as const;
 // Dec 14 2026 (Errol approved): individual hosts see Dashboard first in the bottom bar; the app still opens on Listings.
 export const HOST_TABS = ['Dashboard', 'Listings', 'Applications', 'Messages', 'Profile'] as const;
 
 /** CTO-65/CTO-67 (Wave 1): whole-apartment renters hide Roommates & Groups; have_group renters hide Roommates (keep Groups). */
 export function renterTabsFor(searchType: string | null | undefined): readonly string[] {
-  if (searchType === 'entire_apartment') return RENTER_TABS.filter((t) => t !== 'Roommates' && t !== 'Groups');
-  if (searchType === 'have_group') return RENTER_TABS.filter((t) => t !== 'Roommates');
+  if (searchType === 'entire_apartment') return RENTER_TABS.filter((t) => t !== 'Groups');
   return RENTER_TABS;
 }
 
 /** Labels shown in the tab bars and sidebars (route name -> label). */
 export const RENTER_TAB_LABELS: Record<string, string> = {
-  Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
+  Discover: 'Discover', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
 };
 export const HOST_TAB_LABELS: Record<string, string> = {
   Dashboard: 'Dashboard', Listings: 'My Listings', Applications: 'Applications', Messages: 'Messages', Profile: 'Profile',
