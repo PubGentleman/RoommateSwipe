@@ -133,16 +133,14 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
     expect(shell).toContain('FooterLink label="Pricing"');
   });
 
-  it('brand logos use the vector D3 lockup with preserved props and home-link behavior', () => {
-    const lock = read('components/RhomeBrandLockup.tsx');
-    expect(lock).toContain("BRAND_CORAL = '#FF5A4A'");
-    expect(lock).toContain("WORDMARK_ON_LIGHT = '#111827'");
-    expect(lock).toContain('size * 0.28');
-    expect(lock).toContain("fontWeight: '800'");
+  it('brand logos use the original Rhome PNG artwork with preserved props and home-link behavior', () => {
+    expect(read('components/WebBrandLogo.tsx')).toContain('assets/web/rhome-logo-onlight.png');
+    expect(read('components/WebBrandLogo.tsx')).toContain('assets/web/rhome-logo-ondark.png');
+    expect(read('components/RhomeLogo.tsx')).toContain('assets/web/rhome-logo-onlight.png');
+    expect(read('components/RhomeLogo.tsx')).toContain('assets/web/rhome-logo-ondark.png');
     for (const f of ['components/WebBrandLogo.tsx', 'components/RhomeLogo.tsx']) {
       const src = read(f);
-      expect(src, f).toContain('RhomeBrandLockup');
-      expect(src, f).not.toContain('.png');
+      expect(src, f).not.toContain('RhomeBrandLockup');
       expect(src, f).toContain('BRAND_HOME_LABEL');
       expect(src, f).toContain('goBrandHome');
     }

@@ -172,8 +172,6 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
     expect(read('navigation/legalHeaderOptions.tsx')).toContain('plain chevron with no filled circle');
     expect(read('constants/tokens.ts')).toContain("coralDeep: '#BD2B24'");
     expect(read('screens/shared/TermsOfServiceScreen.tsx')).toContain('© 2026 Rhome. All rights reserved.');
-    // Dec 27 2026: RhomeLogo now draws the vector D3 lockup (coral badge + wordmark) instead of PNGs.
-    expect(read('components/RhomeLogo.tsx')).toContain("RhomeBrandLockup");
-    expect(read('components/RhomeLogo.tsx')).not.toContain(".png");
+    expect(read('components/RhomeLogo.tsx')).toContain("rhome-logo-onlight.png");
   });
 });
