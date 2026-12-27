@@ -116,6 +116,12 @@ describe('contrast and duplicate name', () => {
     expect(c).toContain("color: isOwnMessage ? '#FFFFFF' : theme.text");
     expect(c).toContain("<ThemedText style={[Typography.body, { color: '#FFFFFF', marginLeft: Spacing.md }]}>");
   });
+  it('wraps the ConsentGateScreen legal links inside the card', () => {
+    const cg = read('screens/auth/ConsentGateScreen.tsx');
+    const i = cg.indexOf('links: {');
+    const line = cg.slice(i, cg.indexOf('\n', i));
+    expect(line).toContain("flexWrap: 'wrap'");
+  });
   it('renders the renter profile name + age only once', () => {
     const p = read('screens/shared/ProfileScreen.tsx');
     expect(p).not.toContain('<Text style={styles.rpProfileName}>');

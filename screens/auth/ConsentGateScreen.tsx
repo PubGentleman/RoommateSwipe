@@ -85,7 +85,7 @@ const st = StyleSheet.create({
   card: { width: '100%', maxWidth: 480, borderRadius: 20, borderWidth: 1, padding: 24, gap: 14 },
   title: { fontSize: 24, fontWeight: '700', textAlign: 'center' },
   body: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
-  links: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 10, columnGap: 16 },
   link: { fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
