@@ -248,7 +248,7 @@ export default function WebHostOnboardingScreen() {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#fff' }} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={[st.split, narrow && { flexDirection: 'column' }]}>
         <View style={st.left}>
           <View style={st.form}>
@@ -307,7 +307,7 @@ export default function WebHostOnboardingScreen() {
                       <Text style={st.lbl}>Short intro (optional)</Text>
                       <TextInput value={s.bio} onChangeText={(v) => set({ bio: v })} placeholder="A line or two about you, your style, what you look for in a tenant" placeholderTextColor={C.ink3} multiline numberOfLines={4} style={[st.input, { minHeight: 100, textAlignVertical: 'top' as any, paddingTop: 12 }]} />
                     </View>
-                    <Text style={{ fontSize: 12, color: C.ink3 }}>You can add a profile photo later from your dashboard.</Text>
+                    <Text style={{ fontSize: 14, color: C.ink3 }}>You can add a profile photo later from your dashboard.</Text>
                   </View>
                 )}
 
@@ -351,7 +351,7 @@ export default function WebHostOnboardingScreen() {
                         <Text style={[st.input, { color: C.ink2 }]}>{s.roomType}</Text>
                       )}
                     </View>
-                    <Text style={{ fontSize: 12, color: C.ink3 }}>This creates a draft listing. Add photos and publish from the dashboard when you're ready.</Text>
+                    <Text style={{ fontSize: 14, color: C.ink3 }}>This creates a draft listing. Add photos and publish from the dashboard when you're ready.</Text>
                   </View>
                 )}
 
@@ -365,13 +365,13 @@ export default function WebHostOnboardingScreen() {
                       {s.rent ? <Text style={st.sumRow}>Rent: <Text style={st.sumVal}>${s.rent}/mo</Text></Text> : null}
                     </View>
                     <View style={st.callout}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 4 }}>What's next</Text>
-                      <Text style={{ fontSize: 12, color: C.ink2, lineHeight: 18 }}>Add photos to your draft listing and publish it from your dashboard. Verifying your identity unlocks the trusted host badge and higher placement.</Text>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 4 }}>What's next</Text>
+                      <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 18 }}>Add photos to your draft listing and publish it from your dashboard. Verifying your identity unlocks the trusted host badge and higher placement.</Text>
                     </View>
                   </View>
                 )}
 
-                {error ? <Text style={{ color: C.danger, marginBottom: 12, fontSize: 13 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, marginBottom: 12, fontSize: 14 }}>{error}</Text> : null}
 
                 {step < TOTAL_STEPS ? (
                   <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -402,8 +402,8 @@ export default function WebHostOnboardingScreen() {
 }
 
 const st = StyleSheet.create({
-  split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#fff' },
-  left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#fff' },
+  split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#F2F3F5' },
+  left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#F2F3F5' },
   form: { width: '100%' as any, maxWidth: 480 },
   logo: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 24 },
   steps: { flexDirection: 'row', gap: 8, marginBottom: 32 },
@@ -412,17 +412,17 @@ const st = StyleSheet.create({
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8 },
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
   comingSoonBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: '#EEF0F3', borderWidth: 1, borderColor: '#D9DCE1' },
-  comingSoonText: { fontSize: 11, fontWeight: '700', color: '#4A4F55' },
-  typeCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff' },
+  comingSoonText: { fontSize: 14, fontWeight: '700', color: '#4A4F55' },
+  typeCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff' },
   typeBadge: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },
   typeTitle: { fontSize: 15, fontWeight: '700', color: C.ink, marginBottom: 4 },
-  typeSub: { fontSize: 13, color: C.ink3 },
-  lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
-  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
-  summary: { padding: 18, borderRadius: 12, backgroundColor: C.successLight, borderWidth: 1, borderColor: '#A7F3D0', gap: 8 },
-  sumRow: { fontSize: 13, color: C.ink2 },
+  typeSub: { fontSize: 14, color: C.ink3 },
+  lbl: { fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 8 },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  summary: { padding: 18, borderRadius: 16, backgroundColor: C.successLight, borderWidth: 1, borderColor: '#A7F3D0', gap: 8 },
+  sumRow: { fontSize: 14, color: C.ink2 },
   sumVal: { color: C.ink, fontWeight: '700' },
-  callout: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#F8FAFC' },
+  callout: { padding: 14, borderRadius: 16, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF' },
   right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#F2F3F5', borderLeftWidth: 1, borderLeftColor: '#E4E6EB' },
   heroOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   rTitle: { fontSize: 28, fontWeight: '800', color: '#111111', marginBottom: 14, textAlign: 'center' },

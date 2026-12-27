@@ -88,7 +88,7 @@ export default function WebLoginScreen() {
                 testID="login-auth-notice"
                 style={{
                   backgroundColor: authNotice.tone === 'success' ? '#ECFDF5' : authNotice.tone === 'error' ? '#FEF2F2' : '#EFF6FF',
-                  borderColor: authNotice.tone === 'success' ? '#10B981' : authNotice.tone === 'error' ? '#EF4444' : '#3B82F6',
+                  borderColor: authNotice.tone === 'success' ? '#10B981' : authNotice.tone === 'error' ? '#EF4444' : '#1D4ED8',
                   borderWidth: 1,
                   borderRadius: 10,
                   padding: 12,
@@ -108,7 +108,7 @@ export default function WebLoginScreen() {
                   style={{
                     flex: 1,
                     color: authNotice.tone === 'success' ? '#065F46' : authNotice.tone === 'error' ? '#991B1B' : '#1E40AF',
-                    fontSize: 13,
+                    fontSize: 14,
                     lineHeight: 19,
                   }}
                 >
@@ -126,7 +126,7 @@ export default function WebLoginScreen() {
                 style={{ backgroundColor: '#FEF3C7', borderColor: '#F59E0B', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 16, flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
               >
                 <Feather name="info" size={16} color="#92400E" style={{ marginTop: 2 }} />
-                <Text style={{ flex: 1, color: '#78350F', fontSize: 13, lineHeight: 19 }}>{deletedNotice}</Text>
+                <Text style={{ flex: 1, color: '#78350F', fontSize: 14, lineHeight: 19 }}>{deletedNotice}</Text>
                 <Pressable onPress={() => setDeletedNotice(null)} accessibilityLabel="Dismiss notice" hitSlop={8}>
                   <Feather name="x" size={14} color="#92400E" />
                 </Pressable>
@@ -168,14 +168,14 @@ export default function WebLoginScreen() {
               </View>
               {isPendingGroupInviteRedirect(readPendingRedirect()) ? (
                 <View testID="login-group-invite-banner" style={{ padding: 12, borderRadius: 12, backgroundColor: '#FFF1D6' }}>
-                  <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>
+                  <Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>
                     Sign in or create an account to join your friend's group
                     {extractGroupInviteCode(readPendingRedirect()) ? ` (code ${extractGroupInviteCode(readPendingRedirect())})` : ''}.
                   </Text>
                 </View>
               ) : null}
               {errorMsg ? (
-                <Text accessibilityRole="alert" testID="login-error" style={{ color: '#DC2626', fontSize: 13, fontWeight: '600' }}>{errorMsg}</Text>
+                <Text accessibilityRole="alert" testID="login-error" style={{ color: '#DC2626', fontSize: 14, fontWeight: '600' }}>{errorMsg}</Text>
               ) : null}
               <Pressable
                 onPress={() => {
@@ -185,7 +185,7 @@ export default function WebLoginScreen() {
                 style={{ alignSelf: 'flex-end' }}
                 accessibilityRole="link"
               >
-                <Text accessibilityRole="link" style={{ color: AA.primaryText, fontSize: 13, fontWeight: '600' }}>Forgot password?</Text>
+                <Text accessibilityRole="link" style={{ color: AA.primaryText, fontSize: 14, fontWeight: '600' }}>Forgot password?</Text>
               </Pressable>
               <Btn label={busy ? 'Logging in…' : 'Log in'} full onPress={onLogin} />
             </View>
@@ -193,7 +193,7 @@ export default function WebLoginScreen() {
             <SocialAuthButtons mode="login" />
             <View style={{ height: 24 }} />
 
-            <Text style={{ textAlign: 'center', fontSize: 13, color: C.ink2 }}>
+            <Text style={{ textAlign: 'center', fontSize: 14, color: C.ink2 }}>
               Don't have an account? <Text accessibilityRole="link" onPress={goSignup} style={{ color: AA.primaryText, fontWeight: '700' }}>Sign up</Text>
             </Text>
           </View>
@@ -201,12 +201,12 @@ export default function WebLoginScreen() {
 
         {isNarrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'center', maxWidth: 360 }}>
-            <View style={{ backgroundColor: '#FFB000', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 20 }}><Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>NYC only · 18+ · Beta</Text></View>
+            <View style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4E6EB', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 20 }}><Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>NYC only · 18+ · Beta</Text></View>
             <Text style={s.panelTitle}>Find your people, then your home</Text>
             <View style={{ gap: 18, alignSelf: 'stretch' }}>
               {VALUE_POINTS.map((v) => (
                 <View key={v.title} style={s.pointRow}>
-                  <View style={s.pointIcon}><Feather name={v.icon as any} size={18} color="#111111" /></View>
+                  <View style={s.pointIcon}><Feather name={v.icon as any} size={18} color="#C62F28" /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.pointTitle}>{v.title}</Text>
                     <Text style={s.pointBody}>{v.body}</Text>
@@ -225,22 +225,22 @@ export default function WebLoginScreen() {
 const s = StyleSheet.create({
   split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#F2F3F5' },
   left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#F2F3F5' },
-  form: { width: '100%' as any, maxWidth: 400 },
+  form: { width: '100%' as any, maxWidth: 464, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 32, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', ...(Platform.OS === 'web' ? ({ boxShadow: '0 4px 16px rgba(17,17,17,0.06)' } as any) : { shadowColor: '#111111', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 2 }) },
   logo: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 28 },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8 },
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
-  lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
-  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  lbl: { fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 8 },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   pwWrap: { position: 'relative', justifyContent: 'center' },
   pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
   orLine: { flex: 1, height: 1, backgroundColor: '#E4E6EB' },
-  orText: { fontSize: 12, color: C.ink3, fontWeight: '600' },
+  orText: { fontSize: 14, color: C.ink3, fontWeight: '600' },
   right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#FFFFFF', borderLeftWidth: 1, borderLeftColor: '#E4E6EB' },
   panelTitle: { color: '#111111', fontSize: 28, fontWeight: '800', lineHeight: 34, marginBottom: 28, textAlign: 'center', letterSpacing: -0.5 },
   pointRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  pointIcon: { width: 38, height: 38, borderRadius: 999, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  pointIcon: { width: 38, height: 38, borderRadius: 999, backgroundColor: '#FFE9E6', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   pointTitle: { color: '#111111', fontWeight: '700', fontSize: 15, marginBottom: 2 },
-  pointBody: { color: '#4A4F55', fontSize: 13.5, lineHeight: 20 },
-  panelNote: { color: '#4A4F55', fontSize: 12, marginTop: 28 },
+  pointBody: { color: '#4A4F55', fontSize: 14, lineHeight: 20 },
+  panelNote: { color: '#4A4F55', fontSize: 14, marginTop: 28 },
 });

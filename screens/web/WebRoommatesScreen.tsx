@@ -88,9 +88,9 @@ type RoommateCard = {
 };
 
 const AVATAR_PALETTE: [string, string][] = [
-  ['#667eea', '#764ba2'], ['#f7971e', '#ffd200'], ['#11998e', '#38ef7d'],
-  ['#fc4a1a', '#f7b733'], ['#f093fb', '#f5576c'], ['#4facfe', '#00f2fe'],
-  ['#a18cd1', '#fbc2eb'], ['#ff9a9e', '#fecfef'],
+  ['#C62F28', '#9A241E'], ['#B45309', '#92400E'], ['#15803D', '#166534'],
+  ['#9A3412', '#7C2D12'], ['#C62F28', '#B91C1C'], ['#374151', '#1F2937'],
+  ['#7A4B00', '#5C3800'], ['#B45309', '#9A3412'],
 ];
 function pick<T>(arr: T[], seed: string): T {
   let h = 0;
@@ -519,7 +519,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         {c.zodiac ? <Text style={s.cardSubLine} numberOfLines={1}>{c.zodiac.charAt(0).toUpperCase() + c.zodiac.slice(1)}</Text> : null}
                         {isVerifiedStatus(verificationStatuses[c.id]) ? (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} testID={'roommate-verified-' + c.id} accessibilityLabel="Verified">
-                            <Feather name="check-circle" size={15} color="#2563EB" />
+                            <Feather name="check-circle" size={15} color="#15803D" />
                             <Text style={s.cardSubLine}>Verified</Text>
                           </View>
                         ) : null}

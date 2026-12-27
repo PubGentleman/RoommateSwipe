@@ -76,8 +76,8 @@ const PROPERTY_TYPES = [
 // Dec 27 2026 (Errol): two top-level choices only, same shared metadata as web signup.
 // Host roles are picked once during host onboarding (HostTypeSelectScreen).
 const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description: string; color: string }[] = [
-  { id: 'renter', icon: 'search', label: SIGNUP_TOP_LEVEL_ROLES[0].title, description: SIGNUP_TOP_LEVEL_ROLES[0].description, color: '#6C63FF' },
-  { id: 'individual', icon: 'home', label: SIGNUP_TOP_LEVEL_ROLES[1].title, description: SIGNUP_TOP_LEVEL_ROLES[1].description, color: '#3B82F6' },
+  { id: 'renter', icon: 'search', label: SIGNUP_TOP_LEVEL_ROLES[0].title, description: SIGNUP_TOP_LEVEL_ROLES[0].description, color: '#C62F28' },
+  { id: 'individual', icon: 'home', label: SIGNUP_TOP_LEVEL_ROLES[1].title, description: SIGNUP_TOP_LEVEL_ROLES[1].description, color: '#C62F28' },
 ];
 
 
@@ -474,7 +474,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       icon: 'home' as const,
       label: 'Find a room',
       description: 'Browse private rooms and studios with direct host messaging',
-      color: '#4a9eff',
+      color: '#C62F28',
       searchType: 'solo' as const,
       listingPref: 'room' as const,
     },
@@ -483,7 +483,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       icon: 'home' as const,
       label: 'Find a whole apartment',
       description: 'Get a whole apartment for yourself or your group',
-      color: '#4a9eff',
+      color: '#C62F28',
       searchType: 'entire_apartment' as const,
       listingPref: 'entire_apartment' as const,
     },
@@ -1174,7 +1174,7 @@ async function scanLicenseExpiration(
 
 const createLicenseStyles = (theme: any) => StyleSheet.create({
   fieldHint: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     marginBottom: 12,
     lineHeight: 18,
@@ -1241,7 +1241,7 @@ const createLicenseStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(245,158,11,0.08)',
   },
   statusText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.text,
     flex: 1,
   },
@@ -1329,7 +1329,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   typeDesc: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 16,
@@ -1345,7 +1345,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 16,
   },
   agentNoticeText: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#F59E0B',
     flex: 1,
     lineHeight: 17,
@@ -1363,7 +1363,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 7,
   },
   fieldLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
     letterSpacing: 0.6,
@@ -1411,7 +1411,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   errorText: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '500',
     color: palette.coral,
     flex: 1,
@@ -1442,7 +1442,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
   },
   orText: {
-    fontSize: 10.5,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
     letterSpacing: 0.6,
@@ -1468,7 +1468,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 24,
   },
   switchLink: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
   },
   switchLinkBold: {
@@ -1534,7 +1534,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: palette.coral,
   },
   countChipText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
   },
@@ -1546,7 +1546,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 8,
   },
   skipLinkText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
   },
   checkCircle: {
@@ -1576,13 +1576,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
   },
   summaryLabel: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     width: 70,
   },
   summaryValue: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.text,
   },
@@ -1619,7 +1619,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 6,
   },
   blockedEmailSubtext: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 18,
@@ -1642,7 +1642,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   blockedEmailSupportSub: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.text,
     marginTop: 2,
   },

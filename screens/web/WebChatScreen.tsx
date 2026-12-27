@@ -59,11 +59,11 @@ type Conversation = {
 };
 
 const GRADIENTS: Array<[string, string]> = [
-  ['#4ECDC4', '#5B7FFF'],
+  ['#15803D', '#166534'],
   ['#FFA500', palette.coral],
   [palette.amber, palette.coral],
-  ['#3ECF8E', '#4ECDC4'],
-  ['#5B7FFF', palette.amber],
+  ['#15803D', '#3ECF8E'],
+  ['#374151', palette.amber],
   [palette.coral, '#FFA500'],
 ];
 
@@ -413,12 +413,12 @@ export default function WebChatScreen() {
                 testID="chat-listing-link"
                 style={{ maxWidth: '100%' }}
               >
-                <Text style={{ fontSize: 12, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
+                <Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                   {`Listing: ${effectiveListingTitle || 'View listing'}${roomLabel ? ` · ${roomLabel}` : ''}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}`}
                 </Text>
               </Pressable>
             ) : (
-              <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
+              <Text style={{ fontSize: 14, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
                 {conv?.participant?.city || conv?.matchType || ''}
               </Text>
             )}
@@ -451,7 +451,7 @@ export default function WebChatScreen() {
 
         {error ? (
           <View style={{ padding: 12, backgroundColor: '#FEF2F2', borderBottomWidth: 1, borderBottomColor: '#FCA5A5' }}>
-            <Text style={{ color: '#B91C1C', fontSize: 13 }}>{error}</Text>
+            <Text style={{ color: '#B91C1C', fontSize: 14 }}>{error}</Text>
           </View>
         ) : null}
 
@@ -463,7 +463,7 @@ export default function WebChatScreen() {
           {loading ? (
             <View style={{ alignItems: 'center', padding: 48 }}><ActivityIndicator color={C.primary} /></View>
           ) : messages.length === 0 ? (
-            <Text style={{ textAlign: 'center', color: C.ink4, fontSize: 13, marginTop: 32 }}>
+            <Text style={{ textAlign: 'center', color: C.ink4, fontSize: 14, marginTop: 32 }}>
               Say hi to start the conversation.
             </Text>
           ) : messages.map(m => {
@@ -488,7 +488,7 @@ export default function WebChatScreen() {
                   <Text style={{ fontSize: 14, color: isMe ? C.onPrimary : C.ink, lineHeight: 20 }}>{chatLock.display(m.content, isMe)}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                  <Text style={{ fontSize: 11, color: C.ink4 }}>{bubbleTime(m.created_at)}</Text>
+                  <Text style={{ fontSize: 14, color: C.ink4 }}>{bubbleTime(m.created_at)}</Text>
                   {showReceipts && isMe && !m.id.startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}
                 </View>
               </View>
@@ -502,7 +502,7 @@ export default function WebChatScreen() {
             testID="chat-blocked-banner"
             style={{ padding: 14, borderTopWidth: 1, borderTopColor: '#FCA5A5', backgroundColor: '#FEF2F2', alignItems: 'center' }}
           >
-            <Text style={{ color: '#B91C1C', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
+            <Text style={{ color: '#B91C1C', fontSize: 14, fontWeight: '600', textAlign: 'center' }}>
               You blocked this user. Unblock them in Settings → Blocked users to send messages.
             </Text>
           </View>
@@ -532,7 +532,7 @@ export default function WebChatScreen() {
             testID="chat-composer-input"
           />
           {charactersLeft(draft) !== null ? (
-            <Text style={{ fontSize: 12, color: C.ink3 }} accessibilityLiveRegion="polite">{`${charactersLeft(draft)} left`}</Text>
+            <Text style={{ fontSize: 14, color: C.ink3 }} accessibilityLiveRegion="polite">{`${charactersLeft(draft)} left`}</Text>
           ) : null}
           <Pressable
             style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
@@ -567,10 +567,10 @@ const s = StyleSheet.create({
   bubbleMe: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
   bubbleThem: { backgroundColor: C.bg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: C.lineLight },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.lineLight, backgroundColor: C.bg },
-  input: { flex: 1, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  input: { flex: 1, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   sendBtn: { paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
-  emptySub: { fontSize: 13, color: C.ink3, textAlign: 'center' },
+  emptySub: { fontSize: 14, color: C.ink3, textAlign: 'center' },
   emptyBtn: { backgroundColor: C.primary, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
 });

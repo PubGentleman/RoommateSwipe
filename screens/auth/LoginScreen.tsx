@@ -270,7 +270,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 14,
   },
   fieldLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     color: theme.textFaint,
     marginBottom: 6,
@@ -321,12 +321,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 18,
   },
   legalLink: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     textDecorationLine: 'underline',
   },
   legalDot: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
   },
   forgotRow: {
@@ -335,7 +335,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 20,
   },
   forgotText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: palette.coral,
   },
@@ -350,7 +350,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 12,
   },
   errorText: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '500',
     color: palette.coral,
     flex: 1,
@@ -382,7 +382,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
   },
   orText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
   },
   socialRow: {
@@ -411,11 +411,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   switchText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
   },
   switchLink: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: palette.coral,
   },

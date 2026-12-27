@@ -214,7 +214,7 @@ export function HostTypeSelectScreen() {
             >
               {lockedType.label}
             </Text>
-            <Text style={[Typography.small, { color: theme.textSecondary }]}>
+            <Text style={[Typography.caption, { color: theme.textSecondary }]}>
               {lockedType.description}
             </Text>
           </View>
@@ -225,7 +225,7 @@ export function HostTypeSelectScreen() {
 
         <View style={[styles.lockedNotice, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <Feather name="info" size={15} color={theme.textSecondary} />
-          <Text style={[Typography.small, { color: theme.textSecondary, flex: 1 }]}>
+          <Text style={[Typography.caption, { color: theme.textSecondary, flex: 1 }]}>
             To change your host type, contact{' '}
             <Text style={{ color: theme.primary }}>hello@rhomeapp.io</Text>
           </Text>
@@ -261,7 +261,7 @@ export function HostTypeSelectScreen() {
           ]}
         >
           <Feather name="info" size={15} color="#F59E0B" />
-          <Text style={[Typography.small, { color: theme.text, flex: 1 }]}>
+          <Text style={[Typography.caption, { color: theme.text, flex: 1 }]}>
             <Text style={{ fontWeight: '700' }}>Host-only account. </Text>
             To use Rhome as a renter, create a separate renter account.
           </Text>
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     borderColor: '#D9DCE1',
   },
   comingSoonText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#4A4F55',
   },
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   benefitText: {
-    fontSize: 13,
+    fontSize: 14,
     flex: 1,
   },
 });

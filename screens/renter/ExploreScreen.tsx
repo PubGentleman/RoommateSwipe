@@ -190,8 +190,8 @@ const LISTING_TYPE_OPTIONS = [
 ];
 
 const AVATAR_GRADIENTS: [string, string][] = [
-  ['#4a9eff', '#1e6fd4'],
-  ['#e83a7a', '#9b1fad'],
+  ['#C62F28', '#9A241E'],
+  ['#7A4B00', '#5C3800'],
   [palette.coral, '#e83a2a'],
   ['#2ecc71', '#1aa355'],
   ['#ffd700', '#ff9500'],
@@ -2121,6 +2121,8 @@ export const ExploreScreen = () => {
           setShowPropertyDetail(true);
         }}
       >
+        {/* Wave 1 D3 P2: inner clip frame so Android elevation on the outer card is not clipped by overflow:'hidden'. */}
+        <View style={styles.propCardClip}>
         <View style={styles.cardPhoto}>
           <CardPhotoCarousel
             photos={item.photos}
@@ -2167,8 +2169,8 @@ export const ExploreScreen = () => {
              !item.listingBoost?.includesFeaturedBadge &&
              new Date(item.listingBoost.expiresAt) > new Date() ? (
               <View style={styles.quickBoostBadge}>
-                <Feather name="zap" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: theme.text, marginLeft: 2 }]}>BOOSTED</Text>
+                <Feather name="zap" size={9} color="#111111" />
+                <Text style={[styles.tagText, { color: '#111111', marginLeft: 2 }]}>BOOSTED</Text>
               </View>
             ) : null}
             {item.listingBoost?.isActive &&
@@ -2251,7 +2253,7 @@ export const ExploreScreen = () => {
             {item.assigned_agent_id && criticalAgentIds.includes(item.assigned_agent_id) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(245,158,11,0.15)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)' }}>
                 <Feather name="clock" size={9} color="#F59E0B" />
-                <Text style={{ color: '#F59E0B', fontSize: 9, fontWeight: '700', letterSpacing: 0.3 }}>Response Delayed</Text>
+                <Text style={{ color: '#F59E0B', fontSize: 14, fontWeight: '700', letterSpacing: 0.3 }}>Response Delayed</Text>
               </View>
             ) : null}
           </View>
@@ -2529,6 +2531,7 @@ export const ExploreScreen = () => {
               <Text style={styles.premiumText}>Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
             </View>
           ) : null}
+        </View>
         </View>
       </Pressable>
     );
@@ -2917,13 +2920,13 @@ export const ExploreScreen = () => {
                 testID={`marketplace-pill-${pill.key}`}
               >
                 {isPi ? (
-                  <Text style={{ fontSize: 13, fontWeight: '900', color: active ? NATIVE_D3_TOKENS.onPiAmber : NATIVE_D3_TOKENS.piAmberText }}>π</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '900', color: active ? NATIVE_D3_TOKENS.onPiAmber : NATIVE_D3_TOKENS.piAmberText }}>π</Text>
                 ) : null}
                 <Text style={{ fontSize: 14, fontWeight: '700', color: fg }}>
                   {pill.label}
                 </Text>
                 {pill.key === 'saved' && saved.size > 0 ? (
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: active ? NATIVE_D3_TOKENS.onCoral : NATIVE_D3_TOKENS.coralText }}>
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: active ? NATIVE_D3_TOKENS.onCoral : NATIVE_D3_TOKENS.coralText }}>
                     {saved.size}
                   </Text>
                 ) : null}
@@ -3249,7 +3252,7 @@ export const ExploreScreen = () => {
               return (
                 <View style={{ padding: 16, alignItems: 'center' }}>
                   <ActivityIndicator size="small" color={theme.primary} />
-                  <Text style={{ marginTop: 8, color: theme.textSecondary, fontSize: 13 }}>Updating results...</Text>
+                  <Text style={{ marginTop: 8, color: theme.textSecondary, fontSize: 14 }}>Updating results...</Text>
                 </View>
               );
             }
@@ -3299,7 +3302,7 @@ export const ExploreScreen = () => {
                       <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>
                         Complete your profile
                       </Text>
-                      <Text style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>
+                      <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }}>
                         Get better matches and more responses
                       </Text>
                     </View>
@@ -3309,7 +3312,7 @@ export const ExploreScreen = () => {
                       paddingHorizontal: 12,
                       paddingVertical: 6,
                     }}>
-                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 12 }}>{profileCompletion}%</Text>
+                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>{profileCompletion}%</Text>
                     </View>
                     <Pressable
                       onPress={(e) => {
@@ -3698,7 +3701,7 @@ export const ExploreScreen = () => {
                       <View style={styles.pdStatDivider} />
                       <View style={styles.pdStat}>
                         <Feather name={selectedProperty.roomType === 'entire' ? 'key' : selectedProperty.roomType === 'shared_room' ? 'users' : 'user'} size={15} color={palette.coral} />
-                        <Text style={[styles.pdStatValue, { fontSize: 11 }]} numberOfLines={1}>
+                        <Text style={[styles.pdStatValue, { fontSize: 14 }]} numberOfLines={1}>
                           {selectedProperty.roomType === 'entire' ? 'Entire' : selectedProperty.roomType === 'shared_room' ? 'Shared' : 'Room'}
                         </Text>
                         <Text style={styles.pdStatLabel}>Type</Text>
@@ -3756,8 +3759,8 @@ export const ExploreScreen = () => {
                           ) : null}
                           {detailHostType === 'agent' && detailHostUser?.licenseVerified ? (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                              <Feather name="check-circle" size={10} color="#3b82f6" />
-                              <Text style={{ fontSize: 10, fontWeight: '700', color: '#3b82f6' }}>Verified Agent</Text>
+                              <Feather name="check-circle" size={10} color="#C62F28" />
+                              <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>Verified Agent</Text>
                             </View>
                           ) : null}
                           {(detailHostUser?.hostAvgRating || detailHostUser?.hostReviewCount) ? (
@@ -3771,7 +3774,7 @@ export const ExploreScreen = () => {
                               accessibilityRole="button"
                             >
                               <Feather name="star" size={10} color={palette.amber} />
-                              <Text style={{ fontSize: 10, fontWeight: '700', color: palette.amber }}>
+                              <Text style={{ fontSize: 14, fontWeight: '700', color: palette.amber }}>
                                 {detailHostUser.hostAvgRating} ({detailHostUser.hostReviewCount} review{detailHostUser.hostReviewCount !== 1 ? 's' : ''})
                               </Text>
                               <Feather name="chevron-right" size={10} color={palette.amber} />
@@ -3854,8 +3857,8 @@ export const ExploreScreen = () => {
                             accessibilityLabel="View full host profile"
                             accessibilityRole="button"
                           >
-                            <Text style={{ fontSize: 13, fontWeight: '600', color: '#3b82f6' }}>View Full Profile</Text>
-                            <Feather name="chevron-right" size={13} color="#3b82f6" />
+                            <Text style={{ fontSize: 14, fontWeight: '600', color: '#C62F28' }}>View Full Profile</Text>
+                            <Feather name="chevron-right" size={13} color="#C62F28" />
                           </Pressable>
                         </View>
                       ) : null}
@@ -3924,7 +3927,7 @@ export const ExploreScreen = () => {
                         onPress={() => setShowHostReport(true)}
                         style={{ alignSelf: 'flex-start', paddingVertical: 8 }}
                       >
-                        <Text style={{ fontSize: 12, color: theme.surface3 }}>Report this host</Text>
+                        <Text style={{ fontSize: 14, color: theme.surface3 }}>Report this host</Text>
                       </Pressable>
                     ) : null}
 
@@ -5044,7 +5047,7 @@ export const ExploreScreen = () => {
                       {config.title}
                     </Text>
                   </View>
-                  <Text style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 20 }}>
+                  <Text style={{ fontSize: 14, color: theme.textSecondary, marginBottom: 20 }}>
                     {selectedProperty?.neighborhood
                       ? `${selectedProperty.neighborhood}, ${selectedProperty.city}`
                       : selectedProperty?.city}
@@ -5097,11 +5100,11 @@ export const ExploreScreen = () => {
                             >
                               {place.name}
                             </Text>
-                            <Text style={{ fontSize: 12, color: theme.textFaint, marginTop: 2 }}>
+                            <Text style={{ fontSize: 14, color: theme.textFaint, marginTop: 2 }}>
                               {place.type}
                             </Text>
                           </View>
-                          <Text style={{ fontSize: 13, fontWeight: '600', color: ACCENT }}>
+                          <Text style={{ fontSize: 14, fontWeight: '600', color: ACCENT }}>
                             {place.distanceMi} mi
                           </Text>
                         </View>
@@ -5135,7 +5138,7 @@ export const ExploreScreen = () => {
           <View style={[styles.groupPickerSheet, { backgroundColor: theme.card }]} onStartShouldSetResponder={() => true}>
             <View style={styles.groupPickerHandle} />
             <ThemedText style={styles.groupPickerTitle}>Choose a Group</ThemedText>
-            <ThemedText style={{ color: theme.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 16 }}>
+            <ThemedText style={{ color: theme.textSecondary, fontSize: 14, textAlign: 'center', marginBottom: 16 }}>
               Select which group to inquire with
             </ThemedText>
             <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
@@ -5179,13 +5182,13 @@ export const ExploreScreen = () => {
                       </View>
                       <View style={{ flex: 1 }}>
                         <ThemedText style={{ fontWeight: '700', fontSize: 15 }}>{g.name}</ThemedText>
-                        <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginTop: 2 }}>
+                        <ThemedText style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }}>
                           {memberCount} {memberCount === 1 ? 'member' : 'members'}
                           {couples > 0 ? ` (${couples} couple${couples > 1 ? 's' : ''}, ${singles} single${singles !== 1 ? 's' : ''})` : ''}
                           {' · '}{roomsNeeded} room{roomsNeeded !== 1 ? 's' : ''} needed
                         </ThemedText>
                         {tooBig ? (
-                          <ThemedText style={{ color: '#ef4444', fontSize: 11, marginTop: 2 }}>
+                          <ThemedText style={{ color: '#ef4444', fontSize: 14, marginTop: 2 }}>
                             Needs {roomsNeeded} rooms — listing has {roomsAvail}
                           </ThemedText>
                         ) : null}
@@ -5263,7 +5266,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
   },
   aiBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -5290,7 +5293,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 20,
   },
   locationNeighborhood: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     fontWeight: '500',
     marginTop: 1,
@@ -5361,7 +5364,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.3,
   },
   locSheetSectionLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textSecondary,
     textTransform: 'uppercase',
@@ -5419,7 +5422,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface3,
   },
   locHoodText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
   },
@@ -5459,7 +5462,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   locSearchResultType: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -5472,7 +5475,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   locSearchLoadingText: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
   },
   locSearchEmpty: {
@@ -5487,7 +5490,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   locSearchEmptyHint: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
   },
   locClearBtn: {
@@ -5537,11 +5540,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdAreaInfoValue: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
   },
   pdAreaInfoTapHint: {
-    fontSize: 10,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 4,
   },
@@ -5558,7 +5561,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdAreaInfoFallbackText: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
   },
   tabsRow: {
@@ -5595,12 +5598,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tabActiveText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   tabInactiveText: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   tabLabelRow: {
@@ -5618,7 +5621,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 5,
   },
   savedBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -5657,7 +5660,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   chipSelectedText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
   },
   activeChipBar: {
@@ -5682,7 +5685,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   activeChipText: {
     color: palette.amber,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   clearAllChip: {
@@ -5692,12 +5695,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   clearAllText: {
     color: palette.coral,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   chipUnselectedText: {
     color: theme.textFaint,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   list: {
@@ -5709,12 +5712,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 16,
     borderWidth: 1,
     borderColor: theme.borderSubtle,
-    overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
     shadowRadius: 16,
     elevation: 4,
+  },
+  propCardClip: {
+    width: '100%',
+    borderRadius: 22,
+    overflow: 'hidden',
   },
   cardPhoto: {
     height: 250,
@@ -5781,7 +5788,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   quickBoostBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#FF5A4A',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -6031,7 +6038,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   respBadgeText: {
     color: '#2ecc71',
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '600',
   },
   premiumRow: {
@@ -6048,7 +6055,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   premiumText: {
     color: 'rgba(255,215,0,0.6)',
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '500',
     flex: 1,
   },
@@ -6089,7 +6096,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   forYouHeaderSubtitle: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     textAlign: 'center',
   },
   forYouLockedCard: {
@@ -6116,7 +6123,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   forYouLockedSubtitle: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     textAlign: 'center',
   },
   forYouUpgradeButton: {
@@ -6200,7 +6207,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: palette.coral,
   },
   fmTypeLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
   },
@@ -6231,7 +6238,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 14,
   },
   fmBudgetLabel: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500',
     marginBottom: 4,
@@ -6314,7 +6321,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   fmCategoryBadgeText: {
     color: theme.text,
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
   },
   fmAmenityChip: {
@@ -6332,7 +6339,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: palette.coral,
   },
   fmAmenityText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
   },
@@ -6354,7 +6361,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   fmLockedDesc: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },
@@ -6461,7 +6468,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   pdFeaturedText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800',
     color: '#FFD700',
     letterSpacing: 0.5,
@@ -6472,7 +6479,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#FFFFFF',
   },
   pdLocation: {
-    fontSize: 12,
+    fontSize: 14,
     color: 'rgba(255,255,255,0.88)',
     fontWeight: '500',
   },
@@ -6541,7 +6548,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   pdStatLabel: {
-    fontSize: 10,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500',
   },
@@ -6571,7 +6578,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   pdHostLabel: {
-    fontSize: 10.5,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500',
     marginBottom: 1,
@@ -6582,7 +6589,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   pdHostMeta: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 1,
   },
@@ -6599,12 +6606,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   pdAgentDetailLabel: {
-    fontSize: 11.5,
+    fontSize: 14,
     color: theme.textSecondary,
     width: 72,
   },
   pdAgentDetailValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600' as const,
     color: theme.text,
     flex: 1,
@@ -6613,7 +6620,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#15803D',
     justifyContent: 'center' as const,
     alignItems: 'center' as const,
   },
@@ -6624,13 +6631,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopColor: theme.surface1,
   },
   pdAgentBioLabel: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500' as const,
     marginBottom: 4,
   },
   pdAgentBioText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     lineHeight: 19,
   },
@@ -6644,7 +6651,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   pdHostBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
   },
   pdMatchPill: {
@@ -6659,7 +6666,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12,
   },
   pdMatchPillText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: palette.coral,
     flex: 1,
@@ -6681,7 +6688,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   pdVerifiedChipText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
     color: '#22C55E',
   },
@@ -6697,7 +6704,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   pdResponseChipText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '500',
     color: theme.textFaint,
   },
@@ -6721,7 +6728,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdNeighborhoodBtnSub: {
     color: theme.textFaint,
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   pdSection: {
@@ -6731,7 +6738,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopColor: theme.borderFaint,
   },
   pdSectionTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textSecondary,
     letterSpacing: 0.5,
@@ -6774,7 +6781,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
   },
   pdTransitStopName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: '#ddd',
   },
@@ -6791,12 +6798,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   pdTransitLineText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
   pdTransitDistance: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '600',
   },
@@ -6811,7 +6818,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdTransitManualText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     lineHeight: 18,
   },
@@ -6834,7 +6841,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 8,
   },
   pdAvailText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: '#22C55E',
   },
@@ -6854,7 +6861,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   pdWalkSub: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },
@@ -6872,7 +6879,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 6,
   },
   pdAmenityChipText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: palette.coral,
   },
@@ -6907,7 +6914,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdUpgradeBannerText: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255,215,0,0.85)',
   },
@@ -7006,7 +7013,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignSelf: 'flex-start',
   },
   groupDiscoveryText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600' as const,
     color: palette.coral,
     marginLeft: 4,
@@ -7024,7 +7031,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,107,91,0.06)',
   },
   inquireTogetherText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600' as const,
     color: palette.coral,
   },
@@ -7115,7 +7122,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 6,
   },
   inquireSheetDesc: {
-    fontSize: 13.5,
+    fontSize: 14,
     color: theme.textSecondary,
     textAlign: 'center' as const,
     lineHeight: 19,
@@ -7143,12 +7150,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   renterSnapshotLabel: {
     color: theme.textSecondary,
-    fontSize: 11,
+    fontSize: 14,
   },
   renterSnapshotValue: {
     color: theme.text,
     fontWeight: '600' as const,
-    fontSize: 13,
+    fontSize: 14,
   },
   superInterestSheetBadge: {
     alignSelf: 'flex-start' as const,
@@ -7160,7 +7167,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   superInterestSheetBadgeText: {
     color: '#FFD700',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700' as const,
   },
   inquireNoteInput: {
@@ -7175,7 +7182,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   charCount: {
     color: theme.textSecondary,
-    fontSize: 11,
+    fontSize: 14,
     textAlign: 'right' as const,
     marginBottom: 14,
   },
@@ -7242,12 +7249,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   ratingBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#FFD700',
   },
   ratingBadgeCount: {
-    fontSize: 10,
+    fontSize: 14,
     color: 'rgba(255,215,0,0.7)',
   },
   pdReviewsHeader: {
@@ -7267,7 +7274,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#FFD700',
   },
   pdReviewsCount: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
   },
   pdReviewsBtn: {
@@ -7299,7 +7306,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdReviewsLockedText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     lineHeight: 18,
   },
@@ -7325,12 +7332,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   pdNearbyTitle: {
     color: theme.text,
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   pdNearbySub: {
     color: theme.textSecondary,
-    fontSize: 11,
+    fontSize: 14,
     marginTop: 2,
   },
   pdQuickActions: {
@@ -7379,7 +7386,7 @@ const createWebStyles = (theme: any) => StyleSheet.create({
   },
   listPaneCount: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   columnWrapper: {

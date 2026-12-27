@@ -107,8 +107,8 @@ type DateSeparatorItem = { type: 'date_separator'; id: string; date: string };
 type ChatListItem = (Message & { type?: 'message'; isLastInCluster?: boolean; isFirstInCluster?: boolean }) | DateSeparatorItem;
 
 const GROUP_NAME_COLORS = [
-  palette.coral, '#3ECF8E', '#3b82f6', '#F59E0B', palette.amber,
-  '#EC4899', '#14B8A6', '#F97316', '#6366F1', '#EF4444',
+  palette.coral, '#3ECF8E', '#C62F28', '#F59E0B', palette.amber,
+  '#7A4B00', '#14B8A6', '#F97316', '#15803D', '#EF4444',
   '#06B6D4', '#84CC16', palette.amber, '#FB923C', '#2DD4BF',
 ];
 function getNameColor(userId: string): string {
@@ -2141,7 +2141,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           <View style={[
             styles.hostBadge,
             chatHostInfo?.hostType === 'agent'
-              ? { borderLeftColor: '#3b82f6' }
+              ? { borderLeftColor: '#C62F28' }
               : chatHostInfo?.hostType === 'company'
                 ? { borderLeftColor: palette.amber }
                 : null,
@@ -2154,7 +2154,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               }
               size={10}
               color={
-                chatHostInfo?.hostType === 'agent' ? '#3b82f6'
+                chatHostInfo?.hostType === 'agent' ? '#C62F28'
                 : chatHostInfo?.hostType === 'company' ? palette.amber
                 : palette.coral
               }
@@ -2162,7 +2162,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <ThemedText style={[
               styles.hostBadgeText,
               chatHostInfo?.hostType === 'agent'
-                ? { color: '#3b82f6' }
+                ? { color: '#C62F28' }
                 : chatHostInfo?.hostType === 'company'
                   ? { color: palette.amber }
                   : null,
@@ -2174,7 +2174,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           </View>
         ) : null}
         {isGroupChat && !isInquiryChat && !isOwnMessage && isFirstInCluster ? (
-          <Text style={{ fontSize: 12, fontWeight: '700', color: getNameColor(msg.senderId), marginBottom: 2 }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: getNameColor(msg.senderId), marginBottom: 2 }}>
             {msg.senderName || groupMembers.find(m => m.id === msg.senderId)?.name || 'Member'}
           </Text>
         ) : null}
@@ -2216,10 +2216,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             />
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
               <Pressable onPress={() => setEditingMessageId(null)} accessibilityLabel="Cancel editing" accessibilityRole="button">
-                <Text style={{ color: theme.textFaint, fontSize: 12 }}>Cancel</Text>
+                <Text style={{ color: theme.textFaint, fontSize: 14 }}>Cancel</Text>
               </Pressable>
               <Pressable onPress={handleSaveEdit} accessibilityLabel="Save edit" accessibilityRole="button">
-                <Text style={{ color: palette.coral, fontSize: 12, fontWeight: '600' }}>Save</Text>
+                <Text style={{ color: palette.coral, fontSize: 14, fontWeight: '600' }}>Save</Text>
               </Pressable>
             </View>
           </View>
@@ -2257,7 +2257,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               },
               isHostMessage && !isOwnMessage ? {
                 borderLeftWidth: 3,
-                borderLeftColor: chatHostInfo?.hostType === 'agent' ? '#3b82f6'
+                borderLeftColor: chatHostInfo?.hostType === 'agent' ? '#C62F28'
                   : chatHostInfo?.hostType === 'company' ? palette.amber
                   : palette.coral,
               } : null,
@@ -2323,15 +2323,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               <View style={styles.readReceiptContainer}>
                 <Feather name="check" size={12} color={isRead ? theme.primary : theme.textSecondary} />
                 {isRead ? <Feather name="check" size={12} color={theme.primary} style={{ marginLeft: -6 }} /> : null}
-                <ThemedText style={[Typography.caption, { color: isRead ? theme.primary : theme.textSecondary, marginLeft: 2, fontSize: 10 }]}>
+                <ThemedText style={[Typography.caption, { color: isRead ? theme.primary : theme.textSecondary, marginLeft: 2, fontSize: 14 }]}>
                   {isRead ? 'Read' : 'Sent'}
                 </ThemedText>
               </View>
             ) : null}
-            <Text style={{ color: theme.textSecondary, fontSize: 10 }}>
+            <Text style={{ color: theme.textSecondary, fontSize: 14 }}>
               {formatTime(new Date(msg.timestamp))}
             </Text>
-            {isEdited ? <Text style={{ color: theme.textSecondary, fontSize: 10 }}>(edited)</Text> : null}
+            {isEdited ? <Text style={{ color: theme.textSecondary, fontSize: 14 }}>(edited)</Text> : null}
           </View>
         ) : null}
       </Pressable>
@@ -2375,7 +2375,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             <View style={[styles.headerCenter, { flex: 1 }]}>
               <Feather name={inquiryGroup?.isSuperInterest ? 'star' : 'home'} size={18} color={inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral} />
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <ThemedText style={{ fontSize: 11, color: inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral, fontWeight: '600' }}>
+                <ThemedText style={{ fontSize: 14, color: inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral, fontWeight: '600' }}>
                   {inquiryGroup?.isSuperInterest ? 'Super Interest' : 'Listing Inquiry'}
                 </ThemedText>
                 <ThemedText style={[Typography.h3]} numberOfLines={1}>
@@ -2392,7 +2392,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           {isHost && inquiryStatus === 'pending' ? (
             <View style={styles.hostActionBar}>
               <View style={{ flex: 1 }}>
-                <ThemedText style={{ fontSize: 13, fontWeight: '600', color: theme.text }}>
+                <ThemedText style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>
                   {inquiryGroup?.memberCount || 'Renters'} renter{(inquiryGroup?.memberCount || 0) !== 1 ? 's' : ''} want to view this listing
                 </ThemedText>
               </View>
@@ -2405,7 +2405,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   accessibilityRole="button"
                 >
                   <Feather name="check" size={14} color="#111111" />
-                  <ThemedText style={{ fontSize: 12, fontWeight: '700', color: '#111111', marginLeft: 4 }}>
+                  <ThemedText style={{ fontSize: 14, fontWeight: '700', color: '#111111', marginLeft: 4 }}>
                     {isAccepting ? '...' : 'Accept'}
                   </ThemedText>
                 </Pressable>
@@ -2417,7 +2417,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   accessibilityRole="button"
                 >
                   <Feather name="x" size={14} color={theme.text} />
-                  <ThemedText style={{ fontSize: 12, fontWeight: '600', color: theme.text, marginLeft: 4 }}>
+                  <ThemedText style={{ fontSize: 14, fontWeight: '600', color: theme.text, marginLeft: 4 }}>
                     {isDeclining ? '...' : 'Decline'}
                   </ThemedText>
                 </Pressable>
@@ -2426,7 +2426,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           ) : isHost && inquiryStatus !== 'pending' ? (
             <View style={[styles.hostActionBar, { backgroundColor: inquiryStatus === 'accepted' ? 'rgba(62,207,142,0.12)' : 'rgba(239,68,68,0.12)' }]}>
               <Feather name={inquiryStatus === 'accepted' ? 'check-circle' : 'x-circle'} size={16} color={inquiryStatus === 'accepted' ? '#3ECF8E' : '#ef4444'} />
-              <ThemedText style={{ fontSize: 13, fontWeight: '600', color: inquiryStatus === 'accepted' ? '#3ECF8E' : '#ef4444', marginLeft: 8 }}>
+              <ThemedText style={{ fontSize: 14, fontWeight: '600', color: inquiryStatus === 'accepted' ? '#3ECF8E' : '#ef4444', marginLeft: 8 }}>
                 {inquiryStatus === 'accepted' ? 'Inquiry accepted — address shared' : 'Inquiry declined'}
               </ThemedText>
             </View>
@@ -2441,7 +2441,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <ThemedText style={{ fontSize: 13, fontWeight: '600', color: theme.text }} numberOfLines={1}>
+                <ThemedText style={{ fontSize: 14, fontWeight: '600', color: theme.text }} numberOfLines={1}>
                   {inquiryGroup.name || inquiryGroup.listingAddress}
                 </ThemedText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
@@ -2451,20 +2451,20 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     color={addressRevealed ? palette.coral : theme.textFaint}
                     style={{ marginRight: 4 }}
                   />
-                  <ThemedText style={{ fontSize: 12, color: addressRevealed ? theme.text : theme.textMuted }} numberOfLines={1}>
+                  <ThemedText style={{ fontSize: 14, color: addressRevealed ? theme.text : theme.textMuted }} numberOfLines={1}>
                     {addressRevealed
                       ? inquiryGroup.listingAddress
                       : (inquiryGroup.listingAddress?.split(',').slice(-2).join(',').trim() || inquiryGroup.listingAddress)}
                   </ThemedText>
                 </View>
                 {!addressRevealed && inquiryStatus === 'pending' ? (
-                  <ThemedText style={{ fontSize: 10, color: theme.textFaint, marginTop: 2 }}>
+                  <ThemedText style={{ fontSize: 14, color: theme.textFaint, marginTop: 2 }}>
                     Full address shared after host accepts
                   </ThemedText>
                 ) : null}
                 {addressRevealed ? (
                   <Pressable onPress={openDirections} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }} accessibilityLabel="Get directions" accessibilityRole="button">
-                    <ThemedText style={{ fontSize: 11, color: palette.coral, fontWeight: '600' }}>Get Directions</ThemedText>
+                    <ThemedText style={{ fontSize: 14, color: palette.coral, fontWeight: '600' }}>Get Directions</ThemedText>
                     <Feather name="arrow-right" size={11} color={palette.coral} style={{ marginLeft: 2 }} />
                   </Pressable>
                 ) : null}
@@ -2477,7 +2477,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   }
                 }
               }} style={{ paddingLeft: 8 }} accessibilityLabel="View listing" accessibilityRole="button">
-                <ThemedText style={{ fontSize: 12, color: palette.coral, fontWeight: '600' }}>View Listing</ThemedText>
+                <ThemedText style={{ fontSize: 14, color: palette.coral, fontWeight: '600' }}>View Listing</ThemedText>
               </Pressable>
             </Animated.View>
           ) : null}
@@ -2503,7 +2503,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               }}
             >
               <Feather name="calendar" size={14} color={palette.coral} />
-              <ThemedText style={{ fontSize: 13, fontWeight: '600', color: palette.coral }}>
+              <ThemedText style={{ fontSize: 14, fontWeight: '600', color: palette.coral }}>
                 Schedule a Tour
               </ThemedText>
             </Pressable>
@@ -2511,7 +2511,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           {inquiryGroup?.isArchived ? (
             <View style={styles.archivedBanner}>
               <Feather name="archive" size={14} color={theme.textMuted} />
-              <ThemedText style={{ fontSize: 12, color: theme.textMuted, marginLeft: 8 }}>
+              <ThemedText style={{ fontSize: 14, color: theme.textMuted, marginLeft: 8 }}>
                 This inquiry has been archived — no new messages can be sent
               </ThemedText>
             </View>
@@ -2553,16 +2553,16 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
                       {chatHostInfo.hostType === 'agent' && chatHostInfo.isVerifiedAgent ? (
                         <>
-                          <Feather name="check-circle" size={10} color="#3b82f6" />
-                          <Text style={{ fontSize: 10, fontWeight: '700', color: '#3b82f6' }}>
+                          <Feather name="check-circle" size={10} color="#C62F28" />
+                          <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>
                             Verified Agent
                             {chatHostInfo.companyName ? ` · ${chatHostInfo.companyName}` : ''}
                           </Text>
                         </>
                       ) : chatHostInfo.hostType === 'agent' ? (
                         <>
-                          <Feather name="briefcase" size={10} color="#3b82f6" />
-                          <Text style={{ fontSize: 10, fontWeight: '600', color: '#3b82f6' }}>
+                          <Feather name="briefcase" size={10} color="#C62F28" />
+                          <Text style={{ fontSize: 14, fontWeight: '600', color: '#C62F28' }}>
                             Agent
                             {chatHostInfo.companyName ? ` · ${chatHostInfo.companyName}` : ''}
                           </Text>
@@ -2570,14 +2570,14 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                       ) : chatHostInfo.hostType === 'company' ? (
                         <>
                           <Feather name="briefcase" size={10} color={palette.amber} />
-                          <Text style={{ fontSize: 10, fontWeight: '600', color: palette.amber }}>
+                          <Text style={{ fontSize: 14, fontWeight: '600', color: palette.amber }}>
                             {chatHostInfo.companyName || 'Property Management'}
                           </Text>
                         </>
                       ) : (
                         <>
                           <Feather name="home" size={10} color="rgba(255,107,91,0.7)" />
-                          <Text style={{ fontSize: 10, fontWeight: '600', color: 'rgba(255,107,91,0.7)' }}>
+                          <Text style={{ fontSize: 14, fontWeight: '600', color: 'rgba(255,107,91,0.7)' }}>
                             Independent Host
                           </Text>
                         </>
@@ -2617,7 +2617,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                         borderColor: theme.background || theme.backgroundRoot,
                         backgroundColor: theme.primary + '20', alignItems: 'center', justifyContent: 'center',
                       }}>
-                        <ThemedText style={{ fontSize: 11, fontWeight: '700', color: theme.primary }}>
+                        <ThemedText style={{ fontSize: 14, fontWeight: '700', color: theme.primary }}>
                           +{groupMembers.length - 3}
                         </ThemedText>
                       </View>
@@ -2652,7 +2652,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               accessibilityRole="button"
             >
               <Feather name="x-circle" size={16} color="#ef4444" />
-              <Text style={{ color: '#ef4444', fontSize: 12, fontWeight: '700', marginLeft: 4 }}>End Chat</Text>
+              <Text style={{ color: '#ef4444', fontSize: 14, fontWeight: '700', marginLeft: 4 }}>End Chat</Text>
             </Pressable>
           ) : conversationId.startsWith('group-') && !isInquiryChat ? (
             <>
@@ -2898,7 +2898,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             size={14}
             color={theme.textSecondary}
           />
-          <ThemedText style={[Typography.small, { color: theme.textSecondary, marginLeft: 6 }]}>
+          <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: 6 }]}>
             {linkedListing ? 'Change property' : 'Link a property'}
           </ThemedText>
         </Pressable>
@@ -2933,17 +2933,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           )}
           <View style={{ flex: 1, marginLeft: Spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <ThemedText style={{ fontSize: 11, color: theme.textSecondary, fontWeight: '600' }}>Linked Property</ThemedText>
+              <ThemedText style={{ fontSize: 14, color: theme.textSecondary, fontWeight: '600' }}>Linked Property</ThemedText>
               {linkedListing.status === 'rented' ? (
                 <View style={{ backgroundColor: '#FEE2E2', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, marginLeft: 6 }}>
-                  <ThemedText style={{ fontSize: 10, fontWeight: '800', color: '#EF4444', letterSpacing: 0.5 }}>RENTED</ThemedText>
+                  <ThemedText style={{ fontSize: 14, fontWeight: '800', color: '#EF4444', letterSpacing: 0.5 }}>RENTED</ThemedText>
                 </View>
               ) : null}
             </View>
-            <ThemedText style={{ fontSize: 13, fontWeight: '600', color: theme.text }} numberOfLines={1}>
+            <ThemedText style={{ fontSize: 14, fontWeight: '600', color: theme.text }} numberOfLines={1}>
               {linkedListing.title}
             </ThemedText>
-            <ThemedText style={{ fontSize: 12, color: theme.textSecondary }} numberOfLines={1}>
+            <ThemedText style={{ fontSize: 14, color: theme.textSecondary }} numberOfLines={1}>
               {linkedListing.address}, {linkedListing.city} · ${linkedListing.rent}/mo
             </ThemedText>
           </View>
@@ -3003,7 +3003,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         return ots.level === 'unverified' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, backgroundColor: 'rgba(243,156,18,0.08)', gap: 8 }}>
             <Feather name="alert-circle" size={14} color="#F39C12" />
-            <ThemedText style={[Typography.small, { color: '#F39C12', flex: 1 }]}>This user hasn't verified their identity yet</ThemedText>
+            <ThemedText style={[Typography.caption, { color: '#F39C12', flex: 1 }]}>This user hasn't verified their identity yet</ThemedText>
           </View>
         ) : null;
       })()}
@@ -3112,8 +3112,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         >
           <Feather name="alert-circle" size={16} color="#F59E0B" />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#F59E0B', fontSize: 13, fontWeight: '600' }}>Response delayed ({Math.floor(responseDelayHours)}h)</Text>
-            <Text style={{ color: 'rgba(245,158,11,0.7)', fontSize: 11 }}>
+            <Text style={{ color: '#F59E0B', fontSize: 14, fontWeight: '600' }}>Response delayed ({Math.floor(responseDelayHours)}h)</Text>
+            <Text style={{ color: 'rgba(245,158,11,0.7)', fontSize: 14 }}>
               {chatHostInfo.hostType === 'agent'
                 ? 'Tap to request a different agent'
                 : chatHostInfo.hostType === 'company'
@@ -3127,11 +3127,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       {requestedDifferentAgent ? (
         <View style={{
           flexDirection: 'row', alignItems: 'center', gap: 8,
-          backgroundColor: 'rgba(59,130,246,0.1)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.25)',
+          backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(198,47,40,0.25)',
           marginHorizontal: 16, marginBottom: 8, padding: 12, borderRadius: 12,
         }}>
-          <Feather name="check-circle" size={14} color="#3b82f6" />
-          <Text style={{ color: '#3b82f6', fontSize: 12, flex: 1 }}>Agent reassignment requested. The company admin has been notified.</Text>
+          <Feather name="check-circle" size={14} color="#C62F28" />
+          <Text style={{ color: '#C62F28', fontSize: 14, flex: 1 }}>Agent reassignment requested. The company admin has been notified.</Text>
         </View>
       ) : null}
       {messagingLocked ? (
@@ -3196,10 +3196,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       {replyToMessage && !messagingLocked ? (
         <View style={styles.replyInputBar}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: palette.coral, fontSize: 12, fontWeight: '600' }}>
+            <Text style={{ color: palette.coral, fontSize: 14, fontWeight: '600' }}>
               Replying to {replyToMessage.senderId === user?.id ? 'yourself' : (otherUser?.name?.split(' ')[0] || 'Them')}
             </Text>
-            <Text style={{ color: theme.textMuted, fontSize: 13 }} numberOfLines={1}>
+            <Text style={{ color: theme.textMuted, fontSize: 14 }} numberOfLines={1}>
               {replyToMessage.text || replyToMessage.content || ''}
             </Text>
           </View>
@@ -3586,7 +3586,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           accessibilityRole="button"
         >
           <Pressable
-            style={{ backgroundColor: theme.card || theme.backgroundDefault, borderRadius: 20, width: '100%', maxWidth: 360, maxHeight: '70%', overflow: 'hidden' }}
+            style={{ backgroundColor: theme.card || theme.backgroundDefault, borderRadius: 20, width: '100%', maxWidth: 360, maxHeight: '70%', ...(Platform.OS === 'android' ? { elevation: 4 } : { overflow: 'hidden' as const }) }}
             onPress={() => {}}
             accessibilityRole="none"
           >
@@ -3634,11 +3634,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                       </ThemedText>
                       {item.groupRole === 'admin' ? (
                         <View style={{ backgroundColor: theme.primary + '20', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 }}>
-                          <ThemedText style={{ fontSize: 10, fontWeight: '700', color: theme.primary }}>Admin</ThemedText>
+                          <ThemedText style={{ fontSize: 14, fontWeight: '700', color: theme.primary }}>Admin</ThemedText>
                         </View>
                       ) : null}
                     </View>
-                    <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: 2 }]}>
+                    <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>
                       {item.role === 'host' ? 'Host' : 'Renter'}
                     </ThemedText>
                   </View>
@@ -3885,7 +3885,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignSelf: 'flex-start',
   },
   hostBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '600',
     color: palette.coral,
     marginLeft: 4,
@@ -3928,7 +3928,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     maxWidth: '85%',
   },
   systemMessageText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textMuted,
     textAlign: 'center' as const,
   },
@@ -4013,7 +4013,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: '#F59E0B',
   },
   paywallSubtitle: {
-    fontSize: 12,
+    fontSize: 14,
     color: 'rgba(245, 158, 11, 0.7)',
     marginTop: 2,
   },
@@ -4153,7 +4153,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.textMuted,
   },
   typingText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     fontStyle: 'italic' as const,
   },
@@ -4169,7 +4169,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   dateSeparatorText: {
     color: theme.textFaint,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500' as const,
   },
   reactionContainer: {
@@ -4197,7 +4197,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   reactionCount: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textMuted,
   },
   reactionBar: {
@@ -4226,12 +4226,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
   },
   replyPreviewName: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600' as const,
     color: palette.coral,
   },
   replyPreviewText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 1,
   },
@@ -4268,11 +4268,11 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   slideCancel: {
     color: theme.textFaint,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500' as const,
   },
   editedText: {
     color: theme.textSecondary,
-    fontSize: 10,
+    fontSize: 14,
   },
 });

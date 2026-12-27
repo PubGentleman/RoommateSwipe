@@ -3,7 +3,7 @@
  * (budget, commute, size/room type, move-in date, amenities). Sorting never hides a listing.
  */
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, TextInput, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, Pressable, TextInput, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PiBadge } from '../ui/PiBadge';
 import {
@@ -48,7 +48,7 @@ export function SortedByFitBar({
   const level = (k: FitInputKey) => { const w = weight(k); return w === 0 ? 'Off' : w >= 40 ? 'High' : w >= 20 ? 'Normal' : 'Low'; };
 
   return (
-    <View style={st.wrap} testID="sorted-by-fit-bar">
+    <KeyboardAvoidingView style={st.wrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} testID="sorted-by-fit-bar">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.chipScroll} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
         <Pressable
           onPress={() => onSelect(!active)}
@@ -140,7 +140,7 @@ export function SortedByFitBar({
           </View>
         </View>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import WebMyGroupScreen from '../web/WebMyGroupScreen';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, TextInput, Share, FlatList, ScrollView, Switch, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, TextInput, Share, FlatList, ScrollView, Switch, Platform, KeyboardAvoidingView } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -338,6 +338,7 @@ export default function MyGroupScreen() {
   );
 
   return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         {navigation.canGoBack() ? (
@@ -471,17 +472,17 @@ export default function MyGroupScreen() {
 
               {pendingInvites.length > 0 ? (
                 <View style={{ marginBottom: 12 }}>
-                  <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
+                  <Text style={{ color: theme.textSecondary, fontSize: 14, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
                     Pending Invites
                   </Text>
                   {pendingInvites.map((inv: any) => (
                     <View key={inv.id} style={styles.pendingInviteRow}>
                       <Feather name={inv.invite_email ? 'mail' : 'phone'} size={14} color="#F59E0B" />
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: '#ccc', fontSize: 13 }}>
+                        <Text style={{ color: '#ccc', fontSize: 14 }}>
                           {inv.invite_email || inv.invite_phone}
                         </Text>
-                        <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
+                        <Text style={{ color: theme.textSecondary, fontSize: 14 }}>
                           Waiting to join{inv.is_couple ? ' (couple)' : ''}
                         </Text>
                       </View>
@@ -493,7 +494,7 @@ export default function MyGroupScreen() {
                           }}
                           style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'rgba(245,158,11,0.1)', borderRadius: 8 }}
                         >
-                          <Text style={{ color: '#F59E0B', fontSize: 12, fontWeight: '600' }}>Resend</Text>
+                          <Text style={{ color: '#F59E0B', fontSize: 14, fontWeight: '600' }}>Resend</Text>
                         </Pressable>
                       ) : null}
                     </View>
@@ -738,7 +739,7 @@ export default function MyGroupScreen() {
                     } as never)
                   }
                 >
-                  <Feather name="inbox" size={16} color="#3B82F6" />
+                  <Feather name="inbox" size={16} color="#111111" />
                   <Text style={styles.reviewRequestsBtnText}>
                     Review Join Requests ({pendingRequestCount})
                   </Text>
@@ -813,7 +814,7 @@ export default function MyGroupScreen() {
                     }}
                   >
                     <Feather name="user" size={14} color={theme.textSecondary} />
-                    <Text style={{ color: '#ccc', fontSize: 13, flex: 1 }}>{m.name || 'Member'}</Text>
+                    <Text style={{ color: '#ccc', fontSize: 14, flex: 1 }}>{m.name || 'Member'}</Text>
                     <Feather name="chevron-right" size={14} color={theme.textSecondary} />
                   </Pressable>
                 ))}
@@ -828,7 +829,7 @@ export default function MyGroupScreen() {
                 .map(m => (
                   <View key={`report-${m.id}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, marginTop: 4 }}>
                     <Feather name="user" size={14} color={theme.textSecondary} />
-                    <Text style={{ color: '#ccc', fontSize: 13, flex: 1, marginLeft: 8 }}>{m.name || 'Member'}</Text>
+                    <Text style={{ color: '#ccc', fontSize: 14, flex: 1, marginLeft: 8 }}>{m.name || 'Member'}</Text>
                     <Pressable
                       onPress={() => {
                         setReportMemberTarget({ id: m.user_id, name: m.name || 'Member' });
@@ -882,6 +883,7 @@ export default function MyGroupScreen() {
         }}
       />
     </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -938,12 +940,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
   },
   inviteCodeText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: '#22C55E',
   },
   inviteHint: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
   },
   tabRow: {
@@ -966,7 +968,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(34,197,94,0.1)',
   },
   tabText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '500',
   },
@@ -1003,7 +1005,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 12,
   },
   emptySubtext: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 4,
   },
@@ -1024,7 +1026,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   shortlistNotes: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },
@@ -1035,7 +1037,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 6,
   },
   shortlistVotes: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#22C55E',
     fontWeight: '600',
   },
@@ -1047,7 +1049,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 20,
   },
   settingsLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
     textTransform: 'uppercase',
@@ -1097,8 +1099,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#3B82F630',
-    backgroundColor: '#3B82F610',
+    borderColor: '#E4E6EB',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     paddingVertical: 12,
     marginBottom: 12,
@@ -1106,7 +1108,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewRequestsBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#3B82F6',
+    color: '#111111',
   },
   backBtn: {
     marginTop: 20,
@@ -1182,12 +1184,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   replacementSubtext: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 4,
   },
   replacementHint: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 8,
     lineHeight: 18,
@@ -1218,7 +1220,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   needRoommateSubtext: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   liveBadge: {
@@ -1229,7 +1231,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   liveBadgeText: {
     color: theme.text,
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800' as const,
     letterSpacing: 0.5,
   },
@@ -1264,7 +1266,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
   },
   compareModeText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
   },
@@ -1278,7 +1280,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: palette.coral,
   },
   compareGoBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
@@ -1301,7 +1303,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   shortlistFilterText: {
     color: '#888',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   scheduleTourBtn: {

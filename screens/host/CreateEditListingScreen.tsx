@@ -2277,10 +2277,10 @@ export const CreateEditListingScreen = () => {
               >
                 <View style={{
                   width: 40, height: 40, borderRadius: 20,
-                  backgroundColor: selected ? '#3b82f6' : theme.surface3,
+                  backgroundColor: selected ? '#FF5A4A' : theme.surface3,
                   alignItems: 'center', justifyContent: 'center',
                 }}>
-                  <Feather name={selected ? 'check' : 'user'} size={18} color={selected ? '#fff' : theme.textFaint} />
+                  <Feather name={selected ? 'check' : 'user'} size={18} color={selected ? '#111111' : theme.textFaint} />
                 </View>
                 <Text style={{ color: selected ? '#fff' : theme.textMuted, fontSize: 15, fontWeight: selected ? '600' : '400', flex: 1 }}>
                   {agent.full_name}
@@ -2665,6 +2665,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   amenityChip: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 44,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 20,
@@ -3008,7 +3009,12 @@ const createWiz = (theme: any) => StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.borderSubtle,
-    overflow: 'hidden',
+    // Wave 1 D3 P2: Android elevation shadow (overflow hidden would clip it on Android).
+    ...(Platform.OS === 'android' ? { elevation: 2 } : { overflow: 'hidden' as const }),
+    shadowColor: '#111111',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
     marginBottom: 20,
   },
   reviewCoverPhoto: {

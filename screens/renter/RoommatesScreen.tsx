@@ -198,18 +198,18 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: 'rgba(62,207,142,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12,
   },
-  strengthText: { fontSize: 11, color: '#3ECF8E', fontWeight: '600', maxWidth: 140 },
+  strengthText: { fontSize: 14, color: '#3ECF8E', fontWeight: '600', maxWidth: 140 },
   concernChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: 'rgba(245,158,11,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12,
   },
-  concernText: { fontSize: 11, color: '#f59e0b', fontWeight: '600', maxWidth: 200 },
+  concernText: { fontSize: 14, color: '#f59e0b', fontWeight: '600', maxWidth: 200 },
   barsContainer: { gap: 6, marginTop: 4 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  barLabel: { fontSize: 10, color: theme.textSecondary, width: 60, fontWeight: '600' },
+  barLabel: { fontSize: 14, color: theme.textSecondary, width: 60, fontWeight: '600' },
   barTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 2 },
-  barPct: { fontSize: 10, color: theme.textSecondary, width: 28, textAlign: 'right' },
+  barPct: { fontSize: 14, color: theme.textSecondary, width: 28, textAlign: 'right' },
 });
 
 const RoommatesScreenInner = () => {
@@ -1946,16 +1946,19 @@ const RoommatesScreenInner = () => {
       <View style={styles.cardArea}>
         {pendingQuestion && questionInjectedAtIndex === currentIndex ? (
           <View style={[styles.card, { zIndex: 1, justifyContent: 'center' }]}>
+          <View style={styles.cardClip}>
             <AIQuestionCard
               question={pendingQuestion}
               onAnswer={handleQuestionAnswer}
               onSkip={handleQuestionSkip}
             />
           </View>
+          </View>
         ) : (
         <>
         {nextProfile ? (
           <Animated.View style={[styles.card, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0, pointerEvents: 'none' }, nextPeekStyle]} testID="native-roommate-next-peek">
+          <View style={styles.cardClip}>
             <Image source={{ uri: (Array.isArray(nextProfile.photos) ? nextProfile.photos : nextProfile.photos ? [nextProfile.photos] : [])[0] }} resizeMode="cover" style={styles.cardImage} />
             <LinearGradient
               colors={['transparent', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.95)']}
@@ -1965,6 +1968,7 @@ const RoommatesScreenInner = () => {
             <View style={styles.cardInfo}>
               <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nameWithAge(nextProfile.name, renterAgeForViewer(user as any, nextProfile as any))}</ThemedText>
             </View>
+          </View>
           </Animated.View>
         ) : null}
         <GestureDetector gesture={composedGesture}>
@@ -1979,6 +1983,7 @@ const RoommatesScreenInner = () => {
             user?.receivedSuperLikes?.some((sl: { superLikerId: string }) => sl.superLikerId === currentProfile.id) ? styles.cardSuperInterestGlow : null,
             highlightedProfileId && currentProfile.id === highlightedProfileId ? styles.cardHighlightedGlow : null,
           ]}>
+          <View style={styles.cardClip}>
             <Image source={{ uri: photosArray[currentPhotoIndex] || photosArray[0] }} resizeMode="cover" style={styles.cardImage} />
             {photosArray.length > 1 ? (
               <View style={styles.photoTapZones} pointerEvents="box-none">
@@ -2051,7 +2056,7 @@ const RoommatesScreenInner = () => {
                 <VerificationBadgesFor userId={currentProfile.id} compact tone="dark" />
                 {getVerificationLevel(currentProfile.verification) >= 2 ? (
                   <View style={styles.verifiedCheckCard}>
-                    <Feather name="check-circle" size={16} color="#2563EB" />
+                    <Feather name="check-circle" size={16} color="#15803D" />
                   </View>
                 ) : null}
                 {(currentProfile as any).references?.length > 0 ? (
@@ -2274,6 +2279,7 @@ const RoommatesScreenInner = () => {
                 </Pressable>
               ) : null}
             </View>
+          </View>
           </Animated.View>
         </GestureDetector>
 
@@ -2604,7 +2610,7 @@ const RoommatesScreenInner = () => {
                     <ThemedText style={[Typography.h1, { color: theme.warning, marginBottom: Spacing.xs }]}>
                       $2.99
                     </ThemedText>
-                    <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                    <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                       One-time charge, not a subscription
                     </ThemedText>
                   </View>
@@ -2799,7 +2805,7 @@ const RoommatesScreenInner = () => {
                   Super Interest packs: {NATIVE_BUY_NOTE}
                 </ThemedText>
               </Pressable>
-              <ThemedText style={[Typography.small, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.md }]}>
+              <ThemedText style={[Typography.caption, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.md }]}>
                 Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </ThemedText>
               <Pressable
@@ -2951,7 +2957,7 @@ const RoommatesScreenInner = () => {
                       }}
                     >
                       <Feather name="grid" size={12} color="#FFFFFF" />
-                      <Text style={{ color: theme.text, fontSize: 12, fontWeight: '600' }}>
+                      <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>
                         {photosArray.length} photos
                       </Text>
                     </Pressable>
@@ -3011,7 +3017,7 @@ const RoommatesScreenInner = () => {
                       }}>
                         <Text style={{
                           color: palette.coral,
-                          fontSize: 11,
+                          fontSize: 14,
                           fontWeight: '700',
                           letterSpacing: 0.5,
                           marginBottom: 6,
@@ -3028,7 +3034,7 @@ const RoommatesScreenInner = () => {
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }}>
                           <Feather name="eye" size={10} color="rgba(255,255,255,0.3)" />
-                          <Text style={{ color: theme.textSecondary, fontSize: 10 }}>
+                          <Text style={{ color: theme.textSecondary, fontSize: 14 }}>
                             Written by {currentProfile.name?.split(' ')[0]}
                           </Text>
                         </View>
@@ -3049,7 +3055,7 @@ const RoommatesScreenInner = () => {
                           <Feather name="cpu" size={11} color="#FFB000" />
                           <Text style={{
                             color: '#FFB000',
-                            fontSize: 11,
+                            fontSize: 14,
                             fontWeight: '700',
                             letterSpacing: 0.5,
                           }}>
@@ -3149,7 +3155,7 @@ const RoommatesScreenInner = () => {
                               <Text style={{ fontSize: 14, fontWeight: '600', color: theme.text }}>
                                 {tag!.value}
                               </Text>
-                              <Text style={{ fontSize: 12, color: theme.textSecondary, marginTop: 2 }}>
+                              <Text style={{ fontSize: 14, color: theme.textSecondary, marginTop: 2 }}>
                                 {tag!.sub}
                               </Text>
                             </View>
@@ -3175,7 +3181,7 @@ const RoommatesScreenInner = () => {
                             <View key={catKey} style={{ marginBottom: 12 }}>
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                                 <Feather name={cat.icon as any} size={14} color="rgba(255,255,255,0.4)" />
-                                <Text style={{ fontSize: 12, color: theme.textSecondary, fontWeight: '600' }}>{cat.label}</Text>
+                                <Text style={{ fontSize: 14, color: theme.textSecondary, fontWeight: '600' }}>{cat.label}</Text>
                               </View>
                               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                 {catTags.map(tag => {
@@ -3187,7 +3193,7 @@ const RoommatesScreenInner = () => {
                                       borderWidth: isShared ? 0 : 1,
                                       borderColor: 'rgba(255,255,255,0.15)',
                                     }}>
-                                      <Text style={{ fontSize: 12, fontWeight: '500', color: isShared ? palette.coral : '#FFFFFF' }}>
+                                      <Text style={{ fontSize: 14, fontWeight: '500', color: isShared ? palette.coral : '#FFFFFF' }}>
                                         {tag.label}
                                       </Text>
                                     </View>
@@ -3247,7 +3253,7 @@ const RoommatesScreenInner = () => {
                       onPress={() => setShowWhyModal(true)}
                     >
                       <Feather name="zap" size={14} color={palette.coral} />
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: palette.coral }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: palette.coral }}>
                         Why this match?
                       </Text>
                     </Pressable>
@@ -3272,7 +3278,7 @@ const RoommatesScreenInner = () => {
                       }}
                     >
                       <Feather name="lock" size={13} color={palette.amber} />
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: palette.amber }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: palette.amber }}>
                         Why this match?
                       </Text>
                     </Pressable>
@@ -3432,7 +3438,7 @@ const RoommatesScreenInner = () => {
                     paddingVertical: 4,
                     borderRadius: 12,
                   }}>
-                    <Text style={{ color: theme.text, fontSize: 12, fontWeight: '600' }}>
+                    <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>
                       {photoGridIndex + 1} / {gridPhotos.length}
                     </Text>
                   </View>
@@ -3613,7 +3619,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   filterBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
@@ -3638,7 +3644,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(255,107,91,0.3)',
   },
   filterChipDismissibleText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     color: palette.coral,
   },
@@ -3657,7 +3663,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   lowProfileBannerText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     color: '#FFD700',
     fontWeight: '500',
   },
@@ -3673,8 +3679,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   card: {
     flex: 1,
     borderRadius: 24,
-    overflow: 'hidden',
     backgroundColor: theme.card,
+  },
+  // Wave 1 D3 P2: inner clip frame keeps rounded photo corners while the outer card keeps its Android elevation shadow.
+  cardClip: {
+    flex: 1,
+    borderRadius: 24,
+    overflow: 'hidden',
   },
   cardBoostedGlow: {
     shadowColor: palette.coral,
@@ -3823,7 +3834,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 2,
   },
   refBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#FFD700',
   },
@@ -3946,7 +3957,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   piPickText: {
     color: '#FFB000',
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
   },
   whyMatchButton: {
@@ -4210,7 +4221,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   pdMatchText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -4243,7 +4254,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   pdVerifiedText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#2ecc71',
   },
@@ -4256,7 +4267,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   pdZodiacText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: '#c084fc',
   },
@@ -4311,13 +4322,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRightColor: theme.borderSubtle,
   },
   pdStatValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
     textAlign: 'center',
   },
   pdStatLabel: {
-    fontSize: 10,
+    fontSize: 14,
     color: theme.textFaint,
     fontWeight: '500',
     textTransform: 'uppercase',
@@ -4329,7 +4340,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
   },
   pdSectionLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textFaint,
     textTransform: 'uppercase',
@@ -4364,7 +4375,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 7,
   },
   pdLifestylePillText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
   },
@@ -4452,13 +4463,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 6,
   },
   boostSheetDesc: {
-    fontSize: 13.5,
+    fontSize: 14,
     color: theme.textSecondary,
     textAlign: 'center' as const,
     lineHeight: 19,
   },
   boostSheetNote: {
-    fontSize: 12.5,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center' as const,
     marginBottom: 16,
@@ -4479,7 +4490,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 2,
   },
   boostSheetPriceSub: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
   },
   boostSheetCta: {
@@ -4527,7 +4538,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   boostTierSub: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 3,
   },
@@ -4542,7 +4553,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 6,
   },
   boostTierBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800' as const,
     color: theme.text,
   },
@@ -4561,7 +4572,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   bestMatchLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '800' as const,
     color: palette.coral,
     letterSpacing: 1,
@@ -4586,7 +4597,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   bestMatchReason: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },
@@ -4599,7 +4610,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: palette.coral,
   },
   bestMatchScoreLabel: {
-    fontSize: 10,
+    fontSize: 14,
     color: theme.textSecondary,
     fontWeight: '600' as const,
   },
@@ -4614,7 +4625,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,107,91,0.1)',
   },
   findInDeckText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700' as const,
     color: palette.coral,
   },
@@ -4630,7 +4641,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
   },
   lockedBestMatchText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     flex: 1,
   },
@@ -4785,7 +4796,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   swipeLimitTimer: {
-    fontSize: 13,
+    fontSize: 14,
     color: palette.coral,
     fontWeight: '600' as const,
     marginBottom: 24,
@@ -4846,7 +4857,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center' as const,
     gap: 3,
   },
-  pairListingPromotedText: { color: '#60a5fa', fontSize: 9, fontWeight: '800' as const },
+  pairListingPromotedText: { color: '#60a5fa', fontSize: 14, fontWeight: '800' as const },
   pairListingContent: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

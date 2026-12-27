@@ -14,8 +14,8 @@ import { goToGroupsAfterLeave } from '../../utils/groupLeaveNavigation';
 
 import { palette } from '../../constants/tokens';
 const GRADS: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'],
-  [palette.amber, palette.coral], ['#3ECF8E', '#4ECDC4'],
+  [palette.coral, '#FFA500'], ['#15803D', '#166534'],
+  [palette.amber, palette.coral], ['#15803D', '#3ECF8E'],
 ];
 
 function initialsOf(name?: string | null) {
@@ -184,7 +184,7 @@ export default function WebMyGroupScreen() {
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: isNarrow ? 16 : 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
           <View style={{ flexShrink: 1, minWidth: 0 }}>
-            <Text style={{ fontSize: 13, color: C.ink3 }}>Your active group</Text>
+            <Text style={{ fontSize: 14, color: C.ink3 }}>Your active group</Text>
             <H2>{group.name}</H2>
             <Sub>{[loc, fmtBudget(group), fmtMoveIn(group.move_in_date)].filter(Boolean).join(' · ')}</Sub>
           </View>
@@ -212,19 +212,19 @@ export default function WebMyGroupScreen() {
               return (
                 <View key={m.user_id || i} style={{ alignItems: 'center', width: 96 }}>
                   <Avatar initials={initialsOf(isMe ? 'You' : name)} size={56} gradient={GRADS[i % GRADS.length]} />
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink, marginTop: 6 }}>{isMe ? 'You' : name}</Text>
-                  <Text style={{ fontSize: 11, color: C.ink3 }}>{m.role === 'admin' || m.role === 'leader' ? 'Admin' : 'Member'}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 6 }}>{isMe ? 'You' : name}</Text>
+                  <Text style={{ fontSize: 14, color: C.ink3 }}>{m.role === 'admin' || m.role === 'leader' ? 'Admin' : 'Member'}</Text>
                 </View>
               );
             })}
             <Pressable style={s.addMember} onPress={() => navigation.navigate('WebInviteRoommates' as any, { groupId: group.id })}>
               <Feather name="plus" size={22} color={C.ink3} />
-              <Text style={{ fontSize: 11, color: C.ink3, marginTop: 4 }}>Invite</Text>
+              <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>Invite</Text>
             </Pressable>
           </View>
           {pendingInvites.length > 0 ? (
             <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.lineLight }} testID="my-group-pending-invites">
-              <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink3 }}>
                 {pendingInvites.length} pending {pendingInvites.length === 1 ? 'invite' : 'invites'}: {pendingInvites.map((inv: any) => inv.invitee_name || 'Member').join(', ')}
               </Text>
             </View>
@@ -253,7 +253,7 @@ export default function WebMyGroupScreen() {
             </Sub>
             <View style={{ marginTop: 10, flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <View style={{ flex: 1, minWidth: 220, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: '#FFFFFF' }}>
-                <Text selectable numberOfLines={1} style={{ fontSize: 13, fontWeight: '600', color: C.ink }} testID="my-group-invite-link">
+                <Text selectable numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: C.ink }} testID="my-group-invite-link">
                   {`${typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://rhomeapp.io'}/groups/accept?code=${encodeURIComponent(group.invite_code)}`}
                 </Text>
               </View>
@@ -335,7 +335,7 @@ export default function WebMyGroupScreen() {
 const s = StyleSheet.create({
   tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   tabActive: { backgroundColor: C.primaryLight },
-  tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
+  tabText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },
   addMember: { width: 96, height: 96, borderRadius: R.md, borderWidth: 1, borderColor: C.line, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
 });

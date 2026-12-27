@@ -175,7 +175,7 @@ export default function WebSignUpScreen() {
               <View>
                 {isPendingGroupInviteRedirect(readPendingRedirect()) ? (
                   <View testID="signup-group-invite-banner" style={{ padding: 12, borderRadius: 12, backgroundColor: '#FFF1D6', marginBottom: 12 }}>
-                    <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>
+                    <Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>
                       Sign in or create an account to join your friend's group
                       {extractGroupInviteCode(readPendingRedirect()) ? ` (code ${extractGroupInviteCode(readPendingRedirect())})` : ''}.
                     </Text>
@@ -190,7 +190,7 @@ export default function WebSignUpScreen() {
                   onChange: (e: any) => setBirthday(e.target.value),
                   'aria-label': 'Date of birth',
                   autoComplete: 'bday',
-                  style: { padding: '12px 14px', borderRadius: 10, border: `1px solid ${C.line}`, fontSize: 14, color: C.ink, background: '#fff', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
+                  style: { padding: '12px 14px', borderRadius: 10, border: `1px solid ${C.line}`, fontSize: 16, color: C.ink, background: '#fff', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
                 })}
                 <Text style={[s.sub, { marginTop: 6 }]}>You must be 18 or older to create an account.</Text>
               </View>
@@ -232,7 +232,7 @@ export default function WebSignUpScreen() {
                     accessibilityRole="radio"
                     accessibilityLabel={`${r.title}: ${r.l1} ${r.l2}`}
                     aria-checked={sel}
-                    style={[s.roleCard, narrow && { width: '100%' as any }, sel && { borderColor: palette.coral, borderWidth: 2, backgroundColor: '#FFE9E6' }]}
+                    style={[s.roleCard, narrow && { padding: 12 }, sel && { borderColor: palette.coral, borderWidth: 2, backgroundColor: '#FFE9E6' }]}
                   >
                     <View style={{ width: 42, height: 42, borderRadius: 999, backgroundColor: sel ? palette.coral : '#F2F3F5', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
                       <RoleIcon roleKey={r.key} />
@@ -247,7 +247,7 @@ export default function WebSignUpScreen() {
 
             {formError ? (
               <View accessibilityRole="alert" style={{ marginBottom: 12, padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
-                <Text style={{ color: '#DC2626', fontSize: 13, fontWeight: '600' }}>{formError}</Text>
+                <Text style={{ color: '#DC2626', fontSize: 14, fontWeight: '600' }}>{formError}</Text>
               </View>
             ) : null}
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />
@@ -266,8 +266,8 @@ export default function WebSignUpScreen() {
 
         {narrow ? null : <View style={s.right}>
           <View style={{ alignItems: 'flex-start', maxWidth: 360, gap: 16 }}>
-            <View style={{ backgroundColor: '#FFB000', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-              <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700' }}>NYC only · 18+</Text>
+            <View style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E4E6EB', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>NYC only · 18+</Text>
             </View>
             <Text style={s.rTitle}>Find your people.{'\n'}Find your block.</Text>
             <Text style={s.rSub}>Core profile, Discover, and host messaging are free right now. Optional matching preferences start off by default and are never bundled into Terms.</Text>
@@ -281,27 +281,27 @@ export default function WebSignUpScreen() {
 const s = StyleSheet.create({
   split: { flexDirection: 'row', minHeight: '100vh' as any, backgroundColor: '#F2F3F5' },
   left: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, backgroundColor: '#F2F3F5' },
-  form: { width: '100%' as any, maxWidth: 460 },
+  form: { width: '100%' as any, maxWidth: 524, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 32, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', ...(Platform.OS === 'web' ? ({ boxShadow: '0 4px 16px rgba(17,17,17,0.06)' } as any) : { shadowColor: '#111111', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 2 }) },
   logo: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 24 },
   steps: { flexDirection: 'row', gap: 8, marginBottom: 32 },
   step: { flex: 1, height: 4, backgroundColor: C.line, borderRadius: 2 },
   stepDone: { backgroundColor: C.primary },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8 },
   h3: { fontSize: 17, fontWeight: '700', color: C.ink, marginBottom: 8 },
-  sub: { fontSize: 13, color: C.ink3 },
+  sub: { fontSize: 14, color: C.ink3 },
   lead: { fontSize: 16, color: C.ink2, marginBottom: 28 },
-  lbl: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 8 },
-  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  lbl: { fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 8 },
+  input: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   nameRow: { flexDirection: 'row', gap: 12 },
   nameCol: { flex: 1, minWidth: 0 },
   inputError: { borderColor: '#DC2626' },
-  err: { fontSize: 12, color: '#B91C1C', marginTop: 6 },
+  err: { fontSize: 14, color: '#B91C1C', marginTop: 6 },
   pwWrap: { position: 'relative', justifyContent: 'center' },
   pwToggle: { position: 'absolute', right: 6, top: 0, bottom: 0, width: 38, alignItems: 'center', justifyContent: 'center' },
   roleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 28 },
   roleCard: { width: 'calc(50% - 6px)' as any, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#E4E6EB', backgroundColor: '#FFFFFF', alignItems: 'center', ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}) },
   roleTitle: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 4 },
-  roleSub: { fontSize: 12, color: C.ink3, textAlign: 'center' },
+  roleSub: { fontSize: 14, color: C.ink3, textAlign: 'center' },
   right: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 48, backgroundColor: '#FFFFFF', borderLeftWidth: 1, borderLeftColor: '#E4E6EB' },
   rTitle: { fontSize: 34, fontWeight: '800', color: '#111111', lineHeight: 40, letterSpacing: -0.8 },
   rSub: { fontSize: 15, color: '#4A4F55', lineHeight: 23 },
