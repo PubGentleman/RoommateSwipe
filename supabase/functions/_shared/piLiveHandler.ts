@@ -12,6 +12,11 @@ import {
   isIntroRequest, introSafeProfile, stripUnstatedSmokingClaim,
   type PiLiveChip, type PiLiveResult, type PiLiveFallbackReason, type ListingBreakdown,
 } from './piLiveCore.ts';
+import {
+  detectNearbyIntent, resolveListingOrigin, lookupNearbyPlaces, buildNearbyAnswer, nearbyAnswerIsSafe,
+  NEARBY_NO_LOCATION_MESSAGE, NEARBY_NEEDS_LISTING_MESSAGE, NEARBY_FAIR_HOUSING_MESSAGE, NEARBY_UNAVAILABLE_MESSAGE,
+  type FetchLike,
+} from './piNearbyPlaces.ts';
 
 export type AiCallResult = { ok: boolean; text: string; failure?: string; model?: string; usage?: { totalTokens?: number } };
 export type AiCall = (req: { tier: 'smart' | 'fast'; feature: string; system: string; messages: Array<{ role: 'user' | 'assistant'; content: string }>; maxTokens: number; json?: boolean; payload?: unknown }) => Promise<AiCallResult>;
@@ -32,6 +37,8 @@ export interface PiLiveStore {
   learningOptIn(userId: string): Promise<boolean>;
   /** Store a scrubbed Q&A note for learning. Only called when learningOptIn() is true. */
   storeLearningNote?(userId: string, note: string): Promise<void>;
+  /** CTO-187: listing location for nearby-place lookups (coordinates, neighborhood; address only for the leak check). */
+  getListingLocation?(listingId: string): Promise<Record<string, unknown> | null>;
 }
 
 export type PiLiveDeps = {
@@ -41,6 +48,9 @@ export type PiLiveDeps = {
   featureEnabled: (feature: string) => boolean;
   now?: () => Date;
   nyDayStartIso: (now: Date) => string;
+  /** CTO-187: server-side Google Places key (never sent to clients). Empty/undefined = Overpass only. */
+  googlePlacesKey?: string | null;
+  nearbyFetch?: FetchLike;
 };
 
 export type HttpResult = { status: number; body: Record<string, unknown> };
@@ -102,6 +112,22 @@ export async function handlePiLiveQa(userId: string | null, body: any, deps: PiL
   const listing = listingRow && listingIsVisible(listingRow) ? listingLogistics(listingRow) : null;
   let saved: Record<string, unknown>[] = [];
   if (chip === 'compare_saved') { try { saved = await deps.store.getSavedListings(userId, 5); } catch { saved = []; } }
+
+  // CTO-187: nearby places for a listing. Answered deterministically from verified map data (never model-generated).
+  const nearby = await maybeNearbyAnswer(listingId, rawQuestion, body, deps, listingRow);
+  if (nearby) {
+    const logisticsTable0 = listing ? listingLogisticsTable(listing) : [];
+    return {
+      status: 200,
+      body: {
+        mode: 'qa', chip: null, logisticsTable: logisticsTable0, whyYouMatch: [], listingId,
+        // live:true so clients render this deterministic answer as-is (live:false prepends the paused note).
+        ok: true, source: 'fallback', live: true,
+        message: null, answer: nearby.text,
+        nearby: { status: nearby.status, provider: nearby.provider ?? null },
+      },
+    };
+  }
 
   const logisticsTable = listing ? listingLogisticsTable(listing) : saved.length ? listingLogisticsTable(listingLogistics(saved[0])) : [];
   const why = listing ? logisticsFitBullets(listing, profile) : [];
@@ -196,4 +222,41 @@ export async function handlePiListingBreakdown(userId: string | null, body: any,
   const breakdown = normalizeBreakdown(model, deterministic);
   try { await deps.store.putCachedBreakdown(listingId, updatedAt, breakdown); } catch { /* cache is optional until its table exists */ }
   return { status: 200, body: { ...base, ok: true, chip: null, source: 'ai', live: true, message: null, answer: null, breakdown } };
+}
+
+// ---------------------------------------------------------------------------
+// CTO-187: nearby places (listing context)
+// ---------------------------------------------------------------------------
+async function maybeNearbyAnswer(
+  listingId: string | null,
+  rawQuestion: string,
+  body: any,
+  deps: PiLiveDeps,
+  listingRow: Record<string, unknown> | null,
+): Promise<{ text: string; status: string; provider?: string | null; unavailable?: boolean } | null> {
+  const intent = detectNearbyIntent(rawQuestion, !!listingId);
+  if (intent.kind === 'none') return null;
+  if (intent.kind === 'blocked') return { text: NEARBY_FAIR_HOUSING_MESSAGE, status: 'blocked' };
+  if (!listingId) return { text: NEARBY_NEEDS_LISTING_MESSAGE, status: 'needs_listing' };
+  if (!listingRow || !listingIsVisible(listingRow)) return { text: NEARBY_NO_LOCATION_MESSAGE, status: 'no_listing' };
+
+  let loc: Record<string, unknown> | null = null;
+  try { loc = deps.store.getListingLocation ? await deps.store.getListingLocation(listingId) : null; } catch { loc = null; }
+  const row = { ...(listingRow ?? {}), ...(loc ?? {}) };
+  const ctx = body?.listingContext && typeof body.listingContext === 'object' ? body.listingContext as Record<string, unknown> : null;
+  const origin = resolveListingOrigin(row, ctx);
+  if (!origin) return { text: NEARBY_NO_LOCATION_MESSAGE, status: 'no_location' };
+
+  let lookup;
+  try {
+    lookup = await lookupNearbyPlaces(origin.point, intent.categories, { googleKey: deps.googlePlacesKey ?? null, fetchFn: deps.nearbyFetch });
+  } catch {
+    lookup = { ok: false as const, provider: null, places: [] as [] };
+  }
+  const transitPrefer = /\bsubway|train/i.test(rawQuestion) ? 'subway' as const : /\bbus/i.test(rawQuestion) ? 'bus' as const : null;
+  const text = buildNearbyAnswer({ origin, categories: intent.categories, general: intent.general, lookup, transitPrefer });
+  const address = typeof (loc as any)?.address === 'string' ? (loc as any).address : null;
+  if (!nearbyAnswerIsSafe(text, address)) return { text: NEARBY_UNAVAILABLE_MESSAGE, status: 'unavailable', unavailable: true };
+  if (!lookup.ok) return { text, status: 'unavailable', unavailable: true };
+  return { text, status: 'ok', provider: lookup.provider };
 }

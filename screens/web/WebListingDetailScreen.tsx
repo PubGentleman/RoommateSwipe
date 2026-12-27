@@ -30,7 +30,8 @@ import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInqu
 import { isWholeUnit, isGroupSeekerProfile } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
 import { getGroupVotes, setGroupVote, groupShortlistFromTallies } from '../../services/groupFeaturesService';
-import { piPrefillParams, piAskListingPrompt } from '../../utils/piPrefill';
+import { piAskListingPrompt } from '../../utils/piPrefill';
+import { piAskListingParams } from '../../utils/piNearbyChips';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import { Feather } from '../../components/VectorIcons';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
@@ -354,7 +355,7 @@ export default function WebListingDetailScreen() {
             {subwayLines.length ? <View style={{ paddingVertical: 10 }}><SubwayBullets lines={subwayLines} commuteText={transit.commuteMin ? `${transit.commuteMin} MIN TO MIDTOWN` : undefined} /></View> : null}
             {property.amenities?.length ? <AttributeChips items={property.amenities.slice(0, 5).map((a) => amenityDisplayLabel(a))} /> : null}
             <View style={{ marginTop: 12 }}>
-              <PiTriggerStrip title={isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"} onPress={() => nav.navigate('WebAIAssistant' as any, piPrefillParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole: isWholeUnit(property as any) })))} />
+              <PiTriggerStrip title={isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"} onPress={() => nav.navigate('WebAIAssistant' as any, piAskListingParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole: isWholeUnit(property as any) }), property.id))} />
             </View>
           </View>
 

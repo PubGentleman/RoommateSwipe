@@ -36,6 +36,7 @@ import {
 import { getPiColors, piSize } from '../../theme/piTokens';
 import { getSubwayColor } from '../../theme/rhomeTokens';
 import { readPiPrefill, PI_WRITE_INTRO_PROMPT } from '../../utils/piPrefill';
+import { readPiListingId, PI_NEARBY_CHIPS } from '../../utils/piNearbyChips';
 import {
   rankPiStarterPrompts, matchPiStarterIntent, piStarterAudience, loadPiIntentFrequency, recordPiIntentUsage,
   loadPiBrowseContext, recordPiBrowseContext, PI_STARTER_PILL_CAP,
@@ -99,6 +100,11 @@ export default function PiDailyFeedView() {
     return () => clearTimeout(t);
   }, [routePrefill]);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // CTO-187: opened from ListingDetail's "Ask Pi" -> listing-context chat (nearby places answered for this listing).
+  const listingContextId = readPiListingId(
+    route?.params,
+    Platform.OS === 'web' && typeof window !== 'undefined' ? window.location?.search : null,
+  );
 
   const uid: string | undefined = user?.id;
   const wholeOnly = isWholeOrGroupRenterProfile(user);
@@ -323,7 +329,7 @@ export default function PiDailyFeedView() {
     const label = foundChip ? chipLabel(foundChip) : q;
     setTurns((t) => [...t, { id: id + 'u', role: 'user', text: label }]);
     const history: PiChatTurn[] = turns.slice(-6).map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }));
-    const res = await askPiLive({ question: q, chip, history });
+    const res = await askPiLive({ question: q, chip, history, listingId: listingContextId ?? undefined });
     let text = res.answer ?? '';
     if (!text && res.filterDiff?.length) text = res.filterDiff.map((f) => `${f.filter.replace(/_/g, ' ')}: ${f.from ?? '—'} → ${f.to}${f.reason ? ` (${f.reason})` : ''}`).join('\n');
     if (!text && res.whyYouMatch?.length) text = res.whyYouMatch.join('\n');
@@ -348,7 +354,10 @@ export default function PiDailyFeedView() {
     try { composerRef.current?.focus(); } catch { /* ignore */ }
   };
   const chipPress = (id: PiLiveChip) => (id === 'write_intro' ? prefillIntro() : ask('', id));
-  const composerChips = starterPills.map((p) => ({
+  const nearbyChips = listingContextId
+    ? PI_NEARBY_CHIPS.map((c) => ({ key: c.key, label: c.label, onPress: () => ask(c.question) }))
+    : [];
+  const starterChips = starterPills.map((p) => ({
     key: p.id,
     label: p.chip ? chipLabel({ id: p.chip, label: p.label }) : p.label,
     onPress: () => {
@@ -356,6 +365,8 @@ export default function PiDailyFeedView() {
       if (p.chip) chipPress(p.chip); else ask(p.question);
     },
   }));
+  // Nearby chips first in listing context; existing starter pills stay available right after them.
+  const composerChips = [...nearbyChips, ...starterChips];
 
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID="pi-daily-feed">
