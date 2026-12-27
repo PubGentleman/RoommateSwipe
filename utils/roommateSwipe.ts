@@ -114,12 +114,19 @@ export interface RankableDeckCard {
  */
 export function orderSwipeDeck<T extends RankableDeckCard>(
   filtered: readonly T[],
-  opts: { excludeIds?: ReadonlySet<string>; keepUserSort?: boolean } = {},
+  opts: { excludeIds?: ReadonlySet<string>; keepUserSort?: boolean; frontId?: string | null } = {},
 ): T[] {
   const exclude = opts.excludeIds;
   const list = filtered.filter((c) => !exclude || !exclude.has(c.id));
-  if (opts.keepUserSort) return list;
-  return list
+  if (opts.keepUserSort) {
+    const kept = [...list];
+    if (opts.frontId) {
+      const i = kept.findIndex((c) => c.id === opts.frontId);
+      if (i > 0) kept.unshift(...kept.splice(i, 1));
+    }
+    return kept;
+  }
+  const ordered = list
     .map((c, i) => ({ c, i }))
     .sort((a, b) => {
       const ra = typeof a.c.deckRank === 'number' ? a.c.deckRank : Number.MAX_SAFE_INTEGER;
@@ -127,6 +134,12 @@ export function orderSwipeDeck<T extends RankableDeckCard>(
       return ra - rb || a.i - b.i;
     })
     .map((x) => x.c);
+  // Undo: the card that was just brought back goes to the front of the swipe deck.
+  if (opts.frontId) {
+    const i = ordered.findIndex((c) => c.id === opts.frontId);
+    if (i > 0) ordered.unshift(...ordered.splice(i, 1));
+  }
+  return ordered;
 }
 
 export type SignalContext = 'roommate' | 'non_exempt';

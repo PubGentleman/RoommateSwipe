@@ -400,6 +400,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       setHiddenIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
       setLikedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
       setSwipeDoneIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
+      setSwipeUndoFrontId(id);
       setLastSwipe(null);
       notify(lastSwipe.action === 'pass' ? `${lastSwipe.card.name} is back in your deck.` : `Like on ${lastSwipe.card.name} undone.`);
     } catch (err: any) {
@@ -413,6 +414,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   // Roommate card swipe deck (Dec 27): Swipe view by default, List keeps the full grid.
   const [viewMode, setViewMode] = useState<SwipeViewMode>('swipe');
   const [swipeDoneIds, setSwipeDoneIds] = useState<Set<string>>(new Set());
+  // Undo in Swipe view: the restored card is pinned to the front of the deck until the next swipe.
+  const [swipeUndoFrontId, setSwipeUndoFrontId] = useState<string | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     try { setViewMode(parseSwipeView(window.localStorage.getItem('@rhome/roommate_view'))); } catch { /* ignore */ }
@@ -870,7 +873,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               onLookAgain={onLookAgain}
               onToggleAlert={onToggleAlert}
             />
-          ) : visible.length === 0 ? (
+          ) : visible.length === 0 && !(viewMode === 'swipe' && lastSwipe && filtered.some((c) => hiddenIds.has(c.id) || swipeDoneIds.has(c.id))) ? (
             <View style={s.empty}>
               <Feather name="users" size={48} color={C.ink3} />
               <Text style={{ fontSize: 18, fontWeight: '700', color: C.ink, marginTop: 12, marginBottom: 4 }}>No roommates found</Text>
@@ -880,9 +883,9 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           ) : viewMode === 'swipe' ? (
             (() => {
               const exclude = new Set<string>([...hiddenIds, ...swipeDoneIds]);
-              const deck = orderSwipeDeck(filtered, { excludeIds: exclude, keepUserSort: sort !== 'match' });
+              const deck = orderSwipeDeck(filtered, { excludeIds: exclude, keepUserSort: sort !== 'match', frontId: swipeUndoFrontId });
               const totalInDeck = orderSwipeDeck(filtered, { excludeIds: hiddenIds, keepUserSort: sort !== 'match' }).length;
-              const markDone = (id: string) => setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; });
+              const markDone = (id: string) => { setSwipeUndoFrontId(null); setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; }); };
               return (
                 <RoommateSwipeDeck
                   cards={deck}

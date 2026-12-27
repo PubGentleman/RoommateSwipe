@@ -144,3 +144,37 @@ describe('smart ranking deck order and signal extraction', () => {
     expect(dragSignalLine(null, [])).toBe('');
   });
 });
+
+describe('undo in swipe view', () => {
+  const deck = [
+    { id: 'a', deckRank: 0 },
+    { id: 'b', deckRank: 1 },
+    { id: 'c', deckRank: 2 },
+    { id: 'd', deckRank: 3 },
+  ];
+
+  it('brings the last swiped card back to the front of the deck', () => {
+    // swipe a (connect), swipe b (pass)
+    const done = new Set(['a', 'b']);
+    expect(orderSwipeDeck(deck, { excludeIds: done }).map((c) => c.id)).toEqual(['c', 'd']);
+    // undo b
+    done.delete('b');
+    expect(orderSwipeDeck(deck, { excludeIds: done, frontId: 'b' }).map((c) => c.id)).toEqual(['b', 'c', 'd']);
+  });
+
+  it('brings the last card back after the deck was emptied by the last swipe', () => {
+    const done = new Set(['a', 'b', 'c', 'd']);
+    expect(orderSwipeDeck(deck, { excludeIds: done })).toEqual([]);
+    done.delete('d');
+    expect(orderSwipeDeck(deck, { excludeIds: done, frontId: 'd' }).map((c) => c.id)).toEqual(['d']);
+  });
+
+  it('undo front pin also applies when the user chose another sort', () => {
+    const sorted = [deck[2], deck[3], deck[0]];
+    expect(orderSwipeDeck(sorted, { keepUserSort: true, frontId: 'a' }).map((c) => c.id)).toEqual(['a', 'c', 'd']);
+  });
+
+  it('ignores a front id that is not in the deck', () => {
+    expect(orderSwipeDeck(deck, { frontId: 'zzz' }).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+});

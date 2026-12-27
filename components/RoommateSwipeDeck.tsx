@@ -184,6 +184,18 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
       <View style={st.empty} testID={testID + '-empty'}>
         <Feather name="check-circle" size={28} color="#4A4F55" />
         <Text style={st.emptyText}>You've seen everyone in this deck. Switch to List to browse again, or adjust your filters.</Text>
+        {onUndo && canUndo ? (
+          <Pressable
+            onPress={onUndo}
+            accessibilityRole="button"
+            accessibilityLabel="Undo last swipe"
+            testID="roommate-swipe-undo"
+            style={[st.btn, st.btnUndo]}
+          >
+            <Feather name="rotate-ccw" size={18} color="#111111" />
+            <Text style={st.btnText}>Undo last swipe</Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   }
