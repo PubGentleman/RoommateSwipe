@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { APT_D3 } from '../../components/listingDetail/apartmentDetailD3';
 import { depositLabelForProperty } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import WebHostListingDetailScreen from '../web/WebHostListingDetailScreen';
@@ -139,7 +140,7 @@ export function HostListingDetailScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, { backgroundColor: isDark ? theme.background : APT_D3.canvas, justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={theme.primary} />
       </View>
     );
@@ -147,7 +148,7 @@ export function HostListingDetailScreen() {
 
   if (!property) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, { backgroundColor: isDark ? theme.background : APT_D3.canvas, justifyContent: 'center', alignItems: 'center' }]}>
         <Feather name="alert-circle" size={40} color={theme.textSecondary} />
         <Text style={{ color: theme.textSecondary, fontSize: 16, marginTop: 12 }}>Listing not found</Text>
         <Pressable onPress={() => navigation.goBack()} style={{ marginTop: 16 }}>
@@ -164,7 +165,7 @@ export function HostListingDetailScreen() {
   const transitOverride = property.transitInfo?.manualOverride;
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: isDark ? theme.background : APT_D3.canvas }]}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
@@ -415,7 +416,7 @@ export function HostListingDetailScreen() {
 
       </ScrollView>
 
-      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12, backgroundColor: theme.background, borderTopColor: theme.border }]}>
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12, backgroundColor: isDark ? theme.background : APT_D3.card, borderTopColor: isDark ? theme.border : APT_D3.hairline }]}>
         <Pressable
           style={styles.editBtn}
           onPress={() => navigation.navigate('CreateEditListing', { propertyId: property.id })}

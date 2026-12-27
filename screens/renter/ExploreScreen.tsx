@@ -1,4 +1,5 @@
 import MoveBasicsNudge from '../../components/MoveBasicsNudge';
+import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings } from '../../utils/hiddenListingsSession';
 import { getGroupRoomsNeeded } from '../../utils/groupUtils';
 import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { getSavedListingIds, saveListing, unsaveListing } from '../../services/savedListingService';
@@ -12,13 +13,14 @@ import { conversationIdForMatch, chatParamsForMatch } from '../../utils/chatRout
 import { RENTER_INTEREST_CARDS_SELECT, mapRemoteInterestCard, formatRenterBudgetSnapshot, shouldShowUpgradeBanner, isLocalInterestConvId } from '../../utils/inquiryChatSync';
 import { roomKindOf, leaseKindOf } from '../../utils/listingKinds';
 import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { ListingPhoto, firstListingPhoto } from '../../components/ListingPhoto';
 import { PricePickerPair, STANDARD_MAX_VALUE } from '../../components/PricePicker';
 import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
+import { Feather as ExpoFeather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { FitWithHostRow } from '../../components/HostMatchScore';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
@@ -64,7 +66,12 @@ import {
   dedupeFactChips,
   formatPerPersonSplit,
   optimisticInterestCount,
+  shareListing,
 } from '../../utils/apartmentCardMeta';
+import { ListingTypeTag, SubwayBullets } from '../../components/ui/DirectionACard';
+import { PiBadge, PI_POWERED_LABEL } from '../../components/ui/PiBadge';
+import { getListingTypeTagLabel } from '../../theme/rhomeTokens';
+import { apartmentDetailD3 } from '../../components/listingDetail/apartmentDetailD3';
 import { PlaceWithMyGroupCard } from '../../components/PlaceWithMyGroupCard';
 import {
   NATIVE_D3_TOKENS,
@@ -269,10 +276,17 @@ export const ExploreScreen = () => {
     }));
   }, [fitSortOn, filteredProperties, fitInputs, myTransit]);
   const fitReasonById = useMemo(() => new Map((fitRanked ?? []).map((r) => [String(r.item.id), r])), [fitRanked]);
-  const [hiddenListingIds, setHiddenListingIds] = useState<Set<string>>(() => new Set());
+  // Apartment Detail D3: listings hidden from the detail screen stay hidden in this feed for the session.
+  const [hiddenListingIds, setHiddenListingIds] = useState<Set<string>>(() => new Set(getSessionHiddenListingIds()));
+  useEffect(() => subscribeSessionHiddenListings(() => setHiddenListingIds((prev) => new Set([...prev, ...getSessionHiddenListingIds()]))), []);
+  // Apartment Detail D3 (Dec 27 2026): top-bar overflow menu + hero pager control.
+  const [detailMenuOpen, setDetailMenuOpen] = useState(false);
+  const detailPhotoRef = useRef<ScrollView>(null);
+  const { width: detailWinWidth } = useWindowDimensions();
   const [interestCountsById, setInterestCountsById] = useState<Record<string, number>>({});
   const [myInterestedIds, setMyInterestedIds] = useState<Set<string>>(() => new Set());
   const hideListing = useCallback((id: string) => {
+    hideListingForSession(id);
     setHiddenListingIds((prev) => {
       if (prev.has(id)) return prev;
       const next = new Set(prev);
@@ -3563,18 +3577,118 @@ export const ExploreScreen = () => {
         onRequestClose={() => setShowPropertyDetail(false)}
       >
         <View style={styles.pdOverlay}>
-          <View style={styles.pdSheet}>
+          <View style={[styles.pdSheet, { backgroundColor: apartmentDetailD3(isDark).canvas, height: '100%', borderTopLeftRadius: 0, borderTopRightRadius: 0 }]}>
 
+          {(() => {
+            const aptD3 = apartmentDetailD3(isDark);
+            const aptWhole = selectedProperty ? isWholeUnit(selectedProperty as any) : true;
+            return (
+              <View style={[aptD3Styles.topBar, { backgroundColor: aptD3.card, borderBottomColor: aptD3.border, paddingTop: insets.top }]} testID="apt-detail-native-topbar">
+                <View style={aptD3Styles.topBarRow}>
+                  <Pressable
+                    onPress={() => { setDetailMenuOpen(false); setShowPropertyDetail(false); }}
+                    style={[aptD3Styles.iconBtn, { backgroundColor: aptD3.card, borderColor: aptD3.border }]}
+                    accessibilityLabel="Close listing detail"
+                    accessibilityRole="button"
+                    hitSlop={4}
+                  >
+                    <Feather name="arrow-left" size={20} color={aptD3.ink} />
+                  </Pressable>
+                  <Text style={[aptD3Styles.topTitle, { color: aptD3.ink }]} accessibilityRole="header">{aptWhole ? 'Apartment' : 'Room'}</Text>
+                  <Pressable
+                    onPress={() => {
+                      if (!selectedProperty) return;
+                      shareListing({ id: selectedProperty.id, title: selectedProperty.title, neighborhood: selectedProperty.neighborhood, priceLabel: `$${selectedProperty.price?.toLocaleString()}/mo` }).catch(() => {});
+                    }}
+                    style={[aptD3Styles.iconBtn, { backgroundColor: aptD3.card, borderColor: aptD3.border }]}
+                    accessibilityLabel="Share listing"
+                    accessibilityRole="button"
+                  >
+                    <ExpoFeather name="share-2" size={18} color={aptD3.ink} />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setDetailMenuOpen((v) => !v)}
+                    style={[aptD3Styles.iconBtn, { backgroundColor: aptD3.card, borderColor: aptD3.border }]}
+                    accessibilityLabel="More options"
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: detailMenuOpen }}
+                  >
+                    <Feather name="more-horizontal" size={20} color={aptD3.ink} />
+                  </Pressable>
+                </View>
+                {detailMenuOpen && selectedProperty ? (
+                  <View style={[aptD3Styles.menu, { backgroundColor: aptD3.card, borderColor: aptD3.border, top: insets.top + 52 }]} testID="apt-detail-native-menu">
+                    <Pressable
+                      onPress={() => { setDetailMenuOpen(false); setShowListingReport(true); }}
+                      style={aptD3Styles.menuItem}
+                      accessibilityLabel="Report listing"
+                      accessibilityRole="button"
+                    >
+                      <Feather name="flag" size={16} color={aptD3.ink} />
+                      <Text style={[aptD3Styles.menuText, { color: aptD3.ink }]}>Report this listing</Text>
+                    </Pressable>
+                    {selectedProperty.hostProfileId ? (
+                      <Pressable
+                        onPress={() => { setDetailMenuOpen(false); setShowHostReport(true); }}
+                        style={aptD3Styles.menuItem}
+                        accessibilityLabel="Report this host"
+                        accessibilityRole="button"
+                      >
+                        <Feather name="user-x" size={16} color={aptD3.ink} />
+                        <Text style={[aptD3Styles.menuText, { color: aptD3.ink }]}>Report this host</Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable
+                      onPress={() => {
+                        setDetailMenuOpen(false);
+                        hideListingForSession(selectedProperty.id);
+                        hideListing(selectedProperty.id);
+                        setShowPropertyDetail(false);
+                      }}
+                      style={aptD3Styles.menuItem}
+                      accessibilityLabel="Hide listing"
+                      accessibilityRole="button"
+                    >
+                      <ExpoFeather name="eye-off" size={16} color={aptD3.ink} />
+                      <Text style={[aptD3Styles.menuText, { color: aptD3.ink }]}>Hide listing</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })()}
+
+
+            <View style={{ flex: 1 }}>
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={[styles.pdScrollContent, { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 32, gap: 12 }]}
+              showsVerticalScrollIndicator={false}
+            >
             {selectedProperty ? (() => {
               const rawPhotos: unknown[] = Array.isArray(selectedProperty.photos) && selectedProperty.photos.length > 0
                 ? selectedProperty.photos
                 : (Array.isArray((selectedProperty as any).images) ? (selectedProperty as any).images : []);
               const usablePhotos = rawPhotos.filter((u) => firstListingPhoto([u]) !== null) as string[];
               const photos: (string | null)[] = usablePhotos.length > 0 ? usablePhotos : [null];
+              const aptD3 = apartmentDetailD3(isDark);
+              const heroW = Math.max(200, detailWinWidth - 24);
+              const heroH = 280;
+              const safeIdx = Math.min(photoIndex, Math.max(0, photos.length - 1));
+              const stepPhoto = (delta: number) => {
+                if (photos.length < 2) return;
+                const next = (safeIdx + delta + photos.length) % photos.length;
+                setPhotoIndex(next);
+                detailPhotoRef.current?.scrollTo({ x: next * heroW, animated: true });
+              };
+              const aptTypeTag = getListingTypeTagLabel((selectedProperty as any).roomTypeRaw || selectedProperty.roomType, isWholeUnit(selectedProperty as any));
+              const aptFeatured = !!selectedProperty.featured || !!(selectedProperty.listingBoost?.isActive && new Date(selectedProperty.listingBoost.expiresAt) > new Date());
 
               return (
-                <View style={styles.pdPhotoContainer}>
+                <View style={[aptD3Styles.heroShadow, { backgroundColor: aptD3.fallback }]} testID="apt-detail-native-gallery">
+                <View style={[aptD3Styles.heroClip, { height: heroH, borderColor: aptD3.border, backgroundColor: aptD3.fallback }]}>
                   <ScrollView
+                    ref={detailPhotoRef}
                     horizontal
                     pagingEnabled
                     showsHorizontalScrollIndicator={false}
@@ -3588,47 +3702,71 @@ export const ExploreScreen = () => {
                       <ListingPhoto
                         key={i}
                         uri={photo}
-                        style={styles.pdPhoto}
+                        style={[styles.pdPhoto, { width: heroW, height: heroH }]}
                         resizeMode="cover"
                         iconSize={40}
                       />
                     ))}
                   </ScrollView>
 
-                  <LinearGradient
-                    colors={['transparent', 'rgba(0,0,0,0.85)']}
-                    style={styles.pdPhotoGradient}
-                  >
-                    <View style={styles.pdPhotoInfo}>
-                      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                        <Text style={styles.pdPrice}>{(ROOMS_FOR_RENT_ENABLED && roomsCardPrice({ ...selectedProperty, rooms: detailRooms.length ? detailRooms : selectedProperty.rooms })) || `$${selectedProperty.price?.toLocaleString()}/mo`}</Text>
-                        {selectedProperty.featured ? (
-                          <View style={styles.pdFeaturedBadge}>
-                            <Feather name="star" size={10} color="#FFD700" />
-                            <Text style={styles.pdFeaturedText}>FEATURED</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                      <FitWithHostRow listing={selectedProperty} fit={myFit.fitFor(selectedProperty)} ink="#FFFFFF" muted="rgba(255,255,255,0.75)" onPressPrompt={openFitPrefs} />
-                      <Text style={styles.pdTitle} numberOfLines={2}>{selectedProperty.title}</Text>
-                      <Text style={styles.pdLocation}>
-                        <Feather name="map-pin" size={11} color="rgba(255,255,255,0.88)" /> {formatLocation(selectedProperty)}
-                      </Text>
+                  {/* D3: only non-text controls and frosted pills sit on the photo; price/title/location moved to the white summary card. */}
+                  <View style={aptD3Styles.heroTopLeft} pointerEvents="none">
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <ListingTypeTag label={aptTypeTag} variant="photoFrosted" />
+                      {aptFeatured ? (
+                        <View style={aptD3Styles.featuredPill}>
+                          <Feather name="star" size={11} color="#111111" />
+                          <Text style={aptD3Styles.featuredPillText}>FEATURED</Text>
+                        </View>
+                      ) : null}
                     </View>
-                  </LinearGradient>
+                  </View>
+                  <ApartmentCardPhotoActions
+                    listingId={selectedProperty.id}
+                    title={selectedProperty.title}
+                    neighborhood={selectedProperty.neighborhood}
+                    priceLabel={`$${selectedProperty.price?.toLocaleString()}/mo`}
+                    onHide={() => {
+                      hideListingForSession(selectedProperty.id);
+                      hideListing(selectedProperty.id);
+                      setShowPropertyDetail(false);
+                    }}
+                    shareTestID="apt-detail-native-share"
+                    hideTestID="apt-detail-native-hide"
+                  />
 
                   {photos.length > 1 ? (
-                    <View style={styles.pdDots}>
-                      {photos.map((_: string | null, i: number) => (
-                        <View
-                          key={i}
-                          style={[styles.pdDot, i === photoIndex && styles.pdDotActive]}
-                        />
-                      ))}
+                    <>
+                      <Pressable onPress={() => stepPhoto(-1)} style={[aptD3Styles.arrow, { left: 10 }]} accessibilityRole="button" accessibilityLabel="Previous photo">
+                        <Feather name="chevron-left" size={20} color="#111111" />
+                      </Pressable>
+                      <Pressable onPress={() => stepPhoto(1)} style={[aptD3Styles.arrow, { right: 10 }]} accessibilityRole="button" accessibilityLabel="Next photo">
+                        <Feather name="chevron-right" size={20} color="#111111" />
+                      </Pressable>
+                      <View style={aptD3Styles.dots} pointerEvents="none">
+                        {photos.map((_: string | null, i: number) => (
+                          <View
+                            key={i}
+                            style={[styles.pdDot, i === photoIndex && styles.pdDotActive]}
+                          />
+                        ))}
+                      </View>
+                    </>
+                  ) : null}
+                  {usablePhotos.length > 0 ? (
+                    <View style={aptD3Styles.counter} pointerEvents="none">
+                      <Text style={aptD3Styles.counterText}>{safeIdx + 1}/{photos.length}</Text>
+                    </View>
+                  ) : null}
+                  {usablePhotos.length > 1 ? (
+                    <View style={aptD3Styles.gridBtn} pointerEvents="none">
+                      <Feather name="grid" size={13} color="#FFFFFF" />
+                      <Text style={aptD3Styles.gridBtnText}>{photos.length} photos</Text>
                     </View>
                   ) : null}
 
-                  <View style={styles.pdTopButtons}>
+                  {/* Report flag, Save bookmark and Close stay reachable: Report in the top-bar menu + footer, Save in the docked bar, Close = top-bar back arrow. */}
+                  <View style={aptD3Styles.legacyHiddenControls} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                     <Pressable
                       style={styles.pdFlagBtn}
                       onPress={() => setShowListingReport(true)}
@@ -3647,26 +3785,11 @@ export const ExploreScreen = () => {
                     >
                       <Feather name="bookmark" size={16} color={saved.has(selectedProperty.id) ? '#fff' : '#fff'} />
                     </Pressable>
-                    <Pressable
-                      style={styles.pdCloseBtn}
-                      onPress={() => setShowPropertyDetail(false)}
-                      hitSlop={8}
-                      accessibilityLabel="Close listing detail"
-                      accessibilityRole="button"
-                    >
-                      <Feather name="x" size={18} color="#fff" />
-                    </Pressable>
                   </View>
+                </View>
                 </View>
               );
             })() : null}
-
-            <View style={{ flex: 1 }}>
-            <ScrollView
-              style={{ flex: 1 }}
-              contentContainerStyle={styles.pdScrollContent}
-              showsVerticalScrollIndicator={false}
-            >
               {selectedProperty ? (() => {
 
                 const detailHostUser = selectedProperty.hostProfileId
@@ -3680,6 +3803,72 @@ export const ExploreScreen = () => {
 
                 return (
                   <>
+                  {/* Apartment Detail D3: white summary card (price, per-person split, title, specs, location, deal strip, deposit, About). */}
+                  {(() => {
+                    const aptD3 = apartmentDetailD3(isDark);
+                    const aptPrice = (ROOMS_FOR_RENT_ENABLED && roomsCardPrice({ ...selectedProperty, rooms: detailRooms.length ? detailRooms : selectedProperty.rooms })) || (selectedProperty.price ? `$${selectedProperty.price.toLocaleString()}/mo` : 'Price on request');
+                    const aptPerPerson = formatPerPersonSplit({
+                      monthlyRent: selectedProperty.price,
+                      bedroomsNum: (selectedProperty as any).bedroomsNum ?? selectedProperty.bedrooms,
+                      roomType: selectedProperty.roomType,
+                      roomTypeRaw: (selectedProperty as any).roomTypeRaw,
+                      listingType: (selectedProperty as any).listing_type,
+                    } as any);
+                    const aptUpfront = formatUpfrontCostTag({
+                      monthlyRent: selectedProperty.price,
+                      price: selectedProperty.price,
+                      depositMode: (selectedProperty as any).depositMode,
+                      securityDeposit: (selectedProperty as any).securityDeposit,
+                      description: selectedProperty.description,
+                      amenities: selectedProperty.amenities,
+                    } as any);
+                    const aptFresh = formatFreshnessBadge((selectedProperty as any).createdAt);
+                    const aptInterest = interestCountsById[selectedProperty.id] ?? (selectedProperty as any).interestCount ?? 0;
+                    const aptTag = getListingTypeTagLabel((selectedProperty as any).roomTypeRaw || selectedProperty.roomType, isWholeUnit(selectedProperty as any));
+                    const aptSpecs = [
+                      selectedProperty.bedrooms != null ? (selectedProperty.bedrooms === 0 ? 'Studio' : `${selectedProperty.bedrooms}BR`) : null,
+                      selectedProperty.bathrooms != null ? `${selectedProperty.bathrooms}BA` : null,
+                      selectedProperty.sqft ? `${selectedProperty.sqft.toLocaleString()} sqft` : null,
+                      selectedProperty.availableDate ? `Available ${formatMoveInDate(selectedProperty.availableDate.toString())}` : null,
+                    ].filter(Boolean).join(' · ');
+                    const aptDesc = stripDepositLines(selectedProperty.description);
+                    return (
+                      <View style={aptD3Styles.cardShadow}>
+                      <View style={[aptD3Styles.card, { backgroundColor: aptD3.card, borderColor: aptD3.border }]} testID="apt-detail-native-summary">
+                        <View style={aptD3Styles.priceRow}>
+                          <Text style={[aptD3Styles.price, { color: aptD3.ink }]}>{aptPrice}</Text>
+                          {selectedProperty.neighborhood ? <Text style={[aptD3Styles.priceHood, { color: aptD3.ink2 }]} numberOfLines={1}>· {selectedProperty.neighborhood}</Text> : null}
+                          {aptPerPerson ? (
+                            <View style={[aptD3Styles.perPersonPill, { backgroundColor: aptD3.softCoral }]}>
+                              <Text style={[aptD3Styles.perPersonText, { color: aptD3.link }]}>{aptPerPerson.label}</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text style={[aptD3Styles.title, { color: aptD3.ink }]} accessibilityRole="header">{selectedProperty.title}</Text>
+                        {aptSpecs ? <Text style={[aptD3Styles.specs, { color: aptD3.ink2 }]}>{aptSpecs}</Text> : null}
+                        <View style={aptD3Styles.locRow}>
+                          <Feather name="map-pin" size={15} color={aptD3.muted} />
+                          <Text style={[aptD3Styles.locText, { color: aptD3.ink2 }]}>{formatLocation(selectedProperty)}</Text>
+                          <ListingTypeTag label={aptTag} mode={isDark ? 'dark' : 'light'} />
+                          {selectedProperty.hostLivesIn ? <Text style={[aptD3Styles.specs, { color: aptD3.muted, marginTop: 0 }]}>Host lives here</Text> : null}
+                        </View>
+                        {(aptUpfront || aptFresh || aptInterest > 0) ? (
+                          <View style={{ marginTop: 10 }}>
+                            <ApartmentCardMetaBadges upfrontCostTag={aptUpfront} freshnessBadge={aptFresh} interestCount={aptInterest} isDark={isDark} testIDPrefix="apt-detail-native-meta" />
+                          </View>
+                        ) : null}
+                        <DepositLine property={selectedProperty} color={aptD3.ink2} />
+                        {aptDesc ? (
+                          <View style={[aptD3Styles.aboutInline, { borderTopColor: aptD3.hairline }]}>
+                            <Text style={[aptD3Styles.cardTitle, { color: aptD3.ink }]}>About this listing</Text>
+                            <Text style={[styles.pdDescriptionText, { color: aptD3.ink2 }]}>{aptDesc}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      </View>
+                    );
+                  })()}
+
                     <View style={styles.pdStatStrip}>
                       <View style={styles.pdStat}>
                         <Feather name="home" size={15} color={palette.coral} />
@@ -3945,11 +4134,26 @@ export const ExploreScreen = () => {
 
                     <DepositLine property={selectedProperty} color={theme.textSecondary} style={{ marginHorizontal: 4 }} />
 
-                    {user?.id ? (
-                      <View style={styles.pdSection}>
-                        <PiAskListingBreakdown listingId={selectedProperty.id} listing={selectedProperty} />
-                      </View>
-                    ) : null}
+                    {(() => {
+                      const aptD3 = apartmentDetailD3(isDark);
+                      return (
+                        <View style={aptD3Styles.cardShadow}>
+                        <View style={[aptD3Styles.card, aptD3Styles.piCard, { backgroundColor: aptD3.card }]} testID="apt-detail-native-pi">
+                          <View style={[aptD3Styles.piHead, { backgroundColor: aptD3.piSurface }]}>
+                            <PiBadge size={28} />
+                            <Text style={[aptD3Styles.piTitle, { color: aptD3.ink }]}>How it fits you</Text>
+                            <Text style={[aptD3Styles.piAttrib, { color: aptD3.piInk }]}>{PI_POWERED_LABEL}</Text>
+                          </View>
+                          <View style={aptD3Styles.piBody}>
+                            <FitWithHostRow listing={selectedProperty} fit={myFit.fitFor(selectedProperty)} readable ink={aptD3.ink} muted={aptD3.muted} onPressPrompt={openFitPrefs} />
+                            {user?.id ? (
+                              <PiAskListingBreakdown listingId={selectedProperty.id} listing={selectedProperty} />
+                            ) : null}
+                          </View>
+                        </View>
+                        </View>
+                      );
+                    })()}
 
                     {stripDepositLines(selectedProperty.description) ? (
                       <View style={styles.pdSection}>
@@ -4361,7 +4565,10 @@ export const ExploreScreen = () => {
                       );
                     })()}
 
-                    <View style={styles.pdQuickActions}>
+                    <View style={aptD3Styles.cardShadow}>
+                    <View style={[aptD3Styles.card, { backgroundColor: apartmentDetailD3(isDark).card, borderColor: apartmentDetailD3(isDark).border, padding: 16 }]} testID="apt-detail-native-more-ways">
+                    <Text style={[aptD3Styles.cardTitle, { color: apartmentDetailD3(isDark).ink }]}>More ways to reach the host</Text>
+                    <View style={[styles.pdQuickActions, { marginHorizontal: 0, marginTop: 0 }]}>
                       <Pressable
                         style={styles.pdQuickActionBtn}
                         onPress={() => {
@@ -4387,6 +4594,37 @@ export const ExploreScreen = () => {
                         <Text style={styles.pdQuickActionText}>Send Inquiry</Text>
                       </Pressable>
                     </View>
+
+                    </View>
+                    </View>
+
+                    {(() => {
+                      const aptD3 = apartmentDetailD3(isDark);
+                      const row = (icon: string, label: string, onPress: () => void, last = false, link = false) => (
+                        <Pressable
+                          key={label}
+                          onPress={onPress}
+                          style={[aptD3Styles.footerRow, { borderBottomColor: aptD3.hairline }, last ? { borderBottomWidth: 0 } : null]}
+                          accessibilityRole={link ? 'link' : 'button'}
+                          accessibilityLabel={label}
+                        >
+                          <ExpoFeather name={icon as any} size={16} color={link ? aptD3.link : aptD3.muted} />
+                          <Text style={[aptD3Styles.footerText, { color: link ? aptD3.link : aptD3.ink }]}>{label}</Text>
+                          <Feather name="chevron-right" size={16} color={aptD3.muted} />
+                        </Pressable>
+                      );
+                      return (
+                        <View style={aptD3Styles.cardShadow}>
+                        <View style={[aptD3Styles.card, { backgroundColor: aptD3.card, borderColor: aptD3.border, paddingVertical: 4, paddingHorizontal: 16 }]} testID="apt-detail-native-footer-links">
+                          {row('share-2', 'Share listing', () => { shareListing({ id: selectedProperty.id, title: selectedProperty.title, neighborhood: selectedProperty.neighborhood, priceLabel: `$${selectedProperty.price?.toLocaleString()}/mo` }).catch(() => {}); })}
+                          {row('flag', 'Report this listing', () => setShowListingReport(true))}
+                          {selectedProperty.hostProfileId ? row('user-x', 'Report this host', () => setShowHostReport(true)) : null}
+                          {row('eye-off', 'Hide listing', () => { hideListingForSession(selectedProperty.id); hideListing(selectedProperty.id); setShowPropertyDetail(false); })}
+                          {row('shield', 'Fair Housing', () => { try { (navigation as any).navigate('FairHousing'); } catch { /* no-op */ } }, true, true)}
+                        </View>
+                        </View>
+                      );
+                    })()}
 
                     <View style={{ height: 100 }} />
                   </>
@@ -4447,7 +4685,7 @@ export const ExploreScreen = () => {
 
               if (interest?.status === 'pending') {
                 return (
-                  <View style={styles.pdActionBar}>
+                  <View style={[styles.pdActionBar, aptD3Styles.dock, { backgroundColor: apartmentDetailD3(isDark).card, borderTopColor: apartmentDetailD3(isDark).border, paddingBottom: Math.max(insets.bottom + 10, 14) }]}>
                     <View style={[styles.pdActionStatusBadge, { flex: 1.2, borderColor: '#FFA500', backgroundColor: 'rgba(255,165,0,0.08)' }]}>
                       <Feather name="clock" size={16} color="#FFA500" />
                       <Text style={[styles.pdActionStatusText, { color: '#FFA500' }]}>Pending Response</Text>
@@ -4466,7 +4704,7 @@ export const ExploreScreen = () => {
               }
               if (interest?.status === 'accepted') {
                 return (
-                  <View style={styles.pdActionBar}>
+                  <View style={[styles.pdActionBar, aptD3Styles.dock, { backgroundColor: apartmentDetailD3(isDark).card, borderTopColor: apartmentDetailD3(isDark).border, paddingBottom: Math.max(insets.bottom + 10, 14) }]}>
                     <Pressable
                       style={[styles.pdActionPrimary, { backgroundColor: '#22c55e' }]}
                       onPress={openSyncedHostChat}
@@ -4481,7 +4719,7 @@ export const ExploreScreen = () => {
               }
               if (interest?.status === 'passed') {
                 return (
-                  <View style={styles.pdActionBar}>
+                  <View style={[styles.pdActionBar, aptD3Styles.dock, { backgroundColor: apartmentDetailD3(isDark).card, borderTopColor: apartmentDetailD3(isDark).border, paddingBottom: Math.max(insets.bottom + 10, 14) }]}>
                     <View style={[styles.pdActionStatusBadge, { borderColor: '#555', backgroundColor: 'rgba(100,100,100,0.08)' }]}>
                       <Feather name="x-circle" size={16} color="#666" />
                       <Text style={[styles.pdActionStatusText, { color: theme.textSecondary }]}>Passed</Text>
@@ -4491,16 +4729,31 @@ export const ExploreScreen = () => {
               }
 
               return (
-                <View style={styles.pdActionBar}>
+                <View style={[styles.pdActionBar, aptD3Styles.dock, { backgroundColor: apartmentDetailD3(isDark).card, borderTopColor: apartmentDetailD3(isDark).border, paddingBottom: Math.max(insets.bottom + 10, 14) }]} testID="apt-detail-native-dock">
+                  {/* D3 dock: Save · Interested · Super (Group stays when the renter has eligible groups). */}
                   <Pressable
-                    style={[styles.pdActionPrimary, { backgroundColor: isSuperInterest ? '#FFD700' : palette.coral, flex: eligibleGroups.length > 0 ? 1.4 : 1 }]}
+                    style={[aptD3Styles.dockBtn, { backgroundColor: saved.has(selectedProperty.id) ? apartmentDetailD3(isDark).softCoral : apartmentDetailD3(isDark).card, borderColor: saved.has(selectedProperty.id) ? '#FF5A4A' : '#D1D5DB' }]}
+                    onPress={() => { if (selectedProperty) toggleSave(selectedProperty.id); }}
+                    accessibilityLabel={saved.has(selectedProperty.id) ? 'Unsave listing' : 'Save listing'}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: saved.has(selectedProperty.id) }}
+                    android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
+                    testID="apt-detail-native-dock-save"
+                  >
+                    <Feather name="bookmark" size={16} color={apartmentDetailD3(isDark).ink} />
+                    <Text style={[aptD3Styles.dockBtnText, { color: apartmentDetailD3(isDark).ink }]}>{saved.has(selectedProperty.id) ? 'Saved' : 'Save'}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.pdActionPrimary, aptD3Styles.dockBtn, { backgroundColor: isSuperInterest ? '#FFD700' : '#FF5A4A', borderColor: isSuperInterest ? '#FFD700' : '#FF5A4A', borderWidth: 1, flex: eligibleGroups.length > 0 ? 1.4 : 1.5 }]}
                     onPress={() => handleInterestPress()}
                     accessibilityLabel={isSuperInterest ? 'Send Super Interest' : "I'm Interested"}
                     accessibilityRole="button"
+                    android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
+                    testID="apt-detail-native-dock-interested"
                   >
-                    <Feather name={isSuperInterest ? 'star' : 'heart'} size={18} color={isSuperInterest ? '#000' : '#fff'} />
-                    <Text style={[styles.pdActionPrimaryText, { color: isSuperInterest ? '#000' : '#fff' }]}>
-                      {isSuperInterest ? 'Super Interest' : "I'm Interested"}
+                    <Feather name={isSuperInterest ? 'star' : 'heart'} size={18} color="#111111" />
+                    <Text style={[styles.pdActionPrimaryText, aptD3Styles.dockBtnText, { color: '#111111' }]}>
+                      {isSuperInterest ? 'Super Interest' : 'Interested'}
                     </Text>
                     {canSendSuperInterest().canSend ? (
                       <Pressable
@@ -4509,13 +4762,27 @@ export const ExploreScreen = () => {
                           setIsSuperInterest(!isSuperInterest);
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         }}
-                        style={[styles.pdSuperToggle, isSuperInterest ? { backgroundColor: 'rgba(0,0,0,0.15)' } : { backgroundColor: theme.surface3 }]}
+                        style={[styles.pdSuperToggle, isSuperInterest ? { backgroundColor: 'rgba(0,0,0,0.15)' } : { backgroundColor: 'rgba(17,17,17,0.12)' }]}
                         accessibilityLabel={isSuperInterest ? 'Disable Super Interest' : 'Enable Super Interest'}
                         accessibilityRole="button"
                       >
-                        <Feather name="star" size={13} color={isSuperInterest ? '#000' : '#fff'} />
+                        <Feather name="star" size={13} color="#111111" />
                       </Pressable>
                     ) : null}
+                  </Pressable>
+                  <Pressable
+                    style={[aptD3Styles.dockBtn, { backgroundColor: isSuperInterest ? '#FFD700' : apartmentDetailD3(isDark).superBg, borderColor: '#FFB000' }]}
+                    onPress={() => {
+                      setIsSuperInterest(true);
+                      handleInterestPress();
+                    }}
+                    accessibilityLabel="Send Super Interest"
+                    accessibilityRole="button"
+                    android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
+                    testID="apt-detail-native-dock-super"
+                  >
+                    <Feather name="star" size={16} color="#111111" />
+                    <Text style={[aptD3Styles.dockBtnText, { color: '#111111' }]}>Super</Text>
                   </Pressable>
 
                   {eligibleGroups.length > 0 && shouldShowRoommateFeatures(user?.profileData?.apartment_search_type) ? (() => {
@@ -7397,4 +7664,79 @@ const createWebStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     maxWidth: '50%' as any,
   },
+});
+
+// Apartment Detail D3 tap-through (Dec 27 2026), matching the locked A1 Clean Marketplace card, on native iOS + Android.
+// Android: elevation lives on the outer *Shadow wrapper (no overflow hidden); clipping lives on the inner view.
+const aptD3Styles = StyleSheet.create({
+  topBar: { borderBottomWidth: 1, zIndex: 20 },
+  topBarRow: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 },
+  topTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '700' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  menu: {
+    position: 'absolute', right: 8, zIndex: 40, minWidth: 210, borderRadius: 12, borderWidth: 1, paddingVertical: 4,
+    ...Platform.select({
+      android: { elevation: 6 },
+      ios: { shadowColor: '#111111', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
+      default: {},
+    }),
+  },
+  menuItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  menuText: { fontSize: 14, fontWeight: '600' },
+  heroShadow: {
+    borderRadius: 16,
+    ...Platform.select({
+      android: { elevation: 2 },
+      ios: { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+      default: {},
+    }),
+  },
+  heroClip: { borderRadius: 16, overflow: 'hidden', borderWidth: 1 },
+  heroTopLeft: { position: 'absolute', top: 12, left: 12, maxWidth: '60%' },
+  featuredPill: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#FFB000' },
+  featuredPillText: { color: '#111111', fontSize: 14, fontWeight: '800', letterSpacing: 0.4 },
+  arrow: { position: 'absolute', top: '50%', marginTop: -22, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
+  dots: { position: 'absolute', bottom: 14, left: 0, right: 0, flexDirection: 'row', gap: 6, justifyContent: 'center' },
+  counter: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
+  counterText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  gridBtn: { position: 'absolute', bottom: 10, left: 10, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
+  gridBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  legacyHiddenControls: { position: 'absolute', width: 0, height: 0, opacity: 0, overflow: 'hidden' },
+  cardShadow: {
+    borderRadius: 16,
+    ...Platform.select({
+      android: { elevation: 2 },
+      ios: { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+      default: {},
+    }),
+  },
+  card: { borderRadius: 16, borderWidth: 1, padding: 16 },
+  cardTitle: { fontSize: 17, fontWeight: '800', marginBottom: 10 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  price: { fontSize: 26, fontWeight: '800' },
+  priceHood: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  perPersonPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  perPersonText: { fontSize: 14, fontWeight: '700' },
+  title: { fontSize: 19, fontWeight: '800', marginTop: 8 },
+  specs: { fontSize: 14, fontWeight: '600', marginTop: 6 },
+  locRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  locText: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  aboutInline: { marginTop: 14, paddingTop: 14, borderTopWidth: 1 },
+  piCard: { padding: 0, overflow: 'hidden', borderColor: 'rgba(255,176,0,0.45)' },
+  piHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, flexWrap: 'wrap' },
+  piTitle: { flex: 1, fontSize: 17, fontWeight: '800' },
+  piAttrib: { fontSize: 14, fontWeight: '600' },
+  piBody: { padding: 16 },
+  footerRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1 },
+  footerText: { flex: 1, fontSize: 14, fontWeight: '600' },
+  dock: {
+    borderTopWidth: 1,
+    gap: 8,
+    ...Platform.select({ android: { elevation: 8 }, default: {} }),
+  },
+  dockBtn: {
+    flex: 1, minHeight: 50, borderRadius: 14, borderWidth: 1,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8,
+  },
+  dockBtnText: { fontSize: 15, fontWeight: '700' },
 });

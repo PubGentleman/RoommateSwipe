@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings, unhideListingForSession } from '../../utils/hiddenListingsSession';
 import { listingCardWidth } from '../../utils/listingCardWidth';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
@@ -147,7 +148,9 @@ function applySavedFilters(
 
 export default function WebExploreScreen({ embedded = false, hubScope = 'all', initialSearch }: { embedded?: boolean; hubScope?: 'all' | 'rooms' | 'whole'; initialSearch?: string } = {}) {
   const dc = getRhomeColors('light');
-  const [passedIds, setPassedIds] = useState<string[]>([]);
+  // Apartment Detail D3: listings hidden from the detail screen stay hidden in this feed for the session.
+  const [passedIds, setPassedIds] = useState<string[]>(() => getSessionHiddenListingIds());
+  useEffect(() => subscribeSessionHiddenListings(() => setPassedIds((arr) => Array.from(new Set([...arr, ...getSessionHiddenListingIds()])))), []);
   const [lastPassed, setLastPassed] = useState<{ id: string; title: string } | null>(null);
   const [interestedIds, setInterestedIds] = useState<Set<string>>(() => new Set());
   const [interestCountOverrides, setInterestCountOverrides] = useState<Record<string, number>>({});
@@ -964,7 +967,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10, marginBottom: 12, borderWidth: 1, borderColor: dc.rule, backgroundColor: dc.surface }}>
               <Text style={{ fontSize: 14, color: dc.ink, flex: 1 }}>Hidden {lastPassed.title}.</Text>
               <Pressable
-                onPress={() => { setPassedIds((arr) => arr.filter((x) => x !== lastPassed.id)); setLastPassed(null); }}
+                onPress={() => { unhideListingForSession(lastPassed.id); setPassedIds((arr) => arr.filter((x) => x !== lastPassed.id)); setLastPassed(null); }}
                 accessibilityRole="button"
                 accessibilityLabel="Undo pass"
                 style={{ paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: dc.rule, borderRadius: 4, backgroundColor: dc.bg }}
@@ -1042,6 +1045,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                       priceLabel={l.price}
                       compact={compactMobile}
                       onHide={() => {
+                        hideListingForSession(l.id);
                         setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id]));
                         setLastPassed({ id: l.id, title: l.title || l.neighborhood });
                       }}

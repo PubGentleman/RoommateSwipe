@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { APT_D3 } from '../../components/listingDetail/apartmentDetailD3';
 import { safeInitials } from '../../utils/displayName';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
@@ -233,7 +234,7 @@ export default function WebHostListingDetailScreen() {
 
   if (loading) {
     return (
-      <WebPage>
+      <WebPage bg={APT_D3.canvas}>
         <View style={s.centered}>
           <ActivityIndicator size="large" color={C.primary} />
           <Text style={{ marginTop: 12, color: C.ink3 }}>Loading listing…</Text>
@@ -244,7 +245,7 @@ export default function WebHostListingDetailScreen() {
 
   if (error === 'error') {
     return (
-      <WebPage>
+      <WebPage bg={APT_D3.canvas}>
         <View style={s.centered}>
           <H2>Couldn't load this listing</H2>
           <Sub style={{ marginTop: 8 }}>Please check your connection and try again.</Sub>
@@ -256,7 +257,7 @@ export default function WebHostListingDetailScreen() {
 
   if (error === 'not_found' || error === 'missing' || !property) {
     return (
-      <WebPage>
+      <WebPage bg={APT_D3.canvas}>
         <View style={s.centered}>
           <H2>Listing not found</H2>
           <Sub style={{ marginTop: 8, textAlign: 'center', maxWidth: 360 }}>
@@ -278,8 +279,8 @@ export default function WebHostListingDetailScreen() {
   const coords = property.coordinates;
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 900, alignSelf: 'center', width: '100%' }}>
+    <WebPage bg={APT_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: APT_D3.canvas }} contentContainerStyle={{ padding: 32, maxWidth: 900, alignSelf: 'center', width: '100%' }}>
         <View style={[s.heroImg, !heroPhoto && (Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral })]}>
           {heroPhoto && !heroBroken ? (
             <Image source={{ uri: heroPhoto }} style={s.heroImgInner} resizeMode="cover" onError={() => setHeroBroken(true)} />
