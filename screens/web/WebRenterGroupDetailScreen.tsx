@@ -1,6 +1,7 @@
 import { safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useState } from 'react';
+import { recordPiBrowseContext } from '../../utils/piStarterPrompts';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -48,6 +49,12 @@ export default function WebRenterGroupDetailScreen() {
 
   const [group, setGroup] = useState<PreformedGroup | null>(null);
   const [members, setMembers] = useState<PreformedGroupMember[]>([]);
+  // Pi intelligent starter pills: remember that the user was browsing groups (no group data stored).
+  useEffect(() => {
+    if (!group?.id) return;
+    recordPiBrowseContext(undefined, { topic: 'group' }).catch(() => { /* ignore */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group?.id]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
