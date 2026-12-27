@@ -35,6 +35,7 @@ import { getPlanLimits, type HostPlan } from '../../constants/planLimits';
 import { useTheme } from '../../hooks/useTheme';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { recordPiBrowseContext } from '../../utils/piStarterPrompts';
 import { useCityContext } from '../../contexts/CityContext';
 import { recordInBrowseCity } from '../../constants/launchCities';
 import { Colors, Spacing, BorderRadius, Typography } from '../../constants/theme';
@@ -258,6 +259,13 @@ export const ExploreScreen = () => {
   const [draftSheetOpen, setDraftSheetOpen] = useState(false);
   const [criticalAgentIds, setCriticalAgentIds] = useState<string[]>([]);
   const [showPropertyDetail, setShowPropertyDetail] = useState(false);
+  // Pi intelligent starter pills: remember coarse browse context (listing kind + neighborhood only).
+  useEffect(() => {
+    if (!showPropertyDetail || !selectedProperty) return;
+    const sp: any = selectedProperty;
+    recordPiBrowseContext(user?.id, { topic: 'listing', whole: isWholeUnit(sp), neighborhood: sp.neighborhood ?? null }).catch(() => { /* ignore */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPropertyDetail, selectedProperty?.id]);
   const [hostReviewsTarget, setHostReviewsTarget] = useState<{ id: string; name: string } | null>(null);
   const hostReviewsMounted = useKeepMountedWhileClosing(!!hostReviewsTarget);
   const hostReviewsShown = useLastPresent(hostReviewsTarget);

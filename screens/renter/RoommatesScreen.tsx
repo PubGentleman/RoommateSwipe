@@ -20,6 +20,7 @@ import { ThemedText } from '../../components/ThemedText';
 import { ThemedView } from '../../components/ThemedView';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
+import { recordPiBrowseContext } from '../../utils/piStarterPrompts';
 import { Colors, Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { RoommateProfile, Match, InterestCard, Group, Conversation, Property } from '../../types/models';
@@ -246,6 +247,12 @@ const RoommatesScreenInner = () => {
   const [showUndoUpgradeModal, setShowUndoUpgradeModal] = useState(false);
   const [processingUndoPass, setProcessingUndoPass] = useState(false);
   const [showProfileDetail, setShowProfileDetail] = useState(false);
+  // Pi intelligent starter pills: remember that the user was browsing roommates (no profile data stored).
+  useEffect(() => {
+    if (!showProfileDetail || !user?.id) return;
+    recordPiBrowseContext(user.id, { topic: 'roommate' }).catch(() => { /* ignore */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showProfileDetail]);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [showPhotoGrid, setShowPhotoGrid] = useState(false);
   const [photoGridIndex, setPhotoGridIndex] = useState(0);

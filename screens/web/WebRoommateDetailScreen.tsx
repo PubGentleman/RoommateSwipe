@@ -13,6 +13,7 @@ import { getMyRenterAddons, sendMessageRequest } from '../../services/renterAddo
 import { MESSAGE_CREDIT_SUMMARY, renterDayPassEnabled, messageCreditsEnabled } from '../../supabase/functions/_shared/renterMonetization.ts';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { useAuth } from '../../contexts/AuthContext';
+import { recordPiBrowseContext } from '../../utils/piStarterPrompts';
 import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
 import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
@@ -77,6 +78,12 @@ export default function WebRoommateDetailScreen() {
   const isTwoCol = width >= 880;
   const userId: string | undefined = route.params?.userId;
   const [target, setTarget] = useState<{ user: any; profile: any } | null>(null);
+  // Pi intelligent starter pills: remember that the user was browsing roommates (no profile data stored).
+  useEffect(() => {
+    if (!target?.user || !me?.id || me.id === userId) return;
+    recordPiBrowseContext(me.id, { topic: 'roommate' }).catch(() => { /* ignore */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.user?.id]);
   const [loading, setLoading] = useState(true);
   const [breakdown, setBreakdown] = useState<CompatibilityBreakdown | null>(null);
   const [busy, setBusy] = useState(false);

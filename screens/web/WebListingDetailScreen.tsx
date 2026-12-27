@@ -15,6 +15,7 @@ import { safeInitials } from '../../utils/displayName';
 import { startListingInquiry, fetchHostSummary, fetchListingReviews } from '../../services/listingInquiryService';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { recordPiBrowseContext } from '../../utils/piStarterPrompts';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportListing } from '../../services/moderationService';
 import WebTransitRow from '../../components/web/WebTransitRow';
@@ -76,6 +77,12 @@ export default function WebListingDetailScreen() {
   const [reportOpen, setReportOpen] = useState(false);
 
   const [property, setProperty] = useState<Property | null>(null);
+  // Pi intelligent starter pills: remember coarse browse context (listing kind + neighborhood only).
+  useEffect(() => {
+    if (!property?.id) return;
+    recordPiBrowseContext(authUser?.id, { topic: 'listing', whole: isWholeUnit(property as any), neighborhood: property.neighborhood ?? null }).catch(() => { /* ignore */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [property?.id]);
   const [loading, setLoading] = useState(true);
   const [hostProfile, setHostProfile] = useState<{ id: string; name: string; photo?: string; rating?: number; age?: number | null; hostType?: string | null; role?: string | null } | null>(null);
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; comment: string; author?: string; created_at?: string }>>([]);

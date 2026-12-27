@@ -34,6 +34,11 @@ import {
 import { getPiColors, piSize } from '../../theme/piTokens';
 import { getSubwayColor } from '../../theme/rhomeTokens';
 import { readPiPrefill, PI_WRITE_INTRO_PROMPT } from '../../utils/piPrefill';
+import {
+  rankPiStarterPrompts, matchPiStarterIntent, piStarterAudience, loadPiIntentFrequency, recordPiIntentUsage,
+  loadPiBrowseContext, recordPiBrowseContext, PI_STARTER_PILL_CAP,
+  type PiIntentFrequency, type PiBrowseContext, type PiStarterIntentId,
+} from '../../utils/piStarterPrompts';
 
 const PI = getPiColors('light');
 const MONO = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif", fontVariantNumeric: 'tabular-nums' } as any) : {};
@@ -46,13 +51,7 @@ type QaTurn = { id: string; role: 'user' | 'pi'; text: string; res?: PiLiveRespo
 
 const dismissKey = (uid: string) => `pi_feed_dismissed:${uid}:${nyDayKey()}`;
 
-const SPEC_RAIL_PROMPTS = [
-  'Break down move-in cost',
-  'Commute to Midtown',
-  'Compare lease terms',
-  'Why this roommate fits',
-  'Rent split for 3 bedrooms',
-] as const;
+// Intelligent Pi starter pills (Dec 27 2026): catalog, 4-pill cap and ranking live in utils/piStarterPrompts.ts.
 
 export default function PiDailyFeedView() {
   const { user } = useAuth() as any;
@@ -100,6 +99,35 @@ export default function PiDailyFeedView() {
   const wholeOnly = isWholeOrGroupRenterProfile(user);
   // CTO-159: solo whole-apartment renters also lose group picks and roommate/rent-split prompts.
   const soloWhole = isSoloWholeApartmentMode(user);
+  const starterAudience = piStarterAudience(user);
+  const [intentFreq, setIntentFreq] = useState<PiIntentFrequency>({});
+  const [browseCtx, setBrowseCtx] = useState<PiBrowseContext | null>(null);
+  const [lastAskedIntent, setLastAskedIntent] = useState<PiStarterIntentId | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([loadPiIntentFrequency(uid), loadPiBrowseContext(uid)]).then(([f, b]) => {
+      if (!alive) return;
+      setIntentFreq(f);
+      setBrowseCtx(b);
+    }).catch(() => { /* ignore */ });
+    return () => { alive = false; };
+  }, [uid]);
+  // Refresh browse context when returning to Pi (e.g. after viewing a listing, roommate or group).
+  useEffect(() => {
+    const unsub = navigation?.addListener?.('focus', () => {
+      loadPiBrowseContext(uid).then(setBrowseCtx).catch(() => { /* ignore */ });
+    });
+    return () => { try { unsub?.(); } catch { /* ignore */ } };
+  }, [navigation, uid]);
+  const noteIntent = (intent: PiStarterIntentId | null) => {
+    if (!intent) return;
+    setLastAskedIntent(intent);
+    recordPiIntentUsage(uid, intent).then(setIntentFreq).catch(() => { /* ignore */ });
+  };
+  const starterPills = useMemo(
+    () => rankPiStarterPrompts({ audience: starterAudience, frequency: intentFreq, browse: browseCtx, lastAskedIntent, limit: PI_STARTER_PILL_CAP }),
+    [starterAudience, intentFreq, browseCtx, lastAskedIntent],
+  );
   const chipLabel = (chip: { id: PiLiveChip; label: string }) => (wholeOnly && chip.id === 'compare_saved' ? 'Compare my saved apartments' : chip.label);
 
   const load = useCallback(async () => {
@@ -153,6 +181,11 @@ export default function PiDailyFeedView() {
   };
 
   const openPick = (p: PiDailyPick) => {
+    recordPiBrowseContext(uid, {
+      topic: p.kind === 'listing' ? 'listing' : p.kind === 'roommate' ? 'roommate' : 'group',
+      whole: p.kind === 'listing' && /whole|entire|apartment/i.test(String(p.tag || '')),
+      neighborhood: p.neighborhood,
+    }).catch(() => { /* ignore */ });
     if (p.kind === 'listing') {
       if (Platform.OS === 'web') go([['WebListingDetail', { listingId: p.id }]]);
       else go([['Explore', { screen: 'ExploreMain', params: { viewListingId: p.id } }], ['ExploreMain', { viewListingId: p.id }]]);
@@ -276,6 +309,8 @@ export default function PiDailyFeedView() {
   const ask = async (question: string, chip?: PiLiveChip) => {
     const q = question.trim();
     if ((!q && !chip) || asking) return;
+    // Count the canonical intent (never the raw text) so the starter bar ranks by most-asked questions.
+    noteIntent(chip ? (chip as PiStarterIntentId) : matchPiStarterIntent(q));
     setAsking(true);
     setDraft('');
     const id = String(Date.now());
@@ -308,10 +343,14 @@ export default function PiDailyFeedView() {
     try { composerRef.current?.focus(); } catch { /* ignore */ }
   };
   const chipPress = (id: PiLiveChip) => (id === 'write_intro' ? prefillIntro() : ask('', id));
-  const composerChips = [
-    ...PI_LIVE_CHIPS.map((chip) => ({ key: chip.id, label: chipLabel(chip), onPress: () => chipPress(chip.id) })),
-    ...SPEC_RAIL_PROMPTS.slice(0, 3).map((label) => ({ key: label, label, onPress: () => ask(label) })),
-  ];
+  const composerChips = starterPills.map((p) => ({
+    key: p.id,
+    label: p.chip ? chipLabel({ id: p.chip, label: p.label }) : p.label,
+    onPress: () => {
+      if (p.chip === 'write_intro') noteIntent('write_intro');
+      if (p.chip) chipPress(p.chip); else ask(p.question);
+    },
+  }));
 
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID="pi-daily-feed">
@@ -414,13 +453,16 @@ export default function PiDailyFeedView() {
           </ScrollView>
 
           <View style={s.composer} testID="pi-qa-bar">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+            {/* Desktop (>=1200px web) shows the same max-4 intelligent pills in the Ask Pi rail instead, so there is one bar. */}
+            {showRail ? null : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }} testID="pi-starter-pills">
               {composerChips.map((chip) => (
-                <Pressable key={chip.key} onPress={chip.onPress} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={PI_LIVE_CHIPS.some((c) => c.id === chip.key) ? `pi-chip-${chip.key}` : undefined}>
+                <Pressable key={chip.key} onPress={chip.onPress} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.key}`}>
                   <Text style={s.chipText}>{chip.label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
+            )}
             <View style={s.inputRow}>
               <PiBadge size={piSize.badgeComposer} />
               <TextInput
@@ -456,14 +498,9 @@ export default function PiDailyFeedView() {
               <PiBadge size={piSize.badgeNav} />
               <Text style={s.cardTitle}>Ask Pi</Text>
             </View>
-            {SPEC_RAIL_PROMPTS.filter((label) => !soloWhole || (label !== 'Why this roommate fits' && label !== 'Rent split for 3 bedrooms')).map((label) => (
-              <Pressable key={label} onPress={() => ask(label)} style={s.railPrompt} accessibilityRole="button">
-                <Text style={s.railPromptText}>{label}</Text>
-              </Pressable>
-            ))}
-            {PI_LIVE_CHIPS.map((chip) => (
-              <Pressable key={chip.id} onPress={() => chipPress(chip.id)} style={s.railPrompt} accessibilityRole="button">
-                <Text style={s.railPromptText}>{chipLabel(chip)}</Text>
+            {composerChips.map((chip) => (
+              <Pressable key={chip.key} onPress={chip.onPress} style={s.railPrompt} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-rail-chip-${chip.key}`}>
+                <Text style={s.railPromptText}>{chip.label}</Text>
               </Pressable>
             ))}
             <View style={s.note}>
