@@ -27,6 +27,8 @@ serve(async (req: Request) => {
       parseJson: (r) => parseJsonObject(r as any),
       featureEnabled: (f) => featureEnabled(f),
       nyDayStartIso,
+      // CTO-187: server-side Places key by name only; Overpass is used when absent or when Google fails.
+      googlePlacesKey: (Deno.env.get('GOOGLE_PLACES_API_KEY') || Deno.env.get('GOOGLE_MAPS_API_KEY') || '').trim() || null,
     });
     return json(result.body, result.status);
   } catch (err) {

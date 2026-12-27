@@ -30,7 +30,8 @@ import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInqu
 import { isWholeUnit, isGroupSeekerProfile } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
 import { getGroupVotes, setGroupVote, groupShortlistFromTallies } from '../../services/groupFeaturesService';
-import { piPrefillParams, piAskListingPrompt } from '../../utils/piPrefill';
+import { piAskListingPrompt } from '../../utils/piPrefill';
+import { piAskListingParams } from '../../utils/piNearbyChips';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
 import { Feather } from '@expo/vector-icons';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
@@ -347,7 +348,7 @@ export default function WebListingDetailScreen() {
   const hostRole = hostProfile?.hostType === 'company' || (property as any).hostType === 'company' ? 'Property Management' : hostProfile?.hostType === 'agent' || (property as any).hostType === 'agent' ? 'Licensed Agent' : 'Host';
   const photoCount = photos.length;
   const heroPhoto = photos[activePhoto] ?? photos[0];
-  const openPi = () => nav.navigate('WebAIAssistant' as any, piPrefillParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole })));
+  const openPi = () => nav.navigate('WebAIAssistant' as any, piAskListingParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole }), property.id));
   const openMap = () => nav.navigate('WebExplore', { focusListingId: property.id });
   const openReport = () => (authUser ? setReportOpen(true) : notify('Sign in to report a listing'));
   const openFairHousing = () => { try { nav.navigate('WebTermsOfService' as any, { section: 'fair-housing' }); } catch { /* no-op */ } };

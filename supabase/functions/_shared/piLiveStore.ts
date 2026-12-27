@@ -21,6 +21,11 @@ export function createSupabasePiLiveStore(supabase: any): PiLiveStore {
       const { data } = await supabase.from('listings').select(PI_LIVE_LISTING_COLUMNS).eq('id', listingId).maybeSingle();
       return data ?? null;
     },
+    async getListingLocation(listingId) {
+      // Service role only. Address is read solely so the answer can be checked for an address leak; it is never returned.
+      const { data } = await supabase.from('listings').select('id, neighborhood, city, coordinates, address').eq('id', listingId).maybeSingle();
+      return data ?? null;
+    },
     async getSavedListings(userId, limit) {
       const { data: saved } = await supabase.from('saved_listings').select('listing_id, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(limit);
       const ids = (saved ?? []).map((s: any) => String(s.listing_id)).filter((s: string) => /^[0-9a-f-]{36}$/i.test(s));

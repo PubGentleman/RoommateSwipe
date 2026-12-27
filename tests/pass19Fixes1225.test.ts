@@ -39,7 +39,8 @@ describe('Fix 1: Pi prefill-only opener and shortcuts', () => {
     expect(explore).toContain('onPress={() => openAiWithPrompt(label)}');
     expect(explore).toContain("piPrefillParams(label === 'Draft intro note' ? PI_DRAFT_INTRO_PROMPT : label)");
     const detail = read('screens/web/WebListingDetailScreen.tsx');
-    expect(detail).toContain("nav.navigate('WebAIAssistant' as any, piPrefillParams(piAskListingPrompt(");
+    // CTO-187: same prefill, now wrapped so the listing id rides along for listing-context nearby answers.
+    expect(detail).toContain("nav.navigate('WebAIAssistant' as any, piAskListingParams(piAskListingPrompt(");
     expect(detail).not.toContain("nav.navigate('WebAIAssistant' as any)} />");
     expect(piPrefillParams(PI_DRAFT_INTRO_PROMPT)).toEqual({ initialPrompt: PI_DRAFT_INTRO_PROMPT });
   });

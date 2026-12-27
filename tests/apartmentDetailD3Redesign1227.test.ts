@@ -101,7 +101,7 @@ describe('Apartment Detail D3 web element parity with live main', () => {
     'Back to Discover', 'Host lives here', 'No photo', 'brokenPhotos[', 'isWholeUnit(property as any) ? "THE APARTMENT" : "THE ROOM"',
     "'RENT'", "'MOVE-IN'", "'LEASE'", "'TYPE'", "'HOST LIVES HERE'", '<SubwayBullets', '<AttributeChips',
     'isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"',
-    "nav.navigate('WebAIAssistant' as any, piPrefillParams(piAskListingPrompt(",
+    "nav.navigate('WebAIAssistant' as any, piAskListingParams(piAskListingPrompt(",
     'detail-rooms-total', 'const splitTotal =', 'detail-rooms-from', '<Badge variant="success">', '<DepositLine',
     'About this listing', 'Rooms for rent', '<RoomsList', "I'm Interested in a room", 'Change my room choice',
     'How it fits you', '<FitWithHostRow', '<PiAskListingBreakdown', 'Based only on what you told us',
