@@ -513,11 +513,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     <Wrap>
       <RenterGateArea reason="roommate_swipe" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: 48 }}>
-        {mobileDeck ? (
-          <View testID="mobile-discover-roommates-chrome" style={{ backgroundColor: MD.canvas }}>
-            <MobileDiscoverModeSwitcher active="roommates" visible={!isWholeOrGroupRenterProfile(user as any) && canAccessRoute(resolveAppRole(user as any), 'WebRoommates')} />
-          </View>
-        ) : null}
 {!embedded && !mobileDeck ? (
           <View style={[s.hero, { backgroundColor: '#F2F3F5' }]}>
             <Text style={[s.heroTitle, { color: '#111111' }]}>Find roommates in NYC</Text>
