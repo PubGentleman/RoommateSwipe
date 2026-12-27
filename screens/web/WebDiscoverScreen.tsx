@@ -5,11 +5,10 @@ import { WebPage } from './_shell';
 import WebExploreScreen from './WebExploreScreen';
 import WebRoommatesScreen from './WebRoommatesScreen';
 import { useAuth } from '../../contexts/AuthContext';
-import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
+import { isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { resolveDiscoverTab, type DiscoverTab } from '../../utils/discoverTab';
-import { PiBadge, PI_POWERED_LABEL } from '../../components/ui/PiBadge';
 
 export type { DiscoverTab };
 export { resolveDiscoverTab };
@@ -39,7 +38,8 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
   useEffect(() => {
     if (paramScope === 'whole' || paramScope === 'rooms' || paramScope === 'all') setHubScope(paramScope);
   }, [paramScope]);
-  const allowGroups = canAccessRoute(resolveAppRole(user as any), 'WebGroups');
+  // CTO-159: solo whole-apartment renters never see the Groups pill; have_group (2+ people) keeps it.
+  const allowGroups = canAccessRoute(resolveAppRole(user as any), 'WebGroups') && shouldShowGroupFeatures(user as any);
   const resolvedInitial = resolveDiscoverTab({ paramTab, initialTab, wholeOnly, allowRoommates });
 
   const [activeTab, setActiveTab] = useState<DiscoverTab>(resolvedInitial);
@@ -104,11 +104,10 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
     <WebPage>
       {mobileFlow ? (
         <ScrollView style={s.mobileScroll} contentContainerStyle={s.mobileScrollContent} testID="discover-mobile-scroll">
-      <View style={[s.hubHeader, { backgroundColor: c.bg }]} testID="discover-hub-header">
+      <View style={[s.hubHeader, s.hubHeaderMobile, { backgroundColor: c.bg }]} testID="discover-hub-header">
         <View style={s.hubInner}>
           <View style={s.titleGroup}>
-            <Text style={[s.kicker, { color: c.coralText }]}>Now in New York City</Text>
-            <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>Discover</Text>
+                        <Text role="heading" aria-level={1} style={[s.title, { color: c.ink }]}>Discover</Text>
           </View>
           <View style={s.tabBar} role="tablist" aria-label="Discover sections">
             {([
@@ -224,20 +223,6 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
       </>
       )}
 
-      <Pressable
-        onPress={() => { try { navigation.navigate('WebAIAssistant'); } catch { /* no-op */ } }}
-        accessibilityRole="button"
-        accessibilityLabel="Ask Pi"
-        testID="discover-pi-bar"
-        style={[s.piBar, { backgroundColor: c.amberTint }]}
-      >
-        <PiBadge size={22} />
-        <Text style={[s.piBarText, { color: c.ink }]}>Not sure where your commute lands?</Text>
-        <Text style={[s.piBarMeta, { color: c.amberText }]}>{PI_POWERED_LABEL}</Text>
-        <View style={[s.piAsk, { backgroundColor: c.amber }]}>
-          <Text style={[s.piAskText, { color: c.onAmber }]}>Ask Pi</Text>
-        </View>
-      </Pressable>
     </WebPage>
   );
 }
@@ -261,6 +246,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
+  hubHeaderMobile: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6 },
   hubInner: {
     width: '100%',
     maxWidth: '100%',
@@ -298,20 +284,4 @@ const s = StyleSheet.create({
   mobileScroll: { flex: 1, minHeight: 0 },
   mobileScrollContent: { flexGrow: 1, paddingBottom: 24 },
   contentFlow: { flexGrow: 0, flexShrink: 0 },
-  piBar: {
-    flexShrink: 0,
-    minHeight: 48,
-    margin: 12,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flexWrap: 'wrap',
-  },
-  piBarText: { fontSize: 14, fontWeight: '700', flex: 1, ...FONT_DISPLAY },
-  piBarMeta: { fontSize: 14, fontWeight: '600', ...FONT_MONO },
-  piAsk: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  piAskText: { fontSize: 14, fontWeight: '700', ...FONT_MONO },
 });

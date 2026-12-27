@@ -1,4 +1,5 @@
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
+import { isSoloWholeApartmentMode } from '../../utils/wholeApartment';
 import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
 import { RENTER_PAID_PLANS_ENABLED } from '../../utils/planPrice';
 import { updateProfile as saveProfileRow } from '../../services/profileService';
@@ -846,6 +847,9 @@ export const ProfileScreen = () => {
             )}
 
             <View style={styles.spStatsRow}>
+              {/* CTO-159: solo whole-apartment renters don't see roommate Matches / Groups stats. */}
+              {!(user?.role === 'renter' && isSoloWholeApartmentMode(user)) ? (
+              <>
               <View style={styles.spStatItem}>
                 <Text style={styles.spStatValue}>{profileStats?.profile_stats?.matchCount || 0}</Text>
                 <Text style={styles.spStatLabel}>Matches</Text>
@@ -856,6 +860,8 @@ export const ProfileScreen = () => {
                 <Text style={styles.spStatLabel}>Groups</Text>
               </View>
               <View style={styles.spStatDivider} />
+              </>
+              ) : null}
               <Pressable
                 style={styles.spStatItem}
                 onPress={() => user?.role === 'renter' ? navigateToSub('MyReviews' as any) : navigateToSub('Testimonials' as any)}
@@ -999,7 +1005,7 @@ export const ProfileScreen = () => {
               )}
             </View>
           ) : null}
-          <RoommateGenderSettingsToggle />
+          {!(user?.role === 'renter' && isSoloWholeApartmentMode(user)) ? <RoommateGenderSettingsToggle /> : null}
           <MatchingExtrasSettingsCard />
           <PiLearningSettingsToggle ink={theme.text} muted={theme.textSecondary} />
           <View style={styles.settingsCard}>

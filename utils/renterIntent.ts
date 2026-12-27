@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../lib/supabase';
 
-export type RenterIntentUpdates = { apartment_search_type: string; listing_type_preference: string };
+export type RenterIntentUpdates = { apartment_search_type: string; listing_type_preference: string; household_size?: number; desired_bedrooms?: number };
 
 /** Web "What are you looking for?" card id -> the stored search type + listing preference (same values the native screen writes). */
 const WEB_PATHS: Record<string, RenterIntentUpdates> = {
@@ -19,19 +19,34 @@ export function intentUpdatesForWebPath(id: string): RenterIntentUpdates {
 }
 
 /** Background save used by the native and web intent screens: DB rows plus the local copy RootNavigator/AuthContext read back. */
+/** users has no household_size / desired_bedrooms columns: those go to profiles only. */
+function splitIntentUpdates(userId: string, updates: RenterIntentUpdates): { userUpdates: Record<string, unknown>; profileUpdates: Record<string, unknown> } {
+  const { household_size, desired_bedrooms, ...base } = updates;
+  // Household fields are written separately and best-effort, so a missing column can never block the intent save.
+  const household: Record<string, unknown> = {};
+  if (household_size !== undefined) household.household_size = household_size;
+  if (desired_bedrooms !== undefined) household.desired_bedrooms = desired_bedrooms;
+  if (Object.keys(household).length > 0) {
+    Promise.resolve(supabase.from('profiles').update(household).eq('user_id', userId)).catch(() => { /* best effort */ });
+  }
+  return { userUpdates: { ...base }, profileUpdates: { ...base } };
+}
+
 export function saveRenterIntent(userId: string, updates: RenterIntentUpdates): Promise<unknown> {
+  const { userUpdates, profileUpdates } = splitIntentUpdates(userId, updates);
   return Promise.allSettled([
-    supabase.from('users').update(updates).eq('id', userId),
-    supabase.from('profiles').update(updates).eq('user_id', userId),
+    supabase.from('users').update(userUpdates).eq('id', userId),
+    supabase.from('profiles').update(profileUpdates).eq('user_id', userId),
     AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify(updates)),
   ]);
 }
 
 /** Strict single-path intent save: throws if either users or profiles update fails on the server. */
 export async function saveRenterIntentStrict(userId: string, updates: RenterIntentUpdates): Promise<void> {
+  const { userUpdates, profileUpdates } = splitIntentUpdates(userId, updates);
   const [userRes, profileRes] = await Promise.all([
-    supabase.from('users').update(updates).eq('id', userId),
-    supabase.from('profiles').update(updates).eq('user_id', userId),
+    supabase.from('users').update(userUpdates).eq('id', userId),
+    supabase.from('profiles').update(profileUpdates).eq('user_id', userId),
   ]);
   const err = (userRes as any)?.error || (profileRes as any)?.error;
   if (err) {

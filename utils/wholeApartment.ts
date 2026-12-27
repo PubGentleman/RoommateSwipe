@@ -42,6 +42,48 @@ export function isWholeOrGroupRenterProfile(p: any): boolean {
   return isWholeRenterProfile(p) || isGroupSeekerProfile(p);
 }
 
+/**
+ * Solo whole-apartment mode (CTO-159, Errol Dec 27 2026): looking for a whole apartment for just themselves
+ * (apartment_search_type 'entire_apartment', or solo / partner set to whole units). Group features (Groups tab,
+ * group cards, group shortlist, roommate prompts) are hidden here. A whole-apartment search WITH a group
+ * ('have_group', group size 2+) is NOT solo and keeps its Groups tab and group tools.
+ */
+export function isSoloWholeApartmentMode(p: any): boolean {
+  if (!p) return false;
+  return isWholeRenterProfile(p) && !isGroupSeekerProfile(p);
+}
+
+/** Single source of truth for showing Groups tabs, group CTAs and group/roommate widgets to a renter. */
+export function shouldShowGroupFeatures(p: any): boolean {
+  return !isSoloWholeApartmentMode(p);
+}
+
+/** "How many people are moving in?" answers under "Find a whole apartment". 4 means 4+. */
+export type HouseholdChoice = 1 | 2 | 3 | 4;
+export const HOUSEHOLD_CHOICES: { value: HouseholdChoice; label: string }[] = [
+  { value: 1, label: 'Just me (1)' },
+  { value: 2, label: '2 people' },
+  { value: 3, label: '3 people' },
+  { value: 4, label: '4+ people' },
+];
+
+/**
+ * Whole-apartment answer + household size -> stored intent.
+ * Just me (1): apartment_search_type 'entire_apartment' (solo whole apartment, no group features).
+ * 2+: apartment_search_type 'have_group' (the existing value for a pre-formed group looking for a whole place;
+ * allowed by the users/profiles CHECK constraints), listing_type_preference 'entire_apartment'.
+ * household_size (profiles, 1-10) records the people moving in; 2+ also sets desired_bedrooms as the bedroom signal.
+ */
+export function wholeApartmentIntentForHousehold(size: HouseholdChoice): {
+  apartment_search_type: 'entire_apartment' | 'have_group';
+  listing_type_preference: 'entire_apartment';
+  household_size: number;
+  desired_bedrooms?: number;
+} {
+  if (size <= 1) return { apartment_search_type: 'entire_apartment', listing_type_preference: 'entire_apartment', household_size: 1 };
+  return { apartment_search_type: 'have_group', listing_type_preference: 'entire_apartment', household_size: size, desired_bedrooms: size };
+}
+
 /** Phone tab bar for a whole-apartment renter (no Roommates, no Groups). */
 export const WHOLE_RENTER_TABS: readonly WholeTab[] = ['Explore', 'Saved', 'Inquiries', 'Messages', 'Profile'];
 

@@ -77,7 +77,11 @@ export function SearchModeSwitcherPill({
       apartment_search_type: pd?.apartment_search_type ?? (user as any)?.apartment_search_type ?? null,
       listing_type_preference: pd?.listing_type_preference ?? (user as any)?.listing_type_preference ?? 'any',
     };
-    const updates = searchTypeUpdate(choice);
+    // CTO-159: record the household implied by the mode (solo whole apartment = 1; with my group = at least 2).
+    const updates: { apartment_search_type: string; listing_type_preference: string; household_size?: number } = {
+      ...searchTypeUpdate(choice),
+      ...(choice === 'entire_apartment' ? { household_size: 1 } : choice === 'have_group' ? { household_size: 2 } : {}),
+    };
     // Single server write via saveRenterIntentStrict; optimistic local mirror rolls back cleanly on error.
     await applyLocalProfileData(updates);
     try {
@@ -99,6 +103,17 @@ export function SearchModeSwitcherPill({
             window.history.replaceState(null, '', url.pathname + url.search + url.hash);
           }
           navigation.navigate('WebMyGroup');
+        } catch { /* ignore */ }
+      } else if (choice === 'entire_apartment' && Platform.OS !== 'web') {
+        // Native: drop out of the Roommates / Groups tabs onto Discover (listings).
+        try {
+          const state = navigation.getState?.();
+          const names: string[] = (state?.routes ?? []).map((r: any) => r?.name);
+          if (names.includes('Groups') || names.includes('Roommates')) {
+            navigation.navigate('Discover');
+          } else {
+            navigation.navigate('Discover');
+          }
         } catch { /* ignore */ }
       } else if (choice === 'entire_apartment' && Platform.OS === 'web') {
         try {

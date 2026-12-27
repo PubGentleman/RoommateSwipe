@@ -14,7 +14,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
-import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
+import { isWholeOrGroupRenterProfile, isSoloWholeApartmentMode } from '../../utils/wholeApartment';
 import { PiBadge, PI_POWERED_LABEL } from '../ui/PiBadge';
 import { ListingPhoto } from '../ListingPhoto';
 import {
@@ -98,6 +98,8 @@ export default function PiDailyFeedView() {
 
   const uid: string | undefined = user?.id;
   const wholeOnly = isWholeOrGroupRenterProfile(user);
+  // CTO-159: solo whole-apartment renters also lose group picks and roommate/rent-split prompts.
+  const soloWhole = isSoloWholeApartmentMode(user);
   const chipLabel = (chip: { id: PiLiveChip; label: string }) => (wholeOnly && chip.id === 'compare_saved' ? 'Compare my saved apartments' : chip.label);
 
   const load = useCallback(async () => {
@@ -121,7 +123,7 @@ export default function PiDailyFeedView() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
 
-  const visibleCards = useMemo(() => (data?.cards ?? []).filter((c) => !dismissed.includes(c.kind)), [data, dismissed]);
+  const visibleCards = useMemo(() => (data?.cards ?? []).filter((c) => !dismissed.includes(c.kind) && !(soloWhole && c.kind === 'rent_split_proposal')), [data, dismissed, soloWhole]);
 
   const persistDismissed = async (next: string[]) => {
     setDismissed(next);
@@ -295,6 +297,7 @@ export default function PiDailyFeedView() {
   const picks = (data?.picks ?? []).filter((p) => {
     if (!wholeOnly) return true;
     if (p.kind === 'roommate') return false;
+    if (soloWhole && p.kind === 'group') return false;
     if (p.kind === 'listing' && /room in shared|shared room|private room/i.test(String(p.tag || ''))) return false;
     return true;
   });
@@ -335,7 +338,7 @@ export default function PiDailyFeedView() {
               <>
                 <View style={s.sectionRow}>
                   <Text style={s.section}>Today&apos;s picks</Text>
-                  <Text style={s.meta}>{picks.filter((p) => p.kind === 'roommate').length} ROOMMATE · {picks.filter((p) => p.kind === 'group').length} GROUP · {picks.filter((p) => p.kind === 'listing').length} LISTING</Text>
+                  <Text style={s.meta}>{soloWhole ? `${picks.filter((p) => p.kind === 'listing').length} LISTING` : `${picks.filter((p) => p.kind === 'roommate').length} ROOMMATE · ${picks.filter((p) => p.kind === 'group').length} GROUP · ${picks.filter((p) => p.kind === 'listing').length} LISTING`}</Text>
                 </View>
                 {picks.length === 0 ? (
                   <View style={[s.card, { padding: 12 }]} testID="pi-no-picks">
@@ -453,7 +456,7 @@ export default function PiDailyFeedView() {
               <PiBadge size={piSize.badgeNav} />
               <Text style={s.cardTitle}>Ask Pi</Text>
             </View>
-            {SPEC_RAIL_PROMPTS.map((label) => (
+            {SPEC_RAIL_PROMPTS.filter((label) => !soloWhole || (label !== 'Why this roommate fits' && label !== 'Rent split for 3 bedrooms')).map((label) => (
               <Pressable key={label} onPress={() => ask(label)} style={s.railPrompt} accessibilityRole="button">
                 <Text style={s.railPromptText}>{label}</Text>
               </Pressable>

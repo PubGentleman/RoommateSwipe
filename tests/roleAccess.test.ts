@@ -131,7 +131,7 @@ describe('navigators use the single role module', () => {
       expect(src).toMatch(new RegExp(`^      <Tab\\.Screen name="${t}" component=`, 'm'));
     // Wave 1 (CTO-65): the drawn order is RENTER_TABS, minus Roommates for whole-apartment renters (renterTabsFor).
     expect(src).toContain('visibleTabs(state.routes, tabOrder)');
-    expect(src).toContain('renterTabsFor(tabUser?.profileData?.apartment_search_type)');
+    expect(src).toContain('renterTabsFor(tabUser?.profileData?.apartment_search_type, tabUser?.profileData?.listing_type_preference)');
     expect(src).not.toContain('{showRoommates ? (\n        <Tab.Screen name="Groups"');
   });
   it('host tabs: no renter Roommates screen; only HOST_TABS drawn for individual hosts', () => {

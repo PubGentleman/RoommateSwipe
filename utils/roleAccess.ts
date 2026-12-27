@@ -1,3 +1,4 @@
+import { isWholeApartmentRenter } from './wholeApartment';
 /**
  * Role access: ONE place that answers "which app role is this user in right now" and "what may that role see".
  *
@@ -58,8 +59,9 @@ export const RENTER_TABS = ['Discover', 'Groups', 'Messages', 'Profile'] as cons
 export const HOST_TABS = ['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile'] as const;
 
 /** CTO-65/CTO-67 (Wave 1): whole-apartment renters hide Roommates & Groups; have_group renters hide Roommates (keep Groups). */
-export function renterTabsFor(searchType: string | null | undefined): readonly string[] {
-  if (searchType === 'entire_apartment') return RENTER_TABS.filter((t) => t !== 'Groups');
+export function renterTabsFor(searchType: string | null | undefined, listingPref?: string | null): readonly string[] {
+  // CTO-159: solo whole apartment (entire_apartment, or solo/partner set to whole units) hides Groups; have_group keeps it.
+  if (isWholeApartmentRenter(searchType, listingPref)) return RENTER_TABS.filter((t) => t !== 'Groups');
   return RENTER_TABS;
 }
 
