@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet, Pressable, Platform, useWindowDimensions } from 'react-native';
+import { SubwayBullets } from '../../components/ui/DirectionACard';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -62,13 +63,23 @@ function matchLabel(score: number): string {
   return 'Low';
 }
 
-const GRADIENTS: Array<[string, string]> = [
-  ['#667eea', '#764ba2'],
-  [palette.coral, '#ff5252'],
-  ['#4ECDC4', '#44A08D'],
-  ['#f59e0b', '#ef4444'],
-  [palette.amber, '#667eea'],
-];
+// Roommate Detail D3 (Dec 27 2026): R1 Clean Profile tokens. Legacy violet/teal fallback gradients removed.
+const D3 = {
+  canvas: '#F2F3F5',
+  border: '#E4E6EB',
+  hair: '#ECEDEF',
+  ink: '#111111',
+  ink2: '#4A4F55',
+  coral: '#FF5A4A',
+  link: '#C62F28',
+  green: '#0F6B3F',
+  greenBg: '#E7F6EE',
+  amber: '#FFB000',
+  amberBg: '#FFF8EB',
+  amberBorder: '#F3D9A4',
+  concern: '#7A4100',
+  concernBg: '#FFF4DC',
+};
 
 export default function WebRoommateDetailScreen() {
   const navigation = useNavigation<any>();
@@ -219,11 +230,11 @@ export default function WebRoommateDetailScreen() {
   };
 
   if (loading) {
-    return <WebPage><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
+    return <WebPage bg={D3.canvas}><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
   }
   if (!target?.user) {
     return (
-      <WebPage>
+      <WebPage bg={D3.canvas}>
         <ScrollView contentContainerStyle={s.centered}>
           <Feather name="user-x" size={32} color={C.ink3} />
           <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink }}>Profile not found</Text>
@@ -297,195 +308,197 @@ export default function WebRoommateDetailScreen() {
 
   const visibleBars = breakdownCategories.slice(0, isPremium ? undefined : 4);
 
-  /* ===== Left column: photo, thumbs, actions ===== */
-  const photoColumn = (
-    <View style={isTwoCol ? { width: 400, position: ('sticky' as any), top: 96 } : undefined}>
-      <Pressable
-        onPress={() => {
-          try { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('WebRoommates' as any); }
-          catch { try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }
-        }}
-        style={s.backLink}
-        accessibilityRole="button"
-        accessibilityLabel="Back to Roommates"
-      >
-        <Feather name="arrow-left" size={16} color={C.ink2} />
-        <Text style={s.backLinkText}>Back to Roommates</Text>
-      </Pressable>
+  const canSafety = !!(userId && me?.id && me.id !== userId);
+  const showGroupActions = !!(userId && me?.id && me.id !== userId && (me as any)?.role === 'renter' && (target?.user as any)?.role !== 'host');
+  const interestedLabel = sentAction === 'matched' ? 'Matched' : sentAction === 'like' || sentAction === 'super_interest' ? 'Interest sent' : "I'm Interested";
+  const interestedDisabled = busy || sentAction === 'like' || sentAction === 'super_interest' || sentAction === 'matched';
 
-      <View style={s.photoCard}>
+  /* Stat strip: Budget / Location / Move-in / Rooms */
+  const statStrip = (
+    <View style={[s.statStrip, !isTwoCol ? s.statStripMobile : null]} testID="roommate-detail-stats">
+      <StatItem icon="dollar-sign" val={budgetText} lbl="Budget" half={!isTwoCol} />
+      <StatItem icon="map-pin" val={locationText} lbl="Location" border half={!isTwoCol} />
+      <StatItem icon="calendar" val={String(moveIn)} lbl="Move-in" border={!isTwoCol ? false : true} half={!isTwoCol} topBorder={!isTwoCol} />
+      <StatItem icon="home" val={String(rooms)} lbl="Rooms" border half={!isTwoCol} topBorder={!isTwoCol} />
+    </View>
+  );
+
+  const primaryActions = (
+    <View style={s.actionRow}>
+      <Pressable onPress={onPass} disabled={busy} style={s.actionCircle} accessibilityRole="button" accessibilityLabel="Pass">
+        <Feather name="x" size={20} color={D3.ink} />
+      </Pressable>
+      <Pressable
+        onPress={onLike}
+        disabled={interestedDisabled}
+        style={[s.btnInterested, interestedDisabled && sentAction !== 'none' ? { opacity: 0.72 } : null]}
+        accessibilityRole="button"
+        accessibilityLabel={interestedLabel}
+      >
+        <Feather name={sentAction === 'none' ? 'heart' : 'check'} size={18} color={D3.ink} />
+        <Text style={s.btnInterestedText}>{interestedLabel}</Text>
+      </Pressable>
+      <Pressable onPress={onMessage} style={s.actionCircle} accessibilityRole="button" accessibilityLabel="Message">
+        <Feather name="message-circle" size={20} color={D3.ink} />
+      </Pressable>
+    </View>
+  );
+
+  const superInterestBtn = (
+    <Pressable
+      onPress={onSuper}
+      disabled={busy || sentAction === 'super_interest' || sentAction === 'matched'}
+      style={[s.superBtn, (sentAction === 'super_interest' || sentAction === 'matched') && { opacity: 0.7 }]}
+      accessibilityRole="button"
+      accessibilityLabel={sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}
+    >
+      <Feather name={sentAction === 'super_interest' ? 'check' : 'star'} size={15} color={D3.ink} />
+      <Text style={s.superBtnText}>{sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}</Text>
+    </Pressable>
+  );
+
+  const groupActions = showGroupActions ? (
+    <View style={{ marginTop: 10 }}>
+      <WebGroupAddActions viewerId={me!.id} otherUserId={userId!} otherName={displayNameOf(target?.user) || 'them'} testIDPrefix="profile-group" appearance="d3" />
+    </View>
+  ) : null;
+
+  const goBack = () => {
+    try { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('WebRoommates' as any); }
+    catch { try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ } }
+  };
+
+  const onShare = async () => {
+    const url = typeof window !== 'undefined' && window.location ? window.location.href : '';
+    const title = displayNameOf(target?.user, 'Roommate') + ' on Rhome';
+    try {
+      const nav: any = typeof navigator !== 'undefined' ? navigator : null;
+      if (nav?.share) { await nav.share({ title, url }); return; }
+      const Clipboard = require('expo-clipboard');
+      await Clipboard.setStringAsync(url);
+      notify('Profile link copied.');
+    } catch { /* user dismissed the share sheet */ }
+  };
+
+  const trains: string[] = (() => {
+    const raw: any = (profile as any)?.preferred_trains ?? (user as any)?.preferred_trains ?? (profile as any)?.profileData?.preferredTrains ?? [];
+    const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[,\s]+/) : [];
+    return Array.from(new Set(list.map((t: any) => String(t || '').trim().toUpperCase()).filter(Boolean)));
+  })();
+  const hoodPill = neighborhoods.length > 0 ? neighborhoods[0] : (profile?.city || '');
+  const photoCount = photos.length;
+  const stepPhoto = (delta: number) => setActivePhoto((i) => (photoCount ? (i + delta + photoCount) % photoCount : 0));
+
+  /* ===== Photo hero (R1 photo language) ===== */
+  const hero = (
+    <View>
+      <View style={[s.hero, { height: isTwoCol ? 392 : 372 }]} testID="roommate-detail-hero">
         {photos[activePhoto] ? (
-          <Image source={{ uri: photos[activePhoto] }} style={s.photoImg} resizeMode="cover" />
+          <Image source={{ uri: photos[activePhoto] }} style={[s.photoImg, Platform.OS === 'web' ? ({ objectPosition: 'center 18%' } as any) : null]} resizeMode="cover" />
         ) : (
-          <View style={[s.photoImg, gradientStyle(GRADIENTS[activePhoto % GRADIENTS.length]), { alignItems: 'center', justifyContent: 'center' }]}>
-            <Text style={{ color: 'rgba(255,255,255,0.35)', fontSize: 100, fontWeight: '700' }}>{initials[0]}</Text>
+          <View style={[s.photoImg, s.photoFallback]}>
+            <Text style={s.photoFallbackText}>{initials[0]}</Text>
           </View>
         )}
-        <View style={s.photoGradient} pointerEvents="none">
-          {photos.length > 1 ? (
-            <View style={s.dots}>
+        <View style={s.heroTopLeft} pointerEvents="none">
+          <View style={s.rmPill}><Text style={s.rmPillText}>ROOMMATE</Text></View>
+        </View>
+        {hoodPill ? (
+          <View style={s.heroTopRight} pointerEvents="none">
+            <View style={s.hoodPill}><Text style={s.hoodPillText} numberOfLines={1}>{String(hoodPill).toUpperCase()}</Text></View>
+          </View>
+        ) : null}
+        {photoCount > 1 ? (
+          <>
+            <Pressable onPress={() => stepPhoto(-1)} style={[s.arrow, { left: 10 }]} accessibilityRole="button" accessibilityLabel="Previous photo" testID="roommate-detail-prev">
+              <Feather name="chevron-left" size={22} color={D3.ink} />
+            </Pressable>
+            <Pressable onPress={() => stepPhoto(1)} style={[s.arrow, { right: 10 }]} accessibilityRole="button" accessibilityLabel="Next photo" testID="roommate-detail-next">
+              <Feather name="chevron-right" size={22} color={D3.ink} />
+            </Pressable>
+            <View style={s.dots} pointerEvents="none">
               {photos.slice(0, 5).map((_, i) => (
                 <View key={i} style={[s.dot, i === activePhoto && s.dotActive]} />
               ))}
             </View>
-          ) : null}
-          {breakdown ? (
-            <View style={[s.matchBadge, { backgroundColor: matchColor }]}>
-              <Feather name="heart" size={12} color="#fff" />
-              <Text style={s.matchBadgeText}>{score}% {matchLabel(score)}</Text>
+            <View style={s.counter} pointerEvents="none" testID="roommate-detail-counter">
+              <Text style={s.counterText}>{Math.min(activePhoto, photoCount - 1) + 1}/{photoCount}</Text>
             </View>
-          ) : null}
-          <Text style={s.heroName}>{nameWithAge(displayNameOf(user, '') || firstName, renterAgeForViewer(me as any, user ? { ...user, id: user.id ?? userId } : null))}</Text>
-          {whatIDoLine(user) ? <Text style={s.heroOccupation}>What I do: {whatIDoLine(user)}</Text> : null}
-          {genderDisplayLabel(user?.gender) ? <Text style={s.heroOccupation} testID="detail-gender">{genderDisplayLabel(user?.gender)}</Text> : null}
-        </View>
+          </>
+        ) : null}
       </View>
 
-      {photos.length > 1 ? (
+      {photoCount > 1 && isTwoCol ? (
         <View style={s.thumbs}>
           {photos.slice(0, 5).map((p, i) => (
-            <Pressable key={`${p}-${i}`} onPress={() => setActivePhoto(i)} style={[s.thumb, i === activePhoto && s.thumbActive]}>
-              <Image source={{ uri: p }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            <Pressable key={p + '-' + i} onPress={() => setActivePhoto(i)} style={[s.thumb, i === activePhoto && s.thumbActive]} accessibilityRole="button" accessibilityLabel={'Photo ' + (i + 1)}>
+              <Image source={{ uri: p }} style={[{ width: '100%', height: '100%' }, Platform.OS === 'web' ? ({ objectPosition: 'center 18%' } as any) : null]} resizeMode="cover" />
             </Pressable>
           ))}
         </View>
       ) : null}
+    </View>
+  );
 
-      <View style={s.actionRow}>
-        <Pressable onPress={onPass} disabled={busy} style={s.actionCircle} accessibilityLabel="Pass">
-          <Feather name="x" size={20} color={C.ink2} />
-        </Pressable>
-        <Pressable
-          onPress={onLike}
-          disabled={busy || sentAction === 'like' || sentAction === 'super_interest' || sentAction === 'matched'}
-          style={[s.btnInterested, (sentAction === 'like' || sentAction === 'super_interest' || sentAction === 'matched') && { opacity: 0.72 }]}
-          accessibilityLabel={sentAction === 'matched' ? 'Matched' : sentAction === 'like' || sentAction === 'super_interest' ? 'Interest sent' : "I'm Interested"}
-        >
-          <Feather name={sentAction === 'none' ? 'heart' : 'check'} size={18} color="#fff" />
-          <Text style={s.btnInterestedText}>
-            {sentAction === 'matched' ? 'Matched' : sentAction === 'like' || sentAction === 'super_interest' ? 'Interest sent' : "I'm Interested"}
-          </Text>
-        </Pressable>
-        <Pressable onPress={onMessage} style={s.actionCircle} accessibilityLabel="Message">
-          <Feather name="message-circle" size={20} color={C.ink2} />
-        </Pressable>
+  /* ===== Identity card (moved off the photo) ===== */
+  const identity = (
+    <View style={s.card} testID="roommate-detail-identity">
+      <View style={s.idTopRow}>
+        <Text style={[s.name, { fontSize: isTwoCol ? 26 : 24 }]}>{nameWithAge(displayNameOf(user, '') || firstName, renterAgeForViewer(me as any, user ? { ...user, id: user.id ?? userId } : null))}</Text>
+        {breakdown ? (
+          <View style={s.matchBadge}>
+            <Feather name="heart" size={13} color={D3.green} />
+            <Text style={s.matchBadgeText}>{score}% {matchLabel(score)}</Text>
+          </View>
+        ) : null}
       </View>
-
-      <Pressable
-        onPress={onSuper}
-        disabled={busy || sentAction === 'super_interest' || sentAction === 'matched'}
-        style={[s.superBtn, (sentAction === 'super_interest' || sentAction === 'matched') && { opacity: 0.7 }]}
-        accessibilityRole="button"
-        accessibilityLabel={sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}
-      >
-        <Feather name={sentAction === 'super_interest' ? 'check' : 'star'} size={14} color="#3B82F6" />
-        <Text style={s.superBtnText}>{sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}</Text>
-      </Pressable>
-
-      {userId && me?.id && me.id !== userId && (me as any)?.role === 'renter' && (target?.user as any)?.role !== 'host' ? (
-        <View style={{ marginTop: 12 }}>
-          <WebGroupAddActions viewerId={me.id} otherUserId={userId} otherName={displayNameOf(target?.user) || 'them'} testIDPrefix="profile-group" />
+      <Text style={s.idBudget}>{budgetText}</Text>
+      <View style={s.idLine}>
+        {hoodPill ? <Text style={s.idHood}>{String(hoodPill).toUpperCase()}</Text> : null}
+        {whatIDoLine(user) ? (
+          <View style={s.idItem}>
+            <Feather name="briefcase" size={14} color={D3.ink2} />
+            <Text style={s.idItemText}>What I do: {whatIDoLine(user)}</Text>
+          </View>
+        ) : null}
+        {genderDisplayLabel(user?.gender) ? <Text style={s.idItemText} testID="detail-gender">{genderDisplayLabel(user?.gender)}</Text> : null}
+        <View style={s.idItem}>
+          <Feather name="calendar" size={14} color={D3.ink2} />
+          <Text style={s.idItemText}>Move-in {String(moveIn)}</Text>
         </View>
-      ) : null}
-
-
-      {userId && me?.id && me.id !== userId ? (
-        <Pressable
-          onPress={() => setSafetyOpen(true)}
-          style={s.superBtn}
-          accessibilityRole="button"
-          accessibilityLabel={`Report or block ${firstName}`}
-          testID="roommate-report-block"
-        >
-          <Feather name="flag" size={14} color={C.ink2} />
-          <Text style={[s.superBtnText, { color: C.ink2 }]}>Report or block</Text>
-        </Pressable>
-      ) : null}
-      {userId && me?.id && me.id !== userId ? (
-        <Pressable onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { userId }); } catch { /* no-op */ } }} style={s.superBtn}>
-          <Feather name="edit-3" size={14} color={C.ink2} />
-          <Text style={[s.superBtnText, { color: C.ink2 }]}>Write a testimonial</Text>
-        </Pressable>
+      </View>
+      {isTwoCol ? <View style={{ marginTop: 14 }}>{statStrip}</View> : null}
+      {isTwoCol ? (
+        <View style={{ marginTop: 14 }}>
+          {primaryActions}
+          {superInterestBtn}
+          {groupActions}
+        </View>
       ) : null}
     </View>
   );
 
-  /* ===== Right column: details ===== */
-  const detailColumn = (
-    <View style={{ flex: 1, minWidth: 0 }}>
-      {/* Stat strip */}
-      <View style={s.statStrip}>
-        <StatItem icon="dollar-sign" val={budgetText} lbl="Budget" />
-        <StatItem icon="map-pin" val={locationText} lbl="Location" border />
-        <StatItem icon="calendar" val={String(moveIn)} lbl="Move-in" border />
-        <StatItem icon="home" val={String(rooms)} lbl="Rooms" border />
-      </View>
-
-      {/* Match Insights */}
-      {breakdown ? (
-        <>
-          <Text style={s.sectionLabel}>Match Insights</Text>
-          <Card>
-            {(insights.strengths.length > 0 || insights.concerns.length > 0) ? (
-              <View style={s.chipsWrap}>
-                {insights.strengths.slice(0, 3).map((c) => (
-                  <View key={`s-${c.key}`} style={[s.insightChip, { backgroundColor: 'rgba(46,204,113,0.1)' }]}>
-                    <Feather name="check-circle" size={11} color={GREEN} />
-                    <Text style={[s.insightChipText, { color: GREEN }]}>{c.label}</Text>
-                  </View>
-                ))}
-                {insights.concerns.slice(0, 2).map((c) => (
-                  <View key={`c-${c.key}`} style={[s.insightChip, { backgroundColor: 'rgba(245,158,11,0.1)' }]}>
-                    <Feather name="alert-circle" size={11} color={AMBER} />
-                    <Text style={[s.insightChipText, { color: AMBER }]}>{c.label} mismatch</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            <View style={{ gap: 8 }}>
-              {visibleBars.map((cat) => (
-                <View key={cat.key} style={s.compatRow}>
-                  <Text style={s.compatLabel}>{cat.label}</Text>
-                  <View style={s.barTrack}>
-                    <View style={[s.barFill, { width: `${cat.score}%` as any, backgroundColor: STATUS_COLOR[cat.status] }]} />
-                  </View>
-                  <Text style={s.compatPct}>{cat.score}%</Text>
-                </View>
-              ))}
-            </View>
-            {!isPremium && (breakdown.categories.length > 4) ? (
-              <Pressable onPress={() => (renterAccess.gated ? requestRenterPaywall('compatibility_breakdown') : navigation.navigate('WebPlans' as any))}>
-                <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13, marginTop: 12 }}>
-                  Upgrade to see all {breakdown.categories.length} factors →
-                </Text>
-              </Pressable>
-            ) : null}
-          </Card>
-        </>
-      ) : null}
-
-      {/* About */}
-      <Text style={s.sectionLabel}>About</Text>
-      <Card>
-        {(user?.bio || profile?.about_me || profile?.bio) ? (
-          <Text style={s.bioText}>{user?.bio || profile?.about_me || profile?.bio}</Text>
-        ) : (
-          <Text style={[s.bioText, { color: C.ink3, fontStyle: 'italic' }]}>
-            {(firstName || 'This roommate') + " hasn't added a bio yet."}
-          </Text>
-        )}
-      </Card>
+  const aboutCard = (
+    <View style={s.card}>
+      <Text style={s.sectionTitle}>About</Text>
+      {(user?.bio || profile?.about_me || profile?.bio) ? (
+        <Text style={[s.bioText, { marginTop: 8 }]}>{user?.bio || profile?.about_me || profile?.bio}</Text>
+      ) : (
+        <Text style={[s.bioText, { marginTop: 8, color: D3.ink2, fontStyle: 'italic' }]}>
+          {(firstName || 'This roommate') + " hasn't added a bio yet."}
+        </Text>
+      )}
 
       {/* In Their Own Words */}
       {profileNote ? (
         <View style={s.ownWordsCard}>
           <View style={s.ownWordsHeader}>
-            <Feather name="edit-3" size={11} color={C.primary} />
+            <Feather name="edit-3" size={14} color={D3.link} />
             <Text style={s.ownWordsLabel}>In their own words</Text>
           </View>
           <Text style={s.ownWordsText}>"{profileNote}"</Text>
           <View style={s.ownWordsAttr}>
-            <Feather name="eye" size={10} color={C.ink4} />
+            <Feather name="eye" size={13} color={D3.ink2} />
             <Text style={s.ownWordsAttrText}>Written by {firstName}</Text>
           </View>
         </View>
@@ -495,117 +508,286 @@ export default function WebRoommateDetailScreen() {
       {piText ? (
         <View style={s.piSection}>
           <View style={s.piHeader}>
-            <Feather name="cpu" size={12} color={AMBER_PI} />
             <Text style={s.piHeaderText}>π Looking for…</Text>
           </View>
           <Text style={s.piText}>"{piText}"</Text>
         </View>
       ) : null}
-
-      {/* Lifestyle */}
-      {lifestyleRows.length > 0 ? (
-        <>
-          <Text style={s.sectionLabel}>Lifestyle</Text>
-          <View style={{ gap: 8 }}>
-            {lifestyleRows.map((row, i) => (
-              <View key={i} style={s.lifestyleRow}>
-                <View style={s.lifestyleIcon}>
-                  <Feather name={row.icon} size={15} color={C.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.lifestyleTitle}>{row.title}</Text>
-                  <Text style={s.lifestyleSub}>{row.sub}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </>
-      ) : null}
-
-      {/* Interests */}
-      {interests.length > 0 ? (
-        <>
-          <Text style={s.sectionLabel}>Interests</Text>
-          <View style={s.chipsWrap}>
-            {interests.map((t: string) => {
-              const shared = myInterests.includes(t);
-              return (
-                <View key={t} style={[s.interestTag, shared && s.interestTagShared]}>
-                  {shared ? <Feather name="heart" size={10} color={C.primary} style={{ marginRight: 4 }} /> : null}
-                  <Text style={[s.interestTagText, shared && s.interestTagTextShared]}>{t}</Text>
-                </View>
-              );
-            })}
-          </View>
-        </>
-      ) : null}
-
-      {/* AI buttons */}
-      <View style={s.aiBtnRow}>
-        <Pressable
-          style={s.btnAi}
-          accessibilityRole="button"
-          accessibilityLabel="Why this match?"
-          testID="roommate-why-match"
-          onPress={() => setWhyOpen((v) => !v)}
-        >
-          <Feather name="zap" size={14} color={C.primary} />
-          <Text style={s.btnAiText}>Why this match?</Text>
-        </Pressable>
-        <Pressable
-          style={s.btnAi}
-          accessibilityRole="button"
-          accessibilityLabel={`Ask AI about ${firstName}`}
-          testID="roommate-ask-ai"
-          onPress={() => {
-            const prompt = `Tell me about my compatibility with ${displayNameOf(user, firstName)} as a potential roommate and what questions I should ask them.`;
-            try { navigation.navigate('WebAIAssistant' as any, { initialPrompt: prompt, aboutUserId: userId }); }
-            catch { notify('Could not open Pi assistant.'); }
-          }}
-        >
-          <Feather name="cpu" size={14} color={C.primary} />
-          <Text style={s.btnAiText} numberOfLines={1}>Ask AI about {firstName}</Text>
-        </Pressable>
-      </View>
-      {whyOpen ? (
-        <View testID="roommate-why-panel" style={{ marginTop: 12 }}>
-        <Card>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>Why this match</Text>
-            <Pressable onPress={() => setWhyOpen(false)} accessibilityRole="button" accessibilityLabel="Close match breakdown">
-              <Feather name="x" size={16} color={C.ink3} />
-            </Pressable>
-          </View>
-          {breakdown && breakdownCategories.length > 0 ? (
-            <View style={{ gap: 8 }}>
-              <Text style={{ fontSize: 13, color: C.ink2 }}>
-                Overall compatibility: <Text style={{ fontWeight: '800', color: matchColor }}>{score}% ({matchLabel(score)})</Text>
-              </Text>
-              {breakdownCategories.map((cat, idx) => (
-                <View key={`${cat.label || idx}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <Text style={{ fontSize: 13, color: C.ink, flex: 1 }}>{cat.label}</Text>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: STATUS_COLOR[cat.status] || C.ink2 }}>{Math.round(cat.score)}%</Text>
-                </View>
-              ))}
-            </View>
-          ) : (
-            <Text style={{ fontSize: 13, color: C.ink3 }}>Add more lifestyle details in your profile to see a full compatibility breakdown with {firstName}.</Text>
-          )}
-        </Card>
-        </View>
-      ) : null}
     </View>
   );
 
-  return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24, paddingBottom: 80, maxWidth: 1000, width: '100%', alignSelf: 'center' }}>
-        <View style={isTwoCol ? s.layoutTwo : s.layoutOne}>
-          {photoColumn}
-          {detailColumn}
+  const lifestyleCard = lifestyleRows.length > 0 ? (
+    <View style={s.card}>
+      <Text style={s.sectionTitle}>Lifestyle</Text>
+      <View style={s.lifeGrid}>
+        {lifestyleRows.map((row, i) => (
+          <View key={i} style={s.lifeCell}>
+            <View style={s.lifestyleIcon}>
+              <Feather name={row.icon} size={16} color={D3.link} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.lifestyleTitle}>{row.title}</Text>
+              <Text style={s.lifestyleSub}>{row.sub}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  ) : null;
+
+  const neighborhoodsCard = (neighborhoods.length > 0 || trains.length > 0) ? (
+    <View style={s.card} testID="roommate-detail-neighborhoods">
+      <Text style={s.sectionTitle}>{trains.length > 0 ? 'Target neighborhoods & trains' : 'Target neighborhoods'}</Text>
+      {neighborhoods.length > 0 ? (
+        <View style={s.wantsRow}>
+          <Feather name="map-pin" size={15} color={D3.link} />
+          <Text style={s.wantsText}>Wants: {neighborhoods.join(', ')}</Text>
         </View>
+      ) : null}
+      {trains.length > 0 ? (
+        <View style={{ marginTop: 10 }}>
+          <SubwayBullets lines={trains} commuteText={neighborhoods.length > 0 ? 'Trains near ' + neighborhoods[0] : undefined} />
+        </View>
+      ) : null}
+    </View>
+  ) : null;
+
+  const interestsCard = interests.length > 0 ? (
+    <View style={s.card}>
+      <Text style={s.sectionTitle}>Interests</Text>
+      <View style={[s.chipsWrap, { marginTop: 12, marginBottom: 0 }]}>
+        {interests.map((t: string) => {
+          const shared = myInterests.includes(t);
+          return (
+            <View key={t} style={[s.interestTag, shared && s.interestTagShared]}>
+              {shared ? <Feather name="heart" size={12} color={D3.link} style={{ marginRight: 4 }} /> : null}
+              <Text style={[s.interestTagText, shared && s.interestTagTextShared]}>{t}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  ) : null;
+
+  /* ===== Pi Match Insights ===== */
+  const whyPanel = whyOpen ? (
+    <View testID="roommate-why-panel" style={s.whyPanel}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <Text style={{ fontSize: 15, fontWeight: '800', color: D3.ink }}>Why this match</Text>
+        <Pressable onPress={() => setWhyOpen(false)} accessibilityRole="button" accessibilityLabel="Close match breakdown" style={s.whyClose}>
+          <Feather name="x" size={18} color={D3.ink2} />
+        </Pressable>
+      </View>
+      {breakdown && breakdownCategories.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Text style={{ fontSize: 14, color: D3.ink2 }}>
+            Overall compatibility: <Text style={{ fontWeight: '800', color: D3.green }}>{score}% ({matchLabel(score)})</Text>
+          </Text>
+          {breakdownCategories.map((cat, idx) => (
+            <View key={(cat.label || '') + idx} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <Text style={{ fontSize: 14, color: D3.ink, flex: 1 }}>{cat.label}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: D3.ink }}>{Math.round(cat.score)}%</Text>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text style={{ fontSize: 14, color: D3.ink2 }}>Add more lifestyle details in your profile to see a full compatibility breakdown with {firstName}.</Text>
+      )}
+    </View>
+  ) : null;
+
+  const piFooter = (
+    <View style={s.aiBtnRow}>
+      <Pressable
+        style={s.btnAi}
+        accessibilityRole="button"
+        accessibilityLabel="Why this match?"
+        testID="roommate-why-match"
+        onPress={() => setWhyOpen((v) => !v)}
+      >
+        <Feather name="zap" size={14} color={D3.link} />
+        <Text style={s.btnAiText}>Why this match?</Text>
+      </Pressable>
+      <Pressable
+        style={[s.btnAi, s.btnPi]}
+        accessibilityRole="button"
+        accessibilityLabel={'Ask AI about ' + firstName}
+        testID="roommate-ask-ai"
+        onPress={() => {
+          const prompt = 'Tell me about my compatibility with ' + displayNameOf(user, firstName) + ' as a potential roommate and what questions I should ask them.';
+          try { navigation.navigate('WebAIAssistant' as any, { initialPrompt: prompt, aboutUserId: userId }); }
+          catch { notify('Could not open Pi assistant.'); }
+        }}
+      >
+        <Text style={s.piMarkTiny}>π</Text>
+        <Text style={[s.btnAiText, { color: D3.ink }]} numberOfLines={1}>Ask AI about {firstName}</Text>
+      </Pressable>
+    </View>
+  );
+
+  const insightsCard = (
+    <View style={s.piCard} testID="roommate-detail-insights">
+      {breakdown ? (
+        <>
+          <View style={s.piCardHead}>
+            <View style={s.piMark}><Text style={s.piMarkText}>π</Text></View>
+            <Text style={s.piCardTitle}>Match Insights</Text>
+            <View style={{ flex: 1 }} />
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={s.piScore}>{score}%</Text>
+              <Text style={s.piScoreLabel}>{matchLabel(score)} match</Text>
+            </View>
+          </View>
+          <View style={s.piCardBody}>
+            {(insights.strengths.length > 0 || insights.concerns.length > 0) ? (
+              <View style={s.chipsWrap}>
+                {insights.strengths.slice(0, 3).map((c) => (
+                  <View key={'s-' + c.key} style={[s.insightChip, { backgroundColor: D3.greenBg }]}>
+                    <Feather name="check-circle" size={13} color={D3.green} />
+                    <Text style={[s.insightChipText, { color: D3.green }]}>{c.label}</Text>
+                  </View>
+                ))}
+                {insights.concerns.slice(0, 2).map((c) => (
+                  <View key={'c-' + c.key} style={[s.insightChip, { backgroundColor: D3.concernBg }]}>
+                    <Feather name="alert-circle" size={13} color={D3.concern} />
+                    <Text style={[s.insightChipText, { color: D3.concern }]}>{c.label} mismatch</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <View style={{ gap: 10 }}>
+              {visibleBars.map((cat) => (
+                <View key={cat.key} style={s.compatRow}>
+                  <Text style={s.compatLabel}>{cat.label}</Text>
+                  <View style={s.barTrack}>
+                    <View style={[s.barFill, { width: (cat.score + '%') as any, backgroundColor: STATUS_COLOR[cat.status] }]} />
+                  </View>
+                  <Text style={s.compatPct}>{cat.score}%</Text>
+                </View>
+              ))}
+            </View>
+            {!isPremium && (breakdown.categories.length > 4) ? (
+              <Pressable onPress={() => (renterAccess.gated ? requestRenterPaywall('compatibility_breakdown') : navigation.navigate('WebPlans' as any))} style={s.upgradeLink} accessibilityRole="link">
+                <Text style={s.upgradeLinkText}>
+                  Upgrade to see all {breakdown.categories.length} factors →
+                </Text>
+              </Pressable>
+            ) : null}
+            {piFooter}
+            {whyPanel}
+          </View>
+        </>
+      ) : (
+        <View style={s.piCardBody}>
+          <Text style={s.sectionTitle}>Match Insights</Text>
+          {piFooter}
+          {whyPanel}
+        </View>
+      )}
+    </View>
+  );
+
+  const secondaryActions = (superInterestBtn || showGroupActions) ? (
+    <View style={s.card}>
+      {superInterestBtn}
+      {groupActions}
+    </View>
+  ) : null;
+
+  const safetyCard = canSafety ? (
+    <View style={[s.card, { paddingVertical: 4 }]}>
+      <Pressable
+        onPress={() => setSafetyOpen(true)}
+        style={s.safeRow}
+        accessibilityRole="button"
+        accessibilityLabel={'Report or block ' + firstName}
+        testID="roommate-report-block"
+      >
+        <Feather name="flag" size={16} color={D3.ink2} />
+        <Text style={s.safeRowText}>Report or block</Text>
+        <Feather name="chevron-right" size={18} color={D3.ink2} />
+      </Pressable>
+      <View style={s.safeDivider} />
+      <Pressable onPress={() => { try { navigation.navigate('WebWriteTestimonial' as any, { userId }); } catch { /* no-op */ } }} style={s.safeRow} accessibilityRole="button" accessibilityLabel="Write a testimonial">
+        <Feather name="edit-3" size={16} color={D3.ink2} />
+        <Text style={s.safeRowText}>Write a testimonial</Text>
+        <Feather name="chevron-right" size={18} color={D3.ink2} />
+      </Pressable>
+    </View>
+  ) : null;
+
+  return (
+    <WebPage bg={D3.canvas}>
+      {!isTwoCol ? (
+        <View style={s.mobileTopBar} testID="roommate-detail-topbar">
+          <Pressable onPress={goBack} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Back to Roommates">
+            <Feather name="arrow-left" size={20} color={D3.ink} />
+          </Pressable>
+          <Text style={s.mobileTopTitle} numberOfLines={1}>Roommate profile</Text>
+          <Pressable onPress={onShare} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Share profile" testID="roommate-detail-share">
+            <Feather name="share" size={18} color={D3.ink} />
+          </Pressable>
+          {canSafety ? (
+            <Pressable onPress={() => setSafetyOpen(true)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={'More options, report or block ' + firstName} testID="roommate-detail-overflow">
+              <Feather name="more-horizontal" size={20} color={D3.ink} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      <ScrollView style={{ flex: 1, backgroundColor: D3.canvas }} contentContainerStyle={[s.page, !isTwoCol ? { padding: 12, paddingBottom: 120 } : null]}>
+        {isTwoCol ? (
+          <View style={s.deskTopRow}>
+            <Pressable onPress={goBack} style={s.backLink} accessibilityRole="button" accessibilityLabel="Back to Roommates">
+              <Feather name="arrow-left" size={16} color={D3.ink2} />
+              <Text style={s.backLinkText}>Back to Roommates</Text>
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            <Pressable onPress={onShare} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Share profile" testID="roommate-detail-share">
+              <Feather name="share" size={18} color={D3.ink} />
+            </Pressable>
+            {canSafety ? (
+              <Pressable onPress={() => setSafetyOpen(true)} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={'More options, report or block ' + firstName} testID="roommate-detail-overflow">
+                <Feather name="more-horizontal" size={20} color={D3.ink} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {isTwoCol ? (
+          <View style={s.layoutTwo}>
+            <View style={s.leftCol}>
+              {hero}
+              {aboutCard}
+              {lifestyleCard}
+              {neighborhoodsCard}
+              {interestsCard}
+            </View>
+            <View style={s.rightCol}>
+              {identity}
+              {insightsCard}
+              {safetyCard}
+            </View>
+          </View>
+        ) : (
+          <View style={s.layoutOne}>
+            {hero}
+            {identity}
+            {statStrip}
+            {aboutCard}
+            {lifestyleCard}
+            {neighborhoodsCard}
+            {insightsCard}
+            {secondaryActions}
+            {safetyCard}
+            {interestsCard}
+          </View>
+        )}
       </ScrollView>
-          <ReportBlockSheet
+      {!isTwoCol ? (
+        <View style={s.dock} testID="roommate-detail-dock">
+          {primaryActions}
+        </View>
+      ) : null}
+      <ReportBlockSheet
         visible={safetyOpen && !!userId && me?.id !== userId}
         onClose={() => setSafetyOpen(false)}
         userName={firstName}
@@ -621,109 +803,156 @@ export default function WebRoommateDetailScreen() {
           try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ }
         }}
       />
-</WebPage>
+    </WebPage>
   );
 }
 
-function StatItem({ icon, val, lbl, border }: { icon: any; val: string; lbl: string; border?: boolean }) {
+
+function StatItem({ icon, val, lbl, border, half, topBorder }: { icon: any; val: string; lbl: string; border?: boolean; half?: boolean; topBorder?: boolean }) {
   return (
-    <View style={[s.statItem, border ? { borderLeftWidth: 1, borderLeftColor: C.lineLight } : null]}>
-      <Feather name={icon} size={16} color={C.primary} style={{ marginBottom: 6 }} />
-      <Text style={s.statVal} numberOfLines={2}>{val}</Text>
+    <View style={[s.statItem, half ? { flexBasis: '50%', flexGrow: 0 } : null, border ? { borderLeftWidth: 1, borderLeftColor: D3.hair } : null, topBorder ? { borderTopWidth: 1, borderTopColor: D3.hair } : null]}>
+      <Feather name={icon} size={16} color={D3.link} style={{ marginBottom: 6 }} />
+      <Text style={s.statVal}>{val}</Text>
       <Text style={s.statLbl}>{lbl}</Text>
     </View>
   );
 }
 
-function gradientStyle(g: [string, string]): any {
-  if (Platform.OS === 'web') return { backgroundImage: `linear-gradient(135deg, ${g[0]} 0%, ${g[1]} 100%)` } as any;
-  return { backgroundColor: g[0] };
-}
+const cardShadow: any = Platform.OS === 'web' ? { boxShadow: '0 2px 8px rgba(17,17,17,0.06)' } : {};
 
 const s = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 },
-  layoutTwo: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
-  layoutOne: { flexDirection: 'column', gap: 24, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  page: { padding: 24, paddingBottom: 80, maxWidth: 1120, width: '100%', alignSelf: 'center' },
+  deskTopRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  layoutTwo: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
+  leftCol: { flex: 58, minWidth: 0, gap: 16 },
+  rightCol: { flex: 42, minWidth: 0, gap: 16, position: ('sticky' as any), top: 88 },
+  layoutOne: { flexDirection: 'column', gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' },
 
-  backLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  backLinkText: { color: C.ink2, fontSize: 14, fontWeight: '500' },
+  mobileTopBar: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: D3.border },
+  mobileTopTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '700', color: D3.ink },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3.border },
 
-  photoCard: { borderRadius: 20, overflow: 'hidden', position: 'relative', aspectRatio: 3 / 4, backgroundColor: '#ddd' },
+  backLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  backLinkText: { color: D3.ink2, fontSize: 14, fontWeight: '500' },
+
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: D3.border, padding: 16, ...cardShadow },
+
+  hero: { borderRadius: 16, overflow: 'hidden', position: 'relative', backgroundColor: '#E4E6EB', borderWidth: 1, borderColor: D3.border },
   photoImg: { width: '100%', height: '100%' },
-  photoGradient: {
-    position: 'absolute', bottom: 0, left: 0, right: 0,
-    paddingTop: 80, paddingHorizontal: 20, paddingBottom: 20,
-    ...(Platform.OS === 'web'
-      ? ({ backgroundImage: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 50%, transparent 100%)' } as any)
-      : { backgroundColor: 'rgba(0,0,0,0.5)' }),
-  },
-  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', marginBottom: 14 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
-  dotActive: { backgroundColor: '#fff' },
-  matchBadge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 100, marginBottom: 10 },
-  matchBadgeText: { fontSize: 13, fontWeight: '700', color: '#fff' },
-  heroName: { fontSize: 28, fontWeight: '700', color: '#fff', marginBottom: 4 },
-  heroOccupation: { fontSize: 14, color: 'rgba(255,255,255,0.65)' },
+  photoFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#E4E6EB' },
+  photoFallbackText: { color: D3.ink, fontSize: 100, fontWeight: '700' },
+  heroTopLeft: { position: 'absolute', top: 12, left: 12 },
+  heroTopRight: { position: 'absolute', top: 12, right: 12, maxWidth: '60%' },
+  rmPill: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#111111' },
+  rmPillText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', letterSpacing: 0.6 },
+  hoodPill: { minHeight: 28, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.93)' },
+  hoodPillText: { color: D3.ink, fontSize: 14, fontWeight: '700', letterSpacing: 0.4 },
+  arrow: { position: 'absolute', top: '50%', marginTop: -22, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)' },
+  dots: { position: 'absolute', bottom: 14, left: 0, right: 0, flexDirection: 'row', gap: 6, justifyContent: 'center' },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.55)' },
+  dotActive: { backgroundColor: '#FFFFFF', width: 18 },
+  counter: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
+  counterText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 
   thumbs: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  thumb: { width: 64, height: 64, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', opacity: 0.6 },
-  thumbActive: { borderColor: C.primary, opacity: 1 },
+  thumb: { width: 64, height: 64, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', opacity: 0.7 },
+  thumbActive: { borderColor: D3.coral, opacity: 1 },
 
-  actionRow: { flexDirection: 'row', gap: 10, marginTop: 16, alignItems: 'center' },
-  actionCircle: { width: 50, height: 50, borderRadius: 25, backgroundColor: C.bg, borderWidth: 1, borderColor: C.lineLight, alignItems: 'center', justifyContent: 'center' },
+  idTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
+  name: { fontWeight: '800', color: D3.ink, letterSpacing: -0.3, flexShrink: 1 },
+  matchBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: D3.greenBg },
+  matchBadgeText: { fontSize: 14, fontWeight: '800', color: D3.green },
+  idBudget: { marginTop: 6, fontSize: 18, fontWeight: '800', color: D3.ink },
+  idLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6, marginTop: 8 },
+  idHood: { fontSize: 14, fontWeight: '800', color: D3.link, letterSpacing: 0.4 },
+  idItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+  idItemText: { fontSize: 14, color: D3.ink2, flexShrink: 1 },
+
+  actionRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  actionCircle: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3.border, alignItems: 'center', justifyContent: 'center' },
   btnInterested: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 14, borderRadius: 14,
-    ...(Platform.OS === 'web'
-      ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral, #ff5252)' } as any)
-      : { backgroundColor: palette.coral }),
+    flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, backgroundColor: D3.coral,
   },
-  btnInterestedText: { fontSize: 16, fontWeight: '700', color: '#fff' },
-  superBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(59,130,246,0.08)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.2)' },
-  superBtnText: { color: '#3B82F6', fontWeight: '600', fontSize: 13 },
+  btnInterestedText: { fontSize: 16, fontWeight: '800', color: D3.ink },
+  superBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10, minHeight: 46, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: D3.amberBg, borderWidth: 1, borderColor: D3.amber },
+  superBtnText: { color: D3.ink, fontWeight: '700', fontSize: 14 },
 
-  statStrip: { flexDirection: 'row', backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.lineLight, marginBottom: 8 },
-  statItem: { flex: 1, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 10 },
-  statVal: { fontSize: 13, fontWeight: '700', color: C.ink, marginBottom: 2, textAlign: 'center' },
-  statLbl: { fontSize: 10, fontWeight: '600', color: C.ink3, letterSpacing: 0.5, textTransform: 'uppercase' },
+  dock: {
+    // Sits above the 64px mobile web bottom tab bar (WebPage reserves that space on signed-in mobile web).
+    position: 'absolute', left: 0, right: 0, bottom: 64,
+    paddingHorizontal: 16, paddingTop: 10, paddingBottom: 22,
+    backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: D3.border,
+    ...(Platform.OS === 'web' ? ({ paddingBottom: 'calc(22px + env(safe-area-inset-bottom))', boxShadow: '0 -2px 10px rgba(17,17,17,0.06)' } as any) : {}),
+  },
 
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 1, textTransform: 'uppercase', marginTop: 24, marginBottom: 10 },
+  statStripMobile: { flexWrap: 'wrap' },
+  statStrip: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: D3.border, ...cardShadow },
+  statItem: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6 },
+  statVal: { fontSize: 14, fontWeight: '700', color: D3.ink, marginBottom: 2, textAlign: 'center', maxWidth: '100%', ...(Platform.OS === 'web' ? ({ overflowWrap: 'anywhere' } as any) : {}) },
+  statLbl: { fontSize: 14, fontWeight: '600', color: D3.ink2 },
+
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: D3.ink },
 
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
-  insightChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
-  insightChipText: { fontSize: 12, fontWeight: '600' },
+  insightChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  insightChipText: { fontSize: 14, fontWeight: '700' },
 
   compatRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  compatLabel: { fontSize: 12, fontWeight: '600', color: C.ink3, width: 65 },
-  barTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: C.bg2, overflow: 'hidden' },
+  compatLabel: { fontSize: 14, fontWeight: '600', color: D3.ink2, width: 104 },
+  barTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: D3.hair, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3 },
-  compatPct: { fontSize: 12, fontWeight: '600', color: C.ink2, width: 36, textAlign: 'right' },
+  compatPct: { fontSize: 14, fontWeight: '700', color: D3.ink, width: 40, textAlign: 'right' },
+  upgradeLink: { marginTop: 12, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  upgradeLinkText: { color: D3.link, fontWeight: '700', fontSize: 14, textDecorationLine: 'underline' },
 
-  bioText: { fontSize: 15, lineHeight: 25, color: C.ink },
+  piCard: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: D3.border, overflow: 'hidden', ...cardShadow },
+  piCardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: D3.amberBg, borderBottomWidth: 1, borderBottomColor: D3.amberBorder },
+  piMark: { width: 32, height: 32, borderRadius: 10, backgroundColor: D3.amber, alignItems: 'center', justifyContent: 'center' },
+  piMarkText: { fontSize: 18, fontWeight: '800', color: D3.ink },
+  piCardTitle: { fontSize: 14, fontWeight: '800', color: D3.ink, letterSpacing: 0.8, textTransform: 'uppercase' },
+  piScore: { fontSize: 18, fontWeight: '800', color: D3.ink },
+  piScoreLabel: { fontSize: 14, fontWeight: '600', color: D3.concern },
+  piCardBody: { padding: 16 },
 
-  piSection: { marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: 'rgba(255,176,0,0.05)', borderLeftWidth: 3, borderLeftColor: AMBER_PI },
+  bioText: { fontSize: 15, lineHeight: 25, color: D3.ink },
+
+  piSection: { marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: D3.amberBg, borderLeftWidth: 3, borderLeftColor: D3.amber },
   piHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  piHeaderText: { fontSize: 11, fontWeight: '700', color: AMBER_PI, letterSpacing: 0.5 },
-  piText: { fontSize: 14, lineHeight: 22, color: C.ink2, fontStyle: 'italic' },
+  piHeaderText: { fontSize: 14, fontWeight: '800', color: D3.concern, letterSpacing: 0.3 },
+  piText: { fontSize: 14, lineHeight: 22, color: D3.ink, fontStyle: 'italic' },
 
-  lifestyleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.lineLight },
-  lifestyleIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,107,91,0.08)', alignItems: 'center', justifyContent: 'center' },
-  lifestyleTitle: { fontSize: 15, fontWeight: '600', color: C.ink, marginBottom: 2 },
-  lifestyleSub: { fontSize: 12, color: C.ink3 },
+  lifeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
+  lifeCell: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, flexBasis: '46%', flexGrow: 1, minWidth: 130, padding: 10, backgroundColor: '#FAFAFB', borderRadius: 12, borderWidth: 1, borderColor: D3.hair },
+  lifestyleIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#FFF0EE', alignItems: 'center', justifyContent: 'center' },
+  lifestyleTitle: { fontSize: 15, fontWeight: '700', color: D3.ink, marginBottom: 2 },
+  lifestyleSub: { fontSize: 14, lineHeight: 19, color: D3.ink2 },
 
-  interestTag: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.lineLight },
-  interestTagText: { fontSize: 12, fontWeight: '500', color: C.ink },
-  interestTagShared: { backgroundColor: 'rgba(255,107,91,0.12)', borderColor: 'rgba(255,107,91,0.25)' },
-  interestTagTextShared: { color: C.primary, fontWeight: '700' },
+  wantsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10 },
+  wantsText: { flex: 1, fontSize: 15, fontWeight: '600', color: D3.ink },
 
-  ownWordsCard: { marginTop: 12, padding: 14, backgroundColor: 'rgba(255,107,91,0.04)', borderRadius: 14, borderLeftWidth: 3, borderLeftColor: palette.coral },
+  interestTag: { flexDirection: 'row', alignItems: 'center', minHeight: 32, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: '#F5F6F8', borderWidth: 1, borderColor: D3.border },
+  interestTagText: { fontSize: 14, fontWeight: '500', color: D3.ink },
+  interestTagShared: { backgroundColor: '#FFF0EE', borderColor: '#FFD2CC' },
+  interestTagTextShared: { color: D3.link, fontWeight: '700' },
+
+  ownWordsCard: { marginTop: 14, padding: 14, backgroundColor: '#FFF6F5', borderRadius: 12, borderLeftWidth: 3, borderLeftColor: D3.coral },
   ownWordsHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  ownWordsLabel: { fontSize: 11, fontWeight: '700', color: C.primary, letterSpacing: 0.5, textTransform: 'uppercase' },
-  ownWordsText: { fontSize: 14, lineHeight: 21, color: C.ink2, fontStyle: 'italic' },
+  ownWordsLabel: { fontSize: 14, fontWeight: '800', color: D3.link, letterSpacing: 0.4, textTransform: 'uppercase' },
+  ownWordsText: { fontSize: 14, lineHeight: 21, color: D3.ink, fontStyle: 'italic' },
   ownWordsAttr: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 },
-  ownWordsAttrText: { fontSize: 10, color: C.ink4 },
+  ownWordsAttrText: { fontSize: 14, color: D3.ink2 },
 
-  aiBtnRow: { flexDirection: 'row', gap: 10, marginTop: 24, marginBottom: 32 },
-  btnAi: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 12, backgroundColor: 'rgba(255,107,91,0.08)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.18)' },
-  btnAiText: { fontSize: 13, fontWeight: '600', color: C.primary },
+  aiBtnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  btnAi: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3.border },
+  btnPi: { backgroundColor: D3.amberBg, borderColor: D3.amberBorder },
+  btnAiText: { fontSize: 14, fontWeight: '700', color: D3.link },
+  piMarkTiny: { fontSize: 15, fontWeight: '800', color: D3.concern },
+  whyPanel: { marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: '#FAFAFB', borderWidth: 1, borderColor: D3.hair },
+  whyClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+
+  safeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 2 },
+  safeRowText: { flex: 1, fontSize: 15, fontWeight: '600', color: D3.ink },
+  safeDivider: { height: 1, backgroundColor: D3.hair },
 });

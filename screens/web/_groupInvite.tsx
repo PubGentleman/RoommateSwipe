@@ -18,7 +18,7 @@ import {
 
 function firstName(n: string) { return (n || '').trim(); }
 
-function Btn({ label, onPress, testID, variant = 'outline', disabled }: { label: string; onPress: () => void; testID?: string; variant?: 'primary' | 'outline' | 'ghost'; disabled?: boolean }) {
+function Btn({ label, onPress, testID, variant = 'outline', disabled, d3 }: { label: string; onPress: () => void; testID?: string; variant?: 'primary' | 'outline' | 'ghost'; disabled?: boolean; d3?: boolean }) {
   return (
     <Pressable
       testID={testID}
@@ -26,15 +26,16 @@ function Btn({ label, onPress, testID, variant = 'outline', disabled }: { label:
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={[s.btn, variant === 'primary' ? s.btnPrimary : variant === 'ghost' ? s.btnGhost : s.btnOutline, disabled && { opacity: 0.5 }]}
+      style={[s.btn, variant === 'primary' ? s.btnPrimary : variant === 'ghost' ? s.btnGhost : s.btnOutline, d3 ? s.btnD3 : null, d3 && variant === 'primary' ? s.btnD3Primary : null, disabled && { opacity: 0.5 }]}
     >
-      <Text style={[s.btnText, variant === 'primary' ? { color: '#fff' } : { color: C.ink }]}>{label}</Text>
+      <Text style={[s.btnText, variant === 'primary' ? { color: '#fff' } : { color: C.ink }, d3 ? s.btnTextD3 : null]}>{label}</Text>
     </Pressable>
   );
 }
 
 /** Actions for another renter (1:1 chat header or their profile). Renders nothing for hosts / until loaded. */
-export function WebGroupAddActions({ viewerId, otherUserId, otherName, testIDPrefix = 'group' }: { viewerId: string; otherUserId: string; otherName: string; testIDPrefix?: string }) {
+export function WebGroupAddActions({ viewerId, otherUserId, otherName, testIDPrefix = 'group', appearance }: { viewerId: string; otherUserId: string; otherName: string; testIDPrefix?: string; appearance?: 'd3' }) {
+  const d3 = appearance === 'd3';
   const nav = useNavigation<any>();
   const [state, setState] = useState<{ addable: MyGroupRow[]; suggestable: MyGroupRow[]; connected: boolean } | null>(null);
   const [picking, setPicking] = useState(false);
@@ -75,13 +76,13 @@ export function WebGroupAddActions({ viewerId, otherUserId, otherName, testIDPre
     <View style={{ gap: 6 }} testID={`${testIDPrefix}-actions`}>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {addable.length === 1 ? (
-          <Btn testID={`${testIDPrefix}-add-btn`} variant="primary" disabled={!!busy} label={busy ? 'Sending…' : `Add ${name} to ${addable[0].name || 'my group'}`} onPress={() => add(addable[0])} />
+          <Btn d3={d3} testID={`${testIDPrefix}-add-btn`} variant="primary" disabled={!!busy} label={busy ? 'Sending…' : `Add ${name} to ${addable[0].name || 'my group'}`} onPress={() => add(addable[0])} />
         ) : addable.length > 1 ? (
-          <Btn testID={`${testIDPrefix}-add-btn`} variant="primary" label={`Add ${name} to my group`} onPress={() => setPicking((p) => !p)} />
+          <Btn d3={d3} testID={`${testIDPrefix}-add-btn`} variant="primary" label={`Add ${name} to my group`} onPress={() => setPicking((p) => !p)} />
         ) : null}
-        <Btn testID={`${testIDPrefix}-create-with`} label={`Create a new group with ${name}`} onPress={createWith} />
+        <Btn d3={d3} testID={`${testIDPrefix}-create-with`} label={`Create a new group with ${name}`} onPress={createWith} />
         {suggestable.slice(0, 3).map((g) => (
-          <Btn key={g.id} testID={`${testIDPrefix}-suggest-${g.id}`} disabled={!!busy} label={busy === g.id ? 'Sending…' : `Suggest ${name} to ${g.name || 'the group'}`} onPress={() => suggest(g)} />
+          <Btn d3={d3} key={g.id} testID={`${testIDPrefix}-suggest-${g.id}`} disabled={!!busy} label={busy === g.id ? 'Sending…' : `Suggest ${name} to ${g.name || 'the group'}`} onPress={() => suggest(g)} />
         ))}
       </View>
       {picking && addable.length > 1 ? (
@@ -280,6 +281,10 @@ const s = StyleSheet.create({
   btn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: R.full, borderWidth: 1 },
   btnPrimary: { backgroundColor: C.primary, borderColor: C.primary },
   btnOutline: { backgroundColor: C.bg, borderColor: C.line },
+  // Roommate Detail D3 (Dec 27 2026): full-width 44px outline rows, #111111 ink (opt-in via appearance="d3").
+  btnD3: { alignSelf: 'stretch', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 10, backgroundColor: '#FFFFFF', borderColor: '#E4E6EB' },
+  btnD3Primary: { backgroundColor: '#FFFFFF', borderColor: '#E4E6EB' },
+  btnTextD3: { fontSize: 14, color: '#111111' },
   btnGhost: { backgroundColor: 'transparent', borderColor: 'transparent' },
   btnText: { fontSize: 13, fontWeight: '700' },
   picker: { borderWidth: 1, borderColor: C.line, borderRadius: R.md, backgroundColor: C.bg, padding: 8, gap: 4, maxWidth: 360 },
