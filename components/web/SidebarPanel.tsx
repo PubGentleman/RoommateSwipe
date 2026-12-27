@@ -19,7 +19,7 @@ import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../WebBrandLogo';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
-import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { isWholeRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
 import { ownNameParts, safeInitials } from '../../utils/displayName';
@@ -415,7 +415,9 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
               {!items.some((it) => it.key === 'WebSavedListings') ? (
                 <Row icon="bookmark" label="Saved" active={activeKey === 'WebSavedListings'} onPress={() => go('WebSavedListings')} testID="sidebar-saved" />
               ) : null}
-              <Row icon="users" label="Place-With-My-Group" active={activeKey === 'WebMyGroup' || activeKey === 'WebGroups'} onPress={() => go(isWholeRenter ? 'WebMyApartments' : 'WebMyGroup')} testID="sidebar-place-with-group" />
+              {shouldShowGroupFeatures(user) ? (
+              <Row icon="users" label="Place-With-My-Group" active={activeKey === 'WebMyGroup' || activeKey === 'WebGroups'} onPress={() => go('WebMyGroup')} testID="sidebar-place-with-group" />
+              ) : null}
             </>
           ) : null}
           {isHost && !items.some((it) => it.key === 'Dashboard') ? (
@@ -570,7 +572,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   if (mode !== 'wide' || !user) return null;
   const appRole = resolveAppRole(user);
   const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
-  const canSeeGroups = canAccessRoute(appRole, 'WebGroups');
+  const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
   return (
     <View style={ss.marketTop} testID="marketplace-topbar">
@@ -604,6 +606,25 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   );
 }
 
+/** Map renter tab-navigator route names (mobile web inside Main) onto the marketplace bottom-bar keys. */
+function marketplaceTabKeyFor(routeName: string): string {
+  switch (routeName) {
+    case 'Discover':
+    case 'Explore':
+    case 'Roommates':
+      return 'WebDiscover';
+    case 'Groups':
+    case 'MyGroup':
+      return 'WebGroups';
+    case 'Messages':
+      return 'WebMessages';
+    case 'Saved':
+      return 'WebSavedListings';
+    default:
+      return routeName;
+  }
+}
+
 /**
  * Sidebar frame: fixed left sidebar on wide screens; on narrow screens a top bar with a Menu button that opens the
  * same sidebar as a drawer. Renders nothing off web or when signed out.
@@ -626,7 +647,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
   const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
-  const canSeeGroups = canAccessRoute(appRole, 'WebGroups');
+  const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
 
   if (mode === 'wide') {
@@ -661,8 +682,8 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
             { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
             { key: 'WebSavedListings', label: 'Saved', icon: 'bookmark' as FeatherName },
             { key: 'WebMessages', label: 'Chat', icon: 'message-circle' as FeatherName },
-          ].map((tab) => {
-            const on = props.activeKey === tab.key;
+          ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups).map((tab) => {
+            const on = marketplaceTabKeyFor(props.activeKey) === tab.key;
             return (
               <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.label}>
                 {tab.pi ? (

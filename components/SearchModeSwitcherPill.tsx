@@ -100,6 +100,17 @@ export function SearchModeSwitcherPill({
           }
           navigation.navigate('WebMyGroup');
         } catch { /* ignore */ }
+      } else if (choice === 'entire_apartment' && Platform.OS !== 'web') {
+        // Native: drop out of the Roommates / Groups tabs onto Discover (listings).
+        try {
+          const state = navigation.getState?.();
+          const names: string[] = (state?.routes ?? []).map((r: any) => r?.name);
+          if (names.includes('Groups') || names.includes('Roommates')) {
+            navigation.navigate('Discover');
+          } else {
+            navigation.navigate('Discover');
+          }
+        } catch { /* ignore */ }
       } else if (choice === 'entire_apartment' && Platform.OS === 'web') {
         try {
           const state = navigation.getState?.();

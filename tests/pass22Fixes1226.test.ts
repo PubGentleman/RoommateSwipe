@@ -17,7 +17,7 @@ describe('P2-1 mobile /explore scroll', () => {
   it('embedded mobile Explore renders the listing grid as a flowing block, not a squeezed inner scroller', () => {
     const s = read('screens/web/WebExploreScreen.tsx');
     expect(s).toContain('const mobileFlow = embedded && width < 768');
-    expect(s).toContain('<ListingScroll mobileFlow={mobileFlow}');
+    expect(s).toContain('<ListingScroll mobileFlow={flowLayout}');
     expect(s).toContain('testID="explore-mobile-flow"');
     expect(s).toContain("layoutFlow: { flexGrow: 0, flexShrink: 0");
   });

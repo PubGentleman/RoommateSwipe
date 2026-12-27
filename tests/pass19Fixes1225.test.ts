@@ -211,7 +211,7 @@ describe('Fix 6 + 8 + 9 + 10: polish', () => {
     expect(explore).toContain('invite friends to shortlist.');
     expect(explore).not.toMatch(/to vote/);
     // Dec 27 2026: four compact cards; the group/partner card says "shortlist together".
-    expect(read('screens/web/WebWhatAreYouLookingForScreen.tsx')).toContain('shortlist together');
+    expect(read('screens/web/WebWhatAreYouLookingForScreen.tsx')).toContain('Find a whole apartment');
   });
 
   it('clearing Explore search removes ?q= from route and URL', () => {

@@ -69,7 +69,16 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const { unreadMessageCount } = useNotificationContext();
   const visibility = useTabBarVisibility();
   const { user: tabUser } = useAuth();
-  const tabOrder = renterTabsFor(tabUser?.profileData?.apartment_search_type);
+  const tabOrder = renterTabsFor(tabUser?.profileData?.apartment_search_type, tabUser?.profileData?.listing_type_preference);
+
+  // CTO-159: if the renter switches to solo whole apartment while on Groups, drop them onto Discover (listings).
+  const groupsHidden = !tabOrder.includes('Groups');
+  const focusedTab = state.routes[state.index]?.name;
+  useEffect(() => {
+    if (groupsHidden && (focusedTab === 'Groups' || focusedTab === 'MyGroup')) {
+      try { navigation.navigate('Discover' as any); } catch { /* ignore */ }
+    }
+  }, [groupsHidden, focusedTab, navigation]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: visibility ? visibility.offset.value : 0 }],
@@ -354,7 +363,7 @@ const createNudgeStyles = (theme: any) => StyleSheet.create({
 
 function WebSidebarTab({ state, navigation }: BottomTabBarProps) {
   const { user: sideUser } = useAuth();
-  const items = visibleTabs(state.routes, renterTabsFor(sideUser?.profileData?.apartment_search_type))
+  const items = visibleTabs(state.routes, renterTabsFor(sideUser?.profileData?.apartment_search_type, sideUser?.profileData?.listing_type_preference))
     .map((route) => {
       const config = TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
       return { key: route.name, icon: config.icon, label: config.label };
@@ -437,6 +446,12 @@ export const RenterTabNavigator = () => {
     ? (props: BottomTabBarProps) => <WebSidebarTab {...props} />
     : isDesktop
       ? (props: BottomTabBarProps) => <WebSidebarTab {...props} />
+      : Platform.OS === 'web'
+      // Dec 27: on mobile web the renter tabs drew the native 4-tab bar (Discover / Groups / Messages / Profile)
+      // on top of the D3 marketplace 5-tab bar (Discover / Pi / Groups / Saved / Chat) that each web page renders,
+      // and the yellow Pi tab peeked out as a sliver above the native bar. Mobile web now shows only the
+      // marketplace bottom bar, the same one Pi, Discover, Groups, Saved and Chat use.
+      ? () => null
       : (props: BottomTabBarProps) => <MemoCustomTabBar {...props} />,
     [isDesktop, isWideDesktop]);
 

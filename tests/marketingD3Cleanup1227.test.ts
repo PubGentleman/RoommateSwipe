@@ -152,7 +152,10 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
     expect(w).toContain('const narrow = width < 768');
     expect(w).toContain('narrow ? s.pathCardNarrow : s.pathCardWide');
     expect(w).toContain("pathCardWide: { width: 'calc(50% - 8px)'");
-    for (const id of ['roommates', 'solo', 'entire_apartment', 'have_group']) expect(w).toContain(`id: '${id}'`);
+    // Dec 27 2026 (CTO-159): the group card merged into Find a whole apartment + household question.
+    for (const id of ['roommates', 'solo', 'entire_apartment']) expect(w).toContain(`id: '${id}'`);
+    expect(w).not.toContain(`id: 'have_group'`);
+    expect(w).toContain('intent-whole-followup');
     expect(w).not.toContain("id: 'with_partner'");
     expect(w).not.toContain("id: 'not_sure'");
     expect(w).not.toContain('linear-gradient');

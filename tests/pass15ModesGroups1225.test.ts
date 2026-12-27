@@ -219,7 +219,7 @@ describe('CTO-129 Part C: Place-with-my-group (have_group) & invite persistence'
     expect(renterTabsFor('entire_apartment')).not.toContain('Groups');
     expect(read('screens/web/WebGroupSetupScreen.tsx')).not.toContain('LGBTQ+');
     expect(read('screens/web/WebMyGroupScreen.tsx')).toContain('WebGroupApartmentSuggestions');
-    expect(read('screens/renter/WhatAreYouLookingForScreen.tsx')).toContain("id: 'have_group'");
+    expect(read('screens/renter/WhatAreYouLookingForScreen.tsx')).toContain('wholeApartmentIntent(');
     expect(read('screens/renter/InviteFriendsScreen.tsx')).toContain('https://rhomeapp.io/groups/accept?code=');
     expect(read('screens/renter/MyGroupScreen.tsx')).toContain('https://rhomeapp.io/groups/accept?code=');
   });

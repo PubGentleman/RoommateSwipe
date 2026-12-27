@@ -136,7 +136,7 @@ import { canShowApplicationDraft } from '../../utils/applicationDraft';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { fetchRoomsForListings, fetchMyRoomInterests } from '../../services/listingRoomsService';
 import { roomsCardPrice, anyRoomInBudget, openRooms } from '../../utils/roomsForRent';
-import { isWholeRenterProfile, isWholeUnit } from '../../utils/wholeApartment';
+import { isWholeRenterProfile, isWholeUnit, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
@@ -2333,7 +2333,7 @@ export const ExploreScreen = () => {
               </View>
             </View>
           </Pressable>
-          {discoverableGroups.has(item.id) ? (
+          {discoverableGroups.has(item.id) && shouldShowGroupFeatures(user) ? (
             <Pressable
               style={styles.groupDiscoveryBadge}
               onPress={(e) => {
@@ -3067,7 +3067,8 @@ export const ExploreScreen = () => {
                 </View>
               );
             }
-            const showPlaceWithGroup = !isEntireApartmentSeeker && viewMode !== 'saved';
+            // CTO-159: hidden only for solo whole-apartment renters; have_group (2+ people) keeps the group card.
+            const showPlaceWithGroup = shouldShowGroupFeatures(user) && viewMode !== 'saved';
             const showProfileNudge = user && profileCompletion < 60 && !profileNudgeDismissed && viewMode !== 'saved';
             const showRecommendations = viewMode === 'all' && displayMode === 'list' && recommendations.length > 0;
             if (!showPlaceWithGroup && !showProfileNudge && !showRecommendations) return null;

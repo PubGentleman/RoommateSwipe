@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
+import { BEDROOM_CHOICES, WHOLE_APARTMENT_GROUP_CHOICES, wholeApartmentIntent, type BedroomChoice, type WholeApartmentGroupChoice } from '../../utils/wholeApartment';
 import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Feather } from '../../components/VectorIcons';
@@ -58,7 +59,8 @@ interface SignUpState {
   propertyType: string;
   profilePhoto: string | null;
   referralCode: string;
-  renterIntent: 'with_roommates' | 'entire_apartment' | null;
+  renterIntent: 'with_roommates' | 'solo' | 'entire_apartment' | 'have_group' | null;
+  renterBedrooms?: number | null;
   renterListingPref: 'room' | 'entire_apartment' | null;
 }
 
@@ -138,6 +140,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const [showPassword, setShowPassword] = useState(false);
   const [agentNotice, setAgentNotice] = useState(false);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const [signupBedrooms, setSignupBedrooms] = useState<BedroomChoice | null>(null);
+  const [signupGroupChoice, setSignupGroupChoice] = useState<WholeApartmentGroupChoice>('on_my_own');
+
   const [autoCompleting, setAutoCompleting] = useState(false);
 
   useEffect(() => {
@@ -336,6 +341,12 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
         if (authUser) {
           const saveErr = await saveSignupChoices(authUser.id, state as any);
           if (saveErr) console.warn('[SignUp] Saving location/search choices failed:', saveErr);
+          if (state.accountType === 'renter' && typeof state.renterBedrooms === 'number' && state.renterBedrooms >= 1) {
+            // Best effort: bedrooms needed lives on profiles only and must never block the intent save.
+            try {
+              await sb.from('profiles').update({ desired_bedrooms: state.renterBedrooms }).eq('user_id', authUser.id);
+            } catch (_br) {}
+          }
           if (state.accountType === 'renter' && state.renterIntent) {
             try {
               await AsyncStorage.setItem('@rhome/renter_intent', JSON.stringify({
@@ -452,16 +463,25 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
     {
       id: 'roommates',
       icon: 'users' as const,
-      label: 'Roommates',
+      label: 'Find roommates',
       description: 'Find compatible people to share a place with',
       color: palette.coral,
       searchType: 'with_roommates' as const,
       listingPref: 'room' as const,
     },
     {
+      id: 'solo',
+      icon: 'home' as const,
+      label: 'Find a room',
+      description: 'Browse private rooms and studios with direct host messaging',
+      color: '#4a9eff',
+      searchType: 'solo' as const,
+      listingPref: 'room' as const,
+    },
+    {
       id: 'entire_apartment',
       icon: 'home' as const,
-      label: 'Entire Apartment',
+      label: 'Find a whole apartment',
       description: 'Get a whole apartment for yourself or your group',
       color: '#4a9eff',
       searchType: 'entire_apartment' as const,
@@ -469,13 +489,26 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
     },
   ];
 
-  const handleIntentSelect = (option: typeof INTENT_OPTIONS[0]) => {
-    setSelectedCard(option.id);
-    updateState({ renterIntent: option.searchType, renterListingPref: option.listingPref });
+  const advanceAfterIntent = () => {
     setTimeout(() => {
       setSelectedCard(null);
       goForward();
     }, 150);
+  };
+
+  const handleIntentSelect = (option: typeof INTENT_OPTIONS[0]) => {
+    setSelectedCard(option.id);
+    updateState({ renterIntent: option.searchType, renterListingPref: option.listingPref, renterBedrooms: null });
+    // CTO-159: whole apartment asks bedrooms needed + optional group choice before moving on.
+    if (option.id === 'entire_apartment') return;
+    advanceAfterIntent();
+  };
+
+  const confirmWholeApartment = () => {
+    if (signupBedrooms == null) return;
+    const intent = wholeApartmentIntent(signupBedrooms, signupGroupChoice);
+    updateState({ renterIntent: intent.apartment_search_type, renterListingPref: 'entire_apartment', renterBedrooms: signupBedrooms });
+    advanceAfterIntent();
   };
 
   const renderIntent = () => (
@@ -510,6 +543,55 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
             );
           })}
         </View>
+        {selectedCard === 'entire_apartment' ? (
+          <View style={{ marginTop: 16 }} testID="signup-whole-followup">
+            <Text style={styles.subheadline}>Bedrooms needed</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {BEDROOM_CHOICES.map((h) => {
+                const on = signupBedrooms === h.value;
+                return (
+                  <Pressable
+                    key={h.value}
+                    onPress={() => setSignupBedrooms(h.value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    testID={'signup-bedrooms-' + h.value}
+                    style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: palette.coral, backgroundColor: on ? palette.coral : 'transparent' }}
+                  >
+                    <Text style={[styles.typeLabel, on ? { color: '#FFFFFF' } : null]}>{h.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[styles.subheadline, { marginTop: 14 }]}>Applying with a group on Rhome?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {WHOLE_APARTMENT_GROUP_CHOICES.map((g) => {
+                const on = signupGroupChoice === g.value;
+                return (
+                  <Pressable
+                    key={g.value}
+                    onPress={() => setSignupGroupChoice(g.value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    testID={'signup-group-choice-' + g.value}
+                    style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: palette.coral, backgroundColor: on ? palette.coral : 'transparent' }}
+                  >
+                    <Text style={[styles.typeLabel, on ? { color: '#FFFFFF' } : null]}>{g.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Pressable
+              onPress={confirmWholeApartment}
+              disabled={signupBedrooms == null}
+              accessibilityRole="button"
+              testID="signup-whole-continue"
+              style={{ marginTop: 16, alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999, backgroundColor: palette.coral, opacity: signupBedrooms == null ? 0.5 : 1 }}
+            >
+              <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Continue</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     </View>
   );
