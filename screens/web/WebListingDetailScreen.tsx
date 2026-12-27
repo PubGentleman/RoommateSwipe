@@ -42,6 +42,9 @@ import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens'
 import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
 import { PiTriggerStrip } from '../../components/ui/PiBadge';
 import { leaseTermLabel } from '../../utils/leaseTerm';
+import ApplicationDraftSheet from '../../components/ApplicationDraftSheet';
+import { canShowApplicationDraft } from '../../utils/applicationDraft';
+import { LIGHT as WA_LIGHT } from '../../components/wholeApartment/ui';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 const LIGHT = getRhomeColors('light');
@@ -200,6 +203,8 @@ export default function WebListingDetailScreen() {
   const [aptSheet, setAptSheet] = useState<null | 'tour' | 'message'>(null);
   const [inquiryMatchId, setInquiryMatchId] = useState<string | null>(null);
   const [inquirySent, setInquirySent] = useState(false);
+  // CTO-145: renter-side Application Draft Helper (prefill-only).
+  const [draftOpen, setDraftOpen] = useState(false);
 
   const onContact = useCallback(async () => {
     if (!property?.hostId) return;
@@ -500,6 +505,12 @@ export default function WebListingDetailScreen() {
             ) : (
               <Button label={inquirySent ? "Message sent · View chat" : "Message host"} variant={canPickRooms ? "outline" : "primary"} onPress={() => (inquirySent && inquiryMatchId ? nav.navigate('WebMessages', { matchId: inquiryMatchId, listingId: property.id, listingTitle: property.title }) : onContact())} />
             )}
+            {canShowApplicationDraft({ viewer: authUser as any, listing: { hostId: property.hostId, assignedAgentId: (property as any).assigned_agent_id } }) ? (
+              <>
+                <View style={{ height: 8 }} />
+                <Button label="Draft an application" variant="outline" onPress={() => setDraftOpen(true)} />
+              </>
+            ) : null}
             <View style={{ height: 8 }} />
             <Button label={saved ? "Saved" : "Save listing"} onPress={onSave} variant="outline" />
             {groupSeeker && myGroupId ? (
@@ -541,6 +552,16 @@ export default function WebListingDetailScreen() {
           </Card>
         </View>
       </View>
+      {draftOpen && property && authUser?.id ? (
+        <ApplicationDraftSheet
+          visible={draftOpen}
+          listing={{ id: property.id, hostId: property.hostId, title: property.title }}
+          renterId={authUser.id}
+          p={WA_LIGHT}
+          onClose={() => setDraftOpen(false)}
+          onSent={(r) => { setDraftOpen(false); setInquirySent(true); if (r?.matchId) setInquiryMatchId(r.matchId); notify('Application sent. Track it in Messages.'); }}
+        />
+      ) : null}
       {aptSheet && property ? (
         <ApartmentInquirySheet
           visible={!!aptSheet}

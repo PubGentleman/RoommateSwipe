@@ -115,6 +115,8 @@ import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInqu
 import { LIGHT as WA_LIGHT, DARK as WA_DARK, Btn as WABtn } from '../../components/wholeApartment/ui';
 import RoomsList from '../../components/rooms/RoomsList';
 import RoomInterestSheet from '../../components/rooms/RoomInterestSheet';
+import ApplicationDraftSheet from '../../components/ApplicationDraftSheet';
+import { canShowApplicationDraft } from '../../utils/applicationDraft';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { fetchRoomsForListings, fetchMyRoomInterests } from '../../services/listingRoomsService';
 import { roomsCardPrice, anyRoomInBudget, openRooms } from '../../utils/roomsForRent';
@@ -232,6 +234,8 @@ export const ExploreScreen = () => {
   const displayProperties = useMemo(() => (fitRanked ? fitRanked.map((r) => r.item) : filteredProperties), [fitRanked, filteredProperties]);
   const [tempFilters, setTempFilters] = useState<AdvancedPropertyFilter>({});
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  // CTO-145: renter-side Application Draft Helper (prefill-only).
+  const [draftSheetOpen, setDraftSheetOpen] = useState(false);
   const [criticalAgentIds, setCriticalAgentIds] = useState<string[]>([]);
   const [showPropertyDetail, setShowPropertyDetail] = useState(false);
   const [hostReviewsTarget, setHostReviewsTarget] = useState<{ id: string; name: string } | null>(null);
@@ -4076,6 +4080,19 @@ export const ExploreScreen = () => {
               );
             })() : null}
 
+            {selectedProperty && canShowApplicationDraft({ viewer: user as any, listing: { hostId: selectedProperty.hostId, assignedAgentId: (selectedProperty as any).assigned_agent_id } }) ? (
+              <Pressable
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setDraftSheetOpen(true); }}
+                accessibilityRole="button"
+                accessibilityLabel="Draft an application"
+                testID="native-application-draft"
+                style={{ marginHorizontal: 16, marginBottom: 10, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: palette.coral, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}
+              >
+                <Feather name="file-text" size={16} color={palette.coral} />
+                <Text style={{ color: palette.coral, fontWeight: '700' }}>Draft an application</Text>
+              </Pressable>
+            ) : null}
+
             {shouldShowUpgradeBanner(isBasic, BETA_MODE) && selectedProperty ? (
               <Pressable
                 style={styles.pdUpgradeBanner}
@@ -4200,6 +4217,21 @@ export const ExploreScreen = () => {
         </Pressable>
         </KeyboardAvoidingView>
             </View>
+          ) : null}
+
+          {draftSheetOpen && selectedProperty && user?.id ? (
+            <ApplicationDraftSheet
+              inline
+              visible={draftSheetOpen}
+              listing={{ id: selectedProperty.id, hostId: selectedProperty.hostId, title: selectedProperty.title }}
+              renterId={user.id}
+              p={isDark ? WA_DARK : WA_LIGHT}
+              onClose={() => setDraftSheetOpen(false)}
+              onSent={() => {
+                setDraftSheetOpen(false);
+                showAlert({ title: 'Application sent', message: 'The host will see it in their inbox and in Messages.', variant: 'success' });
+              }}
+            />
           ) : null}
 
           {aptSheetMounted && aptSheetShown ? (
