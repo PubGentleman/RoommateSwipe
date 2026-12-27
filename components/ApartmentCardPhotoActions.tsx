@@ -39,8 +39,10 @@ export function ApartmentCardPhotoActions({
     };
   }, []);
 
-  const btnSize = compact ? 28 : 34;
-  const iconSize = compact ? 13 : 15;
+  // A1 (Dec 27 2026): 44px photo buttons on every surface (compact kept for API compatibility).
+  void compact;
+  const btnSize = 44;
+  const iconSize = 18;
 
   const handleSharePress = async (e: any) => {
     e?.stopPropagation?.();
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
   },
   copiedText: {
     color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
   },
 });

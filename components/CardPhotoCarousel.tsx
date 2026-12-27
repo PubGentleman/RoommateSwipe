@@ -46,7 +46,9 @@ export function CardPhotoCarousel({
   const count = list.length;
   const safeIndex = count ? Math.min(index, count - 1) : 0;
   const multi = count > 1;
-  const arrow = compact ? 24 : 28;
+  // A1/R1 (Dec 27 2026): 44px carousel arrows on every surface.
+  void compact;
+  const arrow = 44;
 
   const step = (delta: number) => (e: any) => {
     e?.stopPropagation?.();
@@ -76,7 +78,7 @@ export function CardPhotoCarousel({
             testID={testID ? testID + '-prev' : undefined}
             style={[styles.arrow, { left: 8, width: arrow, height: arrow, borderRadius: arrow / 2 }]}
           >
-            <Feather name="chevron-left" size={compact ? 15 : 17} color="#111111" />
+            <Feather name="chevron-left" size={20} color="#111111" />
           </Pressable>
           <Pressable
             onPress={step(1)}
@@ -86,7 +88,7 @@ export function CardPhotoCarousel({
             testID={testID ? testID + '-next' : undefined}
             style={[styles.arrow, { right: 8, width: arrow, height: arrow, borderRadius: arrow / 2 }]}
           >
-            <Feather name="chevron-right" size={compact ? 15 : 17} color="#111111" />
+            <Feather name="chevron-right" size={20} color="#111111" />
           </Pressable>
           <View style={styles.counter} pointerEvents="none" testID={testID ? testID + '-count' : undefined}>
             <Text style={styles.counterText}>{safeIndex + 1}/{count}</Text>
@@ -111,7 +113,7 @@ const styles = StyleSheet.create({
   arrow: {
     position: 'absolute',
     top: '50%',
-    marginTop: -14,
+    marginTop: -22,
     backgroundColor: 'rgba(255,255,255,0.9)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -121,13 +123,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 8,
     bottom: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(17,17,17,0.62)',
+    backgroundColor: 'rgba(17,17,17,0.78)',
     zIndex: 3,
   },
-  counterText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
+  counterText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', letterSpacing: 0.2 },
   dots: {
     position: 'absolute',
     bottom: 8,

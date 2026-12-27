@@ -8,8 +8,31 @@ const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans'
 const SHADOW = Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {};
 
 /** Sentence-case listing type pill. */
-export function ListingTypeTag({ label, mode = 'light' }: { label: string; mode?: RhomeThemeMode }) {
+export function ListingTypeTag({
+  label,
+  mode = 'light',
+  variant = 'default',
+}: {
+  label: string;
+  mode?: RhomeThemeMode;
+  /** A1: frosted white pill on the photo. R1: black "ROOMMATE" pill on the photo. */
+  variant?: 'default' | 'photoFrosted' | 'photoDark';
+}) {
   const c = getRhomeColors(mode);
+  if (variant === 'photoFrosted') {
+    return (
+      <View style={[s.typeTag, s.typeTagPhoto, { backgroundColor: 'rgba(255,255,255,0.93)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' }]}>
+        <Text style={[s.typeTagText, s.typeTagPhotoText, { color: '#111111' }]} numberOfLines={1}>{label}</Text>
+      </View>
+    );
+  }
+  if (variant === 'photoDark') {
+    return (
+      <View style={[s.typeTag, s.typeTagPhoto, { backgroundColor: '#111111', borderWidth: 1, borderColor: '#111111' }]}>
+        <Text style={[s.typeTagText, s.typeTagPhotoText, { color: '#FFFFFF', letterSpacing: 0.6 }]} numberOfLines={1}>{label}</Text>
+      </View>
+    );
+  }
   return (
     <View style={[s.typeTag, { backgroundColor: c.surface2 }]}>
       <Text style={[s.typeTagText, { color: c.ink }]} numberOfLines={1}>{label}</Text>
@@ -184,15 +207,24 @@ const s = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 5,
   },
+  typeTagPhoto: {
+    minHeight: 30,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.16)' } as any) : { shadowColor: '#111111', shadowOpacity: 0.16, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 }),
+  },
+  typeTagPhotoText: {
+    fontWeight: '700',
+  },
   subwayBullet: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   subwayText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     ...FONT_DISPLAY,
   },

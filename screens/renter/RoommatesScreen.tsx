@@ -2189,11 +2189,11 @@ const RoommatesScreenInner = () => {
                 if (shared.length === 0) return null;
                 return (
                   <View style={{ marginTop: 6 }}>
-                    <ThemedText style={{ fontSize: 10, color: theme.textSecondary, marginBottom: 3 }}>You both</ThemedText>
+                    <ThemedText style={{ fontSize: 14, color: theme.textSecondary, marginBottom: 3 }}>You both</ThemedText>
                     <View style={{ flexDirection: 'row', gap: 6 }}>
                       {shared.map(tagId => (
                         <View key={tagId} style={{ backgroundColor: 'rgba(255,107,91,0.15)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>
-                          <ThemedText style={{ fontSize: 11, color: palette.coral, fontWeight: '600' }}>{getTagLabel(tagId)}</ThemedText>
+                          <ThemedText style={{ fontSize: 14, color: palette.coral, fontWeight: '600' }}>{getTagLabel(tagId)}</ThemedText>
                         </View>
                       ))}
                     </View>
@@ -3733,7 +3733,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   photoCountPillText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
   },
   photoDots: {
@@ -3797,7 +3797,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
     zIndex: 10,
   },
-  boostedBadgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  boostedBadgeText: { color: '#fff', fontSize: 14, fontWeight: '800' },
   cardInfo: {
     position: 'absolute',
     bottom: 0,
@@ -3846,9 +3846,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     textShadowRadius: 3,
   },
   alsoHostingTag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, backgroundColor: 'rgba(123,94,167,0.92)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginTop: 4 },
-  alsoHostingText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  alsoHostingText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   cardJob: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: '#FFFFFF',
     marginBottom: 8,
@@ -3857,7 +3857,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textShadowRadius: 4,
   },
   cardBio: {
-    fontSize: 12.5,
+    fontSize: 14,
     color: 'rgba(255,255,255,0.92)',
     lineHeight: 19,
     marginBottom: 12,
@@ -3882,7 +3882,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.15)',
   },
   tagDarkText: {
-    fontSize: 11.5,
+    fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.85)',
   },
@@ -3898,12 +3898,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(255, 107, 91, 0.4)',
   },
   tagMatchText: {
-    fontSize: 11.5,
+    fontSize: 14,
     fontWeight: '600',
     color: palette.coral,
   },
   piLookingFor: {
-    fontSize: 12,
+    fontSize: 14,
     color: 'rgba(255,176,0,0.8)',
     fontStyle: 'italic',
     marginTop: 4,
@@ -3917,7 +3917,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 2,
   },
   piSummaryText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     flex: 1,
     lineHeight: 17,
@@ -3962,7 +3962,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   whyMatchText: {
     color: palette.coral,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   askAIPill: {
@@ -3978,7 +3978,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   askAIPillText: {
     color: palette.coral,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
   },
   actionRow: {
@@ -4083,7 +4083,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     overflow: 'hidden',
   },
   superInterestCardLabel: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#4A90E2',
     fontWeight: '600',
     marginTop: 2,
@@ -4829,7 +4829,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 6,
   },
   pairListingHeaderText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700' as const,
     color: 'rgba(255, 107, 91, 0.7)',
     textTransform: 'uppercase' as const,
@@ -4861,12 +4861,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
   },
   pairListingTitle: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600' as const,
     color: theme.text,
   },
   pairListingPrice: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 1,
   },

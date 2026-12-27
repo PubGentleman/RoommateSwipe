@@ -27,6 +27,8 @@ import {
   formatPerPersonSplit,
 } from '../utils/apartmentCardMeta';
 import type { CardHostIdentity } from '../utils/cardHostIdentity';
+import { getListingTypeTagLabel } from '../theme/rhomeTokens';
+import { factChipIcon } from '../theme/cardDesignA1R1';
 
 export interface MarketplaceGridCardProps {
   item: Property;
@@ -141,13 +143,22 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
   const inkCol = isDark ? '#F4F4F2' : NATIVE_D3_TOKENS.ink;
   const mutedCol = isDark ? '#B8B8B8' : NATIVE_D3_TOKENS.inkSecondary;
 
+  const typeTag = getListingTypeTagLabel(item.roomType, item.roomType === 'entire');
+  const boosted = !!((item as any).listingBoost?.isActive && new Date((item as any).listingBoost.expiresAt) > new Date());
+
   return (
+    // A1 (Dec 27 2026): shadow/elevation lives on the outer wrapper; clipping lives on the inner card so Android shadows render.
+    <View
+      style={[
+        styles.cardShadow,
+        { width: cardWidth, backgroundColor: surfaceBg, borderRadius: 16 },
+      ]}
+    >
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
         {
-          width: cardWidth,
           backgroundColor: surfaceBg,
           borderColor: borderCol,
           opacity: pressed ? 0.96 : 1,
@@ -167,6 +178,16 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
           accessibilityLabel={`Photo of ${item.title || subtitle}`}
           testID={`marketplace-card-photos-${item.id}`}
         />
+        <View style={styles.photoTagRow} pointerEvents="none" testID={`marketplace-card-tag-${item.id}`}>
+          <View style={[styles.unitPill, isDark && { backgroundColor: 'rgba(26,26,26,0.92)', borderColor: '#2E2E2E' }]}>
+            <Text style={[styles.unitPillText, { color: inkCol }]} numberOfLines={1}>{typeTag}</Text>
+          </View>
+          {boosted ? (
+            <View style={styles.boostPill}>
+              <Text style={styles.boostPillText}>BOOSTED</Text>
+            </View>
+          ) : null}
+        </View>
         <ApartmentCardPhotoActions
           listingId={item.id}
           title={item.title}
@@ -236,8 +257,9 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
         {facts.length ? (
           <View style={styles.chips}>
             {facts.map((f) => (
-              <View key={f} style={[styles.chip, { backgroundColor: isDark ? '#2A2A2A' : NATIVE_D3_TOKENS.surfaceMuted }]}>
-                <Text style={[styles.chipText, { color: inkCol }]} numberOfLines={1}>{f}</Text>
+              <View key={f} style={styles.chip}>
+                <Feather name={factChipIcon(f) as any} size={14} color={mutedCol} />
+                <Text style={[styles.chipText, { color: inkCol }]}>{f}</Text>
               </View>
             ))}
           </View>
@@ -302,14 +324,12 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
         superTestID={`marketplace-super-btn-${item.id}`}
       />
     </Pressable>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: NATIVE_D3_TOKENS.cardRadius,
-    borderWidth: 1,
-    overflow: 'hidden',
+  cardShadow: {
     ...Platform.select({
       ios: {
         shadowColor: '#111111',
@@ -320,8 +340,54 @@ const styles = StyleSheet.create({
       android: {
         elevation: 2,
       },
+      web: {
+        boxShadow: '0 2px 8px rgba(17,17,17,0.06)',
+      } as any,
       default: {},
     }),
+  },
+  card: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  photoTagRow: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    right: 8,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 96,
+    zIndex: 4,
+  },
+  unitPill: {
+    minHeight: 28,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.93)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.7)',
+    maxWidth: '100%',
+  },
+  unitPillText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  boostPill: {
+    minHeight: 28,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: '#FFB000',
+  },
+  boostPillText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#111111',
   },
   photoWrap: {
     width: '100%',
@@ -344,10 +410,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: {
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    paddingBottom: 11,
-    gap: 4,
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 12,
+    gap: 6,
   },
   priceRow: {
     flexDirection: 'row',
@@ -356,7 +422,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   price: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '800',
     letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
@@ -364,15 +430,13 @@ const styles = StyleSheet.create({
   perPersonPill: {
     backgroundColor: '#FFF0EE',
     borderRadius: 999,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderWidth: 1,
-    borderColor: '#FFD2CC',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
   perPersonText: {
-    fontSize: 10.5,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#C93A2B',
+    color: '#C62F28',
   },
   subtitle: {
     fontSize: 14,
@@ -380,12 +444,12 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   title: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     lineHeight: 18,
   },
   details: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     lineHeight: 17,
   },
@@ -397,7 +461,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   transitText: {
-    fontSize: 12,
+    fontSize: 14,
     lineHeight: 16,
   },
   chips: {
@@ -407,13 +471,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   chip: {
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     maxWidth: '100%',
   },
   chipText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
   },
   footerRow: {
@@ -426,8 +490,9 @@ const styles = StyleSheet.create({
   piPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: NATIVE_D3_TOKENS.piAmberTint,
+    gap: 6,
+    minHeight: 44,
+    backgroundColor: '#FFB000',
     paddingVertical: 4,
     paddingLeft: 5,
     paddingRight: 9,
@@ -443,20 +508,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   piSymbol: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '900',
     color: NATIVE_D3_TOKENS.onPiAmber,
     lineHeight: 14,
   },
   piPillText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: NATIVE_D3_TOKENS.piAmberText,
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#111111',
   },
   shortlistBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: NATIVE_D3_TOKENS.canvas,
     alignItems: 'center',
     justifyContent: 'center',

@@ -31,7 +31,7 @@ const safeHttps = (u: unknown): string | null => {
 const linkProps = (href: string) => ({ href, hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } as any);
 
 export default function WebWalkScoreRow({
-  walkScore, walkScoreLabel, transitScore, transitScoreLabel, meta, size = 'card', ink = '#4A4A5A', muted = '#8A8A95',
+  walkScore, walkScoreLabel, transitScore, transitScoreLabel, meta, size = 'card', ink = '#4A4A5A', muted = '#8A8A95', readable = false,
 }: {
   walkScore?: number | null;
   walkScoreLabel?: string | null;
@@ -40,6 +40,8 @@ export default function WebWalkScoreRow({
   meta?: WalkScoreMetaLike;
   size?: 'card' | 'detail';
   ink?: string; muted?: string;
+  /** A1 card typography: 14px floor for the score text. */
+  readable?: boolean;
 }) {
   const hasWalk = typeof walkScore === 'number' && Number.isFinite(walkScore);
   const hasTransit = typeof transitScore === 'number' && Number.isFinite(transitScore);
@@ -51,7 +53,8 @@ export default function WebWalkScoreRow({
   const detail = size === 'detail';
   const logoH = detail ? 19 : 14;
   const logoW = Math.round(logoH * (120 / 19));
-  const num = detail ? 28 : 13;
+  const num = detail ? 28 : readable ? 14 : 13;
+  const lbl = readable ? 14 : 12;
 
   const score = (label: string, value: number, desc?: string | null) => (
     <Pressable
@@ -63,7 +66,7 @@ export default function WebWalkScoreRow({
     >
       {detail ? <Text style={{ fontSize: 12, color: muted, fontWeight: '600' }}>{label}{'\u00AE'}</Text> : null}
       <Text style={{ fontSize: num, fontWeight: '800', color: ink }}>
-        {!detail ? <Text style={{ fontSize: 12, fontWeight: '600', color: muted }}>{label} </Text> : null}
+        {!detail ? <Text style={{ fontSize: lbl, fontWeight: '600', color: muted }}>{label} </Text> : null}
         {value}
       </Text>
       {detail && desc ? <Text style={{ fontSize: 13, color: ink }}>{desc}</Text> : null}

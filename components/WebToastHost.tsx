@@ -4,7 +4,7 @@ import { subscribeToasts } from '../screens/web/_actions';
 import { palette, MIN_TAP, MIN_TEXT } from '../constants/tokens';
 
 /** Toasts for notify() on web (replaces window.alert). Auto-dismiss after 4 s; announced politely. */
-export function WebToastHost() {
+export function WebToastHost({ bottom }: { bottom?: number } = {}) {
   const [items, setItems] = useState<Array<{ id: number; message: string }>>([]);
   useEffect(() => subscribeToasts((t) => {
     setItems((xs) => [...xs.slice(-2), t]);
@@ -12,7 +12,7 @@ export function WebToastHost() {
   }), []);
   if (!items.length) return null;
   return (
-    <View style={s.wrap} pointerEvents="box-none" testID="toast-host">
+    <View style={[s.wrap, typeof bottom === 'number' ? { bottom } : null]} pointerEvents="box-none" testID="toast-host">
       {items.map((t) => (
         <View key={t.id} style={s.toast} accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Text style={s.text}>{t.message}</Text>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Modal, ScrollView } from 'react-native';
 import Svg, { Rect, G, Path } from 'react-native-svg';
+import { Feather } from '@expo/vector-icons';
 import { rhomeTokens, getRhomeColors, type RhomeThemeMode } from '../../theme/rhomeTokens';
 import { XIcon } from './LucideIcons';
 
@@ -43,12 +44,15 @@ export function PiTriggerStrip({
   onPress,
   mode = 'light',
   testID,
+  variant = 'default',
 }: {
   title: string;
   subtitle?: string;
   onPress: () => void;
   mode?: RhomeThemeMode;
   testID?: string;
+  /** R1 Clean Profile: warm strip with hairline border, 34px Pi tile and a chevron. */
+  variant?: 'default' | 'r1';
 }) {
   const c = getRhomeColors(mode);
   return (
@@ -60,13 +64,15 @@ export function PiTriggerStrip({
       style={({ pressed }) => [
         s.strip,
         { backgroundColor: c.amberTint, opacity: pressed ? 0.85 : 1 },
+        variant === 'r1' && mode !== 'dark' ? s.stripR1 : null,
       ]}
     >
-      <PiBadge size={24} mode={mode} />
+      <PiBadge size={variant === 'r1' ? 34 : 24} mode={mode} />
       <View style={s.stripText}>
         <Text style={[s.stripTitle, { color: c.ink }]} numberOfLines={1}>{title}</Text>
-        <Text style={[s.stripSub, { color: c.amberText }]} numberOfLines={1}>{subtitle}</Text>
+        <Text style={[s.stripSub, { color: c.amberText }, variant === 'r1' && mode !== 'dark' ? { color: '#7A4100', fontWeight: '600' } : null]} numberOfLines={1}>{subtitle}</Text>
       </View>
+      {variant === 'r1' ? <Feather name="chevron-right" size={18} color={mode === 'dark' ? c.amberText : '#7A4100'} /> : null}
     </Pressable>
   );
 }
@@ -157,6 +163,14 @@ const s = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 16,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+  },
+  stripR1: {
+    backgroundColor: '#FFF8EB',
+    borderWidth: 1,
+    borderColor: '#F3D9A4',
+    borderRadius: 12,
+    minHeight: 56,
+    paddingHorizontal: 10,
   },
   stripText: { flex: 1, minWidth: 0 as any },
   stripTitle: {

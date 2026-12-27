@@ -55,7 +55,7 @@ export function fitColor(score: number): string {
 }
 
 export default function ApartmentFitRow({
-  result, ink = '#E8E8E8', muted = '#9AA0A6', compact = false, onPressPrompt, labelPrefix,
+  result, ink = '#E8E8E8', muted = '#9AA0A6', compact = false, onPressPrompt, labelPrefix, readable = false,
 }: {
   result: FitResult | null | undefined;
   ink?: string;
@@ -64,6 +64,8 @@ export default function ApartmentFitRow({
   onPressPrompt?: () => void;
   /** "Apartment fit" when shown next to the live-in host score ("Apartment fit 90%" instead of "90% fit"). */
   labelPrefix?: string;
+  /** A1 card typography: 14px floor and 44px prompt hit area. */
+  readable?: boolean;
 }) {
   const [infoOpen, setInfoOpen] = useState(false);
   useEffect(() => {
@@ -77,28 +79,28 @@ export default function ApartmentFitRow({
     const c = fitColor(result.score);
     return (
       <View>
-      <View style={[s.row, compact && { marginTop: 4 }]} accessibilityLabel={labelPrefix ? `${labelPrefix} ${result.score}%. ${result.reason}` : `${result.score}% fit. ${result.reason}`}>
+      <View style={[s.row, compact && { marginTop: 4 }, readable && { flexWrap: 'wrap', width: '100%' }]} accessibilityLabel={labelPrefix ? `${labelPrefix} ${result.score}%. ${result.reason}` : `${result.score}% fit. ${result.reason}`}>
         <View style={[s.pill, { borderColor: c + '66', backgroundColor: c + '1F' }]}>
-          <Text style={[s.pillText, { color: c }]}>{labelPrefix ? `${labelPrefix} ${result.score}%` : `${result.score}% fit`}</Text>
+          <Text style={[s.pillText, readable && { fontSize: 14 }, { color: c }]}>{labelPrefix ? `${labelPrefix} ${result.score}%` : `${result.score}% fit`}</Text>
         </View>
         <FitInfoButton muted={muted} open={infoOpen} onToggle={() => setInfoOpen((v) => !v)} />
-        {result.reason ? <Text style={[s.reason, { color: ink }]} numberOfLines={compact ? 1 : 2}>{result.reason}</Text> : null}
+        {result.reason ? <Text style={[s.reason, readable && { fontSize: 14 }, { color: ink }]} numberOfLines={compact ? 1 : 2}>{result.reason}</Text> : null}
       </View>
       {infoOpen ? <FitInfoPopover muted={muted} ink={ink} onClose={() => setInfoOpen(false)} /> : null}
       </View>
     );
   }
   if (result.status === 'need_data') {
-    const body = <Text style={[s.muted, { color: muted }, onPressPrompt && s.link]} numberOfLines={1}>{result.prompt}</Text>;
+    const body = <Text style={[s.muted, readable && { flexShrink: 1, maxWidth: '100%' }, { color: muted }, readable && { fontSize: 14, lineHeight: 19, color: '#7A4100' }, onPressPrompt && s.link]} numberOfLines={readable ? undefined : 1}>{result.prompt}</Text>;
     return (
-      <View style={[s.row, compact && { marginTop: 4 }]}>
-        {onPressPrompt ? <Pressable onPress={(e: any) => { e?.stopPropagation?.(); onPressPrompt(); }} accessibilityRole="link">{body}</Pressable> : body}
+      <View style={[s.row, compact && { marginTop: 4 }, readable && { flexWrap: 'wrap', width: '100%' }]}>
+        {onPressPrompt ? <Pressable style={readable ? { minHeight: 44, justifyContent: 'center', flexShrink: 1, maxWidth: '100%' } : undefined} onPress={(e: any) => { e?.stopPropagation?.(); onPressPrompt(); }} accessibilityRole="link">{body}</Pressable> : body}
       </View>
     );
   }
   return (
     <View style={[s.row, compact && { marginTop: 4 }]}>
-      <Text style={[s.muted, { color: muted }]} numberOfLines={1}>{result.reason}</Text>
+      <Text style={[s.muted, { color: muted }, readable && { fontSize: 14 }]} numberOfLines={readable ? 2 : 1}>{result.reason}</Text>
     </View>
   );
 }
