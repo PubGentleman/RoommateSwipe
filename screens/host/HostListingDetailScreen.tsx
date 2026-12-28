@@ -320,7 +320,7 @@ export function HostListingDetailScreen() {
                 {transitStops.slice(0, 6).map((stop: any, i: number) => {
                   const lines = getLinesForStop(stop);
                   const walkMin = stop.walkMinutes || Math.max(1, Math.round((stop.distanceMiles || stop.distanceMi || 0) * 20));
-                  const cleanName = stop.name
+                  const cleanName = (typeof stop?.name === 'string' ? stop.name : typeof stop === 'string' ? stop : '')
                     .replace(/\s*subway\s*station\s*/i, '')
                     .replace(/\s*station\s*/i, ' ')
                     .replace(/\s*\([^)]*\)\s*/g, '')
@@ -342,7 +342,7 @@ export function HostListingDetailScreen() {
                         />
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={styles.transitName} numberOfLines={1}>{cleanName || stop.name}</Text>
+                        <Text style={styles.transitName} numberOfLines={1}>{cleanName || (typeof stop?.name === 'string' ? stop.name : '') || 'Transit stop'}</Text>
                         <Text style={styles.transitMeta}>
                           {formatProximity(walkMin)}
                         </Text>

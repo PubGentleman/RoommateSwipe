@@ -232,7 +232,12 @@ import WebExploreScreen from '../web/WebExploreScreen';
 import { nameWithAge, liveInHostAgeForListing } from '../../utils/ageDisplay';
 import { isStrictEntireApartmentSeeker, shouldShowListingCompatibility, NYC_POPULAR_LOCATIONS } from '../../utils/exploreFilters';
 export const ExploreScreen = () => {
+  // Web delegates before any hooks run; native renders NativeExploreScreen, so hook order never depends on platform.
   if (Platform.OS === 'web') return <WebExploreScreen />;
+  return <NativeExploreScreen />;
+};
+
+const NativeExploreScreen = () => {
   const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const webStyles = createWebStyles(theme);
@@ -2167,39 +2172,8 @@ export const ExploreScreen = () => {
     }
   }, [loadingMore, hasMoreListings, listingsCursor]);
 
-  if (error) {
-    return (
-      <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
-        <View style={styles.emptyState}>
-          <Feather name="alert-circle" size={64} color={theme.error} />
-          <ThemedText style={[Typography.h2, { marginTop: Spacing.xl }]}>{error}</ThemedText>
-          <Pressable
-            style={[styles.retryButton, { backgroundColor: theme.primary, marginTop: Spacing.xl }]}
-            onPress={loadProperties}
-            accessibilityLabel="Retry loading properties"
-            accessibilityRole="button"
-          >
-            <Feather name="refresh-cw" size={20} color={theme.text} />
-            <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
-              Retry
-            </ThemedText>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
-        <View style={styles.emptyState}>
-          <Feather name="loader" size={64} color={theme.textSecondary} />
-          <ThemedText style={[Typography.h2, { marginTop: Spacing.xl }]}>Loading properties...</ThemedText>
-        </View>
-      </View>
-    );
-  }
-
+  // Hooks must run on every render: these used to sit after the error/loading early returns,
+  // which crashed native Places/Discover with "Rendered more hooks than during the previous render".
   const renderGridProperty = useCallback(({ item }: { item: Property; index: number }) => {
     const isSavedItem = saved.has(item.id);
     const rankedScore = fitReasonById.get(String(item.id))?.score ?? null;
@@ -2301,6 +2275,40 @@ export const ExploreScreen = () => {
       setFitSortOn(true);
     }
   }, []);
+
+  if (error) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+        <View style={styles.emptyState}>
+          <Feather name="alert-circle" size={64} color={theme.error} />
+          <ThemedText style={[Typography.h2, { marginTop: Spacing.xl }]}>{error}</ThemedText>
+          <Pressable
+            style={[styles.retryButton, { backgroundColor: theme.primary, marginTop: Spacing.xl }]}
+            onPress={loadProperties}
+            accessibilityLabel="Retry loading properties"
+            accessibilityRole="button"
+          >
+            <Feather name="refresh-cw" size={20} color={theme.text} />
+            <ThemedText style={[Typography.body, { color: theme.text, marginLeft: Spacing.sm, fontWeight: '600' }]}>
+              Retry
+            </ThemedText>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+        <View style={styles.emptyState}>
+          <Feather name="loader" size={64} color={theme.textSecondary} />
+          <ThemedText style={[Typography.h2, { marginTop: Spacing.xl }]}>Loading properties...</ThemedText>
+        </View>
+      </View>
+    );
+  }
+
 
   const AREA_MODAL_CONFIG: Record<string, {
     title: string;

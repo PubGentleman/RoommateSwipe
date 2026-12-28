@@ -512,7 +512,7 @@ export default function WebHostListingDetailScreen() {
                 const miles = n.distanceMiles ?? n.distanceMi;
                 const walk = n.walkMinutes;
                 const detail: string | null = walk != null ? formatProximity(walk) : miles != null ? formatProximity(walkMinutesFor(Number(miles) * 1609.344)) : null;
-                const lines = (Array.isArray(n.lines) && n.lines.length ? n.lines : getLinesForStop(n.name || '')).slice(0, 5);
+                const lines = (Array.isArray(n.lines) && n.lines.length ? n.lines : getLinesForStop(n)).slice(0, 5);
                 return (
                   <View key={`${n.name || i}-${i}`} style={s.nearRow}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 28 }}>

@@ -408,11 +408,14 @@ export const HostDashboardScreen = () => {
     }, [loadData])
   );
 
+  // The first coach mark is "Create Your First Listing"; never auto-open it over a host who already
+  // has a listing (it blocked Host Dashboard on iOS and Android in the Dec 28 audit).
+  const hostHasListing = listings.length > 0;
   useEffect(() => {
-    if (listings.length > 0 && dashboardTour.shouldShowTour) {
-      dashboardTour.startTour();
+    if (hostHasListing && dashboardTour.showTour) {
+      dashboardTour.completeTour();
     }
-  }, [listings.length, dashboardTour.shouldShowTour]);
+  }, [hostHasListing, dashboardTour.showTour]);
 
   useEffect(() => {
     if (user) {
