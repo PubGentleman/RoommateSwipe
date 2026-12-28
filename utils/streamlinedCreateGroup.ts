@@ -30,8 +30,47 @@ export interface RenterCandidate {
   budgetMin?: number | null;
   budgetMax?: number | null;
   neighborhoods: string[];
-  /** 'match' = mutual roommate match; 'chat' = renter 1:1 chat with messages. */
-  source: 'match' | 'chat';
+  /** 'match' = mutual roommate match; 'chat' = renter 1:1 chat with messages; 'discover' = other discoverable Rhome renter (not connected). */
+  source: 'match' | 'chat' | 'discover';
+  /** Display-only (Fair Housing: never used for filtering). */
+  occupation?: string | null;
+}
+
+/** True when the renter is a mutual match or an active renter chat, so invite_to_group accepts an in-app invite. */
+export function isConnectedCandidate(c: Pick<RenterCandidate, 'source'> | undefined | null): boolean {
+  return !!c && (c.source === 'match' || c.source === 'chat');
+}
+
+/**
+ * Split selected renters into those who can get an instant in-app invite (matches & chats) and other Rhome renters the
+ * server would reject ("You can only add renters you have matched or chatted with."). Unknown ids (e.g. the route match)
+ * count as connected.
+ */
+export function splitSelectedByConnection(
+  selected: readonly string[],
+  known: readonly RenterCandidate[],
+): { connected: string[]; others: string[] } {
+  const byId = new Map(known.map((c) => [c.id, c]));
+  const connected: string[] = [];
+  const others: string[] = [];
+  for (const id of [...new Set(selected.filter(Boolean))]) {
+    const c = byId.get(id);
+    if (c && c.source === 'discover') others.push(id);
+    else connected.push(id);
+  }
+  return { connected, others };
+}
+
+/** Merge connected candidates first, then discoverable renters not already in the connected list. */
+export function mergePickerRenters(connected: readonly RenterCandidate[], discoverable: readonly RenterCandidate[]): RenterCandidate[] {
+  const seen = new Set(connected.map((c) => c.id));
+  const out = [...connected];
+  for (const d of discoverable) {
+    if (!d?.id || seen.has(d.id)) continue;
+    seen.add(d.id);
+    out.push({ ...d, source: 'discover' });
+  }
+  return out;
 }
 
 export interface ExternalInvite {
@@ -206,13 +245,22 @@ export async function dispatchGroupInvites(
   return { invited, failed, externalSent, externalFailed };
 }
 
-export function inviteResultMessage(groupName: string, r: InviteDispatchResult, nameOf: (id: string) => string): string {
+export function inviteResultMessage(
+  groupName: string,
+  r: InviteDispatchResult,
+  nameOf: (id: string) => string,
+  shareLinkFor: readonly string[] = [],
+): string {
   const parts = [`Created “${groupName}”`];
   if (r.invited.length) parts.push(`invite${r.invited.length === 1 ? '' : 's'} sent to ${r.invited.map(nameOf).join(', ')}`);
   if (r.externalSent) parts.push(`${r.externalSent} outside invite${r.externalSent === 1 ? '' : 's'} sent`);
   let msg = parts.join(' · ');
   if (r.failed.length) msg += `. Couldn't invite ${r.failed.map((f) => nameOf(f.id)).join(', ')} — try again from the group page`;
   if (r.externalFailed) msg += '. Outside invites could not be sent — share the invite link instead';
+  if (shareLinkFor.length) {
+    const names = shareLinkFor.map(nameOf).join(', ');
+    msg += `. ${names} ${shareLinkFor.length === 1 ? 'isn\'t' : 'aren\'t'} a match or chat yet, so share your invite link with them from the group page`;
+  }
   return msg;
 }
 

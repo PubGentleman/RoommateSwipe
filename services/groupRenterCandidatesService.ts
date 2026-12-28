@@ -71,3 +71,57 @@ export async function getGroupRenterCandidates(userId: string): Promise<RenterCa
     })
     .sort((a, b) => (a.source === b.source ? (order.get(a.id)! - order.get(b.id)!) : a.source === 'match' ? -1 : 1));
 }
+
+/**
+ * Other discoverable Rhome renters for the in-place Create Group picker (Dec 28 2026), so a renter with 0 matches can
+ * still browse and pick people without leaving Create Group. Same public roommate pool as the swipe deck (renters who
+ * finished onboarding), minus yourself, blocked users (both ways) and people you reported.
+ * Fair Housing: no protected-class filtering (no gender, age, etc.); occupation is display-only.
+ * Privacy: public columns only (display name, avatar, occupation, budget range, preferred neighborhoods).
+ * Note: invite_to_group only delivers in-app invites to matches / renter chats, so these renters are marked 'discover'
+ * and the screens tell the creator to share the invite link with them instead of calling the RPC.
+ */
+
+export async function getDiscoverableGroupRenters(userId: string, limit = 60): Promise<RenterCandidate[]> {
+  if (!userId) return [];
+  const [blocked, blockedBy, reports] = await Promise.all([
+    supabase.from('blocked_users').select('blocked_id').eq('blocker_id', userId),
+    supabase.from('blocked_users').select('blocker_id').eq('blocked_id', userId),
+    supabase.from('reports').select('reported_id').eq('reporter_id', userId).eq('reported_type', 'user'),
+  ]);
+  const exclude = new Set<string>([
+    userId,
+    ...((blocked.data || []) as any[]).map((b) => b.blocked_id),
+    ...((blockedBy.data || []) as any[]).map((b) => b.blocker_id),
+    ...((reports.data || []) as any[]).map((r) => r.reported_id),
+  ].filter((id) => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)));
+
+  let q = supabase
+    .from('users')
+    .select('id, display_name, avatar_url, role, occupation, neighborhood, preferred_neighborhoods, city, profile:profiles(budget_min, budget_max, preferred_neighborhoods)')
+    .eq('role', 'renter')
+    .eq('onboarding_step', 'complete');
+  const ex = [...exclude];
+  if (ex.length) q = q.not('id', 'in', '(' + ex.join(',') + ')');
+  const { data, error } = await q.order('last_active_at', { ascending: false, nullsFirst: false }).limit(limit);
+  if (error) throw new Error(error.message || 'Could not load renters');
+
+  return ((data || []) as any[])
+    .filter((u) => u && u.id && !exclude.has(u.id) && (u.role || 'renter') === 'renter')
+    .map((u) => {
+      const p = (Array.isArray(u.profile) ? u.profile[0] : u.profile) || {};
+      let neighborhoods = neighborhoodsOf(p.preferred_neighborhoods);
+      if (!neighborhoods.length) neighborhoods = neighborhoodsOf(u.preferred_neighborhoods);
+      if (!neighborhoods.length && u.neighborhood) neighborhoods = [String(u.neighborhood)];
+      return {
+        id: u.id,
+        name: displayNameOf(u, 'Roommate'),
+        photo: u.avatar_url || null,
+        budgetMin: p.budget_min ?? null,
+        budgetMax: p.budget_max ?? null,
+        neighborhoods,
+        occupation: typeof u.occupation === 'string' && u.occupation.trim() ? u.occupation.trim() : null,
+        source: 'discover',
+      } as RenterCandidate;
+    });
+}

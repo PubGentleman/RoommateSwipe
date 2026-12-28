@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, StyleSheet, Pressable, TextInput, ActivityIndicator, Switch, ScrollView, Platform,
 } from 'react-native';
@@ -17,6 +17,15 @@ import { PrivateImage as Image } from '../../components/PrivateImage';
 import { GroupPropertySearchModal } from '../../components/GroupPropertySearchModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
+import { GroupRenterPickerModal } from '../../components/GroupRenterPickerModal';
+import { getGroupRenterCandidates, getDiscoverableGroupRenters } from '../../services/groupRenterCandidatesService';
+import { inviteToGroup } from '../../services/groupInviteService';
+import {
+  loadCreateGroupDraft, saveCreateGroupDraft, clearCreateGroupDraft, isCreateGroupDraftMeaningful,
+} from '../../utils/createGroupDraft';
+import {
+  initialSelection, splitSelectedByConnection, toggleSelection, type RenterCandidate,
+} from '../../utils/streamlinedCreateGroup';
 
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
@@ -53,6 +62,86 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
 
   const matchedUserId = route.params?.matchedUserId;
   const matchedUserName = route.params?.matchedUserName;
+
+  // In-place "Add renters from Rhome (optional)" picker (Dec 28 2026): never navigates away from Create Group.
+  const [connectedRenters, setConnectedRenters] = useState<RenterCandidate[]>([]);
+  const [discoverRenters, setDiscoverRenters] = useState<RenterCandidate[]>([]);
+  const [loadingPicker, setLoadingPicker] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [selectedRenters, setSelectedRenters] = useState<string[]>(() => initialSelection(matchedUserId));
+  const [restoredRenters, setRestoredRenters] = useState<RenterCandidate[]>([]);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftReady = useRef(false);
+  const draftLoadedFor = useRef<string | null>(null);
+  const createdRef = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    if (!user?.id) return;
+    setLoadingPicker(true);
+    Promise.all([
+      getGroupRenterCandidates(user.id).catch(() => [] as RenterCandidate[]),
+      getDiscoverableGroupRenters(user.id).catch(() => [] as RenterCandidate[]),
+    ]).then(([a, b]) => { if (alive) { setConnectedRenters(a); setDiscoverRenters(b); } })
+      .finally(() => { if (alive) setLoadingPicker(false); });
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  const knownRenters = useMemo(() => {
+    const out: RenterCandidate[] = [];
+    const seen = new Set<string>();
+    for (const c of connectedRenters) if (!seen.has(c.id)) { seen.add(c.id); out.push(c); }
+    for (const c of discoverRenters) if (!seen.has(c.id)) { seen.add(c.id); out.push({ ...c, source: 'discover' }); }
+    for (const c of restoredRenters) if (!seen.has(c.id)) { seen.add(c.id); out.push(c); }
+    if (matchedUserId && !seen.has(matchedUserId)) out.push({ id: matchedUserId, name: matchedUserName || 'Your match', photo: null, neighborhoods: [], source: 'match' });
+    return out;
+  }, [connectedRenters, discoverRenters, restoredRenters, matchedUserId, matchedUserName]);
+  const renterSplit = useMemo(() => splitSelectedByConnection(selectedRenters, knownRenters), [selectedRenters, knownRenters]);
+  const renterName = (id: string) => knownRenters.find((c) => c.id === id)?.name || 'Rhome renter';
+
+  // Draft auto-save (AsyncStorage on iOS/Android, localStorage on web), keyed per user.
+  useEffect(() => {
+    let alive = true;
+    const uid = user?.id;
+    if (!uid || draftLoadedFor.current === uid) return;
+    draftLoadedFor.current = uid;
+    loadCreateGroupDraft(uid).then((d) => {
+      if (!alive) return;
+      if (d && isCreateGroupDraftMeaningful(d, initialSelection(matchedUserId))) {
+        setName(d.name);
+        setDescription(d.description);
+        setSelectedRenters([...new Set([...initialSelection(matchedUserId), ...d.selected])]);
+        setRestoredRenters(d.selectedRenters.map((r) => ({ id: r.id, name: r.name || 'Rhome renter', photo: null, neighborhoods: [], source: r.source })));
+        if (d.external.length) setInvites(d.external.map((x) => ({ id: x.id, type: x.type, value: x.value, isCouple: false })));
+        setDraftRestored(true);
+      }
+      draftReady.current = true;
+    });
+    return () => { alive = false; };
+  }, [user?.id, matchedUserId]);
+
+  useEffect(() => {
+    if (!draftReady.current || !user?.id || createdRef.current) return;
+    const d = {
+      name, description, vibes: [], city: '', budgetMin: '', budgetMax: '', neighborhoods: [], neighborhoodText: '', moveIn: '',
+      basicsTouched: false, size: 3 as const, sizeTouched: false, selected: selectedRenters,
+      selectedRenters: selectedRenters.map((id) => { const c = knownRenters.find((k) => k.id === id); return { id, name: c?.name || '', source: c?.source || 'match' }; }),
+      external: invites.map((i) => ({ id: i.id, value: i.value, type: i.type })), showExtras: false,
+    };
+    const t = setTimeout(() => {
+      if (createdRef.current) return;
+      if (isCreateGroupDraftMeaningful(d, initialSelection(matchedUserId))) saveCreateGroupDraft(user.id, d);
+      else clearCreateGroupDraft(user.id);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [user?.id, name, description, selectedRenters, invites, knownRenters, matchedUserId]);
+
+  const clearDraft = () => {
+    clearCreateGroupDraft(user?.id);
+    setDraftRestored(false);
+    setName(''); setDescription(''); setInvites([]);
+    setSelectedRenters(initialSelection(matchedUserId));
+  };
   const canCreate = name.trim().length > 0;
   const memberLimit = getMemberLimit((user as any)?.subscription?.plan || 'basic', selectedListing?.bedrooms || null);
 
@@ -107,15 +196,29 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           catch { problems.push('The listing could not be linked. You can link it from Group info.'); }
         }
 
-        if (matchedUserId) {
+        // Matches & chats get an instant in-app invite. Other Rhome renters can't (server only allows connected renters),
+        // so tell the creator to share the invite link with them instead of calling the RPC and failing.
+        if (matchedUserId && renterSplit.connected.includes(matchedUserId)) {
           // group-invites-1215: the person you started the group from gets an in-app invite (card in your chat + notification).
           try {
-            const { inviteToGroup } = await import('../../services/groupInviteService');
             await inviteToGroup(group.id, matchedUserId);
           } catch (e: any) {
             problems.push(`${matchedUserName || 'Your match'} could not be invited: ${e?.message || 'try again from Group info'}`);
           }
         }
+        const toInvite = renterSplit.connected.filter((id) => id !== user!.id && id !== matchedUserId);
+        for (const rid of toInvite) {
+          try {
+            await inviteToGroup(group.id, rid);
+          } catch (e: any) {
+            problems.push(`${renterName(rid)} could not be invited: ${e?.message || 'try again from Group info'}`);
+          }
+        }
+        if (renterSplit.others.length) {
+          problems.push(`${renterSplit.others.map(renterName).join(', ')} ${renterSplit.others.length === 1 ? "isn't" : "aren't"} a match or chat yet — share your invite link with them from the group.`);
+        }
+        createdRef.current = true;
+        await clearCreateGroupDraft(user!.id);
 
         if (invites.length > 0) {
           try {
@@ -271,6 +374,51 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           <ThemedText style={styles.charCount}>{description.length}/200</ThemedText>
         </View>
       </View>
+
+      {draftRestored ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }} testID="create-group-draft-restored">
+          <Feather name="rotate-ccw" size={13} color={theme.textMuted} />
+          <ThemedText style={{ fontSize: 12, color: theme.textMuted, fontWeight: '700' }}>Draft restored</ThemedText>
+          <Pressable onPress={clearDraft} hitSlop={8} testID="create-group-clear-draft"><ThemedText style={{ fontSize: 12, color: ACCENT, fontWeight: '700' }}>Clear draft</ThemedText></Pressable>
+        </View>
+      ) : null}
+
+      <View style={styles.divider} />
+
+      <View style={styles.sectionHeader}>
+        <Feather name="users" size={15} color={theme.textMuted} />
+        <ThemedText style={styles.sectionTitle}>Add renters from Rhome</ThemedText>
+        <ThemedText style={styles.optional}>Optional</ThemedText>
+      </View>
+      <ThemedText style={styles.sectionHint}>
+        Optional — create your group now and share your invite link right after. Matches and chats get an instant invite; for other Rhome renters, share your link.
+      </ThemedText>
+      {selectedRenters.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }} testID="create-group-selected-renters">
+          {selectedRenters.map((id) => (
+            <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,107,91,0.14)' }}>
+              <ThemedText style={{ fontSize: 12, fontWeight: '700' }}>{renterName(id)}{renterSplit.others.includes(id) ? ' · share link' : ''}</ThemedText>
+              <Pressable onPress={() => setSelectedRenters((cur) => cur.filter((x) => x !== id))} hitSlop={6} accessibilityLabel={'Remove ' + renterName(id)}>
+                <Feather name="x" size={13} color={theme.textMuted} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <Pressable
+        style={styles.searchTrigger}
+        onPress={() => setPickerOpen(true)}
+        accessibilityRole="button"
+        testID="create-group-browse-roommates"
+      >
+        <View style={styles.searchIconWrap}>
+          <Feather name="user-plus" size={16} color={theme.textMuted} />
+        </View>
+        <ThemedText style={styles.searchTriggerText}>
+          {selectedRenters.length ? `${selectedRenters.length} selected · browse more renters` : 'Browse Rhome renters'}
+        </ThemedText>
+        <Feather name="chevron-right" size={16} color={theme.textSecondary} />
+      </Pressable>
 
       <View style={styles.divider} />
 
@@ -459,6 +607,16 @@ export const CreateGroupScreen = ({ navigation, route }: any) => {
           </View>
         )}
       </Pressable>
+
+      <GroupRenterPickerModal
+        visible={pickerOpen}
+        connected={connectedRenters}
+        discoverable={discoverRenters.filter((d) => !connectedRenters.some((c) => c.id === d.id))}
+        loading={loadingPicker}
+        selected={selectedRenters}
+        onToggle={(id) => setSelectedRenters((cur) => toggleSelection(cur, id))}
+        onDone={() => setPickerOpen(false)}
+      />
 
       <GroupPropertySearchModal
         visible={showPropertySearch}

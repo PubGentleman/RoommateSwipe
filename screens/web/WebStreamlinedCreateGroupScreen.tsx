@@ -7,13 +7,18 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { createGroup, friendlyGroupCreateError, sendGroupInvites, GroupData } from '../../services/groupService';
 import { inviteToGroup } from '../../services/groupInviteService';
-import { getGroupRenterCandidates } from '../../services/groupRenterCandidatesService';
+import { getGroupRenterCandidates, getDiscoverableGroupRenters } from '../../services/groupRenterCandidatesService';
+import { GroupRenterPickerModal } from '../../components/GroupRenterPickerModal';
+import {
+  loadCreateGroupDraft, saveCreateGroupDraft, clearCreateGroupDraft, isCreateGroupDraftMeaningful, type CreateGroupDraft,
+} from '../../utils/createGroupDraft';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
 import { safeInitials } from '../../utils/displayName';
 import {
   GROUP_SIZE_CHOICES, GROUP_VIBE_OPTIONS, budgetSummary, buildGroupDescription, candidateBudget, candidateNeighborhoods,
   createButtonLabel, dispatchGroupInvites, effectiveMaxMembers, filterCandidates, initialSelection, inviteResultMessage,
-  parseExternalInvite, parseNeighborhoodInput, prefillGroupBasics, resolveGroupName, toggleSelection, withRouteRenter,
+  mergePickerRenters, parseExternalInvite, parseNeighborhoodInput, prefillGroupBasics, resolveGroupName,
+  splitSelectedByConnection, toggleSelection, withRouteRenter,
   type ExternalInvite, type GroupBasics, type GroupSizeChoice, type RenterCandidate,
 } from '../../utils/streamlinedCreateGroup';
 
@@ -51,6 +56,14 @@ export default function WebStreamlinedCreateGroupScreen() {
   const [rentersError, setRentersError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string[]>(() => initialSelection(matchedUserId));
+  const [discoverable, setDiscoverable] = useState<RenterCandidate[]>([]);
+  const [loadingDiscover, setLoadingDiscover] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // Renters restored from a draft keep their name/source even if they are not in a freshly loaded list.
+  const [restoredRenters, setRestoredRenters] = useState<RenterCandidate[]>([]);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftReady = useRef(false);
+  const draftLoadedFor = useRef<string | null>(null);
 
   const [basics, setBasics] = useState<GroupBasics>(() => prefillGroupBasics(user));
   const basicsTouched = useRef(false);
@@ -70,6 +83,7 @@ export default function WebStreamlinedCreateGroupScreen() {
 
   const [saving, setSaving] = useState(false);
   const creatingRef = useRef(false);
+  const createdDoneRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   // Profile can arrive after first render: pre-fill until the renter edits the details.
@@ -91,6 +105,92 @@ export default function WebStreamlinedCreateGroupScreen() {
     return () => { alive = false; };
   }, [user?.id, matchedUserId, matchedUserName]);
 
+  // Other discoverable Rhome renters for the in-place picker.
+  useEffect(() => {
+    let alive = true;
+    if (!user?.id) return;
+    setLoadingDiscover(true);
+    getDiscoverableGroupRenters(user.id)
+      .then((list) => { if (alive) setDiscoverable(list); })
+      .catch(() => { if (alive) setDiscoverable([]); })
+      .finally(() => { if (alive) setLoadingDiscover(false); });
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  // Restore a saved draft once per user, before any auto-save runs.
+  useEffect(() => {
+    let alive = true;
+    const uid = user?.id;
+    if (!uid || draftLoadedFor.current === uid) return;
+    draftLoadedFor.current = uid;
+    loadCreateGroupDraft(uid).then((d) => {
+      if (!alive) return;
+      if (d && isCreateGroupDraftMeaningful(d, initialSelection(matchedUserId))) {
+        setName(d.name);
+        setDescription(d.description);
+        setVibes(d.vibes);
+        setShowExtras(d.showExtras || !!d.description || d.vibes.length > 0);
+        if (d.basicsTouched) {
+          basicsTouched.current = true;
+          setBasics({ city: d.city, budgetMin: d.budgetMin, budgetMax: d.budgetMax, neighborhoods: d.neighborhoods, moveIn: d.moveIn });
+          setNeighborhoodText(d.neighborhoodText);
+        }
+        if (d.sizeTouched) { sizeTouched.current = true; setSize(d.size); }
+        const sel = [...new Set([...initialSelection(matchedUserId), ...d.selected])];
+        setSelected(sel);
+        setRestoredRenters(d.selectedRenters.map((r) => ({ id: r.id, name: r.name || 'Rhome renter', photo: null, neighborhoods: [], source: r.source })));
+        if (d.external.length) { setExternal(d.external); setShowExternal(true); }
+        setDraftRestored(true);
+      }
+      draftReady.current = true;
+    });
+    return () => { alive = false; };
+  }, [user?.id, matchedUserId]);
+
+  const knownWithSources = useMemo(() => {
+    const out: RenterCandidate[] = [];
+    const seen = new Set<string>();
+    for (const c of candidates) { if (!seen.has(c.id)) { seen.add(c.id); out.push(c); } }
+    for (const c of discoverable) { if (!seen.has(c.id)) { seen.add(c.id); out.push({ ...c, source: 'discover' }); } }
+    for (const c of restoredRenters) { if (!seen.has(c.id)) { seen.add(c.id); out.push(c); } }
+    return out;
+  }, [candidates, discoverable, restoredRenters]);
+  const split = useMemo(() => splitSelectedByConnection(selected, knownWithSources), [selected, knownWithSources]);
+
+  const currentDraft = (): CreateGroupDraft => ({
+    name, description, vibes, city: basics.city, budgetMin: basics.budgetMin, budgetMax: basics.budgetMax,
+    neighborhoods: editingBasics ? parseNeighborhoodInput(neighborhoodText) : basics.neighborhoods,
+    neighborhoodText, moveIn: basics.moveIn, basicsTouched: basicsTouched.current, size, sizeTouched: sizeTouched.current,
+    selected,
+    selectedRenters: selected.map((id) => { const c = knownWithSources.find((k) => k.id === id); return { id, name: c?.name || '', source: c?.source || 'match' }; }),
+    external, showExtras,
+  });
+
+  // Auto-save the draft whenever the form changes (after the restore attempt finished).
+  useEffect(() => {
+    if (!draftReady.current || !user?.id || creatingRef.current || createdDoneRef.current) return;
+    const d = currentDraft();
+    const t = setTimeout(() => {
+      if (creatingRef.current || createdDoneRef.current) return;
+      if (isCreateGroupDraftMeaningful(d, initialSelection(matchedUserId))) saveCreateGroupDraft(user.id, d);
+      else clearCreateGroupDraft(user.id);
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, name, description, vibes, basics, neighborhoodText, editingBasics, size, selected, external, showExtras, knownWithSources]);
+
+  const clearDraft = () => {
+    clearCreateGroupDraft(user?.id);
+    setDraftRestored(false);
+    setName(''); setDescription(''); setVibes([]); setShowExtras(false);
+    basicsTouched.current = false;
+    const b = prefillGroupBasics(user);
+    setBasics(b); setNeighborhoodText(b.neighborhoods.join(', '));
+    sizeTouched.current = false;
+    setSelected(initialSelection(matchedUserId));
+    setExternal([]); setExternalInput('');
+  };
+
   // Grow the size to fit the creator plus everyone selected.
   useEffect(() => {
     if (sizeTouched.current) return;
@@ -99,7 +199,7 @@ export default function WebStreamlinedCreateGroupScreen() {
   }, [selected.length]);
 
   const visible = useMemo(() => filterCandidates(candidates, query), [candidates, query]);
-  const nameOf = (id: string) => candidates.find((c) => c.id === id)?.name || (id === matchedUserId ? matchedUserName : '') || 'your match';
+  const nameOf = (id: string) => knownWithSources.find((c) => c.id === id)?.name || (id === matchedUserId ? matchedUserName : '') || 'your match';
   const previewName = resolveGroupName(name, basics, size);
 
   const back = () => {
@@ -107,9 +207,8 @@ export default function WebStreamlinedCreateGroupScreen() {
     catch { try { navigation.navigate('WebGroups' as any); } catch { /* no-op */ } }
   };
 
-  const browseRoommates = () => {
-    try { navigation.navigate('WebRoommates' as any); } catch { try { navigation.navigate('WebDiscover' as any); } catch { /* no-op */ } }
-  };
+  // Opens the in-place picker on top of this screen. Never navigates away, so nothing typed is lost.
+  const openPicker = () => setPickerOpen(true);
 
   const updateBasics = (patch: Partial<GroupBasics>) => { basicsTouched.current = true; setBasics((b) => ({ ...b, ...patch })); };
 
@@ -146,10 +245,16 @@ export default function WebStreamlinedCreateGroupScreen() {
       };
       const created: any = await createGroup(user.id, payload);
       if (created?.id) {
-        const result = await dispatchGroupInvites(created.id, selected, external, { inviteToGroup, sendGroupInvites });
-        notify(inviteResultMessage(groupName, result, nameOf));
+        // Only matches & chats can receive an in-app invite (server rule). Other Rhome renters get the shareable link.
+        const result = await dispatchGroupInvites(created.id, split.connected, external, { inviteToGroup, sendGroupInvites });
+        createdDoneRef.current = true;
+        await clearCreateGroupDraft(user.id);
+        setDraftRestored(false);
+        notify(inviteResultMessage(groupName, result, nameOf, split.others));
         navigation.navigate('WebMyGroup' as any, { groupId: created.id, newlyCreated: true });
       } else {
+        createdDoneRef.current = true;
+        await clearCreateGroupDraft(user.id);
         notify(`Created “${groupName}”`);
         navigation.navigate('WebGroups' as any);
       }
@@ -173,14 +278,24 @@ export default function WebStreamlinedCreateGroupScreen() {
           </Pressable>
         </View>
         <Text style={s.title}>Create a group</Text>
-        <Text style={s.subtitle}>Pick renters you're matched or chatting with on Rhome, confirm the basics, and you're done.</Text>
+        <Text style={s.subtitle}>Confirm the basics and create your group. Adding renters is optional — you'll get a shareable invite link right after.</Text>
+
+        {draftRestored ? (
+          <View style={s.draftBanner} testID="create-group-draft-restored">
+            <Feather name="rotate-ccw" size={14} color={D.muted} />
+            <Text style={s.draftText}>Draft restored</Text>
+            <Pressable onPress={clearDraft} accessibilityRole="button" testID="create-group-clear-draft" hitSlop={8}>
+              <Text style={s.linkText}>Clear draft</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         {/* Section 1: renters on Rhome */}
         <View style={s.card} testID="create-group-renters">
           <View style={s.sectionHead}>
             <View style={{ flex: 1 }}>
-              <Text style={s.sectionTitle}>Add renters from Rhome</Text>
-              <Text style={s.sectionHint}>Your roommate matches and renter chats</Text>
+              <Text style={s.sectionTitle}>Add renters from Rhome <Text style={s.optional}>(optional)</Text></Text>
+              <Text style={s.sectionHint}>Optional — create your group now and share your invite link right after. Or pick matches, chats, and other Rhome renters here.</Text>
             </View>
             {selected.length ? (
               <View style={s.countPill}><Text style={s.countPillText}>{selected.length} selected</Text></View>
@@ -213,9 +328,9 @@ export default function WebStreamlinedCreateGroupScreen() {
             <View style={s.empty} testID="create-group-no-renters">
               <Feather name="users" size={22} color={D.muted} />
               <Text style={s.emptyTitle}>{rentersError ? "Couldn't load your matches" : 'No roommate matches yet'}</Text>
-              <Text style={s.emptyText}>Browse Roommates to match with people. You can still create your group now and invite them later.</Text>
-              <Pressable onPress={browseRoommates} style={s.outlineBtn} accessibilityRole="button" testID="create-group-browse-roommates">
-                <Text style={s.outlineBtnText}>Browse Roommates</Text>
+              <Text style={s.emptyText}>No matches yet? Browse other Rhome renters right here, or create your group now and share your invite link.</Text>
+              <Pressable onPress={openPicker} style={s.outlineBtn} accessibilityRole="button" testID="create-group-browse-roommates">
+                <Text style={s.outlineBtnText}>Browse Rhome renters</Text>
               </Pressable>
             </View>
           ) : visible.length === 0 ? (
@@ -253,6 +368,32 @@ export default function WebStreamlinedCreateGroupScreen() {
               })}
             </View>
           )}
+          {candidates.length > 0 ? (
+            <Pressable onPress={openPicker} style={[s.outlineBtn, { alignSelf: 'flex-start', marginTop: 10 }]} accessibilityRole="button" testID="create-group-open-picker">
+              <Text style={s.outlineBtnText}>Browse more Rhome renters</Text>
+            </Pressable>
+          ) : null}
+
+          {selected.length ? (
+            <View style={s.selectedWrap} testID="create-group-selected-renters">
+              {selected.map((id) => {
+                const other = split.others.includes(id);
+                return (
+                  <View key={id} style={s.selectedChip}>
+                    <Text style={s.selectedChipText} numberOfLines={1}>{nameOf(id)}{other ? ' · share link' : ''}</Text>
+                    <Pressable onPress={() => setSelected((cur) => cur.filter((x) => x !== id))} accessibilityRole="button" accessibilityLabel={'Remove ' + nameOf(id)} hitSlop={6}>
+                      <Feather name="x" size={13} color={D.muted} />
+                    </Pressable>
+                  </View>
+                );
+              })}
+              {split.others.length ? (
+                <Text style={s.helper} testID="create-group-share-link-note">
+                  Renters marked “share link” aren't a match or chat yet, so they can't get an in-app invite. Share your invite link with them after you create the group.
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         {/* Section 2: quick basics */}
@@ -373,6 +514,15 @@ export default function WebStreamlinedCreateGroupScreen() {
           {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.ctaText}>{cta}</Text>}
         </Pressable>
       </ScrollView>
+      <GroupRenterPickerModal
+        visible={pickerOpen}
+        connected={candidates}
+        discoverable={discoverable.filter((d) => !candidates.some((c) => c.id === d.id))}
+        loading={loadingRenters || loadingDiscover}
+        selected={selected}
+        onToggle={(id) => setSelected((cur) => toggleSelection(cur, id))}
+        onDone={() => setPickerOpen(false)}
+      />
     </WebPage>
   );
 }
@@ -465,6 +615,11 @@ const s = StyleSheet.create({
 
   externalRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   externalItem: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: D.hairline, backgroundColor: D.inputBg },
+  draftBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: D.hairline, backgroundColor: D.card, marginBottom: 12 },
+  draftText: { fontSize: 12, fontWeight: '700', color: D.muted },
+  selectedWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12, alignItems: 'center' },
+  selectedChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: D.coralTint, maxWidth: '100%' },
+  selectedChipText: { fontSize: 12, fontWeight: '700', color: D.ink, flexShrink: 1 },
   outlineBtn: { marginTop: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: D.ink, backgroundColor: D.card },
   outlineBtnText: { fontSize: 13, fontWeight: '700', color: D.ink },
 
