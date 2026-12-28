@@ -14,6 +14,8 @@ export type MobileDeckCard = {
   tags: string[];
   photo?: string;
   piTake?: string;
+  match?: number;
+  matchKnown?: boolean;
 };
 
 /**
@@ -95,6 +97,17 @@ export function MobileRoommateDeck({
             ) : (
               <View style={st.photoFallback}><Text style={st.photoInitial}>{card.name.slice(0, 1)}</Text></View>
             )}
+            {card.match && card.match > 0 ? (
+              <View style={st.matchPillWrap} pointerEvents="none" testID={'mobile-roommate-match-' + card.id}>
+                {card.matchKnown === false ? (
+                  <View style={[st.matchPill, { backgroundColor: '#FFF0EE' }]}><Text style={[st.matchPillText, { color: '#C62F28' }]}>New</Text></View>
+                ) : (
+                  <View style={[st.matchPill, { backgroundColor: card.match >= 80 ? '#3ECF8E' : card.match >= 65 ? '#FFB000' : card.match >= 50 ? '#FB923C' : '#e74c3c' }]}>
+                    <Text style={[st.matchPillText, { color: card.match >= 50 ? '#111111' : '#FFFFFF' }]}>{card.match}% Match</Text>
+                  </View>
+                )}
+              </View>
+            ) : null}
             <View style={st.progressRow}>
               <View style={[st.progress, st.progressOn]} />
               <View style={st.progress} />
@@ -163,6 +176,9 @@ const st = StyleSheet.create({
   photoImg: { width: '100%', height: '100%' },
   photoFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: MD.coralTint },
   photoInitial: { fontSize: 64, fontWeight: '800', color: MD.coralText },
+  matchPillWrap: { position: 'absolute' as any, left: 12, bottom: 12 },
+  matchPill: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999 },
+  matchPillText: { fontSize: 15, fontWeight: '800' },
   progressRow: { position: 'absolute' as any, top: 10, left: 12, right: 12, flexDirection: 'row', gap: 6 },
   progress: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.55)' },
   progressOn: { backgroundColor: '#FFFFFF' },

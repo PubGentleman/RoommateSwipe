@@ -181,3 +181,35 @@ export function dragSignalLine(direction: SwipeDirection | null, signals: readon
   if (direction === 'left') return 'Pass';
   return signals.length ? signals[0] : '';
 }
+
+/** Shown briefly when the swipe deck loops back to profiles the renter passed on. */
+export const DECK_LOOP_NOTE = 'Back to the start — reviewing profiles you passed on';
+
+/**
+ * Profiles to bring back when the swipe deck runs out: only ones the renter passed on (or skipped),
+ * never anyone they liked, matched with, or blocked. Keeps the deck's existing order.
+ * An empty result means "keep the normal empty / clear-filters state".
+ */
+export function deckLoopCandidates<T extends { id: string }>(
+  deck: readonly T[],
+  opts: {
+    passedIds: ReadonlySet<string>;
+    likedIds?: ReadonlySet<string> | null;
+    matchedIds?: ReadonlySet<string> | null;
+    blockedIds?: ReadonlySet<string> | null;
+  },
+): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const c of deck) {
+    if (!c || !c.id || seen.has(c.id)) continue;
+    if (!opts.passedIds.has(c.id)) continue;
+    if (opts.likedIds?.has(c.id)) continue;
+    if (opts.matchedIds?.has(c.id)) continue;
+    if (opts.blockedIds?.has(c.id)) continue;
+    seen.add(c.id);
+    out.push(c);
+  }
+  return out;
+}
+

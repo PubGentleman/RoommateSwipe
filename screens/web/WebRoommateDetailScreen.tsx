@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { SubwayBullets } from '../../components/ui/DirectionACard';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -30,6 +30,7 @@ import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser } from '../../services/moderationService';
 import { isAlreadyBlockedError } from '../../utils/chatSafety';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
+import { photoSwipeStep, photoWheelStep, stepPhotoIndex } from '../../utils/photoSwipe';
 
 import { palette } from '../../constants/tokens';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
@@ -54,6 +55,14 @@ function matchPillColor(score: number): string {
   if (score >= 80) return GREEN;
   if (score >= 60) return AMBER;
   return RED;
+}
+
+/** Color-coded match pill (Dec 28 2026): green >= 80, amber >= 65, orange >= 50, coral below. Dark ink on every tone. */
+function detailMatchTone(score: number): { bg: string; fg: string } {
+  if (score >= 80) return { bg: '#3ECF8E', fg: '#111111' };
+  if (score >= 65) return { bg: '#FFB000', fg: '#111111' };
+  if (score >= 50) return { bg: '#FB923C', fg: '#111111' };
+  return { bg: '#FF5A4A', fg: '#111111' };
 }
 
 function matchLabel(score: number): string {
@@ -101,6 +110,10 @@ export default function WebRoommateDetailScreen() {
   const [breakdown, setBreakdown] = useState<CompatibilityBreakdown | null>(null);
   const [busy, setBusy] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
+  const photoGesture = useRef<{ x: number; y: number; kind: 'touch' | 'mouse'; pointerId?: number } | null>(null);
+  const wheelLockUntil = useRef(0);
+  const photoCountRef = useRef(0);
+  const stepPhotoRef = useRef<(delta: number) => void>(() => {});
   const [sentAction, setSentAction] = useState<'none' | 'like' | 'super_interest' | 'matched'>('none');
   const [whyOpen, setWhyOpen] = useState(false);
   const [safetyOpen, setSafetyOpen] = useState(false);
@@ -392,12 +405,67 @@ export default function WebRoommateDetailScreen() {
   })();
   const hoodPill = neighborhoods.length > 0 ? neighborhoods[0] : (profile?.city || '');
   const photoCount = photos.length;
-  const stepPhoto = (delta: number) => setActivePhoto((i) => (photoCount ? (i + delta + photoCount) % photoCount : 0));
+  const stepPhoto = (delta: number) => setActivePhoto((i) => stepPhotoIndex(i, delta, photoCount));
+
+  // Horizontal photo swipe (Dec 28 2026): touch swipe on mobile web, mouse/pointer drag and horizontal
+  // trackpad scroll on desktop. Only a clearly horizontal gesture (>= 35px and wider than it is tall)
+  // changes the photo, so vertical page scrolling is never hijacked. Arrows, dots, counter and
+  // thumbnails all read activePhoto, so they stay in sync.
+  photoCountRef.current = photoCount;
+  stepPhotoRef.current = stepPhoto;
+  const beginPhotoGesture = (x: number, y: number, kind: 'touch' | 'mouse', pointerId?: number) => {
+    photoGesture.current = { x, y, kind, pointerId };
+  };
+  const endPhotoGesture = (x: number, y: number, kind: 'touch' | 'mouse') => {
+    const start = photoGesture.current;
+    if (!start || start.kind !== kind) return;
+    photoGesture.current = null;
+    if (photoCountRef.current < 2) return;
+    const step = photoSwipeStep(x - start.x, y - start.y);
+    if (step) stepPhotoRef.current(step);
+  };
+  const touchPoint = (e: any) => {
+    const ne = e?.nativeEvent ?? e;
+    const t = ne?.changedTouches?.[0] ?? ne?.touches?.[0];
+    return t ? { x: Number(t.clientX ?? t.pageX ?? 0), y: Number(t.clientY ?? t.pageY ?? 0) } : null;
+  };
+  const heroSwipeHandlers: any = Platform.OS === 'web' ? {
+    onTouchStart: (e: any) => { const t = touchPoint(e); if (t) beginPhotoGesture(t.x, t.y, 'touch'); },
+    onTouchEnd: (e: any) => { const t = touchPoint(e); if (t) endPhotoGesture(t.x, t.y, 'touch'); },
+    onTouchCancel: () => { if (photoGesture.current?.kind === 'touch') photoGesture.current = null; },
+    onPointerDown: (e: any) => {
+      const ne = e?.nativeEvent ?? e;
+      if (!ne || ne.pointerType === 'touch') return; // touch is handled by the touch events above
+      if (ne.button != null && ne.button !== 0) return;
+      beginPhotoGesture(Number(ne.clientX ?? 0), Number(ne.clientY ?? 0), 'mouse', ne.pointerId);
+      try { e?.currentTarget?.setPointerCapture?.(ne.pointerId); } catch { /* no capture */ }
+    },
+    onPointerUp: (e: any) => {
+      const ne = e?.nativeEvent ?? e;
+      if (!ne || ne.pointerType === 'touch') return;
+      endPhotoGesture(Number(ne.clientX ?? 0), Number(ne.clientY ?? 0), 'mouse');
+    },
+    onPointerCancel: () => { if (photoGesture.current?.kind === 'mouse') photoGesture.current = null; },
+    onWheel: (e: any) => {
+      const ne = e?.nativeEvent ?? e;
+      if (!ne || photoCountRef.current < 2) return;
+      const step = photoWheelStep(Number(ne.deltaX ?? 0), Number(ne.deltaY ?? 0));
+      if (!step) return;
+      const now = Date.now();
+      if (now < wheelLockUntil.current) return;
+      wheelLockUntil.current = now + 350;
+      stepPhotoRef.current(step);
+    },
+  } : {};
 
   /* ===== Photo hero (R1 photo language) ===== */
   const hero = (
     <View>
-      <View style={[s.hero, { height: isTwoCol ? 392 : 372 }]} testID="roommate-detail-hero">
+      <View
+        style={[s.hero, { height: isTwoCol ? 392 : 372 }, Platform.OS === 'web' && photoCount > 1 ? ({ touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as any) : null]}
+        testID="roommate-detail-hero"
+        {...heroSwipeHandlers}
+      >
         {photos[activePhoto] ? (
           <Image source={{ uri: photos[activePhoto] }} style={[s.photoImg, Platform.OS === 'web' ? ({ objectPosition: 'center 18%' } as any) : null]} resizeMode="cover" />
         ) : (
@@ -451,9 +519,9 @@ export default function WebRoommateDetailScreen() {
       <View style={s.idTopRow}>
         <Text style={[s.name, { fontSize: isTwoCol ? 26 : 24 }]}>{nameWithAge(displayNameOf(user, '') || firstName, renterAgeForViewer(me as any, user ? { ...user, id: user.id ?? userId } : null))}</Text>
         {breakdown ? (
-          <View style={s.matchBadge}>
-            <Feather name="heart" size={13} color={D3.green} />
-            <Text style={s.matchBadgeText}>{score}% {matchLabel(score)}</Text>
+          <View style={[s.matchBadge, { backgroundColor: detailMatchTone(score).bg }]} testID="roommate-detail-match">
+            <Feather name="heart" size={13} color={detailMatchTone(score).fg} />
+            <Text style={[s.matchBadgeText, { color: detailMatchTone(score).fg }]}>{score}% {matchLabel(score)}</Text>
           </View>
         ) : null}
       </View>
