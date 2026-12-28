@@ -275,9 +275,10 @@ describe('web action-triggered profile gate (native rules)', () => {
 });
 
 describe('wiring across the four surfaces', () => {
-  it('web Roommates has the daily question card, first-session prompt, quick pop-up and swipe gate', () => {
+  it('web Roommates has no inline daily question card, and keeps the first-session prompt, quick pop-up and swipe gate', () => {
     const s = read('screens/web/WebRoommatesScreen.tsx');
-    expect(s).toContain('<WebDailyQuestionCard />');
+    // Dec 28 2026 (Errol): the inline Question of the Day card above the Roommates deck is removed; progressive pop-ups ask the questions.
+    expect(s).not.toContain('<WebDailyQuestionCard');
     expect(s).toContain('<WebProfileCompletionPrompt />');
     expect(s).toContain('<QuickMatchQuestionPrompt surface="roommates" />');
     expect(s).toContain("guardProfileGate('swipe')");

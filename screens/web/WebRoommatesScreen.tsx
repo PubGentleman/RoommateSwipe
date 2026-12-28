@@ -38,9 +38,10 @@ import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/
 import { roommateTagIcon } from '../../theme/cardDesignA1R1';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 import { RoommateSwipeDeck } from '../../components/RoommateSwipeDeck';
+import { sendSuperInterest } from '../../services/superInterestService';
+import { cleanlinessWord, noiseWord, isRedundantLookingFor } from '../../utils/roommateCardLabels';
 import { orderSwipeDeck, piOrderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, type SwipeViewMode } from '../../utils/roommateSwipe';
 import { loadPiSkipSignals, persistPiSwipeSignal, type PiSwipeSignal } from '../../utils/piMatchmaker';
-import { WebDailyQuestionCard } from '../../components/web/WebDailyQuestionCard';
 import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompletionPrompt';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
@@ -432,6 +433,26 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     }
   };
 
+  // Super Like from the swipe bar: same server path as the web Roommate Detail "Send Super Interest" button
+  // (send_super_interest, draft 75) and the native Roommates star button.
+  const onSuperLike = async (c: RoommateCard) => {
+    if (!user || likedIds.has(c.id)) return;
+    if (!guardProfileGate('super_interest')) return;
+    recordQuickMatchSwipe();
+    if (user.piChatLearningOptIn === true) { void persistPiSwipeSignal(user.id, c, 'like', true).then(setPiSkipSignals); }
+    setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
+    hide(c.id);
+    try {
+      const r = await sendSuperInterest(user.id, c.id, c.matchKnown ? c.match : null);
+      notify(r.spentFrom === 'already_sent' ? 'You already sent ' + c.name + ' a Super Like.' : 'Super Like sent to ' + c.name + '!');
+    } catch (err: any) {
+      setLikedIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
+      setHiddenIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
+      setSwipeDoneIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
+      notify(err?.message || 'Could not send Super Like');
+    }
+  };
+
   // Roommate card swipe deck (Dec 27): Swipe view by default, List keeps the full grid.
   const [viewMode, setViewMode] = useState<SwipeViewMode>('swipe');
   const [swipeDoneIds, setSwipeDoneIds] = useState<Set<string>>(new Set());
@@ -475,7 +496,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     });
   };
 
-  const renderRoommateCard = (c: RoommateCard, cardWidth: string) => {
+  const renderRoommateCard = (c: RoommateCard, cardWidth: string, inSwipeDeck = false) => {
                 const chips = [
                   c.work || '',
                   c.boosted ? 'BOOSTED' : '',
@@ -493,7 +514,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                       <CardPhotoCarousel
                         photos={c.photos}
                         fallbackPhoto={c.photo}
-                        style={s.photoBox}
+                        style={[s.photoBox, inSwipeDeck ? (desktopWeb ? s.photoBoxSwipeDesktop : s.photoBoxSwipeMobile) : null]}
                         placeholder={(
                           <View style={[s.photoFallback, { backgroundColor: '#E8E8E4' }]}>
                             <Text style={[s.fallbackInitials, { color: '#4A4F55' }]}>{c.name[0]?.toUpperCase() || 'R'}</Text>
@@ -551,7 +572,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         </View>
                         {/* R1 identity line: the same neighborhood, status, hosting, work, zodiac, verified and move-in items as one wrapping row. */}
                         <View style={s.identityLine}>
-                        {c.neighborhood ? <Text style={s.cardHoodLine} numberOfLines={1}>{c.neighborhood.toUpperCase()}</Text> : null}
+                        {/* Neighborhood already sits in the pill on the photo; don't repeat it right below. */}
                         {c.alsoHosting ? <Text style={s.cardSubLine} testID="deck-also-hosting">Also hosting</Text> : null}
                         {c.whatIDo ? (
                           <View style={s.idItem}>
@@ -573,8 +594,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                           </View>
                         ) : null}
                         </View>
-                        {c.bio ? <Text style={s.cardBio} numberOfLines={2} testID={'roommate-bio-' + c.id}>{c.bio}</Text> : null}
-                        {c.lookingFor ? <Text style={s.cardSubLine} numberOfLines={1}>{'Looking for: ' + c.lookingFor}</Text> : null}
+                        {c.bio ? <Text style={s.cardBio} numberOfLines={inSwipeDeck ? 1 : 2} testID={'roommate-bio-' + c.id}>{c.bio}</Text> : null}
+                        {c.lookingFor && !isRedundantLookingFor(c.lookingFor) ? <Text style={s.cardSubLine} numberOfLines={1}>{'Looking for: ' + c.lookingFor}</Text> : null}
                         {c.why && c.why.length && c.why[0] !== c.transitWhy ? (
                           <View style={s.whyRow}>
                             <Feather name="star" size={14} color="#4A4F55" style={{ marginTop: 2 } as any} />
@@ -586,9 +607,9 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         const pr: any = c.profileRow || {};
                         const life: string[] = [];
                         const add = (label: string, v: any) => { if (v === null || v === undefined || v === '') return; const t = typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v).replace(/_/g, ' '); life.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1)); };
-                        add('Cleanliness', pr.cleanliness);
+                        { const w = cleanlinessWord(pr.cleanliness); if (w) life.push(w); }
                         add('Sleep', pr.sleep_schedule);
-                        add('Noise', pr.noise_tolerance);
+                        { const w = noiseWord(pr.noise_tolerance); if (w) life.push(w); }
                         add('Smoking', pr.smoking);
                         add('Pets', pr.pets_okay ?? pr.pets);
                         add('Guests', pr.guest_policy ?? pr.guests);
@@ -622,6 +643,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                       />
                     </View>
 
+                    {/* Swipe view uses the single 4-button bar under the deck; List view keeps Pass / Interested. */}
+                    {inSwipeDeck ? null : (
                     <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#E4E6EB' }}>
                       <Pressable
                         onPress={() => onPass(c)}
@@ -643,6 +666,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         <Text style={{ fontSize: 15, fontWeight: '800', color: '#111111' }}>{isLiked ? 'Interested ✓' : 'Interested'}</Text>
                       </Pressable>
                     </View>
+                    )}
                   </View>
                 )  };
 
@@ -912,8 +936,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           ) : null}
         </View>
 
-        <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: 24, paddingTop: 24 }}>
-          <WebDailyQuestionCard />
+        <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: 24, paddingTop: viewMode === 'swipe' ? 10 : 24 }}>
           {/* Results info */}
           <RenterSwipeCounter />
           {viewMode === 'swipe' ? null : (
@@ -957,7 +980,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           ) : null}
 
           {cards.length > 0 ? (
-            <View style={vs.row} testID="roommate-view-toggle" accessibilityRole="tablist">
+            <View style={[vs.row, viewMode === 'swipe' ? { marginBottom: 8 } : null]} testID="roommate-view-toggle" accessibilityRole="tablist">
               {(['swipe', 'list'] as SwipeViewMode[]).map((mode) => {
                 const on = viewMode === mode;
                 return (
@@ -1033,7 +1056,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   onUndo={() => { void onUndo(); }}
                   onPass={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); void onPass(c); }}
                   onConnect={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
-                  renderCard={(c) => renderRoommateCard(c, '100%')}
+                  renderCard={(c) => renderRoommateCard(c, '100%', true)}
+                  onSuperLike={(c) => { if (!guardProfileGate('super_interest')) return; markDone(c.id); void onSuperLike(c); }}
                 />
               );
             })()
@@ -1195,6 +1219,9 @@ const s = StyleSheet.create({
   cardHover: Platform.OS === 'web'
     ? ({ boxShadow: '0 8px 24px rgba(15, 23, 42, 0.16)', transform: 'translateY(-2px)' } as any)
     : {},
+  // Swipe view: a shorter photo keeps the card + 4-button bar above the fold (Dec 28 2026).
+  photoBoxSwipeDesktop: { aspectRatio: 2.05 },
+  photoBoxSwipeMobile: { aspectRatio: 1.5 },
   photoBox: { width: '100%', aspectRatio: 4 / 3, position: 'relative' as any, backgroundColor: '#E4E6EB', overflow: 'hidden' },
   photoImg: { width: '100%', height: '100%' },
   photoFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },

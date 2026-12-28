@@ -41,6 +41,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   onConnect,
   canUndo,
   onUndo,
+  onSuperLike,
   desktop,
   position,
   total,
@@ -52,6 +53,8 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   onConnect: (card: T) => void;
   canUndo?: boolean;
   onUndo?: () => void;
+  /** Super Like (star): sends a Super Interest, same as the native Roommates star button. */
+  onSuperLike?: (card: T) => void;
   /** Desktop web: show click fallback buttons + enable arrow keys. */
   desktop?: boolean;
   position?: number;
@@ -165,6 +168,17 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
     }),
   ).current;
 
+  // Super Like: fly the card up, then hand it to the parent's real Super Interest handler.
+  const superLike = useCallback(() => {
+    const card = activeRef.current;
+    if (!card || flying.current || !onSuperLike) return;
+    flying.current = true;
+    Animated.timing(dx, { toValue: 0, duration: 1, useNativeDriver: false }).start(() => {
+      onSuperLike(card);
+      flying.current = false;
+    });
+  }, [dx, onSuperLike]);
+
   // Desktop keyboard arrows (Left = Pass, Right = Connect), ignored while typing.
   useEffect(() => {
     if (!IS_WEB || !desktop || typeof window === 'undefined') return;
@@ -265,18 +279,9 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
         </Animated.View>
       </View>
 
-      {/* Explicit fallback buttons (always available; primary fallback on desktop) */}
-      <View style={st.actions} testID="roommate-swipe-actions">
-        <Pressable
-          onPress={() => commit('pass')}
-          accessibilityRole="button"
-          accessibilityLabel={'Pass on ' + active.name}
-          testID="roommate-swipe-pass"
-          style={({ hovered }: any) => [st.btn, st.btnPass, hovered ? { borderColor: '#111111' } : null]}
-        >
-          <Feather name="x" size={20} color="#111111" />
-          <Text style={st.btnText}>Pass</Text>
-        </Pressable>
+      {/* Single 4-button swipe action bar (Dec 28 2026, Errol): Undo · Pass · Super Like · Connect.
+          Desktop: compact icon + label pills. Mobile web: round icon buttons with labels underneath (fits 390px). */}
+      <View style={[st.actions, desktop ? null : st.actionsMobile]} testID="roommate-swipe-actions">
         {onUndo ? (
           <Pressable
             onPress={onUndo}
@@ -285,10 +290,65 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
             accessibilityLabel="Undo last swipe"
             accessibilityState={{ disabled: !canUndo }}
             testID="roommate-swipe-undo"
-            style={[st.btn, st.btnUndo, !canUndo ? { opacity: 0.45 } : null]}
+            style={({ hovered }: any) => [desktop ? [st.btn, st.btnUndo] : st.actionCol, !canUndo ? { opacity: 0.45 } : null, hovered && canUndo && desktop ? { borderColor: '#B8860B' } : null]}
           >
-            <Feather name="rotate-ccw" size={18} color="#111111" />
-            <Text style={st.btnText}>Undo</Text>
+            {desktop ? (
+              <>
+                <Feather name="rotate-ccw" size={18} color="#B8860B" />
+                <Text style={st.btnText}>Undo</Text>
+              </>
+            ) : (
+              <>
+                <View style={[st.circle, st.circleUndo]}>
+                  <Feather name="rotate-ccw" size={20} color="#B8860B" />
+                </View>
+                <Text style={st.actionLabel}>Undo</Text>
+              </>
+            )}
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => commit('pass')}
+          accessibilityRole="button"
+          accessibilityLabel={'Pass on ' + active.name}
+          testID="roommate-swipe-pass"
+          style={({ hovered }: any) => (desktop ? [st.btn, st.btnPass, hovered ? { borderColor: '#111111' } : null] : st.actionCol)}
+        >
+          {desktop ? (
+            <>
+              <Feather name="x" size={20} color="#111111" />
+              <Text style={st.btnText}>Pass</Text>
+            </>
+          ) : (
+            <>
+              <View style={[st.circle, st.circlePass]}>
+                <Feather name="x" size={26} color="#111111" />
+              </View>
+              <Text style={st.actionLabel}>Pass</Text>
+            </>
+          )}
+        </Pressable>
+        {onSuperLike ? (
+          <Pressable
+            onPress={() => superLike()}
+            accessibilityRole="button"
+            accessibilityLabel={'Super Like ' + active.name}
+            testID="roommate-swipe-superlike"
+            style={({ hovered }: any) => (desktop ? [st.btn, st.btnSuper, hovered ? { backgroundColor: '#FFB800' } : null] : st.actionCol)}
+          >
+            {desktop ? (
+              <>
+                <Feather name="star" size={20} color="#111111" />
+                <Text style={st.btnText}>Super Like</Text>
+              </>
+            ) : (
+              <>
+                <View style={[st.circle, st.circleSuper]}>
+                  <Feather name="star" size={24} color="#111111" />
+                </View>
+                <Text style={[st.actionLabel, st.actionLabelSuper]}>Super Like</Text>
+              </>
+            )}
           </Pressable>
         ) : null}
         <Pressable
@@ -296,10 +356,21 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
           accessibilityRole="button"
           accessibilityLabel={'Connect with ' + active.name}
           testID="roommate-swipe-connect"
-          style={[st.btn, st.btnConnect]}
+          style={desktop ? [st.btn, st.btnConnect] : st.actionCol}
         >
-          <Feather name="heart" size={20} color="#111111" />
-          <Text style={st.btnText}>Connect</Text>
+          {desktop ? (
+            <>
+              <Feather name="heart" size={20} color="#111111" />
+              <Text style={st.btnText}>Connect</Text>
+            </>
+          ) : (
+            <>
+              <View style={[st.circle, st.circleConnect]}>
+                <Feather name="heart" size={28} color="#111111" />
+              </View>
+              <Text style={st.actionLabel}>Connect</Text>
+            </>
+          )}
         </Pressable>
       </View>
     </View>
@@ -308,7 +379,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
 
 const st = StyleSheet.create({
   wrap: { width: '100%', alignItems: 'center', paddingTop: 4 },
-  hud: { width: '100%', maxWidth: 520, paddingHorizontal: 4, marginBottom: 12, gap: 8 },
+  hud: { width: '100%', maxWidth: 520, paddingHorizontal: 4, marginBottom: 8, gap: 6 },
   hudHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   hudRank: { fontSize: 14, fontWeight: '700', color: '#111111' },
   hudHint: { fontSize: 14, color: '#4A4F55' },
@@ -325,11 +396,21 @@ const st = StyleSheet.create({
   stampRight: { left: 18, borderColor: '#0F7A3D', transform: [{ rotate: '-12deg' }] },
   stampLeft: { right: 18, borderColor: '#4B5563', transform: [{ rotate: '12deg' }] },
   stampText: { fontSize: 22, fontWeight: '800', letterSpacing: 1 },
-  actions: { flexDirection: 'row', gap: 12, marginTop: 18, justifyContent: 'center', alignItems: 'center' },
-  btn: { minHeight: 48, minWidth: 104, paddingHorizontal: 18, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  btnPass: { backgroundColor: '#F2F3F5', borderWidth: 1, borderColor: '#E5E7EB' },
-  btnUndo: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', minWidth: 88 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'nowrap' },
+  btn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, ...(IS_WEB ? ({ cursor: 'pointer' } as any) : {}) },
+  btnUndo: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E8D9A8' },
+  btnPass: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E5E7EB' },
+  btnSuper: { backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#F0A500', ...(IS_WEB ? ({ boxShadow: '0 2px 8px rgba(240,165,0,0.35)' } as any) : {}) },
   btnConnect: { backgroundColor: '#FF5A4A' },
+  actionsMobile: { gap: 22, alignItems: 'flex-start', marginTop: 14 },
+  actionCol: { alignItems: 'center', gap: 6, minWidth: 64, ...(IS_WEB ? ({ cursor: 'pointer' } as any) : {}) },
+  circle: { alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
+  circleUndo: { width: 48, height: 48, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E8D9A8' },
+  circlePass: { width: 58, height: 58, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E5E7EB' },
+  circleSuper: { width: 54, height: 54, backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#F0A500', ...(IS_WEB ? ({ boxShadow: '0 2px 8px rgba(240,165,0,0.35)' } as any) : {}) },
+  circleConnect: { width: 62, height: 62, backgroundColor: '#FF5A4A' },
+  actionLabel: { fontSize: 14, fontWeight: '700', color: '#111111' },
+  actionLabelSuper: { color: '#8A5A00' },
   btnText: { fontSize: 15, fontWeight: '700', color: '#111111' },
   empty: { alignItems: 'center', padding: 32, gap: 10 },
   emptyText: { fontSize: 15, color: '#4A4F55', textAlign: 'center' },

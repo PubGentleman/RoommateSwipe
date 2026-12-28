@@ -176,9 +176,9 @@ describe('R1 roommate card elements kept and restyled', () => {
     expect(src).toContain("c.genderLabel || ''");
   });
 
-  it('native roommate swipe card keeps Pass / Save / Connect and lifts card text to the 14px floor', () => {
+  it('native roommate swipe card uses the single Undo / Pass / Super Like / Connect bar and lifts card text to the 14px floor', () => {
     const src = read('screens/renter/RoommatesScreen.tsx');
-    for (const needle of ['native-roommate-pass', 'native-roommate-save', 'native-roommate-connect', 'native-roommate-photo-count', 'native-roommate-lifestyle', 'deck-also-hosting', "Pi's Take"]) {
+    for (const needle of ['native-roommate-undo', 'native-roommate-pass', 'native-roommate-superlike', 'native-roommate-connect', 'native-roommate-photo-count', 'native-roommate-lifestyle', 'deck-also-hosting', "Pi's Take"]) {
       expect(src, needle).toContain(needle);
     }
     for (const k of ['cardJob', 'cardBio', 'tagDarkText', 'photoCountPillText']) {

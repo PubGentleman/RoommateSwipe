@@ -98,7 +98,6 @@ import { WhyThisMatchModal } from '../../components/WhyThisMatchModal';
 import InsightChip from '../../components/InsightChip';
 import { generateAlgorithmicInsights, selectCardInsight, getEnhancedInsight, QuickInsight } from '../../services/quickInsightService';
 import { getCachedOrGenerateInsight, getCachedDeckRanking } from '../../services/piMatchingService';
-import { DailyQuestionCard } from '../../components/DailyQuestionCard';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -115,6 +114,7 @@ import { RenterSwipeCounter } from '../../components/renterPaywall/RenterSwipeCo
 import { palette } from '../../constants/tokens';
 import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
 import { humanizePiRefTokens } from '../../utils/piRefTokens';
+import { cleanlinessWord, noiseWord } from '../../utils/roommateCardLabels';
 const PROFILE_PROMPT_KEY = 'hasSeenProfilePrompt';
 const PROFILE_PROMPT_DISMISS_KEY = 'profile_prompt_dismissed_date';
 const PROFILE_PROMPT_COOLDOWN_DAYS = 7;
@@ -1687,7 +1687,6 @@ const RoommatesScreenInner = () => {
           rightSwipeCount={rightSwipeCount}
           totalSwipeCount={totalSwipeCount}
         />
-        <DailyQuestionCard />
         <View style={styles.emptyState}>
           <Feather name={getActiveFilterCount(matchFilters) > 0 ? 'filter' : 'users'} size={64} color="rgba(255,255,255,0.35)" />
           <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>
@@ -1987,7 +1986,6 @@ const RoommatesScreenInner = () => {
         onDismissed={() => {}}
       />
 
-      <DailyQuestionCard />
 
       {canSeeAIMatch && bestMatch ? (
         <Animated.View entering={FadeInDown.duration(400)} style={styles.bestMatchBanner}>
@@ -2255,7 +2253,8 @@ const RoommatesScreenInner = () => {
                 const mv = cp.moveInDate || cp.preferences?.moveInDate || pd.move_in_date;
                 if (mv) { const label = formatRoommateMoveIn(mv); if (label) bits.push(label); }
                 const add = (label: string, v: any) => { if (v === null || v === undefined || v === '') return; const t = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v).replace(/_/g, ' '); bits.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1)); };
-                add('Cleanliness', pd.cleanliness ?? cp.lifestyle?.cleanliness);
+                { const w = cleanlinessWord(pd.cleanliness ?? cp.lifestyle?.cleanliness); if (w) bits.push(w); }
+                { const w = noiseWord(pd.noise_tolerance ?? cp.lifestyle?.noiseTolerance); if (w) bits.push(w); }
                 add('Sleep', pd.sleep_schedule);
                 add('Smoking', pd.smoking ?? cp.lifestyle?.smoking);
                 add('Pets', pd.pets_okay ?? pd.pets ?? cp.lifestyle?.pets);
@@ -2446,72 +2445,38 @@ const RoommatesScreenInner = () => {
         )}
       </View>
 
-      {roommatesEmbedded ? (
-      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 28, paddingVertical: 10 }} testID="native-roommate-actions">
+      {/* Single 4-button swipe action bar on iOS + Android (Dec 28 2026, Errol): Undo · Pass · Super Like · Connect */}
+      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 22, paddingVertical: 10 }} testID="native-roommate-actions" ref={roommatesTour.setRef('matchInsights')} collapsable={false}>
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={() => handleSwipeAction('nope')} accessibilityRole="button" accessibilityLabel="Pass" testID="native-roommate-pass" style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: theme.card || '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={handleUndo} disabled={!lastSwipedProfile} accessibilityRole="button" accessibilityLabel="Undo last swipe" accessibilityState={{ disabled: !lastSwipedProfile }} testID="native-roommate-undo" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: theme.card || '#FFFFFF', borderWidth: 1.5, borderColor: '#E8D9A8', alignItems: 'center', justifyContent: 'center', opacity: lastSwipedProfile ? 1 : 0.45 }}>
+            <Feather name="rotate-ccw" size={20} color="#B8860B" />
+          </Pressable>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Undo</Text>
+        </View>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Pressable onPress={() => handleSwipeAction('nope')} accessibilityRole="button" accessibilityLabel="Pass" testID="native-roommate-pass" style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: theme.card || '#FFFFFF', borderWidth: 1.5, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' }}>
             <Feather name="x" size={26} color={theme.text || '#111111'} />
           </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary }}>Pass</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Pass</Text>
         </View>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={() => { if (currentProfile?.id) toggleNativeSavedRoommate(String(currentProfile.id)); }} accessibilityRole="button" accessibilityLabel="Save" testID="native-roommate-save" style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFE9E6', alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="bookmark" size={24} color="#111111" />
+        <Animated.View style={[{ alignItems: 'center', gap: 6 }, superInterestBtnStyle]} ref={roommatesTour.setRef('superLike')} collapsable={false}>
+          <Pressable onPress={handleSuperInterest} accessibilityRole="button" accessibilityLabel="Super Like" testID="native-roommate-superlike" style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#F0A500', alignItems: 'center', justifyContent: 'center', opacity: getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? 0.4 : 1 }}>
+            <Feather name="star" size={24} color="#111111" />
+            {getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? (
+              <View style={styles.superInterestLockBadge}>
+                <Feather name="lock" size={10} color="#fff" />
+              </View>
+            ) : null}
           </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary }}>Save</Text>
-        </View>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: '#8A5A00' }}>Super Like</Text>
+        </Animated.View>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Pressable onPress={() => handleSwipeAction('like')} accessibilityRole="button" accessibilityLabel="Connect" testID="native-roommate-connect" style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="send" size={26} color="#111111" />
+            <Feather name="heart" size={28} color="#111111" />
           </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary }}>Connect</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Connect</Text>
         </View>
       </View>
-      ) : (
-      <View style={styles.actionRow} ref={roommatesTour.setRef('matchInsights')} collapsable={false}>
-        <Pressable
-          style={[styles.actionBtnSm, styles.actionUndo, { opacity: lastSwipedProfile ? 1 : 0.4 }]}
-          onPress={handleUndo}
-          accessibilityRole="button"
-          accessibilityLabel="Undo last swipe"
-        >
-          <Feather name="rotate-ccw" size={18} color={theme.textSecondary} />
-        </Pressable>
-        <Pressable
-          style={[styles.actionBtnMd, styles.actionPass]}
-          onPress={() => handleSwipeAction('nope')}
-        >
-          <Feather name="x" size={24} color="#ff4d4d" />
-        </Pressable>
-        <Animated.View style={superInterestBtnStyle} ref={roommatesTour.setRef('superLike')} collapsable={false}>
-          <Pressable
-            style={[styles.actionBtnSuperInterest, getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? { opacity: 0.4 } : null]}
-            onPress={handleSuperInterest}
-          >
-            <LinearGradient colors={['#4A90E2', '#1a5fc4']} style={styles.actionBtnSuperInterestGradient}>
-              <Feather name="star" size={24} color="#fff" />
-              {getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? (
-                <View style={styles.superInterestLockBadge}>
-                  <Feather name="lock" size={10} color="#fff" />
-                </View>
-              ) : null}
-            </LinearGradient>
-          </Pressable>
-        </Animated.View>
-        <Pressable
-          style={[styles.actionBtnMd, styles.actionMsg]}
-          onPress={handleMessageClick}
-        >
-          <Feather name="message-square" size={22} color="#ff6b8a" />
-        </Pressable>
-        <Pressable
-          style={[styles.actionBtnLg, styles.actionLike]}
-          onPress={() => handleSwipeAction('like')}
-        >
-          <Feather name="heart" size={28} color="#2ecc71" />
-        </Pressable>
-      </View>
-      )}
 
       <MatchCelebrationModal
         visible={showMatch}

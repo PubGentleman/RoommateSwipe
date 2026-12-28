@@ -75,14 +75,15 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     expect(tabs).toContain('? () => null');
   });
 
-  it('native Discover gets the logo + Search NYC top bar, switcher, filter strip and Pass / Save / Connect', () => {
+  it('native Discover gets the logo + Search NYC top bar, switcher, filter strip and Undo / Pass / Super Like / Connect', () => {
     expect(discover).toContain('NativeTopBarSlot');
     expect(nativeChrome).toContain('placeholder="Search NYC"');
     expect(nativeChrome).toContain('RhomeLogo');
     expect(read('screens/renter/ExploreScreen.tsx')).toContain('native-discover-explore-chrome');
     const nativeRoommates = read('screens/renter/RoommatesScreen.tsx');
     expect(nativeRoommates).toContain('native-roommate-pass');
-    expect(nativeRoommates).toContain('native-roommate-save');
+    expect(nativeRoommates).toContain('native-roommate-superlike');
+    expect(nativeRoommates).toContain('native-roommate-undo');
     expect(nativeRoommates).toContain('native-roommate-connect');
     expect(tabs).toContain('name="Pi"');
   });
