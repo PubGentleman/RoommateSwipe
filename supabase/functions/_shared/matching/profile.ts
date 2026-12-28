@@ -313,7 +313,9 @@ const QM_SOCIAL_TO_Q4: Record<string, string> = { social: 'friends', friendly: '
 
 function applyQuickMatchTags(profile: MatchProfile, dealbreakers: unknown): MatchProfile {
   const sm = qmTag(dealbreakers, 'qm:smoking:');
-  if (sm === 'outside') profile.smoking = 'outside';
+  // The pop-up option value is 'only_outside'; the writer stores 'qm:smoking:outside'. Accept both spellings (plus 'outdoors')
+  // so an "Only outside" answer is never silently read as the boolean non-smoker value.
+  if (sm === 'outside' || sm === 'only_outside' || sm === 'outdoors') profile.smoking = 'outside';
   else if (sm === 'yes') profile.smoking = 'yes';
   else if (sm === 'no') profile.smoking = 'no';
   const chores = qmTag(dealbreakers, 'qm:chores:');

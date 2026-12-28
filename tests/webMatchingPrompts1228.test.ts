@@ -16,7 +16,8 @@ import {
   getQuickMatchActivity,
   resetQuickMatchActivityForTests,
 } from '../utils/quickMatchQuestions';
-import { fromDbRow, fromClientUser } from '../supabase/functions/_shared/matching/profile';
+import { fromDbRow, fromClientUser, fromClientRoommate } from '../supabase/functions/_shared/matching/profile';
+import { scoreMatch } from '../supabase/functions/_shared/matching';
 import {
   PROFILE_PROMPT_COOLDOWN_DAYS,
   evaluateProfileGate,
@@ -186,6 +187,33 @@ describe('quick match answer payloads', () => {
     const starter = fromDbRow(null, { user_id: 's', sleep_schedule: 'flexible', smoking: false, pets: 'no_pets', dealbreakers: ['qm:chores:relaxed'] });
     expect(starter.sleep).toBeUndefined();
     expect(starter.dealbreakers).toEqual([]);
+  });
+
+  it('"Only outside" is saved and parsed into ranking for both tag spellings (qm:smoking:outside and qm:smoking:only_outside)', () => {
+    const option = QUICK_MATCH_QUESTIONS.find((q) => q.id === 'smoking')!.options.find((o) => o.label === 'Only outside')!;
+    expect(option.value).toBe('only_outside');
+    // Writer: the boolean column stays false, the nuance is kept as the private tag qm:smoking:outside.
+    const saved = quickMatchProfileUpdate('smoking', option.value, ['no_pets'])!;
+    expect(saved).toEqual({ smoking: false, dealbreakers: ['no_pets', 'qm:smoking:outside'] });
+    expect(isQuickMatchAnswered('smoking', { smoking: saved.smoking, dealbreakers: saved.dealbreakers })).toBe(true);
+
+    for (const tag of ['qm:smoking:outside', 'qm:smoking:only_outside']) {
+      const row = { user_id: 'u', budget_max: 1500, smoking: false, dealbreakers: ['no_pets', tag] };
+      expect(fromDbRow(null, row).smoking, tag).toBe('outside');
+      expect(fromClientUser({ id: 'u', profileData: { budget: 1500, dealbreakers: ['no_pets', tag], preferences: { smoking: false } } }).smoking, tag).toBe('outside');
+      expect(fromClientRoommate({ id: 'u', budget: 1500, profileData: { dealbreakers: ['no_pets', tag], preferences: { smoking: false } } }).smoking, tag).toBe('outside');
+    }
+
+    // Ranking: an "Only outside" answer scores like outside smoking, not like a plain non-smoker.
+    const outsidePeer = fromDbRow(null, { user_id: 'p', budget_max: 1500, smoking: false, dealbreakers: ['qm:smoking:outside'] });
+    const savedOutside = fromDbRow(null, { user_id: 'a', budget_max: 1500, ...saved });
+    const legacyOutside = fromDbRow(null, { user_id: 'b', budget_max: 1500, smoking: false, dealbreakers: ['no_pets', 'qm:smoking:only_outside'] });
+    const plainNo = fromDbRow(null, { user_id: 'c', budget_max: 1500, smoking: false, dealbreakers: ['no_pets', 'qm:smoking:no'] });
+    const sSaved = scoreMatch(savedOutside, outsidePeer).score;
+    const sLegacy = scoreMatch(legacyOutside, outsidePeer).score;
+    const sNo = scoreMatch(plainNo, outsidePeer).score;
+    expect(sLegacy).toBe(sSaved);
+    expect(sSaved).toBeGreaterThan(sNo);
   });
 });
 
