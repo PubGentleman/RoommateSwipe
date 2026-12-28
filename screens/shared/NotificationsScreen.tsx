@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import WebNotificationsScreen from '../web/WebNotificationsScreen';
 import { View, StyleSheet, Pressable, FlatList, RefreshControl, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { ThemedText } from '../../components/ThemedText';
 import { ThemedView } from '../../components/ThemedView';
@@ -437,14 +438,14 @@ export const NotificationsScreen = () => {
 
     return (
       <View
-        style={[styles.notificationCard, { backgroundColor: '#1a1a2e', borderColor: 'rgba(255,107,91,0.2)', borderWidth: 1 }]}
+        style={[styles.notificationCard, { backgroundColor: '#FFFFFF', borderColor: 'rgba(17,17,17,0.08)', borderWidth: 1 }]}
       >
         <View style={styles.notificationContent}>
-          <View style={[styles.iconContainer, { backgroundColor: 'rgba(255,107,91,0.2)' }]}>
-            <Feather name="briefcase" size={20} color={palette.coral} />
+          <View style={[styles.iconContainer, { backgroundColor: '#FFE9E6' }]}>
+            <Feather name="briefcase" size={20} color="#C62F28" />
           </View>
           <View style={styles.textContainer}>
-            <ThemedText style={[Typography.body, { fontWeight: '700' }]}>
+            <ThemedText style={[Typography.body, { fontWeight: '700', color: '#111111' }]}>
               {item.title}
             </ThemedText>
             <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 4 }]}>
@@ -452,8 +453,8 @@ export const NotificationsScreen = () => {
             </ThemedText>
             {item.data?.listingTitle ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 }}>
-                <Feather name="home" size={14} color="#888" />
-                <ThemedText style={[Typography.caption, { color: '#ccc' }]}>
+                <Feather name="home" size={14} color="#4B5563" />
+                <ThemedText style={[Typography.caption, { color: '#4B5563' }]}>
                   {item.data.listingTitle}
                   {item.data.listingRent ? ` - $${item.data.listingRent.toLocaleString()}/mo` : ''}
                 </ThemedText>
@@ -463,12 +464,12 @@ export const NotificationsScreen = () => {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                 {members.slice(0, 4).map(m => (
                   <View key={m.id} style={{ backgroundColor: theme.borderLight, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>
-                    <ThemedText style={{ fontSize: 11, color: '#ccc' }}>{m.name.split(' ')[0]}</ThemedText>
+                    <ThemedText style={{ fontSize: 14, color: '#111111' }}>{m.name.split(' ')[0]}</ThemedText>
                   </View>
                 ))}
               </View>
             ) : null}
-            <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: 6, opacity: 0.7 }]}>
+            <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 6 }]}>
               {getTimeSince(item.createdAt)}
             </ThemedText>
           </View>
@@ -477,16 +478,16 @@ export const NotificationsScreen = () => {
         {!alreadyResponded ? (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, paddingLeft: 52 }}>
             <Pressable
-              style={{ flex: 1, backgroundColor: palette.coral, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+              style={{ flex: 1, backgroundColor: palette.coral, borderRadius: 10, minHeight: 44, justifyContent: 'center', paddingVertical: 10, alignItems: 'center' }}
               onPress={() => handleAgentInviteResponse(item, true)}
             >
               <ThemedText style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>Accept</ThemedText>
             </Pressable>
             <Pressable
-              style={{ flex: 1, backgroundColor: theme.borderLight, borderRadius: 10, paddingVertical: 10, alignItems: 'center' }}
+              style={{ flex: 1, backgroundColor: theme.borderLight, borderRadius: 10, minHeight: 44, justifyContent: 'center', paddingVertical: 10, alignItems: 'center' }}
               onPress={() => handleAgentInviteResponse(item, false)}
             >
-              <ThemedText style={{ color: '#aaa', fontWeight: '600', fontSize: 14 }}>Decline</ThemedText>
+              <ThemedText style={{ color: '#111111', fontWeight: '600', fontSize: 14 }}>Decline</ThemedText>
             </Pressable>
           </View>
         ) : null}
@@ -504,31 +505,32 @@ export const NotificationsScreen = () => {
         style={[
           styles.notificationCard,
           {
-            backgroundColor: item.isRead ? theme.card : theme.backgroundDefault,
-            borderColor: theme.border,
+            backgroundColor: '#FFFFFF',
+            borderColor: 'rgba(17,17,17,0.08)',
+            ...(item.isRead ? null : { borderLeftWidth: 4, borderLeftColor: '#FF5A4A' }),
           },
         ]}
         onPress={() => handleNotificationPress(item)}
       >
         <View style={styles.notificationContent}>
-          <View style={[styles.iconContainer, { backgroundColor: theme.primary + '20' }]}>
-            <Feather name={getNotificationIcon(item.type)} size={20} color={theme.primary} />
+          <View style={[styles.iconContainer, { backgroundColor: '#FFE9E6' }]}>
+            <Feather name={getNotificationIcon(item.type)} size={20} color="#C62F28" />
           </View>
           
           <View style={styles.textContainer}>
-            <ThemedText style={[Typography.body, { fontWeight: item.isRead ? '400' : '600' }]}>
+            <ThemedText style={[Typography.body, { fontWeight: item.isRead ? '400' : '700' }]}>
               {item.title}
             </ThemedText>
             <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 4 }]}>
               {item.body}
             </ThemedText>
-            <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: 4, opacity: 0.7 }]}>
+            <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 4 }]}>
               {getTimeSince(item.createdAt)}
             </ThemedText>
           </View>
 
           <View style={styles.actionContainer}>
-            <Feather name="chevron-right" size={16} color={theme.textSecondary} style={{ opacity: 0.5 }} />
+            <Feather name="chevron-right" size={16} color={theme.textSecondary} />
             <Pressable
               style={styles.deleteButton}
               onPress={() => handleDelete(item.id)}
@@ -540,7 +542,7 @@ export const NotificationsScreen = () => {
         </View>
 
         {!item.isRead ? (
-          <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} />
+          <View style={[styles.unreadDot, { backgroundColor: '#FF5A4A' }]} />
         ) : null}
       </Pressable>
     );
@@ -549,7 +551,7 @@ export const NotificationsScreen = () => {
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
-    <ThemedView style={[styles.container, { backgroundColor: theme.background }]}>
+    <ThemedView style={[styles.container, { backgroundColor: WAVE2_D3.canvas }]}>
       <View style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.backButton}>
           <Feather name="chevron-left" size={28} color={theme.primary} />
@@ -614,7 +616,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
   },
-  backButton: {
+  backButton: { minWidth: 44, minHeight: 44,
     width: 32,
   },
   centerContainer: {
@@ -628,7 +630,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: Spacing.sm,
   },
   notificationCard: {
-    borderRadius: BorderRadius.large,
+    borderRadius: 16,
     padding: Spacing.md,
     marginBottom: Spacing.md,
     borderWidth: 1,
@@ -653,7 +655,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  deleteButton: {
+  deleteButton: { minHeight: 44, justifyContent: 'center',
     padding: Spacing.xs,
   },
   unreadDot: {

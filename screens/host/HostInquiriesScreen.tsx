@@ -1,8 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useCallback, useMemo } from 'react';
 import WebHostInquiriesScreen from '../web/WebHostInquiriesScreen';
 import { View, Text, StyleSheet, Pressable, ScrollView, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -400,7 +401,7 @@ export const HostInquiriesScreen = () => {
     >
       {card.isSuperInterest ? (
         <View style={styles.superBanner}>
-          <Feather name="star" size={12} color="#FFD700" />
+          <Feather name="star" size={12} color="#7A4B00" />
           <Text style={styles.superBannerText}>Super Interest</Text>
         </View>
       ) : null}
@@ -410,7 +411,7 @@ export const HostInquiriesScreen = () => {
           {card.renterPhoto ? (
             <Image source={{ uri: card.renterPhoto }} style={styles.inquiryAvatar} />
           ) : (
-            <LinearGradient colors={['#667eea', '#764ba2']} style={styles.inquiryAvatar}>
+            <LinearGradient colors={['#FFE9E6', '#FFE9E6']} style={styles.inquiryAvatar}>
               <Text style={styles.inquiryAvatarLetter}>{card.renterName[0]}</Text>
             </LinearGradient>
           )}
@@ -444,7 +445,7 @@ export const HostInquiriesScreen = () => {
                 <Feather name="x" size={16} color={theme.textFaint} />
               </Pressable>
               <Pressable style={styles.actionAccept} onPress={() => handleAcceptInterest(card)}>
-                <Feather name="check" size={16} color={theme.text} />
+                <Feather name="check" size={16} color="#166534" />
               </Pressable>
             </>
           ) : (
@@ -472,7 +473,7 @@ export const HostInquiriesScreen = () => {
   const empty = emptyConfig[activeFilter];
 
   return (
-    <ScreenScrollView>
+    <ScreenScrollView style={{ backgroundColor: WAVE2_D3.canvas }}>
       <View style={styles.container}>
         <AppHeader
           mode={isInquiriesTabRoot ? 'tab' : 'back'}
@@ -495,11 +496,11 @@ export const HostInquiriesScreen = () => {
             <Text style={styles.statLabel}>Total</Text>
           </View>
           <View style={[styles.statCard, styles.statCardAccent]}>
-            <Text style={[styles.statNum, { color: palette.coral }]}>{pendingCount}</Text>
+            <Text style={[styles.statNum, { color: '#C62F28' }]}>{pendingCount}</Text>
             <Text style={styles.statLabel}>Pending</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statNum, { color: '#2ecc71' }]}>{acceptedCount}</Text>
+            <Text style={[styles.statNum, { color: '#166534' }]}>{acceptedCount}</Text>
             <Text style={styles.statLabel}>Accepted</Text>
           </View>
           <View style={styles.statCard}>
@@ -557,10 +558,10 @@ export const HostInquiriesScreen = () => {
           <View style={styles.emptyWrap}>
             <View style={styles.emptyIconWrap}>
               <LinearGradient
-                colors={['rgba(255,107,91,0.15)', 'rgba(255,107,91,0.05)']}
+                colors={['#FFE9E6', '#FFE9E6']}
                 style={styles.emptyIconCircle}
               >
-                <Feather name={empty.icon} size={32} color="rgba(255,107,91,0.6)" />
+                <Feather name={empty.icon} size={32} color="#C62F28" />
               </LinearGradient>
             </View>
             <Text style={styles.emptyTitle}>{empty.title}</Text>
@@ -611,7 +612,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 4,
   },
-  backBtn: {
+  backBtn: { minWidth: 44, minHeight: 44,
     marginRight: 8,
     padding: 4,
   },
@@ -635,7 +636,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
   },
   aiBtnText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
@@ -649,15 +650,15 @@ const createStyles = (theme: any) => StyleSheet.create({
   statCard: {
     flex: 1,
     backgroundColor: theme.card,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: theme.borderSubtle,
+    borderColor: 'rgba(17,17,17,0.08)',
   },
   statCardAccent: {
-    borderColor: 'rgba(255,107,91,0.2)',
-    backgroundColor: 'rgba(255,107,91,0.07)',
+    borderColor: 'rgba(255,90,74,0.2)',
+    backgroundColor: 'rgba(255,90,74,0.07)',
   },
   statNum: {
     fontSize: 22,
@@ -666,7 +667,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.5,
   },
   statLabel: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
     marginTop: 2,
@@ -682,7 +683,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     flexDirection: 'row',
   },
-  filterTab: {
+  filterTab: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -698,12 +699,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'transparent',
   },
   filterTabText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
   },
   filterTabTextActive: {
-    color: '#FFFFFF',
+    color: '#111111',
   },
   filterBadge: {
     backgroundColor: theme.surface3,
@@ -717,7 +718,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface3,
   },
   filterBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.textFaint,
   },
@@ -757,21 +758,21 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 20,
     marginBottom: 24,
   },
-  emptyCta: {
+  emptyCta: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: 'rgba(255,107,91,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.25)',
+    borderColor: 'rgba(255,90,74,0.25)',
     borderRadius: 14,
   },
   emptyCtaText: {
     fontSize: 14,
     fontWeight: '700',
-    color: palette.coral,
+    color: '#C62F28',
   },
   inquiryCard: {
     flexDirection: 'column',
@@ -799,9 +800,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   superBannerText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#FFD700',
+    color: '#7A4B00',
   },
   inquiryRow: {
     flexDirection: 'row',
@@ -821,7 +822,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inquiryAvatarLetter: {
     fontSize: 20,
     fontWeight: '700',
-    color: theme.text,
+    color: '#C62F28',
   },
   matchBadge: {
     position: 'absolute',
@@ -834,7 +835,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.background,
   },
   matchBadgeText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -848,12 +849,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   inquiryListing: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     flex: 1,
   },
   inquiryTime: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 1,
   },
@@ -863,25 +864,25 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginLeft: 8,
   },
   actionPass: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionAccept: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#2ecc71',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#E7F6EE',
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionMessage: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: palette.coral,
     alignItems: 'center',
     justifyContent: 'center',

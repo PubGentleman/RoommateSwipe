@@ -1,8 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState, useCallback } from 'react';
 import WebInterestedUsersScreen from '../web/WebInterestedUsersScreen';
 import { View, FlatList, Pressable, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -95,7 +96,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
     setActingOn(null);
   }, [groupId]);
 
-  const GRADIENTS: [string, string][] = [['#667eea', '#764ba2'], ['#f093fb', '#f5576c'], ['#11998e', '#38ef7d']];
+  const GRADIENTS: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 
   const renderLiker = ({ item, index }: { item: Liker; index: number }) => (
     <View style={[styles.likerCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -113,7 +114,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
             {item.name}
           </ThemedText>
           {item.verified ? (
-            <Feather name="check-circle" size={13} color="#2563EB" />
+            <Feather name="check-circle" size={13} color="#C62F28" />
           ) : null}
           {item.adminLikedBack ? (
             <View style={styles.mutualBadge}>
@@ -123,7 +124,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
         </View>
         {item.bio ? (
           <ThemedText
-            style={{ color: theme.textSecondary, fontSize: 12, marginTop: 3 }}
+            style={{ color: theme.textSecondary, fontSize: 14, marginTop: 3 }}
             numberOfLines={2}
           >
             {item.bio}
@@ -154,7 +155,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
         </View>
       ) : (
         <View style={styles.mutualCheck}>
-          <Feather name="check" size={16} color="#22C55E" />
+          <Feather name="check" size={16} color="#166534" />
         </View>
       )}
     </View>
@@ -169,13 +170,13 @@ export const InterestedUsersScreen = ({ route }: any) => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background, paddingBottom: insets.bottom + Spacing.lg }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas, paddingBottom: insets.bottom + Spacing.lg }]}>
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={{ marginBottom: 8 }}>
           <Feather name="chevron-left" size={28} color={theme.text} />
         </Pressable>
         <ThemedText style={{ fontSize: 18, fontWeight: '700' }}>Interested in {groupName}</ThemedText>
-        <ThemedText style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4 }}>
+        <ThemedText style={{ color: theme.textSecondary, fontSize: 14, marginTop: 4 }}>
           Like them back to unlock their join request
         </ThemedText>
       </View>
@@ -188,7 +189,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
           <ThemedText style={{ color: theme.textSecondary, marginTop: Spacing.md, fontSize: 15 }}>
             No one has liked your group yet
           </ThemedText>
-          <ThemedText style={{ color: theme.textSecondary, marginTop: 4, fontSize: 12 }}>
+          <ThemedText style={{ color: theme.textSecondary, marginTop: 4, fontSize: 14 }}>
             When someone shows interest, they'll appear here
           </ThemedText>
         </View>
@@ -245,7 +246,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   avatarLetter: {
     fontSize: 18,
     fontWeight: '800',
-    color: theme.text,
+    color: '#C62F28',
   },
   nameRow: {
     flexDirection: 'row',
@@ -260,8 +261,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(34,197,94,0.12)',
   },
   mutualBadgeText: {
-    fontSize: 10,
-    color: '#22C55E',
+    fontSize: 14,
+    color: '#166534',
     fontWeight: '700',
   },
   actionBtn: {

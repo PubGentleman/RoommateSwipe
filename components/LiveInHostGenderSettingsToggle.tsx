@@ -11,7 +11,7 @@ import { fetchMyLiveInHostGenderOptIn, saveMyLiveInHostGenderOptIn, fetchMyListi
 import { hostGenderSettingsToggleAvailable } from '../utils/liveInHostGenderAccess';
 import { SETTINGS_TOGGLE_COLORS } from '../constants/settingsToggleColors';
 
-export function LiveInHostGenderSettingsToggle({ ink = '#111827', muted = '#6B7280' }: { ink?: string; muted?: string }) {
+export function LiveInHostGenderSettingsToggle({ ink = '#111111', muted = '#4B5563' }: { ink?: string; muted?: string }) {
   const { user } = useAuth();
   const [available, setAvailable] = useState(false);
   const [on, setOn] = useState(false);
@@ -43,14 +43,15 @@ export function LiveInHostGenderSettingsToggle({ ink = '#111827', muted = '#6B72
   };
 
   return (
-    <View testID="settings-live-in-host-gender" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+    <View testID="settings-live-in-host-gender" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 44 }}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>See and filter renters by gender</Text>
-        <Text style={{ fontSize: 12, color: muted, marginTop: 2, lineHeight: 17 }}>
+        <Text style={{ fontSize: 14, color: muted, marginTop: 2, lineHeight: 20 }}>
           Optional, and off unless you turn it on. Only applies to a room or shared room in a unit you live in that is not publicly assisted housing (you confirm this on the listing). It never applies to hosts who do not live in the unit, brokers, agents, companies, or whole-unit listings. Renters who did not share a gender are not shown when you pick Female, Male or Non-binary. This is the only place to change it.
         </Text>
-        {note ? <Text style={{ fontSize: 12, color: '#B91C1C', marginTop: 4 }}>{note}</Text> : null}
+        {note ? <Text style={{ fontSize: 14, color: '#B91C1C', marginTop: 4 }}>{note}</Text> : null}
       </View>
+      <View style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Switch
         testID="settings-live-in-host-gender-toggle"
         value={on}
@@ -61,6 +62,7 @@ export function LiveInHostGenderSettingsToggle({ ink = '#111827', muted = '#6B72
         {...({ activeThumbColor: SETTINGS_TOGGLE_COLORS.thumb } as any)}
         accessibilityLabel="See and filter renters by gender"
       />
+      </View>
     </View>
   );
 }

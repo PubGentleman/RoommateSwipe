@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -9,7 +10,7 @@ import {
 } from 'react-native';
 import WebWhatAreYouLookingForScreen from '../web/WebWhatAreYouLookingForScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -37,7 +38,7 @@ const PATHS = [
     id: 'solo',
     label: 'Find a room',
     icon: 'home' as const,
-    color: '#4a9eff',
+    color: palette.coral,
     description: 'Browse private rooms and studios with direct host messaging',
     searchType: 'solo' as SearchType,
     listingPref: 'room' as ListingPref,
@@ -46,7 +47,7 @@ const PATHS = [
     id: 'entire_apartment',
     label: 'Find a whole apartment',
     icon: 'home' as const,
-    color: '#4a9eff',
+    color: palette.coral,
     description: 'Rent an entire apartment on your own or with your group',
     searchType: 'entire_apartment' as SearchType,
     listingPref: 'entire_apartment' as ListingPref,
@@ -61,7 +62,7 @@ interface Props {
   initialListingPref?: string;
 }
 
-const CHIP = (on: boolean, theme: any) => ({
+const CHIP = (on: boolean, theme: any) => ({ minHeight: 44, justifyContent: 'center',
                       paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1,
                       borderColor: on ? palette.coral : theme.surface2,
                       backgroundColor: on ? palette.coral : theme.card,
@@ -244,12 +245,12 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
               ]}
             >
               <View style={[styles.iconWrap, { backgroundColor: `${path.color}20` }]}>
-                <Feather name={path.icon} size={24} color={path.color} />
+                <Feather name={path.icon} size={24} color="#C62F28" />
               </View>
               <View style={styles.textWrap}>
                 <Text style={styles.optionLabel}>{path.label}</Text>
                 <Text style={styles.optionDesc}>{path.description}</Text>
-                {isCurrent ? <Text style={[styles.currentTag, { color: path.color }]}>Current</Text> : null}
+                {isCurrent ? <Text style={[styles.currentTag, { color: '#C62F28' }]}>Current</Text> : null}
               </View>
               {saving && selectedPath === path.id ? (
                 <ActivityIndicator size="small" color={path.color} />
@@ -273,7 +274,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
                     testID={'intent-bedrooms-' + h.value}
                     style={CHIP(on, theme)}
                   >
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : theme.text }}>{h.label}</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#111111' : theme.text }}>{h.label}</Text>
                   </Pressable>
                 );
               })}
@@ -292,7 +293,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
                     testID={'intent-group-choice-' + g.value}
                     style={CHIP(on, theme)}
                   >
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : theme.text }}>{g.label}</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#111111' : theme.text }}>{g.label}</Text>
                   </Pressable>
                 );
               })}
@@ -305,7 +306,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
               testID="intent-whole-continue"
               style={{ marginTop: 16, alignSelf: 'flex-start', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999, backgroundColor: palette.coral, opacity: bedrooms == null ? 0.5 : 1 }}
             >
-              <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Continue</Text>
+              <Text style={{ fontSize: 15, fontWeight: '800', color: '#111111' }}>Continue</Text>
             </Pressable>
           </View>
         ) : null}
@@ -340,7 +341,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings, ini
 const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.background,
+    backgroundColor: WAVE2_D3.canvas,
   },
   header: {
     height: 44,
@@ -349,9 +350,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -376,7 +377,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: theme.surface2,
+    borderColor: 'rgba(17,17,17,0.08)',
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
@@ -404,7 +405,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 18,
   },
   currentTag: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     marginTop: 4,
   },
@@ -441,7 +442,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
-  confirmCancelBtn: {
+  confirmCancelBtn: { minHeight: 44, justifyContent: 'center',
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
@@ -453,7 +454,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
     color: theme.textMuted,
   },
-  confirmOkBtn: {
+  confirmOkBtn: { minHeight: 44, justifyContent: 'center',
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,

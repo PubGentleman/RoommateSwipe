@@ -44,10 +44,10 @@ type Props = {
 };
 
 export function RoommateGenderOptIn({ value, onChange, userId, ask, colors, title = 'Use gender in my roommate matches', testIDPrefix = 'gender-opt-in' }: Props) {
-  const ink = colors?.ink ?? '#111827';
-  const muted = colors?.muted ?? '#6B7280';
+  const ink = colors?.ink ?? '#111111';
+  const muted = colors?.muted ?? '#4B5563';
   const primary = colors?.primary ?? palette.coral;
-  const border = colors?.border ?? '#E5E7EB';
+  const border = colors?.border ?? '#E4E6EB';
 
   const setOn = async (on: boolean) => {
     if (!on) { onChange({ optedIn: false, preference: 'any' }); return; }
@@ -86,9 +86,9 @@ export function RoommateGenderOptIn({ value, onChange, userId, ask, colors, titl
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on, selected: on }}
                 onPress={() => onChange({ optedIn: true, preference: o.value })}
-                style={[st.chip, { borderColor: on ? primary : border }, on ? { backgroundColor: primary + '20' } : null]}
+                style={[st.chip, { borderColor: on ? primary : border }, on ? { backgroundColor: '#FFE9E6' } : null]}
               >
-                <Text style={{ color: on ? primary : ink, fontWeight: on ? '700' : '500', fontSize: 13 }}>{o.label}</Text>
+                <Text style={{ color: on ? '#C62F28' : ink, fontWeight: on ? '700' : '500', fontSize: 14 }}>{o.label}</Text>
               </Pressable>
             );
           })}
@@ -104,9 +104,9 @@ export function RoommateGenderOptIn({ value, onChange, userId, ask, colors, titl
 
 const st = StyleSheet.create({
   wrap: { gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   title: { fontSize: 15, fontWeight: '700' },
-  hint: { fontSize: 12, lineHeight: 17 },
+  hint: { fontSize: 14, lineHeight: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
 });

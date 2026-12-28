@@ -1,8 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import * as Haptics from 'expo-haptics';
@@ -172,7 +173,7 @@ export const LifestyleQuestionsScreen = () => {
           style={{ opacity: (saving || answeredCount === 0) ? 0.4 : 1 }}
         >
           <LinearGradient
-            colors={[palette.coral, '#e83a2a']}
+            colors={[palette.coral, palette.coral]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.saveBtn}
@@ -190,7 +191,7 @@ export const LifestyleQuestionsScreen = () => {
 const createStyles = (theme: any) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: theme.background,
+    backgroundColor: WAVE2_D3.canvas,
   },
   header: {
     flexDirection: 'row',
@@ -200,8 +201,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
   },
   backBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -211,7 +212,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     textAlign: 'center',
     paddingHorizontal: 24,
@@ -247,13 +248,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     paddingVertical: 16,
     paddingHorizontal: 8,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: theme.borderFaint,
     borderWidth: 1.5,
-    borderColor: theme.surface2,
+    borderColor: 'rgba(17,17,17,0.08)',
   },
   optionCardSelected: {
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     borderColor: ACCENT,
   },
   optionIconWrap: {
@@ -265,14 +266,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   optionIconWrapSelected: {
-    backgroundColor: 'rgba(255,107,91,0.3)',
+    backgroundColor: 'rgba(255,90,74,0.3)',
   },
   optionLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '500',
     color: theme.textMuted,
     textAlign: 'center',
-    lineHeight: 15,
+    lineHeight: 20,
   },
   optionLabelSelected: {
     color: theme.text,
@@ -290,7 +291,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopColor: theme.surface2,
   },
   progressText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     marginBottom: 10,

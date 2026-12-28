@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { getRhomeColors } from '../../theme/rhomeTokens';
@@ -68,8 +69,8 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg2 }}>
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: narrow ? 16 : 32, paddingBottom: 60 }}>
+    <View style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}>
+    <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: narrow ? 16 : 32, paddingBottom: 60 }}>
       <View style={{ marginBottom: 20 }} testID="intent-brand"><WebBrandLogo height={34} tone="onLight" /></View>
       <View style={s.heroBlock}>
         <Text style={s.kicker}>Welcome to Rhome</Text>
@@ -121,7 +122,7 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
                   testID={'intent-bedrooms-' + h.value}
                   style={[s.householdChip, on && s.householdChipOn]}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : C.ink }}>{h.label}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#111111' : C.ink }}>{h.label}</Text>
                 </Pressable>
               );
             })}
@@ -139,7 +140,7 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
                   testID={'intent-group-choice-' + g.value}
                   style={[s.householdChip, on && s.householdChipOn]}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : C.ink }}>{g.label}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: on ? '#111111' : C.ink }}>{g.label}</Text>
                 </Pressable>
               );
             })}
@@ -178,19 +179,19 @@ export default function WebWhatAreYouLookingForScreen({ onComplete, isSettings }
 
 const s = StyleSheet.create({
   heroBlock: { marginBottom: 20, maxWidth: 720 },
-  kicker: { alignSelf: 'flex-start', fontSize: 13, color: C.primaryDark, fontWeight: '700', backgroundColor: L.coralTint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden' },
+  kicker: { alignSelf: 'flex-start', fontSize: 14, color: C.primaryDark, fontWeight: '700', backgroundColor: L.coralTint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden' },
   grid: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
   gridNarrow: { flexDirection: 'column', flexWrap: 'nowrap' },
   pathCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {}) },
   pathCardWide: { width: 'calc(50% - 8px)' as any },
   pathCardNarrow: { width: '100%' as any, padding: 14 },
   pathCardActive: { borderColor: '#FF5A4A', borderWidth: 2 },
-  noteCard: { marginTop: 20, padding: 16, backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.line },
+  noteCard: { marginTop: 20, padding: 16, backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
   pathIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFE9E6' },
   pathLabel: { fontSize: 17, fontWeight: '800', color: C.ink, letterSpacing: -0.2 },
   householdCard: { marginTop: 16, padding: 16, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB' },
   householdRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  householdChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' },
+  householdChip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' },
   householdChipOn: { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' },
   pathDesc: { fontSize: 14, color: C.ink3, lineHeight: 20 },
 });

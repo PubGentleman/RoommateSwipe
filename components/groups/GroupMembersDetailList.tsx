@@ -99,7 +99,7 @@ export function GroupMembersDetailList({ groupId, fallbackMembers, title = 'Peop
               {preview && memberFactsLine(preview) ? <Text style={s.facts}>{memberFactsLine(preview)}</Text> : null}
               {preview?.bio ? <Text style={[s.bio, { textAlign: 'center', marginTop: 8 }]}>{preview.bio}</Text> : null}
               <Pressable onPress={() => setPreview(null)} style={s.closeBtn} accessibilityRole="button">
-                <Text style={{ color: '#fff', fontWeight: '700' }}>Close</Text>
+                <Text style={{ color: '#111111', fontWeight: '700', fontSize: 14 }}>Close</Text>
               </Pressable>
             </ScrollView>
           </Pressable>
@@ -111,18 +111,18 @@ export function GroupMembersDetailList({ groupId, fallbackMembers, title = 'Peop
 
 const s = StyleSheet.create({
   wrap: { marginTop: 8, marginBottom: 16 },
-  title: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, color: '#6B7280', marginBottom: 10, textTransform: 'uppercase' },
-  muted: { color: '#6B7280', fontSize: 13, marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, padding: 12, marginBottom: 8 },
+  title: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5, color: '#4B5563', marginBottom: 10, textTransform: 'uppercase' },
+  muted: { color: '#4B5563', fontSize: 14, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: 16, padding: 12, marginBottom: 8 },
   avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#E5E7EB' },
   bigAvatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#E5E7EB' },
-  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFE4DF' },
-  avatarLetter: { color: palette.coral, fontWeight: '800', fontSize: 18 },
-  name: { fontSize: 15, fontWeight: '700', color: '#111827' },
-  admin: { fontSize: 10, fontWeight: '800', color: palette.coral, backgroundColor: 'rgba(255,107,91,0.10)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  facts: { fontSize: 13, color: '#4B5563', marginTop: 2 },
-  bio: { fontSize: 12, color: '#6B7280', marginTop: 2, lineHeight: 17 },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFE9E6' },
+  avatarLetter: { color: '#C62F28', fontWeight: '800', fontSize: 18 },
+  name: { fontSize: 15, fontWeight: '700', color: '#111111' },
+  admin: { fontSize: 14, fontWeight: '800', color: '#C62F28', backgroundColor: '#FFE9E6', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  facts: { fontSize: 14, color: '#4B5563', marginTop: 2 },
+  bio: { fontSize: 14, color: '#4B5563', marginTop: 2, lineHeight: 20 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%' },
-  closeBtn: { marginTop: 18, backgroundColor: palette.coral, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 999 },
+  closeBtn: { minHeight: 44, justifyContent: 'center', marginTop: 18, backgroundColor: palette.coral, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 999 },
 });

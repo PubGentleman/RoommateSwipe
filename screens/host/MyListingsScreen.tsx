@@ -1,9 +1,11 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useState, useCallback } from 'react';
 import WebMyListingsScreen from '../web/WebMyListingsScreen';
 import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -38,21 +40,14 @@ import { useStateTermsGate } from '../../hooks/useStateTermsGate';
 import { listingWasPublished } from '../../services/stateTermsService';
 const ACCENT = palette.coral;
 
-const GREEN = '#2ecc71';
-const GOLD = '#ffd700';
-const BLUE = '#5b8cff';
-const ORANGE = '#ffa500';
+const GREEN = '#166534';
+const GOLD = '#7A4B00';
+const BLUE = '#4B5563';
+const ORANGE = '#7A4B00';
 
 type FilterStatus = 'all' | 'active' | 'paused' | 'rented' | 'archived';
 
-const AVATAR_GRADIENTS: [string, string][] = [
-  ['#667eea', '#764ba2'],
-  ['#f093fb', '#f5576c'],
-  ['#11998e', '#38ef7d'],
-  ['#fc4a1a', '#f7b733'],
-  ['#4facfe', '#00f2fe'],
-  ['#a18cd1', '#fbc2eb'],
-];
+const AVATAR_GRADIENTS: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 
 const ARCHIVED_COLOR = '#6b7280';
 
@@ -65,10 +60,10 @@ const getListingStatus = (listing: Property): 'active' | 'paused' | 'rented' | '
 };
 
 const getStatusColor = (status: string) => {
-  if (status === 'active') return GREEN;
-  if (status === 'paused') return ORANGE;
-  if (status === 'archived') return ARCHIVED_COLOR;
-  return BLUE;
+  if (status === 'active') return '#E7F6EE';
+  if (status === 'paused') return '#FFF1D6';
+  if (status === 'archived') return '#E4E6EB';
+  return '#F2F3F5';
 };
 
 const getStatusLabel = (status: string) => {
@@ -374,7 +369,7 @@ export const MyListingsScreen = () => {
     const rate = views > 0 && listingInquiries.length > 0 ? ((listingInquiries.length / views) * 100).toFixed(1) : '0.0';
 
     return (
-      <View key={listing.id} style={styles.card}>
+      <Wave2D3Shadow key={listing.id} style={{ marginBottom: 14 }}><View style={styles.card}>
         <Pressable
           style={styles.cardPhoto}
           onPress={() => navigation.navigate('HostListingDetail', { listingId: listing.id })}
@@ -401,17 +396,17 @@ export const MyListingsScreen = () => {
             <View style={[
               styles.boostedPill,
               listing.listingBoost?.includesFeaturedBadge
-                ? { backgroundColor: 'rgba(123,94,167,0.3)', borderColor: 'rgba(123,94,167,0.5)' }
+                ? { backgroundColor: '#FFF1D6', borderColor: '#FFB000' }
                 : null,
             ]}>
               <Feather
                 name={listing.listingBoost?.includesFeaturedBadge ? 'star' : 'zap'}
-                size={10}
-                color={listing.listingBoost?.includesFeaturedBadge ? '#ffd700' : theme.pi}
+                size={12}
+                color={listing.listingBoost?.includesFeaturedBadge ? '#7A4B00' : theme.pi}
               />
               <Text style={[
                 styles.boostedPillText,
-                listing.listingBoost?.includesFeaturedBadge ? { color: '#ffd700' } : null,
+                listing.listingBoost?.includesFeaturedBadge ? { color: '#7A4B00' } : null,
               ]}>
                 {listing.listingBoost?.includesFeaturedBadge ? 'Featured' : 'Boosted'}
               </Text>
@@ -425,7 +420,7 @@ export const MyListingsScreen = () => {
               <Text style={styles.cardTitle} numberOfLines={1}>{listing.title}</Text>
               {hasPassedIdCheck(user) ? (
                 <View style={styles.verifiedBadge}>
-                  <Feather name="shield" size={11} color="#3ECF8E" />
+                  <Feather name="shield" size={11} color="#166534" />
                   <Text style={styles.verifiedBadgeText}>ID verified</Text>
                 </View>
               ) : null}
@@ -535,11 +530,11 @@ export const MyListingsScreen = () => {
                   ) : null}
                 </View>
                 <Text style={styles.inquiryRowText}>
-                  <Text style={{ color: palette.coral }}>{listingInquiries.length} renter{listingInquiries.length !== 1 ? 's' : ''}</Text>
+                  <Text style={{ color: '#C62F28' }}>{listingInquiries.length} renter{listingInquiries.length !== 1 ? 's' : ''}</Text>
                   {' '}interested{pendingInquiries.length > 0 ? ` · ${pendingInquiries.length} pending review` : ''}
                 </Text>
               </View>
-              <Feather name="chevron-right" size={14} color="rgba(255,107,91,0.5)" />
+              <Feather name="chevron-right" size={14} color="#C62F28" />
             </Pressable>
           ) : (
             <Pressable
@@ -549,10 +544,10 @@ export const MyListingsScreen = () => {
               <View style={styles.inquiryRowLeft}>
                 <Feather name="message-square" size={16} color={theme.textSecondary} />
                 <Text style={styles.inquiryRowTextEmpty}>
-                  {TOP_UPS_ENABLED ? <>No inquiries yet — <Text style={{ color: palette.coral }}>Boost to get noticed</Text></> : 'No inquiries yet'}
+                  {TOP_UPS_ENABLED ? <>No inquiries yet — <Text style={{ color: '#C62F28' }}>Boost to get noticed</Text></> : 'No inquiries yet'}
                 </Text>
               </View>
-              <Feather name="chevron-right" size={14} color="rgba(255,107,91,0.4)" />
+              <Feather name="chevron-right" size={14} color="#C62F28" />
             </Pressable>
           )}
 
@@ -562,7 +557,7 @@ export const MyListingsScreen = () => {
           >
             <Feather name="bar-chart-2" size={13} color={ACCENT} />
             <Text style={styles.statsButtonText}>View Stats</Text>
-            <Feather name="chevron-right" size={12} color="rgba(255,107,91,0.5)" />
+            <Feather name="chevron-right" size={12} color="#C62F28" />
           </Pressable>
 
           <View style={styles.statChips}>
@@ -588,7 +583,7 @@ export const MyListingsScreen = () => {
               </View>
             )}
             <View style={listing.roomType === 'entire' ? styles.chipEntire : styles.chipRoom}>
-              <Feather name={listing.roomType === 'entire' ? 'home' : listing.roomType === 'shared_room' ? 'users' : 'key'} size={12} color={listing.roomType === 'entire' ? palette.amber : '#60a5fa'} />
+              <Feather name={listing.roomType === 'entire' ? 'home' : listing.roomType === 'shared_room' ? 'users' : 'key'} size={12} color={listing.roomType === 'entire' ? '#7A4B00' : '#4B5563'} />
               <Text style={listing.roomType === 'entire' ? styles.chipEntireText : styles.chipRoomText}>
                 {listing.roomType === 'entire' ? 'Entire' : listing.roomType === 'shared_room' ? 'Shared' : 'Room'}
               </Text>
@@ -603,7 +598,7 @@ export const MyListingsScreen = () => {
             }}
           >
             <View style={styles.reviewsRowLeft}>
-              <Feather name="star" size={14} color={listing.average_rating ? '#FFD700' : theme.textFaint} />
+              <Feather name="star" size={14} color={listing.average_rating ? '#7A4B00' : theme.textFaint} />
               <Text style={styles.reviewsRowText}>
                 {listing.average_rating
                   ? `${listing.average_rating.toFixed(1)} rating · ${listing.review_count || 0} review${(listing.review_count || 0) !== 1 ? 's' : ''}`
@@ -625,7 +620,7 @@ export const MyListingsScreen = () => {
               <View style={styles.actionRow}>
                 <Pressable style={styles.actPrimary} onPress={() => runListingAction(acts.primary.id, listing)}
                   accessibilityRole="button" accessibilityLabel={`${acts.primary.label}, ${listing.title}`} testID={`listing-primary-${listing.id}`}>
-                  <Feather name={acts.primary.icon as any} size={16} color={palette.white} />
+                  <Feather name={acts.primary.icon as any} size={16} color={palette.ink} />
                   <Text style={styles.actPrimaryText}>{acts.primary.label}</Text>
                 </Pressable>
                 {acts.edit ? (
@@ -645,12 +640,12 @@ export const MyListingsScreen = () => {
             );
           })()}
         </View>
-      </View>
+      </View></Wave2D3Shadow>
     );
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas }]}>
       <AppHeader
         title="My Listings"
         subtitle={`${nonArchivedListings.length} listing${nonArchivedListings.length !== 1 ? 's' : ''} · ${activeCount} active`}
@@ -919,7 +914,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 10,
   },
   topTitle: { fontSize: 22, fontWeight: '800', color: theme.text, letterSpacing: -0.4 },
-  topSub: { fontSize: 12, color: theme.textFaint, marginTop: 1 },
+  topSub: { fontSize: 14, color: theme.textFaint, marginTop: 1 },
   aiGradientBtn: {
     width: 38, height: 38, borderRadius: 19,
     alignItems: 'center', justifyContent: 'center',
@@ -932,7 +927,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  addBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
+  addBtnText: { fontSize: 14, fontWeight: '700', color: theme.text },
 
   filterTabs: {
     flexDirection: 'row',
@@ -960,8 +955,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.surface2,
   },
-  ftabActiveText: { fontSize: 12.5, fontWeight: '600', color: theme.text },
-  ftabInactiveText: { fontSize: 12.5, fontWeight: '600', color: theme.textFaint },
+  ftabActiveText: { fontSize: 14, fontWeight: '600', color: theme.text },
+  ftabInactiveText: { fontSize: 14, fontWeight: '600', color: theme.textFaint },
   ftabCountActive: {
     backgroundColor: theme.surface3,
     borderRadius: 8,
@@ -974,17 +969,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
-  ftabCountText: { fontSize: 10, fontWeight: '700' },
+  ftabCountText: { fontSize: 14, fontWeight: '700' },
 
   feed: { flex: 1, paddingHorizontal: 16 },
 
   card: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: theme.borderSubtle,
-    borderRadius: 22,
+    borderColor: 'rgba(17,17,17,0.08)',
+    borderRadius: 16,
     overflow: 'hidden',
-    marginBottom: 14,
   },
   cardPhoto: {
     position: 'relative',
@@ -998,7 +992,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   photoPlaceholder: {
     width: '100%',
     height: '100%',
-    backgroundColor: '#1a2535',
+    backgroundColor: '#4B5563',
   },
   photoGradient: {
     position: 'absolute',
@@ -1011,7 +1005,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     top: 12,
     left: 12,
-    height: 26,
+    minHeight: 28,
     borderRadius: 8,
     paddingHorizontal: 10,
     flexDirection: 'row',
@@ -1022,12 +1016,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#111111',
   },
   statusBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#111111',
     letterSpacing: 0.2,
   },
   priceOnPhoto: {
@@ -1049,7 +1043,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textShadowRadius: 2,
   },
   pricePeriod: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.85)',
   },
@@ -1057,9 +1051,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
-    backgroundColor: 'rgba(255,215,0,0.2)',
+    backgroundColor: '#FFF1D6',
     borderWidth: 1,
-    borderColor: 'rgba(255,215,0,0.4)',
+    borderColor: '#FFB000',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1068,17 +1062,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
   },
   boostBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: GOLD,
   },
   boostedPill: {
     position: 'absolute',
-    top: 40,
+    top: 46,
     left: 12,
-    backgroundColor: 'rgba(30,10,50,0.85)',
+    backgroundColor: '#FFF1D6',
     borderWidth: 1,
-    borderColor: 'rgba(255,176,0,0.6)',
+    borderColor: '#FFB000',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1087,7 +1081,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
   },
   boostedPillText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.pi,
   },
@@ -1102,7 +1096,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cardTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: theme.text,
+    color: '#C62F28',
     letterSpacing: -0.2,
     lineHeight: 20,
     flex: 1,
@@ -1119,9 +1113,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 2,
   },
   verifiedBadgeText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#3ECF8E',
+    color: '#166534',
   },
   cardLocation: {
     flexDirection: 'row',
@@ -1130,7 +1124,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   cardLocationText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     flex: 1,
   },
@@ -1148,7 +1142,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   transitBadgeMore: {
     color: theme.textFaint,
-    fontSize: 10,
+    fontSize: 14,
     alignSelf: 'center',
     marginLeft: 2,
   },
@@ -1157,10 +1151,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,107,91,0.06)',
+    backgroundColor: 'rgba(255,90,74,0.06)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.12)',
-    borderRadius: 12,
+    borderColor: 'rgba(255,90,74,0.12)',
+    borderRadius: 15,
     paddingVertical: 9,
     paddingHorizontal: 12,
     marginBottom: 10,
@@ -1185,8 +1179,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inqAvatars: { flexDirection: 'row' },
   inqMiniAv: {
-    width: 24,
-    height: 24,
+    width: 30,
+    height: 30,
     borderRadius: 12,
     borderWidth: 2,
     borderColor: theme.card,
@@ -1197,18 +1191,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface3,
   },
   inqMiniAvText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
   inquiryRowText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
     flex: 1,
   },
   inquiryRowTextEmpty: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
     flex: 1,
@@ -1231,19 +1225,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipMutedText: { fontSize: 11, fontWeight: '600', color: theme.textFaint },
+  chipMutedText: { fontSize: 14, fontWeight: '600', color: theme.textFaint },
   chipCoral: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255,107,91,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.18)',
+    borderColor: 'rgba(255,90,74,0.18)',
     borderRadius: 10,
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipCoralText: { fontSize: 11, fontWeight: '600', color: palette.coral },
+  chipCoralText: { fontSize: 14, fontWeight: '600', color: '#C62F28' },
   chipGreen: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1255,19 +1249,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipGreenText: { fontSize: 11, fontWeight: '600', color: GREEN },
+  chipGreenText: { fontSize: 14, fontWeight: '600', color: GREEN },
   chipRoom: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 5,
-    backgroundColor: 'rgba(96,165,250,0.1)',
+    backgroundColor: '#F2F3F5',
     borderWidth: 1,
-    borderColor: 'rgba(96,165,250,0.18)',
+    borderColor: '#E4E6EB',
     borderRadius: 10,
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipRoomText: { fontSize: 11, fontWeight: '600' as const, color: '#60a5fa' },
+  chipRoomText: { fontSize: 14, fontWeight: '600' as const, color: '#4B5563' },
   chipEntire: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -1279,25 +1273,25 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 9,
   },
-  chipEntireText: { fontSize: 11, fontWeight: '600' as const, color: palette.amber },
+  chipEntireText: { fontSize: 14, fontWeight: '600' as const, color: '#7A4B00' },
 
-  statsButton: {
+  statsButton: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.12)',
+    borderColor: 'rgba(255,90,74,0.12)',
   },
   statsButtonText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
-    color: palette.coral,
+    color: '#C62F28',
   },
   cardDivider: {
     height: 1,
@@ -1312,9 +1306,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   actPrimary: {
     flex: 1, minHeight: MIN_TAP, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    backgroundColor: palette.coralDeep, // white text 5.47:1
+    backgroundColor: palette.coral, // ink on coral 6.13:1
   },
-  actPrimaryText: { fontSize: 15, fontWeight: '700', color: palette.white },
+  actPrimaryText: { fontSize: 15, fontWeight: '700', color: palette.ink },
   actSecondary: {
     minHeight: MIN_TAP, paddingHorizontal: 16, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     borderWidth: 1, borderColor: theme.surface3,
@@ -1333,7 +1327,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.surface3,
   },
-  actEditText: { fontSize: 11, fontWeight: '700', color: theme.textMuted },
+  actEditText: { fontSize: 14, fontWeight: '700', color: theme.textMuted },
   actBoost: {
     paddingHorizontal: 10,
     height: 32,
@@ -1346,7 +1340,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,176,0,0.2)',
   },
-  actBoostText: { fontSize: 11, fontWeight: '700', color: theme.pi },
+  actBoostText: { fontSize: 14, fontWeight: '700', color: theme.pi },
   actPause: {
     paddingHorizontal: 10,
     height: 32,
@@ -1359,7 +1353,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,165,0,0.2)',
   },
-  actPauseText: { fontSize: 11, fontWeight: '700', color: ORANGE },
+  actPauseText: { fontSize: 14, fontWeight: '700', color: ORANGE },
   actRented: {
     paddingHorizontal: 10,
     height: 32,
@@ -1372,7 +1366,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(46,204,113,0.2)',
   },
-  actRentedText: { fontSize: 11, fontWeight: '700', color: GREEN },
+  actRentedText: { fontSize: 14, fontWeight: '700', color: GREEN },
   actOutreach: {
     paddingHorizontal: 10,
     height: 32,
@@ -1381,11 +1375,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: 'rgba(91,140,255,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(91,140,255,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
   },
-  actOutreachText: { fontSize: 11, fontWeight: '700', color: theme.info },
+  actOutreachText: { fontSize: 14, fontWeight: '700', color: theme.info },
   actDelete: {
     width: 32,
     height: 32,
@@ -1419,7 +1413,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 16,
   },
   emptySub: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 8,
     textAlign: 'center',
@@ -1438,7 +1432,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   reviewsRowText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     fontWeight: '500',
   },
@@ -1465,7 +1459,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 11,
   },
   agentMiniAvText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.success,
   },
@@ -1475,7 +1469,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface3,
   },
   agentBadgeText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textMuted,
     fontWeight: '500',
     flex: 1,
@@ -1509,7 +1503,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   agentPickerSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     marginBottom: 20,
     lineHeight: 18,
@@ -1556,7 +1550,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 30,
   },
   agentPickerEmptyText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     maxWidth: 220,

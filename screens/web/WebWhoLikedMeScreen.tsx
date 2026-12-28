@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -31,10 +32,7 @@ type Like = {
   isSuper?: boolean;
 };
 
-const PALETTE: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], [palette.amber, palette.coral],
-  ['#3ECF8E', '#4ECDC4'], ['#FFA500', palette.coral], ['#5B7FFF', palette.amber],
-];
+const PALETTE: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 function gradFor(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
@@ -113,9 +111,9 @@ export default function WebWhoLikedMeScreen() {
   }, [likes, canSeeAll]);
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <RenterGateArea reason="see_who_liked" mode="blur">
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="heart" size={22} color={C.primary} />
           <H2 style={{ marginVertical: 0 }}>Who liked you</H2>
@@ -134,7 +132,7 @@ export default function WebWhoLikedMeScreen() {
               Polish your profile and start swiping — you'll show up to more people.
             </Sub>
             <Pressable onPress={() => { try { nav.navigate('WebRoommates' as any); } catch { /* no-op */ } }} style={[s.cta, { marginTop: 16 }]}>
-              <Feather name="search" size={14} color="#fff" />
+              <Feather name="search" size={14} color="#111111" />
               <Text style={s.ctaText}>Discover roommates</Text>
             </Pressable>
           </View>
@@ -169,7 +167,7 @@ export default function WebWhoLikedMeScreen() {
                       <Badge variant="info">Super Interest</Badge>
                     </View>
                   ) : null}
-                  <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }} numberOfLines={1}>{l.meta}</Text>
+                  <Text style={{ fontSize: 14, color: C.ink3, marginTop: 2 }} numberOfLines={1}>{l.meta}</Text>
                   {l.blurred ? (
                     <Button label="Unlock with Elite" onPress={() => { try { nav.navigate('WebPlans' as any); } catch { /* no-op */ } }} style={{ marginTop: 8 }} />
                   ) : (
@@ -192,8 +190,8 @@ export default function WebWhoLikedMeScreen() {
 }
 
 const s = StyleSheet.create({
-  card: { width: 220, backgroundColor: C.bg, borderRadius: R.md, overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight },
+  card: { width: 220, backgroundColor: C.bg, borderRadius: R.md, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
   cover: { aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 },
-  cta: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary },
-  ctaText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  cta: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary },
+  ctaText: { color: '#111111', fontSize: 14, fontWeight: '700' },
 });

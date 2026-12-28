@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -10,13 +11,7 @@ import { getMyGroups } from '../../services/groupService';
 import { getShortlistWithVotes, castVote, ShortlistItemWithVotes } from '../../services/groupVotingService';
 
 import { palette } from '../../constants/tokens';
-const GRADS: [string, string][] = [
-  [palette.coral, '#FFA500'],
-  ['#4ECDC4', '#5B7FFF'],
-  ['#3ECF8E', '#4ECDC4'],
-  ['#5B7FFF', palette.amber],
-  [palette.amber, palette.coral],
-];
+const GRADS: [string, string][] = [['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB']];
 
 function fmtPrice(n?: number | null): string {
   if (!n || !Number.isFinite(n)) return '—';
@@ -128,8 +123,8 @@ export default function WebApartmentGroupScreen() {
   }, [items]);
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <H2>Apartment shortlist</H2>
         <Sub>{groupName ? `${groupName} · Vote on listings together` : 'Vote on listings together'}</Sub>
 
@@ -147,8 +142,8 @@ export default function WebApartmentGroupScreen() {
         ) : (
           <>
             {leader ? (
-              <Card style={{ marginTop: 16, ...(({ backgroundImage: 'linear-gradient(135deg, #E6F9F0, #E6FAF8)' } as any)) }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: C.success, letterSpacing: 1 }}>LEADING CHOICE</Text>
+              <Card style={{ marginTop: 16, backgroundColor: '#FFFFFF', borderColor: 'rgba(17,17,17,0.08)' }}>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#166534', letterSpacing: 1 }}>LEADING CHOICE</Text>
                 <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink, marginTop: 4 }}>{shortAddr(leader.listing)}</Text>
                 <Text style={{ fontSize: 14, color: C.ink2, marginTop: 4 }}>
                   {fmtPrice(leader.listing?.rent ?? leader.listing?.price)} · {leader.upvotes} up, {leader.downvotes} down
@@ -178,18 +173,18 @@ export default function WebApartmentGroupScreen() {
                   const photo = Array.isArray(it.listing?.photos) && it.listing.photos.length > 0 ? it.listing.photos[0] : null;
                   return (
                     <View key={it.id} style={s.card}>
-                      <View style={[s.img, { backgroundColor: grad[0], ...(({ backgroundImage: photo ? `url(${photo})` : `linear-gradient(135deg, ${grad[0]}, ${grad[1]})`, backgroundSize: 'cover', backgroundPosition: 'center' } as any)) }]}>
-                        {!photo ? <Feather name="home" size={32} color="#fff" /> : null}
+                      <View style={[s.img, { backgroundColor: grad[0], ...(({ backgroundImage: photo ? `url(${photo})` : 'none', backgroundSize: 'cover', backgroundPosition: 'center' } as any)) }]}>
+                        {!photo ? <Feather name="home" size={32} color="#4B5563" /> : null}
                         {isLead ? (
                           <View style={s.leadBadge}>
-                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#fff' }}>Leading</Text>
+                            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Leading</Text>
                           </View>
                         ) : null}
                       </View>
                       <View style={{ padding: 12 }}>
                         <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{fmtPrice(it.listing?.rent ?? it.listing?.price)}</Text>
-                        <Text style={{ fontSize: 13, color: C.ink2, marginTop: 2 }} numberOfLines={1}>{shortAddr(it.listing)}</Text>
-                        {it.addedByName ? <Text style={{ fontSize: 11, color: C.ink3, marginTop: 4 }}>Added by {it.addedByName}</Text> : null}
+                        <Text style={{ fontSize: 14, color: C.ink2, marginTop: 2 }} numberOfLines={1}>{shortAddr(it.listing)}</Text>
+                        {it.addedByName ? <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>Added by {it.addedByName}</Text> : null}
                         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                           <Button
                             label={`▲ ${it.upvotes}`}
@@ -222,7 +217,7 @@ export default function WebApartmentGroupScreen() {
 }
 
 const s = StyleSheet.create({
-  card: { width: '48.5%', marginBottom: 14, backgroundColor: C.bg, borderRadius: R.md, overflow: 'hidden', borderWidth: 1, borderColor: C.lineLight },
+  card: { width: '48.5%', marginBottom: 14, backgroundColor: C.bg, borderRadius: R.md, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
   img: { width: '100%', aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', position: 'relative' as any },
-  leadBadge: { position: 'absolute' as any, top: 8, left: 8, backgroundColor: C.success, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  leadBadge: { position: 'absolute' as any, top: 8, left: 8, backgroundColor: '#E7F6EE', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
 });

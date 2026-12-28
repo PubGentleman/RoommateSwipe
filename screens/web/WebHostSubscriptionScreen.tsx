@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { monthlyPriceLabel } from '../../utils/planPrice';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
@@ -87,12 +88,12 @@ export default function WebHostSubscriptionScreen() {
   };
 
   if (loading) {
-    return <WebPage><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
+    return <WebPage bg={WAVE2_D3.canvas}><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
   }
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <H2>Subscription</H2>
         <Sub style={{ marginTop: 4, marginBottom: 20 }}>Manage your host plan and billing</Sub>
 
@@ -118,7 +119,7 @@ export default function WebHostSubscriptionScreen() {
                   {isCancelled ? 'Subscription cancelled' : 'Cancellation scheduled'}
                 </Text>
               </View>
-              <Text style={{ marginTop: 6, fontSize: 13, color: '#78350F' }}>
+              <Text style={{ marginTop: 6, fontSize: 14, color: '#78350F' }}>
                 {switchDate
                   ? `Your plan will switch to ${scheduledLabel} on ${formatDate(switchDate)}.`
                   : 'Your paid features remain active until the end of the current period.'}
@@ -134,7 +135,7 @@ export default function WebHostSubscriptionScreen() {
               <Sub>{display.tagline}</Sub>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontSize: 24, fontWeight: '900', color: C.primary }}>{display.price}</Text>
+              <Text style={{ fontSize: 24, fontWeight: '900', color: '#C62F28' }}>{display.price}</Text>
               <Sub>/{cycle === 'annual' ? 'yr' : cycle === '3month' ? '3 mo' : 'mo'}</Sub>
             </View>
           </View>
@@ -170,7 +171,7 @@ export default function WebHostSubscriptionScreen() {
               ) : null}
               <View style={[s.row, { borderTopWidth: 1, borderTopColor: C.lineLight, marginTop: 6, paddingTop: 12 }]}>
                 <Text style={{ fontSize: 14, fontWeight: '800', color: C.ink }}>Estimated monthly</Text>
-                <Text style={{ fontSize: 16, fontWeight: '900', color: C.primary }}>${total.toFixed(2)}/mo</Text>
+                <Text style={{ fontSize: 16, fontWeight: '900', color: '#C62F28' }}>${total.toFixed(2)}/mo</Text>
               </View>
             </Card>
           );
@@ -188,7 +189,7 @@ export default function WebHostSubscriptionScreen() {
                 {planMeta.features.included.slice(0, 6).map((f, i) => (
                   <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Feather name="check" size={14} color={C.primary} />
-                    <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>{f}</Text>
+                    <Text style={{ fontSize: 14, color: C.ink2, flex: 1 }}>{f}</Text>
                   </View>
                 ))}
               </View>
@@ -233,8 +234,8 @@ export default function WebHostSubscriptionScreen() {
           ) : null}
         </View>
 
-        <Sub style={{ marginTop: 24, fontSize: 12, textAlign: 'center' }}>
-          Secure payments via Stripe · Need help? <Text style={{ color: C.primary }}>Contact support</Text>
+        <Sub style={{ marginTop: 24, fontSize: 14, textAlign: 'center' }}>
+          Secure payments via Stripe · Need help? <Text style={{ color: '#C62F28' }}>Contact support</Text>
         </Sub>
       </ScrollView>
     </WebPage>

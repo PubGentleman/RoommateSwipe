@@ -1,6 +1,7 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Pressable, TextInput, Switch, Modal, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { View, StyleSheet, Pressable, TextInput, Switch, Modal, Platform, KeyboardAvoidingView } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
@@ -199,14 +200,14 @@ export const PrivacySecurityScreen = () => {
   );
 
   return (
-    <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: Spacing.lg, backgroundColor: theme.background }}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScreenScrollView style={{ backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ paddingTop: Spacing.lg, backgroundColor: theme.background }}>
       {canSwitchMode ? (
         <View style={[styles.section, { alignItems: 'center' }]}>
           <ThemedText style={[Typography.h3, { marginBottom: Spacing.sm, color: theme.textSecondary }]}>
             Your Mode
           </ThemedText>
           <ModeSwitchToggle />
-          <ThemedText style={{ fontSize: 12, color: theme.textSecondary, opacity: 0.6, marginTop: Spacing.sm, textAlign: 'center' }}>
+          <ThemedText style={{ fontSize: 14, color: theme.textSecondary, opacity: 0.6, marginTop: Spacing.sm, textAlign: 'center' }}>
             {activeMode === 'host'
               ? 'Switch to Renter to find your next place'
               : 'Switch to Host to manage your listings'}
@@ -247,7 +248,7 @@ export const PrivacySecurityScreen = () => {
             {passwordError ? (
               <View style={[styles.errorBox, { backgroundColor: '#FEE2E2', borderColor: '#DC2626' }]}>
                 <Feather name="alert-circle" size={16} color="#DC2626" />
-                <ThemedText style={[Typography.small, { color: '#DC2626', marginLeft: Spacing.sm }]}>
+                <ThemedText style={[Typography.caption, { color: '#DC2626', marginLeft: Spacing.sm }]}>
                   {passwordError}
                 </ThemedText>
               </View>
@@ -289,7 +290,7 @@ export const PrivacySecurityScreen = () => {
               autoCapitalize="none"
             />
             <Pressable
-              style={[styles.changePasswordButton, { backgroundColor: theme.primary, opacity: passwordBusy ? 0.6 : 1 }]}
+              style={[styles.changePasswordButton, { backgroundColor: '#FF5A4A', opacity: passwordBusy ? 0.6 : 1 }]}
               onPress={handleChangePassword}
               disabled={passwordBusy}
             >
@@ -298,7 +299,7 @@ export const PrivacySecurityScreen = () => {
               </ThemedText>
             </Pressable>
             <Pressable testID="send-password-reset" onPress={handleSendResetEmail} style={{ paddingVertical: Spacing.sm, alignItems: 'center' }}>
-              <ThemedText style={[Typography.small, { color: theme.primary, fontWeight: '600' }]}>Email me a reset link instead</ThemedText>
+              <ThemedText style={[Typography.caption, { color: theme.primary, fontWeight: '600' }]}>Email me a reset link instead</ThemedText>
             </Pressable>
           </View>
         )}
@@ -319,7 +320,7 @@ export const PrivacySecurityScreen = () => {
                   Receive agent & company offers
                 </ThemedText>
               </View>
-              <ThemedText style={{ fontSize: 13, lineHeight: 18, color: theme.textSecondary, marginTop: 4, marginLeft: 32 }}>
+              <ThemedText style={{ fontSize: 14, lineHeight: 18, color: theme.textSecondary, marginTop: 4, marginLeft: 32 }}>
                 Allow licensed agents and property management companies to send you group invites and listing recommendations
               </ThemedText>
             </View>
@@ -454,7 +455,7 @@ export const PrivacySecurityScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContainer, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
-              <Feather name="check-circle" size={32} color="#10B981" />
+              <Feather name="check-circle" size={32} color="#166534" />
             </View>
             
             <View style={styles.modalContent}>
@@ -466,7 +467,7 @@ export const PrivacySecurityScreen = () => {
               </ThemedText>
               
               <Pressable
-                style={[styles.modalButton, { backgroundColor: theme.primary }]}
+                style={[styles.modalButton, { backgroundColor: '#FF5A4A' }]}
                 onPress={() => setShowPasswordSuccessModal(false)}
               >
                 <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
@@ -477,7 +478,7 @@ export const PrivacySecurityScreen = () => {
           </View>
         </View>
       </Modal>
-    </ScreenScrollView>
+    </ScreenScrollView></KeyboardAvoidingView>
   );
 };
 
@@ -513,7 +514,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.md,
     fontSize: 16,
   },
-  changePasswordButton: {
+  changePasswordButton: { minHeight: 44, justifyContent: 'center',
     padding: Spacing.md,
     borderRadius: BorderRadius.sm,
     alignItems: 'center',
@@ -527,7 +528,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.md,
     borderWidth: 1,
   },
-  deleteButton: {
+  deleteButton: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -560,7 +561,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: Spacing.md,
     width: '100%',
   },
-  modalButton: {
+  modalButton: { minHeight: 44, justifyContent: 'center',
     flex: 1,
     padding: Spacing.md,
     borderRadius: BorderRadius.md,
@@ -571,13 +572,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   deleteModalButton: {
     backgroundColor: '#DC2626',
   },
-  becomeHostBtn: {
+  becomeHostBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -598,7 +599,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 2,
   },
   becomeHostSub: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
   },
   agentLockNotice: {
@@ -639,9 +640,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   agentLockSub: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
-    lineHeight: 17,
+    lineHeight: 20,
   },
   themeToggleWrap: {
     flexDirection: 'row',
@@ -660,7 +661,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: BorderRadius.small,
   },
   themeOptionText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
 });

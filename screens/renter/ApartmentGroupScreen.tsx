@@ -1,9 +1,10 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useCallback } from 'react';
 import WebApartmentGroupScreen from '../web/WebApartmentGroupScreen';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, FlatList, ScrollView, Share, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -36,7 +37,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { useTheme } from '@/hooks/useTheme';
 
 import { palette } from '../../constants/tokens';
-const ACCENT = '#4a9eff';
+const ACCENT = '#C62F28';
 
 type Tab = 'members' | 'shortlist' | 'tours';
 
@@ -223,7 +224,7 @@ export default function ApartmentGroupScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60 }]}>
-        <ActivityIndicator color="#fff" size="large" />
+        <ActivityIndicator color="#FF5A4A" size="large" />
       </View>
     );
   }
@@ -251,7 +252,7 @@ export default function ApartmentGroupScreen() {
             style={styles.createBtn}
             onPress={() => navigation.navigate('GroupSetup')}
           >
-            <Feather name="plus" size={18} color={theme.background} />
+            <Feather name="plus" size={18} color="#111111" />
             <Text style={styles.createBtnText}>Create a Group</Text>
           </Pressable>
 
@@ -410,7 +411,7 @@ export default function ApartmentGroupScreen() {
               style={[styles.tab, activeTab === tab && styles.tabActive]}
               onPress={() => setActiveTab(tab)}
             >
-              <Feather name={icon as any} size={14} color={activeTab === tab ? ACCENT : theme.surface3} />
+              <Feather name={icon as any} size={14} color={activeTab === tab ? ACCENT : '#4B5563'} />
               <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>{label}</Text>
             </Pressable>
           );
@@ -434,17 +435,17 @@ export default function ApartmentGroupScreen() {
           ListHeaderComponent={
             pendingInvites.length > 0 ? (
               <View style={{ marginBottom: 12 }}>
-                <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
+                <Text style={{ color: theme.textSecondary, fontSize: 14, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase' }}>
                   Waiting to Join
                 </Text>
                 {pendingInvites.map((inv: any) => (
                   <View key={inv.id} style={styles.pendingRow}>
-                    <Feather name={inv.invite_email ? 'mail' : 'phone'} size={14} color="#F59E0B" />
+                    <Feather name={inv.invite_email ? 'mail' : 'phone'} size={14} color="#7A4B00" />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#ccc', fontSize: 13 }}>
+                      <Text style={{ color: '#4B5563', fontSize: 14 }}>
                         {inv.invite_email || inv.invite_phone}
                       </Text>
-                      <Text style={{ color: theme.textSecondary, fontSize: 11 }}>Invited — hasn't joined yet</Text>
+                      <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Invited — hasn't joined yet</Text>
                     </View>
                     {isLead ? (
                       <Pressable
@@ -479,8 +480,8 @@ export default function ApartmentGroupScreen() {
                 style={styles.compareModeBtn}
                 onPress={() => { setCompareMode(!compareMode); setCompareItems([]); }}
               >
-                <Feather name="columns" size={14} color={compareMode ? ACCENT : theme.surface3} />
-                <Text style={{ color: compareMode ? ACCENT : theme.surface3, fontSize: 13, fontWeight: '600' }}>
+                <Feather name="columns" size={14} color={compareMode ? ACCENT : '#4B5563'} />
+                <Text style={{ color: compareMode ? '#C62F28' : '#4B5563', fontSize: 14, fontWeight: '600' }}>
                   {compareMode ? 'Cancel' : 'Compare'}
                 </Text>
               </Pressable>
@@ -489,10 +490,10 @@ export default function ApartmentGroupScreen() {
                   style={styles.compareGoBtn}
                   onPress={() => setShowCompare(true)}
                 >
-                  <Text style={{ color: theme.text, fontWeight: '600', fontSize: 13 }}>
+                  <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>
                     Compare {compareItems.length}
                   </Text>
-                  <Feather name="arrow-right" size={14} color="#fff" />
+                  <Feather name="arrow-right" size={14} color="#111111" />
                 </Pressable>
               ) : null}
             </View>
@@ -547,7 +548,7 @@ export default function ApartmentGroupScreen() {
             style={styles.scheduleTourBtn}
             onPress={() => setShowTourForm(!showTourForm)}
           >
-            <Feather name="plus" size={16} color="#fff" />
+            <Feather name="plus" size={16} color="#111111" />
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>Schedule a Tour</Text>
           </Pressable>
 
@@ -610,7 +611,7 @@ export default function ApartmentGroupScreen() {
 const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.background,
+    backgroundColor: WAVE2_D3.canvas,
   },
   header: {
     flexDirection: 'row',
@@ -645,23 +646,23 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.surface2,
   },
-  inviteCodeBtn: {
+  inviteCodeBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(74,158,255,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   inviteCodeText: {
-    color: '#4a9eff',
-    fontSize: 13,
+    color: '#C62F28',
+    fontSize: 14,
     fontWeight: '600',
   },
   inviteHint: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
   },
   needRoommateBanner: {
     flexDirection: 'row',
@@ -670,38 +671,38 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 10,
     padding: 14,
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     borderRadius: 12,
   },
   needRoommateIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   needRoommateTitle: {
-    color: palette.coral,
+    color: '#C62F28',
     fontSize: 14,
     fontWeight: '700',
   },
   needRoommateSubtext: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   liveBadge: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#E7F6EE',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   liveBadgeText: {
-    color: theme.text,
-    fontSize: 10,
+    color: '#166534',
+    fontSize: 14,
     fontWeight: '800',
   },
   tabRow: {
@@ -713,7 +714,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.surface2,
   },
-  tab: {
+  tab: { minHeight: 44,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -723,15 +724,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
   },
   tabActive: {
-    backgroundColor: 'rgba(74,158,255,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
   },
   tabText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textSecondary,
   },
   tabTextActive: {
-    color: '#4a9eff',
+    color: '#C62F28',
   },
   pendingRow: {
     flexDirection: 'row',
@@ -742,18 +743,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 10,
     marginBottom: 6,
   },
-  resendBtn: {
+  resendBtn: { minHeight: 44, justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 6,
     backgroundColor: 'rgba(245,158,11,0.1)',
     borderRadius: 8,
   },
   resendText: {
-    color: '#F59E0B',
-    fontSize: 12,
+    color: '#7A4B00',
+    fontSize: 14,
     fontWeight: '600',
   },
-  inviteMoreBtn: {
+  inviteMoreBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -761,12 +762,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 14,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: 'rgba(74,158,255,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     borderRadius: 12,
     borderStyle: 'dashed',
   },
   inviteMoreText: {
-    color: '#4a9eff',
+    color: '#C62F28',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -786,17 +787,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#4a9eff',
+    backgroundColor: '#FF5A4A',
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 8, minHeight: 44,
     borderRadius: 8,
   },
-  scheduleTourBtn: {
+  scheduleTourBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#4a9eff',
+    backgroundColor: '#FF5A4A',
     paddingVertical: 14,
     borderRadius: 12,
     marginTop: 8,
@@ -812,7 +813,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(74,158,255,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
@@ -831,11 +832,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 20,
     marginBottom: 28,
   },
-  createBtn: {
+  createBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#4a9eff',
+    backgroundColor: '#FF5A4A',
     paddingHorizontal: 28,
     paddingVertical: 14,
     borderRadius: 14,
@@ -844,7 +845,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   createBtnText: {
     fontSize: 16,
     fontWeight: '700',
-    color: theme.background,
+    color: '#111111',
   },
   featuresList: {
     width: '100%',
@@ -861,12 +862,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   soloHint: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     textAlign: 'center',
     fontStyle: 'italic',
   },
-  emptyTab: {
+  emptyTab: { minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 60,
@@ -879,7 +880,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 12,
   },
   emptyTabSubtext: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     textAlign: 'center',
     marginTop: 6,

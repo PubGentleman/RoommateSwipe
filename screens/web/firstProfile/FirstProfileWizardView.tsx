@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../../theme/wave2D3';
 import React from 'react';
 import { View, Text, Pressable, TextInput, ScrollView, ActivityIndicator, StyleSheet, Image as RNImage } from 'react-native';
 import { C, R } from '../_shell';
@@ -61,7 +62,7 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ flexGrow: 1 }} testID="first-profile-wizard">
+    <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ flexGrow: 1 }} testID="first-profile-wizard">
       <View style={[s.page, wide && { paddingTop: 48 }]}>
         <View style={{ marginBottom: 16 }} testID="wizard-brand"><WebBrandLogo height={32} /></View>
         <Progress done={prog.done} total={prog.total} pct={prog.pct} reduce={p.reduceMotion} onPayoff={onPayoff} />
@@ -142,8 +143,8 @@ function Progress({ done, total, pct, reduce, onPayoff }: { done: number; total:
     <View style={{ marginBottom: 20 }} accessibilityRole="progressbar" accessibilityLabel={`Profile ${pct}% ready`}
       accessibilityValue={{ min: 0, max: 100, now: pct }} testID="wizard-progress">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Text style={{ fontSize: 13, fontWeight: '800', color: C.ink }}>{onPayoff && done === total ? 'Profile ready 🎉' : `Profile ${pct}% ready`}</Text>
-        <Text style={{ fontSize: 12, color: C.ink3 }}>{done} of {total} must-haves</Text>
+        <Text style={{ fontSize: 14, fontWeight: '800', color: C.ink }}>{onPayoff && done === total ? 'Profile ready 🎉' : `Profile ${pct}% ready`}</Text>
+        <Text style={{ fontSize: 14, color: C.ink3 }}>{done} of {total} must-haves</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {Array.from({ length: total }).map((_, i) => (
@@ -176,7 +177,7 @@ function PhotoStep(p: FirstProfileWizardViewProps) {
             <Img source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
             {i === 0 ? <View style={s.mainBadge}><Text style={s.mainBadgeText}>MAIN</Text></View> : null}
             <Pressable onPress={() => p.photo.onRemove(url)} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} style={s.removeBtn}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>✕</Text>
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>✕</Text>
             </Pressable>
           </View>
         ))}
@@ -186,7 +187,7 @@ function PhotoStep(p: FirstProfileWizardViewProps) {
             {p.photo.uploading ? <ActivityIndicator color={C.primary} /> : (
               <>
                 <Text style={{ fontSize: 28, color: C.ink3 }}>＋</Text>
-                <Text style={{ fontSize: 13, color: C.ink3, fontWeight: '700', marginTop: 4 }}>{photos.length ? 'Add another' : 'Upload a photo'}</Text>
+                <Text style={{ fontSize: 14, color: C.ink3, fontWeight: '700', marginTop: 4 }}>{photos.length ? 'Add another' : 'Upload a photo'}</Text>
               </>
             )}
           </Pressable>
@@ -198,7 +199,7 @@ function PhotoStep(p: FirstProfileWizardViewProps) {
           <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Use my Google photo</Text>
         </Pressable>
       ) : null}
-      <Text style={{ fontSize: 12, color: C.ink3 }}>{photos.length}/{MAX_PROFILE_PHOTOS} photos · JPEG, PNG, WebP or HEIC, under 10 MB</Text>
+      <Text style={{ fontSize: 14, color: C.ink3 }}>{photos.length}/{MAX_PROFILE_PHOTOS} photos · JPEG, PNG, WebP or HEIC, under 10 MB</Text>
     </View>
   );
 }
@@ -230,7 +231,7 @@ function NameStep(p: FirstProfileWizardViewProps) {
           {showLast ? <Text style={s.fieldError} accessibilityRole="alert" testID="last-name-error">{errors.lastName}</Text> : null}
         </View>
       </View>
-      <Text style={{ fontSize: 12, color: C.ink3 }}>Your card shows your first name.</Text>
+      <Text style={{ fontSize: 14, color: C.ink3 }}>Your card shows your first name.</Text>
     </View>
   );
 }
@@ -245,11 +246,11 @@ function GenderStep(p: FirstProfileWizardViewProps) {
             onPress={() => p.onChange({ gender: nextGenderValue(p.draft.gender, o.value as GenderFieldValue) })}
             style={({ hovered }: any) => [s.bigOption, on && s.bigOptionOn, hovered && !on && { borderColor: C.ink4 }, ease(p.reduceMotion)]}>
             <Text style={[s.bigOptionText, on && { color: C.primaryText }]}>{o.label}</Text>
-            <Text style={{ fontSize: 18, color: on ? C.primary : C.ink4 }}>{on ? '●' : '○'}</Text>
+            <Text style={{ fontSize: 18, color: on ? '#C62F28' : C.ink4 }}>{on ? '●' : '○'}</Text>
           </Pressable>
         );
       })}
-      {p.draft.gender ? <Text style={{ fontSize: 12, color: C.ink3 }}>Tap your choice again to clear it.</Text> : null}
+      {p.draft.gender ? <Text style={{ fontSize: 14, color: C.ink3 }}>Tap your choice again to clear it.</Text> : null}
     </View>
   );
 }
@@ -270,8 +271,8 @@ function BioStep(p: FirstProfileWizardViewProps) {
         placeholder="e.g. Grad student, early riser, I keep the kitchen spotless and love a movie night." placeholderTextColor={C.ink4}
         accessibilityLabel="About you" testID="bio-input" style={[s.input, { minHeight: 130, textAlignVertical: 'top', paddingTop: 12, lineHeight: 21 }]} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: n >= 20 ? '#15803D' : C.ink3 }}>{n >= 20 ? '✓ Looks great' : `${20 - n} more to go`}</Text>
-        <Text style={{ fontSize: 12, color: C.ink3 }}>{p.draft.bio.length}/{BIO_MAX_CHARS}</Text>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: n >= 20 ? '#15803D' : C.ink3 }}>{n >= 20 ? '✓ Looks great' : `${20 - n} more to go`}</Text>
+        <Text style={{ fontSize: 14, color: C.ink3 }}>{p.draft.bio.length}/{BIO_MAX_CHARS}</Text>
       </View>
     </View>
   );
@@ -283,7 +284,7 @@ function AreasStep(p: FirstProfileWizardViewProps) {
     <View style={{ gap: 16 }}>
       {areasByBorough().map((g) => (
         <View key={g.borough} style={{ gap: 8 }}>
-          <Text style={{ fontSize: 12, fontWeight: '800', color: C.ink3, letterSpacing: 0.6 }}>{g.borough.toUpperCase()}</Text>
+          <Text style={{ fontSize: 14, fontWeight: '800', color: C.ink3, letterSpacing: 0.6 }}>{g.borough.toUpperCase()}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {g.areas.map((a) => {
               const on = p.draft.areas.includes(a.label);
@@ -293,7 +294,7 @@ function AreasStep(p: FirstProfileWizardViewProps) {
           </View>
         </View>
       ))}
-      <Text style={{ fontSize: 12, color: full ? '#B45309' : C.ink3 }} testID="areas-count">{p.draft.areas.length}/{MAX_AREAS} picked{full ? ' · tap one to swap it out' : ''}</Text>
+      <Text style={{ fontSize: 14, color: full ? '#B45309' : C.ink3 }} testID="areas-count">{p.draft.areas.length}/{MAX_AREAS} picked{full ? ' · tap one to swap it out' : ''}</Text>
     </View>
   );
 }
@@ -323,7 +324,7 @@ function Payoff(p: FirstProfileWizardViewProps['payoff']) {
         <Pressable onPress={p.finishing ? undefined : p.onBoost} disabled={!!p.finishing} accessibilityRole="button" testID="payoff-boost" style={[s.btn, s.btnPrimary, { alignSelf: 'stretch' }]}>
           {p.finishing === 'boost' ? <ActivityIndicator color={C.onPrimary} /> : <Text style={s.btnPrimaryText}>{p.boostLabel} →</Text>}
         </Pressable>
-        <Text style={{ fontSize: 12, color: C.ink3, textAlign: 'center' }}>About 2 minutes. Room preferences, schedule and house habits make your matches better. Skip any question.</Text>
+        <Text style={{ fontSize: 14, color: C.ink3, textAlign: 'center' }}>About 2 minutes. Room preferences, schedule and house habits make your matches better. Skip any question.</Text>
         <Pressable onPress={p.finishing ? undefined : p.onExplore} disabled={!!p.finishing} accessibilityRole="button" testID="payoff-explore" style={[s.btn, s.btnOutline, { alignSelf: 'stretch' }]}>
           {p.finishing === 'explore' ? <ActivityIndicator color={C.primary} /> : <Text style={s.btnOutlineText}>Start exploring</Text>}
         </Pressable>
@@ -337,17 +338,17 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
   main: { flex: 1, width: '100%' },
   side: { width: 320, gap: 12, position: 'sticky', top: 24 } as any,
-  sideLabel: { fontSize: 11, fontWeight: '800', color: C.ink3, letterSpacing: 1.2 },
-  sideNote: { fontSize: 12, color: C.ink3, lineHeight: 17 },
-  card: { backgroundColor: C.bg, borderRadius: R.xl, borderWidth: 1, borderColor: C.line, padding: 28, boxShadow: C.shadowMd } as any,
-  kicker: { fontSize: 12, fontWeight: '800', color: C.primaryText, letterSpacing: 0.4, marginBottom: 8 },
+  sideLabel: { fontSize: 14, fontWeight: '800', color: C.ink3, letterSpacing: 1.2 },
+  sideNote: { fontSize: 14, color: C.ink3, lineHeight: 20 },
+  card: { backgroundColor: C.bg, borderRadius: R.xl, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', padding: 28, boxShadow: C.shadowMd } as any,
+  kicker: { fontSize: 14, fontWeight: '800', color: C.primaryText, letterSpacing: 0.4, marginBottom: 8 },
   title: { fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5, lineHeight: 34 },
   subtitle: { fontSize: 14, color: C.ink3, lineHeight: 20, marginTop: 6 },
   milestone: { alignSelf: 'flex-start', marginBottom: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.full, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
-  milestoneText: { fontSize: 13, fontWeight: '700', color: '#065F46' },
+  milestoneText: { fontSize: 14, fontWeight: '700', color: '#065F46' },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 28 },
-  hint: { fontSize: 12, color: C.ink3, textAlign: 'right', marginTop: 8 },
-  error: { fontSize: 13, color: C.error, marginTop: 14 },
+  hint: { fontSize: 14, color: C.ink3, textAlign: 'right', marginTop: 8 },
+  error: { fontSize: 14, color: C.error, marginTop: 14 },
   btn: { minHeight: 48, paddingHorizontal: 22, borderRadius: R.full, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', cursor: 'pointer' } as any,
   btnPrimary: { backgroundColor: C.primary, borderColor: C.primary },
   btnPrimaryText: { color: C.onPrimary, fontSize: 15, fontWeight: '800' },
@@ -357,10 +358,10 @@ const s = StyleSheet.create({
   btnGhostText: { color: C.ink2, fontSize: 15, fontWeight: '700' },
   nameRow: { flexDirection: 'row', gap: 12 },
   nameCol: { flex: 1, minWidth: 0, gap: 6 },
-  nameLabel: { fontSize: 13, fontWeight: '700', color: C.ink2 },
+  nameLabel: { fontSize: 14, fontWeight: '700', color: C.ink2 },
   inputError: { borderColor: '#DC2626' },
-  fieldError: { fontSize: 12, color: '#B91C1C' },
-  input: { minHeight: 52, paddingHorizontal: 14, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 15, color: C.ink, outlineStyle: 'none' } as any,
+  fieldError: { fontSize: 14, color: '#B91C1C' },
+  input: { minHeight: 52, paddingHorizontal: 14, borderRadius: R.md, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, outlineStyle: 'none' } as any,
   chip: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: R.full, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, cursor: 'pointer' } as any,
   chipOn: { borderColor: C.primary, backgroundColor: C.primaryLight, transform: [{ scale: 1.03 }] },
   chipText: { fontSize: 14, fontWeight: '600', color: C.ink },
@@ -371,9 +372,9 @@ const s = StyleSheet.create({
   tile: { width: 132, height: 160, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.bg3, position: 'relative' } as any,
   tileAdd: { borderWidth: 2, borderStyle: 'dashed', borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg, cursor: 'pointer' } as any,
   mainBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: C.primary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  mainBadgeText: { color: C.onPrimary, fontSize: 10, fontWeight: '800' },
+  mainBadgeText: { color: C.onPrimary, fontSize: 14, fontWeight: '800' },
   removeBtn: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  googleBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', paddingVertical: 8, paddingLeft: 8, paddingRight: 16, borderRadius: R.full, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, cursor: 'pointer' } as any,
+  googleBtn: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'flex-start', paddingVertical: 8, paddingLeft: 8, paddingRight: 16, borderRadius: R.full, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, cursor: 'pointer' } as any,
 });
 
 export default FirstProfileWizardView;

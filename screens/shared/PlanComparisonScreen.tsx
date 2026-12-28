@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { monthlyDollars, annualDollars } from '../../utils/planPrice';
 import React, { useState, useRef } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Dimensions } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,9 +13,9 @@ import { useTheme } from '@/hooks/useTheme';
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
-const GREEN = '#3ECF8E';
-const AMBER_PI = palette.amber;
-const GOLD = '#ffd700';
+const GREEN = '#166534';
+const AMBER_PI = '#7A4B00';
+const GOLD = '#7A4B00';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const COL_W = 80;
@@ -237,7 +238,7 @@ export const PlanComparisonScreen = () => {
                 const isCurrent = plan.key === normalizedCurrent;
                 return (
                   <View key={plan.key} style={[styles.planHeaderCell, isCurrent && styles.currentCol]}>
-                    <Text style={[styles.planHeaderName, isCurrent && { color: ACCENT }]}>{plan.label}</Text>
+                    <Text style={[styles.planHeaderName, isCurrent && { color: '#C62F28' }]}>{plan.label}</Text>
                     <Text style={styles.planHeaderPrice}>
                       {plan.prices.monthly === 0 ? '$0' : `$${getMonthlyPrice(plan)}/mo`}
                     </Text>
@@ -304,7 +305,7 @@ export const PlanComparisonScreen = () => {
           }}
         >
           <LinearGradient
-            colors={[ACCENT, '#e83a2a']}
+            colors={[ACCENT, ACCENT]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.ctaGradient}
@@ -320,7 +321,7 @@ export const PlanComparisonScreen = () => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -337,22 +338,22 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 3,
     marginBottom: 10,
   },
-  roleTab: {
+  roleTab: { minHeight: 44, justifyContent: 'center',
     flex: 1,
     paddingVertical: 8,
     alignItems: 'center',
     borderRadius: 8,
   },
   roleTabActive: { backgroundColor: ACCENT + '20' },
-  roleTabText: { fontSize: 13, fontWeight: '600', color: theme.textFaint },
-  roleTabTextActive: { color: ACCENT },
+  roleTabText: { fontSize: 14, fontWeight: '600', color: theme.textFaint },
+  roleTabTextActive: { color: '#C62F28' },
   billingRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
     gap: 8,
     marginBottom: 14,
   },
-  billingChip: {
+  billingChip: { minHeight: 44, justifyContent: 'center',
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 8,
@@ -361,22 +362,22 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.borderLight,
   },
   billingChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI },
-  billingChipText: { fontSize: 12, fontWeight: '600', color: theme.textFaint },
+  billingChipText: { fontSize: 14, fontWeight: '600', color: theme.textFaint },
   billingChipTextActive: { color: AMBER_PI },
   tableHeaderRow: { flexDirection: 'row', paddingLeft: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
   labelCell: { justifyContent: 'center', paddingVertical: 12, paddingRight: 8 },
-  labelCellText: { fontSize: 11, fontWeight: '700', color: theme.textFaint, textTransform: 'uppercase' },
+  labelCellText: { fontSize: 14, fontWeight: '700', color: theme.textFaint, textTransform: 'uppercase' },
   planHeaderCell: { width: COL_W, alignItems: 'center', paddingVertical: 12 },
-  planHeaderName: { fontSize: 13, fontWeight: '700', color: theme.text },
-  planHeaderPrice: { fontSize: 11, color: theme.textFaint, marginTop: 2 },
-  currentBadge: { fontSize: 9, fontWeight: '700', color: GREEN, marginTop: 4, textTransform: 'uppercase' },
-  currentCol: { backgroundColor: 'rgba(255,107,91,0.04)' },
+  planHeaderName: { fontSize: 14, fontWeight: '700', color: theme.text },
+  planHeaderPrice: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
+  currentBadge: { fontSize: 14, fontWeight: '700', color: GREEN, marginTop: 4, textTransform: 'uppercase' },
+  currentCol: { backgroundColor: 'rgba(255,90,74,0.04)' },
   sectionHeaderRow: { paddingLeft: 16, paddingVertical: 8, backgroundColor: theme.background },
-  sectionHeaderText: { fontSize: 11, fontWeight: '700', color: ACCENT, textTransform: 'uppercase', letterSpacing: 0.5 },
+  sectionHeaderText: { fontSize: 14, fontWeight: '700', color: '#C62F28', textTransform: 'uppercase', letterSpacing: 0.5 },
   featureRow: { flexDirection: 'row', paddingLeft: 16, borderBottomWidth: 1, borderBottomColor: theme.card },
-  featureLabelText: { fontSize: 12, color: theme.textMuted },
+  featureLabelText: { fontSize: 14, color: theme.textMuted },
   valueCell: { width: COL_W, alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },
-  valueText: { fontSize: 12, fontWeight: '600' },
+  valueText: { fontSize: 14, fontWeight: '600' },
   savingsBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -390,7 +391,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: GREEN + '20',
   },
-  savingsText: { fontSize: 13, fontWeight: '600', color: GREEN },
+  savingsText: { fontSize: 14, fontWeight: '600', color: GREEN },
   ctaBar: {
     position: 'absolute',
     bottom: 0,

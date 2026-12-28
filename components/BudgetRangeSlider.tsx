@@ -220,7 +220,7 @@ export function BudgetRangeSlider({
 }
 
 const s = StyleSheet.create({
-  display: { fontSize: 18, fontWeight: '700', color: ACCENT, marginBottom: 8, textAlign: 'center' },
+  display: { fontSize: 18, fontWeight: '700', color: '#C62F28', marginBottom: 8, textAlign: 'center' },
   trackArea: { height: 44, justifyContent: 'center' },
   track: { height: 6, borderRadius: 3 },
   fill: { position: 'absolute', height: 6, borderRadius: 3, backgroundColor: ACCENT },
@@ -239,13 +239,13 @@ const s = StyleSheet.create({
     elevation: 3,
   },
   scaleRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
-  scale: { fontSize: 12 },
+  scale: { fontSize: 14 },
   inputs: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12 },
   col: { flex: 1 },
-  inputLabel: { fontSize: 12, fontWeight: '600', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  inputLabel: { fontSize: 14, fontWeight: '600', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
   dash: { width: 28, textAlign: 'center', paddingBottom: 14, fontSize: 18 },
-  error: { color: '#E5484D', fontSize: 13, marginTop: 6 },
-  hint: { fontSize: 12, marginTop: 6 },
+  error: { color: '#B91C1C', fontSize: 14, marginTop: 6 },
+  hint: { fontSize: 14, marginTop: 6 },
 });
 
 export default BudgetRangeSlider;

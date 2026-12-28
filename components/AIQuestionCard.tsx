@@ -1,7 +1,9 @@
+import { WAVE2_D3 } from '../theme/wave2D3';
+import { Wave2D3Shadow } from './Wave2D3Card';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Feather } from './VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
 import * as Haptics from 'expo-haptics';
 import type { RefinementQuestion } from '../utils/refinementQuestions';
@@ -31,7 +33,7 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
   }
 
   return (
-    <View style={styles.card}>
+    <Wave2D3Shadow style={{ width: '100%' }}><View style={styles.card}>
       <LinearGradient
         colors={['#FFB000', '#FFB000']}
         start={{ x: 0, y: 0 }}
@@ -66,7 +68,7 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
               style={[
                 styles.option,
                 {
-                  backgroundColor: isSelected ? 'rgba(255,107,91,0.15)' : theme.card,
+                  backgroundColor: isSelected ? 'rgba(255,90,74,0.15)' : theme.card,
                   borderColor: isSelected ? palette.coral : (theme.borderSubtle ?? theme.border),
                   opacity: isOther ? 0.4 : 1,
                 },
@@ -76,7 +78,7 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
               <Feather name={opt.icon as any} size={18} color={isSelected ? palette.coral : theme.textSecondary} />
               <Text style={[
                 styles.optionLabel,
-                { color: isSelected ? palette.coral : theme.text, fontWeight: isSelected ? '700' : '500' }
+                { color: isSelected ? '#C62F28' : theme.text, fontWeight: isSelected ? '700' : '500' }
               ]}>
                 {opt.label}
               </Text>
@@ -102,17 +104,17 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
           Swipe left to skip — Your answer improves your matches
         </Text>
       ) : null}
-    </View>
+    </View></Wave2D3Shadow>
   );
 }
 
 const createStyles = (theme: any) => StyleSheet.create({
   card: {
     width: '100%',
-    borderRadius: 20,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: theme.borderSubtle ?? theme.border,
+    borderColor: WAVE2_D3.hairline,
     backgroundColor: theme.card,
   },
   gradientHeader: {
@@ -136,13 +138,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   aiLabelText: {
     color: '#111111',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
   skipText: {
     color: '#111111',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     textShadowColor: 'rgba(0,0,0,0.25)',
     textShadowOffset: { width: 0, height: 1 },
@@ -185,13 +187,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 16,
   },
   followUpText: {
-    fontSize: 13,
+    fontSize: 14,
     flex: 1,
     color: theme.textSecondary,
   },
   hint: {
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: 14,
     paddingBottom: 14,
     paddingTop: 4,
     color: theme.textSecondary,

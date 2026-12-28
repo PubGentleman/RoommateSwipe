@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Pressable, Text, StyleSheet, Platform, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from './VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { RhomeLogo } from './RhomeLogo';
 import { ProgressBar } from './questionnaire/ProgressBar';
 
@@ -34,7 +34,7 @@ export default function OnboardingHeader({
               style={styles.backButton}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Feather name="chevron-left" size={24} color="#FFFFFF" />
+              <Feather name="chevron-left" size={24} color="#111111" />
             </Pressable>
           ) : null}
           <RhomeLogo variant="icon-only" size="sm" />
@@ -84,17 +84,17 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: '#111111',
     textAlign: 'center',
     marginTop: 2,
   },

@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, Pressable, FlatList, Text } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -138,9 +139,9 @@ export const MyInterestsScreen = () => {
   const getStatusBadge = (status: InterestCard['status']) => {
     switch (status) {
       case 'pending':
-        return { label: 'Pending', bg: 'rgba(255,193,7,0.15)', color: '#FFC107', borderColor: 'rgba(255,193,7,0.3)' };
+        return { label: 'Pending', bg: 'rgba(255,193,7,0.15)', color: '#7A4B00', borderColor: 'rgba(255,193,7,0.3)' };
       case 'accepted':
-        return { label: 'Accepted', bg: 'rgba(46,204,113,0.15)', color: '#2ecc71', borderColor: 'rgba(46,204,113,0.3)' };
+        return { label: 'Accepted', bg: 'rgba(46,204,113,0.15)', color: '#166534', borderColor: 'rgba(46,204,113,0.3)' };
       case 'passed':
         return { label: 'Passed', bg: theme.surface2, color: theme.textFaint, borderColor: theme.surface3 };
       case 'expired':
@@ -257,7 +258,7 @@ export const MyInterestsScreen = () => {
           </View>
           {item.isSuperInterest ? (
             <View style={styles.superBadge}>
-              <Feather name="star" size={10} color="#FFD700" />
+              <Feather name="star" size={10} color="#7A4B00" />
               <Text style={styles.superBadgeText}>Super</Text>
             </View>
           ) : null}
@@ -284,7 +285,7 @@ export const MyInterestsScreen = () => {
 
         {item.status === 'pending' ? (
           <View style={styles.countdownRow}>
-            <Feather name="clock" size={12} color="#FFC107" />
+            <Feather name="clock" size={12} color="#7A4B00" />
             <Text style={styles.countdownText}>{getTimeRemaining(item.createdAt)}</Text>
           </View>
         ) : null}
@@ -344,7 +345,7 @@ export const MyInterestsScreen = () => {
 
         {item.isSuperInterest ? (
           <View style={[styles.superBadge, { marginTop: 8, alignSelf: 'flex-start' }]}>
-            <Feather name="star" size={10} color="#FFD700" />
+            <Feather name="star" size={10} color="#7A4B00" />
             <Text style={styles.superBadgeText}>Super Interest</Text>
           </View>
         ) : null}
@@ -532,7 +533,7 @@ export const MyInterestsScreen = () => {
 const createStyles = (theme: any) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: theme.background,
+    backgroundColor: WAVE2_D3.canvas,
   },
   header: {
     flexDirection: 'row',
@@ -542,8 +543,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
   },
   backBtn: {
-    width: 28,
-    height: 28,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -563,7 +564,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 6,
   },
   headerBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
@@ -575,7 +576,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     padding: 3,
   },
-  tab: {
+  tab: { minHeight: 44,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -587,7 +588,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface3,
   },
   tabText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
   },
@@ -605,15 +606,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 5,
   },
   tabCountActive: {
-    backgroundColor: 'rgba(255,107,91,0.2)',
+    backgroundColor: 'rgba(255,90,74,0.2)',
   },
   tabCountText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textFaint,
   },
   tabCountTextActive: {
-    color: palette.coral,
+    color: '#C62F28',
   },
   listContent: {
     paddingHorizontal: 18,
@@ -622,7 +623,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   card: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: theme.borderSubtle,
+    borderColor: 'rgba(17,17,17,0.08)',
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -651,7 +652,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 3,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
   },
   superBadge: {
@@ -667,9 +668,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginLeft: 8,
   },
   superBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#FFD700',
+    color: '#7A4B00',
   },
   cardDetails: {
     flexDirection: 'row',
@@ -683,12 +684,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 4,
   },
   detailText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textMuted,
     fontWeight: '500',
   },
   noteText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     fontStyle: 'italic',
     marginTop: 4,
@@ -706,9 +707,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignSelf: 'flex-start',
   },
   countdownText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
-    color: '#FFC107',
+    color: '#7A4B00',
   },
   messageBtn: {
     flexDirection: 'row',
@@ -716,31 +717,31 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     marginTop: 12,
-    backgroundColor: '#2ecc71',
+    backgroundColor: '#FF5A4A',
     borderRadius: 10,
-    paddingVertical: 10,
+    minHeight: 44, paddingVertical: 10,
   },
   messageBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
-  resendBtn: {
+  resendBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     marginTop: 12,
-    backgroundColor: 'rgba(255,107,91,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     borderRadius: 10,
     paddingVertical: 10,
   },
   resendBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    color: palette.coral,
+    color: '#C62F28',
   },
   emptyState: {
     alignItems: 'center',
@@ -764,7 +765,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 18,
@@ -805,12 +806,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.2,
   },
   receivedDate: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 2,
   },
   receivedPropertyTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
     marginBottom: 8,
@@ -844,7 +845,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
   },
   lockText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textMuted,
   },
@@ -857,7 +858,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(255,107,91,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -869,13 +870,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 6,
   },
   upgradeSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 18,
   },
-  upgradeBtn: {
+  upgradeBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

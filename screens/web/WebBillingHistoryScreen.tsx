@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -21,9 +22,9 @@ function formatPortalError(e: any): string {
   return msg || 'Could not open Stripe portal';
 }
 
-const GREEN = '#3ECF8E';
-const BLUE = '#3B82F6';
-const AMBER_PI = palette.amber;
+const GREEN = '#166534';
+const BLUE = '#C62F28';
+const AMBER_PI = '#7A4B00';
 
 function describeTx(t: Transaction): string {
   if (t.description) return t.description;
@@ -151,7 +152,7 @@ export default function WebBillingHistoryScreen() {
           style={{ marginBottom: 16, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', flexDirection: 'row', alignItems: 'center', gap: 10 }}
         >
           <Feather name="alert-circle" size={16} color="#B91C1C" />
-          <Text style={{ flex: 1, color: '#B91C1C', fontSize: 13 }}>{portalError}</Text>
+          <Text style={{ flex: 1, color: '#B91C1C', fontSize: 14 }}>{portalError}</Text>
         </View>
       ) : null}
 
@@ -183,16 +184,16 @@ export default function WebBillingHistoryScreen() {
                 >
                   {!isFreePlan && portalLoading ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <ActivityIndicator size="small" color="#fff" />
-                      <Text style={[s.planBtnText, { color: '#fff' }]}>Opening…</Text>
+                      <ActivityIndicator size="small" color="#111111" />
+                      <Text style={[s.planBtnText, { color: '#111111' }]}>Opening…</Text>
                     </View>
                   ) : (
-                    <Text style={[s.planBtnText, { color: '#fff' }]}>{isFreePlan ? 'Upgrade' : 'Manage plan'}</Text>
+                    <Text style={[s.planBtnText, { color: '#111111' }]}>{isFreePlan ? 'Upgrade' : 'Manage plan'}</Text>
                   )}
                 </Pressable>
                 <Pressable
                   onPress={() => { try { navigation.navigate((isHost ? 'WebHostPricing' : 'WebPlans') as any); } catch { /* no-op */ } }}
-                  style={[s.planBtn, { borderColor: 'rgba(59,130,246,0.3)' }]}
+                  style={[s.planBtn, { borderColor: 'rgba(255,90,74,0.3)' }]}
                 >
                   <Text style={[s.planBtnText, { color: BLUE }]}>Compare plans</Text>
                 </Pressable>
@@ -205,7 +206,7 @@ export default function WebBillingHistoryScreen() {
               <Card style={{ padding: 24, alignItems: 'center' }}>
                 <Feather name="file-text" size={28} color={H.ink3} />
                 <Text style={{ marginTop: 12, fontWeight: '700', color: H.ink, fontSize: 14 }}>No invoices yet</Text>
-                <Text style={{ marginTop: 4, color: H.ink2, fontSize: 13, textAlign: 'center' }}>
+                <Text style={{ marginTop: 4, color: H.ink2, fontSize: 14, textAlign: 'center' }}>
                   Receipts for upgrades, boosts, and other charges will appear here.
                 </Text>
                 <Pressable
@@ -215,7 +216,7 @@ export default function WebBillingHistoryScreen() {
                   testID="open-stripe-portal-empty"
                 >
                   {portalLoading ? <ActivityIndicator size="small" color={BLUE} /> : null}
-                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>{portalLoading ? 'Opening Stripe portal…' : 'Open Stripe portal'}</Text>
+                  <Text style={{ color: BLUE, fontSize: 14, fontWeight: '700' }}>{portalLoading ? 'Opening Stripe portal…' : 'Open Stripe portal'}</Text>
                 </Pressable>
               </Card>
             ) : (
@@ -246,7 +247,7 @@ export default function WebBillingHistoryScreen() {
                   testID="open-stripe-portal-history"
                 >
                   {portalLoading ? <ActivityIndicator size="small" color={BLUE} /> : null}
-                  <Text style={{ color: BLUE, fontSize: 13, fontWeight: '700' }}>{portalLoading ? 'Opening Stripe portal…' : 'Open Stripe portal'}</Text>
+                  <Text style={{ color: BLUE, fontSize: 14, fontWeight: '700' }}>{portalLoading ? 'Opening Stripe portal…' : 'Open Stripe portal'}</Text>
                 </Pressable>
               </Card>
             )}
@@ -256,8 +257,8 @@ export default function WebBillingHistoryScreen() {
     </View>
   );
 
-  if (isRenter) return <WebPage>{body}</WebPage>;
-  return <HostShell activeKey="WebBillingHistory" noPadding>{body}</HostShell>;
+  if (isRenter) return <WebPage bg={WAVE2_D3.canvas}>{body}</WebPage>;
+  return <HostShell bg={WAVE2_D3.canvas} activeKey="WebBillingHistory" noPadding>{body}</HostShell>;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -278,13 +279,13 @@ const s = StyleSheet.create({
   planTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   planName: { fontSize: 20, fontWeight: '800', color: H.ink },
   planCycle: { fontSize: 14, color: H.ink2, marginTop: 2 },
-  planNext: { fontSize: 12, color: H.ink3, marginTop: 4 },
-  planBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1.5, borderColor: H.primary, alignItems: 'center', justifyContent: 'center' },
-  planBtnText: { fontSize: 13, fontWeight: '700' },
+  planNext: { fontSize: 14, color: H.ink3, marginTop: 4 },
+  planBtn: { minHeight: 44, flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1.5, borderColor: H.primary, alignItems: 'center', justifyContent: 'center' },
+  planBtnText: { fontSize: 14, fontWeight: '700' },
 
   txRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 8 },
   txDot: { width: 10, height: 10, borderRadius: 5 },
   txLabel: { fontSize: 14, fontWeight: '700', color: H.ink },
-  txDate: { fontSize: 12, color: H.ink3, marginTop: 1 },
+  txDate: { fontSize: 14, color: H.ink3, marginTop: 1 },
   txAmount: { fontSize: 14, fontWeight: '800' },
 });

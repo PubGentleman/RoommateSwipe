@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
 import { C, Button } from './_shell';
@@ -281,7 +282,7 @@ export default function WebFirstProfileWizardScreen() {
   };
 
   if (loading) {
-    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 }}><ActivityIndicator color={C.primary} /></View>;
+    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: WAVE2_D3.canvas }}><ActivityIndicator color={C.primary} /></View>;
   }
 
   const saveMove = async () => {
@@ -305,17 +306,17 @@ export default function WebFirstProfileWizardScreen() {
   if (index >= PAYOFF_INDEX && !moveDone) {
     const narrow = width < 640;
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ alignItems: 'center', padding: narrow ? 16 : 40 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ alignItems: 'center', padding: narrow ? 16 : 40 }}>
         <View testID="wizard-move-basics" style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderRadius: 20, padding: narrow ? 20 : 32, borderWidth: 1, borderColor: C.lineLight, gap: 18 }}>
           <View style={{ gap: 6 }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: C.primaryText, textTransform: 'uppercase', letterSpacing: 0.5 }}>Almost there</Text>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: C.primaryText, textTransform: 'uppercase', letterSpacing: 0.5 }}>Almost there</Text>
             <Text style={{ fontSize: narrow ? 24 : 28, fontWeight: '800', color: C.ink }}>{MATCHING_GAPS_ENABLED ? 'Your move' : 'When do you want to move?'}</Text>
             <Text style={{ fontSize: 15, color: C.ink3, lineHeight: 21 }}>{MATCHING_GAPS_ENABLED ? 'When do you want to move, and what can you spend? We use this to show you places that fit and to show you to the right hosts.' : 'We use your move-in date to show you places that fit and to show you to the right hosts.'}</Text>
           </View>
           <MoveBasicsFields value={moveForm} onChange={(v) => { setMoveForm(v); if (moveProblem) setMoveProblem(null); }} problem={moveProblem}
             savedMoveIn={savedMoveIn || null} dateOnly={!MATCHING_GAPS_ENABLED}
             colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }} />
-          {error ? <Text style={{ color: C.error, fontSize: 13, fontWeight: '600' }}>{error}</Text> : null}
+          {error ? <Text style={{ color: C.error, fontSize: 14, fontWeight: '600' }}>{error}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
             <Button label="Back" variant="outline" onPress={() => { setMoveProblem(null); setIndex(PAYOFF_INDEX - 1); }} />
             <Button label={saving ? 'Saving…' : 'Continue'} onPress={saveMove} disabled={saving} />

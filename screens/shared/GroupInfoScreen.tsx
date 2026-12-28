@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
@@ -12,7 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ThemedText } from '../../components/ThemedText';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
 import { Typography, Spacing } from '../../constants/theme';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -78,13 +79,13 @@ function Section({ label, children, action, theme }: {
         </ThemedText>
         {action ? (
           <Pressable
-            style={[styles.sectionActionBtn, { backgroundColor: theme.primary }]}
+            style={[styles.sectionActionBtn, { backgroundColor: '#FF5A4A' }]}
             onPress={action.onPress}
             accessibilityLabel={action.label}
             accessibilityRole="button"
           >
             <Feather name={(action.icon || 'user-plus') as any} size={13} color={theme.text} />
-            <ThemedText style={{ fontSize: 13, color: theme.text, fontWeight: '700', marginLeft: 5 }}>
+            <ThemedText style={{ fontSize: 14, color: theme.text, fontWeight: '700', marginLeft: 5 }}>
               {action.label}
             </ThemedText>
           </Pressable>
@@ -107,7 +108,7 @@ function SettingRow({ icon, label, description, value, onChange, theme }: {
       </View>
       <View style={{ flex: 1 }}>
         <ThemedText style={[Typography.body, { fontWeight: '600' }]}>{label}</ThemedText>
-        <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>{description}</ThemedText>
+        <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>{description}</ThemedText>
       </View>
       <Switch
         value={value}
@@ -692,7 +693,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
 
   if (loading || !group) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+      <View style={[styles.loadingContainer, { backgroundColor: WAVE2_D3.canvas, paddingTop: insets.top }]}>
         <View style={[styles.headerBar, { borderBottomColor: theme.border }]}>
           <Pressable
             onPress={() => navigation.goBack()}
@@ -716,13 +717,13 @@ export function GroupInfoScreen({ route, navigation }: Props) {
   const inviteCodeChars = (inviteCode || 'XXXXXX').split('');
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <View style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient
-          colors={[theme.primary + '40', theme.primary + '08', theme.background]}
+          colors={['#F2F3F5', '#F2F3F5', '#F2F3F5']}
           style={[styles.hero, { paddingTop: insets.top + 16 }]}
         >
           <Pressable
@@ -751,18 +752,18 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               .slice(0, 4);
             if (memberPhotos.length === 0 || memberPhotos.every((p: any) => !p.uri)) {
               return (
-                <View style={[styles.heroAvatar, { backgroundColor: theme.primary }]}>
-                  <Feather name="users" size={36} color={theme.text} />
+                <View style={[styles.heroAvatar, { backgroundColor: '#FFE9E6' }]}>
+                  <Feather name="users" size={36} color="#C62F28" />
                 </View>
               );
             }
             if (memberPhotos.length === 1) {
               const p = memberPhotos[0];
               return p.uri ? (
-                <Image source={{ uri: p.uri }} style={[styles.heroAvatar, { borderWidth: 3, borderColor: theme.text }]} accessibilityLabel="Group avatar" accessibilityRole="image" />
+                <Image source={{ uri: p.uri }} style={[styles.heroAvatar, { borderWidth: 3, borderColor: '#FFFFFF' }]} accessibilityLabel="Group avatar" accessibilityRole="image" />
               ) : (
-                <View style={[styles.heroAvatar, { backgroundColor: theme.primary }]}>
-                  <ThemedText style={{ fontSize: 32, fontWeight: '800', color: theme.text }}>{p.initial}</ThemedText>
+                <View style={[styles.heroAvatar, { backgroundColor: '#FFE9E6' }]}>
+                  <ThemedText style={{ fontSize: 32, fontWeight: '800', color: '#C62F28' }}>{p.initial}</ThemedText>
                 </View>
               );
             }
@@ -790,12 +791,12 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                         key={i}
                         style={{
                           width: sz, height: sz, borderRadius: sz / 2,
-                          backgroundColor: theme.primary, borderWidth: 2, borderColor: theme.text,
+                          backgroundColor: '#FFE9E6', borderWidth: 2, borderColor: '#FFFFFF',
                           alignItems: 'center', justifyContent: 'center',
                           position: 'absolute', left: i * (sz - overlap), zIndex: memberPhotos.length - i,
                         }}
                       >
-                        <ThemedText style={{ fontSize: sz * 0.36, fontWeight: '800', color: theme.text }}>{p.initial}</ThemedText>
+                        <ThemedText style={{ fontSize: Math.max(14, sz * 0.36), fontWeight: '800', color: '#C62F28' }}>{p.initial}</ThemedText>
                       </View>
                     )
                   )}
@@ -818,7 +819,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             {group.minBudget ? (
               <View style={[styles.chip, { backgroundColor: theme.card, borderColor: theme.border }]}>
                 <Feather name="dollar-sign" size={12} color={theme.primary} />
-                <ThemedText style={[Typography.small, { color: theme.text, marginLeft: 4 }]}>
+                <ThemedText style={[Typography.caption, { color: theme.text, marginLeft: 4 }]}>
                   Min ${group.minBudget.toLocaleString()}/mo
                 </ThemedText>
               </View>
@@ -826,7 +827,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             {group.targetNeighborhood ? (
               <View style={[styles.chip, { backgroundColor: theme.card, borderColor: theme.border }]}>
                 <Feather name="map-pin" size={12} color={theme.primary} />
-                <ThemedText style={[Typography.small, { color: theme.text, marginLeft: 4 }]}>
+                <ThemedText style={[Typography.caption, { color: theme.text, marginLeft: 4 }]}>
                   {group.targetNeighborhood}
                 </ThemedText>
               </View>
@@ -836,7 +837,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
           <View style={styles.quickActions}>
             <Pressable style={[styles.quickAction, { backgroundColor: theme.card, borderColor: theme.border }]} onPress={handleShareCode} accessibilityLabel="Share group" accessibilityRole="button">
               <Feather name="share-2" size={18} color={theme.primary} />
-              <ThemedText style={[Typography.small, { marginTop: 4 }]}>Share</ThemedText>
+              <ThemedText style={[Typography.caption, { marginTop: 4 }]}>Share</ThemedText>
             </Pressable>
             <Pressable
               style={[styles.quickAction, { backgroundColor: theme.card, borderColor: theme.border }]}
@@ -856,8 +857,8 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               accessibilityLabel={muted ? 'Unmute group' : 'Mute group'}
               accessibilityRole="button"
             >
-              <Feather name={muted ? 'bell-off' : 'bell'} size={18} color={muted ? '#ef4444' : theme.primary} />
-              <ThemedText style={[Typography.small, { marginTop: 4 }]}>{muted ? 'Unmute' : 'Mute'}</ThemedText>
+              <Feather name={muted ? 'bell-off' : 'bell'} size={18} color={muted ? '#B91C1C' : theme.primary} />
+              <ThemedText style={[Typography.caption, { marginTop: 4 }]}>{muted ? 'Unmute' : 'Mute'}</ThemedText>
             </Pressable>
             <Pressable
               style={[styles.quickAction, { backgroundColor: theme.card, borderColor: theme.border }]}
@@ -868,7 +869,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               accessibilityRole="button"
             >
               <Feather name="message-circle" size={18} color={theme.primary} />
-              <ThemedText style={[Typography.small, { marginTop: 4 }]}>Chat</ThemedText>
+              <ThemedText style={[Typography.caption, { marginTop: 4 }]}>Chat</ThemedText>
             </Pressable>
             <Pressable
               style={[styles.quickAction, { backgroundColor: theme.card, borderColor: theme.border }]}
@@ -877,7 +878,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               accessibilityRole="button"
             >
               <Feather name="search" size={18} color={theme.primary} />
-              <ThemedText style={[Typography.small, { marginTop: 4 }]}>Search</ThemedText>
+              <ThemedText style={[Typography.caption, { marginTop: 4 }]}>Search</ThemedText>
             </Pressable>
           </View>
         </LinearGradient>
@@ -889,12 +890,12 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 <ThemedText style={[Typography.body, { fontWeight: '700' }]} numberOfLines={1}>
                   {group.linkedListing.title}
                 </ThemedText>
-                <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: 2 }]}>
+                <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>
                   {group.linkedListing.bedrooms}BR · {group.linkedListing.city} · ${group.linkedListing.rent?.toLocaleString() || group.linkedListing.price?.toLocaleString()}/mo
                 </ThemedText>
                 {group.linkedListing.status === 'rented' ? (
                   <View style={styles.rentedBadge}>
-                    <ThemedText style={[Typography.small, { color: palette.coral, fontWeight: '700', fontSize: 10 }]}>
+                    <ThemedText style={[Typography.caption, { color: '#C62F28', fontWeight: '700', fontSize: 14 }]}>
                       RENTED
                     </ThemedText>
                   </View>
@@ -902,7 +903,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               </View>
               {isAdmin ? (
                 <Pressable onPress={handleRemoveProperty} hitSlop={8} accessibilityLabel="Remove linked property" accessibilityRole="button">
-                  <ThemedText style={[Typography.small, { color: palette.coral }]}>Remove</ThemedText>
+                  <ThemedText style={[Typography.caption, { color: '#C62F28' }]}>Remove</ThemedText>
                 </Pressable>
               ) : null}
             </View>
@@ -919,7 +920,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               </ThemedText>
             </Pressable>
           ) : (
-            <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+            <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
               No property linked yet.
             </ThemedText>
           )}
@@ -961,7 +962,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     <ThemedText style={styles.healthTitle}>Group Compatibility</ThemedText>
                     <PlanBadgeInline plan="Elite" locked />
                   </View>
-                  <ThemedText style={{ color: theme.textFaint, fontSize: 12, marginTop: 2 }}>
+                  <ThemedText style={{ color: theme.textFaint, fontSize: 14, marginTop: 2 }}>
                     Upgrade to see compatibility scores
                   </ThemedText>
                 </View>
@@ -974,7 +975,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                   <ThemedText style={styles.conflictsTitle}>Conflicts to resolve</ThemedText>
                   {health.conflicts.map((c, i) => (
                     <View key={i} style={styles.conflictRow}>
-                      <Feather name="alert-circle" size={13} color="#e74c3c" />
+                      <Feather name="alert-circle" size={13} color="#B91C1C" />
                       <ThemedText style={styles.conflictText}>{c}</ThemedText>
                     </View>
                   ))}
@@ -985,7 +986,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     <ThemedText style={[styles.conflictsTitle, { color: theme.textFaint }]}>Conflicts to resolve</ThemedText>
                     <PlanBadgeInline plan="Elite" locked />
                   </View>
-                  <ThemedText style={{ color: theme.textFaint, fontSize: 12, marginTop: 4 }}>
+                  <ThemedText style={{ color: theme.textFaint, fontSize: 14, marginTop: 4 }}>
                     Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
                   </ThemedText>
                 </Pressable>
@@ -1033,7 +1034,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                   accessibilityRole="button"
                 >
                   <Feather name="lock" size={14} color={palette.amber} />
-                  <ThemedText style={[styles.searchCTAText, { color: palette.amber }]}>AI Apartment Suggestions</ThemedText>
+                  <ThemedText style={[styles.searchCTAText, { color: '#7A4B00' }]}>AI Apartment Suggestions</ThemedText>
                   <PlanBadgeInline plan="Plus" locked />
                 </Pressable>
               )
@@ -1067,7 +1068,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             <View style={{ padding: 24, alignItems: 'center' }}>
               <Feather name="users" size={40} color={theme.textSecondary} />
               <ThemedText style={[Typography.body, { marginTop: 12, fontWeight: '600' }]}>No members yet</ThemedText>
-              <ThemedText style={[Typography.small, { marginTop: 8, color: theme.textSecondary, textAlign: 'center' }]}>
+              <ThemedText style={[Typography.caption, { marginTop: 8, color: theme.textSecondary, textAlign: 'center' }]}>
                 Share your invite link to add roommates to this group.
               </ThemedText>
             </View>
@@ -1105,28 +1106,28 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     {isMemberAdmin ? (
                       <View style={[styles.adminBadge, { backgroundColor: theme.primary + '20' }]}>
                         <Feather name="award" size={9} color={theme.primary} />
-                        <ThemedText style={{ fontSize: 10, color: theme.primary, marginLeft: 3, fontWeight: '700' }}>
+                        <ThemedText style={{ fontSize: 14, color: theme.primary, marginLeft: 3, fontWeight: '700' }}>
                           Admin
                         </ThemedText>
                       </View>
                     ) : null}
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                    <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                       {member.role === 'host' ? 'Host' : 'Renter'}
                       {member.verified ? ' · Verified' : ''}
                     </ThemedText>
                     {member.isCouple ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(236,72,153,0.15)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 }}>
-                        <Feather name="heart" size={9} color="#ec4899" />
-                        <ThemedText style={{ fontSize: 10, color: '#ec4899', fontWeight: '700' }}>Couple</ThemedText>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFE9E6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 }}>
+                        <Feather name="heart" size={14} color="#C62F28" />
+                        <ThemedText style={{ fontSize: 14, color: '#C62F28', fontWeight: '700' }}>Couple</ThemedText>
                       </View>
                     ) : null}
                   </View>
                   {!isCurrentUser && memberPiSummaries[member.id] ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, marginTop: 4 }}>
                       <Feather name="cpu" size={10} color={palette.amber} />
-                      <ThemedText style={{ fontSize: 11, color: theme.textMuted, flex: 1, fontStyle: 'italic' }} numberOfLines={1}>
+                      <ThemedText style={{ fontSize: 14, color: theme.textMuted, flex: 1, fontStyle: 'italic' }} numberOfLines={1}>
                         {memberPiSummaries[member.id]}
                       </ThemedText>
                     </View>
@@ -1136,7 +1137,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 {isAdmin && !isCurrentUser && !isMemberAdmin ? (
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Pressable
-                      style={[styles.iconBtn, { borderColor: member.isCouple ? '#ec4899' : theme.border }]}
+                      style={[styles.iconBtn, { borderColor: member.isCouple ? '#FF5A4A' : theme.border }]}
                       onPress={async () => {
                         try {
                           const { updateMemberCouple } = await import('../../services/groupService');
@@ -1154,7 +1155,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                       accessibilityLabel={`${member.isCouple ? 'Unmark' : 'Mark'} ${member.name} as couple`}
                       accessibilityRole="button"
                     >
-                      <Feather name="heart" size={13} color={member.isCouple ? '#ec4899' : theme.textSecondary} />
+                      <Feather name="heart" size={13} color={member.isCouple ? '#C62F28' : theme.textSecondary} />
                     </Pressable>
                     <Pressable
                       style={[styles.iconBtn, { borderColor: theme.primary }]}
@@ -1196,7 +1197,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
           })}
 
           <View style={[styles.inviteCodeCard, { backgroundColor: theme.primary + '12', borderColor: theme.primary + '30' }]}>
-            <ThemedText style={[Typography.small, { color: theme.primary, fontWeight: '700', letterSpacing: 1, marginBottom: Spacing.sm }]}>
+            <ThemedText style={[Typography.caption, { color: theme.primary, fontWeight: '700', letterSpacing: 1, marginBottom: Spacing.sm }]}>
               INVITE CODE
             </ThemedText>
 
@@ -1225,21 +1226,21 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 <Feather
                   name={codeCopied ? 'check' : 'copy'}
                   size={14}
-                  color={codeCopied ? '#22C55E' : theme.text}
+                  color={codeCopied ? '#166534' : theme.text}
                 />
-                <ThemedText style={[Typography.small, { marginLeft: 6, color: codeCopied ? '#22C55E' : theme.text, fontWeight: '600' }]}>
+                <ThemedText style={[Typography.caption, { marginLeft: 6, color: codeCopied ? '#166534' : theme.text, fontWeight: '600' }]}>
                   {codeCopied ? 'Copied!' : 'Copy'}
                 </ThemedText>
               </Pressable>
 
               <Pressable
-                style={[styles.codeActionBtn, { backgroundColor: theme.primary, borderColor: theme.primary }]}
+                style={[styles.codeActionBtn, { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' }]}
                 onPress={handleShareCode}
                 accessibilityLabel="Share invite link"
                 accessibilityRole="button"
               >
                 <Feather name="share-2" size={14} color={theme.text} />
-                <ThemedText style={[Typography.small, { marginLeft: 6, color: theme.text, fontWeight: '700' }]}>
+                <ThemedText style={[Typography.caption, { marginLeft: 6, color: theme.text, fontWeight: '700' }]}>
                   Share Invite
                 </ThemedText>
               </Pressable>
@@ -1249,7 +1250,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               <Pressable onPress={handleRegenerateCode} style={{ alignItems: 'center', marginTop: 10 }} accessibilityLabel="Regenerate invite code" accessibilityRole="button">
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Feather name="refresh-cw" size={12} color={theme.textSecondary} />
-                  <ThemedText style={[Typography.small, { color: theme.textSecondary, marginLeft: 4 }]}>
+                  <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: 4 }]}>
                     Regenerate code
                   </ThemedText>
                 </View>
@@ -1286,7 +1287,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             accessibilityRole="button"
           >
             <View style={[styles.inviteIcon, { backgroundColor: '#10B98120' }]}>
-              <Feather name="message-circle" size={15} color="#10B981" />
+              <Feather name="message-circle" size={15} color="#166534" />
             </View>
             <ThemedText style={[Typography.body, { flex: 1, fontWeight: '500' }]}>
               Invite via Text Message
@@ -1323,7 +1324,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                   <View style={{ flex: 1 }}>
                     <ThemedText style={[Typography.body, { fontWeight: '700' }]}>{liker.name}</ThemedText>
                     {liker.age ? (
-                      <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                      <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                         {liker.age} years old
                       </ThemedText>
                     ) : null}
@@ -1545,7 +1546,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 }
               }}
             >
-              <ThemedText style={[Typography.body, { color: '#fff', fontWeight: '700' }]}>
+              <ThemedText style={[Typography.body, { color: '#111111', fontWeight: '700' }]}>
                 {(group.memberCount ?? 0) >= (group.memberLimit ?? 4) ? 'Group is full' : previewJoining ? 'Joining…' : 'Join group'}
               </ThemedText>
             </Pressable>
@@ -1560,7 +1561,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               accessibilityRole="button"
             >
               <Feather name="trash-2" size={16} color={palette.coral} />
-              <ThemedText style={[Typography.body, { color: palette.coral, fontWeight: '600', marginLeft: 8 }]}>
+              <ThemedText style={[Typography.body, { color: '#C62F28', fontWeight: '600', marginLeft: 8 }]}>
                 Delete Group
               </ThemedText>
             </Pressable>
@@ -1573,7 +1574,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             accessibilityRole="button"
           >
             <Feather name="log-out" size={16} color={palette.coral} />
-            <ThemedText style={[Typography.body, { color: palette.coral, fontWeight: '600', marginLeft: 8 }]}>
+            <ThemedText style={[Typography.body, { color: '#C62F28', fontWeight: '600', marginLeft: 8 }]}>
               Leave Group
             </ThemedText>
           </Pressable>
@@ -1583,7 +1584,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
               await alert({ title: 'Report', message: 'This group has been reported.', variant: 'info' });
             }} accessibilityLabel="Report this group" accessibilityRole="button">
               <Feather name="flag" size={13} color={theme.textSecondary} />
-              <ThemedText style={[Typography.small, { color: theme.textSecondary, marginLeft: 6 }]}>
+              <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: 6 }]}>
                 Report this group
               </ThemedText>
             </Pressable>
@@ -1683,8 +1684,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomWidth: 1,
   },
   backBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1722,7 +1723,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: Spacing.sm,
     paddingHorizontal: Spacing.md,
   },
-  chip: {
+  chip: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -1742,12 +1743,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
-  sectionActionBtn: {
+  sectionActionBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -1773,7 +1774,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   rentedBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: 'palette.coral20',
+    backgroundColor: '#FFE9E6',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1807,8 +1808,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 10,
   },
   iconBtn: {
-    width: 30,
-    height: 30,
+    width: 44,
+    height: 44,
     borderRadius: 8,
     borderWidth: 1.5,
     alignItems: 'center',
@@ -1845,7 +1846,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 10,
     width: '100%',
   },
-  codeActionBtn: {
+  codeActionBtn: { minHeight: 44,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1886,7 +1887,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dangerBtn: {
+  dangerBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1894,7 +1895,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1.5,
   },
-  reportBtn: {
+  reportBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1920,7 +1921,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   suggestionsSectionSub: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     marginBottom: Spacing.sm,
   },
@@ -1928,7 +1929,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.surface1,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 12,
     marginBottom: 8,
@@ -1946,35 +1947,35 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   suggestionReason: {
-    fontSize: 12,
-    color: '#aaa',
+    fontSize: 14,
+    color: '#4B5563',
     marginTop: 2,
   },
   suggestionScore: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
-    color: palette.coral,
+    color: '#C62F28',
     marginTop: 2,
   },
-  suggestionInviteBtn: {
+  suggestionInviteBtn: { minHeight: 44, justifyContent: 'center',
     backgroundColor: palette.coral,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 10,
   },
   suggestionInviteBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
   aiFooter: {
-    fontSize: 10,
+    fontSize: 14,
     color: '#555',
     textAlign: 'center',
     marginTop: 8,
   },
   noSuggestionsText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     textAlign: 'center',
     paddingVertical: 16,
@@ -1992,13 +1993,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   lockedText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
   },
   lockedUpgradeText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    color: palette.coral,
+    color: '#C62F28',
   },
   healthSection: {
     marginHorizontal: Spacing.md,
@@ -2021,7 +2022,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '800',
   },
   healthStatusLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     marginTop: 2,
   },
@@ -2035,16 +2036,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   readyText: {
-    color: '#2ecc71',
-    fontSize: 12,
+    color: '#166534',
+    fontSize: 14,
   },
   notReadyText: {
-    color: '#888',
-    fontSize: 12,
+    color: '#4B5563',
+    fontSize: 14,
   },
   neighborhoodsText: {
-    color: '#aaa',
-    fontSize: 12,
+    color: '#4B5563',
+    fontSize: 14,
     marginTop: 2,
   },
   conflictsBlock: {
@@ -2052,7 +2053,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   conflictsTitle: {
     color: theme.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     marginBottom: 8,
   },
@@ -2063,8 +2064,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 5,
   },
   conflictText: {
-    color: '#e74c3c',
-    fontSize: 12,
+    color: '#B91C1C',
+    fontSize: 14,
     flex: 1,
   },
   suggestionsBlock: {
@@ -2072,16 +2073,16 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   suggestionsTitle: {
     color: theme.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     marginBottom: 6,
   },
   suggestionText: {
-    color: '#aaa',
-    fontSize: 12,
+    color: '#4B5563',
+    fontSize: 14,
     marginBottom: 4,
   },
-  prefsCTA: {
+  prefsCTA: { minHeight: 44, justifyContent: 'center',
     backgroundColor: theme.border,
     borderRadius: 8,
     padding: 12,
@@ -2089,11 +2090,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 4,
   },
   prefsCTAText: {
-    color: palette.coral,
-    fontSize: 13,
+    color: '#C62F28',
+    fontSize: 14,
     fontWeight: '600',
   },
-  searchCTA: {
+  searchCTA: { minHeight: 44,
     backgroundColor: palette.coral,
     borderRadius: 10,
     padding: 14,

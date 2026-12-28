@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
@@ -113,15 +114,15 @@ function WebRoomApartmentPreferencesScreen() {
   const inputStyle: any = {
     borderWidth: 1, borderColor: C.line, borderRadius: 10,
     paddingHorizontal: 14, paddingVertical: 12, color: C.ink, backgroundColor: C.bg,
-    fontSize: 15, outlineStyle: 'none' as any,
+    fontSize: 16, outlineStyle: 'none' as any,
   };
 
   if (loading) {
-    return <WebPage><View style={{ padding: 32 }}><ActivityIndicator color={C.primary} /></View></WebPage>;
+    return <WebPage bg={WAVE2_D3.canvas}><View style={{ padding: 32 }}><ActivityIndicator color={C.primary} /></View></WebPage>;
   }
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <View style={{ maxWidth: 880, padding: 32, gap: 24, alignSelf: 'center' as any, width: '100%' }}>
         <View>
           <H1>Apartment preferences</H1>
@@ -203,7 +204,7 @@ export default function WebApartmentPreferencesScreen() {
   const { user } = useAuth();
   if (user?.id && isWholeRenterProfile(user?.profileData)) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
           <H1>Apartment preferences</H1>
           <Sub style={{ marginTop: 6, marginBottom: 16 }}>What you're looking for in a whole apartment</Sub>

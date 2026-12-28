@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { WebPage, C, R, Card, Button, H1, H2, H3, Sub, Badge } from './_shell';
@@ -57,7 +58,7 @@ function PlanCard({ p, cycle, current, onSelect }: any) {
       <View style={{ gap: 8 }}>
         {p.features.map((f: string) => (
           <View key={f} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-            <Sub style={{ color: C.success, fontWeight: '800' as any }}>✓</Sub>
+            <Sub style={{ color: '#166534', fontWeight: '800' as any }}>✓</Sub>
             <Sub style={{ flex: 1, color: C.ink2 }}>{f}</Sub>
           </View>
         ))}
@@ -99,7 +100,7 @@ export default function WebPlanComparisonScreen() {
   };
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <View style={{ maxWidth: 1100, padding: 32, gap: 28, alignSelf: 'center' as any, width: '100%' }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
           <H1>Choose your plan</H1>

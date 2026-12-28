@@ -1,10 +1,11 @@
+import { WAVE2_D3 } from '../../../theme/wave2D3';
 import { GENDER_PREFERENCES_ENABLED } from '../../../constants/featureFlags';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../../components/RoommateGenderOptIn';
 import { gateGenderPreferenceChange } from '../../../utils/genderPreferenceConfirm';
 import { genderPreferenceConfirmStore } from '../../../utils/genderPreferenceConfirmStore';
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator,
+  View, Text, Pressable, ScrollView, StyleSheet, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { a11yState } from '../../../utils/a11y';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +13,7 @@ import Animated, { FadeInDown, FadeIn, useReducedMotion } from 'react-native-rea
 import { palette, MIN_TAP } from '../../../constants/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { Feather } from '../../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTheme } from '../../../hooks/useTheme';
@@ -114,19 +115,19 @@ function SelectionCard({
     : (selected ? accentColor : theme.backgroundDefault);
   const bgColor = danger
     ? (selected ? 'rgba(231,76,60,0.08)' : theme.card)
-    : (selected ? accentColor + '12' : theme.card);
+    : (selected ? '#FFE9E6' : theme.card);
   return (
     <Pressable onPress={onPress} style={[styles.selectionCard, { borderColor, backgroundColor: bgColor }]}
       accessibilityRole={role} accessibilityLabel={danger ? `Dealbreaker: ${label}` : label} accessibilityHint={subtitle}
       {...a11yState({ checked: selected, selected })}>
-      <View style={[styles.selectionCardIcon, { backgroundColor: (danger && selected ? '#E74C3C' : accentColor) + '15' }]}>
-        <Feather name={icon} size={20} color={danger && selected ? '#E74C3C' : (selected ? accentColor : theme.surface3)} />
+      <View style={[styles.selectionCardIcon, { backgroundColor: danger && selected ? '#E74C3C15' : '#FFE9E6' }]}>
+        <Feather name={icon} size={20} color={danger && selected ? '#B91C1C' : (selected ? '#C62F28' : '#4B5563')} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.selectionCardLabel, selected ? { color: danger ? '#E74C3C' : accentColor } : null]}>{label}</Text>
+        <Text style={[styles.selectionCardLabel, selected ? { color: danger ? '#B91C1C' : '#111111' } : null]}>{label}</Text>
         {subtitle ? <Text style={styles.selectionCardSubtitle}>{subtitle}</Text> : null}
       </View>
-      {selected ? <Feather name={danger ? 'x-circle' : 'check-circle'} size={18} color={danger ? '#E74C3C' : accentColor} /> : null}
+      {selected ? <Feather name={danger ? 'x-circle' : 'check-circle'} size={18} color={danger ? '#B91C1C' : '#C62F28'} /> : null}
     </Pressable>
   );
 }
@@ -139,12 +140,12 @@ function OptionCard({
   const { theme } = useTheme();
   const styles = createStyles(theme);
   return (
-    <Pressable onPress={onPress} style={[styles.optionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}
+    <Pressable onPress={onPress} style={[styles.optionCard, selected ? { borderColor: accentColor, backgroundColor: '#FFE9E6' } : null]}
       accessibilityRole="radio" accessibilityLabel={label} accessibilityHint={subtitle} {...a11yState({ checked: selected, selected })}>
-      <View style={[styles.optionCardIconWrap, { backgroundColor: accentColor + '15' }]}>
-        <Feather name={icon} size={22} color={selected ? accentColor : theme.surface3} />
+      <View style={[styles.optionCardIconWrap, { backgroundColor: '#FFE9E6' }]}>
+        <Feather name={icon} size={22} color={selected ? '#C62F28' : '#4B5563'} />
       </View>
-      <Text style={[styles.optionCardLabel, selected ? { color: accentColor } : null]}>{label}</Text>
+      <Text style={[styles.optionCardLabel, selected ? { color: '#111111' } : null]}>{label}</Text>
       {subtitle ? <Text style={styles.optionCardSubtitle}>{subtitle}</Text> : null}
     </Pressable>
   );
@@ -163,16 +164,16 @@ function ScaleSelector({
       {levels.map((level) => {
         const active = selected === level.value;
         return (
-          <Pressable key={level.value} onPress={() => onSelect(level.value)} style={[styles.scaleItem, active ? { borderColor: accentColor, backgroundColor: accentColor + '10' } : null]}
+          <Pressable key={level.value} onPress={() => onSelect(level.value)} style={[styles.scaleItem, active ? { borderColor: accentColor, backgroundColor: '#FFE9E6' } : null]}
             accessibilityRole="radio" accessibilityLabel={level.label} accessibilityHint={level.desc} {...a11yState({ checked: active, selected: active })}>
-            <View style={[styles.scaleIcon, { backgroundColor: accentColor + '15' }]}>
-              <Feather name={level.icon} size={18} color={active ? accentColor : theme.surface3} />
+            <View style={[styles.scaleIcon, { backgroundColor: '#FFE9E6' }]}>
+              <Feather name={level.icon} size={18} color={active ? '#C62F28' : '#4B5563'} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.scaleLabel, active ? { color: accentColor } : null]}>{level.label}</Text>
+              <Text style={[styles.scaleLabel, active ? { color: '#111111' } : null]}>{level.label}</Text>
               {level.desc ? <Text style={styles.scaleDesc}>{level.desc}</Text> : null}
             </View>
-            {active ? <Feather name="check" size={16} color={accentColor} /> : null}
+            {active ? <Feather name="check" size={16} color="#C62F28" /> : null}
           </Pressable>
         );
       })}
@@ -307,7 +308,7 @@ export default function RoommateOnboardingScreen() {
           onPress={() => { setMaxRoommates(prev => Math.max(1, prev - 1)); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
           disabled={maxRoommates <= 1}
         >
-          <Feather name="minus" size={24} color={maxRoommates <= 1 ? theme.surface3 : theme.text} />
+          <Feather name="minus" size={24} color={maxRoommates <= 1 ? '#4B5563' : theme.text} />
         </Pressable>
         <View style={styles.stepperValueWrap} accessibilityLiveRegion="polite">
           <Text style={styles.stepperValue}>{maxRoommates === 4 ? '4+' : maxRoommates}</Text>
@@ -319,7 +320,7 @@ export default function RoommateOnboardingScreen() {
           onPress={() => { setMaxRoommates(prev => Math.min(4, prev + 1)); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
           disabled={maxRoommates >= 4}
         >
-          <Feather name="plus" size={24} color={maxRoommates >= 4 ? theme.surface3 : theme.text} />
+          <Feather name="plus" size={24} color={maxRoommates >= 4 ? '#4B5563' : theme.text} />
         </Pressable>
       </View>
     </View>
@@ -355,7 +356,7 @@ export default function RoommateOnboardingScreen() {
       <SectionLabel text="Sleep schedule" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {SLEEP_OPTIONS.map(opt => (
-          <OptionCard key={opt.value} icon={opt.icon} label={opt.label} subtitle={opt.desc} selected={sleepSchedule === opt.value} onPress={() => setSleepSchedule(opt.value)} accentColor="#F59E0B" />
+          <OptionCard key={opt.value} icon={opt.icon} label={opt.label} subtitle={opt.desc} selected={sleepSchedule === opt.value} onPress={() => setSleepSchedule(opt.value)} accentColor="#FF5A4A" />
         ))}
       </View>
 
@@ -365,7 +366,7 @@ export default function RoommateOnboardingScreen() {
         levels={CLEANLINESS_OPTIONS}
         selected={cleanliness || ''}
         onSelect={(v) => setCleanliness(v as Cleanliness)}
-        accentColor="#3b82f6"
+        accentColor="#FF5A4A"
       />
 
       <View style={{ height: 20 }} />
@@ -374,7 +375,7 @@ export default function RoommateOnboardingScreen() {
         levels={NOISE_OPTIONS}
         selected={noiseTolerance || ''}
         onSelect={(v) => setNoiseTolerance(v as NoiseTolerance)}
-        accentColor="#F59E0B"
+        accentColor="#FF5A4A"
       />
     </View>
   );
@@ -405,7 +406,7 @@ export default function RoommateOnboardingScreen() {
         <TextInput
           style={styles.letterTextInput}
           placeholder="e.g. Someone who's tidy, respectful of quiet hours, and enjoys cooking together occasionally..."
-          placeholderTextColor={theme.surface3}
+          placeholderTextColor="#65676B"
           multiline
           numberOfLines={6}
           textAlignVertical="top"
@@ -586,7 +587,7 @@ export default function RoommateOnboardingScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><View style={styles.container}>
       <OnboardingHeader
         showBack
         onBack={handleBack}
@@ -658,7 +659,7 @@ export default function RoommateOnboardingScreen() {
           disabled={loading}
         >
           <LinearGradient
-            colors={[palette.coralDeep, '#A3241D']}
+            colors={[palette.coral, palette.coral]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.nextButton}
@@ -674,14 +675,14 @@ export default function RoommateOnboardingScreen() {
           </LinearGradient>
         </Pressable>
       </View>
-    </View>
+    </View></KeyboardAvoidingView>
   );
 }
 
 const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.background,
+    backgroundColor: WAVE2_D3.canvas,
   },
   scrollContent: {
     padding: 24,
@@ -695,9 +696,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,107,91,0.12)',
+    backgroundColor: 'rgba(255,90,74,0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -735,7 +736,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   chipHint: {
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 16,
     textAlign: 'center',
     color: theme.textSecondary,
@@ -744,9 +745,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.card,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 14,
-    borderWidth: 1.5, borderColor: theme.border,
+    borderWidth: 1.5, borderColor: 'rgba(17,17,17,0.08)',
     gap: 12,
   },
   selectionCardIcon: {
@@ -762,7 +763,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   selectionCardSubtitle: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },
@@ -784,13 +785,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   optionCardLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
     textAlign: 'center',
   },
   optionCardSubtitle: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     textAlign: 'center',
   },
@@ -816,7 +817,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   scaleDesc: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },
@@ -833,7 +834,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignSelf: 'center',
   },
   dealbreakerCountText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.error,
   },
@@ -882,14 +883,14 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   letterTextInput: {
     color: theme.text,
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 22,
     minHeight: 120,
     textAlignVertical: 'top',
   },
   charCount: {
     color: theme.textSecondary,
-    fontSize: 12,
+    fontSize: 14,
     textAlign: 'right',
     marginTop: 8,
   },
@@ -899,7 +900,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     marginBottom: 12,
   },
-  snippetChip: {
+  snippetChip: { minHeight: 44, justifyContent: 'center',
     backgroundColor: theme.surface2,
     borderRadius: 10,
     paddingVertical: 6,
@@ -908,7 +909,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface3,
   },
   snippetChipText: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
   },
   piHint: {
@@ -922,7 +923,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   piHintText: {
     color: theme.textSecondary,
-    fontSize: 13,
+    fontSize: 14,
     flex: 1,
     lineHeight: 18,
   },
@@ -935,7 +936,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: theme.surface2,
   },
-  backButton: {
+  backButton: { minWidth: 44, minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -947,7 +948,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '500',
     color: theme.textMuted,
   },
-  nextButton: {
+  nextButton: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

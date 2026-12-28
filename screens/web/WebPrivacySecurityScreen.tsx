@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
@@ -80,8 +81,8 @@ export default function WebPrivacySecurityScreen() {
   };
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={s.container}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={s.container}>
         <View style={s.header}>
           <Pressable onPress={() => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebSettings' as any); } catch { /* no-op */ } }} style={s.backBtn}>
             <Feather name="arrow-left" size={18} color={C.ink} />
@@ -113,7 +114,7 @@ export default function WebPrivacySecurityScreen() {
         <SectionHeader icon="alert-triangle" label="DANGER ZONE" tone="danger" />
         {actionError ? (
           <View accessibilityRole="alert" style={{ marginBottom: 10, padding: 12, borderRadius: 10, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
-            <Text style={{ color: '#DC2626', fontSize: 13, fontWeight: '600' }}>{actionError}</Text>
+            <Text style={{ color: '#DC2626', fontSize: 14, fontWeight: '600' }}>{actionError}</Text>
           </View>
         ) : null}
         <View style={s.dangerCard}>
@@ -137,9 +138,9 @@ export default function WebPrivacySecurityScreen() {
 
         <Text style={s.footer}>
           Questions? Read our{' '}
-          <Text style={{ color: C.primary, fontWeight: '600' }} onPress={() => go('WebPrivacyPolicy')}>privacy policy</Text>
+          <Text style={{ color: '#C62F28', fontWeight: '600' }} onPress={() => go('WebPrivacyPolicy')}>privacy policy</Text>
           {' '}or{' '}
-          <Text style={{ color: C.primary, fontWeight: '600' }} onPress={() => go('WebContact')}>contact us</Text>.
+          <Text style={{ color: '#C62F28', fontWeight: '600' }} onPress={() => go('WebContact')}>contact us</Text>.
         </Text>
       </ScrollView>
     </WebPage>
@@ -203,13 +204,13 @@ function Divider() {
 const s = StyleSheet.create({
   container: { padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 64 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 },
-  backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  backBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4, marginTop: 24, marginBottom: 8 },
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: C.ink3, letterSpacing: 1 },
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: C.ink3, letterSpacing: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 18, borderBottomWidth: 0 },
   rowIcon: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg2 },
   rowTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
-  rowSub: { fontSize: 12, color: C.ink3, marginTop: 2 },
+  rowSub: { fontSize: 14, color: C.ink3, marginTop: 2 },
   dangerCard: { backgroundColor: C.bg, borderRadius: R.lg, borderWidth: 1, borderColor: 'rgba(255,71,87,0.25)', overflow: 'hidden' },
-  footer: { fontSize: 12, color: C.ink3, textAlign: 'center', marginTop: 24, lineHeight: 20 },
+  footer: { fontSize: 14, color: C.ink3, textAlign: 'center', marginTop: 24, lineHeight: 20 },
 });

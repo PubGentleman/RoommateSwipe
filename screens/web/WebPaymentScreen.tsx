@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Platform, Pressable } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -136,9 +137,9 @@ export default function WebPaymentScreen() {
   };
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <ScrollView
-        style={{ flex: 1, backgroundColor: C.bg }}
+        style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
         contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}
       >
         <H2>Checkout</H2>
@@ -149,7 +150,7 @@ export default function WebPaymentScreen() {
             style={[
               s.banner,
               statusBanner.kind === 'ok'
-                ? { backgroundColor: 'rgba(62,207,142,0.12)', borderColor: C.success }
+                ? { backgroundColor: 'rgba(62,207,142,0.12)', borderColor: '#166534' }
                 : statusBanner.kind === 'cancelled'
                   ? { backgroundColor: C.bg2, borderColor: C.line }
                   : { backgroundColor: '#FEE2E2', borderColor: '#F87171' },
@@ -158,9 +159,9 @@ export default function WebPaymentScreen() {
             <Feather
               name={statusBanner.kind === 'ok' ? 'check-circle' : statusBanner.kind === 'cancelled' ? 'info' : 'alert-circle'}
               size={18}
-              color={statusBanner.kind === 'ok' ? C.success : statusBanner.kind === 'error' ? '#B91C1C' : C.ink2}
+              color={statusBanner.kind === 'ok' ? '#166534' : statusBanner.kind === 'error' ? '#B91C1C' : C.ink2}
             />
-            <Text style={{ flex: 1, fontSize: 13, color: C.ink, fontWeight: '600' }}>{statusBanner.msg}</Text>
+            <Text style={{ flex: 1, fontSize: 14, color: C.ink, fontWeight: '600' }}>{statusBanner.msg}</Text>
           </View>
         ) : null}
 
@@ -172,7 +173,7 @@ export default function WebPaymentScreen() {
             </Sub>
 
             <View style={s.bulletRow}>
-              <Feather name="lock" size={16} color={C.success} />
+              <Feather name="lock" size={16} color="#166534" />
               <Text style={s.bulletText}>SSL-encrypted, PCI-DSS compliant</Text>
             </View>
             <View style={s.bulletRow}>
@@ -195,7 +196,7 @@ export default function WebPaymentScreen() {
               <Row label={`${planName} (${cycleLabel(billingCycle)})`} value={`$${total.toFixed(2)}`} />
               <View style={{ height: 1, backgroundColor: C.lineLight, marginVertical: 4 }} />
               <Row label="Total today" value={`$${total.toFixed(2)}`} bold />
-              <Text style={{ fontSize: 11, color: C.ink3 }}>
+              <Text style={{ fontSize: 14, color: C.ink3 }}>
                 Renews automatically every {billingCycle === 'annual' ? 'year' : billingCycle === '3month' ? '3 months' : 'month'}.
               </Text>
             </View>
@@ -215,7 +216,7 @@ export default function WebPaymentScreen() {
                 style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 16 }}
               >
                 <Feather name={ownerAttested ? 'check-square' : 'square'} size={18} color={ownerAttested ? C.primary : C.ink3} />
-                <Text style={{ flex: 1, fontSize: 12, color: C.ink2 }}>{OWNER_ATTESTATION_TEXT}</Text>
+                <Text style={{ flex: 1, fontSize: 14, color: C.ink2 }}>{OWNER_ATTESTATION_TEXT}</Text>
               </Pressable>
             ) : null}
 
@@ -229,7 +230,7 @@ export default function WebPaymentScreen() {
             {submitting ? (
               <View style={{ alignItems: 'center', marginTop: 10 }}>
                 <ActivityIndicator color={C.primary} />
-                <Text style={{ fontSize: 11, color: C.ink3, marginTop: 6 }}>This can take a few seconds…</Text>
+                <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>This can take a few seconds…</Text>
               </View>
             ) : null}
             {stripeUrl && !submitting ? (
@@ -237,11 +238,11 @@ export default function WebPaymentScreen() {
                 onPress={() => { if (typeof window !== 'undefined') window.open(stripeUrl, '_blank'); }}
                 style={{ marginTop: 10, paddingVertical: 10, alignItems: 'center', borderRadius: 10, backgroundColor: C.bg2 }}
               >
-                <Text style={{ fontSize: 13, color: C.primary, fontWeight: '700' }}>Open Stripe checkout</Text>
+                <Text style={{ fontSize: 14, color: '#C62F28', fontWeight: '700' }}>Open Stripe checkout</Text>
               </Pressable>
             ) : null}
             <Button label="Back" onPress={onBack} variant="ghost" full style={{ marginTop: 8 }} />
-            <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>
+            <Text style={{ fontSize: 14, color: C.ink3, textAlign: 'center', marginTop: 10 }}>
               Powered by Stripe · Cancel anytime
             </Text>
           </Card>
@@ -254,8 +255,8 @@ export default function WebPaymentScreen() {
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Text style={{ fontSize: 13, color: C.ink3, flex: 1, paddingRight: 8 }}>{label}</Text>
-      <Text style={{ fontSize: bold ? 16 : 13, fontWeight: bold ? '800' : '600', color: C.ink }}>{value}</Text>
+      <Text style={{ fontSize: 14, color: C.ink3, flex: 1, paddingRight: 8 }}>{label}</Text>
+      <Text style={{ fontSize: bold ? 16 : 14, fontWeight: bold ? '800' : '600', color: C.ink }}>{value}</Text>
     </View>
   );
 }
@@ -271,5 +272,5 @@ const s = StyleSheet.create({
     marginTop: 16,
   },
   bulletRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
-  bulletText: { fontSize: 13, color: C.ink2, fontWeight: '500' },
+  bulletText: { fontSize: 14, color: C.ink2, fontWeight: '500' },
 });

@@ -1,6 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { AppHeader } from '../../components/AppHeader';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,7 +27,7 @@ import { BOOST_TIERS, formatCents } from '../../supabase/functions/_shared/boost
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
-const GOLD = '#ffd700';
+const GOLD = '#7A4B00';
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
 
@@ -38,8 +40,8 @@ const ONE_TIME_PURCHASES = [
     price: `from ${formatCents(BOOST_TIERS.quick.cents)}`,
     btnLabel: 'Boost',
     icon: 'trending-up' as const,
-    iconColor: '#ff7b6b',
-    iconBg: 'rgba(255,107,91,0.12)',
+    iconColor: '#C62F28',
+    iconBg: '#FFE9E6',
   },
   {
     id: 'verify',
@@ -48,8 +50,8 @@ const ONE_TIME_PURCHASES = [
     price: '$9.99',
     btnLabel: 'Verify',
     icon: 'shield' as const,
-    iconColor: '#78c0ff',
-    iconBg: 'rgba(100,180,255,0.1)',
+    iconColor: '#111111',
+    iconBg: '#F2F3F5',
   },
 ];
 
@@ -180,7 +182,7 @@ export const HostPricingScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas }]}>
       <AppHeader title="Subscription" mode="back" role="host" />
 
       <ScrollView
@@ -190,7 +192,7 @@ export const HostPricingScreen = () => {
       >
         {entSubscriptionSource === 'renter' && entRenterTier !== 'free' ? (
           <View style={styles.subWarningBanner}>
-            <Feather name="info" size={16} color="#6C63FF" />
+            <Feather name="info" size={16} color="#C62F28" />
             <Text style={styles.subWarningText}>
               Your Renter {entRenterTier === 'elite' ? 'Elite' : 'Plus'} subscription will be cancelled automatically when your host plan activates. All renter features are included in every host plan.
             </Text>
@@ -216,11 +218,11 @@ export const HostPricingScreen = () => {
                 style={[styles.tierTile, active ? styles.tierTileActive : null]}
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSelectedTier(plan.id); }}
               >
-                {active ? <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.tDot} /> : null}
+                {active ? <LinearGradient colors={[ACCENT, ACCENT]} style={styles.tDot} /> : null}
                 <Text style={[styles.tName, active ? styles.tNameActive : null]}>{plan.name.toUpperCase()}</Text>
                 <Text style={styles.tPrice}>{getDisplayPrice(plan)}</Text>
                 <Text style={styles.tPer}>{getStripPer(plan)}</Text>
-                {showSaveBadge ? <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.tSaveBadge}><Text style={styles.tSaveText}>{saveBadgeLabel}</Text></LinearGradient> : null}
+                {showSaveBadge ? <LinearGradient colors={[ACCENT, ACCENT]} style={styles.tSaveBadge}><Text style={styles.tSaveText}>{saveBadgeLabel}</Text></LinearGradient> : null}
               </Pressable>
             );
           })}
@@ -235,7 +237,7 @@ export const HostPricingScreen = () => {
             return (
               <Pressable key={opt.cycle} style={styles.toggleBtn} onPress={() => setBillingCycle(opt.cycle)}>
                 {active ? (
-                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.toggleGradient}>
+                  <LinearGradient colors={[ACCENT, ACCENT]} style={styles.toggleGradient}>
                     <Text style={styles.toggleActiveText}>{opt.label}</Text>
                     {opt.badge ? <View style={styles.saveBadgeOn}><Text style={styles.saveBadgeOnText}>{opt.badge}</Text></View> : null}
                   </LinearGradient>
@@ -260,18 +262,18 @@ export const HostPricingScreen = () => {
           const ctaStyle = getCTAStyle(plan);
 
           return (
-            <View key={plan.id} style={[styles.planCard, isRec ? styles.planCardRec : null]}>
+            <Wave2D3Shadow key={plan.id} style={{}}><View style={[styles.planCard, isRec ? styles.planCardRec : null]}>
               <View style={[styles.planBand, isRec ? styles.planBandRec : null]}>
                 <View style={styles.planTopRow}>
                   <Text style={[styles.planName, isRec ? styles.planNameCoral : null]}>{plan.name}</Text>
                   {isRec ? (
-                    <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.planBadgePopular}>
-                      <Feather name="star" size={8} color={theme.text} />
+                    <LinearGradient colors={[ACCENT, ACCENT]} style={styles.planBadgePopular}>
+                      <Feather name="star" size={12} color={theme.text} />
                       <Text style={styles.planBadgePopularText}>MOST POPULAR</Text>
                     </LinearGradient>
                   ) : plan.id === 'business' ? (
                     <View style={styles.planBadgeValue}>
-                      <Feather name="award" size={8} color="rgba(255,215,0,0.85)" />
+                      <Feather name="award" size={12} color="#7A4B00" />
                       <Text style={styles.planBadgeValueText}>BEST VALUE</Text>
                     </View>
                   ) : null}
@@ -289,8 +291,8 @@ export const HostPricingScreen = () => {
                     <View style={[styles.featIcon, feat.included ? styles.featIconOn : styles.featIconOff]}>
                       <Feather
                         name={feat.included ? 'check' : 'x'}
-                        size={9}
-                        color={feat.included ? ACCENT : theme.surface3}
+                        size={12}
+                        color={feat.included ? '#C62F28' : '#4B5563'}
                       />
                     </View>
                     <Text style={feat.included ? styles.featLabelOn : styles.featLabelOff}>{feat.label}</Text>
@@ -298,7 +300,7 @@ export const HostPricingScreen = () => {
                 ))}
                 {hostType === 'individual' && BUNDLE_LABELS[plan.id] ? (
                   <View style={styles.bundleBadge}>
-                    <Feather name="gift" size={11} color="#6C63FF" />
+                    <Feather name="gift" size={11} color="#C62F28" />
                     <Text style={styles.bundleBadgeText}>{BUNDLE_LABELS[plan.id]}</Text>
                   </View>
                 ) : null}
@@ -313,20 +315,20 @@ export const HostPricingScreen = () => {
                 onPress={() => handleSelectPlan(plan)}
               >
                 {ctaStyle === 'primary' ? (
-                  <LinearGradient colors={[ACCENT, '#e83a2a']} style={styles.ctaGradient}>
+                  <LinearGradient colors={[ACCENT, ACCENT]} style={styles.ctaGradient}>
                     <Text style={styles.ctaTextWhite}>{getCTALabel(plan)} →</Text>
                   </LinearGradient>
                 ) : (
                   <Text style={ctaStyle === 'ghost' ? styles.ctaTextGhost : styles.ctaTextOutline}>{getCTALabel(plan)}</Text>
                 )}
               </Pressable>
-            </View>
+            </View></Wave2D3Shadow>
           );
         })}
 
         <Text style={styles.sectionLabel}>One-Time Purchases</Text>
 
-        <View style={styles.oneshotCard}>
+        <Wave2D3Shadow style={{}}><View style={styles.oneshotCard}>
           {ONE_TIME_PURCHASES.map((item, idx) => (
             <View key={item.id} style={[styles.oneshotRow, idx < ONE_TIME_PURCHASES.length - 1 ? styles.oneshotRowBorder : null]}>
               <View style={[styles.oneshotIcon, { backgroundColor: item.iconBg }]}>
@@ -351,7 +353,7 @@ export const HostPricingScreen = () => {
               </View>
             </View>
           ))}
-        </View>
+        </View></Wave2D3Shadow>
 
         <Pressable
           style={[styles.restoreBtn, restoring && { opacity: 0.5 }]}
@@ -390,17 +392,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(108,99,255,0.08)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(108,99,255,0.2)',
-    borderRadius: 14,
+    borderColor: 'rgba(17,17,17,0.08)',
+    borderRadius: 16,
     padding: 14,
     marginHorizontal: 20,
     marginBottom: 4,
   },
   subWarningText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: theme.textMuted,
   },
@@ -412,10 +414,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 8,
   },
   backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: theme.borderSubtle,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: theme.surface2,
     alignItems: 'center',
@@ -428,17 +430,17 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hostBadge: {
     marginLeft: 'auto',
-    backgroundColor: 'rgba(255,107,91,0.12)',
+    backgroundColor: 'rgba(255,90,74,0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.22)',
+    borderColor: 'rgba(255,90,74,0.22)',
     borderRadius: 8,
     paddingVertical: 3,
     paddingHorizontal: 9,
   },
   hostBadgeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '800',
-    color: '#ff7b6b',
+    color: '#C62F28',
   },
   scroll: {
     flex: 1,
@@ -455,39 +457,41 @@ const createStyles = (theme: any) => StyleSheet.create({
     lineHeight: 28,
   },
   heroAccent: {
-    color: ACCENT,
+    color: '#C62F28',
   },
   heroSub: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 4,
   },
   heroHostType: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
-    color: ACCENT,
+    color: '#C62F28',
     marginTop: 6,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
   tierStrip: {
     flexDirection: 'row',
-    gap: 6,
+    flexWrap: 'wrap',
+    gap: 8,
   },
   tierTile: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '45%',
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: theme.borderSubtle,
-    borderRadius: 14,
+    borderColor: 'rgba(17,17,17,0.08)',
+    borderRadius: 16,
     paddingVertical: 10,
     paddingHorizontal: 8,
     alignItems: 'center',
     position: 'relative',
   },
   tierTileActive: {
-    borderColor: 'rgba(255,107,91,0.45)',
-    backgroundColor: 'rgba(255,107,91,0.07)',
+    borderColor: '#FF5A4A',
+    backgroundColor: '#FFE9E6',
   },
   tDot: {
     position: 'absolute',
@@ -498,13 +502,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 4,
   },
   tName: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textFaint,
     letterSpacing: 0.4,
   },
   tNameActive: {
-    color: palette.coral,
+    color: '#C62F28',
   },
   tPrice: {
     fontSize: 17,
@@ -514,7 +518,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 1,
   },
   tPer: {
-    fontSize: 9.5,
+    fontSize: 14,
     color: theme.textFaint,
     fontWeight: '500',
   },
@@ -525,7 +529,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 2,
   },
   tSaveText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -544,7 +548,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   toggleBtnActive: {},
   toggleGradient: {
-    minHeight: 40,
+    minHeight: 44,
     borderRadius: 10,
     flexDirection: 'column',
     alignItems: 'center',
@@ -553,19 +557,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 2,
   },
   toggleActiveText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
     textAlign: 'center' as const,
   },
   toggleInactiveText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textFaint,
     textAlign: 'center' as const,
   },
   toggleInnerRow: {
-    minHeight: 40,
+    minHeight: 44,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
@@ -573,40 +577,40 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 2,
   },
   saveBadgeOff: {
-    backgroundColor: 'rgba(255,107,91,0.13)',
+    backgroundColor: 'rgba(255,90,74,0.13)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.22)',
+    borderColor: 'rgba(255,90,74,0.22)',
     borderRadius: 5,
     paddingVertical: 1,
     paddingHorizontal: 5,
     marginTop: 3,
   },
   saveBadgeOffText: {
-    fontSize: 8,
+    fontSize: 14,
     fontWeight: '800',
-    color: ACCENT,
+    color: '#C62F28',
   },
   saveBadgeOn: {
-    backgroundColor: theme.surface3,
+    backgroundColor: '#FFFFFF',
     borderRadius: 5,
     paddingVertical: 1,
     paddingHorizontal: 5,
     marginTop: 3,
   },
   saveBadgeOnText: {
-    fontSize: 8,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
   planCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: theme.borderSubtle,
-    borderRadius: 20,
+    borderColor: 'rgba(17,17,17,0.08)',
+    borderRadius: 16,
     overflow: 'hidden',
   },
   planCardRec: {
-    borderColor: 'rgba(255,107,91,0.4)',
+    borderColor: '#FF5A4A',
   },
   planBand: {
     padding: 13,
@@ -614,10 +618,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 11,
   },
   planBandRec: {
-    backgroundColor: 'rgba(255,107,91,0.06)',
+    backgroundColor: 'rgba(255,90,74,0.06)',
   },
   planTopRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     marginBottom: 6,
@@ -629,7 +635,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.3,
   },
   planNameCoral: {
-    color: ACCENT,
+    color: '#C62F28',
   },
   planBadgePopular: {
     flexDirection: 'row',
@@ -641,7 +647,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 3,
   },
   planBadgePopularText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '800',
     color: theme.text,
   },
@@ -649,18 +655,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,215,0,0.1)',
+    backgroundColor: '#FFF1D6',
     borderWidth: 1,
-    borderColor: 'rgba(255,215,0,0.2)',
+    borderColor: '#FFB000',
     borderRadius: 6,
     paddingVertical: 3,
     paddingHorizontal: 8,
     marginTop: 3,
   },
   planBadgeValueText: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '800',
-    color: 'rgba(255,215,0,0.85)',
+    color: '#7A4B00',
   },
   priceRow: {
     flexDirection: 'row',
@@ -674,18 +680,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -1,
   },
   pricePeriod: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     fontWeight: '500',
   },
   priceNote: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 3,
     fontWeight: '500',
   },
   savingsTag: {
-    color: palette.coral,
+    color: '#C62F28',
     fontWeight: '700',
   },
   planDivider: {
@@ -694,7 +700,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginHorizontal: 15,
   },
   planDividerCoral: {
-    backgroundColor: 'rgba(255,107,91,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
   },
   planFeatures: {
     padding: 11,
@@ -708,26 +714,26 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
   },
   featIcon: {
-    width: 17,
-    height: 17,
-    borderRadius: 9,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   featIconOn: {
-    backgroundColor: 'rgba(255,107,91,0.14)',
+    backgroundColor: 'rgba(255,90,74,0.14)',
   },
   featIconOff: {
     backgroundColor: theme.borderFaint,
   },
   featLabelOn: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     color: theme.text,
     flex: 1,
   },
   featLabelOff: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     color: theme.textSecondary,
     textDecorationLine: 'line-through',
@@ -736,7 +742,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   planCTA: {
     marginHorizontal: 15,
     marginBottom: 13,
-    height: 42,
+    height: 44,
     borderRadius: 13,
     overflow: 'hidden',
     justifyContent: 'center',
@@ -752,28 +758,28 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   ctaGradient: {
     width: '100%',
-    height: 42,
+    height: 44,
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ctaTextWhite: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
   ctaTextOutline: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textFaint,
   },
   ctaTextGhost: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textSecondary,
   },
   sectionLabel: {
-    fontSize: 11.5,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.textFaint,
     textTransform: 'uppercase',
@@ -783,8 +789,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   oneshotCard: {
     backgroundColor: theme.card,
     borderWidth: 1,
-    borderColor: theme.borderSubtle,
-    borderRadius: 18,
+    borderColor: 'rgba(17,17,17,0.08)',
+    borderRadius: 16,
     overflow: 'hidden',
   },
   oneshotRow: {
@@ -809,15 +815,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
   },
   oneshotName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
     marginBottom: 2,
   },
   oneshotDesc: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textFaint,
-    lineHeight: 15,
+    lineHeight: 20,
   },
   oneshotPriceCol: {
     alignItems: 'flex-end',
@@ -830,49 +836,51 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: -0.3,
   },
   oneshotBuy: {
-    borderRadius: 7,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: 12,
     paddingVertical: 3,
     paddingHorizontal: 9,
   },
   oneshotBuyText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
     color: theme.text,
   },
-  restoreBtn: {
+  restoreBtn: { minHeight: 44, justifyContent: 'center',
     alignSelf: 'center',
     paddingVertical: 10,
     paddingHorizontal: 20,
     marginBottom: 8,
   },
   restoreBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
     textDecorationLine: 'underline',
   },
   finePrint: {
     textAlign: 'center',
-    fontSize: 10.5,
+    fontSize: 14,
     color: theme.textSecondary,
-    lineHeight: 16,
+    lineHeight: 20,
     paddingBottom: 2,
   },
   bundleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(108,99,255,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(108,99,255,0.18)',
+    borderColor: 'rgba(255,90,74,0.18)',
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
     marginTop: 8,
   },
   bundleBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(108,99,255,0.9)',
+    color: '#C62F28',
   },
 });

@@ -62,7 +62,7 @@ export function MatchingExtrasSettingsCard() {
   return (
     <View testID="settings-matching-extras" style={{ paddingVertical: 10, gap: 8 }}>
       <Text style={{ fontSize: 15, fontWeight: '600', color: theme.text }}>Optional roommate matching extras</Text>
-      <Text style={{ fontSize: 12, color: theme.textSecondary, lineHeight: 17 }}>
+      <Text style={{ fontSize: 14, color: theme.textSecondary, lineHeight: 20 }}>
         Age range and zodiac for roommate matching. Both are optional and stay off unless you turn them on.
       </Text>
       {loaded ? <MatchingExtrasOptIn value={value} onChange={(v) => { setValue(v); setNote(null); }} /> : null}
@@ -73,12 +73,12 @@ export function MatchingExtrasSettingsCard() {
           accessibilityLabel="Save age range and zodiac settings"
           disabled={!dirty || saving}
           onPress={() => { void save(); }}
-          style={{ alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, backgroundColor: theme.primary, opacity: !dirty || saving ? 0.5 : 1 }}
+          style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#FF5A4A', opacity: !dirty || saving ? 0.5 : 1 }}
         >
-          <Text style={{ color: theme.buttonText ?? '#fff', fontWeight: '700', fontSize: 13 }}>{saving ? 'Saving…' : 'Save'}</Text>
+          <Text style={{ color: '#111111', fontWeight: '700', fontSize: 14 }}>{saving ? 'Saving…' : 'Save'}</Text>
         </Pressable>
       ) : null}
-      {note ? <Text style={{ fontSize: 12, color: note === 'Saved.' ? theme.textSecondary : '#B91C1C' }}>{note}</Text> : null}
+      {note ? <Text style={{ fontSize: 14, color: note === 'Saved.' ? theme.textSecondary : '#B91C1C' }}>{note}</Text> : null}
     </View>
   );
 }

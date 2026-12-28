@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -121,7 +122,7 @@ export default function WebMatchPrioritiesScreen() {
 
   if (loading) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
           <ActivityIndicator color={C.primary} />
         </View>
@@ -130,8 +131,8 @@ export default function WebMatchPrioritiesScreen() {
   }
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32 }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <View style={s.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.kicker}>SMART MATCH</Text>
@@ -141,9 +142,9 @@ export default function WebMatchPrioritiesScreen() {
             </Sub>
           </View>
           <View style={s.summary}>
-            <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '700', letterSpacing: 0.6 }}>SCORE TOTAL</Text>
-            <Text style={{ fontSize: 32, fontWeight: '800', color: C.primary, marginTop: 4 }}>{total}/40</Text>
-            <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4 }}>Higher = stricter matching</Text>
+            <Text style={{ fontSize: 14, color: C.ink3, fontWeight: '700', letterSpacing: 0.6 }}>SCORE TOTAL</Text>
+            <Text style={{ fontSize: 32, fontWeight: '800', color: '#C62F28', marginTop: 4 }}>{total}/40</Text>
+            <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>Higher = stricter matching</Text>
           </View>
         </View>
 
@@ -185,7 +186,7 @@ export default function WebMatchPrioritiesScreen() {
                 <Feather name="zap" size={16} color={C.primary} />
                 <H3 style={{ marginVertical: 0 }}>Pi's recommendation</H3>
               </View>
-              <Text style={{ fontSize: 13, color: C.ink2, lineHeight: 19, marginBottom: 14 }}>
+              <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 19, marginBottom: 14 }}>
                 Based on your profile, we suggest weighting <Text style={{ fontWeight: '700' }}>cleanliness</Text> and <Text style={{ fontWeight: '700' }}>sleep schedule</Text> highly — these are the top two reasons roommates report friction.
               </Text>
               <Button label="Use Pi's suggested weights" variant="outline" size="sm" full onPress={usePiSuggested} />
@@ -216,15 +217,15 @@ export default function WebMatchPrioritiesScreen() {
 
 const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 24, marginBottom: 28 },
-  kicker: { fontSize: 12, color: C.primaryDark, fontWeight: '800', letterSpacing: 1.4 },
+  kicker: { fontSize: 14, color: C.primaryDark, fontWeight: '800', letterSpacing: 1.4 },
   summary: { padding: 20, backgroundColor: C.bg, borderRadius: R.md, borderWidth: 1, borderColor: C.line, alignItems: 'center', minWidth: 200 },
   layout: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
   iconWrap: { width: 44, height: 44, borderRadius: 12, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },
   factorLabel: { fontSize: 16, fontWeight: '800', color: C.ink },
-  factorDesc: { fontSize: 13, color: C.ink3, marginTop: 2 },
+  factorDesc: { fontSize: 14, color: C.ink3, marginTop: 2 },
   scaleRow: { flexDirection: 'row', gap: 4, marginBottom: 10 },
   scaleDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: C.line, backgroundColor: C.bg },
-  scaleLabel: { fontSize: 10, color: C.ink3, fontWeight: '600' },
+  scaleLabel: { fontSize: 14, color: C.ink3, fontWeight: '600' },
   scaleTrack: { height: 4, borderRadius: 2, backgroundColor: C.bg3, overflow: 'hidden' },
   scaleFill: { height: '100%' as any, backgroundColor: C.primary, borderRadius: 2 },
   dealRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.lineLight },

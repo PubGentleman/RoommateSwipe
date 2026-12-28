@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
@@ -13,10 +14,7 @@ import { palette } from '../../constants/tokens';
 type Tab = 'all' | 'new' | 'reviewing' | 'accepted' | 'declined';
 const TABS: Tab[] = ['all', 'new', 'reviewing', 'accepted', 'declined'];
 
-const PALETTE: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], [palette.amber, palette.coral],
-  ['#3ECF8E', '#4ECDC4'], ['#FFA500', palette.coral], ['#5B7FFF', palette.amber],
-];
+const PALETTE: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 function gradFor(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
@@ -110,8 +108,8 @@ export default function WebApplicationsScreen() {
   const filtered = useMemo(() => tab === 'all' ? rows : rows.filter((r) => r.status === tab), [rows, tab]);
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
         <H2>Applications</H2>
         <Sub>Manage incoming inquiries across all listings</Sub>
 
@@ -149,7 +147,7 @@ export default function WebApplicationsScreen() {
                 <Avatar initials={a.initials} size={48} gradient={a.grad} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{a.name}</Text>
-                  <Text style={{ fontSize: 12, color: C.ink3 }}>{a.listing}{a.room ? ` · ${a.room}` : ''} · {a.when} ago</Text>
+                  <Text style={{ fontSize: 14, color: C.ink3 }}>{a.listing}{a.room ? ` · ${a.room}` : ''} · {a.when} ago</Text>
                 </View>
                 {a.match > 0 ? <Badge variant="success">{a.match}%</Badge> : null}
                 <Badge variant={a.status === 'new' ? 'primary' : a.status === 'accepted' ? 'success' : a.status === 'declined' ? 'error' : 'warning'}>
@@ -173,9 +171,9 @@ export default function WebApplicationsScreen() {
 }
 
 const s = StyleSheet.create({
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   tabActive: { backgroundColor: C.primaryLight },
-  tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
+  tabText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, backgroundColor: C.bg, borderWidth: 1, borderColor: C.lineLight },
 });

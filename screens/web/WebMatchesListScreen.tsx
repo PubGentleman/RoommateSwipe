@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { firstNameOf } from '../../utils/displayName';
 import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
@@ -11,10 +12,7 @@ import { getConversations } from '../../services/messageService';
 import { withTimeout } from './_actions';
 
 import { palette } from '../../constants/tokens';
-const PALETTE: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], [palette.amber, palette.coral],
-  ['#3ECF8E', '#4ECDC4'], ['#FFA500', palette.coral], ['#5B7FFF', palette.amber],
-];
+const PALETTE: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 function gradFor(seed: string | undefined | null) {
   let h = 0;
   const v = seed || '';
@@ -70,8 +68,8 @@ export default function WebMatchesListScreen() {
   const goChat = (matchId: string) => { try { nav.navigate('WebChat' as any, { matchId }); } catch { /* no-op */ } };
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <H2>Matches</H2>
         <Sub>{loading ? 'Loading…' : `${convos.length} ${convos.length === 1 ? 'match' : 'matches'} · ${newMatches.length} awaiting first message · ${conversations.length} active ${conversations.length === 1 ? 'conversation' : 'conversations'}`}</Sub>
 
@@ -87,7 +85,7 @@ export default function WebMatchesListScreen() {
               Start swiping to meet potential roommates — your matches and chats appear here.
             </Sub>
             <Pressable onPress={() => { try { nav.navigate('WebRoommates' as any); } catch {} }} style={[s.cta, { marginTop: 16 }]}>
-              <Feather name="search" size={14} color="#fff" />
+              <Feather name="search" size={14} color="#111111" />
               <Text style={s.ctaText}>Discover roommates</Text>
             </Pressable>
           </View>
@@ -95,12 +93,12 @@ export default function WebMatchesListScreen() {
           <>
             {newMatches.length > 0 ? (
               <>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>NEW MATCHES</Text>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>NEW MATCHES</Text>
                 <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
                   {newMatches.map((m) => (
                     <Pressable key={m.id} style={{ alignItems: 'center', width: 70 }} onPress={() => goChat(m.id)} accessibilityRole="link" accessibilityLabel={`Open chat with ${m.name}`} testID="matches-new-item">
                       <MatchAvatar photo={m.photo} initials={m.initials} size={64} grad={m.grad} />
-                      <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 }} numberOfLines={1}>{firstNameOf(m.name, m.name)}</Text>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink, marginTop: 6 }} numberOfLines={1}>{firstNameOf(m.name, m.name)}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -109,7 +107,7 @@ export default function WebMatchesListScreen() {
 
             {conversations.length > 0 ? (
               <>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>CONVERSATIONS</Text>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink3, letterSpacing: 1, marginTop: 24, marginBottom: 12 }}>CONVERSATIONS</Text>
                 <View style={{ gap: 4 }}>
                   {conversations.map((c) => (
                     <Pressable key={c.id} style={s.row} onPress={() => goChat(c.id)} accessibilityRole="link" accessibilityLabel={`Open chat with ${c.name}`} testID="matches-conversation-item">
@@ -117,9 +115,9 @@ export default function WebMatchesListScreen() {
                       <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                           <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }} numberOfLines={1}>{c.name}</Text>
-                          <Text style={{ fontSize: 12, color: C.ink3 }}>{c.when}</Text>
+                          <Text style={{ fontSize: 14, color: C.ink3 }}>{c.when}</Text>
                         </View>
-                        <Text style={{ fontSize: 13, color: c.unread ? C.ink : C.ink3, marginTop: 2 }} numberOfLines={1}>{c.last || 'Start the conversation…'}</Text>
+                        <Text style={{ fontSize: 14, color: c.unread ? C.ink : C.ink3, marginTop: 2 }} numberOfLines={1}>{c.last || 'Start the conversation…'}</Text>
                       </View>
                       {c.unread ? <Badge variant="primary">{c.unread}</Badge> : null}
                     </Pressable>
@@ -136,6 +134,6 @@ export default function WebMatchesListScreen() {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: C.bg, borderWidth: 1, borderColor: C.lineLight },
-  cta: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary },
-  ctaText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  cta: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary },
+  ctaText: { color: '#111111', fontSize: 14, fontWeight: '700' },
 });

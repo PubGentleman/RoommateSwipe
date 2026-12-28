@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useCallback } from 'react';
 import WebSavedListingsScreen from '../web/WebSavedListingsScreen';
 import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -100,14 +101,14 @@ export default function SavedListingsScreen() {
           onPress={() => handleUnsave(item.id)}
           hitSlop={8}
         >
-          <Feather name="heart" size={18} color="#EF4444" />
+          <Feather name="heart" size={18} color="#B91C1C" />
         </Pressable>
       </View>
     );
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas }]}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={[styles.headerTitle, { color: theme.text }]}>Saved</Text>
       </View>
@@ -168,9 +169,9 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
   cardDetails: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 },
-  detailText: { fontSize: 12 },
+  detailText: { fontSize: 14 },
   cardPrice: { fontSize: 14, fontWeight: '700' },
   cardMeta: { flexDirection: 'row', gap: 12, marginTop: 4 },
-  metaText: { fontSize: 12 },
+  metaText: { fontSize: 14 },
   unsaveBtn: { position: 'absolute', top: 10, right: 10 },
 });

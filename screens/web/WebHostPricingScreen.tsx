@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -118,18 +119,18 @@ export default function WebHostPricingScreen() {
   const showRenterBundleBanner = subscriptionSource === 'renter' && renterTier !== 'free';
 
   return (
-    <WebPage bg={C.bg}>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
           <H2>Host plans</H2>
           <Sub style={{ marginTop: 4 }}>Plans for {HOST_TYPE_LABELS[hostType] ?? 'Hosts'} · cancel anytime</Sub>
           {currentPlan !== 'free' ? (
-            <Text style={{ marginTop: 8, fontSize: 13, color: C.success, fontWeight: '700' }}>
+            <Text style={{ marginTop: 8, fontSize: 14, color: '#166534', fontWeight: '700' }}>
               Current: {currentPlan.toUpperCase().replace(/_/g, ' ')}
             </Text>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, padding: 4, backgroundColor: C.bg2, borderRadius: 999, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 16, padding: 4, backgroundColor: '#E4E6EB', borderRadius: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
             {cycleTabs.map((b) => (
               <Pressable key={b.id} onPress={() => setCycle(b.id)} style={[s.toggle, cycle === b.id && s.toggleActive]}>
                 <Text style={[s.toggleText, cycle === b.id && s.toggleTextActive]}>{b.label}</Text>
@@ -140,7 +141,7 @@ export default function WebHostPricingScreen() {
 
         {showRenterBundleBanner ? (
           <View style={s.bundleBanner}>
-            <Feather name="info" size={16} color="#6C63FF" />
+            <Feather name="info" size={16} color="#C62F28" />
             <Text style={s.bundleBannerText}>
               Your Renter {renterTier === 'elite' ? 'Elite' : 'Plus'} subscription will be cancelled automatically when your host plan activates. All renter features are included in every host plan.
             </Text>
@@ -163,15 +164,15 @@ export default function WebHostPricingScreen() {
                     <View style={s.popular}><Text style={s.popularText}>MOST POPULAR</Text></View>
                   ) : null}
                   {isCurrent ? (
-                    <View style={[s.popular, { right: 24, left: undefined as any, backgroundColor: C.success }]}>
+                    <View style={[s.popular, { right: 24, left: 'auto', backgroundColor: '#E7F6EE' }]}>
                       <Text style={s.popularText}>CURRENT</Text>
                     </View>
                   ) : null}
 
                   {meta ? (
-                    <View style={[s.badge, { backgroundColor: `${meta.badgeColor}22`, borderColor: meta.badgeColor }]}>
-                      <Feather name={meta.icon as any} size={11} color={meta.badgeColor} />
-                      <Text style={[s.badgeText, { color: meta.badgeColor }]}>{meta.badge}</Text>
+                    <View style={[s.badge, { backgroundColor: '#F2F3F5', borderColor: 'rgba(17,17,17,0.08)' }]}>
+                      <Feather name={meta.icon as any} size={14} color="#C62F28" />
+                      <Text style={[s.badgeText, { color: '#111111' }]}>{meta.badge}</Text>
                     </View>
                   ) : null}
 
@@ -192,7 +193,7 @@ export default function WebHostPricingScreen() {
                       <Feather
                         name={f.included ? 'check' : 'x'}
                         size={14}
-                        color={f.included ? C.success : C.ink3}
+                        color={f.included ? '#166534' : C.ink3}
                         style={{ marginTop: 3 }}
                       />
                       <Text style={[s.featureText, !f.included && { color: C.ink3, textDecorationLine: 'line-through' }]}>{f.label}</Text>
@@ -217,7 +218,7 @@ export default function WebHostPricingScreen() {
         )}
 
         <View style={{ alignItems: 'center', marginTop: 32 }}>
-          <Text style={{ fontSize: 12, color: C.ink3 }}>Secure payment via Stripe · Cancel anytime in Settings</Text>
+          <Text style={{ fontSize: 14, color: C.ink3 }}>Secure payment via Stripe · Cancel anytime in Settings</Text>
         </View>
       </ScrollView>
     </WebPage>
@@ -225,17 +226,17 @@ export default function WebHostPricingScreen() {
 }
 
 const s = StyleSheet.create({
-  toggle: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  toggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   toggleActive: { backgroundColor: C.bg },
-  toggleText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
+  toggleText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
   toggleTextActive: { color: C.ink },
   bundleBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(108,99,255,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(108,99,255,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     borderRadius: 14,
     padding: 14,
     marginBottom: 20,
@@ -243,9 +244,10 @@ const s = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
   },
-  bundleBannerText: { flex: 1, fontSize: 13, lineHeight: 18, color: C.ink2 },
+  bundleBannerText: { flex: 1, fontSize: 14, lineHeight: 18, color: C.ink2 },
   plan: {
     width: 280,
+    maxWidth: '100%',
     padding: 24,
     borderRadius: R.lg,
     backgroundColor: C.bg,
@@ -254,7 +256,7 @@ const s = StyleSheet.create({
     position: 'relative' as any,
   },
   planActive: { borderColor: C.primary },
-  planRec: { borderColor: 'rgba(255,107,91,0.4)' },
+  planRec: { borderColor: 'rgba(255,90,74,0.4)' },
   popular: {
     position: 'absolute' as any,
     top: -10,
@@ -264,7 +266,7 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  popularText: { fontSize: 11, fontWeight: '800', color: '#fff' },
+  popularText: { fontSize: 14, fontWeight: '800', color: '#111111' },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -276,13 +278,13 @@ const s = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 10,
   },
-  badgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
+  badgeText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.4 },
   planName: { fontSize: 18, fontWeight: '800', color: C.ink },
   priceMain: { fontSize: 36, fontWeight: '900', color: C.ink },
-  pricePer: { fontSize: 13, color: C.ink3, marginBottom: 6, marginLeft: 4 },
-  priceNote: { fontSize: 11, color: C.ink3, marginTop: 2 },
-  featuresLabel: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 8, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
-  featureText: { fontSize: 13, color: C.ink2, flex: 1 },
-  moreFeatures: { fontSize: 12, color: C.primary, fontWeight: '700', marginTop: 4 },
-  featureCount: { fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 8 },
+  pricePer: { fontSize: 14, color: C.ink3, marginBottom: 6, marginLeft: 4 },
+  priceNote: { fontSize: 14, color: C.ink3, marginTop: 2 },
+  featuresLabel: { fontSize: 14, fontWeight: '700', color: C.ink2, marginBottom: 8, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
+  featureText: { fontSize: 14, color: C.ink2, flex: 1 },
+  moreFeatures: { fontSize: 14, color: '#C62F28', fontWeight: '700', marginTop: 4 },
+  featureCount: { fontSize: 14, color: C.ink3, textAlign: 'center', marginTop: 8 },
 });

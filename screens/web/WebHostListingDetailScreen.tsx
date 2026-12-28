@@ -15,7 +15,7 @@ import { getMyGroups, sendGroupMessage } from '../../services/groupService';
 import { publicListingUrl } from '../../utils/publicLinks';
 import { Property } from '../../types/models';
 import { amenityDisplayLabel, amenityIcon } from '../../constants/amenities';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSavedListings } from './hooks/useSavedListings';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import RoomsManager from '../../components/rooms/RoomsManager';
@@ -36,12 +36,7 @@ type TransitStop = NonNullable<Property['transitInfo']>['stops'][number];
 
 type LoadError = 'missing' | 'not_found' | 'error';
 
-const PHOTO_GRADS: Array<[string, string]> = [
-  ['#4ECDC4', '#44A08D'],
-  ['#FFA500', '#FFB84D'],
-  ['#5B7FFF', '#7FA1FF'],
-  [palette.coral, '#FF8787'],
-];
+const PHOTO_GRADS: Array<[string, string]> = [['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB']];
 
 function initialsFromName(name?: string): string {
   if (!name) return 'H';
@@ -280,12 +275,12 @@ export default function WebHostListingDetailScreen() {
 
   return (
     <WebPage bg={APT_D3.canvas}>
-      <ScrollView style={{ flex: 1, backgroundColor: APT_D3.canvas }} contentContainerStyle={{ padding: 32, maxWidth: 900, alignSelf: 'center', width: '100%' }}>
-        <View style={[s.heroImg, !heroPhoto && (Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(135deg, palette.coral 0%, #FF8787 100%)' } as any) : { backgroundColor: palette.coral })]}>
+      <ScrollView style={{ flex: 1, backgroundColor: APT_D3.canvas }} contentContainerStyle={{ padding: winW < 768 ? 12 : 32, maxWidth: 900, alignSelf: 'center', width: '100%' }}>
+        <View style={[s.heroImg, !heroPhoto && { backgroundColor: '#FFE9E6' }]}>
           {heroPhoto && !heroBroken ? (
             <Image source={{ uri: heroPhoto }} style={s.heroImgInner} resizeMode="cover" onError={() => setHeroBroken(true)} />
           ) : (
-            <Text style={{ fontSize: 80 }}>🏢</Text>
+            <Feather name="home" size={64} color="#C62F28" />
           )}
         </View>
 
@@ -296,7 +291,7 @@ export default function WebHostListingDetailScreen() {
               return (
                 <Pressable
                   key={`${uri}-${i}`}
-                  style={[s.thumb, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any) : { backgroundColor: grad[0] }]}
+                  style={[s.thumb, { backgroundColor: grad[0] }]}
                   onPress={() => setActivePhoto(i)}
                 >
                   <Image source={{ uri }} style={s.thumbImg} resizeMode="cover" />
@@ -339,19 +334,19 @@ export default function WebHostListingDetailScreen() {
 
         <View style={s.priceBox}>
           <View>
-            <Text style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{formatPrice(property.price)}</Text>
+            <Text style={{ fontSize: 28, fontWeight: '800', color: '#111111' }}>{formatPrice(property.price)}</Text>
             <Sub>per month</Sub>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ fontWeight: '700', color: C.ink, fontSize: 13 }}>{location}</Text>
+          <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+            <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14, textAlign: 'right' }}>{location}</Text>
             {meta ? <Sub>{meta}</Sub> : null}
           </View>
         </View>
 
         <Card style={{ marginBottom: 20 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', flex: 1 }}>
-              <Avatar initials={hostInitials} size={56} gradient={['#4ECDC4', '#44A08D']} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', flexGrow: 1, flexBasis: 200 }}>
+              <Avatar initials={hostInitials} size={56} gradient={['#FFE9E6', '#FFE9E6']} />
               <View>
                 <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{property.hostName || 'Host'}</Text>
                 {property.average_rating != null && property.review_count ? (
@@ -362,7 +357,7 @@ export default function WebHostListingDetailScreen() {
               </View>
             </View>
             {isOwner ? (
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: winW < 768 ? 'flex-start' : 'flex-end' }}>
                 <Button label="Edit listing" variant="outline" onPress={() => { try { (navigation as any).navigate('WebCreateListing', { listingId }); } catch { go('WebMyListings'); } }} />
                 <Button label="My listings" onPress={() => go('WebMyListings')} />
               </View>
@@ -372,7 +367,7 @@ export default function WebHostListingDetailScreen() {
           </View>
           {isOwner ? (
             <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Text style={{ fontSize: 13, color: C.ink2, fontWeight: '600', marginRight: 4 }}>Listing status:</Text>
+              <Text style={{ fontSize: 14, color: C.ink2, fontWeight: '600', marginRight: 4 }}>Listing status:</Text>
               {property.isRented ? (
                 <>
                   <Badge variant="neutral">Rented</Badge>
@@ -426,7 +421,7 @@ export default function WebHostListingDetailScreen() {
               {amenities.map((a) => (
                 <View key={a} style={[s.amen, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
                   <Feather name={amenityIcon(a) as any} size={12} color={C.ink2} />
-                  <Text style={{ fontSize: 13, color: C.ink2 }}>{amenityDisplayLabel(a)}</Text>
+                  <Text style={{ fontSize: 14, color: C.ink2 }}>{amenityDisplayLabel(a)}</Text>
                 </View>
               ))}
             </View>
@@ -473,9 +468,9 @@ export default function WebHostListingDetailScreen() {
                       style={s.groupRow}
                       onPress={() => shareToGroup(g)}
                     >
-                      <Avatar initials={safeInitials(g.name)} size={36} gradient={['#4ECDC4', '#5B7FFF']} />
+                      <Avatar initials={safeInitials(g.name)} size={36} gradient={['#FFE9E6', '#FFE9E6']} />
                       <Text style={{ flex: 1, fontWeight: '600', color: C.ink, fontSize: 14 }}>{g.name}</Text>
-                      <Text style={{ color: C.primary, fontWeight: '700', fontSize: 13 }}>Share</Text>
+                      <Text style={{ color: '#C62F28', fontWeight: '700', fontSize: 14 }}>Share</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -535,7 +530,7 @@ export default function WebHostListingDetailScreen() {
           <Card>
             <H3 style={{ marginBottom: 8 }}>Location</H3>
             <Sub>{location}</Sub>
-            <Sub style={{ marginTop: 4, fontSize: 12 }}>
+            <Sub style={{ marginTop: 4, fontSize: 14 }}>
               {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
             </Sub>
           </Card>
@@ -699,7 +694,7 @@ const s = StyleSheet.create({
   heroImgInner: { width: '100%', height: '100%' },
   thumb: { flex: 1, aspectRatio: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   thumbImg: { width: '100%', height: '100%' },
-  priceBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: 16, backgroundColor: C.bg2, borderRadius: 12, marginBottom: 20 },
+  priceBox: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start', padding: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: 16, marginBottom: 20 },
   amen: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: C.bg2, borderRadius: 10 },
   nearRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, backgroundColor: C.bg2, borderRadius: 10 },
   modalBackdrop: {
@@ -709,7 +704,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
-  modalCard: {
+  modalCard: { borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)',
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 24,

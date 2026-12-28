@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../theme/wave2D3';
 /**
  * Host plan usage card (phone Dashboard and web Dashboard). Same rows and wording on both; colors come from the caller.
  */
@@ -28,15 +29,15 @@ export default function HostPlanUsageCard({ user, colors, onOpen, reloadKey }: {
   const rows = usageRows(usage);
   const reset = resetLine(usage);
   return (
-    <View testID="host-plan-usage-card" style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10 }}>
+    <View testID="host-plan-usage-card" style={{ backgroundColor: colors.card, borderRadius: WAVE2_D3.radius, borderWidth: 1, borderColor: WAVE2_D3.hairline, padding: 14, gap: 10 }}>
       <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 15 }}>Your plan this month</Text>
       {rows.map((r) => {
         const body = (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Feather name={ICONS[r.key]} size={16} color={colors.accent} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#FFF8EB', borderWidth: 1, borderColor: '#FFB000', alignItems: 'center', justifyContent: 'center' }}><Feather name={ICONS[r.key]} size={16} color="#7A4B00" /></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>{r.label}</Text>
-              <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 14 }}>{r.value} <Text style={{ color: colors.muted, fontWeight: '400', fontSize: 12 }}>{r.detail}</Text></Text>
+              <Text style={{ color: colors.muted, fontSize: 14 }}>{r.label}</Text>
+              <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 14 }}>{r.value} <Text style={{ color: colors.muted, fontWeight: '400', fontSize: 14 }}>{r.detail}</Text></Text>
             </View>
             {r.tappable ? <Feather name="chevron-right" size={16} color={colors.muted} /> : null}
           </View>
@@ -48,16 +49,16 @@ export default function HostPlanUsageCard({ user, colors, onOpen, reloadKey }: {
         ) : <View key={r.key}>{body}</View>;
       })}
       <Pressable testID="usage-card-analytics" onPress={() => onOpen('analytics')} accessibilityRole="button" accessibilityLabel="Listing analytics" hitSlop={6}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Feather name="bar-chart-2" size={16} color={colors.accent} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+          <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#FFF8EB', borderWidth: 1, borderColor: '#FFB000', alignItems: 'center', justifyContent: 'center' }}><Feather name="bar-chart-2" size={16} color="#7A4B00" /></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.muted, fontSize: 12 }}>Listing analytics</Text>
+            <Text style={{ color: colors.muted, fontSize: 14 }}>Listing analytics</Text>
             <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 14 }}>{analyticsRowDetail(user)}</Text>
           </View>
           <Feather name="chevron-right" size={16} color={colors.muted} />
         </View>
       </Pressable>
-      {reset ? <Text style={{ color: colors.muted, fontSize: 12 }}>{reset}</Text> : null}
+      {reset ? <Text style={{ color: colors.muted, fontSize: 14 }}>{reset}</Text> : null}
     </View>
   );
 }

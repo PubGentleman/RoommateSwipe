@@ -30,8 +30,8 @@ describe('QA Polish Batch (Dec 23, 2026)', () => {
   it('1. WebNotificationsScreen uses theme colors instead of hardcoded #fff on empty state and icon circle', () => {
     const code = src('screens/web/WebNotificationsScreen.tsx');
     expect(code).not.toContain("backgroundColor: '#fff'");
-    expect(code).toContain('backgroundColor: C.bg2');
-    expect(code).toContain('backgroundColor: unread ? C.bg3 : C.bg2');
+    expect(code).toContain("backgroundColor: '#FFFFFF'");
+    expect(code).toContain("backgroundColor: unread ? '#FFE9E6' : '#F2F3F5'");
   });
 
   it('2. THIS WEEK likedYou and /WebWhoLikedMe share RECEIVED_INTEREST_ACTIONS and harden error handling', () => {

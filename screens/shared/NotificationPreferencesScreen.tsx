@@ -1,7 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
 import WebNotificationPreferencesScreen from '../web/WebNotificationPreferencesScreen';
 import { View, StyleSheet, Switch, Pressable, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -123,6 +125,7 @@ const AFFILIATE_SECTION: { title: string; items: PreferenceItem[] } = {
 export const NotificationPreferencesScreen = () => {
   if (Platform.OS === 'web') return <WebNotificationPreferencesScreen />;
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = createStyles(theme);
   const { user, updateUser } = useAuth();
   const navigation = useNavigation();
@@ -230,7 +233,7 @@ export const NotificationPreferencesScreen = () => {
     .every(([_, v]) => !v);
 
   return (
-    <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
+    <ScreenScrollView style={{ backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ backgroundColor: theme.background, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}>
       <View style={styles.container}>
         {saveError ? (
           <ThemedText testID="notification-prefs-save-error" accessibilityRole="alert" style={{ color: '#D32F2F', paddingHorizontal: 16, paddingVertical: 8 }}>{saveError}</ThemedText>
@@ -295,7 +298,7 @@ export const NotificationPreferencesScreen = () => {
                         <ThemedText style={[Typography.body, { fontWeight: '500' }]}>
                           {item.label}
                         </ThemedText>
-                        <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: 2 }]}>
+                        <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>
                           {item.description}
                         </ThemedText>
                       </View>
@@ -319,7 +322,7 @@ export const NotificationPreferencesScreen = () => {
 
         <View style={styles.footer}>
           <Feather name="info" size={14} color={theme.textSecondary} />
-          <ThemedText style={[Typography.small, { color: theme.textSecondary, marginLeft: Spacing.sm, flex: 1 }]}>
+          <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: Spacing.sm, flex: 1 }]}>
             System alerts cannot be disabled as they contain important account and security information.
           </ThemedText>
         </View>
@@ -338,7 +341,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: Spacing.xl,
   },
-  backButton: {
+  backButton: { minWidth: 44, minHeight: 44,
     width: 32,
   },
   quickActions: {
@@ -346,7 +349,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: Spacing.md,
     marginBottom: Spacing.xl,
   },
-  quickActionButton: {
+  quickActionButton: { minHeight: 44,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',

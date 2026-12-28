@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { WHAT_I_DO_MAX } from '../../utils/matchingCore';
 import { withLoadTimeout } from '../../utils/authBootstrap';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -72,6 +73,7 @@ import { normTrains } from '../../supabase/functions/_shared/matching/transit';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
 
 export default function WebProfileQuestionnaireScreen() {
+  const narrow = useWindowDimensions().width < 768;
   const navigation = useNavigation<any>();
   const { user, completeOnboardingStep, refreshSession } = useAuth();
   const isOnboarding = user?.onboardingStep === 'profile';
@@ -297,7 +299,7 @@ export default function WebProfileQuestionnaireScreen() {
 
   if (loading) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
           <ActivityIndicator color={C.primary} />
         </View>
@@ -307,7 +309,7 @@ export default function WebProfileQuestionnaireScreen() {
 
   if (loadError) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64, gap: 12 }}>
           <Sub>{loadError}</Sub>
           <Button label="Try again" onPress={() => load()} />
@@ -317,24 +319,29 @@ export default function WebProfileQuestionnaireScreen() {
   }
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       {Platform.OS === 'web' ? (
         <input ref={fileInputRef} type="file" accept="image/*" onChange={onFileChange} style={{ display: 'none' }} />
       ) : null}
-      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: C.bg }}>
-        <View style={s.nav}>
+      <View style={{ flex: 1, flexDirection: narrow ? 'column' : 'row', backgroundColor: WAVE2_D3.canvas }}>
+        <View style={[s.nav, narrow && s.navNarrow]}>
           <H3>Edit profile</H3>
           <Sub testID="profile-completeness">{completeness.pct}% complete</Sub>
-          <View style={{ marginTop: 16, gap: 4 }}>
+          <ScrollView
+            horizontal={narrow}
+            showsHorizontalScrollIndicator={false}
+            style={narrow ? { flexGrow: 0, marginTop: 8 } : { flexGrow: 0, flexShrink: 1, marginTop: 16 }}
+            contentContainerStyle={{ gap: 4 }}
+          >
             {SECTIONS.map((sec) => (
               <Pressable key={sec} onPress={() => setSection(sec)} style={[s.navItem, section === sec && s.navItemActive]}>
                 <Text style={[s.navText, section === sec && s.navTextActive]}>{sec}</Text>
               </Pressable>
             ))}
-          </View>
+          </ScrollView>
         </View>
 
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 32, maxWidth: 720, width: '100%' }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: narrow ? 16 : 32, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
           <H2>{section}</H2>
           <Sub>Update what people see on your profile</Sub>
 
@@ -346,7 +353,7 @@ export default function WebProfileQuestionnaireScreen() {
                   <View key={url} style={s.photoTile}>
                     <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                     {i === 0 ? (
-                      <View style={s.photoBadge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>MAIN</Text></View>
+                      <View style={s.photoBadge}><Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>MAIN</Text></View>
                     ) : null}
                     <Pressable onPress={() => removePhoto(url)} style={s.photoRemove}>
                       <Feather name="x" size={14} color="#fff" />
@@ -358,13 +365,13 @@ export default function WebProfileQuestionnaireScreen() {
                     {uploading ? <ActivityIndicator color={C.primary} /> : (
                       <>
                         <Feather name="plus" size={28} color={C.ink3} />
-                        <Text style={{ fontSize: 12, color: C.ink3, marginTop: 4 }}>Add</Text>
+                        <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>Add</Text>
                       </>
                     )}
                   </Pressable>
                 ) : null}
               </View>
-              <Text style={{ fontSize: 12, color: photos.length >= 1 ? C.ink3 : '#B45309' }}>
+              <Text style={{ fontSize: 14, color: photos.length >= 1 ? C.ink3 : '#B45309' }}>
                 {photos.length}/{MAX_PHOTOS} uploaded{photos.length === 0 ? ' · Add at least one photo' : ''}
               </Text>
             </View>
@@ -376,9 +383,9 @@ export default function WebProfileQuestionnaireScreen() {
                 <View testID="onboarding-name-summary" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <View>
                     <Text style={s.label}>Name</Text>
-                    <Text style={{ fontSize: 14, color: C.ink, paddingVertical: 6 }}>{fullName || nameFromSignup} <Text style={{ color: C.ink3, fontSize: 12 }}>(from sign-up)</Text></Text>
+                    <Text style={{ fontSize: 14, color: C.ink, paddingVertical: 6 }}>{fullName || nameFromSignup} <Text style={{ color: C.ink3, fontSize: 14 }}>(from sign-up)</Text></Text>
                   </View>
-                  <Pressable onPress={() => setEditName(true)} accessibilityRole="button" accessibilityLabel="Change name"><Text style={{ color: C.primaryText, fontWeight: '700', fontSize: 13 }}>Change</Text></Pressable>
+                  <Pressable onPress={() => setEditName(true)} accessibilityRole="button" accessibilityLabel="Change name"><Text style={{ color: C.primaryText, fontWeight: '700', fontSize: 14 }}>Change</Text></Pressable>
                 </View>
               ) : (
                 <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Doe" />
@@ -386,7 +393,7 @@ export default function WebProfileQuestionnaireScreen() {
               <View testID="birthday-field">
                 <Text style={s.label}>Birthday</Text>
                 {birthdayOnFile ? (
-                  <Text style={{ fontSize: 14, color: C.ink, paddingVertical: 10 }}>{formatDate(birthdayOnFile)} <Text style={{ color: C.ink3, fontSize: 12 }}>(confirmed, can't be changed here)</Text></Text>
+                  <Text style={{ fontSize: 14, color: C.ink, paddingVertical: 10 }}>{formatDate(birthdayOnFile)} <Text style={{ color: C.ink3, fontSize: 14 }}>(confirmed, can't be changed here)</Text></Text>
                 ) : Platform.OS === 'web' ? (
                   React.createElement('input', {
                     type: 'date', value: birthday, max: latestAdultBirthday(), min: '1900-01-01', 'aria-label': 'Birthday', autoComplete: 'bday',
@@ -406,7 +413,7 @@ export default function WebProfileQuestionnaireScreen() {
                     </Pressable>
                   ))}
                 </View>
-                <Text style={{ color: C.ink4, fontSize: 12, marginTop: 6 }}>{GENDER_FIELD.help}</Text>
+                <Text style={{ color: C.ink4, fontSize: 14, marginTop: 6 }}>{GENDER_FIELD.help}</Text>
               </View>
               <Field label="What I do (optional). Shown only to other renters, never to hosts. Not used for matching, search or Pi. Leave blank to hide." value={whatIDo} onChangeText={(v: string) => setWhatIDo(v.slice(0, WHAT_I_DO_MAX))} placeholder="e.g. I bake on weekends" />
               <Field label="City" value={city} onChangeText={setCity} placeholder="Brooklyn, NY" />
@@ -436,7 +443,7 @@ export default function WebProfileQuestionnaireScreen() {
                 placeholderTextColor={C.ink4}
                 style={[s.input, { height: 140, textAlignVertical: 'top', paddingTop: 12 }]}
               />
-              <Text style={{ fontSize: 12, color: bio.trim().length >= 20 ? C.ink3 : '#B45309', marginTop: 6 }}>{bio.trim().length >= 20 ? `${bio.length}/500` : `At least 20 characters (${Math.max(0, 20 - bio.trim().length)} to go)`}</Text>
+              <Text style={{ fontSize: 14, color: bio.trim().length >= 20 ? C.ink3 : '#B45309', marginTop: 6 }}>{bio.trim().length >= 20 ? `${bio.length}/500` : `At least 20 characters (${Math.max(0, 20 - bio.trim().length)} to go)`}</Text>
             </View>
           ) : null}
 
@@ -513,8 +520,8 @@ export default function WebProfileQuestionnaireScreen() {
                 placeholderTextColor={C.ink4}
                 style={[s.input, { height: 160, textAlignVertical: 'top', paddingTop: 12 }]}
               />
-              <Text style={{ fontSize: 12, color: C.ink3, alignSelf: 'flex-end' }}>{idealRoommate.length}/500</Text>
-              <Text style={{ fontSize: 12, color: C.ink3 }}>Pi reads this to surface better matches for you.</Text>
+              <Text style={{ fontSize: 14, color: C.ink3, alignSelf: 'flex-end' }}>{idealRoommate.length}/500</Text>
+              <Text style={{ fontSize: 14, color: C.ink3 }}>Pi reads this to surface better matches for you.</Text>
             </View>
           ) : null}
 
@@ -544,7 +551,7 @@ function RatingRow({ label, value, onChange }: { label: string; value: number | 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} onPress={() => onChange(n)} accessibilityRole="radio" aria-checked={value === n} style={[s.ratingPip, value !== null && n <= value && { backgroundColor: C.primary, borderColor: C.primary }]}>
-            <Text style={{ color: value !== null && n <= value ? '#fff' : C.ink2, fontWeight: '700' }}>{n}</Text>
+            <Text style={{ color: value !== null && n <= value ? '#111111' : C.ink2, fontWeight: '700' }}>{n}</Text>
           </Pressable>
         ))}
       </View>
@@ -569,15 +576,16 @@ function ChoiceCard({ label, value, onChange, options }: { label: string; value:
 
 const s = StyleSheet.create({
   nav: { width: 220, padding: 24, borderRightWidth: 1, borderRightColor: C.lineLight, backgroundColor: C.bg },
-  navItem: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8 },
+  navNarrow: { width: '100%', paddingHorizontal: 16, paddingVertical: 12, borderRightWidth: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(17,17,17,0.08)' },
+  navItem: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8 },
   navItemActive: { backgroundColor: C.primaryLight },
   navText: { fontSize: 14, color: C.ink2, fontWeight: '600' },
   navTextActive: { color: C.primaryDark },
-  label: { fontSize: 12, fontWeight: '600', color: C.ink2, marginBottom: 6 },
+  label: { fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 6 },
   cardLabel: { fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 8 },
-  input: { height: 44, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  input: { height: 44, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   ratingPip: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
-  photoTile: { width: 140, height: 140, borderRadius: 12, overflow: 'hidden', backgroundColor: C.bg2, position: 'relative' },
+  photoTile: { width: 140, height: 140, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bg2, position: 'relative' },
   photoAdd: { borderWidth: 2, borderStyle: 'dashed', borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   photoBadge: { position: 'absolute', top: 6, left: 6, backgroundColor: C.primary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   photoRemove: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },

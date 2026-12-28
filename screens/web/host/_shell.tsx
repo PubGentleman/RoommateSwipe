@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../../theme/wave2D3';
 import { WebToastHost } from '../../../components/WebToastHost';
 // The host sidebar (logo image: WebBrandLogo, plus the new panel) is rendered by components/web/SidebarPanel SidebarFrame.
 import React from 'react';
@@ -14,23 +15,23 @@ type IconName = React.ComponentProps<typeof Feather>['name'];
 
 export const H = {
   bg: '#FFFFFF',
-  bg2: '#F2F3F5',
+  bg2: WAVE2_D3.canvas,
   bg3: '#E4E6EB',
   ink: '#111111',
-  ink2: '#4A4F55',
-  ink3: '#4A4F55',
-  ink4: '#6B737C',
+  ink2: '#4B5563',
+  ink3: '#4B5563',
+  ink4: '#4B5563',
   primary: palette.coral,
-  primaryDark: palette.coral,
+  primaryDark: '#C62F28',
   primaryLight: '#FFE9E6',
-  secondary: '#4ECDC4',
-  info: '#5B7FFF',
-  infoLight: '#EAF0FF',
-  success: '#3ECF8E',
-  successLight: '#E6F9F0',
-  warning: '#FFA500',
-  warningLight: '#FFF4E0',
-  line: '#E4E6EB',
+  secondary: '#4B5563',
+  info: '#111111',
+  infoLight: '#F2F3F5',
+  success: '#166534',
+  successLight: '#E7F6EE',
+  warning: '#7A4B00',
+  warningLight: '#FFF1D6',
+  line: 'rgba(17,17,17,0.08)',
   lineLight: '#E4E6EB',
 };
 
@@ -75,7 +76,7 @@ export function HostShell({
   const showSidebar = Platform.OS === 'web' && !(hideSidebarBelow && winW < hideSidebarBelow);
   const offset = showSidebar ? insets.paddingLeft : 0;
   const content = (
-    <View style={[{ flex: 1, backgroundColor: bg || H.bg2 }, !noPadding && { padding: 32 }]}>
+    <View style={[{ flex: 1, backgroundColor: bg || H.bg2 }, !noPadding && { padding: winW < 768 ? 16 : 32, maxWidth: 1200, width: '100%', alignSelf: 'center' }]}>
       {children}
     </View>
   );
@@ -111,7 +112,7 @@ export function Btn({
 }) {
   const padH = size === 'sm' ? 12 : 16;
   const padV = size === 'sm' ? 6 : 10;
-  const fontSize = size === 'sm' ? 12 : 14;
+  const fontSize = 14;
   const variantBg =
     variant === 'primary' ? { backgroundColor: H.primary, borderColor: H.primary } :
     variant === 'outline' ? { backgroundColor: H.bg, borderColor: H.line } :
@@ -126,7 +127,7 @@ export function Btn({
       accessibilityLabel={label}
       style={[{
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-        paddingHorizontal: padH, paddingVertical: padV, borderRadius: 999, borderWidth: 1,
+        minHeight: 44, paddingHorizontal: padH, paddingVertical: padV, borderRadius: 999, borderWidth: 1,
       }, variantBg, full ? { width: '100%' } : null, disabled ? { opacity: 0.5 } : null, style]}
     >
       {feather ? <Feather name={feather} size={fontSize + 2} color={txt} /> : icon ? <Text style={{ fontSize: fontSize + 2, color: txt }}>{icon}</Text> : null}
@@ -139,16 +140,16 @@ export function Badge({
   children, variant = 'success',
 }: { children: React.ReactNode; variant?: 'success' | 'info' | 'warning' | 'neutral' | 'primary' }) {
   const map = {
-    success: { bg: H.successLight, fg: '#1B7B4F' },
+    success: { bg: H.successLight, fg: '#166534' },
     info: { bg: H.infoLight, fg: H.info },
-    warning: { bg: H.warningLight, fg: '#9C5500' },
+    warning: { bg: H.warningLight, fg: '#7A4B00' },
     neutral: { bg: H.bg2, fg: H.ink2 },
     primary: { bg: H.primaryLight, fg: H.primaryDark },
   } as const;
   const { bg, fg } = map[variant];
   return (
     <View style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: bg, alignSelf: 'flex-start' }}>
-      <Text style={{ fontSize: 11, fontWeight: '700', color: fg }}>{children}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '700', color: fg }}>{children}</Text>
     </View>
   );
 }
@@ -157,7 +158,7 @@ export function StatBox({ value, label }: { value: string; label: string }) {
   return (
     <View style={{ flex: 1, padding: 20, backgroundColor: H.bg, borderRadius: R.lg, borderWidth: 1, borderColor: H.line }}>
       <Text style={{ fontSize: 32, fontWeight: '800', color: H.ink, letterSpacing: -0.5 }}>{value}</Text>
-      <Text style={{ fontSize: 12, color: H.ink3, marginTop: 6, fontWeight: '600', letterSpacing: 0.4 }}>{label}</Text>
+      <Text style={{ fontSize: 14, color: H.ink3, marginTop: 6, fontWeight: '600', letterSpacing: 0.4 }}>{label}</Text>
     </View>
   );
 }
@@ -166,4 +167,4 @@ export const H1 = ({ children, style }: any) => <Text style={[{ fontSize: 26, fo
 export const H3 = ({ children, style }: any) => <Text style={[{ fontSize: 16, fontWeight: '700', color: H.ink }, style]}>{children}</Text>;
 export const H4 = ({ children, style }: any) => <Text style={[{ fontSize: 15, fontWeight: '700', color: H.ink }, style]}>{children}</Text>;
 export const Sub = ({ children, style }: any) => <Text style={[{ fontSize: 14, color: H.ink3 }, style]}>{children}</Text>;
-export const Small = ({ children, style }: any) => <Text style={[{ fontSize: 12, color: H.ink3 }, style]}>{children}</Text>;
+export const Small = ({ children, style }: any) => <Text style={[{ fontSize: 14, color: H.ink3 }, style]}>{children}</Text>;

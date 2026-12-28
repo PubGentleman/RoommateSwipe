@@ -1,7 +1,7 @@
 import { monthlyPriceLabel, RENTER_PAID_PLANS_ENABLED } from '../utils/planPrice';
 import React from 'react';
 import { View, StyleSheet, Pressable, Modal, Dimensions, ScrollView } from 'react-native';
-import { Feather } from './VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -135,7 +135,7 @@ export function PaywallSheet({ visible, featureName, requiredPlan, onUpgrade, on
             style={styles.closeButton}
             hitSlop={8}
           >
-            <Feather name="x" size={20} color="rgba(255,255,255,0.5)" />
+            <Feather name="x" size={20} color="#111111" />
           </Pressable>
 
           <ScrollView
@@ -171,10 +171,10 @@ export function PaywallSheet({ visible, featureName, requiredPlan, onUpgrade, on
                     ]}
                   >
                     <View style={styles.tierHeader}>
-                      <ThemedText type="h3" style={isRequired ? { color: CORAL } : undefined}>
+                      <ThemedText type="h3" style={isRequired ? { color: '#C62F28' } : undefined}>
                         {tier.name}
                       </ThemedText>
-                      <ThemedText type="body" style={[styles.tierPrice, isRequired ? { color: CORAL } : { color: theme.textSecondary }]}>
+                      <ThemedText type="body" style={[styles.tierPrice, isRequired ? { color: '#C62F28' } : { color: theme.textSecondary }]}>
                         {tier.price}
                       </ThemedText>
                     </View>
@@ -183,7 +183,7 @@ export function PaywallSheet({ visible, featureName, requiredPlan, onUpgrade, on
                         <Feather
                           name="check"
                           size={14}
-                          color={isRequired ? CORAL : theme.textSecondary}
+                          color={isRequired ? '#C62F28' : theme.textSecondary}
                         />
                         <ThemedText type="small" style={[styles.featureText, { color: theme.textSecondary }]}>
                           {feature}
@@ -202,7 +202,7 @@ export function PaywallSheet({ visible, featureName, requiredPlan, onUpgrade, on
                 onPressOut={() => { upgradeScale.value = withSpring(1, springConfig); }}
                 style={[styles.upgradeButton, { backgroundColor: CORAL }, upgradeAnimatedStyle]}
               >
-                <Feather name="zap" size={18} color="#FFFFFF" style={{ marginRight: Spacing.sm }} />
+                <Feather name="zap" size={18} color="#111111" style={{ marginRight: Spacing.sm }} />
                 <ThemedText type="body" style={styles.upgradeButtonText}>
                   Upgrade to {tierInfo.name} - {tierInfo.price}
                 </ThemedText>
@@ -254,10 +254,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: Spacing.md + 4,
     right: Spacing.lg,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F2F3F5',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
@@ -306,6 +306,8 @@ const styles = StyleSheet.create({
   },
   featureText: {
     flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
   },
   buttonsContainer: {
     gap: Spacing.md,
@@ -318,7 +320,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   upgradeButtonText: {
-    color: '#FFFFFF',
+    color: '#111111',
     fontWeight: '600',
   },
   dismissButton: {

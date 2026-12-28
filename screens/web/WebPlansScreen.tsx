@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -61,8 +62,8 @@ export default function WebPlansScreen() {
   // Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): Plus / Elite via Stripe Checkout, with the auto-renew disclosures.
   if (RENTER_PAYWALL_ENABLED && !isHost) {
     return (
-      <WebPage bg={C.bg}>
-        <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
+      <WebPage bg={WAVE2_D3.canvas}>
+        <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ paddingBottom: 32 }}>
           <RenterPlansPanel />
           <View style={{ alignItems: 'center', marginTop: 8 }}>
             <Button label={busy ? 'Loading…' : inOnboarding ? 'Continue with the free plan' : 'Browse apartments for free'}
@@ -76,7 +77,7 @@ export default function WebPlansScreen() {
 
   return (
     <Shell {...shellProps}>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
           <H2>{isHost ? 'Host plans' : 'Rhome is free to use'}</H2>
           <Sub style={{ textAlign: 'center', marginTop: 6 }}>
@@ -96,8 +97,8 @@ export default function WebPlansScreen() {
                 </Text>
                 {p.features.filter((f) => f.included).slice(0, 5).map((f) => (
                   <View key={f.label} style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-                    <Feather name="check" size={14} color={C.success} style={{ marginTop: 3 }} />
-                    <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>{f.label}</Text>
+                    <Feather name="check" size={14} color="#166534" style={{ marginTop: 3 }} />
+                    <Text style={{ fontSize: 14, color: C.ink2, flex: 1 }}>{f.label}</Text>
                   </View>
                 ))}
               </View>
@@ -114,11 +115,11 @@ export default function WebPlansScreen() {
             </View>
             {RENTER_INCLUDES.map((f) => (
               <View key={f} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-                <Feather name="check" size={14} color={C.success} style={{ marginTop: 3 }} />
-                <Text style={{ fontSize: 13, color: C.ink2, flex: 1 }}>{f}</Text>
+                <Feather name="check" size={14} color="#166534" style={{ marginTop: 3 }} />
+                <Text style={{ fontSize: 14, color: C.ink2, flex: 1 }}>{f}</Text>
               </View>
             ))}
-            <Text style={{ fontSize: 12, color: C.ink3, marginTop: 8 }}>{BADGE_DISCLAIMER}</Text>
+            <Text style={{ fontSize: 14, color: C.ink3, marginTop: 8 }}>{BADGE_DISCLAIMER}</Text>
           </View>
         ) : null}
 

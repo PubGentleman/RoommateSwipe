@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
@@ -186,7 +187,7 @@ export default function WebRoommateOnboardingScreen() {
 
   if (!user) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ padding: 40, alignItems: 'center' }}>
           <H2>Sign in to continue</H2>
           <View style={{ marginTop: 16 }}>
@@ -196,7 +197,7 @@ export default function WebRoommateOnboardingScreen() {
       </WebPage>
     );
   }
-  if (loading) return <WebPage><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
+  if (loading) return <WebPage bg={WAVE2_D3.canvas}><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
 
   const isLast = step === STEPS.length - 1;
   const VISIBLE_STEPS = STEPS.filter((_, i) => {
@@ -207,7 +208,7 @@ export default function WebRoommateOnboardingScreen() {
   const visibleIndex = Math.max(0, VISIBLE_STEPS.indexOf(STEPS[step]));
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <View>
           <Sub>Step {visibleIndex + 1} of {VISIBLE_STEPS.length}</Sub>
@@ -250,7 +251,7 @@ export default function WebRoommateOnboardingScreen() {
                 savedMoveIn={savedMoveIn || null}
                 colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }}
               />
-              {moveProblem ? <Text style={{ color: C.error, fontSize: 13, fontWeight: '600' }}>{moveProblem}</Text> : null}
+              {moveProblem ? <Text style={{ color: C.error, fontSize: 14, fontWeight: '600' }}>{moveProblem}</Text> : null}
             </View>
           )}
           {step === 3 && (
@@ -287,8 +288,8 @@ export default function WebRoommateOnboardingScreen() {
                 {DEALBREAKERS.map(d => {
                   const on = dealbreakers.includes(d);
                   return (
-                    <Pressable key={d} onPress={() => toggleDealbreaker(d)} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{d}</Text>
+                    <Pressable key={d} onPress={() => toggleDealbreaker(d)} style={{ paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{d}</Text>
                     </Pressable>
                   );
                 })}
@@ -327,9 +328,9 @@ export default function WebRoommateOnboardingScreen() {
                 multiline
                 placeholder="Easygoing, respectful of quiet hours, into cooking and the occasional movie night..."
                 placeholderTextColor={C.ink4}
-                style={{ marginTop: 4, padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 15, color: C.ink, minHeight: 140, textAlignVertical: 'top' }}
+                style={{ marginTop: 4, padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 16, color: C.ink, minHeight: 140, textAlignVertical: 'top' }}
               />
-              <Text style={{ fontSize: 12, color: C.ink3, alignSelf: 'flex-end' }}>{idealRoommate.length}/500</Text>
+              <Text style={{ fontSize: 14, color: C.ink3, alignSelf: 'flex-end' }}>{idealRoommate.length}/500</Text>
             </View>
           )}
         </Card>
@@ -364,7 +365,7 @@ function Stars({ value, onChange }: { value: number; onChange: (n: number) => vo
     <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
       {[1, 2, 3, 4, 5].map(n => (
         <Pressable key={n} onPress={() => onChange(n)} style={{ width: 56, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: n <= value ? C.primary : C.bg2, borderWidth: 1, borderColor: n <= value ? C.primary : C.line }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: n <= value ? '#fff' : C.ink3 }}>{n}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: n <= value ? '#111111' : C.ink3 }}>{n}</Text>
         </Pressable>
       ))}
     </View>

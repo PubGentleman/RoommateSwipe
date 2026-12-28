@@ -1,6 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Modal } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,7 +12,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
-const ACCENT_DARK = '#e83a2a';
+const ACCENT_DARK = ACCENT;
 
 const CYCLE_LABELS: Record<string, string> = {
   monthly: 'Monthly',
@@ -90,7 +92,7 @@ export const ManageSubscriptionScreen = () => {
           </View>
           {isAnyHost && subscriptionSource === 'host' && renterTier !== 'free' ? (
             <View style={styles.bundleRow}>
-              <Feather name="gift" size={12} color="#6C63FF" />
+              <Feather name="gift" size={12} color="#C62F28" />
               <Text style={styles.bundleRowText}>
                 Includes Renter {renterTier === 'elite' ? 'Elite' : 'Plus'} access
               </Text>
@@ -136,14 +138,14 @@ export const ManageSubscriptionScreen = () => {
             <Feather name="chevron-right" size={14} color={theme.textSecondary} />
           </Pressable>
           <Pressable style={styles.quickLinkBtn} onPress={() => navigation.navigate('BillingHistory')}>
-            <Feather name="file-text" size={16} color="#3b82f6" />
+            <Feather name="file-text" size={16} color="#4B5563" />
             <Text style={styles.quickLinkText}>Full Billing History</Text>
             <Feather name="chevron-right" size={14} color={theme.textSecondary} />
           </Pressable>
         </View>
 
         <Text style={styles.sectionLabel}>RECENT BILLING</Text>
-        <View style={styles.historyCard}>
+        <Wave2D3Shadow style={{ marginBottom: 20 }}><View style={styles.historyCard}>
           {details.billingHistory.length > 0 ? (
             details.billingHistory.slice(0, 3).map((entry, i) => (
               <View key={i} style={[styles.historyRow, i < Math.min(details.billingHistory.length, 3) - 1 ? styles.historyRowBorder : null]}>
@@ -161,11 +163,11 @@ export const ManageSubscriptionScreen = () => {
               <Text style={styles.historyEmptyText}>No billing history yet</Text>
             </View>
           )}
-        </View>
+        </View></Wave2D3Shadow>
 
         {!isCancelling ? (
           <Pressable style={styles.cancelBtn} onPress={() => setShowCancelSheet(true)} disabled={processing}>
-            <Feather name="x-circle" size={16} color="#EF4444" />
+            <Feather name="x-circle" size={16} color="#B91C1C" />
             <Text style={styles.cancelBtnText}>{processing ? 'Processing...' : 'Cancel Plan'}</Text>
           </Pressable>
         ) : null}
@@ -199,47 +201,47 @@ export const ManageSubscriptionScreen = () => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: theme.background },
+  root: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
-  backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.borderSubtle, borderWidth: 1, borderColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.borderSubtle, borderWidth: 1, borderColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
   scroll: { flex: 1, paddingHorizontal: 16 },
 
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingBottom: 60 },
   emptyText: { fontSize: 16, fontWeight: '700', color: theme.textMuted },
-  emptySub: { fontSize: 13, color: theme.textFaint, textAlign: 'center', paddingHorizontal: 40 },
+  emptySub: { fontSize: 14, color: theme.textFaint, textAlign: 'center', paddingHorizontal: 40 },
 
-  planCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 20, padding: 16, marginBottom: 12 },
+  planCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: 16, padding: 16, marginBottom: 12 },
   planRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  planLabel: { fontSize: 11, fontWeight: '600', color: theme.textFaint, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
+  planLabel: { fontSize: 14, fontWeight: '600', color: theme.textFaint, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
   planName: { fontSize: 22, fontWeight: '900', color: theme.text, letterSpacing: -0.3 },
-  planBadge: { backgroundColor: 'rgba(255,107,91,0.12)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)', borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10 },
-  planBadgeText: { fontSize: 10, fontWeight: '800', color: '#ff7b6b' },
+  planBadge: { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FFE9E6', borderRadius: 8, paddingVertical: 4, paddingHorizontal: 10 },
+  planBadgeText: { fontSize: 14, fontWeight: '800', color: '#C62F28' },
   divider: { height: 1, backgroundColor: theme.surface2, marginBottom: 12 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  detailLabel: { fontSize: 13, fontWeight: '500', color: theme.textFaint },
-  detailValue: { fontSize: 13, fontWeight: '700', color: theme.text },
+  detailLabel: { fontSize: 14, fontWeight: '500', color: theme.textFaint },
+  detailValue: { fontSize: 14, fontWeight: '700', color: theme.text },
 
-  cancellingCard: { flexDirection: 'row', backgroundColor: 'rgba(255,107,91,0.08)', borderWidth: 1, borderColor: 'rgba(255,107,91,0.2)', borderRadius: 16, padding: 14, marginBottom: 16 },
-  cancellingTitle: { fontSize: 14, fontWeight: '700', color: ACCENT, marginBottom: 4 },
-  cancellingBody: { fontSize: 12, color: theme.textFaint, lineHeight: 17 },
-  reactivateBtn: { marginTop: 10, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', alignSelf: 'flex-start', paddingHorizontal: 20 },
-  reactivateBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
+  cancellingCard: { flexDirection: 'row', backgroundColor: 'rgba(255,90,74,0.08)', borderWidth: 1, borderColor: 'rgba(255,90,74,0.2)', borderRadius: 16, padding: 14, marginBottom: 16 },
+  cancellingTitle: { fontSize: 14, fontWeight: '700', color: '#C62F28', marginBottom: 4 },
+  cancellingBody: { fontSize: 14, color: theme.textFaint, lineHeight: 20 },
+  reactivateBtn: { marginTop: 10, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', alignSelf: 'flex-start', paddingHorizontal: 20 },
+  reactivateBtnText: { fontSize: 14, fontWeight: '700', color: theme.text },
 
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.6, marginBottom: 8, marginTop: 4 },
-  historyCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.borderSubtle, borderRadius: 16, overflow: 'hidden', marginBottom: 20 },
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.6, marginBottom: 8, marginTop: 4 },
+  historyCard: { backgroundColor: theme.card, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: 16, overflow: 'hidden' },
   historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14 },
   historyRowBorder: { borderBottomWidth: 1, borderBottomColor: theme.borderFaint },
-  historyDesc: { fontSize: 13, fontWeight: '600', color: theme.text, marginBottom: 2 },
-  historyDate: { fontSize: 11, color: theme.textFaint },
+  historyDesc: { fontSize: 14, fontWeight: '600', color: theme.text, marginBottom: 2 },
+  historyDate: { fontSize: 14, color: theme.textFaint },
   historyAmount: { fontSize: 14, fontWeight: '800', color: theme.text },
   historyEmpty: { padding: 20, alignItems: 'center' },
-  historyEmptyText: { fontSize: 13, color: theme.surface3 },
+  historyEmptyText: { fontSize: 14, color: '#4B5563' },
 
   cancelBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: 'rgba(239,68,68,0.25)', borderRadius: 14, height: 48, marginBottom: 16 },
-  cancelBtnText: { fontSize: 14, fontWeight: '600', color: '#EF4444' },
+  cancelBtnText: { fontSize: 14, fontWeight: '600', color: '#B91C1C' },
 
-  finePrint: { textAlign: 'center', fontSize: 10.5, color: theme.textSecondary, lineHeight: 16, marginBottom: 10 },
+  finePrint: { textAlign: 'center', fontSize: 14, color: theme.textSecondary, lineHeight: 20, marginBottom: 10 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheetContent: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingHorizontal: 24 },
@@ -252,7 +254,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   cancelAnywayText: { fontSize: 14, fontWeight: '600', color: theme.textFaint },
 
   quickLinksRow: { gap: 8, marginBottom: 16 },
-  quickLinkBtn: {
+  quickLinkBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -270,15 +272,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(108,99,255,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
     marginBottom: 12,
   },
   bundleRowText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
-    color: 'rgba(108,99,255,0.9)',
+    color: '#C62F28',
   },
 });

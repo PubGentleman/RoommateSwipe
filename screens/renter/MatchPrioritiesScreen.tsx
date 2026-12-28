@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator, Platform,
@@ -5,7 +6,7 @@ import {
 import WebMatchPrioritiesScreen from '../web/WebMatchPrioritiesScreen';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getWeightProfile, updateWeightProfile, MatchWeightProfile } from '../../services/matchWeightService';
 import { useTheme } from '@/hooks/useTheme';
@@ -108,7 +109,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
 
         {profile.total_swipes_analyzed >= 20 ? (
           <View style={styles.learningBanner}>
-            <Feather name="zap" size={16} color="#F39C12" />
+            <Feather name="zap" size={16} color="#7A4B00" />
             <Text style={styles.learningText}>
               Analyzed {profile.total_swipes_analyzed} swipes to fine-tune your matches
             </Text>
@@ -125,7 +126,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
                 </View>
                 <Text style={styles.factorLabel}>{factor.label}</Text>
                 <Text style={[styles.factorValue, {
-                  color: value >= 7 ? '#3ECF8E' : value <= 3 ? '#ef4444' : '#F39C12',
+                  color: value >= 7 ? '#166534' : value <= 3 ? '#B91C1C' : '#7A4B00',
                 }]}>
                   {value}/10
                 </Text>
@@ -148,7 +149,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
         })}
 
         <Pressable style={styles.resetButton} onPress={handleReset}>
-          <Feather name="refresh-cw" size={14} color="#999" />
+          <Feather name="refresh-cw" size={14} color="#4B5563" />
           <Text style={styles.resetText}>Reset to Defaults</Text>
         </Pressable>
       </ScrollView>
@@ -169,7 +170,7 @@ export default function MatchPrioritiesScreen({ navigation }: any) {
 }
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background },
   header: {
     flexDirection: 'row',
@@ -179,9 +180,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -202,30 +203,30 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 10,
     marginBottom: 16,
   },
-  learningText: { color: '#F39C12', fontSize: 13, flex: 1 },
+  learningText: { color: '#7A4B00', fontSize: 14, flex: 1 },
   factorCard: {
     backgroundColor: theme.card,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: 'rgba(17,17,17,0.08)',
   },
   factorHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
   iconCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(108,92,231,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   factorLabel: { flex: 1, color: theme.text, fontSize: 15, fontWeight: '600' },
   factorValue: { fontSize: 15, fontWeight: '700' },
-  factorDescription: { color: theme.textSecondary, fontSize: 12, marginBottom: 8, marginLeft: 42 },
+  factorDescription: { color: theme.textSecondary, fontSize: 14, marginBottom: 8, marginLeft: 42 },
   slider: { width: '100%', height: 36 },
-  weightLabel: { color: theme.textSecondary, fontSize: 11, textAlign: 'center' },
-  resetButton: {
+  weightLabel: { color: theme.textSecondary, fontSize: 14, textAlign: 'center' },
+  resetButton: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -244,7 +245,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.border,
   },
-  saveButton: {
+  saveButton: { minHeight: 44, justifyContent: 'center',
     backgroundColor: palette.amber,
     paddingVertical: 14,
     borderRadius: 12,
