@@ -218,6 +218,12 @@ export default function WebListingDetailScreen() {
 
   const onSave = useCallback(async () => {
     if (!property) return;
+    if (!authUser?.id) {
+      // Option H1 browse-before-signup: prompt a free account instead of a misleading "Saved" toast.
+      notify('Sign up to save rooms and unlock roommate swiping.');
+      try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
+      return;
+    }
     await toggle(property.id);
     notify(isSaved(property.id) ? 'Removed from saved' : 'Saved to your list');
   }, [property, isSaved, toggle]);
@@ -233,7 +239,11 @@ export default function WebListingDetailScreen() {
     if (!property?.hostId) return;
     try {
       const { data: { user } } = await getAuthUser();
-      if (!user) { nav.navigate('Login'); return; }
+      if (!user) {
+        notify('Create a free account to message this host directly.');
+        nav.navigate('WebSignUp' as any);
+        return;
+      }
       const matchId = await startListingInquiry(user.id, property.hostId, property.id);
       nav.navigate('WebChat', { matchId, otherId: property.hostId, otherName: hostProfile?.name || property.hostName, listingId: property.id, listingTitle: property.title });
     } catch (e: any) {
@@ -689,7 +699,7 @@ export default function WebListingDetailScreen() {
       ) : null}
       <View style={st.pairRow}>
         {showWholeMessage ? (
-          <Pressable onPress={() => (authUser ? setAptSheet('message') : nav.navigate('Login'))} style={[st.neutralBtn, st.pairItem]} accessibilityRole="button" accessibilityLabel={inquirySent ? "Send another message" : "Message host"}>
+          <Pressable onPress={() => { if (authUser) { setAptSheet('message'); return; } notify('Create a free account to message this host directly.'); try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ } }} style={[st.neutralBtn, st.pairItem]} accessibilityRole="button" accessibilityLabel={inquirySent ? "Send another message" : "Message host"}>
             <Feather name="message-circle" size={16} color={D3.ink} />
             <Text style={st.neutralBtnText}>{inquirySent ? "Send another message" : "Message host"}</Text>
           </Pressable>

@@ -371,7 +371,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     }
     setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
   };
-  const toggleSaved = (id: string) => { toggleSavedAsync(id); };
+  const toggleSaved = (id: string) => {
+    if (!user?.id) {
+      notify('Sign up to save rooms and unlock roommate swiping.');
+      try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
+      return;
+    }
+    toggleSavedAsync(id);
+  };
 
   const clearAllAdvanced = () => {
     setAdvanced(DEFAULT_ADVANCED_FILTERS);
@@ -679,7 +686,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
   const handleCardInterest = async (l: WebListing, superInterest: boolean) => {
     if (!authUser?.id) {
-      onCardPress(l.id);
+      // Option H1 browse-before-signup: high-intent actions prompt a free account instead of silently doing nothing.
+      notify(superInterest ? 'Create a free account to send a Super Interest to this host.' : 'Create a free account to tell this host you are interested.');
+      try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
       return;
     }
     const already = interestedIds.has(l.id);

@@ -12,7 +12,11 @@ export async function fetchListingHostPreviews(
   const out: Record<string, CardHostIdentity> = {};
   const ids = Array.from(new Set(rows.map((r) => r.host_profile_id || r.host_id).filter((x): x is string => !!x)));
   const users = new Map<string, any>();
-  if (ids.length) {
+  // Option H1 browse-before-signup: anon has no SELECT on users, so signed-out visitors skip this lookup
+  // (avoids a 401 in the console) and the host row falls back to the listing's public host_name.
+  let signedIn = false;
+  try { signedIn = !!(await supabase.auth.getSession())?.data?.session?.user?.id; } catch { signedIn = false; }
+  if (ids.length && signedIn) {
     try {
       const { data } = await supabase.from('users').select(CARD_HOST_PUBLIC_SELECT).in('id', ids);
       (data || []).forEach((u: any) => users.set(String(u.id), u));

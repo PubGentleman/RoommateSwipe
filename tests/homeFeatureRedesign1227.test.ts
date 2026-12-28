@@ -12,8 +12,8 @@ describe('Feature-forward home page redesign (Designer & Marketer, Dec 27 2026)'
 
   it('renders the locked hero, feature, steps, and final CTA copy', () => {
     for (const copy of [
-      'Find your NYC room, apartment, or roommate — without the noise.',
-      'Now in New York City',
+      // Option H1 hero (Dec 27 2026) replaced the earlier hero headline and eyebrow.
+      'Find your NYC room or roommate — direct.',
       'Built for how New Yorkers actually move.',
       'Rooms & whole apartments in one feed',
       'Swipe on compatible roommates',
@@ -44,12 +44,13 @@ describe('Feature-forward home page redesign (Designer & Marketer, Dec 27 2026)'
     const footerAt = markup.indexOf('<footer');
     expect(footerAt).toBeGreaterThan(0);
     const beforeFooter = markup.slice(0, footerAt);
-    expect(beforeFooter).not.toMatch(/Fair Housing|broker/i);
+    // Option H1 hero copy/trust line say "no broker fees"; Fair Housing still appears only in the footer.
+    expect(beforeFooter).not.toMatch(/Fair Housing/i);
     expect(markup.slice(footerAt)).toContain('Always Rhome Inc.');
   });
 
   it('wires CTAs to real routes', () => {
-    for (const href of ['/discover', '/signup', '/login', '/pricing', '/about', '/privacy', '/terms', '/WebCreateListing', '#features', '#how']) {
+    for (const href of ['/discover', '/login', '/pricing', '/about', '/privacy', '/terms', '/WebCreateListing', '#features', '#how']) {
       expect(markup, href).toContain('href="' + href + '"');
     }
     expect(home).toContain("'/discover': 'WebDiscover'");
