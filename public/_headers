@@ -45,3 +45,12 @@
 
 /og-image.png
   Cache-Control: public, max-age=86400, must-revalidate
+
+# Self-hosted @expo/vector-icons fallback fonts (web icon-font fix)
+/fonts/icons/*
+  Content-Type: font/ttf
+  Access-Control-Allow-Origin: *
+
+/assets/*/*.ttf
+  Content-Type: font/ttf
+  Access-Control-Allow-Origin: *

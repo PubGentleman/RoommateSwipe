@@ -12,6 +12,33 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="preload" href="/fonts/plus-jakarta-sans-800.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
+  <!-- Dec 28 2026: icon-font fallback for web. Cloudflare Pages (wrangler) does not upload
+       dist/assets/node_modules/**, so when a deploy skips scripts/postexport-fix-assets.js the
+       @expo/vector-icons font URLs (/assets/node_modules/.../*.ttf) return index.html and every
+       icon renders as a blank box. These faces register the same font-family names from a clean
+       /fonts/icons/ path, so icons render even if the bundled font URL fails. Web only. -->
+  <link rel="preload" href="/fonts/icons/Feather.ttf" as="font" type="font/ttf" crossorigin />
+  <style id="rhome-icon-fonts">
+    @font-face { font-family: "feather"; src: url("/fonts/icons/Feather.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "ionicons"; src: url("/fonts/icons/Ionicons.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "material"; src: url("/fonts/icons/MaterialIcons.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "material-community"; src: url("/fonts/icons/MaterialCommunityIcons.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "FontAwesome"; src: url("/fonts/icons/FontAwesome.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "FontAwesome5Free-Solid"; src: url("/fonts/icons/FontAwesome5_Solid.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "FontAwesome5Free-Regular"; src: url("/fonts/icons/FontAwesome5_Regular.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "FontAwesome5Free-Brand"; src: url("/fonts/icons/FontAwesome5_Brands.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "FontAwesome6Free-Solid"; src: url("/fonts/icons/FontAwesome6_Solid.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "FontAwesome6Free-Regular"; src: url("/fonts/icons/FontAwesome6_Regular.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "FontAwesome6Brands-Regular"; src: url("/fonts/icons/FontAwesome6_Brands.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "anticon"; src: url("/fonts/icons/AntDesign.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "entypo"; src: url("/fonts/icons/Entypo.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "evilicons"; src: url("/fonts/icons/EvilIcons.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "Fontisto"; src: url("/fonts/icons/Fontisto.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "foundation"; src: url("/fonts/icons/Foundation.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "octicons"; src: url("/fonts/icons/Octicons.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "simple-line-icons"; src: url("/fonts/icons/SimpleLineIcons.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: "zocial"; src: url("/fonts/icons/Zocial.ttf") format("truetype"); font-display: block; }
+  </style>
   <link rel="stylesheet" href="/tokens.css" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Rhome" />
