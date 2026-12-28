@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { PLANS } from '../supabase/functions/_shared/pricing';
+import { PLANS, RENTER_PAID_PLANS } from '../supabase/functions/_shared/pricing';
+import { SUPER_INTEREST_PACKS } from '../supabase/functions/_shared/renterMonetization';
 
 const ROOT = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -31,16 +32,23 @@ describe('Marketing pages: D3 Facebook Marketplace cleanup (Dec 27 2026)', () =>
       expect(how, old).not.toContain(old);
     }
     // Factual copy stays intact.
-    expect(how).toContain('Messaging hosts is free.');
+    // Batch 2A: the "Messaging hosts is free" claim is retired.
+    expect(how).toContain('No per-message or per-match fees.');
+    expect(how).not.toContain('Messaging hosts is free');
     expect(how).toContain('4 optional opt-ins · all off by default');
     expect(how).toContain('Pi chat learning is off by default and strictly opt-in.');
   });
 
   it('Pricing keeps renter plan numbers unchanged', () => {
     const pricing = read('screens/web/marketing/WebPricingScreen.tsx');
-    for (const t of ['Free ($0', 'Plus ($14.99/mo', 'Elite ($29.99/mo', '1 for $0.99, 3 for $1.99, 10 for $4.99']) {
-      expect(pricing, t).toContain(t);
-    }
+    // Batch 2A: the renter cards read their prices from the shared pricing source.
+    expect(pricing).toContain('title="Renter Free" sub="Free core access" price="$0"');
+    expect(pricing).toContain('price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)}');
+    expect(pricing).toContain('price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)}');
+    expect(RENTER_PAID_PLANS.renter_plus.monthlyCents).toBe(1499);
+    expect(RENTER_PAID_PLANS.renter_elite.monthlyCents).toBe(2999);
+    expect(pricing).toContain('Object.values(SUPER_INTEREST_PACKS)');
+    expect(Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity}:${p.cents}`)).toEqual(['1:99', '3:199', '10:499']);
   });
 });
 

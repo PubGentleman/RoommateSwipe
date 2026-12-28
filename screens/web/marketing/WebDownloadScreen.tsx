@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Platform, ActivityIndicator } from 'react-native';
-import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, H4, Lead, Btn, Card, Grid } from './_shell';
+import { View, Text, TextInput, Platform, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, H4, Lead, Body, Btn, Card, Grid, Row, StatusAlert, FIELD_STYLE, FONT_BODY, FONT_DISPLAY } from './_shell';
 import { HoneypotField, HONEYPOT_FIELD } from './_turnstile';
+import { MarketingPhoto, PhotoBanner } from './_photos';
 import { invokeEdge } from '../../../lib/invokeEdge';
 import { useNavigation } from '@react-navigation/native';
 
 const FEATURES = [
   { emoji: '01', title: 'Clear Matching', body: 'Match using the budget, neighborhoods, move-in date, and lifestyle answers you enter. Pi chat learning is off by default.' },
-  { emoji: '02', title: 'Free Host Messaging', body: 'Message matches and hosts directly without paying per message or placement.' },
+  { emoji: '02', title: 'Direct Host Messaging', body: 'Message matches and hosts directly without paying per message or placement.' },
   { emoji: '03', title: 'Group Formation', body: 'Form groups with your matches and coordinate apartment searches together.' },
   { emoji: '04', title: 'Rooms & Apartments', body: 'Browse rooms in shared apartments, shared rooms, and whole units with MTA commute info.' },
   { emoji: '05', title: 'Optional ID check', body: 'Members can confirm identity with an ID check (identity only). Badges show what was checked, not that a person is safe.' },
@@ -19,6 +20,8 @@ type WaitlistResponse = { success?: boolean; message?: string };
 export default function WebDownloadScreen() {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
+  const { width } = useWindowDimensions();
+  const stacked = width < 768;
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
@@ -59,9 +62,9 @@ export default function WebDownloadScreen() {
 
   return (
     <MarketingShell active="WebDownload">
-      <Section bg={M.bg2} pad={60}>
+      <Section bg={M.bg2} pad={56}>
         <View style={{ alignItems: 'center' }}>
-          <Eyebrow>Private Beta</Eyebrow>
+          <Eyebrow center>Private Beta</Eyebrow>
           <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>Rhome is in private beta</H1>
           <Lead style={{ maxWidth: 600, textAlign: 'center' }}>The iOS and Android apps are not in the App Store or Google Play yet. Join the waitlist and we will email you when invites open.</Lead>
         </View>
@@ -69,10 +72,11 @@ export default function WebDownloadScreen() {
 
       {/* Waitlist */}
       <Section bg={M.bg}>
-        <View style={{ maxWidth: 520, width: '100%', marginHorizontal: 'auto' as any }}>
-          <H3 style={{ textAlign: 'center', marginBottom: 12 }}>Join the waitlist</H3>
-          <Text style={{ textAlign: 'center', color: M.ink2, marginBottom: 24, fontSize: 14 }}>Leave your email. We will only use it to tell you about the beta.</Text>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <Row>
+        <Card style={{ flex: 1, width: '100%', minWidth: 0, justifyContent: 'center', padding: stacked ? 20 : 28 }}>
+          <H3 style={{ textAlign: 'center', marginBottom: 10 }}>Join the waitlist</H3>
+          <Text style={[{ textAlign: 'center', color: M.ink2, marginBottom: 20, fontSize: 14, lineHeight: 20 }, FONT_BODY]}>Leave your email. We will only use it to tell you about the beta.</Text>
+          <View style={{ flexDirection: stacked ? 'column' : 'row', gap: 10, alignItems: stacked ? 'stretch' : 'center' }}>
             <TextInput
               value={email}
               onChangeText={setEmail}
@@ -80,53 +84,45 @@ export default function WebDownloadScreen() {
               placeholderTextColor={M.ink3}
               keyboardType="email-address"
               autoCapitalize="none"
+              autoComplete="email"
               accessibilityLabel="Email address"
-              style={{ flex: 1, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: M.line2, backgroundColor: M.bg, fontSize: 15, color: M.ink, ...(Platform.OS === 'web' ? ({ outlineWidth: 0 } as any) : {}) }}
+              onSubmitEditing={join}
+              style={[FIELD_STYLE, stacked ? null : { flex: 1, width: 'auto' }]}
             />
-            <Btn label={sending ? 'Joining…' : 'Join Waitlist'} onPress={join} style={{ opacity: sending ? 0.7 : 1 }} />
+            <Btn label={sending ? 'Joining…' : 'Join Waitlist'} onPress={join} style={{ opacity: sending ? 0.7 : 1, width: stacked ? '100%' : undefined }} />
           </View>
           <HoneypotField value={honeypot} onChange={setHoneypot} />
           {sending ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
               <ActivityIndicator size="small" color={M.primary} />
-              <Text style={{ color: M.ink2, fontSize: 13 }}>Saving your email…</Text>
+              <Text style={[{ color: M.ink2, fontSize: 14 }, FONT_BODY]}>Saving your email…</Text>
             </View>
           ) : null}
-          {status ? (
-            <View
-              accessibilityRole="alert"
-              style={{
-                marginTop: 12,
-                padding: 12,
-                paddingHorizontal: 16,
-                borderRadius: 8,
-                backgroundColor: status.kind === 'success' ? '#e8f7ee' : '#fdecec',
-                borderWidth: 1,
-                borderColor: status.kind === 'success' ? M.success : '#e57373',
-              }}
-            >
-              <Text style={{ color: status.kind === 'success' ? '#1d6b3a' : '#a32020', fontSize: 14, textAlign: 'center' }}>{status.text}</Text>
-            </View>
-          ) : null}
-          <View style={{ alignItems: 'center', marginTop: 28 }}>
-            <Text style={{ color: M.ink2, fontSize: 14, marginBottom: 12 }}>Want to try Rhome now? The web version is open.</Text>
+          {status ? <StatusAlert kind={status.kind} text={status.text} center style={{ marginTop: 12 }} /> : null}
+          <View style={{ alignItems: 'center', marginTop: 24 }}>
+            <Text style={[{ color: M.ink2, fontSize: 14, lineHeight: 20, marginBottom: 12, textAlign: 'center' }, FONT_BODY]}>Want to try Rhome now? The web version is open.</Text>
             <Btn label="Create a free account" variant="outline" onPress={() => { try { navigation.navigate('WebSignUp'); } catch {} }} />
           </View>
+        </Card>
+        <View style={{ flex: 1, width: '100%', minWidth: 0 }}>
+          <MarketingPhoto photo="skyline" height={stacked ? 220 : 360} caption />
         </View>
+        </Row>
       </Section>
 
       {/* Features */}
       <Section bg={M.bg2}>
-        <View style={{ alignItems: 'center', marginBottom: 60 }}>
-          <H2>What's Inside</H2>
-          <Lead style={{ marginTop: 12 }}>All the features you need to find your people</Lead>
+        <View style={{ alignItems: 'center', marginBottom: 32 }}>
+          <H2 style={{ textAlign: 'center' }}>What's Inside</H2>
+          <Lead style={{ marginTop: 10, textAlign: 'center' }}>All the features you need to find your people</Lead>
         </View>
+        <PhotoBanner photo="stoops" height={320} mobileHeight={220} style={{ marginBottom: 32 }} />
         <Grid cols={2}>
           {FEATURES.map((f) => (
             <Card key={f.title}>
-              <Text style={{ fontSize: 12, fontWeight: '700', letterSpacing: 1, color: M.primaryText, marginBottom: 8 }}>{f.emoji}</Text>
+              <Text style={[{ fontSize: 14, fontWeight: '800', color: M.primaryText, marginBottom: 8 }, FONT_DISPLAY]}>{f.emoji}</Text>
               <H4 style={{ marginBottom: 8 }}>{f.title}</H4>
-              <Text style={{ color: M.ink2, lineHeight: 27 }}>{f.body}</Text>
+              <Body>{f.body}</Body>
             </Card>
           ))}
         </Grid>

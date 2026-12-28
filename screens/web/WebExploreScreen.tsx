@@ -8,7 +8,8 @@ import { Feather } from '@expo/vector-icons';
 import { factChipIcon } from '../../theme/cardDesignA1R1';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
-import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
+import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, setMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
+import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from '../../utils/cityAreaSearch';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
@@ -196,8 +197,12 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const [search, setSearch] = useState(() => (typeof initialSearch === 'string' ? initialSearch : ''));
   // D3 review fix: sidebar neighborhood links navigate here with { q }; apply it to the search box.
   useEffect(() => {
-    if (typeof initialSearch === 'string' && initialSearch.trim()) setSearch(initialSearch);
-  }, [initialSearch]);
+    if (typeof initialSearch === 'string' && initialSearch.trim()) {
+      setSearch(initialSearch);
+      // On phones the top bar owns the search box, so ?q= has to land there too.
+      if (compactMobile) setMobileDiscoverSearch(initialSearch);
+    }
+  }, [initialSearch, compactMobile]);
   // geo-city-browsing-1222: default to the renter's city when it is live, else New York. Typing a city name in search
   // is a manual choice and wins for the session; clearing that search goes back to the default.
   const { browseCity } = useBrowseCity();
@@ -519,12 +524,15 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     // For You shows every listing with live boosts first (was: only is_featured, a column that doesn't exist).
     const q = search.trim().toLowerCase();
     const searchedCity = cityNamedInSearch(search);
-    if (searchedCity) {
+    const searchedArea = cityAreaForSearch(search);
+    if (searchedArea) {
+      list = list.filter((l) => recordInBrowseCity(l.city, searchedArea.market.listingCity) && listingInCityArea(searchedArea, l));
+    } else if (searchedCity) {
       // A typed city scopes by the listing's city (neighborhood text rarely contains the city name).
       list = list.filter((l) => recordInBrowseCity(l.city, searchedCity));
     } else {
       if (browseCity) list = list.filter((l) => recordInBrowseCity(l.city, browseCity));
-      if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q));
+      if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q) || matchesNeighborhoodAlias(q, l.neighborhood));
     }
     if (activeQuick.includes('Pet Friendly')) {
       list = list.filter((l) => isPetFriendly(l.amenityIds, l.petPolicy));
@@ -809,6 +817,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               onOpenFilters={openFilters}
               pinned={mapToggle}
               chips={[
+                // Signed-out visitors have no top-bar search, so an active ?q= filter is shown here and can be cleared.
+                ...(!authUser && search.trim()
+                  ? [{ key: 'active-search', label: search.trim() + ' ×', active: true, plain: true, onPress: () => { setMobileDiscoverSearch(''); onSearchChange(''); } }]
+                  : []),
                 // CTO-168 (Errol): All / Rooms / Whole Apts first, right next to Filters. Whole-apartment / group seekers only see Whole Apts.
                 ...scopePills
                   .map((pill) => ({ key: 'scope-' + pill.id, label: pill.label, active: effectiveHubScope === pill.id, plain: true, onPress: () => setStandaloneScope(pill.id) })),

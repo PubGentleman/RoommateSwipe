@@ -20,6 +20,7 @@ import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../WebBrandLogo';
 import { TextInput } from 'react-native';
 import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscoverChrome';
+import { getCityMarket } from '../../constants/cityAreas';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
 import { isWholeRenterProfile, isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
@@ -520,6 +521,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
             {['Bushwick', 'Bed-Stuy', 'Williamsburg', 'Harlem', 'Astoria'].map((hood) => (
               <Row key={hood} icon="map-pin" label={hood} onPress={() => go('WebExplore', { q: hood, tab: 'rooms' })} />
             ))}
+            <Row icon="map" label={`${getCityMarket().areaTermPlural} guide`} onPress={() => go('WebCityAreas')} />
           </View>
         ) : null}
 

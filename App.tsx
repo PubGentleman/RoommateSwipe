@@ -95,8 +95,8 @@ function ThemedNavigation() {
       ref={navigationRef}
       theme={navTheme}
       documentTitle={{ enabled: false }}
-      onReady={() => applyWebMeta(navigationRef.getCurrentRoute()?.name)}
-      onStateChange={() => applyWebMeta(navigationRef.getCurrentRoute()?.name)}
+      onReady={() => applyWebMeta(navigationRef.getCurrentRoute()?.name, navigationRef.getCurrentRoute()?.params as any)}
+      onStateChange={() => applyWebMeta(navigationRef.getCurrentRoute()?.name, navigationRef.getCurrentRoute()?.params as any)}
       linking={{
         prefixes: [Linking.createURL('/'), 'rhome://', 'https://rhomeapp.io', 'https://www.rhomeapp.io'],
         getStateFromPath: (path, options) => {
@@ -187,6 +187,9 @@ function ThemedNavigation() {
             WebFAQ: 'faq',
             ...getLegalLinkingScreens(Platform.OS),
             WebContact: 'contact',
+            ...(Platform.OS === 'web'
+              ? { WebCityAreas: 'boroughs', WebCityArea: 'boroughs/:slug' }
+              : { CityAreas: 'boroughs', CityArea: 'boroughs/:slug' }),
             WebDiscover: 'discover',
             WebExplore: 'explore',
             WebRoommates: 'roommates',

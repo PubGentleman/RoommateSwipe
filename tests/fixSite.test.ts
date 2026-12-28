@@ -37,7 +37,9 @@ describe('signed-out layout', () => {
     for (const n of ['WebHome', 'WebPricing', 'WebSignUp', 'WebPrivacyPolicy', 'WebTermsOfService']) expect(isSignedOutPublicRoute(n)).toBe(true);
     // batch 1227 night: standalone /fair-housing (Legal Screens D3) and signed-out /discover (Option H1) are both intentional public routes, so the list is 20
     for (const n of ['WebFairHousing', 'WebDiscover']) expect(isSignedOutPublicRoute(n), n).toBe(true);
-    expect(SIGNED_OUT_PUBLIC_ROUTES.length).toBeLessThan(21);
+    // Batch 2A: the city area guide hub and area pages (/boroughs, /boroughs/<slug>) are public marketing pages, so the list is 22
+    for (const n of ['WebCityAreas', 'WebCityArea']) expect(isSignedOutPublicRoute(n), n).toBe(true);
+    expect(SIGNED_OUT_PUBLIC_ROUTES.length).toBeLessThan(23);
     const nav = read('navigation/RootNavigator.tsx');
     expect(nav).toMatch(/name="WebExplore" component=\{signedOutScreen\('WebExplore'/);
   });
@@ -103,7 +105,8 @@ describe('accessibility', () => {
   it('brand colors are unchanged', () => {
     const shell = read('screens/web/marketing/_shell.tsx');
     expect(shell).toContain('primary: LIGHT.coral');
-    expect(shell).toContain("secondary: '#4ECDC4'");
+    // D3 (Batch 2A): the legacy teal secondary tokens are retired from the marketing shell.
+    expect(shell).not.toContain('#4ECDC4');
   });
   it('marketing shell uses real links, landmarks and headings', () => {
     const shell = read('screens/web/marketing/_shell.tsx');

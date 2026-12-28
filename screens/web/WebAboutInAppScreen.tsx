@@ -7,6 +7,7 @@ import { openUrl } from './_actions';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 
 import { palette } from '../../constants/tokens';
+import { getCityMarket } from '../../constants/cityAreas';
 const FEATURES: { icon: string; title: string; desc: string; tint: string }[] = [
   { icon: 'users', title: 'Roommate matching', desc: 'Swipe through compatible roommates with Pi-powered scores.', tint: C.primary },
   { icon: 'home', title: 'Listings', desc: 'Browse apartments shared by hosts and agents on Rhome.', tint: C.secondary },
@@ -94,6 +95,7 @@ export default function WebAboutInAppScreen() {
         <Card>
           <LinkRow icon="mail" label="hello@rhomeapp.io" onPress={() => openUrl('mailto:hello@rhomeapp.io')} />
           <LinkRow icon="globe" label="rhomeapp.io" onPress={() => openUrl('https://rhomeapp.io')} />
+          <LinkRow icon="map" label={`${getCityMarket().cityShortName} ${getCityMarket().areaTermPlural} guide`} onPress={() => go('WebCityAreas')} />
           <LinkRow icon="info" label="Help & FAQ" onPress={() => go('WebFAQ')} />
           <LinkRow icon="file-text" label="Terms of service" onPress={() => go('WebTermsOfService')} />
           <LinkRow icon="shield" label="Privacy policy" onPress={() => go('WebPrivacyPolicy')} last />

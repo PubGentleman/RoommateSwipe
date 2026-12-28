@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { AA } from '../../../constants/a11yColors';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Btn, Card, Grid } from './_shell';
+import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Body, Btn, Card, Grid, FONT_BODY, FONT_DISPLAY } from './_shell';
+import { CheckIcon, XIcon } from '../../../components/ui/LucideIcons';
+import { PhotoBanner } from './_photos';
 import { BADGE_DISCLAIMER } from '../../../constants/verification';
 import { PLANS, RENTER_PAID_PLANS, plansFor, priceLabel, type AccountType, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
 import { SUPER_INTEREST_FREE, SUPER_INTEREST_PACKS } from '../../../supabase/functions/_shared/renterMonetization.ts';
@@ -15,26 +16,27 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
   ctaVariant: 'primary' | 'secondary' | 'outline'; popular?: boolean; onCta?: () => void; footnote?: string;
 }) {
   return (
-    <View style={{ position: 'relative' as any, paddingTop: popular ? 12 : 0 }}>
+    <View style={{ position: 'relative' as any, flexGrow: 1 }}>
       {popular ? (
-        <View style={{ position: 'absolute' as any, top: 0, left: 20, backgroundColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
-          <Text style={{ color: M.ink, fontSize: 12, fontWeight: '700' }}>Most popular</Text>
+        <View style={{ position: 'absolute' as any, top: -14, left: 20, backgroundColor: M.primaryLight, borderWidth: 1, borderColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
+          <Text style={[{ color: M.primaryText, fontSize: 14, fontWeight: '700' }, FONT_BODY]}>Most popular</Text>
         </View>
       ) : null}
-      <Card style={popular ? { borderColor: M.primary, borderWidth: 2 } : null}>
+      <Card style={[{ flexGrow: 1 }, popular ? { borderColor: M.primary, borderWidth: 2 } : null]}>
         <H3>{title}</H3>
-        <Text style={{ color: M.ink2, marginTop: 8, marginBottom: 16 }}>{sub}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginBottom: footnote ? 4 : 20 }}>
-          <Text style={{ fontSize: 28, fontWeight: '700', color: accent }}>{price}</Text>
-          {period ? <Text style={{ color: M.ink3, fontSize: 14 }}>{period}</Text> : null}
+        <Text style={[{ color: M.ink2, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }, FONT_BODY]}>{sub}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: footnote ? 4 : 18, flexWrap: 'wrap' }}>
+          <Text style={[{ fontSize: 32, fontWeight: '800', color: accent }, FONT_DISPLAY]}>{price}</Text>
+          {period ? <Text style={[{ color: M.ink3, fontSize: 14 }, FONT_BODY]}>{period}</Text> : null}
         </View>
-        {footnote ? <Text style={{ fontSize: 12, color: '#1D6B3A', fontWeight: '600', marginBottom: 16 }}>{footnote}</Text> : null}
-        <Btn label={ctaLabel} variant={ctaVariant} style={{ width: '100%', marginBottom: 24 }} onPress={onCta} />
-        <View style={{ borderTopWidth: 1, borderTopColor: M.line, paddingTop: 24 }}>
+        {footnote ? <Text style={[{ fontSize: 14, color: M.success, fontWeight: '600', marginBottom: 16 }, FONT_BODY]}>{footnote}</Text> : null}
+        <Btn label={ctaLabel} variant={ctaVariant} style={{ width: '100%', marginBottom: 20 }} onPress={onCta} />
+        <View style={{ borderTopWidth: 1, borderTopColor: M.line, paddingTop: 16, gap: 10 }}>
           {features.map((f, i) => (
-            <Text key={i} style={{ fontSize: 14, lineHeight: 28, color: f.ok ? M.ink2 : M.ink3 }}>
-              {f.ok ? '✓' : '✗'} {f.txt}
-            </Text>
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+              <View style={{ marginTop: 2 }}>{f.ok ? <CheckIcon size={16} color={M.success} /> : <XIcon size={16} color={M.ink3} />}</View>
+              <Text style={[{ flex: 1, fontSize: 14, lineHeight: 20, color: f.ok ? M.ink2 : M.ink3 }, FONT_BODY]}>{f.txt}</Text>
+            </View>
           ))}
         </View>
       </Card>
@@ -43,7 +45,7 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
 }
 
 // Prices and allowances come from the single source of truth (supabase/functions/_shared/pricing.ts).
-// Legal / pricing (Dec 2 2026): free to use for renters and hosts; renter upgrades coming, not for sale yet; flat plans; no per-match/per-lease/placement fees; no "verified badge" perk.
+// Legal / pricing (Dec 2 2026): free to start for renters and hosts; renter upgrades coming, not for sale yet; flat plans; no per-match/per-lease/placement fees; no "verified badge" perk.
 const usd = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
 const plural = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
 
@@ -51,7 +53,7 @@ const plural = (v: number, one: string, many: string) => `${v} ${v === 1 ? one :
 // Super Interest allowances/packs from renterMonetization.ts so the cards can't drift from the source of truth.
 const RENTER_FREE_FEATURES: PlanFeat[] = [
   { txt: 'Browse listings', ok: true },
-  { txt: '"I\'m Interested" and host messaging are free', ok: true },
+  { txt: '"I\'m Interested" and host messaging included', ok: true },
   { txt: 'Blurred Roommates preview', ok: true },
   { txt: 'Join unlimited roommate groups', ok: true },
   { txt: `${PLANS.renter_free.aiChatPerDay} Pi AI messages/day`, ok: true },
@@ -88,34 +90,63 @@ function planFeatures(d: PlanDef): PlanFeat[] {
     if (d.claimsPerMonth !== 0) out.push({ txt: `${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`, ok: true });
     if (d.seats > 1 || d.seats === -1) out.push({ txt: n(d.seats, 'seat', 'seats'), ok: true });
   }
-  for (const f of d.features) out.push({ txt: f, ok: true });
+  for (const f of d.features) {
+    // The listing count is already stated above; skip the duplicate "N listings" line.
+    if (d.accountType !== 'renter' && /^(\d+|unlimited) listings?$/i.test(f.trim())) continue;
+    out.push({ txt: f, ok: true });
+  }
   return out;
 }
 
 function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: string; type: AccountType; annual: boolean; onCta: () => void }) {
   const defs = plansFor(type);
   return (
-    <Section bg={M.bg2}>
-      <View style={{ alignItems: 'center', marginBottom: 40 }}>
-        <H2>{title}</H2>
-        <Lead style={{ marginTop: 12, textAlign: 'center' }}>{lead}</Lead>
+    <Section bg={M.bg}>
+      <View style={{ alignItems: 'center', marginBottom: 32 }}>
+        <H2 style={{ textAlign: 'center' }}>{title}</H2>
+        <Lead style={{ marginTop: 10, textAlign: 'center' }}>{lead}</Lead>
       </View>
       <Grid cols={Math.min(defs.length, 4) as any}>
-        {defs.map((d) => (
-          <PlanCard
-            key={d.id}
-            title={d.label}
-            sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Get started' : 'Free during beta · Coming soon'}
-            price={d.contractOnly ? 'Contact us' : priceLabel(d, annual && d.monthlyCents ? 'annual' : 'monthly')}
-            accent={M.primaryText}
-            features={planFeatures(d)}
-            ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Join free beta'}
-            ctaVariant={d.monthlyCents === 0 ? 'outline' : 'primary'}
-            onCta={onCta}
-          />
-        ))}
+        {defs.map((d) => {
+          const cycle = annual && d.monthlyCents ? 'annual' : 'monthly';
+          const label = d.monthlyCents === 0 ? '$0' : priceLabel(d, cycle);
+          const [amount, suffix] = label.split('/');
+          return (
+            <PlanCard
+              key={d.id}
+              title={d.label}
+              sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Free core access' : 'Free during beta · Coming soon'}
+              price={d.contractOnly ? 'Contact us' : amount}
+              period={!d.contractOnly && suffix ? '/' + suffix : undefined}
+              accent={M.ink}
+              features={planFeatures(d)}
+              ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Join free beta'}
+              ctaVariant={d.monthlyCents === 0 ? 'outline' : 'primary'}
+              onCta={onCta}
+            />
+          );
+        })}
       </Grid>
     </Section>
+  );
+}
+
+// Agents and companies are on legal hold: parked "Coming soon" cards, no prices and no signup CTA.
+const PARKED = [
+  { title: 'Licensed agents', body: 'Plans for licensed real estate agents are not open yet.' },
+  { title: 'Management companies', body: 'Plans for brokerages and property management companies are not open yet.' },
+];
+
+function CycleOption({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 28, borderRadius: 999, backgroundColor: selected ? M.primary : 'transparent' }}
+    >
+      <Text style={[{ fontSize: 15, fontWeight: '700', color: M.ink }, FONT_BODY]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -132,96 +163,82 @@ export default function WebPricingScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Eyebrow>Pricing</Eyebrow>
             <View testID="pricing-beta-pill" style={{ backgroundColor: M.amber, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: M.ink }}>Coming soon · Free during beta</Text>
+              <Text style={[{ fontSize: 14, fontWeight: '700', color: M.ink }, FONT_BODY]}>Coming soon · Free during beta</Text>
             </View>
           </View>
           <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Rhome is free to use for renters and hosts during beta — paid subscriptions, boosts, and Super Interest packs are turned off right now. When enabled, plans are flat monthly fees: Free ($0, 1 listing, 0 Super Interests/mo), Plus ($14.99/mo, 2 Super Interests/mo), and Elite ($29.99/mo, 5 Super Interests/mo). Optional Super Interest packs (1 for $0.99, 3 for $1.99, 10 for $4.99) never expire. Nothing is priced per match, per renter, per lease, or per placement.
+            Paid subscriptions, boosts, and Super Interest packs are turned off during beta. When enabled, plans are flat monthly fees. Nothing is priced per match, per renter, per lease, or per placement.
           </Lead>
-        </View>
-      </Section>
-
-      <Section bg={M.bg} pad={40}>
-        <View style={{ alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', backgroundColor: M.bg, borderWidth: 1, borderColor: M.line, borderRadius: 999, padding: 4, gap: 4 }}>
-            <Pressable onPress={() => setAnnual(false)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRadius: 999, backgroundColor: !annual ? M.primary : 'transparent' }}>
-              <Text style={{ fontWeight: '700', color: M.ink }}>Monthly</Text>
-            </Pressable>
-            <Pressable onPress={() => setAnnual(true)} style={{ paddingHorizontal: 28, paddingVertical: 10, borderRadius: 999, backgroundColor: annual ? M.primary : 'transparent' }}>
-              <Text style={{ fontWeight: '700', color: M.ink }}>Annual</Text>
-            </Pressable>
+          <View style={{ flexDirection: 'row', backgroundColor: M.bg, borderWidth: 1, borderColor: M.line, borderRadius: 999, padding: 4, gap: 4, marginTop: 28 }}>
+            <CycleOption label="Monthly" selected={!annual} onPress={() => setAnnual(false)} />
+            <CycleOption label="Annual" selected={annual} onPress={() => setAnnual(true)} />
           </View>
-          <Text style={{ color: M.ink3, fontSize: 14, marginTop: 12 }}>Annual plans: 2 months free (10 × monthly)</Text>
+          <Text style={[{ color: M.ink3, fontSize: 14, marginTop: 12, textAlign: 'center' }, FONT_BODY]}>Annual plans: 2 months free (10 × monthly)</Text>
         </View>
       </Section>
 
-      <Section bg={M.bg2}>
-        <View style={{ alignItems: 'center', marginBottom: 40 }}>
+      <Section bg={M.bg2} style={{ paddingTop: 0 }}>
+        <View style={{ alignItems: 'center', marginBottom: 36 }}>
           <H2>Renters</H2>
         </View>
         <Grid cols={3}>
-          <PlanCard title="Renter Free" sub="Free core access" price="$0" accent={M.primaryText}
+          <PlanCard title="Renter Free" sub="Free core access" price="$0" accent={M.ink}
             features={RENTER_FREE_FEATURES} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
           <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Free during beta · Coming soon"
-            price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.primaryText}
+            price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.ink}
             features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, SUPER_INTEREST_FREE.plusPerMonth)}
             ctaLabel="Join free beta" ctaVariant="primary" popular onCta={() => go('WebSignUp')} />
           <PlanCard title={RENTER_PAID_PLANS.renter_elite.label} sub="Free during beta · Coming soon"
-            price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)} period="/mo" accent={M.primaryText}
+            price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)} period="/mo" accent={M.ink}
             features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, SUPER_INTEREST_FREE.elitePerMonth)}
             ctaLabel="Join free beta" ctaVariant="outline" onCta={() => go('WebSignUp')} />
         </Grid>
-        <Text style={{ fontSize: 13, color: M.ink3, textAlign: 'center', marginTop: 20 }}>
+        <Text style={[{ fontSize: 14, lineHeight: 20, color: M.ink3, textAlign: 'center', marginTop: 20 }, FONT_BODY]}>
           Paid upgrades are turned off during beta. Optional Super Interest packs ({Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity} for ${usd(p.cents)}`).join(', ')}) never expire.
         </Text>
       </Section>
 
       <PlanGroup title="Hosts & landlords" lead="For people who own or manage the property they list." type="host" annual={annual} onCta={() => go('WebSignUp')} />
-      <PlanGroup title="Agents (not active during beta)" lead="For licensed real estate agents (not active during beta). A verified, active license will be required." type="agent" annual={annual} onCta={() => go('WebSignUp')} />
-      <PlanGroup title="Companies (not active during beta)" lead="For brokerages and property management companies (not active during beta)." type="company" annual={annual} onCta={() => go('WebContact')} />
+      <Section bg={M.bg2}>
+        <View style={{ alignItems: 'center', marginBottom: 28 }}>
+          <H2 style={{ textAlign: 'center' }}>Agents & companies</H2>
+          <Lead style={{ marginTop: 10, textAlign: 'center' }}>Not active during beta.</Lead>
+        </View>
+        <View testID="pricing-parked-plans" style={{ maxWidth: 760, width: '100%', marginHorizontal: 'auto' as any }}>
+          <Grid cols={2}>
+            {PARKED.map((x) => (
+              <Card key={x.title}>
+                <View style={{ alignSelf: 'flex-start', backgroundColor: M.amberTint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 12 }}>
+                  <Text style={[{ fontSize: 14, fontWeight: '700', color: M.amberText }, FONT_BODY]}>Coming soon</Text>
+                </View>
+                <H3 style={{ marginBottom: 8 }}>{x.title}</H3>
+                <Body>{x.body}</Body>
+              </Card>
+            ))}
+          </Grid>
+        </View>
+      </Section>
 
       <Section bg={M.bg} pad={40}>
-        <Text style={{ fontSize: 13, color: M.ink3, textAlign: 'center', maxWidth: 720, marginHorizontal: 'auto' as any }}>
+        <Text style={[{ fontSize: 14, lineHeight: 21, color: M.ink3, textAlign: 'center', maxWidth: 720, marginHorizontal: 'auto' as any }, FONT_BODY]}>
           Optional extras (listing boosts, fixed-price top-ups) are priced separately and are never tied to a match, lease or rental. Prices shown are for the preview and may change. No plan includes a "verified" badge: ID checks are optional and identity only. {BADGE_DISCLAIMER}
         </Text>
       </Section>
 
-      <Section bg={M.bg} pad={60}>
+      <Section bg={M.bg} pad={60} style={{ paddingTop: 8 }}>
+        <View style={{ marginBottom: 40 }}>
+          <PhotoBanner photo="cabs" height={260} mobileHeight={190} />
+        </View>
         <View style={{ alignItems: 'center' }}>
-          <H2 style={{ marginBottom: 16 }}>Questions About Pricing?</H2>
+          <H2 style={{ marginBottom: 12, textAlign: 'center' }}>Questions About Pricing?</H2>
           <Lead style={{ marginBottom: 32, textAlign: 'center' }}>Check out our FAQ or contact our team</Lead>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Btn label="View FAQ" variant="outline" onPress={() => go('WebFAQ')} />
             <Btn label="Contact Us" onPress={() => go('WebContact')} />
           </View>
         </View>
       </Section>
     </MarketingShell>
-  );
-}
-
-function HostPlan({ title, sub, price, period, accent, features, okFlags, variant, onPress, ctaLabel }: {
-  title: string; sub: string; price: string; period?: string; accent?: string;
-  features: string[]; okFlags: boolean[]; variant: 'primary' | 'secondary' | 'outline'; onPress?: () => void;
-  ctaLabel?: string;
-}) {
-  return (
-    <Card>
-      <H3 style={{ marginBottom: 16 }}>{title}</H3>
-      {price ? (
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginBottom: 8 }}>
-          <Text style={{ fontSize: 24, fontWeight: '700', color: accent }}>{price}</Text>
-          {period ? <Text style={{ color: M.ink3 }}>{period}</Text> : null}
-        </View>
-      ) : null}
-      <Text style={{ fontSize: 12, color: M.ink3, marginBottom: 24 }}>{sub}</Text>
-      <Btn label={ctaLabel || (variant === 'outline' ? 'Get Started' : 'Try Free')} variant={variant} style={{ width: '100%', marginBottom: 24 }} onPress={onPress} />
-      {features.map((f, i) => (
-        <Text key={i} style={{ fontSize: 14, lineHeight: 28, color: okFlags[i] ? M.ink2 : M.ink3 }}>
-          {okFlags[i] ? '✓' : '✗'} {f}
-        </Text>
-      ))}
-    </Card>
   );
 }

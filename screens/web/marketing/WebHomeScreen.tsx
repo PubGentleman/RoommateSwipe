@@ -6,6 +6,9 @@ import { resolveAppRole, ROLE_HOME_WEB } from '../../../utils/roleAccess';
 import { HOME_REDESIGN_CSS, HOME_REDESIGN_HTML } from '../../../components/web/homeRedesignMarkup';
 import { supabase } from '../../../lib/supabase';
 import { pickHeroListing } from '../../../utils/heroH1';
+import { HOME_CITY_AREAS_CSS, withHomeCityAreas } from '../../../components/web/homeCityAreas';
+import { cityAreaPhotoSource } from '../../../components/cityAreas/cityAreaPhotos';
+import { cityAreaPath, getCityArea } from '../../../constants/cityAreas';
 
 // Designer & Marketer feature-forward home (Dec 27 2026). Web only; the markup/CSS come from the
 // approved mockups and are scoped under .rh-home so nothing leaks into the rest of the app.
@@ -138,7 +141,7 @@ export default function WebHomeScreen() {
   const html = useMemo(() => {
     let out = HOME_REDESIGN_HTML.split('{{logo}}').join(assetUri(logoOnLight));
     for (const [k, mod] of Object.entries(PHOTOS)) out = out.split('{{' + k + '}}').join(assetUri(mod));
-    return out;
+    return withHomeCityAreas(out, (asset) => assetUri(cityAreaPhotoSource(asset)));
   }, []);
 
   useEffect(() => {
@@ -213,6 +216,13 @@ export default function WebHomeScreen() {
         if (listingId) go('WebListingDetail', { listingId });
         return;
       }
+      const areasBase = cityAreaPath();
+      if (path === areasBase) { go('WebCityAreas'); return; }
+      if (path.startsWith(areasBase + '/')) {
+        const area = getCityArea(path.slice(areasBase.length + 1));
+        if (area) go('WebCityArea', { slug: area.slug });
+        return;
+      }
       const key = ROUTE_BY_PATH[path];
       if (!key) return;
       if (key === 'WebDiscover') {
@@ -265,7 +275,7 @@ export default function WebHomeScreen() {
   return React.createElement(
     'div',
     { ref: hostRef, className: 'rh-home-host', style: { width: '100%', minHeight: '100%', overflowY: 'auto', background: '#F2F3F5' } },
-    React.createElement('style', { dangerouslySetInnerHTML: { __html: HOME_REDESIGN_CSS } }),
+    React.createElement('style', { dangerouslySetInnerHTML: { __html: HOME_REDESIGN_CSS + HOME_CITY_AREAS_CSS } }),
     React.createElement('div', { className: 'rh-home', dangerouslySetInnerHTML: { __html: html } }),
   );
 }

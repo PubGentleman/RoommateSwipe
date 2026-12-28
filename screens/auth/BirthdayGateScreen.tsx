@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, ScrollView, StatusBar } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
-import { useTheme } from '@/hooks/useTheme';
+import { Feather } from '../../components/VectorIcons';
+import { AUTH_D3 as D, AUTH_TAP, AUTH_INPUT_H, AUTH_BTN_H, AUTH_FONT_DISPLAY, AUTH_FONT_BODY, AUTH_CARD_SHADOW } from '../../theme/authD3';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { BIRTHDAY_GATE_COPY as COPY } from '../../constants/birthdayGateCopy';
@@ -20,7 +22,7 @@ import { fetchMyUserRow } from '../../lib/publicColumns';
  * date field, and the server answers 'under_18' to every later attempt. Copy: constants/birthdayGateCopy.ts. Colors: constants/tokens.ts.
  */
 export default function BirthdayGateScreen() {
-  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const { user, applyServerBirthday, logout } = useAuth();
   const [birthday, setBirthday] = useState('');
   const [error, setError] = useState('');
@@ -81,15 +83,19 @@ export default function BirthdayGateScreen() {
     }
   };
 
-  const st = styles(theme);
-  const errorColor = readableOn(theme.background, [palette.red, '#FCA5A5']);
+  const errorColor = readableOn(D.card, [palette.red, '#FCA5A5']);
+  const web = Platform.OS === 'web';
+  const ripple = Platform.OS === 'android' ? { color: 'rgba(17,17,17,0.12)' } : undefined;
   return (
     <View style={st.wrap} testID="birthday-gate">
+      {web ? null : <StatusBar barStyle="dark-content" backgroundColor={D.canvas} />}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.scroll, { paddingTop: insets.top + (web ? 40 : 24), paddingBottom: insets.bottom + 32 }]}>
       <View style={st.card}>
-        <RhomeLogo size="lg" />
-        <Text style={st.title} accessibilityRole="header">{paused ? (ageReason ? COPY.underAge.title : COPY.restricted.title) : COPY.confirm.title}</Text>
+        <View style={st.logo}><RhomeLogo size="sm" darkBackground={false} /></View>
+        {paused && <View style={st.lock}><Feather name="lock" size={28} color={D.ink} /></View>}
+        <Text style={[st.title, paused && st.center]} accessibilityRole="header">{paused ? (ageReason ? COPY.underAge.title : COPY.restricted.title) : COPY.confirm.title}</Text>
         {paused ? (
-          <Text style={st.sub} testID="birthday-under-18">{ageReason ? COPY.underAge.body : COPY.restricted.body}</Text>
+          <Text style={[st.sub, st.center]} testID="birthday-under-18">{ageReason ? COPY.underAge.body : COPY.restricted.body}</Text>
         ) : (
           <>
             <Text style={st.sub}>{COPY.confirm.body}</Text>
@@ -98,12 +104,12 @@ export default function BirthdayGateScreen() {
               React.createElement('input', {
                 type: 'date', value: birthday, max: latestAdultBirthday(), min: '1900-01-01', 'aria-label': COPY.confirm.fieldLabel, autoComplete: 'bday',
                 onChange: (e: any) => { setBirthday(e.target.value); setError(''); },
-                style: { padding: '12px 14px', borderRadius: 10, border: `1px solid ${theme.border}`, fontSize: 16, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
+                style: { padding: '12px 14px', minHeight: AUTH_INPUT_H, borderRadius: 12, border: `1.5px solid ${D.inputBorder}`, backgroundColor: D.card, color: D.ink, fontSize: 16, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
               })
             ) : (
               <>
-                <Pressable style={st.field} onPress={() => setPicker(true)} accessibilityLabel={COPY.confirm.fieldLabel}>
-                  <Text style={{ color: birthday ? theme.text : theme.textFaint, fontSize: 16 }}>{birthday ? formatDate(birthday) : COPY.picker.placeholder}</Text>
+                <Pressable style={st.field} onPress={() => setPicker(true)} accessibilityRole="button" accessibilityLabel={COPY.confirm.fieldLabel}>
+                  <Text style={{ color: birthday ? D.ink : D.muted, fontSize: 16 }}>{birthday ? formatDate(birthday) : COPY.picker.placeholder}</Text>
                 </Pressable>
                 <DatePickerModal
                   visible={picker}
@@ -117,29 +123,35 @@ export default function BirthdayGateScreen() {
               </>
             )}
             {error ? <Text style={[st.error, { color: errorColor }]} testID="birthday-error" accessibilityRole="alert">{error}</Text> : null}
-            <Pressable style={[st.btn, saving && { opacity: 0.6 }]} onPress={submit} disabled={saving} accessibilityRole="button">
+            <Pressable style={[st.btn, saving && { opacity: 0.6 }]} onPress={submit} disabled={saving} accessibilityRole="button" android_ripple={ripple}>
               {saving ? <ActivityIndicator color={tokens.onPrimary} /> : <Text style={st.btnText}>{COPY.confirm.button}</Text>}
             </Pressable>
           </>
         )}
-        <Pressable onPress={onSignOut} disabled={signingOut} accessibilityRole="button" accessibilityState={{ disabled: signingOut, busy: signingOut }} testID="birthday-sign-out" style={signingOut ? { opacity: 0.6 } : undefined}>
+        <Pressable onPress={onSignOut} disabled={signingOut} accessibilityRole="button" accessibilityState={{ disabled: signingOut, busy: signingOut }} testID="birthday-sign-out" android_ripple={ripple} style={[st.signOut, signingOut ? { opacity: 0.6 } : undefined]}>
           <Text style={st.link}>{COPY.signOut}</Text>
         </Pressable>
       </View>
+      </ScrollView>
     </View>
   );
 }
 
-const styles = (theme: any) => StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: theme.background, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, gap: 14, alignItems: 'stretch' },
-  title: { fontSize: 24, fontWeight: '800', color: theme.text, marginTop: 8 },
-  sub: { fontSize: 14, color: theme.textSecondary, lineHeight: 20 },
-  label: { fontSize: 14, fontWeight: '600', color: theme.text },
-  field: { borderWidth: 1, borderColor: theme.border, borderRadius: 10, padding: 14, backgroundColor: theme.card },
-  error: { fontSize: 14, lineHeight: 20 },
+const st = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: D.canvas },
+  scroll: { flexGrow: 1, alignItems: 'center', justifyContent: Platform.OS === 'web' ? 'center' : 'flex-start', paddingHorizontal: Platform.OS === 'web' ? 16 : 20 },
+  card: { width: '100%', maxWidth: 440, gap: 14, alignItems: 'stretch', backgroundColor: D.card, borderRadius: D.radius, borderWidth: 1, borderColor: D.hairline, paddingVertical: 24, paddingHorizontal: 20, ...AUTH_CARD_SHADOW },
+  logo: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  lock: { width: 72, height: 72, borderRadius: 999, backgroundColor: D.amberTint, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  title: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: D.ink, ...AUTH_FONT_DISPLAY },
+  center: { textAlign: 'center' },
+  sub: { fontSize: 15, color: D.muted, lineHeight: 22, ...AUTH_FONT_BODY },
+  label: { fontSize: 14, fontWeight: '600', color: D.ink, marginTop: 4, marginBottom: -6, ...AUTH_FONT_BODY },
+  field: { minHeight: AUTH_INPUT_H, justifyContent: 'center', borderWidth: 1.5, borderColor: D.inputBorder, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: D.card },
+  error: { fontSize: 14, lineHeight: 20, fontWeight: '600', ...AUTH_FONT_BODY },
   // Brand coral fill with dark ink text (6.43:1), same as the in-app Button; white on coral would be 2.78:1.
-  btn: { backgroundColor: tokens.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center', minHeight: 44 },
-  btnText: { color: tokens.onPrimary, fontWeight: '700', fontSize: 16 },
-  link: { color: theme.textSecondary, textAlign: 'center', marginTop: 6, fontSize: 14 },
+  btn: { backgroundColor: tokens.primary, borderRadius: 999, overflow: 'hidden', paddingVertical: 12, alignItems: 'center', justifyContent: 'center', minHeight: AUTH_BTN_H, marginTop: 4 },
+  btnText: { color: tokens.onPrimary, fontWeight: '700', fontSize: 16, ...AUTH_FONT_BODY },
+  signOut: { minHeight: AUTH_TAP, minWidth: AUTH_TAP, paddingHorizontal: 16, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderRadius: 999, overflow: 'hidden' },
+  link: { color: D.muted, textAlign: 'center', fontSize: 15, fontWeight: '600', ...AUTH_FONT_BODY },
 });

@@ -5,6 +5,7 @@
  */
 import { Platform } from 'react-native';
 import { SITE } from '../constants/siteConfig';
+import { cityAreaPath, getCityArea, getCityMarket } from '../constants/cityAreas';
 
 export const DEFAULT_DESCRIPTION = 'Find roommates and rooms in New York City.';
 
@@ -22,6 +23,8 @@ export const ROUTE_META: Record<string, Meta> = {
   WebDownload: t('Join the Waitlist', 'Join the Rhome waitlist.'),
   WebFAQ: t('FAQ', 'Answers to common questions about Rhome.'),
   WebContact: t('Contact', 'Contact the Rhome team.'),
+  WebCityAreas: t(getCityMarket().seoTitle, getCityMarket().seoDescription),
+  WebCityArea: t(getCityMarket().seoTitle, getCityMarket().seoDescription),
   WebPrivacyPolicy: t('Privacy Policy'),
   WebTermsOfService: t('Terms of Service'),
   WebSignUp: t('Create your account', 'Create a Rhome account.'),
@@ -49,8 +52,13 @@ export function titleFromRouteName(name: string): string {
   return spaced || BRAND;
 }
 
-export function metaForRoute(name?: string | null): Meta {
+export function metaForRoute(name?: string | null, params?: { slug?: string } | null): Meta {
   if (!name) return ROUTE_META.WebHome;
+  if (name === 'WebCityArea') {
+    const area = getCityArea(params?.slug);
+    if (area) return t(area.seoTitle, area.seoDescription);
+    if (params?.slug) return ROUTE_META.NotFound;
+  }
   return ROUTE_META[name] ?? { title: `${titleFromRouteName(name)} | ${BRAND}` };
 }
 
@@ -63,6 +71,7 @@ export const PUBLIC_PATHS: Record<string, string> = {
   WebDownload: '/download',
   WebFAQ: '/faq',
   WebContact: '/contact',
+  WebCityAreas: cityAreaPath(),
   WebPrivacyPolicy: '/privacy',
   WebTermsOfService: '/terms',
   WebSignUp: '/signup',
@@ -81,9 +90,9 @@ function setMeta(attr: 'name' | 'property', key: string, value: string) {
 }
 
 /** Apply title, description, og tags and the robots tag for a route. Safe to call on every navigation. */
-export function applyWebMeta(routeName?: string | null): void {
+export function applyWebMeta(routeName?: string | null, params?: { slug?: string } | null): void {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-  const m = metaForRoute(routeName);
+  const m = metaForRoute(routeName, params);
   document.title = m.title;
   const desc = m.description ?? DEFAULT_DESCRIPTION;
   setMeta('name', 'description', desc);
