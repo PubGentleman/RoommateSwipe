@@ -121,14 +121,16 @@ describe('native Terms of Service theme + copyright', () => {
 
   it('screen background follows the active theme (no hardcoded near-black)', () => {
     expect(src).not.toMatch(/backgroundColor:\s*['"]#0a0a0a['"]/i);
-    expect(src).toContain('backgroundColor: theme.background');
+    // Dec 27 2026: Legal Screens D3 renders on the fixed light D3 canvas (#F2F3F5).
+    expect(src).toContain('LegalD3Page');
+    expect(read('components/legal/LegalD3.tsx')).toContain("canvas: '#F2F3F5',");
   });
 
   it('has no hardcoded dark-only or washed-out greys for text', () => {
     for (const hex of ['#0a0a0a', '#0d0d0d', '#141414', '#9ca3af']) {
       expect(src.toLowerCase()).not.toContain(`'${hex}'`);
     }
-    expect(src).toContain('color: theme.textSecondary');
+    expect(src).toContain('LEGAL_D3.secondary');
   });
 
   it('has no stale 2025 Rhome copyright', () => {
@@ -139,7 +141,7 @@ describe('native Terms of Service theme + copyright', () => {
   it('Privacy and Fair Housing native screens use theme backgrounds too', () => {
     for (const f of ['screens/shared/PrivacyPolicyScreen.tsx', 'screens/shared/FairHousingScreen.tsx']) {
       const s = read(f);
-      expect(s).toContain('backgroundColor: theme.background');
+      expect(s).toContain('LegalD3Page');
       expect(s).not.toMatch(/backgroundColor:\s*['"]#(0a0a0a|0d0d0d|141414|111111)['"]/i);
     }
   });

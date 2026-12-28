@@ -183,11 +183,13 @@ describe('Bug 4: Logged-out native rhome://privacy, terms, and fair-housing deep
     expect(getLegalLinkingScreens('web')).toEqual({
       WebPrivacyPolicy: 'privacy',
       WebTermsOfService: 'terms',
+      WebFairHousing: 'fair-housing',
     });
-    expect(getLegalPathAliases('web')['/fair-housing']).toBe('/terms');
+    // Dec 27 2026 (Errol): /fair-housing is standalone on web.
+    expect(getLegalPathAliases('web')['/fair-housing']).toBeUndefined();
     expect(getLegalPathAliases('ios')['/fair-housing']).toBeUndefined();
     expect(legalRouteName('fairHousing', 'ios')).toBe('FairHousing');
-    expect(legalRouteName('fairHousing', 'web')).toBe('WebTermsOfService');
+    expect(legalRouteName('fairHousing', 'web')).toBe('WebFairHousing');
   });
 
   it('RootNavigator mounts PrivacyPolicy, TermsOfService, and FairHousing in signed-out and signed-in stacks', () => {
