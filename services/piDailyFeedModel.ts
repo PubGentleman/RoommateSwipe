@@ -145,7 +145,7 @@ export function roommatePickFromDeckItem(item: any, viewer: ViewerPrefs): PiDail
     photoUrl: typeof photos[0] === 'string' ? photos[0] : null,
     photos,
     why: joinWhy(reasons, 'New on Rhome. Open the profile to see how your household habits line up.'),
-    cta: 'Interested · Free',
+    cta: 'Message',
     score: num(item.compatibility ?? item._match?.score),
     raw: item,
   };
