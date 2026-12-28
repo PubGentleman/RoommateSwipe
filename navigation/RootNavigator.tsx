@@ -121,6 +121,7 @@ import WebNotFoundScreen from '../screens/web/WebNotFoundScreen';
 import WebReferralInviteScreen from '../screens/web/WebReferralInviteScreen';
 import WebSignedOutGateScreen from '../screens/web/WebSignedOutGateScreen';
 import { isSignedOutPublicRoute } from './signedOutRoutes';
+import WelcomeHeroScreen from '../screens/welcome/WelcomeHeroScreen';
 import WebForgotPasswordScreen from '../screens/web/WebForgotPasswordScreen';
 import WebNewPasswordScreen from '../screens/web/WebNewPasswordScreen';
 import WebResetEmailSentScreen from '../screens/web/WebResetEmailSentScreen';
@@ -209,7 +210,8 @@ export type RootStackParamList = {
   WebApplications: undefined;
   WebPrivacyPolicy: undefined;
   WebTermsOfService: undefined;
-  Login: undefined;
+  Login: { mode?: 'signup' } | undefined;
+  WelcomeHero: undefined;
   NotFound: undefined;
   WebReferralInvite: { code: string } | undefined;
   Main: undefined;
@@ -696,6 +698,8 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebWriteTestimonial" component={signedOutScreen('WebWriteTestimonial', WebWriteTestimonialScreen)} />
           </>
         ) : null}
+        {/* Option H1 (Dec 27 2026): native signed-out users land on the H1 welcome hero before Login. */}
+        {Platform.OS !== 'web' ? <Stack.Screen name="WelcomeHero" component={WelcomeHeroScreen} /> : null}
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={nativeLegalScreenOptions('Terms of Service')} />
         <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={nativeLegalScreenOptions('Privacy Policy')} />

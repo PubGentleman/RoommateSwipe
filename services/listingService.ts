@@ -218,7 +218,8 @@ export async function getListings(filters?: {
     if (filters?.excludeHostId) q = q.neq('host_id', filters.excludeHostId);
     return q;
   };
-  let query = applyFilters(supabase.from('listings').select('*'))
+  const cols = (await hasSignedInSession()) ? '*' : LISTING_ANON_COLUMNS;
+  let query = applyFilters(supabase.from('listings').select(cols))
     .order('created_at', { ascending: false })
     .limit(limit + 1);
   if (filters?.cursor) query = query.lt('created_at', filters.cursor);
@@ -227,7 +228,7 @@ export async function getListings(filters?: {
   // query, no cron needed) are fetched with the same filters and put on top. Later pages are newest-first.
   const boostedQuery = filters?.cursor
     ? null
-    : applyFilters(supabase.from('listings').select('*'))
+    : applyFilters(supabase.from('listings').select(cols))
         .eq('boost_active', true)
         .gt('boost_expires_at', new Date().toISOString())
         .order('boost_expires_at', { ascending: false })

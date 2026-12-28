@@ -65,7 +65,9 @@ export function useSavedListings(): SavedSync {
     setSaved((arr) => (wasSaved ? arr.filter((x) => x !== id) : [...arr, id]));
     try {
       if (!userId) {
-        notify('Sign in to save listings to your account');
+        // Option H1 browse-before-signup: guests are prompted to create an account instead of saving locally.
+        setSaved((arr) => (wasSaved ? [...arr, id] : arr.filter((x) => x !== id)));
+        notify('Sign up to save rooms and unlock roommate swiping.');
         return;
       }
       if (wasSaved) await unsaveListing(userId, id);

@@ -10,6 +10,9 @@ export const SIGNED_OUT_PUBLIC_ROUTES = [
   'WebForgotPassword', 'WebNewPassword', 'WebResetEmailSent', 'WebAcceptGroupInvite', 'WebVerificationPending',
   // shared listing link keeps working signed out (listings are publicly readable by RLS)
   'WebListingDetail',
+  // Option H1 browse-before-signup (Dec 27 2026): signed-out visitors can browse the read-only Discover feed
+  // (/discover and /discover?q=<neighborhood>) from the marketing hero. High-intent actions prompt sign-up.
+  'WebDiscover',
   // referral links must open their landing page before sign-in (bugfix-batch-1222)
   'WebReferralInvite',
   // qa12: team invite links (/team/join/:id, and /join-team/:id aliased to it on web) show the invite + sign-in prompt signed out

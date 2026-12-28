@@ -4,6 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
 import { resolveAppRole, ROLE_HOME_WEB } from '../../../utils/roleAccess';
 import { HOME_REDESIGN_CSS, HOME_REDESIGN_HTML } from '../../../components/web/homeRedesignMarkup';
+import { supabase } from '../../../lib/supabase';
+import { pickHeroListing } from '../../../utils/heroH1';
 
 // Designer & Marketer feature-forward home (Dec 27 2026). Web only; the markup/CSS come from the
 // approved mockups and are scoped under .rh-home so nothing leaks into the rest of the app.
@@ -15,6 +17,9 @@ const PHOTOS: Record<string, any> = {
   'east-village-apt': require('../../../assets/web/home/east-village-apt.jpg'),
   'bedstuy-bedroom': require('../../../assets/web/home/bedstuy-bedroom.jpg'),
   'nyc-neighborhood-golden': require('../../../assets/web/home/nyc-neighborhood-golden.jpg'),
+  // Option H1 hero sample cards (Designer mockup photos).
+  'listing2_1': require('../../../assets/web/home/listing2_1.jpg'),
+  'renter2_1': require('../../../assets/web/home/renter2_1.jpg'),
 };
 
 function assetUri(mod: any): string {
@@ -29,6 +34,87 @@ function assetUri(mod: any): string {
     if (r?.uri) return r.uri;
   } catch { /* no-op */ }
   return '';
+}
+
+
+// Option H1 (Dec 27 2026): show real live NYC listings first; the sample cards stay only as a fallback.
+const HERO_LIVE_COLUMNS = 'id,title,rent,price,neighborhood,city,room_type,listing_type,bedrooms,bathrooms,available_date,photos,transit_info';
+function isWholeUnit(l: any): boolean {
+  const t = String(l?.listing_type || l?.room_type || '').toLowerCase();
+  return t.includes('entire') || t.includes('whole') || t.includes('apartment');
+}
+
+function money(n: number): string {
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+
+function esc(s: unknown): string {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+}
+
+function shortDate(d: unknown): string {
+  if (!d || typeof d !== 'string') return '';
+  const dt = new Date(d.length === 10 ? d + 'T12:00:00' : d);
+  if (Number.isNaN(dt.getTime())) return '';
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function transitLine(l: any): string {
+  const stops = Array.isArray(l?.transit_info?.stops) ? l.transit_info.stops : [];
+  const subway = stops.find((s: any) => String(s?.type || '').toLowerCase() === 'subway' && s?.name);
+  if (!subway) return '';
+  const lines = Array.isArray(subway.lines) ? subway.lines.filter(Boolean).slice(0, 3) : [];
+  const colors: Record<string, string> = { G: '#6CBE45', L: '#A7A9AC', M: '#FF6319', J: '#996633', Z: '#996633', A: '#0039A6', C: '#0039A6', E: '#0039A6', B: '#FF6319', D: '#FF6319', F: '#FF6319', N: '#FCCC0A', Q: '#FCCC0A', R: '#FCCC0A', W: '#FCCC0A', '1': '#EE352E', '2': '#EE352E', '3': '#EE352E', '4': '#00933C', '5': '#00933C', '6': '#00933C', '7': '#B933AD' };
+  const bullets = lines.map((ln: string) => '<span class="h1-b" style="background:' + (colors[String(ln).toUpperCase()] || '#A7A9AC') + '">' + esc(ln) + '</span>').join('');
+  const mi = typeof subway.distanceMi === 'number' ? subway.distanceMi : null;
+  const walk = mi != null ? ' · ' + Math.max(1, Math.round(mi * 20)) + ' min walk' : '';
+  return '<span class="h1-bul">' + bullets + '</span><span>' + esc(subway.name) + esc(walk) + '</span>';
+}
+
+function applyLiveListing(root: HTMLElement, l: any) {
+  const card = root.querySelector<HTMLAnchorElement>('[data-hero-listing]');
+  const hero = root.querySelector<HTMLElement>('[data-hero="h1"]');
+  if (!card || !hero || !l) return;
+  const photos: string[] = (l.photos || []).filter((p: unknown) => typeof p === 'string' && /^https?:\/\//.test(p));
+  if (!photos.length) return;
+  const img = card.querySelector<HTMLImageElement>('[data-hero-photo]');
+  if (img) { img.src = photos[0]; img.alt = String(l.title || 'NYC listing') + ' photo'; }
+  const rent = Number(l.rent ?? l.price);
+  const whole = isWholeUnit(l);
+  const set = (sel: string, text: string) => { const el = card.querySelector<HTMLElement>(sel); if (el) el.textContent = text; };
+  set('[data-hero-unit]', whole ? 'Whole unit' : 'Private room');
+  const count = card.querySelector<HTMLElement>('[data-hero-count]');
+  if (count) { if (photos.length > 1) count.textContent = '1/' + photos.length; else count.style.display = 'none'; }
+  const price = card.querySelector<HTMLElement>('[data-hero-price]');
+  if (price) price.innerHTML = esc(money(rent)) + '<small>/mo</small>';
+  set('[data-hero-hood]', String(l.neighborhood || l.city || 'New York City'));
+  set('[data-hero-title]', String(l.title || 'NYC listing'));
+  const meta = card.querySelector<HTMLElement>('[data-hero-meta]');
+  if (meta) {
+    const beds = Number(l.bedrooms);
+    const baths = Number(l.bathrooms);
+    const parts: string[] = [];
+    if (whole) {
+      parts.push(beds > 0 ? beds + 'BR' : 'Studio');
+      if (baths > 0) parts.push(baths + 'BA');
+    } else {
+      parts.push('Private room');
+    }
+    const avail = shortDate(l.available_date);
+    if (avail) parts.push('Available ' + avail);
+    let out = esc(parts.join(' · '));
+    if (whole && beds >= 2) out += (parts.length ? ' · ' : '') + '<span class="h1-pp">~' + esc(money(rent / beds)) + '/person</span>';
+    meta.innerHTML = out;
+  }
+  const transit = card.querySelector<HTMLElement>('[data-hero-transit]');
+  if (transit) {
+    const t = transitLine(l);
+    if (t) transit.innerHTML = t;
+    else transit.innerHTML = '<span>' + esc([l.neighborhood, l.city].filter(Boolean).join(', ') || 'New York City') + '</span>';
+  }
+  card.href = '/l/' + encodeURIComponent(String(l.id));
+  card.setAttribute('aria-label', 'Open ' + String(l.title || 'this listing'));
+  hero.setAttribute('data-inventory', 'live');
 }
 
 const ROUTE_BY_PATH: Record<string, string> = {
@@ -122,6 +208,11 @@ export default function WebHomeScreen() {
         }
         return;
       }
+      if (path.startsWith('/l/')) {
+        const listingId = decodeURIComponent(path.slice(3));
+        if (listingId) go('WebListingDetail', { listingId });
+        return;
+      }
       const key = ROUTE_BY_PATH[path];
       if (!key) return;
       if (key === 'WebDiscover') {
@@ -143,6 +234,31 @@ export default function WebHomeScreen() {
       root.removeEventListener('keydown', onKey);
     };
   }, [navigation, user]);
+
+
+  // Option H1: swap the sample listing card for a real live NYC listing when inventory is available.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const root = hostRef.current;
+    if (!root) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('listings')
+          .select(HERO_LIVE_COLUMNS)
+          .eq('is_active', true)
+          .eq('is_rented', false)
+          .eq('is_paused', false)
+          .order('created_at', { ascending: false })
+          .limit(24);
+        if (cancelled || error || !data) return;
+        const pick = pickHeroListing(data as any[]);
+        if (pick) applyLiveListing(root, pick);
+      } catch { /* keep the fallback sample cards */ }
+    })();
+    return () => { cancelled = true; };
+  }, [html]);
 
   if (Platform.OS !== 'web') return null;
 

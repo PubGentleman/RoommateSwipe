@@ -13,7 +13,7 @@ import { ResetEmailSentScreen } from './ResetEmailSentScreen';
 import { VerificationPendingScreen } from './VerificationPendingScreen';
 import { SocialIconRow } from '../../components/auth/SocialIconRow';
 import { useTheme } from '@/hooks/useTheme';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 
 import { palette } from '../../constants/tokens';
 type AuthView = 'login' | 'signup' | 'forgot' | 'resetSent' | 'verification';
@@ -33,7 +33,9 @@ export const LoginScreen = () => {
   const navigation = useNavigation<any>();
   const { alert: showAlert } = useConfirm();
   const insets = useSafeAreaInsets();
-  const [authView, setAuthView] = useState<AuthView>('login');
+  // Option H1: the native welcome hero's "List a room" opens Login straight into sign-up (mode=signup).
+  const route = useRoute<any>();
+  const [authView, setAuthView] = useState<AuthView>(route?.params?.mode === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);

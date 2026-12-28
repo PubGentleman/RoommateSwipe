@@ -603,6 +603,25 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   </View>
                 )  };
 
+  // Option H1 browse-before-signup (Dec 27 2026): signed-out visitors can open Discover, and roommate swiping
+  // asks for a free account with contextual copy instead of showing an empty "No roommates found" deck.
+  if (!user?.id) {
+    const goAuth = (key: string) => { try { navigation.navigate(key as any); } catch { /* no-op */ } };
+    return (
+      <Wrap>
+        <View style={{ alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }} testID="roommates-guest-prompt">
+          <Feather name="users" size={40} color={C.ink3} />
+          <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink, textAlign: 'center' }}>Sign up to save rooms and unlock roommate swiping.</Text>
+          <Sub style={{ textAlign: 'center', maxWidth: 420 }}>Create a free account to swipe on compatible NYC roommates and see your Pi matches.</Sub>
+          <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 }}>
+            <Button label="Create free account" onPress={() => goAuth('WebSignUp')} />
+            <Button label="Log in" variant="outline" onPress={() => goAuth('Login')} />
+          </View>
+        </View>
+      </Wrap>
+    );
+  }
+
   if (loading) {
     return (
       <Wrap>
