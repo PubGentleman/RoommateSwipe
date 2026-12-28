@@ -58,6 +58,7 @@ import {
 } from '../../utils/apartmentCardMeta';
 import { sendListingInterest } from '../../services/listingInterestService';
 import { fetchListingInterestCounts, fetchMyInterestedListingIds } from '../../services/listingInterestCountService';
+import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { hideListingForSession } from '../../utils/hiddenListingsSession';
 import { APT_D3 as D3, APT_D3_FONT_DISPLAY, APT_D3_FONT_BODY } from '../../components/listingDetail/apartmentDetailD3';
 import { AreaSpotlightCard } from '../../components/listingDetail/AreaSpotlightCard';
@@ -109,6 +110,7 @@ export default function WebListingDetailScreen() {
   const [allPhotosOpen, setAllPhotosOpen] = useState(false);
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
   const { isSaved, toggle } = useSavedListings();
+  const { guard: guardProfileGate, gateModal } = useWebProfileGate();
   const groupSeeker = isGroupSeekerProfile(authUser);
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
   const [onGroupShortlist, setOnGroupShortlist] = useState(false);
@@ -229,6 +231,8 @@ export default function WebListingDetailScreen() {
       try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
       return;
     }
+    // Parity with native ExploreScreen.toggleSave: saving needs the Silver profile tier.
+    if (!guardProfileGate('save_listing')) return;
     await toggle(property.id);
     notify(isSaved(property.id) ? 'Removed from saved' : 'Saved to your list');
   }, [property, isSaved, toggle]);
@@ -972,6 +976,7 @@ export default function WebListingDetailScreen() {
         type="listing"
         onReport={async (reason, details) => { await reportListing(authUser!.id, property.id, reason, details); }}
       />
+      {gateModal}
     </WebPage>
   );
 }

@@ -39,6 +39,10 @@ import { roommateTagIcon } from '../../theme/cardDesignA1R1';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 import { RoommateSwipeDeck } from '../../components/RoommateSwipeDeck';
 import { orderSwipeDeck, parseSwipeView, type SwipeViewMode } from '../../utils/roommateSwipe';
+import { WebDailyQuestionCard } from '../../components/web/WebDailyQuestionCard';
+import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompletionPrompt';
+import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
+import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
 
 type RoommateCard = {
   id: string;
@@ -215,6 +219,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const Wrap: React.ComponentType<any> = embedded ? React.Fragment : WebPage;
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const { guard: guardProfileGate, gateModal } = useWebProfileGate();
   const { width } = useWindowDimensions();
   const cols = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
 
@@ -374,6 +379,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const hide = (id: string) => setHiddenIds((prev) => { const next = new Set(prev); next.add(id); return next; });
   const onPass = async (c: RoommateCard) => {
     if (!user) return;
+    // Parity with native RoommatesScreen: swiping needs the Silver profile tier.
+    if (!guardProfileGate('swipe')) return;
     hide(c.id);
     try { await sendPass(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null); setLastSwipe({ card: c, action: 'pass' }); }
     catch (err: any) {
@@ -384,6 +391,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const onLike = async (c: RoommateCard, e?: any) => {
     e?.stopPropagation?.();
     if (!user || likedIds.has(c.id)) return;
+    if (!guardProfileGate('swipe')) return;
     setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
     try { await sendLike(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null); setLastSwipe({ card: c, action: 'like' }); }
     catch (err: any) {
@@ -718,6 +726,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     <Wrap>
       <RenterGateArea reason="roommate_swipe" mode="blur">
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: 48 }}>
+      <WebProfileCompletionPrompt />
+      <QuickMatchQuestionPrompt surface="roommates" />
 {!embedded && !mobileDeck ? (
           <View style={[s.hero, { backgroundColor: '#F2F3F5' }]}>
             <Text style={[s.heroTitle, { color: '#111111' }]}>Find roommates in NYC</Text>
@@ -843,6 +853,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
         </View>
 
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: 24, paddingTop: 24 }}>
+          <WebDailyQuestionCard />
           {/* Results info */}
           <RenterSwipeCounter />
           <View style={s.resultsInfo}>
@@ -937,8 +948,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   total={totalInDeck}
                   canUndo={!!lastSwipe && !undoing}
                   onUndo={() => { void onUndo(); }}
-                  onPass={(c) => { markDone(c.id); void onPass(c); }}
-                  onConnect={(c) => { markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
+                  onPass={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); void onPass(c); }}
+                  onConnect={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
                   renderCard={(c) => renderRoommateCard(c, '100%')}
                 />
               );
@@ -988,6 +999,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
         testID={`why-panel-${piCard?.id ?? 'none'}`}
       />
       <WebToastHost bottom={width < 720 ? 148 : undefined} />
+      {gateModal}
           </RenterGateArea>
     </Wrap>
   );

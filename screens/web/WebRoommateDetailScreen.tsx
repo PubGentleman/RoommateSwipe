@@ -32,6 +32,7 @@ import { isAlreadyBlockedError } from '../../utils/chatSafety';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
 
 import { palette } from '../../constants/tokens';
+import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 const STATUS_COLOR: Record<BreakdownCategory['status'], string> = {
   excellent: '#3ECF8E',
   good: '#3ECF8E',
@@ -85,6 +86,7 @@ export default function WebRoommateDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user: me } = useAuth();
+  const { guard: guardProfileGate, gateModal } = useWebProfileGate();
   const { width } = useWindowDimensions();
   const isTwoCol = width >= 880;
   const userId: string | undefined = route.params?.userId;
@@ -159,6 +161,7 @@ export default function WebRoommateDetailScreen() {
 
   const onLike = async () => {
     if (!me || !userId || busy) return;
+    if (!guardProfileGate('swipe')) return;
     setBusy(true);
     try {
       const result: any = await sendLike(me.id, userId, breakdown?.overallScore || 0, breakdownToScoreMap(breakdown), undefined, breakdown ? breakdown.overallScore : null);
@@ -180,6 +183,8 @@ export default function WebRoommateDetailScreen() {
   };
   const onSuper = async () => {
     if (!me || !userId || busy) return;
+    // Parity with native RoommatesScreen: Super Interests need the Gold profile tier.
+    if (!guardProfileGate('super_interest')) return;
     setBusy(true);
     try {
       // The % shown in the badge (only rendered when breakdown exists), stored on the Super Interest card (draft 136).
@@ -803,6 +808,7 @@ export default function WebRoommateDetailScreen() {
           try { navigation.navigate('WebRoommates' as any); } catch { /* no-op */ }
         }}
       />
+      {gateModal}
     </WebPage>
   );
 }

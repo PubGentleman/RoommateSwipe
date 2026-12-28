@@ -101,6 +101,8 @@ import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
+import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
+import { isQuickMatchPromptActive } from '../../utils/quickMatchQuestions';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
@@ -366,6 +368,9 @@ const RoommatesScreenInner = () => {
 
         const completion = user ? getCompletionPercentage(user) : 0;
         if (completion > 50) return;
+        // Dec 28 2026: short quick match question pop-ups come first; never stack two pop-ups.
+        await new Promise((resolve) => setTimeout(resolve, 2600));
+        if (isQuickMatchPromptActive()) return;
 
         const dismissedDate = await AsyncStorage.getItem(PROFILE_PROMPT_DISMISS_KEY);
         if (dismissedDate) {
@@ -1667,6 +1672,7 @@ const RoommatesScreenInner = () => {
           onDismiss={() => setShowPaywall(false)}
         />
         {renderBoostModal()}
+        <QuickMatchQuestionPrompt surface="roommates" />
       </View>
     );
   }
@@ -3659,6 +3665,7 @@ const RoommatesScreenInner = () => {
           nextItems={getItemsForTier(user, gateModalShown.requiredTier)}
         />
       ) : null}
+      <QuickMatchQuestionPrompt surface="roommates" />
     </View>
   );
 };

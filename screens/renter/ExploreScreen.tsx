@@ -162,6 +162,7 @@ import CoachMarkOverlay from '../../components/CoachMark';
 import { displayNameOf } from '../../utils/displayName';
 import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/profileGate';
 import FeatureGateModal from '../../components/FeatureGateModal';
+import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
 import { useTourSetup } from '../../hooks/useTourSetup';
 import { TOUR_CONTENT } from '../../constants/tourSteps';
 import { createErrorHandler } from '../../utils/errorLogger';
@@ -4916,6 +4917,7 @@ const NativeExploreScreen = () => {
           nextItems={getItemsForTier(user, gateModalShown.requiredTier)}
         />
       ) : null}
+      <QuickMatchQuestionPrompt surface="explore" />
     </View>
   );
 };

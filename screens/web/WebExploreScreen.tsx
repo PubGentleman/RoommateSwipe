@@ -70,6 +70,8 @@ import { ApartmentCardActionBar } from '../../components/ApartmentCardActionBar'
 import { ApartmentCardMetaBadges } from '../../components/ApartmentCardMetaBadges';
 import { formatAvailableMoveIn } from '../../utils/formatMoveInDate';
 import { listingCardFactChips } from '../../utils/cardFacts';
+import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
+import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
 import {
   formatUpfrontCostTag,
   formatFreshnessBadge,
@@ -388,12 +390,15 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     }
     setActiveQuick((arr) => (arr.includes(f) ? arr.filter((x) => x !== f) : [...arr, f]));
   };
+  const { guard: guardProfileGate, gateModal } = useWebProfileGate();
   const toggleSaved = (id: string) => {
     if (!user?.id) {
       notify('Sign up to save rooms and unlock roommate swiping.');
       try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
       return;
     }
+    // Parity with native ExploreScreen.toggleSave: saving needs the Silver profile tier.
+    if (!guardProfileGate('save_listing')) return;
     toggleSavedAsync(id);
   };
 
@@ -1337,6 +1342,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         onSent={(r) => { setTourListing(null); notify(r.kind === 'tour' ? 'Tour request sent. Track it in My apartments.' : 'Message sent. Track it in My apartments.'); }}
       />
     ) : null}
+    <QuickMatchQuestionPrompt surface="explore" />
+    {gateModal}
     </StandaloneMobileScroll>
     </Wrap>
   );
