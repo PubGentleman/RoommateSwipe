@@ -46,6 +46,8 @@ export interface MatchProfile {
   homeDuringDay?: boolean;
   /** Canonical quiz answers keyed q1..q5. */
   quiz: Partial<Record<QuizKey, string>>;
+  /** Allow-listed 16 daily-habit quick-match answers (stored as qm:<id>:<value> in profiles.dealbreakers). Never includes occupation or protected traits. */
+  quickMatch?: Partial<Record<QuickMatchHabitKey, string>>;
   expenses?: Partial<Record<'utilities' | 'groceries' | 'internet' | 'cleaning', string>>;
   interests: string[];
   /** Subway lines the person wants to be near (e.g. ['L','G']); undefined when not set, or when they work from home / have a car. */
@@ -311,7 +313,31 @@ function qmTag(dealbreakers: unknown, prefix: string): string | undefined {
 const QM_CHORES_TO_Q3: Record<string, string> = { split_equally: 'immediate', take_turns: 'sameday', hire_cleaner: 'nextday', relaxed: 'flexible' };
 const QM_SOCIAL_TO_Q4: Record<string, string> = { social: 'friends', friendly: 'friendly', private: 'parallel' };
 
-function applyQuickMatchTags(profile: MatchProfile, dealbreakers: unknown): MatchProfile {
+/** Allow-listed Fair Housing–safe daily-habit keys (16 new Pi Matchmaker questions). Never includes occupation or protected classes. */
+export const QUICK_MATCH_HABIT_KEYS = [
+  'wfhSchedule',
+  'cookingHabits',
+  'dishesRule',
+  'sharedEssentials',
+  'thermostatVibe',
+  'bathroomRoutine',
+  'shoesInside',
+  'partnerStays',
+  'hostingFriends',
+  'commonAreaAudio',
+  'alcohol420',
+  'commonAreaStyle',
+  'houseCommunication',
+  'budgetFlex',
+  'moveInFlex',
+  'leaseLength',
+] as const;
+export type QuickMatchHabitKey = (typeof QUICK_MATCH_HABIT_KEYS)[number];
+
+const QM_WFH_TO_DAYS: Record<string, number> = { in_person: 0, hybrid: 3, mostly_wfh: 5, varies: 2 };
+const QM_ALCOHOL_TO_DRINKING: Record<string, 'none' | 'social'> = { neither: 'none', social_drinks: 'social', '420_friendly': 'social', both_fine: 'social' };
+
+export function applyQuickMatchTags(profile: MatchProfile, dealbreakers: unknown): MatchProfile {
   const sm = qmTag(dealbreakers, 'qm:smoking:');
   // The pop-up option value is 'only_outside'; the writer stores 'qm:smoking:outside'. Accept both spellings (plus 'outdoors')
   // so an "Only outside" answer is never silently read as the boolean non-smoker value.
@@ -322,6 +348,25 @@ function applyQuickMatchTags(profile: MatchProfile, dealbreakers: unknown): Matc
   if (chores && QM_CHORES_TO_Q3[chores] && !profile.quiz.q3) profile.quiz = { ...profile.quiz, q3: QM_CHORES_TO_Q3[chores] };
   const social = qmTag(dealbreakers, 'qm:social:');
   if (social && QM_SOCIAL_TO_Q4[social] && !profile.quiz.q4) profile.quiz = { ...profile.quiz, q4: QM_SOCIAL_TO_Q4[social] };
+
+  const qm: Partial<Record<QuickMatchHabitKey, string>> = { ...(profile.quickMatch ?? {}) };
+  let hasQm = Object.keys(qm).length > 0;
+  for (const key of QUICK_MATCH_HABIT_KEYS) {
+    const val = qmTag(dealbreakers, `qm:${key}:`);
+    if (val) {
+      qm[key] = val;
+      hasQm = true;
+    }
+  }
+  if (hasQm) {
+    profile.quickMatch = qm;
+    if (qm.wfhSchedule && profile.wfhDays === undefined && QM_WFH_TO_DAYS[qm.wfhSchedule] !== undefined) {
+      profile.wfhDays = QM_WFH_TO_DAYS[qm.wfhSchedule];
+    }
+    if (qm.alcohol420 && !profile.drinking && QM_ALCOHOL_TO_DRINKING[qm.alcohol420]) {
+      profile.drinking = QM_ALCOHOL_TO_DRINKING[qm.alcohol420];
+    }
+  }
   return profile;
 }
 

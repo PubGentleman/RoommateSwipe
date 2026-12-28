@@ -66,6 +66,7 @@ import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { VerificationStatusChips } from '../../components/verification/VerificationStatusBadges';
 import { VerifiedOnlyToggle } from '../../components/verification/VerifiedOnlyToggle';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
+import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
 
 const ACCENT = palette.amber; // fill only (dark text on it: tokens.onHostAccent)
 /** M1: pick a text color that reaches 4.5:1 on the current theme background. */
@@ -1942,6 +1943,7 @@ export const BrowseRentersScreen = () => {
           </View>
         </Pressable>
       </Modal>
+          <QuickMatchQuestionPrompt surface="host_renters" isLiveInHost={listings.some((l: any) => (l.hostLivesIn === true || l.host_lives_in === true) && l.roomType !== 'entire' && l.listingType !== 'entire_apartment')} />
     </View>
   );
 };

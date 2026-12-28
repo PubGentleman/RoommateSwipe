@@ -12,6 +12,7 @@ import { Feather } from './VectorIcons';
 import { useAuth } from '../contexts/AuthContext';
 import { getMyProfile, updateProfile } from '../services/profileService';
 import { resetMyApartmentFitCache } from '../hooks/useMyApartmentFit';
+import { getCachedPiSkipSignals } from '../utils/piMatchmaker';
 import {
   QUICK_MATCH_MAX_PER_POPUP,
   QUICK_MATCH_TOTAL,
@@ -23,6 +24,7 @@ import {
   claimQuickMatchPrompt,
   evaluateQuickMatchTrigger,
   getNextQuickMatchQuestion,
+  selectNextPiQuestion,
   quickMatchAnsweredAtKey,
   quickMatchDismissKey,
   quickMatchLocalAnswersKey,
@@ -72,8 +74,10 @@ export interface QuickMatchQuestionModalProps {
   question: QuickMatchQuestion | null;
   /** How many answers were saved in this pop-up so far. */
   answeredInPopup: number;
-  /** 1-based position in the locked 8 (progress pill "Tune your matches · X of 8"). */
+  /** 1-based position in the 24-question library. */
   questionNumber?: number;
+  /** Short warm personalized Pi intro line. */
+  piIntro?: string;
   /** True when another unanswered question remains after the current one. */
   hasMore: boolean;
   saving: boolean;
@@ -85,7 +89,7 @@ export interface QuickMatchQuestionModalProps {
 }
 
 export function QuickMatchQuestionModal({
-  visible, question, answeredInPopup, questionNumber, hasMore, saving, error, saved, onAnswer, onAnswerOneMore, onClose,
+  visible, question, answeredInPopup, questionNumber, piIntro, hasMore, saving, error, saved, onAnswer, onAnswerOneMore, onClose,
 }: QuickMatchQuestionModalProps) {
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === 'web' && width >= 768;
@@ -140,6 +144,7 @@ export function QuickMatchQuestionModal({
             </View>
           ) : (
             <>
+              {piIntro ? <Text style={st.piIntro} testID="quick-match-pi-intro">{piIntro}</Text> : null}
               <View style={st.questionRow}>
                 <Feather name={question.icon} size={20} color={INK} />
                 <Text style={st.question} testID="quick-match-question">{question.prompt}</Text>
@@ -182,12 +187,13 @@ export function QuickMatchQuestionModal({
  * Drop-in controller: decides when to show the pop-up on a browsing screen and saves answers.
  * Safe to mount on several screens; only the focused, first-claiming instance shows it.
  */
-export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | 'explore' }) {
+export function QuickMatchQuestionPrompt({ surface, isLiveInHost }: { surface: 'roommates' | 'explore' | 'host_renters'; isLiveInHost?: boolean }) {
   const { user, applyLocalProfileData } = useAuth() as any;
   const focused = useIsFocused();
   const ownerId = useRef(`${surface}-${Math.random().toString(36).slice(2)}`).current;
   const [visible, setVisible] = useState(false);
   const [question, setQuestion] = useState<QuickMatchQuestion | null>(null);
+  const [piIntro, setPiIntro] = useState<string>('');
   const [snapshot, setSnapshot] = useState<QuickMatchSnapshot | null>(null);
   const [dealbreakers, setDealbreakers] = useState<unknown>(null);
   const [handled, setHandled] = useState<QuickMatchQuestionId[]>([]);
@@ -230,6 +236,8 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
           shownThisSession: readSessionShown(userId),
           swipes: a.swipes,
           listings: a.listings,
+          isLiveInHost,
+          skipSignals: getCachedPiSkipSignals(userId),
         });
         if (!decision.show || !decision.question) {
           releaseQuickMatchPrompt(ownerId);
@@ -239,6 +247,7 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
         setDealbreakers(row?.dealbreakers ?? user?.profileData?.dealbreakers ?? null);
         setSnapshot(snap);
         setQuestion(decision.question);
+        setPiIntro(decision.piIntro || '');
         setHandled([]);
         setAnsweredInPopup(0);
         setSaved(false);
@@ -308,12 +317,19 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
 
   const onAnswerOneMore = useCallback(() => {
     if (!snapshot) return;
-    const next = getNextQuickMatchQuestion(snapshot, handled);
-    if (!next) { void close('done'); return; }
-    setQuestion(next);
+    const picked = selectNextPiQuestion({
+      snapshot,
+      skipIds: handled,
+      skipSignals: getCachedPiSkipSignals(userId),
+      piChatLearningOptIn: user?.piChatLearningOptIn === true || user?.pi_chat_learning_opt_in === true,
+      isLiveInHost,
+    });
+    if (!picked.question) { void close('done'); return; }
+    setQuestion(picked.question);
+    setPiIntro(picked.piIntro);
     setSaved(false);
     setError(null);
-  }, [snapshot, handled, close]);
+  }, [snapshot, handled, close, userId, user, isLiveInHost]);
 
   if (!visible || !question) return null;
   const hasMore = !!snapshot && !!getNextQuickMatchQuestion(snapshot, handled);
@@ -323,6 +339,7 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
       question={question}
       answeredInPopup={answeredInPopup}
       questionNumber={quickMatchQuestionNumber(question.id)}
+      piIntro={piIntro}
       hasMore={hasMore}
       saving={saving}
       error={error}
@@ -353,6 +370,7 @@ const st = StyleSheet.create({
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14, marginTop: 4 },
   kickerIcon: { backgroundColor: '#FFE9E6', borderRadius: 8, padding: 6 },
   kicker: { color: CORAL, fontWeight: '700', fontSize: 12, letterSpacing: 0.6 },
+  piIntro: { color: INK2, fontSize: 13, lineHeight: 18, marginBottom: 8 },
   questionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16, paddingRight: 32 },
   question: { flex: 1, fontSize: 19, fontWeight: '700', color: INK, lineHeight: 26 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

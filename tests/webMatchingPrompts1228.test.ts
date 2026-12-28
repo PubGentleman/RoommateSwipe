@@ -38,11 +38,12 @@ const renter = (over: Record<string, any> = {}) => ({
 const DAY = 24 * 60 * 60 * 1000;
 
 describe('quick match question queue', () => {
-  it('asks the locked 8 questions in Errol locked order (highest matching impact first)', () => {
-    expect(QUICK_MATCH_QUESTIONS.map((q) => q.id)).toEqual([
+  it('asks the locked 8 core questions first in Errol locked order, followed by 16 vetted NYC daily-habit questions (24 total)', () => {
+    expect(QUICK_MATCH_QUESTIONS).toHaveLength(24);
+    expect(QUICK_MATCH_QUESTIONS.slice(0, 8).map((q) => q.id)).toEqual([
       'smoking', 'pets', 'sleepSchedule', 'cleanliness', 'quietHours', 'overnightStays', 'chores', 'socialVibe',
     ]);
-    expect(QUICK_MATCH_QUESTIONS.map((q) => quickMatchQuestionNumber(q.id))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(QUICK_MATCH_QUESTIONS.slice(0, 8).map((q) => quickMatchQuestionNumber(q.id))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const q of QUICK_MATCH_QUESTIONS) expect(q.options.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -190,7 +191,7 @@ describe('quick match answer payloads', () => {
   });
 
   it('"Only outside" is saved and parsed into ranking for both tag spellings (qm:smoking:outside and qm:smoking:only_outside)', () => {
-    const option = QUICK_MATCH_QUESTIONS.find((q) => q.id === 'smoking')!.options.find((o) => o.label === 'Only outside')!;
+    const option = QUICK_MATCH_QUESTIONS.find((q) => q.id === 'smoking')!.options.find((o) => o.value === 'only_outside')!;
     expect(option.value).toBe('only_outside');
     // Writer: the boolean column stays false, the nuance is kept as the private tag qm:smoking:outside.
     const saved = quickMatchProfileUpdate('smoking', option.value, ['no_pets'])!;

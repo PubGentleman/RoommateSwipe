@@ -37,6 +37,8 @@ import { VerificationStatusChips } from '../../../components/verification/Verifi
 import { VerifiedOnlyToggle } from '../../../components/verification/VerifiedOnlyToggle';
 import { isVerifiedStatus } from '../../../utils/verificationBadges';
 import { palette } from '../../../constants/tokens';
+import { QuickMatchQuestionPrompt } from '../../../components/QuickMatchQuestionModal';
+import { recordQuickMatchListing } from '../../../utils/quickMatchQuestions';
 const BUDGETS: { label: string; min: number; max: number }[] = [
   { label: 'Any budget', min: 0, max: 99999 },
   { label: 'Under $1.5K', min: 0, max: 1500 },
@@ -91,6 +93,7 @@ export default function WebHostBrowseRentersScreen() {
   const [piLoading, setPiLoading] = useState(false);
 
   const [selected, setSelected] = useState<AgentRenter | null>(null);
+  useEffect(() => { if (selected?.id) recordQuickMatchListing(selected.id); }, [selected?.id]);
   const hostInvites = useHostInvites();
 
 
@@ -597,6 +600,7 @@ export default function WebHostBrowseRentersScreen() {
           </Pressable>
         </Modal>
       ) : null}
+      <QuickMatchQuestionPrompt surface="host_renters" isLiveInHost={listings.some((l: any) => l.hostLivesIn === true && l.roomType !== 'entire')} />
     </HostShell>
   );
 }

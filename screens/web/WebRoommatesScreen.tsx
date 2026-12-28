@@ -38,12 +38,13 @@ import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/
 import { roommateTagIcon } from '../../theme/cardDesignA1R1';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 import { RoommateSwipeDeck } from '../../components/RoommateSwipeDeck';
-import { orderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, type SwipeViewMode } from '../../utils/roommateSwipe';
+import { orderSwipeDeck, piOrderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, type SwipeViewMode } from '../../utils/roommateSwipe';
+import { loadPiSkipSignals, persistPiSwipeSignal, type PiSwipeSignal } from '../../utils/piMatchmaker';
 import { WebDailyQuestionCard } from '../../components/web/WebDailyQuestionCard';
 import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompletionPrompt';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
-import { recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved } from '../../utils/quickMatchQuestions';
+import { recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved, qmHabitFromTags } from '../../utils/quickMatchQuestions';
 
 type RoommateCard = {
   id: string;
@@ -389,6 +390,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     // Parity with native RoommatesScreen: swiping needs the Silver profile tier.
     if (!guardProfileGate('swipe')) return;
     recordQuickMatchSwipe();
+    if (user.piChatLearningOptIn === true) { void persistPiSwipeSignal(user.id, c, 'pass', true).then(setPiSkipSignals); }
     hide(c.id);
     try { await sendPass(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null); setLastSwipe({ card: c, action: 'pass' }); }
     catch (err: any) {
@@ -401,6 +403,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     if (!user || likedIds.has(c.id)) return;
     if (!guardProfileGate('swipe')) return;
     recordQuickMatchSwipe();
+    if (user.piChatLearningOptIn === true) { void persistPiSwipeSignal(user.id, c, 'like', true).then(setPiSkipSignals); }
     setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
     try { await sendLike(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null); setLastSwipe({ card: c, action: 'like' }); }
     catch (err: any) {
@@ -434,6 +437,12 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const [swipeDoneIds, setSwipeDoneIds] = useState<Set<string>>(new Set());
   // Undo in Swipe view: the restored card is pinned to the front of the deck until the next swipe.
   const [swipeUndoFrontId, setSwipeUndoFrontId] = useState<string | null>(null);
+  const piSessionSeedRef = useRef(`web-rm-${Date.now().toString(36)}`);
+  const [piSkipSignals, setPiSkipSignals] = useState<PiSwipeSignal[]>([]);
+  useEffect(() => {
+    if (!user?.id || user?.piChatLearningOptIn !== true) { setPiSkipSignals([]); return; }
+    void loadPiSkipSignals(user.id, true).then(setPiSkipSignals);
+  }, [user?.id, user?.piChatLearningOptIn]);
   // Blocked this session: never brought back by the deck auto-loop.
   const [blockedRoommateIds, setBlockedRoommateIds] = useState<Set<string>>(new Set());
   const deckLoopArmed = useRef(true);
@@ -492,13 +501,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         )}
                         accessibilityLabel={`Photo of ${c.name}`}
                         testID={'roommate-photos-' + c.id}
-                      />
-                    </Pressable>
-                    {/* M4: actions are siblings of the profile button, never nested inside it */}
-                    {/* R1 Clean Profile: ROOMMATE tag, neighborhood pill and 44px more-options button sit on the photo. */}
-                    <View style={s.cardPhotoTopLeft} pointerEvents="none">
-                      <ListingTypeTag label="ROOMMATE" variant="photoDark" />
-                    </View>
+                      >
                     {/* Match % on the front of the card (Dec 28 2026): color-coded pill on the photo, "New" until enough answers exist. */}
                     {c.match > 0 ? (
                       <View style={s.cardPhotoMatch} pointerEvents="none" testID={'roommate-match-' + c.id}>
@@ -514,6 +517,13 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         ) : null}
                       </View>
                     ) : null}
+                      </CardPhotoCarousel>
+                    </Pressable>
+                    {/* M4: actions are siblings of the profile button, never nested inside it */}
+                    {/* R1 Clean Profile: ROOMMATE tag, neighborhood pill and 44px more-options button sit on the photo. */}
+                    <View style={s.cardPhotoTopLeft} pointerEvents="none">
+                      <ListingTypeTag label="ROOMMATE" variant="photoDark" />
+                    </View>
                     <View style={s.cardPhotoTopRight} pointerEvents="box-none">
                       {c.neighborhood ? (
                         <View style={s.cardHoodPill} pointerEvents="none">
@@ -989,8 +999,29 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           ) : viewMode === 'swipe' ? (
             (() => {
               const exclude = new Set<string>([...hiddenIds, ...swipeDoneIds]);
-              const deck = orderSwipeDeck(filtered, { excludeIds: exclude, keepUserSort: sort !== 'match', frontId: swipeUndoFrontId });
-              const totalInDeck = orderSwipeDeck(filtered, { excludeIds: hiddenIds, keepUserSort: sort !== 'match' }).length;
+              const viewerDb = (user as any)?.profileData?.dealbreakers;
+              const piViewer = {
+                budget: (user as any)?.profileData?.budget ?? (user as any)?.profileData?.budget_max ?? (user as any)?.budget_max ?? null,
+                moveInDate: (user as any)?.profileData?.preferences?.moveInDate ?? null,
+                budgetFlex: qmHabitFromTags(viewerDb, 'budgetFlex') ?? null,
+                moveInFlex: qmHabitFromTags(viewerDb, 'moveInFlex') ?? null,
+                piChatLearningOptIn: user?.piChatLearningOptIn === true,
+              };
+              const deck = piOrderSwipeDeck(filtered, {
+                viewer: piViewer,
+                excludeIds: exclude,
+                keepUserSort: sort !== 'match',
+                frontId: swipeUndoFrontId,
+                skipSignals: piSkipSignals,
+                sessionSeed: piSessionSeedRef.current,
+              });
+              const totalInDeck = piOrderSwipeDeck(filtered, {
+                viewer: piViewer,
+                excludeIds: hiddenIds,
+                keepUserSort: sort !== 'match',
+                skipSignals: piSkipSignals,
+                sessionSeed: piSessionSeedRef.current,
+              }).length;
               const markDone = (id: string) => { setSwipeUndoFrontId(null); setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; }); };
               return (
                 <RoommateSwipeDeck

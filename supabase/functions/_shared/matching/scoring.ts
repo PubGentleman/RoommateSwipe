@@ -1,5 +1,5 @@
 import { BASE_WEIGHTS, CATEGORIES, type Category, DECK } from './config.ts';
-import type { MatchProfile, QuizKey } from './profile.ts';
+import { QUICK_MATCH_HABIT_KEYS, type MatchProfile, type QuickMatchHabitKey, type QuizKey } from './profile.ts';
 import { findDealbreaker, type DealbreakerHit } from './dealbreakers.ts';
 import { mentionsProtectedCharacteristic, isReligionRelatedTag } from './fairHousing.ts';
 import { trainsSim, commuteAreaSim } from './transit.ts';
@@ -86,11 +86,18 @@ export function locationSim(a: MatchProfile, b: MatchProfile, geo?: GeoHelpers):
   return { s: null };
 }
 
+const BUDGET_FLEX_DOLLARS: Record<string, number> = { strict: 0, plus_150: 150, plus_300: 300 };
+
 export function budgetSim(a: MatchProfile, b: MatchProfile): Sim {
   if (!a.budget || !b.budget) return { s: null };
-  const diff = Math.abs(a.budget - b.budget) / Math.max(a.budget, b.budget);
+  const flex = Math.max(
+    BUDGET_FLEX_DOLLARS[a.quickMatch?.budgetFlex ?? ''] ?? 0,
+    BUDGET_FLEX_DOLLARS[b.quickMatch?.budgetFlex ?? ''] ?? 0,
+  );
+  const rawGap = Math.max(0, Math.abs(a.budget - b.budget) - flex);
+  const diff = rawGap / Math.max(a.budget, b.budget);
   const s = diff <= 0.1 ? 1 : clamp01(1 - (diff - 0.1) / 0.5);
-  const fmt = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+  const fmt = (n: number) => `${Math.round(n).toLocaleString('en-US')}`;
   return { s, detail: diff <= 0.1 ? `Budgets within 10% (${fmt(a.budget)} vs ${fmt(b.budget)})` : `Budgets ${fmt(a.budget)} vs ${fmt(b.budget)}` };
 }
 
@@ -209,18 +216,85 @@ export function quizQuestionSim(q: QuizKey, x: string, y: string): number | null
   return null;
 }
 
+const QM_HABIT_ORDINAL: Partial<Record<QuickMatchHabitKey, string[]>> = {
+  wfhSchedule: ['in_person', 'hybrid', 'mostly_wfh'],
+  cookingHabits: ['rarely', 'quick_meals', 'daily_cook', 'shared_dinners'],
+  dishesRule: ['right_away', 'same_day', 'next_morning'],
+  sharedEssentials: ['split_all', 'split_basics', 'buy_own'],
+  thermostatVibe: ['cool', 'balanced', 'warm'],
+  bathroomRoutine: ['quick', 'average', 'private_bath'],
+  shoesInside: ['shoes_off', 'prefer_off', 'shoes_on'],
+  partnerStays: ['rarely', 'one_two', 'three_plus'],
+  hostingFriends: ['quiet', 'dinners', 'love_hosting'],
+  commonAreaAudio: ['headphones', 'low_volume', 'open_lively'],
+  commonAreaStyle: ['minimal', 'cozy', 'flexible'],
+  budgetFlex: ['strict', 'plus_150', 'plus_300'],
+  moveInFlex: ['exact', 'two_weeks', 'one_month', 'flexible'],
+  leaseLength: ['short', 'standard', 'long'],
+};
+
+const QM_HABIT_CLUSTERS: Partial<Record<QuickMatchHabitKey, string[][]>> = {
+  alcohol420: [['neither'], ['social_drinks', '420_friendly', 'both_fine']],
+  houseCommunication: [['direct', 'quick_text'], ['casual']],
+};
+
+const QM_HABIT_DETAIL: Record<QuickMatchHabitKey, string> = {
+  wfhSchedule: 'Similar work-from-home rhythm',
+  cookingHabits: 'Same kitchen & cooking vibe',
+  dishesRule: 'Same dishes & sink standard',
+  sharedEssentials: 'Same approach to shared house basics',
+  thermostatVibe: 'Same apartment temperature vibe',
+  bathroomRoutine: 'Compatible bathroom routines',
+  shoesInside: 'Same shoes-inside house rule',
+  partnerStays: 'Aligned on partner overnight stays',
+  hostingFriends: 'Same vibe on hosting friends',
+  commonAreaAudio: 'Same common-area music & calls style',
+  alcohol420: 'Aligned on drinks & 420 at home',
+  commonAreaStyle: 'Same living room style',
+  houseCommunication: 'Same way of handling house stuff',
+  budgetFlex: 'Aligned on budget flexibility',
+  moveInFlex: 'Aligned on move-in flexibility',
+  leaseLength: 'Same lease length goal',
+};
+
+export function quickMatchHabitSim(key: QuickMatchHabitKey, x: string, y: string): number | null {
+  if (x === y) return 1;
+  if (x === 'flexible' || y === 'flexible' || x === 'varies' || y === 'varies') return 0.7;
+  const ord = QM_HABIT_ORDINAL[key];
+  if (ord) {
+    const i = ord.indexOf(x), j = ord.indexOf(y);
+    if (i < 0 || j < 0) return null;
+    return clamp01(1 - Math.abs(i - j) / Math.max(1, ord.length - 1));
+  }
+  const cl = QM_HABIT_CLUSTERS[key];
+  if (cl) {
+    const ci = cl.findIndex((c) => c.includes(x)), cj = cl.findIndex((c) => c.includes(y));
+    if (ci < 0 || cj < 0) return null;
+    return ci === cj ? 0.75 : 0.2;
+  }
+  return null;
+}
+
 export function habitsSim(a: MatchProfile, b: MatchProfile): Sim {
-  const sims: Array<{ q: QuizKey; s: number }> = [];
+  const sims: Array<{ label: string; s: number }> = [];
   for (const q of ['q1', 'q2', 'q3', 'q4', 'q5'] as QuizKey[]) {
     const x = a.quiz[q], y = b.quiz[q];
     if (!x || !y) continue;
     const s = quizQuestionSim(q, x, y);
-    if (s !== null) sims.push({ q, s });
+    if (s !== null) sims.push({ label: QUIZ_DETAIL[q], s });
+  }
+  if (a.quickMatch && b.quickMatch) {
+    for (const k of QUICK_MATCH_HABIT_KEYS) {
+      const x = a.quickMatch[k], y = b.quickMatch[k];
+      if (!x || !y) continue;
+      const s = quickMatchHabitSim(k, x, y);
+      if (s !== null) sims.push({ label: QM_HABIT_DETAIL[k], s });
+    }
   }
   if (!sims.length) return { s: null };
   const s = sims.reduce((t, v) => t + v.s, 0) / sims.length;
   const best = [...sims].sort((m, n) => n.s - m.s)[0];
-  return { s, detail: best.s >= 0.8 ? QUIZ_DETAIL[best.q] : 'Different household habits on the quiz' };
+  return { s, detail: best.s >= 0.8 ? best.label : 'Different household habits' };
 }
 
 export function expensesSim(a: MatchProfile, b: MatchProfile): Sim {

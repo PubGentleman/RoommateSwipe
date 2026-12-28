@@ -12,7 +12,8 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { extractSmartMatchSignals, deckLoopCandidates, DECK_LOOP_NOTE } from '../../utils/roommateSwipe';
+import { extractSmartMatchSignals, deckLoopCandidates, DECK_LOOP_NOTE, piOrderSwipeDeck } from '../../utils/roommateSwipe';
+import { loadPiSkipSignals, persistPiSwipeSignal } from '../../utils/piMatchmaker';
 import { photoSwipeStep } from '../../utils/photoSwipe';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence, runOnJS, interpolate, FadeInDown } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
@@ -103,7 +104,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
-import { isQuickMatchPromptActive, recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved } from '../../utils/quickMatchQuestions';
+import { isQuickMatchPromptActive, recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved, qmHabitFromTags } from '../../utils/quickMatchQuestions';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
@@ -679,8 +680,25 @@ const RoommatesScreenInner = () => {
       const boostedForTop = boosted.slice(0, topSlots);
       const boostedRemainder = boosted.slice(topSlots);
 
-      // Deck from the server: keep its order (ranked, boosts rotated, exploration slots). Re-sorting by the displayed % undid all of that.
-      const sortedProfiles = usedSupabase ? filteredProfiles : [...boostedForTop, ...boostedRemainder, ...normal];
+      // Pi-controlled deck ordering: practical move-in + budget guardrails with small-pool widening, 2:1 pacing, and opt-in Pi skip-pattern refinement.
+      const piOptIn = (user as any)?.piChatLearningOptIn === true;
+      const piSignals = piOptIn && user?.id ? await loadPiSkipSignals(user.id, true) : [];
+      const viewerDb = (user as any)?.profileData?.dealbreakers;
+      const rawOrdered = usedSupabase ? filteredProfiles : [...boostedForTop, ...boostedRemainder, ...normal];
+      const sortedProfiles = piOrderSwipeDeck(
+        rawOrdered.map((p: any, idx: number) => ({ ...p, deckRank: idx, match: typeof p.compatibility === 'number' ? p.compatibility : undefined })),
+        {
+          viewer: {
+            budget: (user as any)?.profileData?.budget ?? (user as any)?.profileData?.budget_max ?? (user as any)?.budget_max ?? null,
+            moveInDate: (user as any)?.profileData?.preferences?.moveInDate ?? null,
+            budgetFlex: qmHabitFromTags(viewerDb, 'budgetFlex') ?? null,
+            moveInFlex: qmHabitFromTags(viewerDb, 'moveInFlex') ?? null,
+            piChatLearningOptIn: piOptIn,
+          },
+          skipSignals: piSignals,
+          sessionSeed: `native-rm-${user?.id ?? 'anon'}`,
+        },
+      );
       
       sortedProfiles.forEach(p => validateProfileDataConsistency(p));
       setProfiles(sortedProfiles);
@@ -1082,7 +1100,11 @@ const RoommatesScreenInner = () => {
       let supabaseResult: any = null;
       let usedSupabase = false;
       // The % the card showed, stored on the like/pass by record_swipe (draft 131); null when the card had no score.
-      const shownScore = (profiles.find((p) => p.id === profileId) as any)?.compatibility;
+      const swipedCard = profiles.find((p) => p.id === profileId) as any;
+      const shownScore = swipedCard?.compatibility;
+      if ((user as any)?.piChatLearningOptIn === true && user?.id && swipedCard) {
+        void persistPiSwipeSignal(user.id, swipedCard, action === 'nope' ? 'pass' : 'like', true);
+      }
       const storeScore = typeof shownScore === 'number' ? shownScore : null;
 
       try {

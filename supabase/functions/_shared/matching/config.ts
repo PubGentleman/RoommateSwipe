@@ -28,17 +28,24 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number];
 
 /** Base weights. MUST sum to 100 (enforced by a unit test). */
+/**
+ * Weighting balance (Errol, Dec 28 2026):
+ * - Practical logistics (~46%): location (15) + budget (11) + moveIn (5) + commuteArea (10) + transit (5) = 46
+ * - Core 8 household dealbreakers (~35%): sleep (7) + cleanliness (7) + smoking (6) + guests (5) + noise (5) + pets (5) = 35
+ * - Capped daily-habit refinement bucket (~19%, <= 20%): habits (13, covers chores/socialVibe + 16 daily-habit questions) + work (3) + expenses (2) + interests (1) = 19
+ * Unanswered questions remain neutral (never penalizing users who haven't answered all 24).
+ */
 export const BASE_WEIGHTS: Record<Category, number> = {
   location: 15,
   budget: 11,
-  sleep: 10,
-  cleanliness: 10,
-  smoking: 8,
+  sleep: 7,
+  cleanliness: 7,
+  smoking: 6,
   guests: 5,
   noise: 5,
   moveIn: 5,
   pets: 5,
-  habits: 5,
+  habits: 13,
   work: 3,
   expenses: 2,
   interests: 1,
