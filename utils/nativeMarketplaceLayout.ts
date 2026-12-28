@@ -1,3 +1,4 @@
+import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from './cityAreaSearch';
 import { getRhomeColors, rhomeTokens } from '../theme/rhomeTokens';
 import { groupShortlistCountLabel, type VoteTally } from '../services/groupFeaturesService';
 
@@ -132,11 +133,13 @@ export function matchesMarketplaceSearchQuery(
 ): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
+  const area = cityAreaForSearch(rawQuery);
+  if (area) return listingInCityArea(area, item as any);
   const hay = [item.title, item.neighborhood, item.city, item.address, item.description]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
-  return hay.includes(q);
+  return hay.includes(q) || matchesNeighborhoodAlias(q, item.neighborhood);
 }
 
 export interface GroupMemberInitial {

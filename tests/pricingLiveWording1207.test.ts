@@ -37,6 +37,10 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
         // The Pricing page already carried beta wording instead of the Dec 7 lines before this change (pre-existing failure).
         expect(s, f).toContain('Paid upgrades are turned off during beta.');
         expect(s, f).toContain('during beta');
+      } else if (f === 'screens/web/marketing/WebFAQScreen.tsx') {
+        // Batch 2A (Dec 27 2026): the FAQ uses the beta "free to start" wording; the renter line is unchanged.
+        expect(s, f).toContain('Rhome is free to start for renters and hosts during beta. Optional paid upgrades are coming soon.');
+        expect(s, f).toContain(RENTER);
       } else {
         expect(s, f).toContain(CORE);
         expect(s, f).toContain(RENTER);

@@ -1,12 +1,14 @@
 import React from 'react';
-import { View, Text, Platform, StyleSheet } from 'react-native';
+import { View, Text, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MarketingShell, M, Section, Eyebrow, H1, H2, H4, Lead, Row, CTABanner } from './_shell';
+import { MarketingShell, M, Section, Eyebrow, H1, H2, H4, Lead, Row, CTABanner, CARD_SHADOW } from './_shell';
 import { UserIcon, CompassIcon, UsersIcon, HomeIcon, MessageIcon, BookmarkIcon } from '../../../components/ui/LucideIcons';
 import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../../components/ui/DirectionACard';
-import { PiBadge, PI_POWERED_LABEL } from '../../../components/ui/PiBadge';
+import { PI_POWERED_LABEL } from '../../../components/ui/PiBadge';
 
 import { palette } from '../../../constants/tokens';
+import { MarketingPhoto, PhotoBanner } from './_photos';
+import { CityAreasLink } from './_cityAreasLink';
 const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
 const FONT_BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
 
@@ -42,7 +44,7 @@ const STEPS: Array<{
     n: 3,
     key: 'groups',
     title: 'Form groups & message',
-    body: 'Connect with matches, form a group of 2–6 people, and message directly. Messaging hosts is free.',
+    body: 'Connect with matches, form a group of 2–6 people, and message directly. No per-message or per-match fees.',
     asideHead: 'Group tools',
     asideBody: 'Built-in messaging · Shared shortlists · Move-in coordination · Zero per-match fees',
   },
@@ -60,7 +62,7 @@ const STEPS: Array<{
 const TIMELINE = [
   { step: '01', week: 'Week 1–2', title: 'Profile & Discover', body: 'Create your profile and browse NYC rooms and roommates.' },
   { step: '02', week: 'Week 2–3', title: 'Conversations & matches', body: 'Chat with matches and align on budget, timing, and neighborhoods.' },
-  { step: '03', week: 'Week 3–4', title: 'Tours & shortlists', body: 'Message hosts for free and schedule tours with your group.' },
+  { step: '03', week: 'Week 3–4', title: 'Tours & shortlists', body: 'Message hosts directly and schedule tours with your group.' },
   { step: '04', week: 'Week 4–6', title: 'Lease & move in', body: 'Finalize directly with the host or landlord and coordinate move-in.' },
 ];
 
@@ -109,7 +111,7 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
           <SubwayBullets lines={['L', 'M']} commuteText="24 min to Midtown" />
           <AttributeChips items={['Laundry', 'Elevator', 'Furnished']} />
           <View style={ds.piRow}>
-            <PiBadge size={24} mode="light" />
+            <View style={ds.piChip}><Text style={ds.piChipText}>Pi</Text></View>
             <View style={{ flex: 1 }}>
               <Text style={ds.piHead}>Ask Pi about this room</Text>
               <Text style={ds.piSub}>{PI_POWERED_LABEL}</Text>
@@ -128,7 +130,7 @@ function StepDiagram({ stepKey }: { stepKey: StepKey }) {
         </View>
         <View style={ds.frameBody}>
           <View style={ds.fieldRow}><Text style={ds.fieldK}>Group size</Text><Text style={ds.fieldV}>2–6 roommates</Text></View>
-          <View style={ds.fieldRow}><Text style={ds.fieldK}>Host chat</Text><Text style={[ds.fieldV, { color: '#166534' }]}>Free</Text></View>
+          <View style={ds.fieldRow}><Text style={ds.fieldK}>Host chat</Text><Text style={ds.fieldV}>Direct</Text></View>
           <View style={ds.msgBar}>
             <Text style={ds.msgBarLabel}>Shared shortlist · 3 apartments</Text>
           </View>
@@ -159,21 +161,29 @@ export default function WebHowItWorksScreen() {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
+  const { width } = useWindowDimensions();
+  const narrow = width < 560;
 
   return (
     <MarketingShell active="WebHowItWorks">
       <Section bg={M.bg2} pad={52}>
-        <View style={{ alignItems: 'flex-start', maxWidth: 680 }}>
-          <Eyebrow>Step by step</Eyebrow>
-          <H1 style={{ marginTop: 14, marginBottom: 12 }}>How Rhome works</H1>
-          <Lead>From setting your budget and neighborhoods to messaging hosts directly — with clear rules and zero placement fees.</Lead>
-        </View>
+        <Row>
+          <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
+            <Eyebrow>Step by step</Eyebrow>
+            <H1 style={{ marginTop: 14, marginBottom: 12 }}>How Rhome works</H1>
+            <Lead style={{ maxWidth: 560 }}>From setting your budget and neighborhoods to messaging hosts directly — with clear rules and zero placement fees.</Lead>
+            <CityAreasLink style={{ marginTop: 12 }} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, width: '100%' }}>
+            <MarketingPhoto photo="brownstone" height={width < 768 ? 200 : 300} caption />
+          </View>
+        </Row>
       </Section>
 
       {STEPS.map((st, idx) => (
         <Section key={st.n} bg={idx % 2 === 0 ? M.bg : M.bg2} pad={48}>
           <Row reverse={st.reverse}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <View style={ds.stepTop}>
                 <View style={ds.iconBox}>
                   <StepIcon stepKey={st.key} />
@@ -189,22 +199,23 @@ export default function WebHowItWorksScreen() {
                 <Text style={ds.asideBody}>{st.asideBody}</Text>
               </View>
             </View>
-            <View style={{ flex: 1, width: '100%' }}>
+            <View style={{ flex: 1, width: '100%', minWidth: 0 }}>
               <StepDiagram stepKey={st.key} />
             </View>
           </Row>
         </Section>
       ))}
 
-      <Section bg={M.bg} pad={48}>
+      <Section bg={M.bg} pad={56}>
+        <PhotoBanner photo="dinner" height={340} mobileHeight={230} style={{ marginBottom: 48 }} />
         <View style={{ marginBottom: 28 }}>
           <Eyebrow>Timeline</Eyebrow>
           <H2 style={{ marginTop: 12 }}>Typical search rhythm</H2>
         </View>
         <View style={ds.timeline}>
           {TIMELINE.map((tl) => (
-            <View key={tl.week} style={ds.tlRow}>
-              <View style={ds.tlLeft}>
+            <View key={tl.week} style={[ds.tlRow, narrow && { flexDirection: 'column', gap: 10 }]}>
+              <View style={[ds.tlLeft, narrow && { width: 'auto' }]}>
                 <Text style={ds.tlStep}>{tl.step}</Text>
                 <View style={ds.tlWeekBox}>
                   <Text style={ds.tlWeekText}>{tl.week}</Text>
@@ -221,7 +232,7 @@ export default function WebHowItWorksScreen() {
 
       <CTABanner
         title="Ready to get started?"
-        sub="Browse rooms and roommates across New York City. Messaging hosts is free."
+        sub="Browse rooms and roommates across New York City."
         ctaLabel="Join the Waitlist"
         onPress={() => go('WebDownload')}
       />
@@ -229,7 +240,6 @@ export default function WebHowItWorksScreen() {
   );
 }
 
-const CARD_SHADOW = Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {};
 
 const ds = StyleSheet.create({
   stepTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
@@ -243,27 +253,27 @@ const ds = StyleSheet.create({
   },
   stepBadge: {
     borderRadius: 999,
-    backgroundColor: M.primary,
+    backgroundColor: M.primaryLight,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  stepBadgeText: { fontSize: 13, fontWeight: '700', color: M.onPrimary, ...FONT_BODY },
+  stepBadgeText: { fontSize: 14, fontWeight: '700', color: M.primaryText, ...FONT_BODY },
   body: { fontSize: 15.5, color: M.ink2, lineHeight: 25, marginBottom: 18, ...FONT_BODY },
   asideBox: {
     padding: 16,
     backgroundColor: M.bg,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: M.line,
+    borderColor: M.hairline,
     ...CARD_SHADOW,
   },
-  asideHead: { fontSize: 13, fontWeight: '700', color: M.ink, marginBottom: 6, ...FONT_DISPLAY },
-  asideBody: { fontSize: 13.5, color: M.ink2, lineHeight: 21, ...FONT_BODY },
+  asideHead: { fontSize: 14, fontWeight: '700', color: M.ink, marginBottom: 6, ...FONT_DISPLAY },
+  asideBody: { fontSize: 14, color: M.ink2, lineHeight: 21, ...FONT_BODY },
   frame: {
     backgroundColor: M.bg,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: M.line,
+    borderColor: M.hairline,
     overflow: 'hidden',
     ...CARD_SHADOW,
   },
@@ -275,26 +285,28 @@ const ds = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: M.line,
-    backgroundColor: M.bg2,
+    backgroundColor: M.bg,
   },
   frameLabel: { fontSize: 14, fontWeight: '700', color: M.ink, ...FONT_DISPLAY },
-  frameMeta: { fontSize: 13, fontWeight: '600', color: M.ink2, ...FONT_BODY },
+  frameMeta: { fontSize: 14, fontWeight: '600', color: M.ink2, ...FONT_BODY },
   frameBody: { padding: 18, gap: 12 },
   fieldRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     borderBottomWidth: 1,
     borderBottomColor: M.line,
     paddingBottom: 8,
   },
-  fieldK: { fontSize: 13, fontWeight: '600', color: M.ink2, ...FONT_BODY },
-  fieldV: { fontSize: 13.5, fontWeight: '700', color: M.ink, fontVariantNumeric: 'tabular-nums', ...FONT_BODY },
+  fieldK: { fontSize: 14, fontWeight: '600', color: M.ink2, ...FONT_BODY },
+  fieldV: { fontSize: 14, fontWeight: '700', color: M.ink, fontVariantNumeric: 'tabular-nums', ...FONT_BODY },
   optInBox: { backgroundColor: M.bg2, borderRadius: 12, padding: 12, gap: 3 },
-  optInHead: { fontSize: 13, fontWeight: '700', color: M.ink, ...FONT_BODY },
-  optInSub: { fontSize: 12.5, color: M.ink2, ...FONT_BODY },
+  optInHead: { fontSize: 14, fontWeight: '700', color: M.ink, ...FONT_BODY },
+  optInSub: { fontSize: 14, color: M.ink2, ...FONT_BODY },
   rent: { fontSize: 26, fontWeight: '800', color: M.ink, fontVariantNumeric: 'tabular-nums', ...FONT_DISPLAY },
-  mo: { fontSize: 13, fontWeight: '500', color: M.ink2, ...FONT_BODY },
+  mo: { fontSize: 14, fontWeight: '500', color: M.ink2, ...FONT_BODY },
   piRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -303,10 +315,12 @@ const ds = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: M.amberTint,
   },
-  piHead: { fontSize: 13, fontWeight: '700', color: M.ink, ...FONT_BODY },
-  piSub: { fontSize: 12, fontWeight: '500', color: M.amberText, ...FONT_BODY },
+  piChip: { width: 36, height: 36, borderRadius: 999, backgroundColor: M.amber, alignItems: 'center', justifyContent: 'center' },
+  piChipText: { fontSize: 14, fontWeight: '800', color: M.ink, ...FONT_DISPLAY },
+  piHead: { fontSize: 14, fontWeight: '700', color: M.ink, ...FONT_BODY },
+  piSub: { fontSize: 14, fontWeight: '500', color: M.amberText, ...FONT_BODY },
   msgBar: { backgroundColor: M.primaryLight, borderRadius: 12, padding: 12 },
-  msgBarLabel: { fontSize: 13, fontWeight: '700', color: M.ink, ...FONT_BODY },
+  msgBarLabel: { fontSize: 14, fontWeight: '700', color: M.ink, ...FONT_BODY },
   timeline: { gap: 12 },
   tlRow: {
     flexDirection: 'row',
@@ -316,8 +330,8 @@ const ds = StyleSheet.create({
     backgroundColor: M.bg2,
     borderRadius: 16,
   },
-  tlLeft: { width: 132, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tlLeft: { width: 150, flexDirection: 'row', alignItems: 'center', gap: 8 },
   tlStep: { fontSize: 14, fontWeight: '800', color: M.ink, ...FONT_DISPLAY },
   tlWeekBox: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: M.amber },
-  tlWeekText: { fontSize: 12, fontWeight: '700', color: M.ink, ...FONT_BODY },
+  tlWeekText: { fontSize: 14, fontWeight: '700', color: M.ink, ...FONT_BODY },
 });

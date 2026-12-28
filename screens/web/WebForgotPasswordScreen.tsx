@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { C, Button, WebPage } from './_shell';
+import { WebAuthLayout, AuthTitle, AuthSub, AuthLabel, AuthInput, AuthError, AuthButton, AuthLink } from '../../components/auth/AuthD3';
 import { supabase } from '../../lib/supabase';
-import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { isValidEmailFormat } from '../../utils/signupValidation';
 
 export default function WebForgotPasswordScreen() {
@@ -36,40 +35,29 @@ export default function WebForgotPasswordScreen() {
   };
   const onBack = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
   return (
-    <WebPage>
-    <View style={s.page}>
-      <View style={s.card}>
-        <WebBrandLogo height={40} />
-        <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginTop: 24 }}>Forgot password?</Text>
-        <Text style={{ fontSize: 14, color: C.ink3, marginTop: 6 }}>Enter your email and we'll send a reset link</Text>
+    <WebAuthLayout onLogin={onBack} maxWidth={420}>
+      <AuthTitle>Forgot password?</AuthTitle>
+      <AuthSub>Enter your email and we'll send a reset link</AuthSub>
 
-        <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink2, marginTop: 24, marginBottom: 6 }}>Email</Text>
-        <TextInput
-          value={email}
-          onChangeText={(v) => { setEmail(v); if (errorMsg) setErrorMsg(null); }}
-          placeholder="you@example.com"
-          placeholderTextColor={C.ink4}
-          style={s.input}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          accessibilityLabel="Email address"
-        />
-        {trimmed.length > 0 && !validEmail ? (
-          <Text accessibilityRole="alert" style={{ fontSize: 12, color: C.error, marginTop: 6, fontWeight: '600' }}>Enter a valid email address.</Text>
-        ) : errorMsg ? (
-          <Text accessibilityRole="alert" style={{ fontSize: 12, color: C.error, marginTop: 6, fontWeight: '600' }}>{errorMsg}</Text>
-        ) : null}
+      <AuthLabel>Email</AuthLabel>
+      <AuthInput
+        value={email}
+        onChangeText={(v) => { setEmail(v); if (errorMsg) setErrorMsg(null); }}
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+        accessibilityLabel="Email address"
+        onSubmitEditing={onSend}
+      />
+      {trimmed.length > 0 && !validEmail ? (
+        <AuthError>Enter a valid email address.</AuthError>
+      ) : errorMsg ? (
+        <AuthError>{errorMsg}</AuthError>
+      ) : null}
 
-        <Button label={busy ? 'Sending…' : 'Send reset link'} full disabled={!validEmail || busy} onPress={onSend} style={{ marginTop: 20 }} />
-        <Text accessibilityRole="link" onPress={onBack} style={{ fontSize: 13, color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 16 }}>← Back to login</Text>
-      </View>
-    </View>
-    </WebPage>
+      <AuthButton label={busy ? 'Sending…' : 'Send reset link'} disabled={!validEmail || busy} onPress={onSend} style={{ marginTop: 20 }} />
+      <AuthLink label="← Back to login" onPress={onBack} style={{ marginTop: 8 }} />
+    </WebAuthLayout>
   );
 }
-
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: C.bg2, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, backgroundColor: C.bg, padding: 32, borderRadius: 16, borderWidth: 1, borderColor: C.lineLight },
-  input: { height: 48, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
-});

@@ -25,7 +25,20 @@ if (fs.existsSync(headersPath)) {
 }
 
 // 2) robots.txt + sitemap.xml
-const PUBLIC = ['/', '/how-it-works', '/pricing', '/about', '/download', '/faq', '/contact', '/privacy', '/terms'];
+// City area guide pages come from constants/cityAreas.ts (routeBase + each area slug).
+function cityAreaPaths() {
+  const file = path.join(root, 'constants', 'cityAreas.ts');
+  if (!fs.existsSync(file)) return [];
+  const src = fs.readFileSync(file, 'utf8');
+  const out = [];
+  let base = null;
+  for (const m of src.matchAll(/^\s*(routeBase|slug):\s*'([a-z0-9-]+)'/gm)) {
+    if (m[1] === 'routeBase') { base = '/' + m[2]; out.push(base); }
+    else if (base) out.push(base + '/' + m[2]);
+  }
+  return out;
+}
+const PUBLIC = ['/', '/how-it-works', '/pricing', '/about', '/download', '/faq', '/contact', '/privacy', '/terms', ...cityAreaPaths()];
 fs.writeFileSync(
   path.join(dist, 'robots.txt'),
   allow ? `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n'

@@ -143,7 +143,7 @@ describe('P1 streamlining batch', () => {
 
   it('web copy, FAQ TBDs, /waitlist redirect and /about icons', () => {
     const how = read('screens/web/marketing/WebHowItWorksScreen.tsx');
-    expect(how).toContain('Messaging hosts is free.');
+    expect(how).toContain('No per-message or per-match fees.');
     expect(how).not.toMatch(/always free/i);
     expect(read('screens/web/marketing/WebPricingScreen.tsx')).toContain('Free to start for hosts and renters.');
     expect(read('screens/web/marketing/WebFAQScreen.tsx')).not.toContain('TBD');

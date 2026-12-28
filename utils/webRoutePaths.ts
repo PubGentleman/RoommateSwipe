@@ -14,6 +14,8 @@ const LINKED: Record<string, string> = {
   WebPrivacyPolicy: 'privacy',
   WebTermsOfService: 'terms',
   WebContact: 'contact',
+  WebCityAreas: 'boroughs',
+  WebCityArea: 'boroughs/:slug',
   WebDiscover: 'discover',
   WebExplore: 'explore',
   WebRoommates: 'roommates',

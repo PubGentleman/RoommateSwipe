@@ -10,6 +10,7 @@ import { pickAvatar } from '../utils/avatar';
 import { ownNameParts, safeInitials } from '../utils/displayName';
 import { resolveAppRole } from '../utils/roleAccess';
 import { useNativeDiscoverSearch } from './NativeDiscoverChrome';
+import { getCityMarket } from '../constants/cityAreas';
 
 /**
  * CTO-168 (Errol, Dec 27 2026): native iOS/Android renter chrome.
@@ -159,6 +160,7 @@ function NativeAccountDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const items: Array<{ key: string; label: string; icon: any; onPress: () => void }> = [
     { key: 'profile', label: 'Profile', icon: 'user', onPress: () => navigation.navigate('Profile', { screen: 'ProfileMain' }) },
     { key: 'saved', label: 'Saved / Shortlist', icon: 'bookmark', onPress: () => navigation.navigate('Saved') },
+    { key: 'city-areas', label: `${getCityMarket().cityShortName} ${getCityMarket().areaTermPlural}`, icon: 'map', onPress: () => navigation.navigate('CityAreas') },
     { key: 'settings', label: 'Account & Settings', icon: 'settings', onPress: () => navigation.navigate('Profile', { screen: 'Settings' }) },
     { key: 'help', label: 'Help / FAQ', icon: 'help-circle', onPress: () => navigation.navigate('Profile', { screen: 'SupportChat' }) },
     { key: 'pi', label: 'Pi assistant', icon: 'cpu', onPress: () => navigation.navigate('Pi') },

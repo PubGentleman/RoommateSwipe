@@ -1,8 +1,10 @@
 import React from 'react';
-import { View, Text, Platform } from 'react-native';
+import { View, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '../../../components/VectorIcons';
-import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Body, Btn, Card, Grid, StatBox, Row, GradientTile, CTABanner } from './_shell';
+import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Body, Card, Grid, Row, IconCircle, CTABanner } from './_shell';
+import { MarketingPhoto, PhotoBanner } from './_photos';
+import { CityAreasLink } from './_cityAreasLink';
 
 const VALUES = [
   { icon: 'shield' as const, title: 'Trust', body: 'We tell you what we checked and what we did not. ID checks confirm identity only, and you decide who you meet.' },
@@ -19,7 +21,7 @@ export default function WebAboutScreen() {
     <MarketingShell active="WebAbout">
       <Section bg={M.bg2} pad={60}>
         <View style={{ alignItems: 'center' }}>
-          <Eyebrow>Our Story</Eyebrow>
+          <Eyebrow center>Our Story</Eyebrow>
           <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>About Rhome</H1>
           <Lead style={{ maxWidth: 600, textAlign: 'center' }}>We're on a mission to make finding roommates and homes as easy and enjoyable as it should be.</Lead>
         </View>
@@ -33,9 +35,10 @@ export default function WebAboutScreen() {
             <Body>Finding a place to live is one of life's biggest decisions, but it doesn't have to be stressful. At Rhome, we believe everyone deserves an easy, fun way to find compatible roommates and the home that's right for them.</Body>
             <Body>We're building a platform that puts control in your hands, connects you with genuine people who share your values, and makes the entire process transparent and collaborative.</Body>
             <Body>Whether you're a recent grad, a young professional, or just looking for your next move, Rhome is here to help you find your people and your home.</Body>
+            <CityAreasLink />
           </View>
           <View style={{ flex: 1 }}>
-            <GradientTile from={M.primaryLight} to={M.secondaryLight}><Feather name="home" size={64} color={M.ink} /></GradientTile>
+            <MarketingPhoto photo="neighborhood" aspect={4 / 3} caption testID="about-nyc-photo" />
           </View>
         </Row>
       </Section>
@@ -43,23 +46,24 @@ export default function WebAboutScreen() {
       {/* Founding: founder story and team to be written by Errol (TBD). The previous story, team and impact numbers were placeholders and are removed. */}
       <Section bg={M.bg2}>
         <H2 style={{ textAlign: 'center', marginBottom: 24 }}>Where we are</H2>
-        <View style={{ maxWidth: 800, width: '100%', marginHorizontal: 'auto' as any, gap: 16 }}>
+        <Card style={{ maxWidth: 800, width: '100%', marginHorizontal: 'auto' as any, padding: 24 }}>
           <Body>Rhome is in early preview. We're building roommate matching and group apartment search, and we'd love your feedback.</Body>
-        </View>
+        </Card>
+        <PhotoBanner photo="sofa" height={360} mobileHeight={240} style={{ marginTop: 32 }} />
       </Section>
 
       {/* Values */}
-      <Section bg={M.bg2}>
-        <View style={{ alignItems: 'center', marginBottom: 60 }}>
+      <Section bg={M.bg2} style={{ paddingTop: 8 }}>
+        <View style={{ alignItems: 'center', marginBottom: 32 }}>
           <H2>Our Values</H2>
           <Lead style={{ marginTop: 12 }}>What we stand for</Lead>
         </View>
         <Grid cols={3}>
           {VALUES.map((v) => (
             <Card key={v.title}>
-              <View style={{ marginBottom: 20 }}><Feather name={v.icon} size={40} color={M.ink} /></View>
-              <H3 style={{ marginBottom: 12 }}>{v.title}</H3>
-              <Text style={{ color: M.ink2, lineHeight: 27 }}>{v.body}</Text>
+              <View style={{ marginBottom: 16 }}><IconCircle><Feather name={v.icon} size={20} color={M.primaryText} /></IconCircle></View>
+              <H3 style={{ marginBottom: 10 }}>{v.title}</H3>
+              <Body>{v.body}</Body>
             </Card>
           ))}
         </Grid>

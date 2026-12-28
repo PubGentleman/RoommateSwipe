@@ -44,6 +44,8 @@ import WebAboutScreen from '../screens/web/marketing/WebAboutScreen';
 import WebDownloadScreen from '../screens/web/marketing/WebDownloadScreen';
 import WebFAQScreen from '../screens/web/marketing/WebFAQScreen';
 import WebContactScreen from '../screens/web/marketing/WebContactScreen';
+import WebCityAreasScreen from '../screens/web/marketing/WebCityAreasScreen';
+import CityAreasScreen from '../screens/shared/CityAreasScreen';
 import WebAgentGroupsScreen from '../screens/web/agent/WebAgentGroupsScreen';
 import WebAgentBuildGroupScreen from '../screens/web/agent/WebAgentBuildGroupScreen';
 import WebAgentShortlistsScreen from '../screens/web/agent/WebAgentShortlistsScreen';
@@ -212,6 +214,10 @@ export type RootStackParamList = {
   WebPrivacyPolicy: undefined;
   WebTermsOfService: undefined;
   WebFairHousing: undefined;
+  WebCityAreas: undefined;
+  WebCityArea: { slug: string };
+  CityAreas: undefined;
+  CityArea: { slug: string };
   Login: { mode?: 'signup' } | undefined;
   WelcomeHero: undefined;
   NotFound: undefined;
@@ -539,6 +545,8 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebDownload" component={signedOutScreen('WebDownload', WebDownloadScreen)} />
             <Stack.Screen name="WebFAQ" component={signedOutScreen('WebFAQ', WebFAQScreen)} />
             <Stack.Screen name="WebContact" component={signedOutScreen('WebContact', WebContactScreen)} />
+            <Stack.Screen name="WebCityAreas" component={signedOutScreen('WebCityAreas', WebCityAreasScreen)} />
+            <Stack.Screen name="WebCityArea" component={signedOutScreen('WebCityArea', WebCityAreasScreen)} />
             <Stack.Screen name="WebDiscover" component={signedOutScreen('WebDiscover', WebDiscoverScreen)} />
             <Stack.Screen name="WebExplore" component={signedOutScreen('WebExplore', WebExploreAliasScreen)} />
             <Stack.Screen name="WebRoommates" component={signedOutScreen('WebRoommates', WebRoommatesAliasScreen)} />
@@ -915,6 +923,8 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
             <Stack.Screen name="WebFAQ" component={WebFAQScreen} />
             <Stack.Screen name="WebContact" component={WebContactScreen} />
+            <Stack.Screen name="WebCityAreas" component={WebCityAreasScreen} />
+            <Stack.Screen name="WebCityArea" component={WebCityAreasScreen} />
             <Stack.Screen name="WebPlans" component={WebPlansScreen} />
             <Stack.Screen name="WebActivityFeed" component={WebActivityFeedScreen} />
             <Stack.Screen name="WebAIAssistant" component={WebAIAssistantScreen} />
@@ -1040,6 +1050,8 @@ const RootNavigatorInner = () => {
           </>
         ) : (
           <>
+            <Stack.Screen name="CityAreas" component={CityAreasScreen} />
+            <Stack.Screen name="CityArea" component={CityAreasScreen} />
             {/* Signed-in native legal deep links (rhome://privacy, rhome://terms, rhome://fair-housing). */}
             <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={nativeLegalScreenOptions('Terms of Service')} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={nativeLegalScreenOptions('Privacy Policy')} />

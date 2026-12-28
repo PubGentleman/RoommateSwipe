@@ -23,6 +23,9 @@ interface Props {
   activeFilters?: AdvancedPropertyFilter;
   initialCenter?: { lat: number; lng: number };
   bottomInset: number;
+  /** Optional labeled point-of-interest pins (city area guide). Hides the listing controls. */
+  spotPins?: Array<{ id: string; lat: number; lng: number; label: string }>;
+  onSpotSelect?: (id: string | null) => void;
 }
 
 const formatPinPrice = (price: number): string => {
@@ -76,7 +79,7 @@ function isPointInPolygon(
 }
 
 function buildInteractiveLeafletHtml(
-  markers: { id: string; lat: number; lng: number; price: number; title: string; beds: number; baths: number; photo: string; matchPct: number | null; matchColor: string; isSaved: boolean }[],
+  markers: { id: string; lat: number; lng: number; price: number; title: string; beds: number; baths: number; photo: string; matchPct: number | null; matchColor: string; isSaved: boolean; spotLabel?: string }[],
   center: { lat: number; lng: number },
   zoom: number,
   messageToken: string,
@@ -151,7 +154,7 @@ function initMap(){
   L.control.zoom({position:'bottomright'}).addTo(_map);
   var markers=${safeJson};
   var clusterGroup=L.markerClusterGroup({
-    maxClusterRadius:50,
+    maxClusterRadius:${markers.some((m) => m.spotLabel) ? 20 : 50},
     iconCreateFunction:function(cluster){
       var count=cluster.getChildCount();
       return L.divIcon({className:'',html:'<div class="cluster-icon">'+count+'</div>',iconSize:[40,40],iconAnchor:[20,20]});
@@ -162,6 +165,14 @@ function initMap(){
   });
   markers.forEach(function(m){
     var isS=m.isSaved;
+    if(m.spotLabel){
+      var spotIcon=L.divIcon({className:'',html:'<div style="width:30px;height:30px;border-radius:15px;background:${accentColor};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);color:#111111;font:700 13px -apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">'+String(m.spotLabel).replace(/[<>&"]/g,'')+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
+      var spotMarker=L.marker([m.lat,m.lng],{icon:spotIcon});
+      spotMarker.on('click',function(){sendMsg({type:'markerSelect',id:m.id});});
+      clusterGroup.addLayer(spotMarker);
+      _allMarkerLayers.push({marker:spotMarker,id:m.id});
+      return;
+    }
     var icon=L.divIcon({
       className:'',
       html:'<div style="'
@@ -322,7 +333,7 @@ function recenterTo(lat,lng){
 export default function InteractiveMapView({
   properties, savedPropertyIds, hostProfiles, currentUser,
   onPropertySelect, onSaveToggle, onRegionChange,
-  activeFilters, initialCenter, bottomInset,
+  activeFilters, initialCenter, bottomInset, spotPins, onSpotSelect,
 }: Props) {
   const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
@@ -357,6 +368,9 @@ export default function InteractiveMapView({
   }, [propertiesWithCoords, currentUser, initialCenter]);
 
   const mapMarkers = useMemo(() => {
+    if (spotPins) {
+      return spotPins.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, price: 0, title: s.label, beds: 0, baths: 0, photo: '', matchPct: null, matchColor: '', isSaved: false, spotLabel: s.label }));
+    }
     return propertiesWithCoords.map(property => {
       const hostUser = property.hostProfileId ? hostProfiles.get(property.hostProfileId) : null;
       const hostProfile = hostUser ? getUserAsRoommateProfile(hostUser) : null;
@@ -375,11 +389,12 @@ export default function InteractiveMapView({
         isSaved: savedPropertyIds.has(property.id),
       };
     });
-  }, [propertiesWithCoords, hostProfiles, currentUser, savedPropertyIds]);
+  }, [propertiesWithCoords, hostProfiles, currentUser, savedPropertyIds, spotPins]);
 
+  const spotMode = !!spotPins;
   const htmlContent = useMemo(
-    () => buildInteractiveLeafletHtml(mapMarkers, mapCenter, 12, messageToken, isDark),
-    [mapMarkers, mapCenter, messageToken, isDark]
+    () => buildInteractiveLeafletHtml(mapMarkers, mapCenter, 12, messageToken, spotMode ? false : isDark),
+    [mapMarkers, mapCenter, messageToken, isDark, spotMode]
   );
 
   const showPreviewCard = useCallback((id: string | null) => {
@@ -397,6 +412,10 @@ export default function InteractiveMapView({
     try {
       const data = JSON.parse(rawData);
       if (data.token !== messageToken) return;
+      if (onSpotSelect && (data.type === 'markerSelect' || data.type === 'markerDeselect')) {
+        onSpotSelect(data.type === 'markerSelect' ? data.id : null);
+        return;
+      }
       if (data.type === 'markerSelect') {
         showPreviewCard(data.id);
       } else if (data.type === 'markerDeselect') {
@@ -414,7 +433,7 @@ export default function InteractiveMapView({
         setMapError(true);
       }
     } catch {}
-  }, [showPreviewCard, onRegionChange, messageToken]);
+  }, [showPreviewCard, onRegionChange, messageToken, onSpotSelect]);
 
   const injectJS = useCallback((js: string) => {
     if (Platform.OS === 'web') return;
@@ -611,7 +630,7 @@ export default function InteractiveMapView({
         scrollEnabled={false}
         bounces={false}
         overScrollMode="never"
-        nestedScrollEnabled={false}
+        nestedScrollEnabled={spotMode}
         onLoad={() => setMapLoaded(true)}
         onError={(syntheticEvent: { nativeEvent: { description?: string } }) => {
           console.warn('[InteractiveMapView] WebView error:', syntheticEvent.nativeEvent.description);
@@ -621,9 +640,9 @@ export default function InteractiveMapView({
           handleMessage(event.nativeEvent.data);
         }}
       />
-      {countBadge}
-      {controlButtons}
-      {previewCard}
+      {spotMode ? null : countBadge}
+      {spotMode ? null : controlButtons}
+      {spotMode ? null : previewCard}
     </View>
   );
 }
