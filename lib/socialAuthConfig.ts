@@ -108,3 +108,117 @@ export function nameFromMetadata(meta: Record<string, any> | null | undefined): 
 export function isSocialProvider(p: unknown): p is SocialProvider {
   return p === 'google' || p === 'apple' || p === 'facebook';
 }
+
+// ---------------------------------------------------------------------------
+// Google Sign-In on the Rhome domain (free flow: Google -> https://rhomeapp.io/auth/google/callback
+// -> id_token -> supabase.auth.signInWithIdToken). Pure helpers, unit-testable.
+// ---------------------------------------------------------------------------
+
+/** Public OAuth Web client ID (not a secret). Used by web, iOS and Android. */
+export const GOOGLE_WEB_CLIENT_ID_FALLBACK = '646977168344-pg6c04lad1o6oqi27gtno0m8s31jjrtq.apps.googleusercontent.com';
+
+export function googleWebClientId(envValue: string | undefined | null): string {
+  const v = String(envValue ?? '').trim();
+  return v || GOOGLE_WEB_CLIENT_ID_FALLBACK;
+}
+
+/** Registered in Google Cloud as an authorized redirect URI of the Web client. */
+export const GOOGLE_RHOME_REDIRECT_URI = 'https://rhomeapp.io/auth/google/callback';
+/** Fixed native return deep link (the Pages Function always 303s native flows here). */
+export const GOOGLE_NATIVE_RETURN_URL = 'rhome://auth/google/callback';
+export const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
+
+export const GOOGLE_STATE_KEY = 'rhome_google_oauth_state';
+export const GOOGLE_NONCE_KEY = 'rhome_google_oauth_nonce';
+export const GOOGLE_RETURN_KEY = 'rhome_google_oauth_return';
+export const GOOGLE_PENDING_KEY = 'rhome_google_oauth_pending';
+
+export const GOOGLE_SESSION_EXPIRED_MESSAGE = 'Your Google sign-in session expired. Please try again.';
+
+/** The branded rhomeapp.io flow only runs on the production web origins; localhost and previews keep Supabase browser OAuth. */
+export function isRhomeWebOrigin(origin: string | undefined | null): boolean {
+  if (!origin) return false;
+  try {
+    const u = new URL(origin);
+    return u.protocol === 'https:' && (u.hostname === 'rhomeapp.io' || u.hostname === 'www.rhomeapp.io');
+  } catch {
+    return false;
+  }
+}
+
+export type GoogleFlowSurface = 'w' | 'n';
+
+export function makeGoogleState(surface: GoogleFlowSurface, randomHex: string): string {
+  return `${surface}.${randomHex}`;
+}
+
+export function googleStateSurface(state: string | null | undefined): GoogleFlowSurface | null {
+  if (typeof state !== 'string' || !/^[wn]\.[A-Za-z0-9_-]{16,128}$/.test(state)) return null;
+  return state[0] as GoogleFlowSurface;
+}
+
+export function buildGoogleAuthUrl(opts: { clientId: string; state: string; hashedNonce: string }): string {
+  const q = new URLSearchParams({
+    client_id: opts.clientId,
+    redirect_uri: GOOGLE_RHOME_REDIRECT_URI,
+    response_type: 'id_token',
+    response_mode: 'form_post',
+    scope: 'openid email profile',
+    nonce: opts.hashedNonce,
+    state: opts.state,
+    prompt: 'select_account',
+  });
+  return `${GOOGLE_AUTH_ENDPOINT}?${q.toString()}`;
+}
+
+/** In-app path to return to after Google: must be a same-origin path ("/x"), never "//host" or "/\\host". */
+export function sanitizeReturnPath(p: unknown): string {
+  if (typeof p !== 'string' || !p.startsWith('/') || p.startsWith('//')) return '/';
+  for (let i = 0; i < p.length; i++) {
+    const c = p.charCodeAt(i);
+    if (c < 32 || c === 92) return '/';
+  }
+  if (p.startsWith('/auth/google/callback')) return '/';
+  return p;
+}
+
+export interface GoogleCallbackParams {
+  idToken: string | null;
+  state: string | null;
+  error: string | null;
+  errorDescription: string | null;
+}
+
+/** Read id_token / state / error from the native return URL (query or fragment). */
+export function parseGoogleNativeReturn(url: string): GoogleCallbackParams {
+  const empty = { idToken: null, state: null, error: null, errorDescription: null };
+  let u: URL;
+  try { u = new URL(url); } catch { return empty; }
+  const hash = new URLSearchParams(u.hash.replace(/^#/, ''));
+  const get = (k: string) => u.searchParams.get(k) ?? hash.get(k);
+  return {
+    idToken: get('id_token'),
+    state: get('state'),
+    error: get('error'),
+    errorDescription: get('error_description'),
+  };
+}
+
+export function friendlyGoogleError(code: string | null | undefined, description?: string | null): string {
+  if (code === 'access_denied') return 'Sign-in was cancelled.';
+  if (code === 'google_session_expired' || code === 'invalid_state') return GOOGLE_SESSION_EXPIRED_MESSAGE;
+  const raw = description ? description.replace(/\+/g, ' ').slice(0, 200) : '';
+  return raw || 'Google sign-in failed. Please try again.';
+}
+
+/** Lower-case hex SHA-256 of a string, using WebCrypto (browsers). */
+export async function sha256HexWeb(input: string): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('Secure hashing is not available in this browser.');
+  const digest = await subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function randomHexFromBytes(bytes: Uint8Array | number[]): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}

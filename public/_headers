@@ -60,3 +60,9 @@
 /assets/*/*.ttf
   Content-Type: font/ttf
   Access-Control-Allow-Origin: *
+
+# Google Sign-In callback (Pages Function): never cache, never leak the URL as a referrer.
+/auth/google/callback
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
