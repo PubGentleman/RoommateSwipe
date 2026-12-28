@@ -1,3 +1,5 @@
+import { formatProximity, walkMinutesFor } from '../utils/areaSpotlight';
+
 const OVERPASS_URLS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -238,5 +240,5 @@ export async function fetchAreaInfo(lat: number, lng: number): Promise<AreaInfo 
 export function formatNearestAmenity(amenities: NearbyAmenity[]): string {
   if (amenities.length === 0) return 'None found nearby';
   const nearest = amenities[0];
-  return `${nearest.name} (${nearest.distanceMi} mi)`;
+  return `${nearest.name} (${formatProximity(walkMinutesFor(Number(nearest.distanceMi) * 1609.344))})`;
 }

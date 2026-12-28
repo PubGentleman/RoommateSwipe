@@ -307,7 +307,7 @@ describe('flag and wiring', () => {
     expect(read('services/savedListingService.ts')).toMatch(/event: 'renter_save'/);
   });
   it('screens show both scores and the host-side pill; the listing flow has About you; the prompt is mounted', () => {
-    for (const f of ['screens/web/WebExploreScreen.tsx', 'screens/web/WebListingDetailScreen.tsx', 'screens/renter/ExploreScreen.tsx']) expect(read(f), f).toContain('<FitWithHostRow');
+    for (const f of ['screens/web/WebListingDetailScreen.tsx', 'screens/renter/ExploreScreen.tsx']) expect(read(f), f).toContain('<FitWithHostRow');
     for (const f of ['screens/host/HostInquiriesScreen.tsx', 'screens/web/WebHostInquiriesScreen.tsx']) expect(read(f), f).toContain('<HostRenterScorePill');
     for (const f of ['screens/web/WebCreateListingScreen.tsx', 'screens/host/CreateEditListingScreen.tsx']) expect(read(f), f).toContain('useLiveInAboutYou(');
     expect(read('App.tsx')).toContain('<HostRenterSearchPrompt />');

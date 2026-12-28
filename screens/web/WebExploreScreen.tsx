@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings, unhideListingForSession } from '../../utils/hiddenListingsSession';
 import { listingCardWidth } from '../../utils/listingCardWidth';
+import { A1ApartmentCard } from '../../components/listingDetail/A1ApartmentCard';
+import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
+import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, useWindowDimensions, Modal, Image, ActivityIndicator, Platform } from 'react-native';
@@ -156,7 +159,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const [lastPassed, setLastPassed] = useState<{ id: string; title: string } | null>(null);
   const [interestedIds, setInterestedIds] = useState<Set<string>>(() => new Set());
   const [interestCountOverrides, setInterestCountOverrides] = useState<Record<string, number>>({});
-  const [piListing, setPiListing] = useState<WebListing | null>(null);
+  const [tourListing, setTourListing] = useState<WebListing | null>(null);
   const nav = useNavigation<any>();
   const route = useRoute<any>();
   const savedSearchId: string | undefined = route?.params?.savedSearchId;
@@ -189,7 +192,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   // Wide desktop keeps the list beside the map; narrower screens swap the list for the map.
   const showMap = mapOpen && width >= 1100;
   const fullMap = mapOpen && !showMap;
-  const marketCols = width >= 1100 ? 3 : 2;
+  const [gridW, setGridW] = useState(0);
+  // Design Batch 1: keep A1 cards wide enough for the 3-segment action strip beside the sidebar and rail.
+  const maxCols = width >= 1100 ? 3 : 2;
+  const marketCols = gridW > 0 ? Math.max(1, Math.min(maxCols, Math.floor((gridW + 16) / 356))) : maxCols;
   const showMarketRail = width >= 1200 && !mapOpen;
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
   // Search text intentionally does NOT persist between visits — it always
@@ -1026,7 +1032,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           ) : null}
           {/* Pass 20: sort header lives in its own full-width row, outside the card flow, so the card grid starts in column 1. */}
           {compactMobile ? null : (
-          <View style={s.sortHeader} testID="explore-sort-header">
+          <View style={s.sortHeader} testID="explore-sort-header" onLayout={(e) => setGridW(Math.round(e.nativeEvent.layout.width))}>
           <SortedByFitBar
             active={fitSortOn}
             onSelect={(on) => { setFitSortOn(on); if (on) setSortMode('default'); }}
@@ -1066,186 +1072,61 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           </View>
           )}
           {loadState === 'ready' && displayListings.map((l) => {
-            const typeTag = getListingTypeTagLabel(l.type, l.type === 'Entire Unit' || /studio|entire|whole/i.test(l.meta || ''));
-            const savedNow = saved.includes(l.id);
-            const tInfo = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
-            const groupEligible = listingEligibleForGroup(l as any);
+            const whole = l.type === 'Entire Unit';
+            const interested = interestedIds.has(l.id);
+            const fr = fitSortOn ? fitReasonById.get(l.id) : undefined;
+            const cardFit = fr ? myFit.fitFor(l) : null;
+            const unifiedScore = cardFit?.status === 'ok' ? cardFit.score : fr?.score ?? null;
+            const shortlist = groupSeeker && !!myGroupId && listingEligibleForGroup(l as any);
             return (
-              <View key={l.id} style={[s.card, compactMobile ? { width: '100%' } : listingCardWidth(marketCols), { borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }]} testID={'listing-card-' + l.id}>
-                {/* A1 Clean Marketplace: the unit-type tag (and BOOSTED) move from the blank bar above the photo onto the photo as pills. */}
-                <Pressable onPress={() => onCardPress(l.id)} accessibilityRole="button" accessibilityLabel={`Open ${l.title || l.neighborhood} ${l.price}`}>
-                  <CardPhotoCarousel
-                    photos={l.photos}
-                    fallbackPhoto={l.photo}
-                    style={[s.cardImg, { backgroundColor: LIGHT.surface2 }]}
-                    placeholder={<Text style={s.photoPlaceholderText}>Photo</Text>}
-                    accessibilityLabel={`Photo of ${l.title || l.neighborhood}`}
-                    testID={'card-photos-' + l.id}
-                  >
-                    <View style={s.cardPhotoTagRow} pointerEvents="none" testID={'card-tag-row-' + l.id}>
-                      <ListingTypeTag label={typeTag} variant="photoFrosted" />
-                      {l.boosted ? <Text style={s.cardBoostedPill}>BOOSTED</Text> : null}
-                    </View>
-                    <ApartmentCardPhotoActions
-                      listingId={l.id}
-                      title={l.title}
-                      neighborhood={l.neighborhood}
-                      priceLabel={l.price}
-                      compact={compactMobile}
-                      onHide={() => {
-                        hideListingForSession(l.id);
-                        setPassedIds((arr) => (arr.includes(l.id) ? arr : [...arr, l.id]));
-                        setLastPassed({ id: l.id, title: l.title || l.neighborhood });
-                      }}
-                      hideTestID={'hide-listing-' + l.id}
-                      shareTestID={'share-listing-' + l.id}
-                    />
-                  </CardPhotoCarousel>
-                </Pressable>
-                <View style={s.cardBody}>
-                  <Pressable onPress={() => onCardPress(l.id)}>
-                    {(() => {
-                      const perPerson = formatPerPersonSplit({
-                        monthlyRent: l.rent,
-                        bedroomsNum: l.bedroomsNum,
-                        roomType: l.type,
-                        roomTypeRaw: l.roomTypeRaw,
-                        listingType: l.listingType,
-                        perRoomPrice: l.perRoomPrice,
-                      });
-                      return (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7 }}>
-                          <Text style={s.cardPrice} testID={l.perRoomPrice ? 'card-rooms-from-' + l.id : undefined}>
-                            {l.price.replace('/mo', '')}/mo · {l.neighborhood || 'NYC'}
-                          </Text>
-                          {perPerson ? (
-                            <View
-                              style={{ backgroundColor: '#FFF0EE', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginLeft: 'auto' as any }}
-                              testID={'card-per-person-' + l.id}
-                            >
-                              <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>{perPerson.label}</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                      );
-                    })()}
-                    {l.title ? <Text style={s.cardTitle} numberOfLines={2} testID={'desktop-card-title-' + l.id}>{l.title}</Text> : null}
-                    <Text style={s.cardMeta} numberOfLines={2} testID={'card-title-' + l.id}>
-                      {l.rooms && l.rooms.length ? `${roomsOpenText(l.rooms)} · ` : ''}{l.meta || typeTag}
-                      {(() => {
-                        const label = l.availableDate ? formatAvailableMoveIn(l.availableDate) : null;
-                        return label ? <Text testID={'card-movein-' + l.id}>{` · ${label}`}</Text> : null;
-                      })()}
-                    </Text>
-                    {(() => {
-                      const metaInput = {
-                        monthlyRent: l.rent,
-                        depositMode: l.depositMode,
-                        securityDeposit: l.securityDeposit,
-                        noFee: l.noFee,
-                        brokerFee: l.brokerFee,
-                        createdAt: l.createdAt,
-                        amenities: l.amenities,
-                        amenityIds: l.amenityIds,
-                        privateBath: l.privateBath,
-                        petsAllowed: l.petsAllowed,
-                        petPolicy: l.petPolicy,
-                        rooms: l.rooms,
-                      };
-                      const upfront = formatUpfrontCostTag(metaInput);
-                      const freshness = formatFreshnessBadge(l.createdAt);
-                      const dealbreakers = extractDealbreakers(metaInput, 3);
-                      const liveInterestCount = interestCountOverrides[l.id] ?? l.interestCount ?? 0;
-                      const rawFacts = listingCardFactChips({ hostLivesIn: l.hostLivesIn, leaseTerm: l.leaseTerm, leaseTermsOffered: l.leaseTermsOffered, propertyType: l.propertyType, amenities: l.amenities, amenityIds: l.amenityIds }, 6);
-                      const facts = dedupeFactChips(rawFacts, dealbreakers, upfront);
-                      return (
-                        <>
-                          <ApartmentCardMetaBadges
-                            upfrontCostTag={upfront}
-                            freshnessBadge={freshness}
-                            interestCount={liveInterestCount}
-                            dealbreakers={dealbreakers}
-                            compact={compactMobile}
-                            testIDPrefix={'card-meta-' + l.id}
-                          />
-                          {facts.length ? (
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 4, paddingVertical: 2 }} testID={'card-facts-' + l.id}>
-                              {facts.slice(0, 6).map((f) => (
-                                <View key={f} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
-                                  <Feather name={factChipIcon(f) as any} size={15} color="#4A4F55" />
-                                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#1F2937' }}>{f}</Text>
-                                </View>
-                              ))}
-                            </View>
-                          ) : null}
-                        </>
-                      );
-                    })()}
-                  </Pressable>
-                  <CardHostRow host={l.host} hostLivesIn={l.hostLivesIn} testID={'card-host-' + l.id} />
-                  <View testID={'desktop-card-transit-' + l.id}>
-                    <WebTransitRow view={tInfo.view} myLines={myTransit.preferredLines} commuteMin={tInfo.commuteMin} commuteApprox={tInfo.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} readable />
-                  </View>
-                  <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} readable />
-                  {/* A1 warm Pi strip: fit prompt / % fit on the left, amber Ask Pi pill on the right. */}
-                  <View style={s.piStrip} testID={'card-pi-strip-' + l.id}>
-                    <View style={s.piStripLeft}>
-                      {(() => {
-                        const cardFit = myFit.fitFor(l);
-                        const fr = fitReasonById.get(l.id);
-                        // Unify badge score and Pi fit line score so they never contradict each other on the same card.
-                        const unifiedScore = cardFit?.status === 'ok' ? cardFit.score : fr?.score ?? null;
-                        return (
-                          <>
-                            <FitWithHostRow listing={l} fit={cardFit} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} readable />
-                            {fitSortOn && fr ? <FitReasonLine reason={fr.reason} score={unifiedScore} /> : null}
-                          </>
-                        );
-                      })()}
-                    </View>
-                    <Pressable
-                      onPress={() => setPiListing(l)}
-                      testID={'pi-trigger-listing-' + l.id}
-                      style={s.piPill}
-                      accessibilityRole="button"
-                      accessibilityLabel={fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}
-                    >
-                      <View style={s.piGlyph}><Text style={s.piGlyphText}>π</Text></View>
-                      <Text style={s.piPillText}>{fitSortOn ? 'Sorted by Fit' : 'Ask Pi'}</Text>
-                    </Pressable>
-                  </View>
-                  {groupSeeker && myGroupId && groupEligible ? (
-                    <Pressable
-                      onPress={() => { void toggleGroupShortlist(l.id); }}
-                      disabled={shortlistBusyIds.has(l.id)}
-                      testID={'group-shortlist-btn-' + l.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: shortlistedIds.has(l.id), disabled: shortlistBusyIds.has(l.id) }}
-                      style={{
-                        marginTop: 6, alignSelf: 'stretch', justifyContent: 'center', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6,
-                        paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12,
-                        backgroundColor: shortlistedIds.has(l.id) ? LIGHT.coralTint : LIGHT.surface2,
-                      }}
-                    >
-                      <Feather name={shortlistedIds.has(l.id) ? 'check' : 'plus'} size={13} color="#111111" />
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>
-                        {shortlistedIds.has(l.id) ? 'On group shortlist' : 'Add to group shortlist'}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-                <ApartmentCardActionBar
-                  saved={savedNow}
-                  interested={interestedIds.has(l.id)}
-                  compact={compactMobile}
-                  onSave={() => toggleSaved(l.id)}
-                  onInterested={() => { void handleCardInterest(l, false); }}
-                  onSuper={() => { void handleCardInterest(l, true); }}
-                  saveTestID={'explore-save-' + l.id}
-                  interestedTestID={'interested-listing-' + l.id}
-                  superTestID={'super-listing-' + l.id}
-                />
-              </View>
+              <A1ApartmentCard
+                key={l.id}
+                data={{
+                  id: l.id, title: l.title, photos: l.photos, photo: l.photo, rent: l.rent, priceLabel: l.price, perRoomPrice: l.perRoomPrice,
+                  bedrooms: l.bedroomsNum, bathrooms: l.bathrooms, sqft: l.sqft, whole,
+                  roomLabel: l.type === 'Shared Room' ? 'Shared room' : 'Private room',
+                  roomType: l.type, roomTypeRaw: l.roomTypeRaw, listingType: l.listingType,
+                  address: l.address, neighborhood: l.transitNeighborhood ?? l.neighborhood, city: l.city, lat: l.lat, lng: l.lng, transitInfo: l.transitInfo,
+                  amenities: l.amenityIds, description: l.description, noFee: l.noFee, brokerFee: l.brokerFee, boosted: l.boosted,
+                }}
+                desktop={!compactMobile}
+                saved={saved.includes(l.id)}
+                onOpen={() => onCardPress(l.id)}
+                onSave={() => toggleSaved(l.id)}
+                onPrimary={() => {
+                  if (!whole) { void handleCardInterest(l, false); return; }
+                  if (!authUser?.id) {
+                    notify('Create a free account to request a tour with this host.');
+                    try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
+                    return;
+                  }
+                  setTourListing(l);
+                }}
+                primaryLabel={whole ? 'Request a tour' : interested ? 'Interested' : "I'm interested"}
+                primaryDone={!whole && interested}
+                style={[compactMobile ? { width: '100%' } : listingCardWidth(marketCols), { marginBottom: 8 }]}
+                testID={'listing-card-' + l.id}
+                saveTestID={'explore-save-' + l.id}
+                primaryTestID={(whole ? 'tour-listing-' : 'interested-listing-') + l.id}
+                extra={fr || shortlist ? (
+                  <>
+                    {fr ? <FitReasonLine reason={fr.reason} score={unifiedScore} /> : null}
+                    {shortlist ? (
+                      <Pressable
+                        onPress={() => { void toggleGroupShortlist(l.id); }}
+                        disabled={shortlistBusyIds.has(l.id)}
+                        testID={'group-shortlist-btn-' + l.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: shortlistedIds.has(l.id), disabled: shortlistBusyIds.has(l.id) }}
+                        style={{ alignSelf: 'stretch', justifyContent: 'center', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 12, backgroundColor: shortlistedIds.has(l.id) ? LIGHT.coralTint : LIGHT.surface2 }}
+                      >
+                        <Feather name={shortlistedIds.has(l.id) ? 'check' : 'plus'} size={14} color="#111111" />
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>{shortlistedIds.has(l.id) ? 'On group shortlist' : 'Add to group shortlist'}</Text>
+                      </Pressable>
+                    ) : null}
+                  </>
+                ) : null}
+              />
             );
           })}
                   {false && canUseGroups && compactMobile ? (
@@ -1445,20 +1326,17 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         setFiltersOpen(false);
       }}
     />
-    <PiExplanationDrawer
-      visible={!!piListing}
-      title={piListing ? `Ask Pi: ${piListing.neighborhood}` : 'Ask Pi about this room'}
-      onClose={() => setPiListing(null)}
-      reasons={piListing ? [
-        `Price: ${piListing.price}${piListing.rooms?.length ? ` (${roomsOpenText(piListing.rooms)})` : ''}`,
-        `Details: ${piListing.meta || 'Listing details available on detail page.'}`,
-        ...(piListing.amenities?.length ? [`Amenities: ${piListing.amenities.slice(0, 5).join(', ')}`] : []),
-        'Messaging the host on this listing is free.',
-      ] : []}
-      footnote="Pi summarizes listing facts entered by the host. Pi chat learning is off by default and strictly opt-in."
-      actionLabel="Open full chat with Pi"
-      onAction={() => { setPiListing(null); openAi(); }}
-    />
+    {tourListing ? (
+      <ApartmentInquirySheet
+        visible
+        initialKind="tour"
+        listingId={tourListing.id}
+        listingTitle={tourListing.title || tourListing.neighborhood}
+        p={WEB_WHOLE_PALETTE}
+        onClose={() => setTourListing(null)}
+        onSent={(r) => { setTourListing(null); notify(r.kind === 'tour' ? 'Tour request sent. Track it in My apartments.' : 'Message sent. Track it in My apartments.'); }}
+      />
+    ) : null}
     </StandaloneMobileScroll>
     </Wrap>
   );

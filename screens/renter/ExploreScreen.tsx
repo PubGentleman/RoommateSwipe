@@ -50,6 +50,16 @@ import { Property, PropertyFilter, AdvancedPropertyFilter, User, RoommateProfile
 import AdvancedFilterSheet from '../../components/AdvancedFilterSheet';
 import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
 import { MarketplaceGridCard } from '../../components/MarketplaceGridCard';
+import { A1ApartmentCard, a1FromProperty } from '../../components/listingDetail/A1ApartmentCard';
+import { AreaSpotlightCard } from '../../components/listingDetail/AreaSpotlightCard';
+import { LeaseDetailsCard } from '../../components/listingDetail/LeaseDetailsCard';
+import { GettingAround } from '../../components/listingDetail/GettingAround';
+import { AllPhotosModal, DetailThumbnails, ShowAllPhotosBadge } from '../../components/listingDetail/DetailGallery';
+import { AskPiPill } from '../../components/listingDetail/DetailActions';
+import { BatchCard } from '../../components/listingDetail/BatchPrimitives';
+import { leaseTermLabel } from '../../utils/leaseTerm';
+import { enforcePiProximity } from '../../supabase/functions/_shared/piProximity';
+import { formatProximity, walkMinutesFor } from '../../utils/areaSpotlight';
 import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
 import { CardHostRow } from '../../components/CardHostRow';
 import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
@@ -373,6 +383,7 @@ export const ExploreScreen = () => {
   const [showUnifiedInterestSheet, setShowUnifiedInterestSheet] = useState(false);
   // CTO-55: whole-apartment renters on a whole-unit listing get the tour request / message sheet (draft 161).
   const [aptSheetFor, setAptSheetFor] = useState<Property | null>(null);
+  const [allPhotosOpen, setAllPhotosOpen] = useState(false);
   // Keep conditionally-mounted sheets alive until their Modal has dismissed (prevents a stuck invisible layer on iOS
   // that swallows bottom tab-bar taps).
   const aptSheetMounted = useKeepMountedWhileClosing(!!aptSheetFor);
@@ -2079,478 +2090,72 @@ export const ExploreScreen = () => {
 
 
   const renderProperty = useCallback(({ item, index }: { item: Property; index: number }) => {
-    const hostUser = item.hostProfileId ? hostProfiles.get(item.hostProfileId) : null;
-    const hostProfile = hostUser ? getUserAsRoommateProfile(hostUser) : null;
-    const compatibility = hostProfile && user ? calculateCompatibility(user, hostProfile) : null;
-    const hostName = hostUser?.name || item.hostName || 'Host';
-    const hostInitials = getInitials(hostName);
-    const avatarGradient = getAvatarGradient(item.hostProfileId || item.id);
-    const isPetFriendly = item.amenities?.some(a => a.toLowerCase().includes('pet'));
-    const laundryType = item.amenities?.find(a =>
-      a.toLowerCase().includes('in-unit') || a.toLowerCase().includes('in unit') ||
-      a.toLowerCase().includes('washer') || a.toLowerCase().includes('dryer')
-    )
-      ? 'In-unit'
-      : item.amenities?.find(a =>
-          a.toLowerCase().includes('in-building') || a.toLowerCase().includes('laundry room') ||
-          a.toLowerCase().includes('shared laundry') || a.toLowerCase() === 'laundry'
-        )
-        ? 'Laundry'
-        : null;
-    const itemHostType: HostType = (item.hostType || hostUser?.hostType || 'individual') as HostType;
-    const showMatch = shouldShowMatchScore(itemHostType) && shouldShowListingCompatibility(item);
-
     const isBoostedActive = item.listingBoost?.isActive && new Date(item.listingBoost.expiresAt) > new Date();
     const boostType = isBoostedActive ? (item.listingBoost as any)?.boostType as 'quick' | 'standard' | 'extended' | undefined : undefined;
-
-    return (
-      <Pressable
-        ref={index === 0 ? exploreTour.setRef('listingCard') : undefined}
-        onLayout={() => {
-          trackImpression(item.id, 'card_view', { boostType, section: 'main_feed' });
-        }}
-        style={[
-          styles.propCard,
-          isBoostedActive ? {
-            borderWidth: 1,
-            borderColor: item.listingBoost?.includesFeaturedBadge
-              ? 'rgba(255, 215, 0, 0.3)'
-              : 'rgba(96, 165, 250, 0.25)',
-          } : null,
-        ]}
-        accessibilityLabel={`${item.title}, $${item.price?.toLocaleString()} per month, ${item.bedrooms} bedroom${item.bedrooms !== 1 ? 's' : ''}`}
-        {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
-        onPress={() => {
-          const viewCheck = canViewListing();
-          if (!viewCheck.canView) {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            setPaywallFeature('Unlimited Listing Views');
-            setPaywallPlan('plus');
-            setShowPaywall(true);
-            return;
-          }
-          trackImpression(item.id, 'detail_view', { boostType, section: 'main_feed' });
-          useListingView();
-          setSelectedProperty(item);
-          setPhotoIndex(0);
-          setShowPropertyDetail(true);
-        }}
-      >
-        {/* Wave 1 D3 P2: inner clip frame so Android elevation on the outer card is not clipped by overflow:'hidden'. */}
-        <View style={styles.propCardClip}>
-        <View style={styles.cardPhoto}>
-          <CardPhotoCarousel
-            photos={item.photos}
-            fallbackPhoto={(item as any).images?.[0]}
-            style={styles.photoBg}
-            placeholder={<ListingPhoto photos={item.photos} uri={(item as any).images?.[0]} style={styles.photoBg} accessibilityLabel={`Photo of ${item.title}`} />}
-            accessibilityLabel={`Photo of ${item.title}`}
-            testID={`explore-card-photos-${item.id}`}
-          />
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.88)']}
-            style={styles.photoGradient}
-            pointerEvents="none"
-          />
-          <View style={styles.photoTags}>
-            {item.propertyType ? (
-              <View style={item.propertyType === 'lease' ? styles.tagLease : styles.tagSublet}>
-                <Text style={styles.tagText}>{item.propertyType.toUpperCase()}</Text>
-              </View>
-            ) : null}
-            <View style={item.roomType === 'entire' ? styles.tagEntire : styles.tagRoom}>
-              <Text style={[styles.tagText]}>
-                {item.roomType === 'entire' ? 'ENTIRE UNIT' : item.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM'}
-              </Text>
-            </View>
-            {item.featured ? (
-              <View style={styles.tagFeatured}>
-                <Feather name="star" size={9} color="#1a1200" />
-                <Text style={[styles.tagText, { color: '#1a1200', marginLeft: 3 }]}>FEATURED</Text>
-              </View>
-            ) : null}
-            {!item.featured &&
-             item.listingBoost?.isActive &&
-             item.listingBoost?.includesFeaturedBadge &&
-             new Date(item.listingBoost.expiresAt) > new Date() ? (
-              <View style={styles.boostFeaturedBadge}>
-                <Feather name="star" size={9} color="#1a1200" />
-                {/* Paid boost: always say it is boosted, not just "featured". */}
-                <Text style={[styles.tagText, { color: '#1a1200', marginLeft: 3 }]}>BOOSTED · FEATURED</Text>
-              </View>
-            ) : null}
-            {!item.featured &&
-             item.listingBoost?.isActive &&
-             !item.listingBoost?.includesFeaturedBadge &&
-             new Date(item.listingBoost.expiresAt) > new Date() ? (
-              <View style={styles.quickBoostBadge}>
-                <Feather name="zap" size={9} color="#111111" />
-                <Text style={[styles.tagText, { color: '#111111', marginLeft: 2 }]}>BOOSTED</Text>
-              </View>
-            ) : null}
-            {item.listingBoost?.isActive &&
-             item.listingBoost?.includesTopPicks &&
-             new Date(item.listingBoost.expiresAt) > new Date() ? (
-              <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: palette.amber,
-                paddingHorizontal: 7,
-                paddingVertical: 3,
-                borderRadius: 5,
-                gap: 3,
-              }}>
-                <Feather name="award" size={9} color="#fff" />
-                <Text style={[styles.tagText, { color: theme.text }]}>BOOSTED · TOP PICK</Text>
-              </View>
-            ) : null}
-          </View>
-          <ApartmentCardPhotoActions
-            listingId={item.id}
-            title={item.title}
-            neighborhood={item.neighborhood}
-            priceLabel={(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)) || `$${item.price.toLocaleString()}/mo`}
-            onHide={() => hideListing(item.id)}
-            hideTestID={`explore-card-hide-${item.id}`}
-            shareTestID={`explore-card-share-${item.id}`}
-          />
-          <View style={styles.photoBottom}>
-            <View style={styles.priceOverlay}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                <Text style={styles.priceText} testID={`native-card-price-${item.id}`}>{(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)) || `$${item.price.toLocaleString()}/mo`}</Text>
-                {(() => {
-                  const split = formatPerPersonSplit({
-                    monthlyRent: item.price,
-                    bedrooms: item.bedrooms,
-                    bedroomsNum: item.bedroomsNum,
-                    roomType: item.roomType,
-                    roomTypeRaw: item.roomTypeRaw,
-                    listingType: item.listing_type,
-                    perRoomPrice: Boolean(ROOMS_FOR_RENT_ENABLED && roomsCardPrice(item)),
-                  });
-                  if (!split) return null;
-                  return (
-                    <View
-                      style={{ backgroundColor: '#FFF0EE', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}
-                      testID={`native-card-per-person-${item.id}`}
-                    >
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>{split.label}</Text>
-                    </View>
-                  );
-                })()}
-              </View>
-              <Text style={styles.propNameText} numberOfLines={1}>{item.title}</Text>
-            </View>
-            {showMatch && compatibility !== null ? (
-              <View style={styles.matchScoreBadge}>
-                <Feather name="heart" size={9} color="#ff8878" />
-                <Text style={styles.matchScoreText}>{compatibility}% match</Text>
-              </View>
-            ) : null}
-            {!showMatch ? (
-              <View style={[styles.matchScoreBadge, { backgroundColor: getHostBadgeColor(itemHostType) + '25', borderColor: getHostBadgeColor(itemHostType) + '50' }]}>
-                <Feather name={getHostBadgeIcon(itemHostType)} size={9} color={getHostBadgeColor(itemHostType)} />
-                <Text style={[styles.matchScoreText, { color: getHostBadgeColor(itemHostType) }]}>{getHostBadgeLabel(itemHostType)}</Text>
-              </View>
-            ) : null}
-            {item.average_rating && item.review_count ? (
-              <View style={styles.ratingBadge}>
-                <Feather name="star" size={10} color="#FFD700" />
-                <Text style={styles.ratingBadgeText}>{item.average_rating.toFixed(1)}</Text>
-                <Text style={styles.ratingBadgeCount}>({item.review_count})</Text>
-              </View>
-            ) : null}
-            {item.host_badge ? (
-              <HostBadge badge={item.host_badge} size="small" />
-            ) : (item.average_rating || 0) >= 4.8 && (item.review_count || 0) >= 10 ? (
-              <HostBadge badge="rhome_select" size="small" />
-            ) : null}
-            {item.assigned_agent_id && criticalAgentIds.includes(item.assigned_agent_id) ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(245,158,11,0.15)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)' }}>
-                <Feather name="clock" size={9} color="#F59E0B" />
-                <Text style={{ color: '#F59E0B', fontSize: 14, fontWeight: '700', letterSpacing: 0.3 }}>Response Delayed</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-        <View style={styles.cardDetails}>
-          <FitWithHostRow listing={item} fit={myFit.fitFor(item)} compact ink={theme.text} muted={theme.textSecondary} onPressPrompt={openFitPrefs} />
-          {fitSortOn && fitReasonById.get(String(item.id)) ? <FitReasonLine reason={fitReasonById.get(String(item.id))!.reason} score={fitReasonById.get(String(item.id))!.score} /> : null}
-          <View style={styles.detailsRow}>
-            <View style={styles.detailChips}>
-              <View style={styles.detailChip}>
-                <Feather name="home" size={13} color={theme.textSecondary} />
-                <Text style={styles.detailChipText}>{item.bedrooms} bd{item.rooms_available && item.rooms_available < item.bedrooms ? ` · ${item.rooms_available} avail` : ''}{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' total' : ''}</Text>
-              </View>
-              <View style={styles.detailChip}>
-                <Feather name="droplet" size={13} color={theme.textSecondary} />
-                <Text style={styles.detailChipText}>{item.bathrooms} ba{(item.roomType === 'room' || item.roomType === 'shared_room') ? ' shared' : ''}</Text>
-              </View>
-              {item.sqft ? (
-                <View style={styles.detailChip}>
-                  <Feather name="maximize" size={13} color={theme.textSecondary} />
-                  <Text style={styles.detailChipText}>{item.sqft.toLocaleString()} sqft</Text>
-                </View>
-              ) : null}
-            </View>
-            {item.available ? (
-              <View style={styles.availBadge}>
-                <Text style={styles.availBadgeText}>Available now</Text>
-              </View>
-            ) : item.availableDate ? (
-              <View style={[styles.availBadge, { borderColor: 'rgba(255,165,0,0.4)' }]}>
-                <Text style={[styles.availBadgeText, { color: '#FFA500' }]}>
-                  {formatMoveInDate(item.availableDate.toString())}
-                </Text>
-              </View>
-            ) : null}
-            {(() => {
-              // Lease / utilities / furnished snapshot (Dec 27 2026), same chips as web cards.
-              const snap = listingCardFactChips({ leaseTerm: item.leaseTerm, leaseTermsOffered: item.leaseTermsOffered, amenities: item.amenities }, 3)
-                .filter((c) => c === 'Month-to-month' || /-mo lease$/.test(c) || c === 'Utilities incl.' || c === 'Furnished');
-              return snap.map((c) => (
-                <View key={'snap-' + c} style={styles.availBadge} testID={`explore-card-snapshot-${item.id}`}>
-                  <Text style={styles.availBadgeText}>{c}</Text>
-                </View>
-              ));
-            })()}
-            {(() => {
-              const metaInput = {
-                monthlyRent: item.price,
-                depositMode: item.depositMode,
-                securityDeposit: item.securityDeposit,
-                noFee: (item as any).noFee ?? (item as any).no_fee,
-                brokerFee: (item as any).brokerFee ?? (item as any).broker_fee,
-                createdAt: item.createdAt,
-                amenities: item.amenities,
-                privateBath: (item as any).privateBath ?? (item as any).privateBathroom,
-                petsAllowed: (item as any).petsAllowed,
-                petPolicy: item.petPolicy,
-                rooms: item.rooms,
-              };
-              const upfront = formatUpfrontCostTag(metaInput);
-              const dealbreakers = extractDealbreakers(metaInput, 3);
-              const rawExtra: string[] = [];
-              const dishwasher = item.amenities?.find(a => a.toLowerCase().includes('dishwasher'));
-              if (dishwasher) rawExtra.push('Dishwasher');
-              const gym = item.amenities?.find(a => a.toLowerCase().includes('gym') || a.toLowerCase().includes('fitness'));
-              if (gym) rawExtra.push('Gym');
-              const shown = dedupeFactChips(rawExtra, dealbreakers, upfront).slice(0, 2);
-              return shown.map((tag, idx) => (
-                <View key={idx} style={styles.availBadge}>
-                  <Text style={styles.availBadgeText}>{tag}</Text>
-                </View>
-              ));
-            })()}
-          </View>
-          {(() => {
-            const metaInput = {
-              monthlyRent: item.price,
-              depositMode: item.depositMode,
-              securityDeposit: item.securityDeposit,
-              noFee: (item as any).noFee ?? (item as any).no_fee,
-              brokerFee: (item as any).brokerFee ?? (item as any).broker_fee,
-              createdAt: item.createdAt,
-              amenities: item.amenities,
-              privateBath: (item as any).privateBath ?? (item as any).privateBathroom,
-              petsAllowed: (item as any).petsAllowed,
-              petPolicy: item.petPolicy,
-              rooms: item.rooms,
-            };
-            const upfront = formatUpfrontCostTag(metaInput);
-            const freshness = formatFreshnessBadge(item.createdAt);
-            const dealbreakers = extractDealbreakers(metaInput, 3);
-            const liveCount = interestCountsById[item.id] ?? (item as any).interestCount ?? 0;
-            return (
-              <ApartmentCardMetaBadges
-                upfrontCostTag={upfront}
-                freshnessBadge={freshness}
-                interestCount={liveCount}
-                dealbreakers={dealbreakers}
-                isDark={isDark}
-                testIDPrefix={`explore-meta-${item.id}`}
-              />
-            );
-          })()}
-          <View style={styles.locationRow2}>
-            <Feather name="map-pin" size={12} color="rgba(255,107,91,0.55)" />
-            <Text style={styles.locationText}>{formatLocation(item)}</Text>
-            <Pressable
-              onPress={(e) => {
-                e.stopPropagation();
-                setSelectedProperty(item);
-                setShowNeighborhoodSheet(true);
-              }}
-              style={styles.areaInfoPill}
-              accessibilityLabel="View area info"
-              {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
-            >
-              <Feather name="cpu" size={11} color={palette.coral} />
-              <Text style={styles.areaInfoPillText}>Area info</Text>
-            </Pressable>
-          </View>
-          {(() => {
-            const allLines = getTransitLinesForListing(item.transitInfo, item.neighborhood);
-            if (allLines.length === 0) return null;
-            const displayLines = allLines.slice(0, 8);
-            const extraCount = allLines.length - displayLines.length;
-            const tc = transitForCard({ coordinates: (item as any).coordinates, neighborhood: item.neighborhood, transitInfo: item.transitInfo }, myTransit);
-            const closestStop = tc.view?.stop;
-            return (
-              <View style={{ gap: 3 }}>
-              <View style={styles.transitRow}>
-                <Feather name="navigation" size={11} color={theme.textSecondary} />
-                {displayLines.map((line) => (
-                  <View
-                    key={line.line}
-                    style={[styles.transitLineBadge, { backgroundColor: line.color }, (myTransit.preferredLines || []).includes(line.line) ? { borderWidth: 2, borderColor: palette.coral } : null]}
-                  >
-                    <Text style={[styles.transitLineText, { color: line.textColor }]}>
-                      {line.line}
-                    </Text>
-                  </View>
-                ))}
-                {extraCount > 0 ? (
-                  <Text style={styles.transitExtraText}>+{extraCount}</Text>
-                ) : null}
-                {closestStop ? (
-                  <Text style={styles.transitDistanceText} numberOfLines={1}>
-                    {closestStop.name} · {closestStop.walkMin} min walk
-                  </Text>
-                ) : null}
-              </View>
-              {tc.commuteMin ? (
-                <Text style={styles.transitDistanceText} accessibilityLabel="Estimated commute to your work or school">
-                  About {Math.round(tc.commuteMin)} min to work{tc.commuteApprox ? ' (area estimate)' : ''}
-                </Text>
-              ) : null}
-              </View>
-            );
-          })()}
+    const openDetail = () => {
+      const viewCheck = canViewListing();
+      if (!viewCheck.canView) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        setPaywallFeature('Unlimited Listing Views');
+        setPaywallPlan('plus');
+        setShowPaywall(true);
+        return;
+      }
+      trackImpression(item.id, 'detail_view', { boostType, section: 'main_feed' });
+      useListingView();
+      setSelectedProperty(item);
+      setPhotoIndex(0);
+      setShowPropertyDetail(true);
+    };
+    const roomsPrice = ROOMS_FOR_RENT_ENABLED ? roomsCardPrice(item) : null;
+    const data = a1FromProperty(item, roomsPrice);
+    const interested = myInterestedIds.has(item.id) || interestMap.has(item.id);
+    const fitReason = fitSortOn ? fitReasonById.get(String(item.id)) : undefined;
+    const groupCount = discoverableGroups.has(item.id) && shouldShowGroupFeatures(user) && listingEligibleForGroup(item as any) ? discoverableGroups.get(item.id) : 0;
+    const extra = fitReason || groupCount ? (
+      <>
+        {fitReason ? <FitReasonLine reason={fitReason.reason} score={fitReason.score} /> : null}
+        {groupCount ? (
           <Pressable
-            onPress={(e) => {
-              e.stopPropagation?.();
-              const hId = item.hostProfileId || (item as any).hostId;
-              if (hId) {
-                (navigation as any).navigate('HostPublicProfile', {
-                  hostId: hId,
-                  hostName: itemHostType === 'company' && hostUser?.companyName ? hostUser.companyName : hostName,
-                  hostType: itemHostType || 'individual',
-                });
-              }
-            }}
-            accessibilityLabel={`View host profile: ${itemHostType === 'company' && hostUser?.companyName ? hostUser.companyName : hostName}`}
-            {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
+            style={styles.groupDiscoveryBadge}
+            onPress={() => (navigation as any).navigate('Messages', { screen: 'ListingGroups', params: { listingId: item.id } })}
+            accessibilityLabel={`${groupCount} ${groupCount === 1 ? 'person' : 'people'} forming a group for this listing`}
+            accessibilityRole="button"
           >
-            <View style={styles.hostRow}>
-              <LinearGradient colors={avatarGradient} style={styles.hostAvatar}>
-                <Text style={styles.hostAvatarText}>{hostInitials}</Text>
-              </LinearGradient>
-              <View style={styles.hostInfo}>
-                <View style={styles.hostNameRow}>
-                  <Text style={styles.hostName}>
-                    {itemHostType === 'company' && hostUser?.companyName
-                      ? hostUser.companyName
-                      : nameWithAge(`${hostName.split(' ')[0]}${hostName.split(' ')[1]?.[0] ? ` ${hostName.split(' ')[1][0]}.` : ''}`, liveInHostAgeForListing({ ...(item as any), hostType: itemHostType }, hostUser as any))}
-                  </Text>
-                  {hostUser?.licenseVerificationStatus === 'verified' ? (
-                    <View style={styles.verifiedHostBadge}>
-                      <Feather name="shield" size={10} color="#3ECF8E" />
-                      <Text style={styles.verifiedHostText}>Verified Agent</Text>
-                    </View>
-                  ) : hostUser?.licenseVerificationStatus === 'manual_review' || hostUser?.licenseVerificationStatus === 'pending' ? (
-                    <View style={[styles.verifiedHostBadge, { backgroundColor: 'rgba(245,158,11,0.15)', borderColor: 'rgba(245,158,11,0.3)' }]}>
-                      <Feather name="clock" size={10} color="#F59E0B" />
-                      <Text style={[styles.verifiedHostText, { color: '#F59E0B' }]}>Pending</Text>
-                    </View>
-                  ) : hostUser?.verifiedBusiness || ((hostUser as any)?.hostSubscription?.plan && (hostUser as any).hostSubscription.plan !== 'free' && (hostUser as any).hostSubscription.plan !== 'none') || (hostUser?.hostPlan && hostUser.hostPlan !== 'free' && hostUser.hostPlan !== 'none') ? (
-                    <View style={styles.verifiedHostBadge}>
-                      <Feather name="shield" size={10} color="#3ECF8E" />
-                      <Text style={styles.verifiedHostText}>Verified</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={styles.hostStatus}>
-                  {itemHostType === 'company'
-                    ? `${hostUser?.unitsManaged ?? 1} units managed`
-                    : itemHostType === 'agent'
-                      ? (() => {
-                          const parts: string[] = [];
-                          if (hostUser?.agencyName) parts.push(hostUser.agencyName);
-                          const count = hostUser?.unitsManaged ?? 1;
-                          parts.push(`${count} ${count === 1 ? 'listing' : 'listings'}`);
-                          return parts.join(' · ');
-                        })()
-                      : (() => {
-                          const count = hostUser?.unitsManaged ?? 1;
-                          return `Host · ${count} ${count === 1 ? 'listing' : 'listings'}`;
-                        })()}
-                </Text>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                {hostUser?.hostReviewCount && hostUser.hostReviewCount > 0 ? (
-                  <View style={[styles.respBadge, { backgroundColor: 'rgba(255,176,0,0.12)', borderColor: 'rgba(255,176,0,0.25)' }]}>
-                    <Feather name="star" size={9} color={palette.amber} />
-                    <Text style={[styles.respBadgeText, { color: palette.amber }]}>{hostUser.hostAvgRating}</Text>
-                  </View>
-                ) : null}
-                {(hostUser?.licenseVerified || hostUser?.verifiedBusiness || (hostUser?.hostPlan && hostUser.hostPlan !== 'free' && hostUser.hostPlan !== 'none') || itemHostType === 'company' || itemHostType === 'agent') ? (
-                  <View style={styles.respBadge}>
-                    <Text style={styles.respBadgeText}>Fast reply</Text>
-                  </View>
-                ) : null}
-                <Feather name="chevron-right" size={14} color={theme.textSecondary} />
-              </View>
-            </View>
+            <Feather name="users" size={14} color={palette.coral} />
+            <Text style={styles.groupDiscoveryText}>{groupCount} {groupCount === 1 ? 'person' : 'people'} forming a group</Text>
           </Pressable>
-          {discoverableGroups.has(item.id) && shouldShowGroupFeatures(user) && listingEligibleForGroup(item as any) ? (
-            <Pressable
-              style={styles.groupDiscoveryBadge}
-              onPress={(e) => {
-                e.stopPropagation?.();
-                (navigation as any).navigate('Messages', {
-                  screen: 'ListingGroups',
-                  params: { listingId: item.id },
-                });
-              }}
-              accessibilityLabel={`${discoverableGroups.get(item.id)} ${discoverableGroups.get(item.id) === 1 ? 'person' : 'people'} forming a group for this listing`}
-              {...(Platform.OS !== 'web' ? { accessibilityRole: 'button' } : {})}
-            >
-              <Feather name="users" size={12} color={palette.coral} />
-              <Text style={styles.groupDiscoveryText}>
-                {discoverableGroups.get(item.id)} {discoverableGroups.get(item.id) === 1 ? 'person' : 'people'} forming a group
-              </Text>
-            </Pressable>
-          ) : null}
-          {!isBasic ? (
-            <ApartmentCardActionBar
-              saved={saved.has(item.id)}
-              interested={myInterestedIds.has(item.id) || interestMap.has(item.id)}
-              isDark={isDark}
-              onSave={() => toggleSave(item.id)}
-              onInterested={() => {
-                setIsSuperInterest(false);
-                handleInterestPress(item);
-              }}
-              onSuper={() => {
-                setIsSuperInterest(true);
-                handleInterestPress(item);
-              }}
-              saveTestID={`explore-card-save-${item.id}`}
-              interestedTestID={`explore-card-interested-${item.id}`}
-              superTestID={`explore-card-super-${item.id}`}
-            />
-          ) : shouldShowUpgradeBanner(isBasic, BETA_MODE) && (index % 4 === 3) ? (
-            <View style={styles.premiumRow}>
-              <Feather name="lock" size={13} color="rgba(255,215,0,0.6)" />
-              <Text style={styles.premiumText}>Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
-            </View>
-          ) : null}
-        </View>
-        </View>
-      </Pressable>
+        ) : null}
+      </>
+    ) : null;
+    return (
+      <View
+        ref={index === 0 ? exploreTour.setRef('listingCard') : undefined}
+        collapsable={false}
+        onLayout={() => { trackImpression(item.id, 'card_view', { boostType, section: 'main_feed' }); }}
+        style={{ marginBottom: 16 }}
+      >
+        <A1ApartmentCard
+          data={data}
+          isDark={isDark}
+          saved={saved.has(item.id)}
+          onOpen={openDetail}
+          onSave={() => { toggleSave(item.id); }}
+          onPrimary={() => {
+            if (data.whole && user) { setAptSheetFor(item); return; }
+            setIsSuperInterest(false);
+            handleInterestPress(item);
+          }}
+          primaryLabel={data.whole ? 'Request a tour' : interested ? 'Interested' : "I'm interested"}
+          primaryDone={!data.whole && interested}
+          testID={`explore-card-${item.id}`}
+          saveTestID={`explore-card-save-${item.id}`}
+          primaryTestID={data.whole ? `explore-card-tour-${item.id}` : `explore-card-interested-${item.id}`}
+          extra={extra}
+        />
+      </View>
     );
-  }, [hostProfiles, user, saved, exploreTour, isBasic, discoverableGroups, criticalAgentIds, navigation, toggleSave, handleInterestPress, canViewListing, useListingView, myFit, openFitPrefs, hideListing, myInterestedIds, interestMap, interestCountsById, isDark]);
+  }, [fitSortOn, fitReasonById, hostProfiles, user, saved, exploreTour, isBasic, discoverableGroups, criticalAgentIds, navigation, toggleSave, handleInterestPress, canViewListing, useListingView, myFit, openFitPrefs, hideListing, myInterestedIds, interestMap, interestCountsById, isDark]);
 
   const handleLoadMoreListings = useCallback(async () => {
     if (loadingMore || !hasMoreListings || !listingsCursor) return;
@@ -2636,12 +2241,14 @@ export const ExploreScreen = () => {
         isInterested={myInterestedIds.has(item.id) || interestMap.has(item.id)}
         interestCount={interestCountsById[item.id] ?? (item as any).interestCount ?? 0}
         onPiPress={openDetail}
+        onTourPress={user ? () => setAptSheetFor(item) : undefined}
         onShortlistPress={() => { void toggleGroupShortlist(item.id); }}
         isDark={isDark}
       />
     );
   }, [
     saved,
+    user,
     fitReasonById,
     myFit,
     canViewListing,
@@ -3691,6 +3298,7 @@ export const ExploreScreen = () => {
               const aptFeatured = !!selectedProperty.featured || !!(selectedProperty.listingBoost?.isActive && new Date(selectedProperty.listingBoost.expiresAt) > new Date());
 
               return (
+                <View>
                 <View style={[aptD3Styles.heroShadow, { backgroundColor: aptD3.fallback }]} testID="apt-detail-native-gallery">
                 <View style={[aptD3Styles.heroClip, { height: heroH, borderColor: aptD3.border, backgroundColor: aptD3.fallback }]}>
                   <ScrollView
@@ -3759,15 +3367,10 @@ export const ExploreScreen = () => {
                       </View>
                     </>
                   ) : null}
+                  <ShowAllPhotosBadge count={usablePhotos.length} onPress={() => setAllPhotosOpen(true)} />
                   {usablePhotos.length > 0 ? (
-                    <View style={aptD3Styles.counter} pointerEvents="none">
-                      <Text style={aptD3Styles.counterText}>{safeIdx + 1}/{photos.length}</Text>
-                    </View>
-                  ) : null}
-                  {usablePhotos.length > 1 ? (
-                    <View style={aptD3Styles.gridBtn} pointerEvents="none">
-                      <Feather name="grid" size={13} color="#FFFFFF" />
-                      <Text style={aptD3Styles.gridBtnText}>{photos.length} photos</Text>
+                    <View style={aptD3Styles.counter} pointerEvents="none" testID="photo-counter">
+                      <Text style={aptD3Styles.counterText}>{safeIdx + 1} / {photos.length}</Text>
                     </View>
                   ) : null}
 
@@ -3793,6 +3396,8 @@ export const ExploreScreen = () => {
                     </Pressable>
                   </View>
                 </View>
+                </View>
+                <DetailThumbnails photos={usablePhotos} active={safeIdx} onSelect={(i) => stepPhoto(i - safeIdx)} onShowAll={() => setAllPhotosOpen(true)} />
                 </View>
               );
             })() : null}
@@ -3875,33 +3480,61 @@ export const ExploreScreen = () => {
                     );
                   })()}
 
-                    <View style={styles.pdStatStrip}>
-                      <View style={styles.pdStat}>
-                        <Feather name="home" size={15} color={palette.coral} />
-                        <Text style={styles.pdStatValue}>{selectedProperty.bedrooms}</Text>
-                        <Text style={styles.pdStatLabel}>Bed{selectedProperty.bedrooms !== 1 ? 's' : ''}</Text>
+                    {(() => {
+                      const aptD3 = apartmentDetailD3(isDark);
+                      const whole = isWholeUnit(selectedProperty as any);
+                      const lease = selectedProperty.leaseTerm ? leaseTermLabel(selectedProperty.leaseTerm) : null;
+                      const rows = [
+                        ['RENT', selectedProperty.price ? `$${selectedProperty.price.toLocaleString()}/mo` : 'Price on request'],
+                        selectedProperty.availableDate ? ['MOVE-IN', String(formatMoveInDate(selectedProperty.availableDate.toString())).toUpperCase()] : null,
+                        lease ? ['LEASE', lease.toUpperCase()] : null,
+                        ['TYPE', [whole ? 'WHOLE UNIT' : selectedProperty.roomType === 'shared_room' ? 'SHARED ROOM' : 'PRIVATE ROOM', selectedProperty.bathrooms != null ? `${selectedProperty.bathrooms} BATH` : null].filter(Boolean).join(' · ')],
+                        selectedProperty.hostLivesIn ? ['HOST', 'HOST LIVES HERE'] : null,
+                      ].filter(Boolean) as string[][];
+                      return (
+                        <BatchCard isDark={isDark} testID="apt-detail-native-ledger">
+                          <Text style={[aptD3Styles.ledgerTitle, { color: aptD3.ink }]}>{whole ? 'THE APARTMENT' : 'THE ROOM'}</Text>
+                          {rows.map(([k, v]) => (
+                            <View key={k} style={[aptD3Styles.ledgerRow, { borderBottomColor: aptD3.hairline }]}>
+                              <Text style={[aptD3Styles.ledgerKey, { color: aptD3.muted }]}>{k}</Text>
+                              <Text style={[aptD3Styles.ledgerVal, { color: aptD3.ink }]}>{v}</Text>
+                            </View>
+                          ))}
+                        </BatchCard>
+                      );
+                    })()}
+
+                    {ROOMS_FOR_RENT_ENABLED && detailRooms.length ? (
+                      <View style={[styles.pdSection, aptD3Styles.section, { backgroundColor: apartmentDetailD3(isDark).card, borderColor: apartmentDetailD3(isDark).border }]} testID="native-rooms-for-rent">
+                        <Text style={styles.pdSectionTitle}>Rooms for rent</Text>
+                        <RoomsList p={isDark ? WA_DARK : WA_LIGHT} rooms={detailRooms} bestRoomId={detailBestRoomId} myRoomIds={myRoomIds} testIDPrefix="native-renter-rooms" />
+                        {openRooms(detailRooms).length ? (
+                          <View style={{ marginTop: 10 }}>
+                            <WABtn p={isDark ? WA_DARK : WA_LIGHT} label={myRoomIds.length ? 'Change my room choice' : "I'm Interested in a room"} onPress={() => handleInterestPress()} testID="native-rooms-interest" />
+                          </View>
+                        ) : null}
                       </View>
-                      <View style={styles.pdStatDivider} />
-                      <View style={styles.pdStat}>
-                        <Feather name="droplet" size={15} color={palette.coral} />
-                        <Text style={styles.pdStatValue}>{selectedProperty.bathrooms}</Text>
-                        <Text style={styles.pdStatLabel}>Bath{selectedProperty.bathrooms !== 1 ? 's' : ''}</Text>
+                    ) : null}
+
+                    {selectedProperty.amenities?.length > 0 ? (
+                      <View style={[styles.pdSection, aptD3Styles.section, { backgroundColor: apartmentDetailD3(isDark).card, borderColor: apartmentDetailD3(isDark).border }]} testID="apt-detail-native-amenities">
+                        <Text style={styles.pdSectionTitle}>Amenities & lease highlights</Text>
+                        <View style={styles.pdAmenitiesWrap}>
+                          {selectedProperty.amenities.map((amenity: string, index: number) => (
+                            <View key={index} style={styles.pdAmenityChip}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Feather name={amenityIcon(amenity) as any} size={12} color={theme.primary} />
+                                <Text style={styles.pdAmenityChipText}>{amenityDisplayLabel(amenity)}</Text>
+                              </View>
+                            </View>
+                          ))}
+                        </View>
                       </View>
-                      <View style={styles.pdStatDivider} />
-                      <View style={styles.pdStat}>
-                        <Feather name="maximize" size={15} color={palette.coral} />
-                        <Text style={styles.pdStatValue}>{selectedProperty.sqft?.toLocaleString()}</Text>
-                        <Text style={styles.pdStatLabel}>sqft</Text>
-                      </View>
-                      <View style={styles.pdStatDivider} />
-                      <View style={styles.pdStat}>
-                        <Feather name={selectedProperty.roomType === 'entire' ? 'key' : selectedProperty.roomType === 'shared_room' ? 'users' : 'user'} size={15} color={palette.coral} />
-                        <Text style={[styles.pdStatValue, { fontSize: 14 }]} numberOfLines={1}>
-                          {selectedProperty.roomType === 'entire' ? 'Entire' : selectedProperty.roomType === 'shared_room' ? 'Shared' : 'Room'}
-                        </Text>
-                        <Text style={styles.pdStatLabel}>Type</Text>
-                      </View>
-                    </View>
+                    ) : null}
+
+                    <LeaseDetailsCard property={selectedProperty} isDark={isDark} />
+
+                    <AreaSpotlightCard listing={selectedProperty as any} hostName={detailHostUser?.name || selectedProperty.hostName} isDark={isDark} />
 
                     <View style={styles.pdHostCard}>
                       <Pressable
@@ -4126,59 +3759,21 @@ export const ExploreScreen = () => {
                       </Pressable>
                     ) : null}
 
-                    {ROOMS_FOR_RENT_ENABLED && detailRooms.length ? (
-                      <View style={styles.pdSection} testID="native-rooms-for-rent">
-                        <Text style={styles.pdSectionTitle}>Rooms for rent</Text>
-                        <RoomsList p={isDark ? WA_DARK : WA_LIGHT} rooms={detailRooms} bestRoomId={detailBestRoomId} myRoomIds={myRoomIds} testIDPrefix="native-renter-rooms" />
-                        {openRooms(detailRooms).length ? (
-                          <View style={{ marginTop: 10 }}>
-                            <WABtn p={isDark ? WA_DARK : WA_LIGHT} label={myRoomIds.length ? 'Change my room choice' : "I'm Interested in a room"} onPress={() => handleInterestPress()} testID="native-rooms-interest" />
-                          </View>
-                        ) : null}
-                      </View>
-                    ) : null}
-
-                    <DepositLine property={selectedProperty} color={theme.textSecondary} style={{ marginHorizontal: 4 }} />
-
                     {(() => {
                       const aptD3 = apartmentDetailD3(isDark);
+                      const tc = transitForCard({ coordinates: (selectedProperty as any).coordinates, neighborhood: selectedProperty.neighborhood, transitInfo: selectedProperty.transitInfo }, myTransit);
                       return (
-                        <View style={aptD3Styles.cardShadow}>
-                        <View style={[aptD3Styles.card, aptD3Styles.piCard, { backgroundColor: aptD3.card }]} testID="apt-detail-native-pi">
-                          <View style={[aptD3Styles.piHead, { backgroundColor: aptD3.piSurface }]}>
-                            <PiBadge size={28} />
-                            <Text style={[aptD3Styles.piTitle, { color: aptD3.ink }]}>How it fits you</Text>
-                            <Text style={[aptD3Styles.piAttrib, { color: aptD3.piInk }]}>{PI_POWERED_LABEL}</Text>
+                        <BatchCard isDark={isDark} testID="apt-detail-native-location">
+                          <Text style={[aptD3Styles.cardTitle, { color: aptD3.ink, marginBottom: 0 }]}>Location & transit</Text>
+                          <View style={aptD3Styles.locRow}>
+                            <Feather name="map-pin" size={15} color={aptD3.muted} />
+                            <Text style={[aptD3Styles.locText, { color: aptD3.ink2 }]}>{formatLocation(selectedProperty)}</Text>
                           </View>
-                          <View style={aptD3Styles.piBody}>
-                            <FitWithHostRow listing={selectedProperty} fit={myFit.fitFor(selectedProperty)} readable ink={aptD3.ink} muted={aptD3.muted} onPressPrompt={openFitPrefs} />
-                            {user?.id ? (
-                              <PiAskListingBreakdown listingId={selectedProperty.id} listing={selectedProperty} />
-                            ) : null}
-                          </View>
-                        </View>
-                        </View>
-                      );
-                    })()}
-
-                    {stripDepositLines(selectedProperty.description) ? (
-                      <View style={styles.pdSection}>
-                        <Text style={styles.pdSectionTitle}>About</Text>
-                        <Text style={styles.pdDescriptionText}>{stripDepositLines(selectedProperty.description)}</Text>
-                      </View>
-                    ) : null}
-
-                    {selectedProperty.availableDate ? (
-                      <View style={styles.pdAvailRow}>
-                        <Feather name="calendar" size={14} color="#22C55E" />
-                        <Text style={styles.pdAvailText}>
-                          Available {formatMoveInDate(selectedProperty.availableDate.toString())}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    {selectedProperty.walkScore ? (
-                      <View style={styles.pdSection}>
+                          <GettingAround listing={selectedProperty as any} isDark={isDark} fallbackLines={(tc.view?.lines || []).map((l: any) => l.line)} />
+                          {tc.commuteMin ? <Text style={[aptD3Styles.specs, { color: aptD3.link, marginTop: 8 }]}>About {Math.round(tc.commuteMin)} min to work{tc.commuteApprox ? ' (area estimate)' : ''}</Text> : null}
+                          {selectedProperty.transitInfo?.manualOverride ? <Text style={[aptD3Styles.specs, { color: aptD3.muted, marginTop: 8 }]}>{enforcePiProximity(String(selectedProperty.transitInfo.manualOverride))}</Text> : null}
+                          {selectedProperty.walkScore ? (
+                            <View style={{ marginTop: 14 }}>
                         {(() => {
                           const userPlan = user?.subscription?.plan || 'basic';
                           const hasWalkScoreAccess = userPlan === 'plus' || userPlan === 'elite';
@@ -4215,242 +3810,34 @@ export const ExploreScreen = () => {
                             </Pressable>
                           );
                         })()}
-
-                      </View>
-                    ) : null}
-
-                    {selectedProperty?.transitInfo?.stops && selectedProperty.transitInfo.stops.length > 0 ? (
-                      <View style={styles.pdTransitSection}>
-                        <View style={styles.pdTransitHeader}>
-                          <Feather name="navigation" size={14} color={palette.coral} />
-                          <Text style={styles.pdTransitTitle}>Nearby Transit</Text>
-                        </View>
-                        {selectedProperty.transitInfo.stops.slice(0, 4).map((stop, idx) => {
-                          const parsed = parseTransitStop(stop);
-                          return (
-                            <View key={idx} style={styles.pdTransitStopRow}>
-                              <View style={styles.pdTransitStopIcon}>
-                                <Feather
-                                  name={
-                                    parsed.type === 'subway' ? 'disc' :
-                                    parsed.type === 'bus' ? 'truck' :
-                                    parsed.type === 'train' ? 'zap' :
-                                    'navigation'
-                                  }
-                                  size={12}
-                                  color={theme.textSecondary}
-                                />
-                              </View>
-                              <View style={styles.pdTransitStopInfo}>
-                                <Text style={styles.pdTransitStopName}>{parsed.name}</Text>
-                                <View style={styles.pdTransitLinesRow}>
-                                  {parsed.lines.map((line) => (
-                                    <View
-                                      key={line.line}
-                                      style={[styles.pdTransitLineBadge, { backgroundColor: line.color }]}
-                                    >
-                                      <Text style={[styles.pdTransitLineText, { color: line.textColor }]}>
-                                        {line.line}
-                                      </Text>
-                                    </View>
-                                  ))}
-                                  {parsed.lines.length === 0 ? (
-                                    <View style={[styles.pdTransitLineBadge, { backgroundColor: '#444', width: parsed.type === 'subway' ? 20 : 'auto', paddingHorizontal: parsed.type === 'subway' ? 0 : 6 }]}>
-                                      <Text style={[styles.pdTransitLineText, { color: theme.text }]}>
-                                        {parsed.type === 'subway' ? 'S' : parsed.type === 'bus' ? 'BUS' : parsed.type.toUpperCase()}
-                                      </Text>
-                                    </View>
-                                  ) : null}
-                                </View>
-                              </View>
-                              <Text style={styles.pdTransitDistance}>
-                                {parsed.distanceMiles < 0.1 ? '< 0.1' : parsed.distanceMiles} mi
-                              </Text>
                             </View>
-                          );
-                        })}
-                        {selectedProperty.transitInfo.manualOverride ? (
-                          <View style={styles.pdTransitManual}>
-                            <Feather name="info" size={11} color={theme.textSecondary} />
-                            <Text style={styles.pdTransitManualText}>
-                              {selectedProperty.transitInfo.manualOverride}
-                            </Text>
+                          ) : null}
+                        </BatchCard>
+                      );
+                    })()}
+
+                    {(() => {
+                      const aptD3 = apartmentDetailD3(isDark);
+                      return (
+                        <View style={aptD3Styles.cardShadow}>
+                        <View style={[aptD3Styles.card, aptD3Styles.piCard, { backgroundColor: aptD3.card }]} testID="apt-detail-native-pi">
+                          <View style={[aptD3Styles.piHead, { backgroundColor: aptD3.piSurface }]}>
+                            <PiBadge size={28} />
+                            <Text style={[aptD3Styles.piTitle, { color: aptD3.ink }]}>How it fits you</Text>
+                            <Text style={[aptD3Styles.piAttrib, { color: aptD3.piInk }]}>{PI_POWERED_LABEL}</Text>
                           </View>
-                        ) : null}
-                      </View>
-                    ) : null}
-
-                    <View style={styles.pdSection}>
-                      <Text style={styles.pdSectionTitle}>Area Info</Text>
-                      {areaInfoLoading ? (
-                        <View style={styles.pdAreaInfoGrid}>
-                          {[0, 1, 2, 3, 4].map(i => (
-                            <View key={i} style={styles.pdAreaInfoCard}>
-                              <View style={[styles.pdAreaInfoIconWrap, { backgroundColor: theme.surface1 }]} />
-                              <View style={{ width: '60%', height: 14, backgroundColor: theme.surface2, borderRadius: 4, marginBottom: 6 }} />
-                              <View style={{ width: '80%', height: 11, backgroundColor: theme.surface1, borderRadius: 4 }} />
-                            </View>
-                          ))}
+                          <View style={aptD3Styles.piBody}>
+                            <FitWithHostRow listing={selectedProperty} fit={myFit.fitFor(selectedProperty)} readable ink={aptD3.ink} muted={aptD3.muted} onPressPrompt={openFitPrefs} />
+                            {user?.id ? (
+                              <PiAskListingBreakdown listingId={selectedProperty.id} listing={selectedProperty} />
+                            ) : (
+                              <AskPiPill onPress={() => { setShowPropertyDetail(false); (navigation as any).navigate('Roommates', { screen: 'AIAssistant' }); }} />
+                            )}
+                          </View>
                         </View>
-                      ) : areaInfoError || !areaInfo ? (
-                        <View style={styles.pdAreaInfoGrid}>
-                          {[
-                            { icon: 'navigation', label: 'Transit', text: 'Transit info unavailable' },
-                            { icon: 'coffee', label: 'Restaurants', text: 'Restaurant info unavailable' },
-                            { icon: 'shopping-bag', label: 'Grocery', text: 'Grocery info unavailable' },
-                            { icon: 'briefcase', label: 'Laundromat', text: 'Laundry info unavailable' },
-                            { icon: 'sun', label: 'Parks', text: 'Park info unavailable' },
-                          ].map((card) => (
-                            <View key={card.label} style={styles.pdAreaInfoCard}>
-                              <View style={[styles.pdAreaInfoIconWrap, { opacity: 0.4 }]}>
-                                <Feather name={card.icon as any} size={16} color={ACCENT} />
-                              </View>
-                              <Text style={styles.pdAreaInfoLabel}>{card.label}</Text>
-                              <Text style={[styles.pdAreaInfoValue, { opacity: 0.5 }]}>{card.text}</Text>
-                            </View>
-                          ))}
                         </View>
-                      ) : (
-                        <View style={styles.pdAreaInfoGrid}>
-                          <Pressable
-                            style={styles.pdAreaInfoCard}
-                            onPress={() => {
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                              setAreaDetailModal({ visible: true, category: 'transit' });
-                            }}
-                            accessibilityLabel={`Transit: ${areaInfo.transit.length > 0 ? `${areaInfo.transit.length} stops nearby` : 'None found nearby'}`}
-                            accessibilityRole="button"
-                          >
-                            <View style={styles.pdAreaInfoIconWrap}>
-                              <Feather name="navigation" size={16} color={ACCENT} />
-                            </View>
-                            <Text style={styles.pdAreaInfoLabel}>Transit</Text>
-                            <Text style={styles.pdAreaInfoValue}>
-                              {areaInfo.transit.length > 0
-                                ? `${areaInfo.transit.length} stop${areaInfo.transit.length !== 1 ? 's' : ''} nearby`
-                                : 'None found nearby'}
-                            </Text>
-                            {areaInfo.transit.length > 0 ? (
-                              <Text style={styles.pdAreaInfoTapHint}>Tap to explore</Text>
-                            ) : null}
-                          </Pressable>
-                          <Pressable
-                            style={styles.pdAreaInfoCard}
-                            onPress={() => {
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                              setAreaDetailModal({ visible: true, category: 'restaurants' });
-                            }}
-                            accessibilityLabel={`Restaurants: ${areaInfo.restaurants.length > 0 ? `${areaInfo.restaurants.length} nearby` : 'None found nearby'}`}
-                            accessibilityRole="button"
-                          >
-                            <View style={styles.pdAreaInfoIconWrap}>
-                              <Feather name="coffee" size={16} color={ACCENT} />
-                            </View>
-                            <Text style={styles.pdAreaInfoLabel}>Restaurants</Text>
-                            <Text style={styles.pdAreaInfoValue}>
-                              {areaInfo.restaurants.length > 0 ? `${areaInfo.restaurants.length} nearby` : 'None found nearby'}
-                            </Text>
-                            {areaInfo.restaurants.length > 0 ? (
-                              <Text style={styles.pdAreaInfoTapHint}>Tap to explore</Text>
-                            ) : null}
-                          </Pressable>
-                          <Pressable
-                            style={styles.pdAreaInfoCard}
-                            onPress={() => {
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                              setAreaDetailModal({ visible: true, category: 'grocery' });
-                            }}
-                            accessibilityLabel={`Grocery: ${formatNearestAmenity(areaInfo.grocery)}`}
-                            accessibilityRole="button"
-                          >
-                            <View style={styles.pdAreaInfoIconWrap}>
-                              <Feather name="shopping-bag" size={16} color={ACCENT} />
-                            </View>
-                            <Text style={styles.pdAreaInfoLabel}>Grocery</Text>
-                            <Text style={styles.pdAreaInfoValue}>{formatNearestAmenity(areaInfo.grocery)}</Text>
-                            {areaInfo.grocery.length > 0 ? (
-                              <Text style={styles.pdAreaInfoTapHint}>Tap to explore</Text>
-                            ) : null}
-                          </Pressable>
-                          <Pressable
-                            style={styles.pdAreaInfoCard}
-                            onPress={() => {
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                              setAreaDetailModal({ visible: true, category: 'laundry' });
-                            }}
-                            accessibilityLabel="Laundromat nearby"
-                            accessibilityRole="button"
-                          >
-                            <View style={styles.pdAreaInfoIconWrap}>
-                              <Feather name="briefcase" size={16} color={ACCENT} />
-                            </View>
-                            <Text style={styles.pdAreaInfoLabel}>Laundromat</Text>
-                            <Text style={styles.pdAreaInfoValue}>
-                              {selectedProperty.amenities?.some(a =>
-                                a.toLowerCase().includes('laundry') && a.toLowerCase().includes('unit')
-                              )
-                                ? 'In building'
-                                : formatNearestAmenity(areaInfo.laundry)}
-                            </Text>
-                            {areaInfo.laundry.length > 0 ? (
-                              <Text style={styles.pdAreaInfoTapHint}>Tap to explore</Text>
-                            ) : null}
-                          </Pressable>
-                          <Pressable
-                            style={styles.pdAreaInfoCard}
-                            onPress={() => {
-                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                              setAreaDetailModal({ visible: true, category: 'parks' });
-                            }}
-                            accessibilityLabel={`Parks: ${formatNearestAmenity(areaInfo.parks)}`}
-                            accessibilityRole="button"
-                          >
-                            <View style={styles.pdAreaInfoIconWrap}>
-                              <Feather name="sun" size={16} color={ACCENT} />
-                            </View>
-                            <Text style={styles.pdAreaInfoLabel}>Parks</Text>
-                            <Text style={styles.pdAreaInfoValue}>{formatNearestAmenity(areaInfo.parks)}</Text>
-                            {areaInfo.parks.length > 0 ? (
-                              <Text style={styles.pdAreaInfoTapHint}>Tap to explore</Text>
-                            ) : null}
-                          </Pressable>
-                        </View>
-                      )}
-                    </View>
-
-                    <Pressable
-                      onPress={() => setShowNeighborhoodSheet(true)}
-                      style={styles.pdNeighborhoodBtn}
-                      accessibilityLabel="Get detailed neighborhood insights"
-                      accessibilityRole="button"
-                    >
-                      <Feather name="cpu" size={16} color={palette.coral} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.pdNeighborhoodBtnTitle}>
-                          Get detailed neighborhood insights
-                        </Text>
-                        <Text style={styles.pdNeighborhoodBtnSub}>
-                          Safety, walkability, transit, nearby spots
-                        </Text>
-                      </View>
-                      <Feather name="chevron-right" size={16} color={theme.textSecondary} />
-                    </Pressable>
-
-                    {selectedProperty.amenities?.length > 0 ? (
-                      <View style={styles.pdSection}>
-                        <Text style={styles.pdSectionTitle}>Amenities</Text>
-                        <View style={styles.pdAmenitiesWrap}>
-                          {selectedProperty.amenities.map((amenity: string, index: number) => (
-                            <View key={index} style={styles.pdAmenityChip}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <Feather name={amenityIcon(amenity) as any} size={12} color={theme.primary} />
-                                <Text style={styles.pdAmenityChipText}>{amenityDisplayLabel(amenity)}</Text>
-                              </View>
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    ) : null}
+                      );
+                    })()}
 
                     {(selectedProperty.roomType === 'room' || selectedProperty.roomType === 'shared_room') &&
                      selectedProperty.existingRoommates?.filter((rm: any) => rm.onApp && rm.userId).length > 0 ? (
@@ -4473,6 +3860,39 @@ export const ExploreScreen = () => {
                         })}
                       </View>
                     ) : null}
+
+                    <View style={aptD3Styles.cardShadow}>
+                    <View style={[aptD3Styles.card, { backgroundColor: apartmentDetailD3(isDark).card, borderColor: apartmentDetailD3(isDark).border, padding: 16 }]} testID="apt-detail-native-more-ways">
+                    <Text style={[aptD3Styles.cardTitle, { color: apartmentDetailD3(isDark).ink }]}>More ways to reach the host</Text>
+                    <View style={[styles.pdQuickActions, { marginHorizontal: 0, marginTop: 0 }]}>
+                      <Pressable
+                        style={styles.pdQuickActionBtn}
+                        onPress={() => {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          setShowTourModal(true);
+                        }}
+                        accessibilityLabel="Schedule Tour"
+                        accessibilityRole="button"
+                      >
+                        <Feather name="calendar" size={16} color={palette.coral} />
+                        <Text style={styles.pdQuickActionText}>Schedule Tour</Text>
+                      </Pressable>
+                      <Pressable
+                        style={styles.pdQuickActionBtn}
+                        onPress={() => {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          setShowInquiryModal(true);
+                        }}
+                        accessibilityLabel="Send Inquiry"
+                        accessibilityRole="button"
+                      >
+                        <Feather name="mail" size={16} color={palette.coral} />
+                        <Text style={styles.pdQuickActionText}>Send Inquiry</Text>
+                      </Pressable>
+                    </View>
+
+                    </View>
+                    </View>
 
                     <View style={styles.pdSection}>
                       <View style={styles.pdReviewsHeader}>
@@ -4570,39 +3990,6 @@ export const ExploreScreen = () => {
                         </View>
                       );
                     })()}
-
-                    <View style={aptD3Styles.cardShadow}>
-                    <View style={[aptD3Styles.card, { backgroundColor: apartmentDetailD3(isDark).card, borderColor: apartmentDetailD3(isDark).border, padding: 16 }]} testID="apt-detail-native-more-ways">
-                    <Text style={[aptD3Styles.cardTitle, { color: apartmentDetailD3(isDark).ink }]}>More ways to reach the host</Text>
-                    <View style={[styles.pdQuickActions, { marginHorizontal: 0, marginTop: 0 }]}>
-                      <Pressable
-                        style={styles.pdQuickActionBtn}
-                        onPress={() => {
-                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                          setShowTourModal(true);
-                        }}
-                        accessibilityLabel="Schedule Tour"
-                        accessibilityRole="button"
-                      >
-                        <Feather name="calendar" size={16} color={palette.coral} />
-                        <Text style={styles.pdQuickActionText}>Schedule Tour</Text>
-                      </Pressable>
-                      <Pressable
-                        style={styles.pdQuickActionBtn}
-                        onPress={() => {
-                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                          setShowInquiryModal(true);
-                        }}
-                        accessibilityLabel="Send Inquiry"
-                        accessibilityRole="button"
-                      >
-                        <Feather name="mail" size={16} color={palette.coral} />
-                        <Text style={styles.pdQuickActionText}>Send Inquiry</Text>
-                      </Pressable>
-                    </View>
-
-                    </View>
-                    </View>
 
                     {(() => {
                       const aptD3 = apartmentDetailD3(isDark);
@@ -4994,6 +4381,17 @@ export const ExploreScreen = () => {
             />
           ) : null}
 
+          {allPhotosOpen && selectedProperty ? (
+            <AllPhotosModal
+              inline
+              photos={((Array.isArray(selectedProperty.photos) && selectedProperty.photos.length > 0 ? selectedProperty.photos : (Array.isArray((selectedProperty as any).images) ? (selectedProperty as any).images : [])) as unknown[]).filter((u) => firstListingPhoto([u]) !== null) as string[]}
+              visible
+              onClose={() => setAllPhotosOpen(false)}
+              onPick={(i) => { setPhotoIndex(i); detailPhotoRef.current?.scrollTo({ x: i * Math.max(200, detailWinWidth - 24), animated: false }); }}
+              title={selectedProperty.title}
+            />
+          ) : null}
+
           {aptSheetMounted && aptSheetShown ? (
             <ApartmentInquirySheet
               inline
@@ -5378,7 +4776,7 @@ export const ExploreScreen = () => {
                             </Text>
                           </View>
                           <Text style={{ fontSize: 14, fontWeight: '600', color: ACCENT }}>
-                            {place.distanceMi} mi
+                            {formatProximity(walkMinutesFor(Number(place.distanceMi) * 1609.344))}
                           </Text>
                         </View>
                       ))}
@@ -7702,8 +7100,8 @@ const aptD3Styles = StyleSheet.create({
   featuredPill: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#FFB000' },
   featuredPillText: { color: '#111111', fontSize: 14, fontWeight: '800', letterSpacing: 0.4 },
   arrow: { position: 'absolute', top: '50%', marginTop: -22, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
-  dots: { position: 'absolute', bottom: 14, left: 0, right: 0, flexDirection: 'row', gap: 6, justifyContent: 'center' },
-  counter: { position: 'absolute', bottom: 10, right: 10, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
+  dots: { position: 'absolute', bottom: 66, left: 0, right: 0, flexDirection: 'row', gap: 6, justifyContent: 'center' },
+  counter: { position: 'absolute', bottom: 20, right: 12, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
   counterText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   gridBtn: { position: 'absolute', bottom: 10, left: 10, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
   gridBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
@@ -7718,10 +7116,15 @@ const aptD3Styles = StyleSheet.create({
   },
   card: { borderRadius: 16, borderWidth: 1, padding: 16 },
   cardTitle: { fontSize: 17, fontWeight: '800', marginBottom: 10 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  section: { borderRadius: 16, borderWidth: 1, padding: 16 },
+  ledgerTitle: { fontSize: 20, fontWeight: '800', marginBottom: 8, letterSpacing: 0.3 },
+  ledgerRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderBottomWidth: 1 },
+  ledgerKey: { fontSize: 14, fontWeight: '600', letterSpacing: 0.4 },
+  ledgerVal: { fontSize: 14, fontWeight: '700', textAlign: 'right', flexShrink: 1 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 10, paddingRight: 2 },
   price: { fontSize: 26, fontWeight: '800' },
   priceHood: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  perPersonPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  perPersonPill: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5, marginLeft: 'auto', maxWidth: '100%' },
   perPersonText: { fontSize: 14, fontWeight: '700' },
   title: { fontSize: 19, fontWeight: '800', marginTop: 8 },
   specs: { fontSize: 14, fontWeight: '600', marginTop: 6 },

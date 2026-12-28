@@ -18,7 +18,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { recordPiBrowseContext } from '../../utils/piStarterPrompts';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportListing } from '../../services/moderationService';
-import WebTransitRow from '../../components/web/WebTransitRow';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
 import { transitForCard } from '../../utils/transitFit';
@@ -41,8 +40,7 @@ import { roomsCardPrice, roomsNextAvailable, roomsTotalText, openRooms, type Lis
 import RoomsList from '../../components/rooms/RoomsList';
 import RoomInterestSheet from '../../components/rooms/RoomInterestSheet';
 import { getRhomeColors, getListingTypeTagLabel } from '../../theme/rhomeTokens';
-import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
-import { PiTriggerStrip } from '../../components/ui/PiBadge';
+import { ListingTypeTag, AttributeChips } from '../../components/ui/DirectionACard';
 import { leaseTermLabel } from '../../utils/leaseTerm';
 import { nameWithAge, liveInHostAgeForListing } from '../../utils/ageDisplay';
 import ApplicationDraftSheet from '../../components/ApplicationDraftSheet';
@@ -62,6 +60,12 @@ import { sendListingInterest } from '../../services/listingInterestService';
 import { fetchListingInterestCounts, fetchMyInterestedListingIds } from '../../services/listingInterestCountService';
 import { hideListingForSession } from '../../utils/hiddenListingsSession';
 import { APT_D3 as D3, APT_D3_FONT_DISPLAY, APT_D3_FONT_BODY } from '../../components/listingDetail/apartmentDetailD3';
+import { AreaSpotlightCard } from '../../components/listingDetail/AreaSpotlightCard';
+import { LeaseDetailsCard } from '../../components/listingDetail/LeaseDetailsCard';
+import { GettingAround } from '../../components/listingDetail/GettingAround';
+import { AllPhotosModal, DetailThumbnails, ShowAllPhotosBadge } from '../../components/listingDetail/DetailGallery';
+import { AskPiPill, FocusedRail } from '../../components/listingDetail/DetailActions';
+import { enforcePiProximity } from '../../supabase/functions/_shared/piProximity';
 
 type R = RouteProp<{ WebListingDetail: { listingId: string } }, 'WebListingDetail'>;
 const LIGHT = getRhomeColors('light');
@@ -102,6 +106,7 @@ export default function WebListingDetailScreen() {
   const [hostProfile, setHostProfile] = useState<{ id: string; name: string; photo?: string; rating?: number; age?: number | null; hostType?: string | null; role?: string | null } | null>(null);
   const [reviews, setReviews] = useState<Array<{ id: string; rating: number; comment: string; author?: string; created_at?: string }>>([]);
   const [activePhoto, setActivePhoto] = useState(0);
+  const [allPhotosOpen, setAllPhotosOpen] = useState(false);
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
   const { isSaved, toggle } = useSavedListings();
   const groupSeeker = isGroupSeekerProfile(authUser);
@@ -309,7 +314,6 @@ export default function WebListingDetailScreen() {
   const typeTag = getListingTypeTagLabel(property.roomTypeRaw || property.roomType, isWholeUnit(property as any));
   const mosaic = photos.slice(0, 4);
   const transit = transitForCard({ coordinates: (property as any).coordinates, lat: (property as any).lat, lng: (property as any).lng, neighborhood: property.neighborhood, transitInfo: property.transitInfo }, myTransit);
-  const subwayLines = (property.transitInfo?.stops || []).flatMap((s) => s.lines || []).slice(0, 4);
   const leaseLabel = property.leaseTerm ? leaseTermLabel(property.leaseTerm) : null;
   const moveInLabel = (nextRoomDate || property.availableDate) ? formatFriendlyMoveInDate(nextRoomDate || property.availableDate) : null;
   const typeFacts = [
@@ -347,10 +351,6 @@ export default function WebListingDetailScreen() {
   const freshness = formatFreshnessBadge(property.createdAt);
   const description = stripDepositLines(property.description);
   const specsBits = [fmtMeta(property), moveInLabel ? `${nextRoomDate ? 'First room available' : 'Available'} ${moveInLabel}` : null].filter(Boolean) as string[];
-  const firstStop: any = property.transitInfo?.stops?.[0] ?? null;
-  const ledgerTransitText = firstStop?.name
-    ? `${firstStop.name}${firstStop.walkMinutes ? ` · ${firstStop.walkMinutes} min walk` : ''}`
-    : (transit.commuteMin ? `${transit.commuteMin} MIN TO MIDTOWN` : undefined);
   const showDraft = canShowApplicationDraft({ viewer: authUser as any, listing: { hostId: property.hostId, assignedAgentId: (property as any).assigned_agent_id } });
   const showGroupShortlist = groupSeeker && !!myGroupId;
   const hostName = hostProfile?.name || property.hostName || 'Host';
@@ -471,39 +471,20 @@ export default function WebListingDetailScreen() {
             >
               <Feather name="chevron-right" size={20} color={D3.ink} />
             </Pressable>
-            <View style={st.dots} pointerEvents="none">
+            <View style={[st.dots, narrow && { bottom: 66 }]} pointerEvents="none">
               {photos.map((_, i) => <View key={i} style={[st.dot, i === activePhoto && st.dotActive]} />)}
             </View>
           </>
         ) : null}
+        <ShowAllPhotosBadge count={photoCount} onPress={() => setAllPhotosOpen(true)} />
         {photoCount > 0 ? (
-          <View style={st.counter} pointerEvents="none">
-            <Text style={st.counterText}>{activePhoto + 1}/{photoCount}</Text>
-          </View>
-        ) : null}
-        {narrow && photoCount > 1 ? (
-          <View style={st.gridBtn} pointerEvents="none">
-            <Feather name="grid" size={13} color="#FFFFFF" />
-            <Text style={st.gridBtnText}>{photoCount} photos</Text>
+          <View style={st.counter} pointerEvents="none" testID="photo-counter">
+            <Text style={st.counterText}>{activePhoto + 1} / {photoCount}</Text>
           </View>
         ) : null}
       </View>
-      {photoCount > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.thumbStrip} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
-          {photos.map((url, i) => (
-            <Pressable
-              key={i}
-              onPress={() => setActivePhoto(i)}
-              style={[st.thumb, i === activePhoto && st.thumbActive]}
-              accessibilityRole="button"
-              accessibilityLabel={`Show photo ${i + 1} of ${photoCount}`}
-              accessibilityState={{ selected: i === activePhoto }}
-            >
-              <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} />
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
+      <DetailThumbnails photos={photos} active={activePhoto} onSelect={setActivePhoto} onShowAll={() => setAllPhotosOpen(true)} />
+      <AllPhotosModal photos={photos} visible={allPhotosOpen} onClose={() => setAllPhotosOpen(false)} onPick={setActivePhoto} title={property.title} />
     </View>
   );
 
@@ -570,7 +551,6 @@ export default function WebListingDetailScreen() {
           <Text style={st.ledgerVal}>{(row as string[])[1]}</Text>
         </View>
       ))}
-      {subwayLines.length ? <View style={{ paddingVertical: 10 }}><SubwayBullets lines={subwayLines} commuteText={ledgerTransitText} /></View> : null}
       {property.amenities?.length ? <AttributeChips items={property.amenities.slice(0, 5).map((a) => amenityDisplayLabel(a))} /> : null}
     </View>
   );
@@ -617,34 +597,14 @@ export default function WebListingDetailScreen() {
         <Feather name="map-pin" size={15} color={D3.muted} />
         <Text style={st.locText}>{fmtLoc(property)}</Text>
       </View>
-      {subwayLines.length ? (
-        <View style={{ marginTop: 10 }}>
-          <SubwayBullets lines={subwayLines} commuteText={firstStop?.name ? `${firstStop.name}${firstStop.walkMinutes ? ` · ${firstStop.walkMinutes} min walk` : ''}` : undefined} />
+      <GettingAround listing={property as any} desktop={!narrow} fallbackLines={(t.view?.lines || []).map((l: any) => l.line)} />
+      {hasTransit && t.commuteMin ? (
+        <View style={{ marginTop: 8 }}>
+          <Text style={[st.subNote, { color: D3.link, fontWeight: '700' }]}>About {t.commuteMin} min to work</Text>
+          <Text style={st.subNote}>Estimated by subway and walking from your private work location. Buses and exact door-to-door times are not included.</Text>
         </View>
       ) : null}
-      {hasTransit ? (
-        <View style={{ marginTop: 14 }}>
-          <Text style={st.subHead}>Getting around</Text>
-          <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={D3.link} ink={D3.ink2} muted={D3.muted} />
-          {t.commuteMin ? <Text style={st.subNote}>Estimated by subway and walking from your private work location. Buses and exact door-to-door times are not included.</Text> : null}
-          {property.transitInfo?.stops?.length ? (
-            <View style={{ marginTop: 8 }}>
-              {property.transitInfo.stops.slice(0, 5).map((s, i) => (
-                <View key={i} style={st.stop}>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={st.stopName}>{s.name}</Text>
-                    {s.walkMinutes || (s as any).distanceMiles ? (
-                      <Text style={st.stopMeta}>{[s.walkMinutes ? `${s.walkMinutes} min walk` : null, (s as any).distanceMiles ? `${(s as any).distanceMiles} mi` : null].filter(Boolean).join(' · ')}</Text>
-                    ) : null}
-                  </View>
-                  {s.lines?.length ? <SubwayBullets lines={s.lines} /> : null}
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {property.transitInfo?.manualOverride ? <Text style={st.subNote}>{property.transitInfo.manualOverride}</Text> : null}
-        </View>
-      ) : null}
+      {property.transitInfo?.manualOverride ? <Text style={st.subNote}>{enforcePiProximity(String(property.transitInfo.manualOverride))}</Text> : null}
       {hasScores ? (
         <View style={{ marginTop: 14 }}>
           <Text style={st.subHead}>Neighborhood scores</Text>
@@ -726,20 +686,51 @@ export default function WebListingDetailScreen() {
     </>
   );
 
+  const messageHost = () => {
+    if (showWholeMessage) {
+      if (authUser) { setAptSheet('message'); return; }
+      notify('Create a free account to message this host directly.');
+      try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
+      return;
+    }
+    if (inquirySent && inquiryMatchId) { nav.navigate('WebMessages', { matchId: inquiryMatchId, listingId: property.id, listingTitle: property.title }); return; }
+    void onContact();
+  };
   const actionsCard = (
     <View style={[st.card, cardShadow, { gap: 8 }]} testID="apt-detail-actions">
-      <ApartmentCardActionBar
-        saved={saved}
-        interested={interestedNow}
-        onSave={onSave}
-        onInterested={() => { void onDetailInterest(false); }}
-        onSuper={() => { void onDetailInterest(true); }}
-        disabled={interestBusy}
-        saveTestID="apt-detail-action-save"
-        interestedTestID="apt-detail-action-interested"
-        superTestID="apt-detail-action-super"
-      />
-      {secondaryActions}
+      <FocusedRail
+        primaryLabel={showTour ? (inquirySent ? 'Inquiry sent · View chat' : 'Request a tour') : (interestedNow ? 'Interested' : "I'm interested")}
+        onPrimary={showTour ? tourPress : () => { void onDetailInterest(false); }}
+        actions={[
+          { key: 'save', label: saved ? 'Saved' : 'Save', icon: 'bookmark', onPress: onSave, active: saved, testID: 'apt-detail-action-save' },
+          { key: 'message', label: 'Message host', icon: 'message', onPress: messageHost, testID: 'apt-detail-action-message' },
+          showTour
+            ? { key: 'interested', label: 'Interested', icon: 'heart', onPress: () => { void onDetailInterest(false); }, active: interestedNow, disabled: interestBusy, testID: 'apt-detail-action-interested' }
+            : { key: 'super', label: 'Super', icon: 'star', onPress: () => { void onDetailInterest(true); }, disabled: interestBusy, testID: 'apt-detail-action-super' },
+        ]}
+      >
+        {showTour && interestedNow ? (
+          <Pressable onPress={() => { void onDetailInterest(true); }} disabled={interestBusy} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Send Super Interest" testID="apt-detail-action-super">
+            <Feather name="star" size={15} color={D3.piInk} />
+            <Text style={st.quietExtraText}>Send Super Interest</Text>
+          </Pressable>
+        ) : null}
+        {showDraft ? (
+          <Pressable onPress={() => setDraftOpen(true)} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Draft an intro" testID="apt-detail-draft">
+            <Feather name="edit-3" size={15} color={D3.ink} />
+            <Text style={st.quietExtraText}>Draft an intro</Text>
+          </Pressable>
+        ) : null}
+        {showGroupShortlist ? (
+          <Button
+            label={onGroupShortlist ? "On group shortlist" : "Add to group shortlist"}
+            onPress={() => { void onToggleGroupShortlist(); }}
+            disabled={shortlistBusy}
+            variant="outline"
+            full
+          />
+        ) : null}
+      </FocusedRail>
     </View>
   );
 
@@ -798,8 +789,7 @@ export default function WebListingDetailScreen() {
       </View>
       <View style={st.piBody}>
         <FitWithHostRow listing={property} fit={fit} readable ink={D3.ink} muted={D3.muted} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
-        {authUser ? <PiAskListingBreakdown listingId={property.id} listing={property} /> : null}
-        <PiTriggerStrip title={isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"} onPress={openPi} />
+        {authUser ? <PiAskListingBreakdown listingId={property.id} listing={property} /> : <AskPiPill onPress={openPi} />}
         {fit && fit.status === 'ok' ? (
           <View style={{ marginTop: 10, gap: 4 }}>
             {fit.parts.map((p) => (
@@ -811,6 +801,9 @@ export default function WebListingDetailScreen() {
       </View>
     </View>
   );
+
+  const leaseDetails = <LeaseDetailsCard property={property} desktop={!narrow} />;
+  const spotlight = <AreaSpotlightCard listing={property as any} hostName={hostName} desktop={!narrow} />;
 
   // ---------- Footer links ----------
   const footerLinks = (
@@ -891,6 +884,8 @@ export default function WebListingDetailScreen() {
           {ledger}
           {roomsCard}
           {amenities}
+          {leaseDetails}
+          {spotlight}
           {hostCard}
           {location}
           {piCard}
@@ -906,6 +901,8 @@ export default function WebListingDetailScreen() {
             {ledger}
             {roomsCard}
             {amenities}
+            {leaseDetails}
+            {spotlight}
             {location}
             {reviewsCard}
           </View>
@@ -1029,20 +1026,22 @@ const st = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: D3.border,
   },
-  dots: { position: 'absolute' as any, bottom: 14, left: 0, right: 0, flexDirection: 'row', gap: 6, justifyContent: 'center' },
+  dots: { position: 'absolute' as any, bottom: 28, left: 0, right: 0, flexDirection: 'row', gap: 6, justifyContent: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { backgroundColor: '#FFFFFF', width: 18 },
-  counter: { position: 'absolute' as any, bottom: 10, right: 10, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
+  counter: { position: 'absolute' as any, bottom: 20, right: 12, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
   counterText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   gridBtn: { position: 'absolute' as any, bottom: 10, left: 10, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(17,17,17,0.78)' },
   gridBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   thumbStrip: { marginTop: 4 },
   thumb: { width: 96, height: 64, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', backgroundColor: D3.fallback },
   thumbActive: { borderColor: D3.coral },
-  priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 10, paddingRight: 2 },
   price: { fontSize: 32, fontWeight: '800', color: D3.ink, ...APT_D3_FONT_DISPLAY },
   priceHood: { fontSize: 16, fontWeight: '600', color: D3.ink2, flexShrink: 1 },
-  perPersonPill: { backgroundColor: D3.softCoral, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  perPersonPill: { backgroundColor: D3.softCoral, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5, marginLeft: 'auto' as any, maxWidth: '100%' },
+  quietExtra: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  quietExtraText: { fontSize: 14, fontWeight: '700', color: D3.ink },
   perPersonText: { fontSize: 14, fontWeight: '700', color: D3.link },
   roomsTotal: { fontSize: 14, fontWeight: '600', color: D3.ink2 },
   title: { fontSize: 21, fontWeight: '800', color: D3.ink, marginTop: 8, ...APT_D3_FONT_DISPLAY },

@@ -243,11 +243,9 @@ describe('apartment card v2: action bar, photo corner icons, host initial polish
       'screens/renter/ExploreScreen.tsx',
     ]) {
       const src = readRepo(f);
-      expect(src, f).toContain('ApartmentCardPhotoActions');
-      expect(src, f).toContain('ApartmentCardActionBar');
-      expect(src, f).toContain('ApartmentCardMetaBadges');
-      expect(src, f).toContain('formatPerPersonSplit');
+      expect(src, f).toContain('<A1ApartmentCard');
     }
+    expect(readRepo('components/listingDetail/A1ApartmentCard.tsx')).toContain('formatPerPersonSplit');
     // WebExploreScreen no longer uses the old Pass footer bar
     expect(readRepo('screens/web/WebExploreScreen.tsx')).not.toContain('passLabel="Pass"');
   });

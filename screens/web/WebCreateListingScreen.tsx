@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { EditListingAreaSpotlight } from '../../components/listingDetail/EditListingAreaSpotlight';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Linking } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -1637,6 +1638,7 @@ export default function WebCreateListingScreen() {
               </View>
             ) : null}
 
+            {isEdit && editingId && step === REVIEW_STEP ? <EditListingAreaSpotlight listingId={editingId} /> : null}
             {returnToReview && reviewNote && step !== REVIEW_STEP ? (
               <Text testID="web-review-return-note" style={{ color: C.ink2, marginTop: 16, fontSize: 14 }}>{reviewNote}</Text>
             ) : null}

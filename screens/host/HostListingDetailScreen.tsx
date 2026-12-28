@@ -1,5 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { APT_D3 } from '../../components/listingDetail/apartmentDetailD3';
+import { HostAreaSpotlightEditor } from '../../components/listingDetail/HostAreaSpotlightEditor';
+import { formatProximity } from '../../utils/areaSpotlight';
 import { depositLabelForProperty } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import WebHostListingDetailScreen from '../web/WebHostListingDetailScreen';
@@ -318,7 +320,6 @@ export function HostListingDetailScreen() {
                 {transitStops.slice(0, 6).map((stop: any, i: number) => {
                   const lines = getLinesForStop(stop);
                   const walkMin = stop.walkMinutes || Math.max(1, Math.round((stop.distanceMiles || stop.distanceMi || 0) * 20));
-                  const distanceVal = stop.distanceMiles || stop.distanceMi || 0;
                   const cleanName = stop.name
                     .replace(/\s*subway\s*station\s*/i, '')
                     .replace(/\s*station\s*/i, ' ')
@@ -343,7 +344,7 @@ export function HostListingDetailScreen() {
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text style={styles.transitName} numberOfLines={1}>{cleanName || stop.name}</Text>
                         <Text style={styles.transitMeta}>
-                          {walkMin} min walk{distanceVal > 0 ? ` · ${distanceVal.toFixed(2)} mi` : ''}
+                          {formatProximity(walkMin)}
                         </Text>
                       </View>
                       {lines.length > 0 ? (
@@ -364,6 +365,12 @@ export function HostListingDetailScreen() {
             {transitOverride ? (
               <Text style={[styles.descriptionText, { color: theme.textSecondary, marginTop: transitStops.length > 0 ? 8 : 0, lineHeight: 18 }]}>{transitOverride}</Text>
             ) : null}
+          </View>
+        ) : null}
+
+        {property.hostId && property.hostId === user?.id ? (
+          <View style={{ paddingHorizontal: 12, paddingVertical: 16 }}>
+            <HostAreaSpotlightEditor listing={property as any} hostName={user?.name || property.hostName} isDark={isDark} />
           </View>
         ) : null}
 

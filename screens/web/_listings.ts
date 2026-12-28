@@ -85,6 +85,11 @@ export type WebListing = {
   petsAllowed?: boolean | null;
   /** Live aggregate interest count from server RPC (0 / undefined = hidden on card). */
   interestCount?: number | null;
+  /** A1 card facts (Design Batch 1). */
+  address?: string | null;
+  bathrooms?: number | null;
+  sqft?: number | null;
+  description?: string | null;
 };
 
 const GRADIENTS: [string, string][] = [
@@ -179,6 +184,10 @@ export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListin
     title: typeof l.title === 'string' ? l.title.trim() : '',
     city: l.city ?? null,
     meta: formatMeta(l),
+    address: l.address ?? null,
+    bathrooms: l.bathrooms ?? null,
+    sqft: l.sqft ?? null,
+    description: typeof l.description === 'string' ? l.description : null,
     photo,
     photos: normalizeCardPhotos(l.photos, photo),
     hostId: l.host_profile_id || l.host_id || null,

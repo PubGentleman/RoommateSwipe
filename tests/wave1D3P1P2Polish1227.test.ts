@@ -99,7 +99,6 @@ describe('P1 native safe area, keyboard avoidance, Android elevation', () => {
 
 describe('P2 Android shadow / overflow split', () => {
   it.each([
-    ['screens/renter/ExploreScreen.tsx', 'propCardClip'],
     ['screens/renter/RoommatesScreen.tsx', 'cardClip'],
     ['screens/renter/GroupsScreen.tsx', 'cardClip'],
   ])('%s moves overflow hidden to inner %s', (f, clip) => {

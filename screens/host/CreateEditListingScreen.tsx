@@ -27,6 +27,7 @@ import { Property, HostSubscriptionData } from '../../types/models';
 import { ListingLimitModal, OverageModal } from '../../components/ListingLimitModal';
 import { US_STATES } from '../../utils/locationData';
 import { Spacing, BorderRadius } from '../../constants/theme';
+import { EditListingAreaSpotlight } from '../../components/listingDetail/EditListingAreaSpotlight';
 import { createListing as createListingSupa, updateListing as updateListingSupa, getListing, deleteListing as deleteListingSupa, mapListingToProperty, getCompanyAgents, countActiveListings, countActiveListingsWithRetry } from '../../services/listingService';
 import { DatePickerModal } from '../../components/DatePickerModal';
 import { formatDate } from '../../utils/dateUtils';
@@ -2402,6 +2403,8 @@ export const CreateEditListingScreen = () => {
             ? companyAgents.find(a => a.id === assignedAgentId)?.full_name || 'Selected'
             : 'Not assigned',
         ]) : null}
+
+        {isEditing && propertyId ? <EditListingAreaSpotlight listingId={propertyId} isDark={isDark} /> : null}
 
         {isEditing ? (
           <Pressable style={wiz.deleteBtn} onPress={handleDelete} accessibilityRole="button" accessibilityLabel="Delete listing">

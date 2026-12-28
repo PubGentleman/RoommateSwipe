@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { APT_D3 } from '../../components/listingDetail/apartmentDetailD3';
+import { HostAreaSpotlightEditor } from '../../components/listingDetail/HostAreaSpotlightEditor';
+import { formatProximity, walkMinutesFor } from '../../utils/areaSpotlight';
 import { safeInitials } from '../../utils/displayName';
 import { DepositLine } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
@@ -275,7 +277,7 @@ export default function WebHostListingDetailScreen() {
 
   return (
     <WebPage bg={APT_D3.canvas}>
-      <ScrollView style={{ flex: 1, backgroundColor: APT_D3.canvas }} contentContainerStyle={{ padding: winW < 768 ? 12 : 32, maxWidth: 900, alignSelf: 'center', width: '100%' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: APT_D3.canvas }} contentContainerStyle={{ padding: winW < 768 ? 12 : 32, maxWidth: winW >= 1100 ? 1120 : 900, alignSelf: 'center', width: '100%' }}>
         <View style={[s.heroImg, !heroPhoto && { backgroundColor: '#FFE9E6' }]}>
           {heroPhoto && !heroBroken ? (
             <Image source={{ uri: heroPhoto }} style={s.heroImgInner} resizeMode="cover" onError={() => setHeroBroken(true)} />
@@ -390,6 +392,12 @@ export default function WebHostListingDetailScreen() {
           ) : null}
         </Card>
 
+        {isOwner && property ? (
+          <View style={{ marginBottom: 20 }}>
+            <HostAreaSpotlightEditor listing={property as any} hostName={property.hostName} desktop={winW >= 1000} />
+          </View>
+        ) : null}
+
         {isOwner && ROOMS_FOR_RENT_ENABLED && listingId ? (
           <RoomsManager
             p={WEB_WHOLE_PALETTE}
@@ -503,10 +511,7 @@ export default function WebHostListingDetailScreen() {
               {transitStops.slice(0, 6).map((n, i) => {
                 const miles = n.distanceMiles ?? n.distanceMi;
                 const walk = n.walkMinutes;
-                let detail: string | null = null;
-                if (miles != null && walk != null) detail = `${miles.toFixed(1)} mi · ${walk} min walk`;
-                else if (miles != null) detail = `${miles.toFixed(1)} mi away`;
-                else if (walk != null) detail = `${walk} min walk`;
+                const detail: string | null = walk != null ? formatProximity(walk) : miles != null ? formatProximity(walkMinutesFor(Number(miles) * 1609.344)) : null;
                 const lines = (Array.isArray(n.lines) && n.lines.length ? n.lines : getLinesForStop(n.name || '')).slice(0, 5);
                 return (
                   <View key={`${n.name || i}-${i}`} style={s.nearRow}>

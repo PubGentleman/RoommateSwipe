@@ -37,10 +37,10 @@ describe('move-in date never shifts a day early in NYC time', () => {
     expect(d.getDate()).toBe(15);
   });
   it('is wired into every card surface', () => {
-    for (const f of ['screens/web/WebExploreScreen.tsx', 'screens/web/WebRoommatesScreen.tsx', 'components/MarketplaceGridCard.tsx', 'screens/renter/RoommatesScreen.tsx', 'components/pi/PiDailyFeedView.tsx']) {
+    for (const f of ['screens/web/WebRoommatesScreen.tsx', 'screens/renter/RoommatesScreen.tsx', 'components/pi/PiDailyFeedView.tsx']) {
       expect(read(f), f).toMatch(/format(AvailableMoveIn|RoommateMoveIn)/);
     }
-    expect(read('screens/renter/ExploreScreen.tsx')).toContain('formatMoveInDate(item.availableDate');
+    expect(read('screens/renter/ExploreScreen.tsx')).toContain('formatMoveInDate(selectedProperty.availableDate');
   });
 });
 
@@ -78,10 +78,9 @@ describe('host identity row', () => {
     expect(html).toContain('Company');
     expect(html).not.toMatch(/\b\d{2} ?(yrs|years)/);
   });
-  it('is rendered on web and native property cards', () => {
-    expect(read('screens/web/WebExploreScreen.tsx')).toContain("<CardHostRow host={l.host}");
-    expect(read('components/MarketplaceGridCard.tsx')).toContain('<CardHostRow');
-    expect(read('screens/renter/ExploreScreen.tsx')).toContain('styles.hostRow');
+  it('host identity lives on the listing detail (Design Batch 1 A1 cards are 3 lines)', () => {
+    expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('apt-detail-host');
+    expect(read('screens/renter/ExploreScreen.tsx')).toContain('styles.pdHostCard');
   });
 });
 
@@ -114,11 +113,10 @@ describe('multi-photo carousel', () => {
     expect(read('components/CardPhotoCarousel.tsx')).toContain('e?.stopPropagation?.()');
   });
   it('is used on web property, web roommate and native listing cards', () => {
-    expect(read('screens/web/WebExploreScreen.tsx')).toContain('<CardPhotoCarousel');
+    expect(read('components/listingDetail/A1ApartmentCard.tsx')).toContain('<A1Carousel');
     expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('<CardPhotoCarousel');
     expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('photos: normalizeCardPhotos(photos');
-    expect(read('components/MarketplaceGridCard.tsx')).toContain('<CardPhotoCarousel');
-    expect(read('screens/renter/ExploreScreen.tsx')).toContain('<CardPhotoCarousel');
+    for (const f of ['screens/web/WebExploreScreen.tsx', 'components/MarketplaceGridCard.tsx', 'screens/renter/ExploreScreen.tsx']) expect(read(f), f).toContain('<A1ApartmentCard');
     expect(read('screens/renter/RoommatesScreen.tsx')).toContain('native-roommate-photo-count');
   });
 });
@@ -139,9 +137,8 @@ describe('lease / utilities / furnished snapshot chips', () => {
   it('labels sublets', () => {
     expect(listingCardFactChips({ propertyType: 'sublet', leaseTerm: 'month_to_month' })).toEqual(['Sublet', 'Month-to-month']);
   });
-  it('is wired into web and native property cards', () => {
-    expect(read('screens/web/WebExploreScreen.tsx')).toContain('listingCardFactChips(');
-    expect(read('components/MarketplaceGridCard.tsx')).toContain('listingCardFactChips(');
-    expect(read('screens/renter/ExploreScreen.tsx')).toContain('listingCardFactChips(');
+  it('lease and utility facts are shown on web and native listing detail', () => {
+    expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('<LeaseDetailsCard');
+    expect(read('screens/renter/ExploreScreen.tsx')).toContain('<LeaseDetailsCard');
   });
 });

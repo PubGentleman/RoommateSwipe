@@ -36,11 +36,10 @@ describe('Dec 27 mobile card restore (Errol: cards look like the old app)', () =
   it('mobile web Discover renders the rich original listing card, not the stripped compact card', () => {
     const src = read('screens/web/WebExploreScreen.tsx');
     expect(src).not.toContain('if (compactMobile) {\n              const whole');
-    expect(src).toContain('<WebTransitRow view={tInfo.view}');
-    expect(src).toContain("testID={'desktop-card-title-' + l.id}");
-    // A1 (Dec 27 2026): the unit-type tag moved from the bar above the photo onto the photo as a frosted pill.
-    expect(src).toContain('<ListingTypeTag label={typeTag} variant="photoFrosted" />');
-    expect(src).toContain('groupSeeker && myGroupId && groupEligible');
+    // Design Batch 1 (Dec 28 2026): shared A1 card with MTA bullets.
+    expect(src).toContain('<A1ApartmentCard');
+    expect(src).toContain('transitInfo: l.transitInfo');
+    expect(src).toContain('groupSeeker && !!myGroupId && listingEligibleForGroup(l as any)');
     expect(src).toContain("compactMobile ? { width: '100%' }");
   });
 
@@ -58,7 +57,6 @@ describe('Dec 27 mobile card restore (Errol: cards look like the old app)', () =
     expect(explore).toContain('shouldShowGroupFeatures(user) && listingEligibleForGroup(item as any)');
     const grid = read('components/MarketplaceGridCard.tsx');
     expect(grid).toContain('listingEligibleForGroup');
-    expect(grid).toContain('marketplace-card-transit-');
-    expect(grid).toContain('marketplace-card-title-');
+    expect(grid).toContain('<A1ApartmentCard');
   });
 });

@@ -129,36 +129,27 @@ describe('A1 apartment card elements kept and restyled', () => {
     expect(read('components/CardPhotoCarousel.tsx')).toContain("counterText: { color: '#FFFFFF', fontSize: 14");
   });
 
-  it('web Places card moves the unit tag onto the photo and keeps every element', () => {
+  it('web Places card uses the Design Batch 1 A1 card', () => {
     const src = read('screens/web/WebExploreScreen.tsx');
     expect(src).not.toContain('<View style={s.cardTagBar}>');
-    expect(src).toContain('variant="photoFrosted"');
-    expect(src).toContain('card-pi-strip-');
-    for (const needle of [
-      'BOOSTED', '<CardPhotoCarousel', '<ApartmentCardPhotoActions', 'card-per-person-', 'desktop-card-title-',
-      'card-movein-', '<ApartmentCardMetaBadges', 'card-facts-', '<CardHostRow host={l.host}', '<WebTransitRow',
-      '<WebWalkScoreRow', '<FitWithHostRow', '<FitReasonLine', 'pi-trigger-listing-', 'group-shortlist-btn-',
-      '<ApartmentCardActionBar', 'Add to group shortlist', 'On group shortlist',
-    ]) expect(src, needle).toContain(needle);
-    expect(src).toMatch(/cardPrice: \{ fontSize: 22/);
-    expect(src).toMatch(/cardTitle: \{ fontSize: 16/);
+    for (const needle of ['<A1ApartmentCard', '<FitReasonLine', 'group-shortlist-btn-', 'Add to group shortlist', 'On group shortlist']) expect(src, needle).toContain(needle);
+    const card = read('components/listingDetail/A1ApartmentCard.tsx');
+    for (const needle of ['BOOSTED', 'photo-carousel', 'card-per-person-', 'card-line-price', 'card-line-specs', 'card-line-address', 'card-action-strip', 'card-subway-bullets']) expect(card, needle).toContain(needle);
+    expect(card).toMatch(/price: \{ \.\.\.DISPLAY, fontSize: 22/);
   });
 
-  it('native MarketplaceGridCard separates elevation from overflow clipping and keeps its elements', () => {
+  it('native MarketplaceGridCard separates elevation from overflow clipping', () => {
     const src = read('components/MarketplaceGridCard.tsx');
-    expect(src).toContain('styles.cardShadow');
-    expect(src).toMatch(/android: \{\s*elevation: 2/);
-    for (const needle of [
-      '<CardPhotoCarousel', '<ApartmentCardPhotoActions', 'marketplace-card-per-person-', 'marketplace-card-title-',
-      'marketplace-card-details-', 'marketplace-card-transit-', '<CardHostRow', '<ApartmentCardMetaBadges',
-      'marketplace-pi-pill-', 'marketplace-shortlist-btn-', '<ApartmentCardActionBar', '% Fit', "'Ask Pi'",
-    ]) expect(src, needle).toContain(needle);
-    expect(src).toContain('marketplace-card-tag-');
+    expect(src).toContain('<A1ApartmentCard');
+    expect(src).toContain('marketplace-shortlist-btn-');
+    const card = read('components/listingDetail/A1ApartmentCard.tsx');
+    expect(card).toMatch(/outer: \{ borderRadius: 16, minWidth: 0, \.\.\.APT_D3_CARD_SHADOW \}/);
+    expect(card).toMatch(/inner: \{[^}]*overflow: 'hidden'/);
   });
 
-  it('native list card (ExploreScreen) keeps its overlay content', () => {
+  it('native list card (ExploreScreen) uses the shared A1 card', () => {
     const src = read('screens/renter/ExploreScreen.tsx');
-    for (const needle of ['native-card-price-', 'native-card-per-person-', '<ApartmentCardPhotoActions', '<ApartmentCardMetaBadges', '<ApartmentCardActionBar', 'styles.hostRow', 'Area info']) {
+    for (const needle of ['<A1ApartmentCard', 'explore-card-save-', 'explore-card-tour-', 'explore-card-interested-']) {
       expect(src, needle).toContain(needle);
     }
     expect(src).not.toContain("fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>{split.label}");

@@ -151,7 +151,8 @@ describe('renter feeds: live boosts first, expiry in the query', () => {
     expect(mapToWebListing({ ...plain, is_featured: true }).featured).toBe(false);
     expect(mapListingToProperty({ ...plain, is_featured: true }).featured).toBe(false);
     const explore = read('screens/web/WebExploreScreen.tsx');
-    expect(explore).toContain('BOOSTED');
+    expect(explore).toContain('boosted: l.boosted');
+    expect(read('components/listingDetail/A1ApartmentCard.tsx')).toContain('BOOSTED');
     expect(explore).toContain('orderBoostedFirst(');
     expect(explore).not.toMatch(/tab === 'foryou'\) list = list\.filter\(\(l\) => l\.featured\)/);
   });

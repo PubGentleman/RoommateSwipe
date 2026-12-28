@@ -80,8 +80,9 @@ describe('Apartment Detail D3 web layout (desktop 1440 + mobile 390)', () => {
     expect(web).toContain('<ApartmentCardPhotoActions');
     expect(web).toContain('accessibilityLabel="Previous photo"');
     expect(web).toContain('accessibilityLabel="Next photo"');
-    expect(web).toContain('{activePhoto + 1}/{photoCount}');
-    expect(web).toContain('thumbActive: { borderColor: D3.coral }');
+    expect(web).toContain('{activePhoto + 1} / {photoCount}');
+    expect(web).toContain('<DetailThumbnails');
+    expect(read('components/listingDetail/DetailGallery.tsx')).toContain("thumbOn: { borderColor: '#FF5A4A' }");
   });
   it('moves price, title, split and deal strip into the white summary card', () => {
     expect(web).toContain('testID="apt-detail-summary"');
@@ -99,13 +100,13 @@ describe('Apartment Detail D3 web layout (desktop 1440 + mobile 390)', () => {
 describe('Apartment Detail D3 web element parity with live main', () => {
   const required = [
     'Back to Discover', 'Host lives here', 'No photo', 'brokenPhotos[', 'isWholeUnit(property as any) ? "THE APARTMENT" : "THE ROOM"',
-    "'RENT'", "'MOVE-IN'", "'LEASE'", "'TYPE'", "'HOST LIVES HERE'", '<SubwayBullets', '<AttributeChips',
-    'isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"',
+    "'RENT'", "'MOVE-IN'", "'LEASE'", "'TYPE'", "'HOST LIVES HERE'", '<GettingAround', '<AttributeChips',
+    '<AskPiPill onPress={openPi} />',
     "nav.navigate('WebAIAssistant' as any, piAskListingParams(piAskListingPrompt(",
     'detail-rooms-total', 'const splitTotal =', 'detail-rooms-from', '<Badge variant="success">', '<DepositLine',
     'About this listing', 'Rooms for rent', '<RoomsList', "I'm Interested in a room", 'Change my room choice',
     'How it fits you', '<FitWithHostRow', '<PiAskListingBreakdown', 'Based only on what you told us',
-    'Amenities & lease highlights', '<WebWalkScoreRow', 'Neighborhood scores', 'Getting around', '<WebTransitRow',
+    'Amenities & lease highlights', '<WebWalkScoreRow', 'Neighborhood scores', '<LeaseDetailsCard', '<AreaSpotlightCard',
     'Estimated by subway and walking from your private work location.', 'Reviews ', 'No reviews yet.',
     'Request a tour', 'Inquiry sent · View chat', 'Message host', 'Send another message', 'Message sent · View chat',
     'variant={canPickRooms ? "outline" : "primary"}', '<Button label="Draft an intro"', 'Add to group shortlist', 'On group shortlist',
@@ -138,7 +139,7 @@ describe('Apartment Detail D3 native iOS + Android', () => {
     expect(nd).toContain('testID="apt-detail-native-gallery"');
     expect(nd).toContain('<ListingTypeTag label={aptTypeTag} variant="photoFrosted" />');
     expect(nd).toContain('<ApartmentCardPhotoActions');
-    expect(nd).toContain('{photos.length} photos');
+    expect(nd).toContain('<ShowAllPhotosBadge count={usablePhotos.length}');
   });
   it('renders the white summary card with price, per-person split, deal strip and deposit', () => {
     expect(nd).toContain('testID="apt-detail-native-summary"');
@@ -162,11 +163,11 @@ describe('Apartment Detail D3 native iOS + Android', () => {
   it('keeps every native live element', () => {
     const required = [
       'accessibilityLabel="Report listing"', 'setShowListingReport(true)', 'accessibilityLabel="Close listing detail"',
-      'styles.pdStatStrip', 'styles.pdHostCard', 'Licensed Agent', 'Property Management', 'Verified Agent', 'View Full Profile',
+      'apt-detail-native-ledger', 'styles.pdHostCard', 'Licensed Agent', 'Property Management', 'Verified Agent', 'View Full Profile',
       '<HostBadge', '% Match', '<InsightStack', 'Verified Business', 'Responds in', 'Report this host',
       'native-rooms-for-rent', "I'm Interested in a room", '<DepositLine', '<PiAskListingBreakdown', '<FitWithHostRow',
-      'About', 'Available {formatMoveInDate', 'WalkScoreBadge', 'Unlock Walk Score', 'Optional upgrades', 'Nearby Transit',
-      'manualOverride', 'Area Info', 'Tap to explore', 'Get detailed neighborhood insights', 'Safety, walkability, transit, nearby spots',
+      'About', "'MOVE-IN'", 'WalkScoreBadge', 'Unlock Walk Score', 'Optional upgrades', 'Location & transit',
+      'manualOverride', '<GettingAround', '<AreaSpotlightCard', '<LeaseDetailsCard',
       'Amenities', 'Roommates on App', 'Reviews', 'See all', 'Write a review', 'Be the first to review',
       'Reviews can only be left after a confirmed stay or showing', 'Similar Listings Nearby', 'Schedule Tour', 'Send Inquiry',
       'More ways to reach the host', 'Share listing', 'Fair Housing', 'pdUpgradeBanner',

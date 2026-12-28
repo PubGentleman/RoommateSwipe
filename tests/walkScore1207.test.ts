@@ -104,7 +104,7 @@ describe('client hooks', () => {
 
 describe('web display with Walk Score attribution', () => {
   it('cards and the listing page render the attributed row', () => {
-    for (const f of ['screens/web/WebExploreScreen.tsx', 'screens/web/WebSavedListingsScreen.tsx', 'screens/web/WebListingDetailScreen.tsx', 'screens/web/WebGroupApartmentSuggestionsScreen.tsx', 'screens/web/host/_listingCard.tsx']) {
+    for (const f of ['screens/web/WebSavedListingsScreen.tsx', 'screens/web/WebListingDetailScreen.tsx', 'screens/web/WebGroupApartmentSuggestionsScreen.tsx', 'screens/web/host/_listingCard.tsx']) {
       expect(read(f), f).toContain('<WebWalkScoreRow');
     }
   });

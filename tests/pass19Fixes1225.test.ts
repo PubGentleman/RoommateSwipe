@@ -231,7 +231,7 @@ describe('Fix 6 + 8 + 9 + 10: polish', () => {
   it('whole-unit listing detail says THE APARTMENT / ASK PI ABOUT THIS APARTMENT', () => {
     const detail = read('screens/web/WebListingDetailScreen.tsx');
     expect(detail).toContain('isWholeUnit(property as any) ? "THE APARTMENT" : "THE ROOM"');
-    expect(detail).toContain('isWholeUnit(property as any) ? "ASK PI ABOUT THIS APARTMENT" : "ASK PI ABOUT THIS ROOM"');
+    expect(detail).not.toContain('ASK PI ABOUT THIS APARTMENT');
   });
 
   it('keeps beta paywall off', () => {

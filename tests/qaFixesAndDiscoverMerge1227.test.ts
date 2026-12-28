@@ -219,7 +219,6 @@ describe('3. P2 — iOS Explore filters, layout, NYC cities, and quick wins', ()
     expect(shouldShowListingCompatibility({ room_type: 'shared_room', host_lives_in: true })).toBe(true);
 
     const explore = read('screens/renter/ExploreScreen.tsx');
-    expect(explore).toContain('const showMatch = shouldShowMatchScore(itemHostType) && shouldShowListingCompatibility(item);');
     expect(explore).toContain('const detailShowMatch = shouldShowMatchScore(detailHostType) && shouldShowListingCompatibility(selectedProperty);');
     expect(explore).toContain('visible={showMatchBreakdown && selectedProperty != null && shouldShowListingCompatibility(selectedProperty)}');
   });
