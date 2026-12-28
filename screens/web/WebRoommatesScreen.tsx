@@ -43,6 +43,7 @@ import { WebDailyQuestionCard } from '../../components/web/WebDailyQuestionCard'
 import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompletionPrompt';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
+import { recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved } from '../../utils/quickMatchQuestions';
 
 type RoommateCard = {
   id: string;
@@ -294,6 +295,12 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   }, [user?.id, maxBudget]);
 
   useEffect(() => { load('normal'); }, [load]);
+  // Quick match pop-up answer saved: refetch and re-rank the deck with the new answer right away.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const deckModeRef = useRef(deckMode);
+  deckModeRef.current = deckMode;
+  useEffect(() => subscribeQuickMatchAnswerSaved(() => { void loadRef.current(deckModeRef.current); }), []);
   useEffect(() => { if (user) getNewMatchAlert(user.id).then(setAlertOn).catch(() => {}); }, [user?.id]);
 
   const onWiden = async () => { setBusy('widen'); try { await load('widened'); } finally { setBusy(null); } };
@@ -381,6 +388,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     if (!user) return;
     // Parity with native RoommatesScreen: swiping needs the Silver profile tier.
     if (!guardProfileGate('swipe')) return;
+    recordQuickMatchSwipe();
     hide(c.id);
     try { await sendPass(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null); setLastSwipe({ card: c, action: 'pass' }); }
     catch (err: any) {
@@ -392,6 +400,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     e?.stopPropagation?.();
     if (!user || likedIds.has(c.id)) return;
     if (!guardProfileGate('swipe')) return;
+    recordQuickMatchSwipe();
     setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
     try { await sendLike(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null); setLastSwipe({ card: c, action: 'like' }); }
     catch (err: any) {

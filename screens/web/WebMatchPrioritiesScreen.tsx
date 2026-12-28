@@ -1,5 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
-import React, { useCallback, useEffect, useState } from 'react';
+import { preserveQuickMatchTags } from '../../utils/quickMatchQuestions';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Platform, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
@@ -33,6 +34,8 @@ const DEFAULT_DEALBREAKERS = [
 ];
 
 export default function WebMatchPrioritiesScreen() {
+  // Keep private quick-match answer tags (qm:*) when the dealbreakers list is rewritten.
+  const loadedDealbreakersRef = useRef<string[]>([]);
   const { user } = useAuth();
   const [weights, setWeights] = useState<Record<string, number>>(DEFAULT_WEIGHTS);
   const [dealbreakers, setDealbreakers] = useState(DEFAULT_DEALBREAKERS);
@@ -68,6 +71,7 @@ export default function WebMatchPrioritiesScreen() {
           social: clamp5(w.weight_social),
         });
       }
+      loadedDealbreakersRef.current = Array.isArray(profRes.data?.dealbreakers) ? profRes.data!.dealbreakers : [];
       const db = profRes.data?.dealbreakers;
       if (Array.isArray(db)) {
         const setOf = new Set(db as string[]);
@@ -108,7 +112,7 @@ export default function WebMatchPrioritiesScreen() {
       };
       const [wRes, pRes] = await Promise.all([
         supabase.from('match_weight_profiles').upsert(weightRow, { onConflict: 'user_id' }),
-        supabase.from('profiles').update({ dealbreakers: dbKeys }).eq('user_id', user.id),
+        supabase.from('profiles').update({ dealbreakers: preserveQuickMatchTags(loadedDealbreakersRef.current, dbKeys) }).eq('user_id', user.id),
       ]);
       if (wRes.error) throw wRes.error;
       if (pRes.error) throw pRes.error;

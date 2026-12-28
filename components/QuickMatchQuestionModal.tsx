@@ -11,8 +11,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from './VectorIcons';
 import { useAuth } from '../contexts/AuthContext';
 import { getMyProfile, updateProfile } from '../services/profileService';
+import { resetMyApartmentFitCache } from '../hooks/useMyApartmentFit';
 import {
   QUICK_MATCH_MAX_PER_POPUP,
+  QUICK_MATCH_TOTAL,
+  getQuickMatchActivity,
+  notifyQuickMatchAnswerSaved,
+  quickMatchQuestionNumber,
+  subscribeQuickMatchActivity,
   buildQuickMatchSnapshot,
   claimQuickMatchPrompt,
   evaluateQuickMatchTrigger,
@@ -66,6 +72,8 @@ export interface QuickMatchQuestionModalProps {
   question: QuickMatchQuestion | null;
   /** How many answers were saved in this pop-up so far. */
   answeredInPopup: number;
+  /** 1-based position in the locked 8 (progress pill "Tune your matches · X of 8"). */
+  questionNumber?: number;
   /** True when another unanswered question remains after the current one. */
   hasMore: boolean;
   saving: boolean;
@@ -77,7 +85,7 @@ export interface QuickMatchQuestionModalProps {
 }
 
 export function QuickMatchQuestionModal({
-  visible, question, answeredInPopup, hasMore, saving, error, saved, onAnswer, onAnswerOneMore, onClose,
+  visible, question, answeredInPopup, questionNumber, hasMore, saving, error, saved, onAnswer, onAnswerOneMore, onClose,
 }: QuickMatchQuestionModalProps) {
   const { width } = useWindowDimensions();
   const desktop = Platform.OS === 'web' && width >= 768;
@@ -108,7 +116,7 @@ export function QuickMatchQuestionModal({
             <View style={st.kickerIcon}>
               <Feather name="zap" size={14} color={CORAL} />
             </View>
-            <Text style={st.kicker}>QUICK MATCH BOOST</Text>
+            <Text style={st.kicker} testID="quick-match-progress">{`Tune your matches · ${questionNumber ?? quickMatchQuestionNumber(question.id)} of ${QUICK_MATCH_TOTAL}`}</Text>
           </View>
 
           {saved ? (
@@ -116,7 +124,7 @@ export function QuickMatchQuestionModal({
               <View style={st.savedIcon}>
                 <Feather name="check-circle" size={28} color={CORAL} />
               </View>
-              <Text style={st.savedTitle}>Saved — your matches are tuned</Text>
+              <Text style={st.savedTitle}>Saved — refining your matches</Text>
               <Text style={st.savedSub}>
                 {canOfferMore ? 'One more quick answer makes your matches even sharper.' : 'Thanks! You can update these anytime from your profile.'}
               </Text>
@@ -175,7 +183,7 @@ export function QuickMatchQuestionModal({
  * Safe to mount on several screens; only the focused, first-claiming instance shows it.
  */
 export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | 'explore' }) {
-  const { user, updateUser } = useAuth() as any;
+  const { user, applyLocalProfileData } = useAuth() as any;
   const focused = useIsFocused();
   const ownerId = useRef(`${surface}-${Math.random().toString(36).slice(2)}`).current;
   const [visible, setVisible] = useState(false);
@@ -188,12 +196,17 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const checkedForUser = useRef<string | null>(null);
+  const [activityTick, setActivityTick] = useState(0);
+  useEffect(() => subscribeQuickMatchActivity(() => setActivityTick((t) => t + 1)), []);
 
   const userId: string | undefined = user?.id;
 
   useEffect(() => {
     if (!focused || !userId) return;
     if (checkedForUser.current === userId) return;
+    // Earned trigger: never on first load. Wait for the 3rd Roommates swipe or 2 distinct Places listings viewed / saved.
+    const act = getQuickMatchActivity();
+    if (act.swipes < 3 && act.listings < 2) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
       if (cancelled || !claimQuickMatchPrompt(ownerId)) return;
@@ -208,14 +221,21 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
         if (cancelled) { releaseQuickMatchPrompt(ownerId); return; }
         const row = (profile as any)?.profile ?? null;
         const snap = buildQuickMatchSnapshot(user, row, localAnswers);
+        const a = getQuickMatchActivity();
         const decision = evaluateQuickMatchTrigger({
           user,
           snapshot: snap,
           dismissedAt,
           answeredAt,
           shownThisSession: readSessionShown(userId),
+          swipes: a.swipes,
+          listings: a.listings,
         });
-        if (!decision.show || !decision.question) { releaseQuickMatchPrompt(ownerId); return; }
+        if (!decision.show || !decision.question) {
+          releaseQuickMatchPrompt(ownerId);
+          if (decision.reason === 'not_earned') checkedForUser.current = null;
+          return;
+        }
         setDealbreakers(row?.dealbreakers ?? user?.profileData?.dealbreakers ?? null);
         setSnapshot(snap);
         setQuestion(decision.question);
@@ -229,10 +249,10 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
       } catch {
         releaseQuickMatchPrompt(ownerId);
       }
-    }, 1400);
+    }, 600);
     return () => { cancelled = true; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focused, userId]);
+  }, [focused, userId, activityTick]);
 
   useEffect(() => () => {
     releaseQuickMatchPrompt(ownerId);
@@ -263,11 +283,18 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
       const nextLocal = { ...local, [question.id]: value };
       await AsyncStorage.setItem(quickMatchLocalAnswersKey(userId), JSON.stringify(nextLocal)).catch(() => undefined);
       const patch = quickMatchLocalPreferencePatch(question.id, value);
-      if (Object.keys(patch).length && typeof updateUser === 'function') {
+      const nextDealbreakers = payload?.dealbreakers;
+      if (typeof applyLocalProfileData === 'function') {
         try {
-          await updateUser({ profileData: { ...(user?.profileData ?? {}), preferences: { ...(user?.profileData?.preferences ?? {}), ...patch } } });
+          await applyLocalProfileData({
+            ...(nextDealbreakers ? { dealbreakers: nextDealbreakers } : {}),
+            preferences: { ...(user?.profileData?.preferences ?? {}), ...patch },
+          });
         } catch { /* local mirror only */ }
       }
+      // Places fit cache re-reads the saved row; Roommates decks refetch and re-rank on the saved event.
+      try { resetMyApartmentFitCache(); } catch { /* ignore */ }
+      notifyQuickMatchAnswerSaved();
       setSnapshot((prev) => (prev ? { ...prev, localAnswers: nextLocal } : prev));
       setHandled((prev) => [...prev, question.id]);
       setAnsweredInPopup((n) => n + 1);
@@ -277,7 +304,7 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
     } finally {
       setSaving(false);
     }
-  }, [question, userId, saving, dealbreakers, updateUser, user]);
+  }, [question, userId, saving, dealbreakers, applyLocalProfileData, user]);
 
   const onAnswerOneMore = useCallback(() => {
     if (!snapshot) return;
@@ -295,6 +322,7 @@ export function QuickMatchQuestionPrompt({ surface }: { surface: 'roommates' | '
       visible={visible}
       question={question}
       answeredInPopup={answeredInPopup}
+      questionNumber={quickMatchQuestionNumber(question.id)}
       hasMore={hasMore}
       saving={saving}
       error={error}

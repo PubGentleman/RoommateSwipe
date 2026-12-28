@@ -163,6 +163,7 @@ import { displayNameOf } from '../../utils/displayName';
 import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/profileGate';
 import FeatureGateModal from '../../components/FeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
+import { recordQuickMatchListing } from '../../utils/quickMatchQuestions';
 import { useTourSetup } from '../../hooks/useTourSetup';
 import { TOUR_CONTENT } from '../../constants/tourSteps';
 import { createErrorHandler } from '../../utils/errorLogger';
@@ -317,6 +318,8 @@ const NativeExploreScreen = () => {
   }, [fitRanked, filteredProperties, hiddenListingIds]);
   const [tempFilters, setTempFilters] = useState<AdvancedPropertyFilter>({});
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  // Quick match pop-up: count distinct listings viewed on Places (earned trigger after 2).
+  useEffect(() => { if (selectedProperty?.id) recordQuickMatchListing(selectedProperty.id); }, [selectedProperty?.id]);
   // CTO-145: renter-side Application Draft Helper (prefill-only).
   const [draftSheetOpen, setDraftSheetOpen] = useState(false);
   const [criticalAgentIds, setCriticalAgentIds] = useState<string[]>([]);
@@ -1998,6 +2001,7 @@ const NativeExploreScreen = () => {
       });
     } else {
       newSaved.add(id);
+      recordQuickMatchListing(id);
       const prop = properties.find(p => p.id === id) || forYouListings.find(f => f.listing.id === id)?.listing;
       if (prop) {
         trackListingSave({

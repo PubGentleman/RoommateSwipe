@@ -102,7 +102,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { getCompletionPercentage } from '../../utils/profileReminderUtils';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
-import { isQuickMatchPromptActive } from '../../utils/quickMatchQuestions';
+import { isQuickMatchPromptActive, recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved } from '../../utils/quickMatchQuestions';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
 import { createErrorHandler } from '../../utils/errorLogger';
@@ -529,9 +529,14 @@ const RoommatesScreenInner = () => {
     }, [activeCity, user])
   );
 
+  // Quick match pop-up answer saved: refetch and re-rank the deck with the new answer right away.
+  const loadProfilesRef = React.useRef<() => Promise<void>>(async () => {});
+  React.useEffect(() => subscribeQuickMatchAnswerSaved(() => { void loadProfilesRef.current(); }), []);
+
   const loadProfiles = async () => {
     try {
       setIsLoading(true);
+    loadProfilesRef.current = loadProfiles;
       lastLoadTime.current = Date.now();
 
       let allProfiles: RoommateProfile[] = [];
@@ -981,6 +986,7 @@ const RoommatesScreenInner = () => {
       setGateModal({ visible: true, feature: 'Swiping', requiredTier: 'silver' });
       return;
     }
+    recordQuickMatchSwipe();
 
     if (action === 'superlike' && !gateStatus.canSuperLike) {
       setGateModal({ visible: true, feature: 'Super Interests', requiredTier: 'gold' });

@@ -72,6 +72,7 @@ import { formatAvailableMoveIn } from '../../utils/formatMoveInDate';
 import { listingCardFactChips } from '../../utils/cardFacts';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
+import { recordQuickMatchListing } from '../../utils/quickMatchQuestions';
 import {
   formatUpfrontCostTag,
   formatFreshnessBadge,
@@ -399,6 +400,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     }
     // Parity with native ExploreScreen.toggleSave: saving needs the Silver profile tier.
     if (!guardProfileGate('save_listing')) return;
+    if (!isSaved(id)) recordQuickMatchListing(id);
     toggleSavedAsync(id);
   };
 

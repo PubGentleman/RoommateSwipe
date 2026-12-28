@@ -297,6 +297,32 @@ function pickTrains(raw: unknown, off: boolean): string[] | undefined {
 }
 const dbTrains = (p: Record<string, any>) => pickTrains(p.preferred_trains, p.wfh === true || p.location_flexible === true);
 
+
+// ---------------------------------------------------------------------------
+// Quick match pop-up answers kept as private `qm:` tags in profiles.dealbreakers (Dec 28 2026).
+// Live profiles has boolean smoking and no personality_answers / lifestyle JSONB, so "only outside",
+// chore style and social vibe ride in dealbreakers. canonicalDealbreakers ignores them as hard filters.
+// ---------------------------------------------------------------------------
+function qmTag(dealbreakers: unknown, prefix: string): string | undefined {
+  if (!Array.isArray(dealbreakers)) return undefined;
+  for (const d of dealbreakers) if (typeof d === 'string' && d.startsWith(prefix)) return d.slice(prefix.length);
+  return undefined;
+}
+const QM_CHORES_TO_Q3: Record<string, string> = { split_equally: 'immediate', take_turns: 'sameday', hire_cleaner: 'nextday', relaxed: 'flexible' };
+const QM_SOCIAL_TO_Q4: Record<string, string> = { social: 'friends', friendly: 'friendly', private: 'parallel' };
+
+function applyQuickMatchTags(profile: MatchProfile, dealbreakers: unknown): MatchProfile {
+  const sm = qmTag(dealbreakers, 'qm:smoking:');
+  if (sm === 'outside') profile.smoking = 'outside';
+  else if (sm === 'yes') profile.smoking = 'yes';
+  else if (sm === 'no') profile.smoking = 'no';
+  const chores = qmTag(dealbreakers, 'qm:chores:');
+  if (chores && QM_CHORES_TO_Q3[chores] && !profile.quiz.q3) profile.quiz = { ...profile.quiz, q3: QM_CHORES_TO_Q3[chores] };
+  const social = qmTag(dealbreakers, 'qm:social:');
+  if (social && QM_SOCIAL_TO_Q4[social] && !profile.quiz.q4) profile.quiz = { ...profile.quiz, q4: QM_SOCIAL_TO_Q4[social] };
+  return profile;
+}
+
 /**
  * Supabase rows: `users` row with an embedded `profile` (profiles row), as
  * returned by discoverService (`*, profile:profiles(*)`) and
@@ -312,7 +338,7 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
   const answered = num(p.budget_max) !== undefined || num(p.budget) !== undefined || num(u.budget_max) !== undefined
     || p.cleanliness != null || p.noise_tolerance != null
     || strArray(p.preferred_neighborhoods ?? u.preferred_neighborhoods).length > 0 || !!str(p.move_in_date)
-    || strArray(p.interests).some((t) => !isReligionRelatedTag(t)) || strArray(p.dealbreakers).length > 0
+    || strArray(p.interests).some((t) => !isReligionRelatedTag(t)) || strArray(p.dealbreakers).some((d) => !d.startsWith('qm:'))
     || !!str(p.work_hours) || p.wfh_days != null || !!str(p.guest_policy) || normTrains(p.preferred_trains).length > 0
     // Any value that differs from the starter value was chosen by the user.
     || (str(p.sleep_schedule) !== undefined && p.sleep_schedule !== 'flexible')
@@ -326,7 +352,7 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
     workHours: p.work_hours, wfhDays: p.wfh_days, homeDuringDay: p.home_during_day,
     legacy: p.work_schedule ?? p.work_location,
   });
-  return {
+  return applyQuickMatchTags({
     id: String(u.id ?? p.user_id ?? ''),
     city: str(u.city) ?? str(p.city),
     neighborhoods: strArray(p.preferred_neighborhoods ?? u.preferred_neighborhoods),
@@ -354,7 +380,7 @@ export function fromDbRow(userRow: AnyRec | null | undefined, profileRow?: AnyRe
     hasBio: !!str(p.bio ?? u.bio),
     responseRate: normRate(u.response_rate ?? p.response_rate),
     lastActiveAt: str(u.last_active_at),
-  };
+  }, p.dealbreakers);
 }
 
 /** Client `User` (AuthContext shape, types/models.ts). */
@@ -366,7 +392,7 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
   const answered = num(pd.budget) !== undefined || num(pd.budget_max) !== undefined || num(pd.budgetMax) !== undefined || num(u.budget_max) !== undefined
     || pr.cleanliness != null || pr.noiseTolerance != null || strArray(u.preferred_neighborhoods).length > 0 || !!str(pd.neighborhood)
     || normTrains(pd.preferredTrains ?? pd.preferred_trains ?? u.required_train_lines).length > 0
-    || !!str(pr.moveInDate) || strArray(pd.interests).some((t) => !isReligionRelatedTag(t)) || (Array.isArray(pd.dealbreakers) && pd.dealbreakers.length > 0)
+    || !!str(pr.moveInDate) || strArray(pd.interests).some((t) => !isReligionRelatedTag(t)) || (Array.isArray(pd.dealbreakers) && pd.dealbreakers.some((d: unknown) => typeof d === 'string' && !d.startsWith('qm:')))
     || normGuests(pr.guestPolicy) !== undefined || !!str(pr.workHours ?? pd.workHours) || pr.wfhDays != null || pd.wfhDays != null
     || (str(pr.sleepSchedule) !== undefined && pr.sleepSchedule !== 'flexible')
     || pr.smoking === true || (typeof pr.smoking === 'string' && !['no', 'false', ''].includes(pr.smoking.toLowerCase()))
@@ -382,7 +408,7 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
     ...strArray(u.preferred_neighborhoods),
     ...(str(pd.neighborhood) ? [pd.neighborhood] : []),
   ])];
-  return {
+  return applyQuickMatchTags({
     id: String(u.id ?? ''),
     city: str(pd.city) ?? str(u.city),
     neighborhoods,
@@ -410,7 +436,7 @@ export function fromClientUser(user: AnyRec | null | undefined): MatchProfile {
     hasBio: !!str(pd.bio),
     responseRate: normRate(u.responseRate),
     lastActiveAt: str(u.lastActiveAt),
-  };
+  }, pd.dealbreakers ?? u.dealbreakers);
 }
 
 /** Client `RoommateProfile` (deck card shape, types/models.ts). */
@@ -428,7 +454,7 @@ export function fromClientRoommate(rp: AnyRec | null | undefined): MatchProfile 
     workHours: pdp.workHours, wfhDays: pdp.wfhDays, homeDuringDay: pdp.homeDuringDay,
     legacy: first(pdp.workLocation, ls.workSchedule),
   });
-  return {
+  return applyQuickMatchTags({
     id: String(r.id ?? ''),
     city: str(r.city) ?? str(pd.city),
     neighborhoods: [...new Set([...strArray(r.preferred_neighborhoods), ...(str(pr.location) ? [pr.location] : [])])],
@@ -456,5 +482,5 @@ export function fromClientRoommate(rp: AnyRec | null | undefined): MatchProfile 
     hasBio: !!str(r.bio),
     responseRate: normRate(r.responseRate ?? r.response_rate),
     lastActiveAt: str(r.lastActiveAt ?? r.last_active_at),
-  };
+  }, pd.dealbreakers ?? r.dealbreakers);
 }

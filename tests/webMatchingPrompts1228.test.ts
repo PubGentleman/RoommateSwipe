@@ -9,7 +9,14 @@ import {
   getUnansweredQuickMatchQuestions,
   isQuickMatchAnswered,
   quickMatchProfileUpdate,
+  quickMatchQuestionNumber,
+  preserveQuickMatchTags,
+  recordQuickMatchListing,
+  recordQuickMatchSwipe,
+  getQuickMatchActivity,
+  resetQuickMatchActivityForTests,
 } from '../utils/quickMatchQuestions';
+import { fromDbRow, fromClientUser } from '../supabase/functions/_shared/matching/profile';
 import {
   PROFILE_PROMPT_COOLDOWN_DAYS,
   evaluateProfileGate,
@@ -30,19 +37,20 @@ const renter = (over: Record<string, any> = {}) => ({
 const DAY = 24 * 60 * 60 * 1000;
 
 describe('quick match question queue', () => {
-  it('covers the nine core matching / lifestyle questions', () => {
+  it('asks the locked 8 questions in Errol locked order (highest matching impact first)', () => {
     expect(QUICK_MATCH_QUESTIONS.map((q) => q.id)).toEqual([
-      'sleepSchedule', 'cleanliness', 'noiseTolerance', 'guestPolicy', 'smoking', 'pets', 'quietHours', 'chores', 'overnightStays',
+      'smoking', 'pets', 'sleepSchedule', 'cleanliness', 'quietHours', 'overnightStays', 'chores', 'socialVibe',
     ]);
+    expect(QUICK_MATCH_QUESTIONS.map((q) => quickMatchQuestionNumber(q.id))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const q of QUICK_MATCH_QUESTIONS) expect(q.options.length).toBeGreaterThanOrEqual(3);
   });
 
   it('picks the next unanswered question and skips answered ones', () => {
     const snap = buildQuickMatchSnapshot(renter(), { sleep_schedule: 'early_bird', cleanliness: 5 });
-    expect(getNextQuickMatchQuestion(snap)?.id).toBe('noiseTolerance');
-    const snap2 = { ...snap, localAnswers: { noiseTolerance: 'prefer_quiet', guestPolicy: 'rarely' } };
-    expect(getNextQuickMatchQuestion(snap2)?.id).toBe('smoking');
-    expect(getNextQuickMatchQuestion(snap2, ['smoking'])?.id).toBe('pets');
+    expect(getNextQuickMatchQuestion(snap)?.id).toBe('smoking');
+    const snap2 = { ...snap, localAnswers: { smoking: 'no' } };
+    expect(getNextQuickMatchQuestion(snap2)?.id).toBe('pets');
+    expect(getNextQuickMatchQuestion(snap2, ['pets'])?.id).toBe('quietHours');
   });
 
   it('returns null once every core question is answered', () => {
@@ -58,10 +66,17 @@ describe('quick match question queue', () => {
     expect(isQuickMatchAnswered('smoking', { smoking: false, localAnswers: { smoking: 'no' } })).toBe(true);
   });
 
-  it('reads quiet hours and overnight stays from existing dealbreakers', () => {
+  it('reads quiet hours / overnight stays from existing answers and chores / social vibe from qm tags', () => {
     expect(isQuickMatchAnswered('quietHours', { dealbreakers: ['quiet_hours'] })).toBe(true);
+    expect(isQuickMatchAnswered('quietHours', { noiseTolerance: 3 })).toBe(true);
     expect(isQuickMatchAnswered('overnightStays', { dealbreakers: ['no_overnight_guests'] })).toBe(true);
+    expect(isQuickMatchAnswered('overnightStays', { guestPolicy: 'occasionally' })).toBe(true);
+    expect(isQuickMatchAnswered('overnightStays', { guests: 'sometimes' })).toBe(false);
     expect(isQuickMatchAnswered('chores', {})).toBe(false);
+    expect(isQuickMatchAnswered('chores', { dealbreakers: ['qm:chores:take_turns'] })).toBe(true);
+    expect(isQuickMatchAnswered('socialVibe', { dealbreakers: ['qm:social:private'] })).toBe(true);
+    expect(isQuickMatchAnswered('smoking', { smoking: false, dealbreakers: ['qm:smoking:no'] })).toBe(true);
+    expect(isQuickMatchAnswered('sleepSchedule', { sleepSchedule: 'flexible' })).toBe(false);
   });
 
   it('builds the snapshot from the profiles row first, then the auth user', () => {
@@ -75,9 +90,9 @@ describe('quick match question queue', () => {
 describe('quick match pop-up trigger', () => {
   const empty = {};
   it('shows for an onboarded renter with unanswered questions', () => {
-    const d = evaluateQuickMatchTrigger({ user: renter(), snapshot: empty });
+    const d = evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, swipes: 3 });
     expect(d.show).toBe(true);
-    expect(d.question?.id).toBe('sleepSchedule');
+    expect(d.question?.id).toBe('smoking');
   });
 
   it('never shows signed out, to hosts / agents / companies, or during sign-up onboarding', () => {
@@ -98,41 +113,79 @@ describe('quick match pop-up trigger', () => {
     expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: { localAnswers } }).reason).toBe('all_answered');
   });
 
+  it('never shows on first load: waits for the 3rd swipe or 2 listings viewed / saved', () => {
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty }).reason).toBe('not_earned');
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, swipes: 2, listings: 1 }).reason).toBe('not_earned');
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, swipes: 3 }).show).toBe(true);
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, listings: 2 }).show).toBe(true);
+  });
+
+  it('counts distinct listings and swipes for the earned trigger', () => {
+    resetQuickMatchActivityForTests();
+    recordQuickMatchListing('a'); recordQuickMatchListing('a'); recordQuickMatchSwipe();
+    expect(getQuickMatchActivity()).toEqual({ swipes: 1, listings: 1 });
+    recordQuickMatchListing('b');
+    expect(getQuickMatchActivity().listings).toBe(2);
+    resetQuickMatchActivityForTests();
+  });
+
   it('shows at most once per session', () => {
-    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, shownThisSession: true }).reason).toBe('session');
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, swipes: 3, shownThisSession: true }).reason).toBe('session');
   });
 
   it('respects the skip / dismiss cooldown and the answered cooldown', () => {
     const now = Date.now();
-    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, dismissedAt: new Date(now - 1 * DAY).toISOString(), now }).reason).toBe('dismiss_cooldown');
-    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, dismissedAt: new Date(now - 4 * DAY).toISOString(), now }).show).toBe(true);
-    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, answeredAt: new Date(now - 2 * 60 * 60 * 1000).toISOString(), now }).reason).toBe('answered_cooldown');
-    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, answeredAt: new Date(now - 2 * DAY).toISOString(), now }).show).toBe(true);
-    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, dismissedAt: 'garbage', now }).show).toBe(true);
+    const e = { swipes: 3 };
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, ...e, dismissedAt: new Date(now - 0.5 * DAY).toISOString(), now }).reason).toBe('dismiss_cooldown');
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, ...e, dismissedAt: new Date(now - 1.1 * DAY).toISOString(), now }).show).toBe(true);
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, ...e, answeredAt: new Date(now - 2 * 60 * 60 * 1000).toISOString(), now }).reason).toBe('answered_cooldown');
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, ...e, answeredAt: new Date(now - 2 * DAY).toISOString(), now }).show).toBe(true);
+    expect(evaluateQuickMatchTrigger({ user: renter(), snapshot: empty, ...e, dismissedAt: 'garbage', now }).show).toBe(true);
   });
 });
 
 describe('quick match answer payloads', () => {
-  it('maps answers to the profiles columns used by the questionnaire / lifestyle screens', () => {
+  it('maps answers to live profiles columns with values matching the live column types', () => {
     expect(quickMatchProfileUpdate('sleepSchedule', 'early_sleeper')).toEqual({ sleep_schedule: 'early_bird' });
     expect(quickMatchProfileUpdate('sleepSchedule', 'late_sleeper')).toEqual({ sleep_schedule: 'night_owl' });
-    expect(quickMatchProfileUpdate('sleepSchedule', 'irregular')).toEqual({ sleep_schedule: 'flexible' });
+    expect(quickMatchProfileUpdate('sleepSchedule', 'irregular')).toEqual({ sleep_schedule: 'irregular' });
     expect(quickMatchProfileUpdate('cleanliness', 'very_tidy')).toEqual({ cleanliness: 5 });
-    expect(quickMatchProfileUpdate('noiseTolerance', 'prefer_quiet')).toEqual({ noise_tolerance: 1 });
-    expect(quickMatchProfileUpdate('guestPolicy', 'frequently')).toEqual({ guest_policy: 'frequently', guests: 'often' });
-    expect(quickMatchProfileUpdate('smoking', 'only_outside')).toEqual({ smoking: 'only_outside' });
+    expect(quickMatchProfileUpdate('quietHours', 'strict')).toEqual({ noise_tolerance: 1 });
+    expect(quickMatchProfileUpdate('overnightStays', 'fine')).toEqual({ guest_policy: 'frequently', guests: 'often' });
+    // Live profiles.smoking is BOOLEAN: every smoking answer writes a boolean ("only_outside" as text would fail).
+    expect(quickMatchProfileUpdate('smoking', 'only_outside')).toEqual({ smoking: false, dealbreakers: ['qm:smoking:outside'] });
+    expect(quickMatchProfileUpdate('smoking', 'yes', ['no_pets'])).toEqual({ smoking: true, dealbreakers: ['no_pets', 'qm:smoking:yes'] });
+    expect(quickMatchProfileUpdate('smoking', 'no', ['qm:smoking:outside', 'no_pets'])).toEqual({ smoking: false, dealbreakers: ['no_pets', 'qm:smoking:no'] });
+    for (const v of ['no', 'only_outside', 'yes']) expect(typeof (quickMatchProfileUpdate('smoking', v) as any).smoking).toBe('boolean');
     expect(quickMatchProfileUpdate('pets', 'no_pets')).toEqual({ pets: 'no_pets', has_pets: false, pets_okay: 'no' });
   });
 
-  it('adds strict quiet hours / no overnight guests without dropping existing dealbreakers', () => {
-    expect(quickMatchProfileUpdate('quietHours', 'strict', ['no_smokers'])).toEqual({ dealbreakers: ['no_smokers', 'quiet_hours'] });
-    expect(quickMatchProfileUpdate('overnightStays', 'no_overnight', null)).toEqual({ dealbreakers: ['no_overnight_guests'] });
-    expect(quickMatchProfileUpdate('quietHours', 'strict', ['quiet_hours'])).toBeNull();
-    expect(quickMatchProfileUpdate('quietHours', 'none', ['no_smokers'])).toBeNull();
+  it('saves quiet hours to noise_tolerance and overnight guests to guest_policy (both scored by smart-v2)', () => {
+    expect(quickMatchProfileUpdate('quietHours', 'flexible')).toEqual({ noise_tolerance: 3 });
+    expect(quickMatchProfileUpdate('quietHours', 'none')).toEqual({ noise_tolerance: 5 });
+    expect(quickMatchProfileUpdate('overnightStays', 'no_overnight')).toEqual({ guest_policy: 'prefer_no_guests', guests: 'rarely' });
   });
 
-  it('keeps chores on device (no profile column)', () => {
-    expect(quickMatchProfileUpdate('chores', 'take_turns')).toBeNull();
+  it('saves chores and social vibe as private qm tags in dealbreakers without dropping existing ones', () => {
+    expect(quickMatchProfileUpdate('chores', 'take_turns', ['no_pets'])).toEqual({ dealbreakers: ['no_pets', 'qm:chores:take_turns'] });
+    expect(quickMatchProfileUpdate('chores', 'relaxed', ['qm:chores:take_turns'])).toEqual({ dealbreakers: ['qm:chores:relaxed'] });
+    expect(quickMatchProfileUpdate('socialVibe', 'private', ['qm:chores:relaxed'])).toEqual({ dealbreakers: ['qm:chores:relaxed', 'qm:social:private'] });
+    expect(preserveQuickMatchTags(['no_pets', 'qm:social:private'], ['no_smoking'])).toEqual(['no_smoking', 'qm:social:private']);
+  });
+
+  it('smart-v2 reads the qm tags: outside smoking, chores (q3) and social vibe (q4)', () => {
+    const base = { user_id: 'u', budget_max: 1500, smoking: false, dealbreakers: ['qm:smoking:outside', 'qm:chores:split_equally', 'qm:social:social'] };
+    const m = fromDbRow(null, base);
+    expect(m.smoking).toBe('outside');
+    expect(m.quiz.q3).toBe('immediate');
+    expect(m.quiz.q4).toBe('friends');
+    const c = fromClientUser({ id: 'u', profileData: { budget: 1500, dealbreakers: ['qm:smoking:no', 'qm:social:private'], preferences: { smoking: false } } });
+    expect(c.smoking).toBe('no');
+    expect(c.quiz.q4).toBe('parallel');
+    // qm tags alone are not real dealbreakers and do not turn starter values into answers.
+    const starter = fromDbRow(null, { user_id: 's', sleep_schedule: 'flexible', smoking: false, pets: 'no_pets', dealbreakers: ['qm:chores:relaxed'] });
+    expect(starter.sleep).toBeUndefined();
+    expect(starter.dealbreakers).toEqual([]);
   });
 });
 
@@ -225,7 +278,9 @@ describe('wiring across the four surfaces', () => {
     expect(s).toContain('updateProfile(userId');
     expect(s).toContain('Skip for now');
     expect(s).toContain('Answer one more');
-    expect(s).toContain('Saved — your matches are tuned');
+    expect(s).toContain('Saved — refining your matches');
+    expect(s).toContain('Tune your matches · ');
+    expect(s).toContain('notifyQuickMatchAnswerSaved()');
   });
   it('adds no Fair Housing disclaimer boxes', () => {
     for (const f of ['components/QuickMatchQuestionModal.tsx', 'components/web/WebDailyQuestionCard.tsx', 'components/web/WebFeatureGateModal.tsx', 'components/web/WebProfileCompletionPrompt.tsx']) {

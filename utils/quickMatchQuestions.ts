@@ -10,15 +10,14 @@ import { isWholeRenterProfile } from './wholeApartment';
 import { smokingAnswered } from './smokingAnswered';
 
 export type QuickMatchQuestionId =
-  | 'sleepSchedule'
-  | 'cleanliness'
-  | 'noiseTolerance'
-  | 'guestPolicy'
   | 'smoking'
   | 'pets'
+  | 'sleepSchedule'
+  | 'cleanliness'
   | 'quietHours'
+  | 'overnightStays'
   | 'chores'
-  | 'overnightStays';
+  | 'socialVibe';
 
 export interface QuickMatchOption {
   value: string;
@@ -33,7 +32,32 @@ export interface QuickMatchQuestion {
   options: QuickMatchOption[];
 }
 
+/**
+ * Errol's locked order (Dec 28 2026), highest matching impact first:
+ * Round 1 dealbreakers (smoking, pets), Round 2 daily rhythm (sleep, cleanliness),
+ * Round 3 home vibe (quiet hours / noise, overnight guests), Round 4 shared living (chores, social vibe).
+ */
 export const QUICK_MATCH_QUESTIONS: QuickMatchQuestion[] = [
+  {
+    id: 'smoking',
+    prompt: 'Do you smoke?',
+    icon: 'slash',
+    options: [
+      { value: 'no', label: 'Non-smoker', icon: 'slash' },
+      { value: 'only_outside', label: 'Only outside', icon: 'wind' },
+      { value: 'yes', label: 'Yes', icon: 'alert-circle' },
+    ],
+  },
+  {
+    id: 'pets',
+    prompt: 'How do you feel about pets?',
+    icon: 'heart',
+    options: [
+      { value: 'have_pets', label: 'I have pets', icon: 'heart' },
+      { value: 'open_to_pets', label: 'Open to pets', icon: 'thumbs-up' },
+      { value: 'no_pets', label: 'No pets', icon: 'x-circle' },
+    ],
+  },
   {
     id: 'sleepSchedule',
     prompt: "What's your sleep schedule?",
@@ -56,54 +80,23 @@ export const QUICK_MATCH_QUESTIONS: QuickMatchQuestion[] = [
     ],
   },
   {
-    id: 'noiseTolerance',
-    prompt: 'How loud is your home usually?',
-    icon: 'headphones',
-    options: [
-      { value: 'prefer_quiet', label: 'Library quiet', icon: 'moon' },
-      { value: 'normal_noise', label: 'Some music / TV', icon: 'headphones' },
-      { value: 'loud_environments', label: 'Lively', icon: 'headphones' },
-    ],
-  },
-  {
-    id: 'guestPolicy',
-    prompt: 'How often do you have guests over?',
-    icon: 'users',
-    options: [
-      { value: 'prefer_no_guests', label: 'Prefer no guests', icon: 'slash' },
-      { value: 'rarely', label: 'Rarely', icon: 'moon' },
-      { value: 'occasionally', label: 'Occasionally', icon: 'user' },
-      { value: 'frequently', label: 'Guests welcome', icon: 'home' },
-    ],
-  },
-  {
-    id: 'smoking',
-    prompt: 'Do you smoke?',
-    icon: 'slash',
-    options: [
-      { value: 'no', label: 'Non-smoker', icon: 'slash' },
-      { value: 'only_outside', label: 'Only outside', icon: 'wind' },
-      { value: 'yes', label: 'Yes', icon: 'alert-circle' },
-    ],
-  },
-  {
-    id: 'pets',
-    prompt: 'How do you feel about pets?',
-    icon: 'heart',
-    options: [
-      { value: 'have_pets', label: 'I have pets', icon: 'heart' },
-      { value: 'open_to_pets', label: 'Open to pets', icon: 'thumbs-up' },
-      { value: 'no_pets', label: 'No pets', icon: 'x-circle' },
-    ],
-  },
-  {
     id: 'quietHours',
-    prompt: 'Do you need quiet hours at night?',
+    prompt: 'How quiet should your home be?',
     icon: 'moon',
     options: [
-      { value: 'strict', label: 'Yes, strict quiet hours', icon: 'moon' },
-      { value: 'flexible', label: 'Some quiet is nice', icon: 'headphones' },
-      { value: 'none', label: 'Not important to me', icon: 'headphones' },
+      { value: 'strict', label: 'Library quiet, quiet hours at night', icon: 'moon' },
+      { value: 'flexible', label: 'Some music / TV is fine', icon: 'headphones' },
+      { value: 'none', label: 'Lively is fine', icon: 'volume-2' },
+    ],
+  },
+  {
+    id: 'overnightStays',
+    prompt: 'How do you feel about overnight guests or partner stays?',
+    icon: 'users',
+    options: [
+      { value: 'no_overnight', label: 'Prefer no overnight guests', icon: 'slash' },
+      { value: 'occasionally', label: 'Occasionally is fine', icon: 'calendar' },
+      { value: 'fine', label: 'Totally fine', icon: 'thumbs-up' },
     ],
   },
   {
@@ -118,28 +111,74 @@ export const QUICK_MATCH_QUESTIONS: QuickMatchQuestion[] = [
     ],
   },
   {
-    id: 'overnightStays',
-    prompt: 'How do you feel about overnight guests?',
-    icon: 'moon',
+    id: 'socialVibe',
+    prompt: 'What kind of roommate vibe do you want?',
+    icon: 'users',
     options: [
-      { value: 'no_overnight', label: 'No overnight guests', icon: 'moon' },
-      { value: 'occasionally', label: 'Occasionally is fine', icon: 'calendar' },
-      { value: 'fine', label: 'Totally fine', icon: 'thumbs-up' },
+      { value: 'private', label: 'Private, keep to ourselves', icon: 'user' },
+      { value: 'friendly', label: 'Friendly but independent', icon: 'smile' },
+      { value: 'social', label: 'Social, hang out together', icon: 'users' },
     ],
   },
 ];
 
+export const QUICK_MATCH_TOTAL = QUICK_MATCH_QUESTIONS.length;
+
+/** 1-based position of a question in the locked order (for "Tune your matches · X of 8"). */
+export function quickMatchQuestionNumber(id: QuickMatchQuestionId): number {
+  return QUICK_MATCH_QUESTIONS.findIndex((q) => q.id === id) + 1;
+}
+
 /** Up to this many questions per pop-up ("Answer one more"). */
 export const QUICK_MATCH_MAX_PER_POPUP = 2;
-/** After "Skip for now" / close, wait this many days before offering again. */
-export const QUICK_MATCH_DISMISS_COOLDOWN_DAYS = 3;
+/** After "Skip for now" / close, wait 24 hours before offering again. */
+export const QUICK_MATCH_DISMISS_COOLDOWN_HOURS = 24;
 /** After answering in a pop-up, wait this long before the next pop-up (next session, next day). */
 export const QUICK_MATCH_ANSWERED_COOLDOWN_HOURS = 20;
+/** Earned triggers: never on first load. */
+export const QUICK_MATCH_SWIPES_TO_TRIGGER = 3;
+export const QUICK_MATCH_LISTINGS_TO_TRIGGER = 2;
 
 export const quickMatchDismissKey = (userId: string) => `@rhome/quick_match_dismissed_at:${userId}`;
 export const quickMatchAnsweredAtKey = (userId: string) => `@rhome/quick_match_answered_at:${userId}`;
 export const quickMatchLocalAnswersKey = (userId: string) => `@rhome/quick_match_local_answers:${userId}`;
 export const quickMatchSessionKey = (userId: string) => `@rhome/quick_match_shown_session:${userId}`;
+
+/**
+ * Live `profiles` (checked read-only Dec 28 2026): smoking is BOOLEAN, there is no lifestyle JSONB, and the old
+ * personality_answers / roommate_relationship columns were dropped. Answers that have no column of their own
+ * (smoking "only outside" vs "no", chore style, social vibe) are kept as private `qm:` tags inside the existing
+ * profiles.dealbreakers text[] column, which smart-v2 selects and reads (see _shared/matching/profile.ts).
+ * Unknown tags are ignored by canonicalDealbreakers, so they never act as hard dealbreakers.
+ */
+export const QM_TAG_PREFIX = 'qm:';
+export const qmSmokingTag = (v: 'no' | 'outside' | 'yes') => `qm:smoking:${v}`;
+export const qmChoresTag = (v: string) => `qm:chores:${v}`;
+export const qmSocialTag = (v: string) => `qm:social:${v}`;
+
+export const isQuickMatchTag = (d: unknown): boolean => typeof d === 'string' && d.startsWith(QM_TAG_PREFIX);
+
+/** Keep the private qm: tags when another screen rewrites the dealbreakers list. */
+export function preserveQuickMatchTags(existing: unknown, next: unknown): string[] {
+  const keep = Array.isArray(existing) ? existing.filter(isQuickMatchTag) as string[] : [];
+  const base = Array.isArray(next) ? next.filter((d) => typeof d === 'string' && !isQuickMatchTag(d)) as string[] : [];
+  return [...base, ...keep.filter((k) => !base.includes(k))];
+}
+
+const tagValue = (dealbreakers: unknown, prefix: string): string | undefined => {
+  if (!Array.isArray(dealbreakers)) return undefined;
+  for (const d of dealbreakers) if (typeof d === 'string' && d.startsWith(prefix)) return d.slice(prefix.length);
+  return undefined;
+};
+export const qmSmokingFromTags = (d: unknown) => tagValue(d, 'qm:smoking:');
+export const qmChoresFromTags = (d: unknown) => tagValue(d, 'qm:chores:');
+export const qmSocialFromTags = (d: unknown) => tagValue(d, 'qm:social:');
+
+function withTag(current: unknown, prefix: string, tag: string | null): string[] {
+  const cur = Array.isArray(current) ? current.filter((d): d is string => typeof d === 'string') : [];
+  const rest = cur.filter((d) => !d.startsWith(prefix));
+  return tag ? [...rest, tag] : rest;
+}
 
 /** Snapshot of what the renter already answered (profiles row + locally recorded answers). */
 export interface QuickMatchSnapshot {
@@ -152,7 +191,7 @@ export interface QuickMatchSnapshot {
   pets?: unknown;
   hasPets?: unknown;
   dealbreakers?: unknown;
-  /** Answers recorded on this device (covers "no"-style answers and questions without a profile column). */
+  /** Answers recorded on this device (covers answers given before this version shipped). */
   localAnswers?: Partial<Record<QuickMatchQuestionId, string>>;
 }
 
@@ -169,21 +208,23 @@ const dealbreakerHas = (dealbreakers: unknown, re: RegExp): boolean =>
 export function isQuickMatchAnswered(id: QuickMatchQuestionId, s: QuickMatchSnapshot): boolean {
   if (s.localAnswers && filled(s.localAnswers[id])) return true;
   switch (id) {
-    case 'sleepSchedule': return filled(s.sleepSchedule);
-    case 'cleanliness': return filled(s.cleanliness);
-    case 'noiseTolerance': return filled(s.noiseTolerance);
-    case 'guestPolicy': return filled(s.guestPolicy) || filled(s.guests);
-    // profiles.smoking defaults to false, so a bare "no" only counts with a no-smoking dealbreaker (Pass 22 rule).
-    case 'smoking': return smokingAnswered(s.smoking, s.dealbreakers);
+    // profiles.smoking defaults to false, so a bare "no" only counts with a no-smoking dealbreaker or our qm:smoking tag.
+    case 'smoking': return !!qmSmokingFromTags(s.dealbreakers) || smokingAnswered(s.smoking, s.dealbreakers);
     case 'pets': return filled(s.pets) || s.hasPets === true || s.hasPets === false;
-    case 'quietHours': return dealbreakerHas(s.dealbreakers, /^quiet[_ -]?hours$/i);
-    case 'overnightStays': return dealbreakerHas(s.dealbreakers, /^no[_ -]?overnight[_ -]?guests$/i) || dealbreakerHas(s.dealbreakers, /^guests_3plus$/i);
-    case 'chores': return false;
+    case 'sleepSchedule': return filled(s.sleepSchedule) && s.sleepSchedule !== 'flexible';
+    case 'cleanliness': return filled(s.cleanliness);
+    case 'quietHours': return filled(s.noiseTolerance) || dealbreakerHas(s.dealbreakers, /^quiet[_ -]?hours$/i);
+    case 'overnightStays':
+      return filled(s.guestPolicy)
+        || dealbreakerHas(s.dealbreakers, /^no[_ -]?overnight[_ -]?guests$/i)
+        || dealbreakerHas(s.dealbreakers, /^guests_3plus$/i);
+    case 'chores': return !!qmChoresFromTags(s.dealbreakers);
+    case 'socialVibe': return !!qmSocialFromTags(s.dealbreakers);
     default: return false;
   }
 }
 
-/** Unanswered questions, in the fixed order above. */
+/** Unanswered questions, in the locked order above. */
 export function getUnansweredQuickMatchQuestions(s: QuickMatchSnapshot): QuickMatchQuestion[] {
   return QUICK_MATCH_QUESTIONS.filter((q) => !isQuickMatchAnswered(q.id, s));
 }
@@ -213,6 +254,9 @@ export interface QuickMatchTriggerInput {
   dismissedAt?: string | null;
   answeredAt?: string | null;
   shownThisSession?: boolean;
+  /** Earned search activity this session. */
+  swipes?: number;
+  listings?: number;
   now?: number;
 }
 
@@ -222,6 +266,7 @@ export type QuickMatchTriggerReason =
   | 'not_renter'
   | 'onboarding'
   | 'all_answered'
+  | 'not_earned'
   | 'session'
   | 'dismiss_cooldown'
   | 'answered_cooldown';
@@ -232,6 +277,10 @@ const parseTime = (v?: string | null): number | null => {
   return Number.isFinite(t) ? t : null;
 };
 
+export function quickMatchEarned(swipes = 0, listings = 0): boolean {
+  return swipes >= QUICK_MATCH_SWIPES_TO_TRIGGER || listings >= QUICK_MATCH_LISTINGS_TO_TRIGGER;
+}
+
 export function evaluateQuickMatchTrigger(input: QuickMatchTriggerInput): { show: boolean; reason: QuickMatchTriggerReason; question: QuickMatchQuestion | null } {
   const { user, snapshot } = input;
   const now = input.now ?? Date.now();
@@ -241,54 +290,61 @@ export function evaluateQuickMatchTrigger(input: QuickMatchTriggerInput): { show
   if (!isOnboardedForPrompts(user)) return no('onboarding');
   const question = getNextQuickMatchQuestion(snapshot);
   if (!question) return no('all_answered');
+  if (!quickMatchEarned(input.swipes ?? 0, input.listings ?? 0)) return no('not_earned');
   if (input.shownThisSession) return no('session');
   const dismissed = parseTime(input.dismissedAt);
-  if (dismissed !== null && now - dismissed < QUICK_MATCH_DISMISS_COOLDOWN_DAYS * 24 * 60 * 60 * 1000) return no('dismiss_cooldown');
+  if (dismissed !== null && now - dismissed < QUICK_MATCH_DISMISS_COOLDOWN_HOURS * 60 * 60 * 1000) return no('dismiss_cooldown');
   const answered = parseTime(input.answeredAt);
   if (answered !== null && now - answered < QUICK_MATCH_ANSWERED_COOLDOWN_HOURS * 60 * 60 * 1000) return no('answered_cooldown');
   return { show: true, reason: 'show', question };
 }
 
 /**
- * Database payload for one answer, written through profileService.updateProfile (the same profiles row the
- * questionnaire and lifestyle screens write). Returns null when the answer has no profile column (kept on device).
+ * Database payload for one answer, written through profileService.updateProfile (the same profiles row smart-v2 scores).
+ * Every value matches the live column type: smoking is BOOLEAN, cleanliness / noise_tolerance are INTEGER 1..5.
  */
 export function quickMatchProfileUpdate(id: QuickMatchQuestionId, value: string, currentDealbreakers?: unknown): Record<string, any> | null {
   switch (id) {
-    case 'sleepSchedule': {
-      const map: Record<string, string> = { early_sleeper: 'early_bird', late_sleeper: 'night_owl', flexible: 'flexible', irregular: 'flexible' };
-      return { sleep_schedule: map[value] ?? value };
+    case 'smoking': {
+      if (value === 'yes') return { smoking: true, dealbreakers: withTag(currentDealbreakers, 'qm:smoking:', qmSmokingTag('yes')) };
+      if (value === 'only_outside') return { smoking: false, dealbreakers: withTag(currentDealbreakers, 'qm:smoking:', qmSmokingTag('outside')) };
+      if (value === 'no') return { smoking: false, dealbreakers: withTag(currentDealbreakers, 'qm:smoking:', qmSmokingTag('no')) };
+      return null;
     }
-    case 'cleanliness': {
-      const map: Record<string, number> = { very_tidy: 5, moderately_tidy: 4, relaxed: 2 };
-      return map[value] ? { cleanliness: map[value] } : null;
-    }
-    case 'noiseTolerance': {
-      const map: Record<string, number> = { prefer_quiet: 1, normal_noise: 3, loud_environments: 5 };
-      return map[value] ? { noise_tolerance: map[value] } : null;
-    }
-    case 'guestPolicy': {
-      const legacy: Record<string, string> = { prefer_no_guests: 'rarely', rarely: 'rarely', occasionally: 'occasionally', frequently: 'often' };
-      return { guest_policy: value, ...(legacy[value] ? { guests: legacy[value] } : {}) };
-    }
-    case 'smoking':
-      return { smoking: value };
     case 'pets':
       if (value === 'have_pets') return { pets: 'have_pets', has_pets: true };
       if (value === 'open_to_pets') return { pets: 'open_to_pets', has_pets: false, pets_okay: 'yes' };
       if (value === 'no_pets') return { pets: 'no_pets', has_pets: false, pets_okay: 'no' };
       return null;
-    case 'quietHours':
+    case 'sleepSchedule': {
+      const map: Record<string, string> = { early_sleeper: 'early_bird', late_sleeper: 'night_owl', flexible: 'flexible', irregular: 'irregular' };
+      return map[value] ? { sleep_schedule: map[value] } : null;
+    }
+    case 'cleanliness': {
+      const map: Record<string, number> = { very_tidy: 5, moderately_tidy: 4, relaxed: 2 };
+      return map[value] ? { cleanliness: map[value] } : null;
+    }
+    case 'quietHours': {
+      const map: Record<string, number> = { strict: 1, flexible: 3, none: 5 };
+      return map[value] ? { noise_tolerance: map[value] } : null;
+    }
     case 'overnightStays': {
-      const key = id === 'quietHours' ? 'quiet_hours' : 'no_overnight_guests';
-      const strict = id === 'quietHours' ? value === 'strict' : value === 'no_overnight';
-      if (!strict) return null; // a "no" is recorded on device only, so existing dealbreakers are never rewritten
-      const cur = Array.isArray(currentDealbreakers) ? currentDealbreakers.filter((d) => typeof d === 'string') : [];
-      if (cur.includes(key)) return null;
-      return { dealbreakers: [...cur, key] };
+      const map: Record<string, [string, string]> = {
+        no_overnight: ['prefer_no_guests', 'rarely'],
+        occasionally: ['occasionally', 'occasionally'],
+        fine: ['frequently', 'often'],
+      };
+      const m = map[value];
+      return m ? { guest_policy: m[0], guests: m[1] } : null;
     }
     case 'chores':
-      return null;
+      return ['take_turns', 'split_equally', 'hire_cleaner', 'relaxed'].includes(value)
+        ? { dealbreakers: withTag(currentDealbreakers, 'qm:chores:', qmChoresTag(value)) }
+        : null;
+    case 'socialVibe':
+      return ['private', 'friendly', 'social'].includes(value)
+        ? { dealbreakers: withTag(currentDealbreakers, 'qm:social:', qmSocialTag(value)) }
+        : null;
     default:
       return null;
   }
@@ -299,8 +355,8 @@ export function quickMatchLocalPreferencePatch(id: QuickMatchQuestionId, value: 
   switch (id) {
     case 'sleepSchedule': return { sleepSchedule: value };
     case 'cleanliness': return { cleanliness: value };
-    case 'noiseTolerance': return { noiseTolerance: value };
-    case 'guestPolicy': return { guestPolicy: value };
+    case 'quietHours': return { noiseTolerance: ({ strict: 1, flexible: 3, none: 5 } as Record<string, number>)[value] };
+    case 'overnightStays': return { guestPolicy: ({ no_overnight: 'prefer_no_guests', occasionally: 'occasionally', fine: 'frequently' } as Record<string, string>)[value] };
     case 'smoking': return { smoking: value };
     case 'pets': return { pets: value };
     default: return {};
@@ -311,6 +367,8 @@ export function quickMatchLocalPreferencePatch(id: QuickMatchQuestionId, value: 
 export function buildQuickMatchSnapshot(user: any, row: Record<string, any> | null | undefined, localAnswers?: Partial<Record<QuickMatchQuestionId, string>>): QuickMatchSnapshot {
   const prefs = user?.profileData?.preferences ?? {};
   const p = row ?? {};
+  const rowDb = Array.isArray(p.dealbreakers) ? p.dealbreakers : null;
+  const userDb = Array.isArray(user?.profileData?.dealbreakers) ? user.profileData.dealbreakers : null;
   return {
     sleepSchedule: p.sleep_schedule ?? prefs.sleepSchedule,
     cleanliness: p.cleanliness ?? prefs.cleanliness,
@@ -320,9 +378,47 @@ export function buildQuickMatchSnapshot(user: any, row: Record<string, any> | nu
     smoking: p.smoking ?? prefs.smoking,
     pets: p.pets ?? prefs.pets,
     hasPets: p.has_pets ?? prefs.hasPets,
-    dealbreakers: p.dealbreakers ?? user?.profileData?.dealbreakers,
+    dealbreakers: rowDb ?? userDb,
     localAnswers,
   };
+}
+
+// ---- Search activity (earned triggers) ---------------------------------------------------------
+// Counted in memory per app session: swipes on Roommates, distinct listings viewed or saved on Places.
+const activity = { swipes: 0, listings: new Set<string>() };
+const activityListeners = new Set<() => void>();
+const notifyActivity = () => activityListeners.forEach((l) => { try { l(); } catch { /* ignore */ } });
+
+export function recordQuickMatchSwipe(): void {
+  activity.swipes += 1;
+  notifyActivity();
+}
+export function recordQuickMatchListing(listingId: string | null | undefined): void {
+  if (!listingId) return;
+  const before = activity.listings.size;
+  activity.listings.add(String(listingId));
+  if (activity.listings.size !== before) notifyActivity();
+}
+export function getQuickMatchActivity(): { swipes: number; listings: number } {
+  return { swipes: activity.swipes, listings: activity.listings.size };
+}
+export function subscribeQuickMatchActivity(listener: () => void): () => void {
+  activityListeners.add(listener);
+  return () => { activityListeners.delete(listener); };
+}
+export function resetQuickMatchActivityForTests(): void {
+  activity.swipes = 0;
+  activity.listings.clear();
+}
+
+// ---- Answer saved: screens re-rank / refetch ------------------------------------------------------
+const answerListeners = new Set<() => void>();
+export function notifyQuickMatchAnswerSaved(): void {
+  answerListeners.forEach((l) => { try { l(); } catch { /* ignore */ } });
+}
+export function subscribeQuickMatchAnswerSaved(listener: () => void): () => void {
+  answerListeners.add(listener);
+  return () => { answerListeners.delete(listener); };
 }
 
 // ---- Cross-component coordination -------------------------------------------------------------

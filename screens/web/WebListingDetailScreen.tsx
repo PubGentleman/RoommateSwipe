@@ -59,6 +59,8 @@ import {
 import { sendListingInterest } from '../../services/listingInterestService';
 import { fetchListingInterestCounts, fetchMyInterestedListingIds } from '../../services/listingInterestCountService';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
+import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
+import { recordQuickMatchListing } from '../../utils/quickMatchQuestions';
 import { hideListingForSession } from '../../utils/hiddenListingsSession';
 import { APT_D3 as D3, APT_D3_FONT_DISPLAY, APT_D3_FONT_BODY } from '../../components/listingDetail/apartmentDetailD3';
 import { AreaSpotlightCard } from '../../components/listingDetail/AreaSpotlightCard';
@@ -101,6 +103,7 @@ export default function WebListingDetailScreen() {
   useEffect(() => {
     if (!property?.id) return;
     recordPiBrowseContext(authUser?.id, { topic: 'listing', whole: isWholeUnit(property as any), neighborhood: property.neighborhood ?? null }).catch(() => { /* ignore */ });
+    recordQuickMatchListing(property.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [property?.id]);
   const [loading, setLoading] = useState(true);
@@ -233,6 +236,7 @@ export default function WebListingDetailScreen() {
     }
     // Parity with native ExploreScreen.toggleSave: saving needs the Silver profile tier.
     if (!guardProfileGate('save_listing')) return;
+    if (!isSaved(property.id)) recordQuickMatchListing(property.id);
     await toggle(property.id);
     notify(isSaved(property.id) ? 'Removed from saved' : 'Saved to your list');
   }, [property, isSaved, toggle]);
@@ -977,6 +981,7 @@ export default function WebListingDetailScreen() {
         onReport={async (reason, details) => { await reportListing(authUser!.id, property.id, reason, details); }}
       />
       {gateModal}
+      <QuickMatchQuestionPrompt surface="explore" />
     </WebPage>
   );
 }
