@@ -35,7 +35,9 @@ describe('signed-out layout', () => {
     for (const n of ['WebExplore', 'WebRoommates', 'WebPlans', 'WebGroups', 'WebMessages', 'WebProfile', 'WebSettings'])
       expect(isSignedOutPublicRoute(n), n).toBe(false);
     for (const n of ['WebHome', 'WebPricing', 'WebSignUp', 'WebPrivacyPolicy', 'WebTermsOfService']) expect(isSignedOutPublicRoute(n)).toBe(true);
-    expect(SIGNED_OUT_PUBLIC_ROUTES.length).toBeLessThan(20);
+    // batch 1227 night: standalone /fair-housing (Legal Screens D3) and signed-out /discover (Option H1) are both intentional public routes, so the list is 20
+    for (const n of ['WebFairHousing', 'WebDiscover']) expect(isSignedOutPublicRoute(n), n).toBe(true);
+    expect(SIGNED_OUT_PUBLIC_ROUTES.length).toBeLessThan(21);
     const nav = read('navigation/RootNavigator.tsx');
     expect(nav).toMatch(/name="WebExplore" component=\{signedOutScreen\('WebExplore'/);
   });
