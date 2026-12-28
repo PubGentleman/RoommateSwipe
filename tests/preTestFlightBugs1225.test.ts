@@ -71,11 +71,14 @@ describe('native Terms contrast + parity copy', () => {
   const s = read('screens/shared/TermsOfServiceScreen.tsx');
   it('uses brand coral for fills and no #FF6B6B', () => {
     expect(s).not.toMatch(/'#FF6B6B'/i);
-    expect(s).toContain('const ACCENT = palette.coral;');
+    // Dec 27 2026: Legal Screens D3 uses the shared D3 coral token (#FF5A4A) for fills.
+    expect(s).toContain('LEGAL_D3');
+    expect(read('components/legal/LegalD3.tsx')).toContain("coral: '#FF5A4A',");
   });
   it('small accent text uses accessible colors', () => {
-    expect(s).toContain('const accentText = isDark ? ACCENT : ACCENT_TEXT_LIGHT;');
-    expect((s.match(/color: accentText,/g) || []).length).toBe(3);
+    // Dec 27 2026: Legal Screens D3 small accent text (eyebrow, CONTENTS numbers) uses deep coral #C62F28 (>= 4.5:1).
+    expect(s).toContain('color: LEGAL_D3.link');
+    expect(read('components/legal/LegalD3.tsx')).toContain("link: '#C62F28',");
     expect(s).not.toContain('color: ACCENT,');
   });
   it('includes the standalone Fair Housing Disclaimer and beta pricing copy', () => {
@@ -192,11 +195,11 @@ describe('web quick wins', () => {
     expect(h).toContain('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     expect(h).not.toContain('Content-Security-Policy');
   });
-  it('maps /tos and /fairhousing aliases to /terms on web', () => {
+  it('maps /tos to /terms, and /fairhousing to the standalone /fair-housing page on web (Dec 27 2026)', () => {
     const web = getLegalPathAliases('web');
     expect(web['/tos']).toBe('/terms');
-    expect(web['/fairhousing']).toBe('/terms');
-    expect(web['/fair-housing']).toBe('/terms');
+    expect(web['/fairhousing']).toBe('/fair-housing');
+    expect(web['/fair-housing']).toBeUndefined();
     expect(getLegalPathAliases('ios')['/tos']).toBe('/terms');
     expect(Object.keys(web)).not.toContain('/data-deletion');
   });

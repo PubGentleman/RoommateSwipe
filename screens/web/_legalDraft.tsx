@@ -1,56 +1,55 @@
 import React from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { C, H2, H3, Sub, WebPage } from './_shell';
-import { MarketingShell } from './marketing/_shell';
-import { useAuth } from '../../contexts/AuthContext';
+import {
+  LegalD3Page, LegalAnchor, LegalH2, LegalRichText, LegalDocLinks, LegalDocLink, legalD3Styles,
+  type LegalDoc,
+} from '../../components/legal/LegalD3';
 
 /**
- * Shared layout for the legal pages (/privacy, /terms). Legal (Nov 30 2026); copy updated for Errol's review Dec 24 2026.
+ * Shared layout for the legal pages (/privacy, /terms, /fair-housing). Legal (Nov 30 2026); copy updated for Errol's review Dec 24 2026.
  * The loud orange draft/attorney-review banner was removed (Dec 24 2026). No attorney-review or approval claim is made.
  * LEGAL_REVIEW_NOTE is empty so no review line is shown; set it only if a status line is wanted again.
+ * Dec 27 2026: rendered in the shared Legal Screens D3 template (Designer) on mobile web and desktop web.
  */
 export const LEGAL_REVIEW_NOTE = '';
 export const LEGAL_LAST_UPDATED = 'Last updated: December 24, 2026';
 
-export function LegalDraftPage({ title, intro, sections, otherLabel, otherRoute, extraLinks = [] }: {
+export const slugifyLegal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export function LegalDraftPage({ title, intro, sections, otherLabel, otherRoute, extraLinks = [], doc }: {
   title: string;
   intro: string;
   sections: { title: string; body: string | string[] }[];
   otherLabel: string;
   otherRoute: string;
   extraLinks?: { label: string; route: string }[];
+  doc?: LegalDoc;
 }) {
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
   const go = (route: string) => { try { navigation.navigate(route as never); } catch { /* no-op */ } };
-  // Signed-out visitors get the public marketing shell, signed-in users the app shell.
-  const Shell: any = user ? WebPage : MarketingShell;
+  const activeDoc: LegalDoc = doc ?? (title === 'Privacy Policy' ? 'privacy' : 'terms');
+  const toc = sections.map((sec) => ({ id: slugifyLegal(sec.title), label: sec.title }));
   return (
-    <Shell>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 32, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
-        {LEGAL_REVIEW_NOTE ? (
-          <Text style={{ color: C.ink2, fontSize: 12, marginBottom: 16 }}>{LEGAL_REVIEW_NOTE}</Text>
-        ) : null}
-        <H2>{title}</H2>
-        <Sub>{intro}</Sub>
-        {sections.map((sec) => (
-          <View key={sec.title} style={{ marginTop: 24 }}>
-            <H3>{sec.title}</H3>
-            {(Array.isArray(sec.body) ? sec.body : [sec.body]).map((b, i) => (
-              <Text key={i} style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 8 }}>{b}</Text>
-            ))}
-          </View>
-        ))}
-        <Pressable onPress={() => go(otherRoute)} style={{ marginTop: 32 }} accessibilityRole="link">
-          <Text style={{ color: C.primary, fontWeight: '700' }}>{otherLabel}</Text>
-        </Pressable>
+    <LegalD3Page doc={activeDoc} title={title} date={intro} toc={toc}>
+      {LEGAL_REVIEW_NOTE ? <LegalRichText text={LEGAL_REVIEW_NOTE} /> : null}
+      {sections.map((sec, idx) => (
+        <LegalAnchor
+          key={sec.title}
+          id={slugifyLegal(sec.title)}
+          style={[legalD3Styles.section, idx === sections.length - 1 ? legalD3Styles.sectionLast : null]}
+        >
+          <LegalH2>{sec.title}</LegalH2>
+          {(Array.isArray(sec.body) ? sec.body : [sec.body]).map((b, i) => (
+            <LegalRichText key={i} text={b} />
+          ))}
+        </LegalAnchor>
+      ))}
+      <LegalDocLinks>
+        <LegalDocLink label={otherLabel} onPress={() => go(otherRoute)} />
         {extraLinks.map((l) => (
-          <Pressable key={l.route} onPress={() => go(l.route)} style={{ marginTop: 12 }} accessibilityRole="link">
-            <Text style={{ color: C.primary, fontWeight: '700' }}>{l.label}</Text>
-          </Pressable>
+          <LegalDocLink key={l.route} label={l.label} onPress={() => go(l.route)} />
         ))}
-      </ScrollView>
-    </Shell>
+      </LegalDocLinks>
+    </LegalD3Page>
   );
 }

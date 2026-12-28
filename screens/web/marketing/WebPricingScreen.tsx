@@ -161,7 +161,7 @@ export default function WebPricingScreen() {
           <H2>Renters</H2>
         </View>
         <Grid cols={3}>
-          <PlanCard title="Renter Free" sub="Free forever" price="$0" accent={M.primaryText}
+          <PlanCard title="Renter Free" sub="Free core access" price="$0" accent={M.primaryText}
             features={RENTER_FREE_FEATURES} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
           <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Free during beta · Coming soon"
             price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.primaryText}

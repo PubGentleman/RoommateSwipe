@@ -15,6 +15,8 @@ export function getLegalLinkingScreens(platformOs: string): Record<string, strin
     return {
       WebPrivacyPolicy: LEGAL_ROUTE_PATHS.privacy,
       WebTermsOfService: LEGAL_ROUTE_PATHS.terms,
+      // Dec 27 2026 (Errol): standalone Fair Housing Disclaimer page on web.
+      WebFairHousing: LEGAL_ROUTE_PATHS.fairHousing,
     };
   }
   return {
@@ -31,16 +33,17 @@ export function getLegalPathAliases(platformOs: string): Record<string, string> 
     '/tos': '/terms',
   };
   if (platformOs === 'web') {
-    // On web, the standalone Fair Housing Disclaimer section lives on /terms.
-    base['/fair-housing'] = '/terms';
-    base['/fairhousing'] = '/terms';
+    // Dec 27 2026 (Errol): /fair-housing is a standalone page on web (no redirect to /terms).
+    base['/fairhousing'] = '/fair-housing';
   }
   return base;
 }
 
 export function legalRouteName(doc: 'privacy' | 'terms' | 'fairHousing', platformOs: string): string {
   if (platformOs === 'web') {
-    return doc === 'privacy' ? 'WebPrivacyPolicy' : 'WebTermsOfService';
+    if (doc === 'privacy') return 'WebPrivacyPolicy';
+    if (doc === 'fairHousing') return 'WebFairHousing';
+    return 'WebTermsOfService';
   }
   if (doc === 'privacy') return 'PrivacyPolicy';
   if (doc === 'terms') return 'TermsOfService';

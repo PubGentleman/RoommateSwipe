@@ -1,32 +1,40 @@
 import React from 'react';
 import WebTermsOfServiceScreen from '../web/WebTermsOfServiceScreen';
-import { View, StyleSheet, Text, Pressable, Linking, Platform } from 'react-native';
+import { View, StyleSheet, Text, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ScreenScrollView } from '../../components/ScreenScrollView';
-import { Spacing } from '../../constants/theme';
-import { useTheme } from '@/hooks/useTheme';
-import { tokens } from '../../constants/tokens';
 import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
-// Brand coral, used only for fills/decoration (section badges, bullet dots, highlight border).
-import { palette } from '../../constants/tokens';
-const ACCENT = palette.coral;
+import {
+  LEGAL_D3, LegalD3Page, LegalAnchor, LegalCard, LegalH2, LegalP, LegalBullet, LegalCallout, LegalSubLabel,
+  LegalContactCard, LegalFooter, legalD3Styles,
+} from '../../components/legal/LegalD3';
 
-const ACCENT_DARK = '#e83a2a';
+/** Native Terms of Service (iOS / Android), Legal Screens D3 template (Dec 27 2026). Copy unchanged. */
 
-/**
- * Small accent text (LEGAL label, contents numbers, contact email) must meet WCAG AA (>= 4.5:1).
- * palette.coral / palette.coral are only ~2.5-2.8:1 on the light backgrounds, so light mode uses a dark coral;
- * dark mode keeps the bright brand coral, which is strong on dark backgrounds.
- */
-const ACCENT_TEXT_LIGHT = '#BD2B24'; // palette.coralText: 5.39:1 on #F4F4F2, 5.94:1 on #FFFFFF
-function isDarkBackground(bg: unknown): boolean {
-  if (typeof bg !== 'string') return false;
-  const m = bg.trim().match(/^#([0-9a-f]{6})$/i);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-  return lum < 0.4;
+
+function BulletItem({ children }: { children: string }) {
+  return <LegalBullet>{children}</LegalBullet>;
+}
+
+function HighlightBox({ children }: { children: string }) {
+  return <LegalCallout>{children}</LegalCallout>;
+}
+
+function SubLabel({ children }: { children: string }) {
+  return <LegalSubLabel>{children}</LegalSubLabel>;
+}
+
+function Section({ num, title, children }: { num: string; title: string; children: React.ReactNode }) {
+  const last = num === '16';
+  return (
+    <LegalAnchor id={'t' + num} style={[legalD3Styles.section, last ? legalD3Styles.sectionLast : null]}>
+      <LegalH2 num={num}>{title}</LegalH2>
+      <View>{children}</View>
+    </LegalAnchor>
+  );
+}
+
+function P({ children }: { children: string }) {
+  return <LegalP>{children}</LegalP>;
 }
 
 const TOC_ITEMS = [
@@ -48,85 +56,49 @@ const TOC_ITEMS = [
   { num: '16', label: 'Contact Us' },
 ];
 
-function BulletItem({ children }: { children: string }) {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-  return (
-    <View style={styles.bulletItem}>
-      <View style={styles.bulletDot} />
-      <Text style={styles.bulletText}>{children}</Text>
-    </View>
-  );
-}
-
-function HighlightBox({ children }: { children: string }) {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-  return (
-    <View style={styles.highlightBox}>
-      <Text style={styles.highlightText}>{children}</Text>
-    </View>
-  );
-}
-
-function SubLabel({ children }: { children: string }) {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-  return <Text style={styles.subLabel}>{children}</Text>;
-}
-
-function Section({ num, title, children }: { num: string; title: string; children: React.ReactNode }) {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.sectionNum}>
-          <Text style={styles.sectionNumText}>{num}</Text>
-        </LinearGradient>
-        <Text style={styles.sectionTitle}>{title}</Text>
-      </View>
-      <View style={styles.sectionBody}>{children}</View>
-    </View>
-  );
-}
-
-function P({ children }: { children: string }) {
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-  return <Text style={styles.paragraph}>{children}</Text>;
-}
-
 export default function TermsOfServiceScreen() {
   if (Platform.OS === 'web') return <WebTermsOfServiceScreen />;
-  const { theme, isDark } = useTheme();
-  const styles = createStyles(theme, isDark);
   return (
-    <ScreenScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingTop: 0 }}>
-      <View style={styles.hero}>
-        <View style={styles.heroLabel}>
-          <Text style={styles.heroLabelText}>LEGAL</Text>
+    <LegalD3Page
+      doc="terms"
+      title="Terms of Service"
+      date="Last Updated: December 24, 2026"
+      toc={TOC_ITEMS.map((item) => ({ id: 't' + item.num, num: item.num, label: item.label }))}
+      tocLabel="CONTENTS"
+      hideHeader
+    >
+      <View style={{ paddingTop: 18, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: LEGAL_D3.hairline }}>
+        <View style={{ flexDirection: 'row', gap: 14 }}>
+        <View style={{ width: 6, borderRadius: 3, backgroundColor: LEGAL_D3.coral }} />
+        <View style={{ flex: 1 }}>
+        <View>
+          <Text style={nativeS.eyebrow}>LEGAL</Text>
         </View>
-        <Text style={styles.heroTitle}>Terms of Service</Text>
-        <Text style={styles.heroUpdated}>Last Updated: December 24, 2026</Text>
-        <Text style={styles.heroSub}>Please read these terms carefully. By using Rhome, you agree to be bound by these Terms of Service.</Text>
+        <Text accessibilityRole="header" style={nativeS.h1}>Terms of Service</Text>
+        <View style={nativeS.dateBadge}>
+            <Feather name="calendar" size={15} color={LEGAL_D3.secondary} />
+            <Text style={nativeS.dateText}>Last Updated: December 24, 2026</Text>
+          </View>
+        <Text style={nativeS.subtitle}>Please read these terms carefully. By using Rhome, you agree to be bound by these Terms of Service.</Text>
+        </View>
+        </View>
       </View>
 
-      <View style={styles.tocWrapper}>
-        <View style={styles.toc}>
-          <Text style={styles.tocTitle}>CONTENTS</Text>
-          <View style={styles.tocGrid}>
+      <View style={{ marginTop: 12 }}>
+        <LegalCard innerStyle={{ padding: 18, backgroundColor: LEGAL_D3.inset }}>
+          <Text style={nativeS.tocTitle}>CONTENTS</Text>
+          <View style={nativeS.tocGrid}>
             {TOC_ITEMS.map((item) => (
-              <View key={item.num} style={styles.tocItem}>
-                <Text style={styles.tocNum}>{item.num}</Text>
-                <Text style={styles.tocLabel}>{item.label}</Text>
+              <View key={item.num} style={nativeS.tocItem}>
+                <Text style={nativeS.tocNum}>{item.num}</Text>
+                <Text style={nativeS.tocLabel}>{item.label}</Text>
               </View>
             ))}
           </View>
-        </View>
+        </LegalCard>
       </View>
 
-      <View style={styles.main}>
+      <View>
         <HighlightBox>Welcome to Rhome ("Rhome," "we," "us," or "our"). These Terms of Service ("Terms") govern your access to and use of the Rhome mobile application, website, and related services (collectively, the "Services"). By creating an account or using the Services, you agree to be bound by these Terms. If you do not agree, do not use Rhome.</HighlightBox>
 
         <Section num="01" title="Eligibility">
@@ -292,245 +264,30 @@ export default function TermsOfServiceScreen() {
 
         <Section num="16" title="Contact Us">
           <P>For questions about these Terms, contact:</P>
-          <Pressable style={styles.contactCard} onPress={() => Linking.openURL('mailto:hello@rhomeapp.io')}>
-            <LinearGradient colors={[ACCENT, ACCENT_DARK]} style={styles.contactIcon}>
-              <Feather name="mail" size={22} color={tokens.onPrimary} />
-            </LinearGradient>
-            <View style={styles.contactInfo}>
-              <Text style={styles.contactName}>Rhome Support</Text>
-              <Text style={styles.contactEmail}>hello@rhomeapp.io</Text>
-            </View>
-          </Pressable>
+          <LegalContactCard name="Rhome Support" email="hello@rhomeapp.io" />
         </Section>
 
-        <View style={{ height: Spacing.xxl }} />
+        <View style={{ height: 24 }} />
       </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>
+      <View>
+        <LegalFooter>
           © 2026 Rhome. All rights reserved.
-        </Text>
+        </LegalFooter>
       </View>
-    </ScreenScrollView>
+    </LegalD3Page>
   );
 }
 
-const createStyles = (theme: any, isDark = isDarkBackground(theme.background)) => {
-  const accentText = isDark ? ACCENT : ACCENT_TEXT_LIGHT;
-  return StyleSheet.create({
-  hero: {
-    paddingHorizontal: 24,
-    paddingTop: 48,
-    paddingBottom: 36,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.surface2,
-  },
-  heroLabel: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,107,91,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
-    borderRadius: 100,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    marginBottom: 16,
-  },
-  heroLabelText: {
-    color: accentText,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-  },
-  heroTitle: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: theme.text,
-    letterSpacing: -1,
-    marginBottom: 12,
-  },
-  heroUpdated: {
-    color: theme.textSecondary,
-    fontSize: 13,
-    marginTop: 8,
-  },
-  heroSub: {
-    fontSize: 15,
-    color: theme.textFaint,
-    lineHeight: 22,
-  },
-  tocWrapper: {
-    paddingHorizontal: 24,
-    paddingTop: 28,
-  },
-  toc: {
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.surface2,
-    borderRadius: 16,
-    padding: 20,
-  },
-  tocTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    color: theme.textFaint,
-    marginBottom: 14,
-  },
-  tocGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  tocItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    width: '50%',
-    paddingVertical: 4,
-  },
-  tocNum: {
-    fontSize: 11,
-    color: accentText,
-    fontWeight: '700',
-    width: 20,
-  },
-  tocLabel: {
-    fontSize: 13,
-    color: theme.textMuted,
-    flex: 1,
-  },
-  main: {
-    paddingHorizontal: 24,
-    paddingTop: 36,
-    paddingBottom: 40,
-  },
-  section: {
-    marginBottom: 44,
-    paddingBottom: 44,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.borderFaint,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    marginBottom: 20,
-  },
-  sectionNum: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  sectionNumText: {
-    color: tokens.onPrimary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.text,
-    letterSpacing: -0.3,
-    flex: 1,
-    lineHeight: 28,
-  },
-  sectionBody: {
-    paddingLeft: 44,
-  },
-  paragraph: {
-    color: theme.text,
-    fontSize: 14,
-    lineHeight: 24,
-    marginBottom: 12,
-  },
-  bulletItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingVertical: 5,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.borderFaint,
-  },
-  bulletDot: {
-    width: 6,
-    height: 6,
-    backgroundColor: ACCENT,
-    borderRadius: 3,
-    marginTop: 8,
-  },
-  bulletText: {
-    flex: 1,
-    color: theme.text,
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  highlightBox: {
-    backgroundColor: 'rgba(255,107,91,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.15)',
-    borderLeftWidth: 3,
-    borderLeftColor: ACCENT,
-    borderRadius: 12,
-    padding: 16,
-    marginVertical: 16,
-  },
-  highlightText: {
-    color: theme.text,
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  subLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: theme.textFaint,
-    marginTop: 20,
-    marginBottom: 8,
-  },
-  contactCard: {
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.surface2,
-    borderRadius: 16,
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    marginTop: 8,
-  },
-  contactIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contactInfo: {
-    flex: 1,
-  },
-  contactName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.text,
-    marginBottom: 3,
-  },
-  contactEmail: {
-    fontSize: 14,
-    color: accentText,
-  },
-  footer: {
-    backgroundColor: theme.background,
-    borderTopWidth: 1,
-    borderTopColor: theme.borderFaint,
-    paddingVertical: 28,
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 13,
-    color: theme.textSecondary,
-  },
+const nativeS = StyleSheet.create({
+  eyebrow: { fontSize: 14, fontWeight: '700', letterSpacing: 1.2, color: LEGAL_D3.link, marginBottom: 6 },
+  h1: { fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6, color: LEGAL_D3.ink },
+  dateBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: LEGAL_D3.canvas, borderWidth: 1, borderColor: LEGAL_D3.hairline, marginTop: 10 },
+  dateText: { fontSize: 14, fontWeight: '600', color: LEGAL_D3.secondary },
+  subtitle: { marginTop: 10, fontSize: 16, lineHeight: 26, color: LEGAL_D3.body },
+  tocTitle: { fontSize: 14, fontWeight: '800', letterSpacing: 1, color: LEGAL_D3.muted, marginBottom: 10 },
+  tocGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  tocItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, width: '50%', paddingVertical: 6, paddingRight: 8 },
+  tocNum: { fontSize: 14, color: LEGAL_D3.link, fontWeight: '700', width: 22 },
+  tocLabel: { flex: 1, fontSize: 14, lineHeight: 20, color: LEGAL_D3.secondary, fontWeight: '600' },
 });
-};

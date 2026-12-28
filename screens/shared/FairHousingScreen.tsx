@@ -1,65 +1,31 @@
 import React from 'react';
-import { View, StyleSheet, Platform, Pressable, Linking } from 'react-native';
-import WebTermsOfServiceScreen from '../web/WebTermsOfServiceScreen';
-import { useTheme } from '../../hooks/useTheme';
-import { ThemedText } from '../../components/ThemedText';
-import { ScreenScrollView } from '../../components/ScreenScrollView';
-import { Typography, Spacing } from '../../constants/theme';
+import { Platform } from 'react-native';
+import WebFairHousingScreen from '../web/WebFairHousingScreen';
+import {
+  LegalD3Page, LegalAnchor, LegalRichText, LegalContactCard, legalD3Styles,
+} from '../../components/legal/LegalD3';
 import {
   FAIR_HOUSING_DISCLAIMER_TITLE,
   FAIR_HOUSING_DISCLAIMER_PARAGRAPHS,
 } from '../../constants/fairHousingDisclaimer';
 
+/** Native Fair Housing Disclaimer (iOS / Android), Legal Screens D3 template (Dec 27 2026). Copy unchanged. */
 export default function FairHousingScreen() {
-  if (Platform.OS === 'web') return <WebTermsOfServiceScreen />;
-  const { theme } = useTheme();
-  const styles = createStyles(theme);
-
+  if (Platform.OS === 'web') return <WebFairHousingScreen />;
   return (
-    <ScreenScrollView
-      style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={{ paddingTop: Spacing.xl }}
+    <LegalD3Page
+      doc="fairHousing"
+      title={FAIR_HOUSING_DISCLAIMER_TITLE}
+      date="Last Updated: December 24, 2026"
+      toc={[{ id: 'fair-housing-disclaimer', label: FAIR_HOUSING_DISCLAIMER_TITLE }]}
     >
-      <View style={styles.content}>
-        <ThemedText style={[Typography.h1, { marginBottom: Spacing.xl }]}>
-          {FAIR_HOUSING_DISCLAIMER_TITLE}
-        </ThemedText>
-
-        <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginBottom: Spacing.xxl }]}>
-          Last Updated: December 24, 2026
-        </ThemedText>
-
+      <LegalAnchor id="fair-housing-disclaimer" style={[legalD3Styles.section, legalD3Styles.sectionLast]}>
         {FAIR_HOUSING_DISCLAIMER_PARAGRAPHS.map((paragraph, index) => (
-          <ThemedText key={index} style={[Typography.body, { marginBottom: Spacing.lg }]}>
-            {paragraph}
-          </ThemedText>
+          <LegalRichText key={index} text={paragraph} />
         ))}
 
-        <Pressable
-          style={[styles.contactCard, { backgroundColor: theme.surface2, borderColor: theme.border }]}
-          onPress={() => Linking.openURL('mailto:support@rhomeapp.io')}
-          accessibilityRole="link"
-        >
-          <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
-            Report suspected fair housing violations
-          </ThemedText>
-          <ThemedText style={[Typography.body, { color: theme.primary, fontWeight: '600', marginTop: 4 }]}>
-            support@rhomeapp.io
-          </ThemedText>
-        </Pressable>
-      </View>
-    </ScreenScrollView>
+        <LegalContactCard label="Report suspected fair housing violations" email="support@rhomeapp.io" />
+      </LegalAnchor>
+    </LegalD3Page>
   );
 }
-
-const createStyles = (_theme: any) =>
-  StyleSheet.create({
-    container: { flex: 1 },
-    content: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
-    contactCard: {
-      marginTop: Spacing.md,
-      padding: Spacing.md,
-      borderRadius: 12,
-      borderWidth: 1,
-    },
-  });
