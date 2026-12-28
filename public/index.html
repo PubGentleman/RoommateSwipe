@@ -57,7 +57,9 @@
     body { overflow: hidden; background-color: #F2F3F5; color: #111111; font-family: 'Inter', system-ui, sans-serif; }
     #root { display: flex; }
   </style>
-</head>
+    <!-- Dec 28 2026: portrait-friendly top framing for card photos (react-native-web draws the photo as a background on an inner div). -->
+    <style>[data-rhome-photo-pos="center 20%"] > div > div { background-position: center 20% !important; }</style>
+  </head>
 <body>
   <div id="root"></div>
   <noscript>Rhome needs JavaScript turned on to run.</noscript>

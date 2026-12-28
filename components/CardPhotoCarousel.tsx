@@ -4,7 +4,7 @@
  * - photos.length <= 1: just the photo (or the placeholder), no clutter.
  */
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { PrivateRNImage as Image } from './PrivateImage';
 import { normalizeCardPhotos } from '../utils/cardHostIdentity';
@@ -25,6 +25,8 @@ export interface CardPhotoCarouselProps {
   testID?: string;
   /** Smaller arrows/badge for narrow 2-column native grid cards. */
   compact?: boolean;
+  /** Portrait-friendly framing for the photo (web only; e.g. 'center 20%' keeps foreheads in frame). */
+  imagePosition?: string;
   /** Overlay content rendered above the photo (e.g. the Save button). */
   children?: React.ReactNode;
 }
@@ -37,6 +39,7 @@ export function CardPhotoCarousel({
   accessibilityLabel,
   testID,
   compact = false,
+  imagePosition,
   children,
 }: CardPhotoCarouselProps) {
   const list = normalizeCardPhotos(photos, fallbackPhoto);
@@ -57,11 +60,11 @@ export function CardPhotoCarousel({
   };
 
   return (
-    <View style={[styles.wrap, style]} testID={testID}>
+    <View style={[styles.wrap, style]} testID={testID} {...(imagePosition && Platform.OS === 'web' ? ({ dataSet: { rhomePhotoPos: imagePosition } } as any) : {})}>
       {count ? (
         <Image
           source={{ uri: list[safeIndex] }}
-          style={styles.img as any}
+          style={[styles.img, imagePosition && Platform.OS === 'web' ? ({ objectPosition: imagePosition, backgroundPosition: imagePosition } as any) : null] as any}
           resizeMode="cover"
           accessibilityLabel={accessibilityLabel}
         />

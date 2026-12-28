@@ -522,6 +522,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         )}
                         accessibilityLabel={`Photo of ${c.name}`}
                         testID={'roommate-photos-' + c.id}
+                        imagePosition="center 20%"
                       >
                     {/* Match % on the front of the card (Dec 28 2026): color-coded pill on the photo, "New" until enough answers exist. */}
                     {c.match > 0 ? (
@@ -805,7 +806,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   return (
     <Wrap>
       <RenterGateArea reason="roommate_swipe" mode="blur">
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: 48 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: viewMode === 'swipe' && width < 768 ? 12 : 48 }}>
       <WebProfileCompletionPrompt />
       <QuickMatchQuestionPrompt surface="roommates" />
 {!embedded && !mobileDeck ? (
@@ -1221,7 +1222,7 @@ const s = StyleSheet.create({
     : {},
   // Swipe view: a shorter photo keeps the card + 4-button bar above the fold (Dec 28 2026).
   photoBoxSwipeDesktop: { aspectRatio: 2.05 },
-  photoBoxSwipeMobile: { aspectRatio: 1.5 },
+  photoBoxSwipeMobile: { aspectRatio: 1.2 },
   photoBox: { width: '100%', aspectRatio: 4 / 3, position: 'relative' as any, backgroundColor: '#E4E6EB', overflow: 'hidden' },
   photoImg: { width: '100%', height: '100%' },
   photoFallback: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
