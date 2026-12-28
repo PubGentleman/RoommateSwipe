@@ -6,7 +6,12 @@ import {
   StyleSheet,
   Pressable,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { G1Actions } from '../../components/groups/G1GroupCard';
+import { G1, fromGroupRow, fromPreformed } from '../../utils/groupG1';
+import { useNativeRenterShell } from '../../components/NativeRenterChrome';
 import { Feather } from '../../components/VectorIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
@@ -29,6 +34,7 @@ export default function GroupInviteAcceptScreen() {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
+  const inShell = useNativeRenterShell();
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RouteParams, 'GroupInviteAccept'>>();
   const { user, updateUser } = useAuth();
@@ -138,7 +144,7 @@ export default function GroupInviteAcceptScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60 }]}>
-        <ActivityIndicator color="#fff" size="large" />
+        <ActivityIndicator color={G1.coral} size="large" />
         <Text style={styles.loadingText}>Loading invite...</Text>
       </View>
     );
@@ -161,79 +167,32 @@ export default function GroupInviteAcceptScreen() {
   const leadMember = members.find(m => m.user_id === group.group_lead_id);
   const joinedCount = members.filter(m => m.status === 'joined').length;
 
+  const model = emailInvite ? fromGroupRow({ ...group, max_members: group.group_size }) : fromPreformed(group, members);
+  const inviteActions = [
+    { key: 'decline', label: 'Decline', disabled: joining, onPress: handleDecline },
+    { key: 'join', label: joining ? 'Joining…' : 'Join group', icon: 'check', kind: 'primary' as const, disabled: joining, onPress: handleAccept },
+  ];
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 20 }]}>
-      <View style={styles.logoWrap}>
-        <RhomeLogo size="sm" />
+    <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: 16, paddingTop: inShell ? 12 : insets.top + 16, paddingBottom: insets.bottom + 110, gap: 14 }}>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontSize: 24, fontWeight: '800', color: G1.ink }}>You've been invited!</Text>
+        <Text style={{ fontSize: 15, color: G1.muted }}>{leadMember ? `Created by ${leadMember.name.replace(' (Group Lead)', '')}` : `Join ${group.name || 'this roommate group'}`}</Text>
       </View>
-
-      <View style={styles.inviteCard}>
-        <View style={styles.iconCircle}>
-          <Feather name="users" size={28} color="#22C55E" />
+      {group.id === 'pending-code' ? (
+        <View style={{ backgroundColor: G1.card, borderRadius: 16, padding: 16, gap: 12 }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: G1.ink }}>Roommate group invite</Text>
+          <Text style={{ fontSize: 15, lineHeight: 21, color: G1.muted }}>{`Invite code ${inviteCode}. You'll see the group and its members once you join.`}</Text>
+          <G1Actions actions={inviteActions} />
         </View>
-
-        <Text style={styles.headline}>You've been invited!</Text>
-        <Text style={styles.groupName}>{group.name || 'A roommate group'}</Text>
-
-        {leadMember ? (
-          <Text style={styles.leadText}>
-            Created by {leadMember.name.replace(' (Group Lead)', '')}
-          </Text>
-        ) : null}
-
-        <View style={styles.detailRow}>
-          <Feather name="users" size={14} color={theme.textSecondary} />
-          <Text style={styles.detailText}>
-            {joinedCount}/{group.group_size} members joined
-          </Text>
-        </View>
-
-        {group.city ? (
-          <View style={styles.detailRow}>
-            <Feather name="map-pin" size={14} color={theme.textSecondary} />
-            <Text style={styles.detailText}>{group.city}</Text>
-          </View>
-        ) : null}
-
-        {emailInvite?.is_couple ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(236,72,153,0.1)', borderRadius: 8 }}>
-            <Feather name="heart" size={12} color="#EC4899" />
-            <Text style={{ fontSize: 12, color: '#EC4899', fontWeight: '500' }}>Joining as a couple (sharing 1 bedroom)</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.membersList}>
-          {members.map(m => (
-            <View key={m.id} style={styles.memberRow}>
-              <View style={[
-                styles.memberDot,
-                { backgroundColor: m.status === 'joined' ? '#22C55E' : '#666' },
-              ]} />
-              <Text style={styles.memberName}>{m.name}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <Pressable
-        style={[styles.acceptBtn, joining && styles.btnDisabled]}
-        onPress={handleAccept}
-        disabled={joining}
-      >
-        {joining ? (
-          <ActivityIndicator color="#fff" size="small" />
-        ) : (
-          <>
-            <Feather name="check" size={18} color="#fff" />
-            <Text style={styles.acceptBtnText}>Join Group</Text>
-          </>
-        )}
-      </Pressable>
-
-      <Pressable style={styles.declineBtn} onPress={handleDecline}>
-        <Text style={styles.declineBtnText}>Decline</Text>
-      </Pressable>
-    </View>
+      ) : (
+        <LiveG1Card
+          group={model}
+          variant="summary"
+          actions={inviteActions}
+          statuses={emailInvite?.is_couple ? [{ key: 'couple', label: 'Joining as a couple (sharing 1 bedroom)', icon: 'heart', tone: 'coral' }] : []}
+        />
+      )}
+    </ScrollView>
   );
 }
 
@@ -302,7 +261,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 8,
   },
   leadText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     marginBottom: 16,
   },
@@ -313,7 +272,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 6,
   },
   detailText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
   },
   membersList: {

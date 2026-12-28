@@ -20,6 +20,7 @@ import { sendGroupMessage } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { palette } from '../../constants/tokens';
+import { hostSafeText } from '../../utils/groupG1';
 const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
@@ -33,9 +34,7 @@ interface MemberProfile {
   id: string;
   full_name: string;
   avatar_url?: string;
-  age?: number;
   bio?: string;
-  occupation?: string;
   city?: string;
   compatibility_score?: number;
   pi_reason?: string;
@@ -92,10 +91,10 @@ export const PiClaimedGroupDetailScreen = () => {
             id: p.id,
             full_name: displayNameOf(p, 'Member'),
             avatar_url: p.avatar_url,
-            bio: p.bio,
+            bio: hostSafeText(p.bio) || undefined,
             city: p.city,
             compatibility_score: memberRow?.compatibility_score,
-            pi_reason: memberRow?.pi_reason,
+            pi_reason: hostSafeText(memberRow?.pi_reason) || undefined,
           };
         });
         setMembers(enriched);
@@ -333,7 +332,7 @@ export const PiClaimedGroupDetailScreen = () => {
             </View>
           ) : null}
 
-          {group.pi_rationale ? (
+          {hostSafeText(group.pi_rationale) ? (
             <View style={styles.rationaleBox}>
               <Feather name="cpu" size={13} color={AMBER_PI} />
               <Text style={styles.rationaleText}>{group.pi_rationale}</Text>

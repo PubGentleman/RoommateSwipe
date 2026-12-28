@@ -6,7 +6,7 @@ import { NotificationsScreen } from '../screens/shared/NotificationsScreen';
 import { ActivityFeedScreen } from '../screens/shared/ActivityFeedScreen';
 
 export type RoommatesStackParamList = {
-  RoommatesList: undefined;
+  RoommatesList: { viewUserId?: string } | undefined;
   AIAssistant: { listingContext?: any; profileContext?: any; mode?: string } | undefined;
   Notifications: undefined;
   ActivityFeed: undefined;

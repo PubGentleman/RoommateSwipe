@@ -4,6 +4,7 @@
  * AI call (which itself reserves the $3/day cap and checks ai_set_enabled, fail closed) -> output scrub -> response.
  * Every stop returns HTTP 200 with a structured fallback.
  */
+import { enforcePiProximity } from './piProximity.ts';
 import {
   PI_LIVE_QA_FEATURE, PI_LISTING_BREAKDOWN_FEATURE, PI_LIVE_BETA_DAILY_LIMIT, PAUSED_MESSAGE, PI_LIVE_CHIPS,
   scrubForPi, sanitizeStructured, listingLogistics, listingIsVisible, asksForMoneyOrNegotiation, MONEY_SAFE_REPLY,
@@ -169,6 +170,7 @@ export async function handlePiLiveQa(userId: string | null, body: any, deps: PiL
   if (!answer) return { status: 200, body: fallback(base, 'guardrail') };
   // Pass 21/23: never call the renter a non-smoker in intro drafts OR freeform Q&A unless smoking was explicitly set.
   answer = stripUnstatedSmokingClaim(answer, introSafeProfile({ ...sanitizeStructured(profile ?? {}), dealbreakers: (profile as any)?.dealbreakers })) ?? answer;
+  answer = enforcePiProximity(answer);
   const learningStored = await maybeLearn(deps, userId, prompt.question);
   return { status: 200, body: { ...base, ok: true, source: 'ai', live: true, message: null, answer, learningStored } };
 }

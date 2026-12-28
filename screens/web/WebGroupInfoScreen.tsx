@@ -251,6 +251,9 @@ export default function WebGroupInfoScreen() {
               <View style={s.meta}><Feather name="check-circle" size={13} color={C.ink2} /><Text style={s.metaText}>{spotsFilledLabel(pc, pl)}</Text></View>
             </View>
             {groupId ? <GroupMembersDetailList groupId={groupId} /> : null}
+            <Pressable onPress={() => navigation.navigate('WebRoommateGroupDetail' as any, { id: groupId, groupId })} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ color: '#C62F28', fontSize: 14, fontWeight: '800' }}>See full group profile ›</Text>
+            </Pressable>
             <Pressable
               onPress={onJoin}
               disabled={busy || pc >= pl}

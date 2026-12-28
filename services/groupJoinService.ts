@@ -89,6 +89,7 @@ export async function getOpenGroups(
         budgetMin: g.budget_min,
         budgetMax: g.budget_max,
         desiredBedrooms: g.desired_bedrooms,
+        moveInDate: g.move_in_window_start || undefined,
         createdAt: g.created_at,
       });
     }
@@ -123,9 +124,12 @@ export async function getOpenGroups(
         spotsOpen,
         maxSize: g.group_size,
         city: g.city,
-        budgetMin: g.budget_min,
-        budgetMax: g.budget_max,
-        desiredBedrooms: g.bedroom_count,
+        neighborhoods: g.preferred_neighborhoods || undefined,
+        budgetMin: g.combined_budget_min ?? g.budget_min,
+        budgetMax: g.combined_budget_max ?? g.budget_max,
+        budgetIsCombined: g.combined_budget_min != null || g.combined_budget_max != null,
+        moveInDate: g.move_in_date || undefined,
+        desiredBedrooms: g.desired_bedroom_count ?? g.bedroom_count,
         createdAt: g.created_at,
         needsReplacement: g.needs_replacement ?? false,
       });

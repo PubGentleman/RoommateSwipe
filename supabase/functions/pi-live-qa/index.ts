@@ -1,5 +1,6 @@
 // Pi Phase 2 (Dec 25 2026): live Pi Q&A + the 3 prompt chips.
 // All guardrails live in ../_shared/piLiveCore.ts and ../_shared/piLiveHandler.ts. AI goes only through ../_shared/ai.ts
+// v8: proximity guardrail (../_shared/piProximity.ts): <= 15 min walk in minutes, otherwise car or transit time.
 // (xAI grok-4.3, store:false, $3/day cap + ai_set_enabled kill switch, fail closed). Default OFF until AI_PI_CHAT_ENABLED=true.
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';

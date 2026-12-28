@@ -152,7 +152,8 @@ describe('forbidden fields, mock fallbacks, legacy constants', () => {
     const s = read('screens/host/HostRenterGroupDetailScreen.tsx');
     expect(s).not.toContain('loadMockMembers');
     expect(s).not.toContain('picsum.photos');
-    expect(s).toContain('group-members-empty');
+    expect(s).toContain('<G1GroupDetail');
+    expect(read('components/groups/G1GroupDetail.tsx')).toContain('group-members-empty');
   });
   it('renter plan limits never grant a verified badge', () => {
     expect(read('constants/renterPlanLimits.ts')).not.toContain('hasVerifiedBadge: true');

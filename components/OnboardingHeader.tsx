@@ -31,6 +31,9 @@ export default function OnboardingHeader({
           {showBack ? (
             <Pressable
               onPress={onBack}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              testID="onboarding-back"
               style={styles.backButton}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
@@ -88,6 +91,8 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
     alignItems: 'center',
     justifyContent: 'center',
   },

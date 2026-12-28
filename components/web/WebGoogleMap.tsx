@@ -28,6 +28,8 @@ type Props = {
   zoom?: number;
   pins?: MapPin[];
   style?: StyleProp<ViewStyle>;
+  /** Frame all pins when no center is given. */
+  fitPins?: boolean;
 };
 
 const DEFAULT_CENTER = { lat: 40.7128, lng: -74.006 };
@@ -101,7 +103,7 @@ export function osmPinHtml(pin: { label?: string; focused?: boolean; popup?: str
   return `<div style="min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:${coral};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);color:#111111;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap">${safe}</div>`;
 }
 
-export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Props) {
+export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitPins = false }: Props) {
   const containerRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -233,6 +235,26 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style }: Pr
     if (engine !== 'osm' || !map || !center) return;
     map.panTo([center.lat, center.lng]);
   }, [center?.lat, center?.lng, engine]);
+
+  const pinKey = pins.map((p) => p.id).join(',');
+  useEffect(() => {
+    const map = osmMapRef.current;
+    if (!fitPins || center || engine !== 'osm' || !map || !pins.length) return;
+    const t = setTimeout(() => {
+      try {
+        map.invalidateSize();
+        if (pins.length === 1) map.setView([pins[0].lat, pins[0].lng], 14);
+        else map.fitBounds(pins.map((p) => [p.lat, p.lng]), { padding: [48, 48], maxZoom: 14 });
+      } catch { /* ignore */ }
+    }, 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitPins, pinKey, engine, !!center]);
+
+  useEffect(() => () => {
+    try { osmMapRef.current?.remove(); } catch { /* ignore */ }
+    osmMapRef.current = null;
+  }, []);
 
   // Leaflet measures its container when created; the pane can still be laying out then (blank/offset tiles).
   useEffect(() => {

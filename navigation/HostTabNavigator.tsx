@@ -68,6 +68,7 @@ const ChatScreenWithBoundary = React.memo((props: any) => (
 ));
 
 export type HostListingsStackParamList = {
+  RenterGroupDetail: { group: any; groups?: any[]; initialIndex?: number };
   MyListings: undefined;
   CreateEditListing: { propertyId?: string };
   HostListingDetail: { listingId: string };
@@ -123,6 +124,7 @@ export type HostGroupsStackParamList = {
 };
 
 export type AgentBrowseStackParamList = {
+  RenterGroupDetail: { group: any; groups?: any[]; initialIndex?: number };
   BrowseRenters: undefined;
   RenterProfileDetail: { renter: any; isShortlisted?: boolean };
   RenterCompatibility: { renters: any[] };
@@ -133,6 +135,7 @@ export type AgentBrowseStackParamList = {
 };
 
 export type AgentGroupsStackParamList = {
+  RenterGroupDetail: { group: any; groups?: any[]; initialIndex?: number };
   AgentGroupsList: undefined;
   AgentGroupDetail: { groupId: string; group: any };
   AgentGroupBuilder: { preselectedIds?: string[]; preselectedRenters?: any[]; listingId?: string };
@@ -216,6 +219,7 @@ function ListingsStackNavigator() {
       <ListingsStack.Screen name="HostSubscription" component={HostSubscriptionScreen} />
       <ListingsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
       <ListingsStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
+      <ListingsStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />
       <ListingsStack.Screen name="RenterProfileDetail" component={RenterProfileDetailScreen} />
     </ListingsStack.Navigator>
   );
@@ -242,6 +246,7 @@ function AgentBrowseStackNavigator() {
       <AgentBrowseStack.Screen name="AgentGroupBuilder" component={AgentGroupBuilderScreen} />
       <AgentBrowseStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
       <AgentBrowseStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
+      <AgentBrowseStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />
       <AgentBrowseStack.Screen name="Chat" component={ChatScreenWithBoundary} />
     </AgentBrowseStack.Navigator>
   );
@@ -259,6 +264,7 @@ function AgentGroupsStackNavigator() {
       <AgentGroupsStack.Screen name="HostListingDetail" component={HostListingDetailScreen} />
       <AgentGroupsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
       <AgentGroupsStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
+      <AgentGroupsStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />
     </AgentGroupsStack.Navigator>
   );
 }

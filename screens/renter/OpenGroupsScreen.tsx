@@ -16,10 +16,15 @@ import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportGroup } from '../../services/moderationService';
 
 import { palette } from '../../constants/tokens';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { G1, fromOpenListing } from '../../utils/groupG1';
+import { useNativeRenterShell } from '../../components/NativeRenterChrome';
 export default function OpenGroupsScreen() {
   if (Platform.OS === 'web') return <WebOpenGroupsScreen />;
   const insets = useSafeAreaInsets();
-  const { theme } = useTheme();
+  const inShell = useNativeRenterShell();
+  const topPad = inShell ? 8 : insets.top + 12;
+  const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation();
@@ -75,6 +80,26 @@ export default function OpenGroupsScreen() {
 
     const agentRequestStatus = item.groupType === 'agent' ? myAgentRequests[item.id] : undefined;
 
+    if (item.groupType !== 'agent') {
+      const model = fromOpenListing(item, user);
+      const openDetail = () => (navigation as any).navigate('RoommateGroupDetail', { groupId: item.id, listing: item });
+      return (
+        <LiveG1Card
+          group={model}
+          variant="open"
+          heroLabel={model.typeLabel || undefined}
+          testID={`group-card-${item.id}`}
+          onOpen={openDetail}
+          style={{ marginBottom: 16 }}
+          actions={[
+            { key: 'request', label: 'Request to join', kind: 'primary', onPress: () => (navigation as any).navigate('GroupRequest', { group: item }) },
+            { key: 'view', label: 'View group', onPress: openDetail },
+            { key: 'report', icon: 'flag', a11y: 'Report group', onPress: () => { setReportGroupTarget({ id: item.id, name: model.name }); setShowGroupReport(true); } },
+          ]}
+        />
+      );
+    }
+
     return (
       <Pressable
         style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
@@ -129,11 +154,6 @@ export default function OpenGroupsScreen() {
             <Text style={[styles.memberNameText, { color: theme.text }]} numberOfLines={1}>
               {item.members.map(m => m.name.split(' ')[0]).join(', ')}
             </Text>
-            {item.members.some(m => m.occupation) ? (
-              <Text style={[styles.memberOccupation, { color: theme.textSecondary }]} numberOfLines={1}>
-                {item.members.filter(m => m.occupation).map(m => m.occupation).join(' / ')}
-              </Text>
-            ) : null}
           </View>
         </View>
 
@@ -203,8 +223,8 @@ export default function OpenGroupsScreen() {
 
   if (!isRoommateSeeker) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
-        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.container, { backgroundColor: isDark ? theme.background : G1.canvas }]}>
+        <View style={[styles.header, { paddingTop: topPad }]}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
             <Feather name="arrow-left" size={22} color={theme.text} />
           </Pressable>
@@ -223,8 +243,8 @@ export default function OpenGroupsScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+    <View style={[styles.container, { backgroundColor: isDark ? theme.background : G1.canvas }]}>
+      <View style={[styles.header, { paddingTop: topPad }]}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
@@ -313,8 +333,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexWrap: 'wrap',
   },
   typeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  typeBadgeText: { fontSize: 12, fontWeight: '700' },
-  spotsText: { fontSize: 13, fontWeight: '600' },
+  typeBadgeText: { fontSize: 14, fontWeight: '700' },
+  spotsText: { fontSize: 14, fontWeight: '600' },
   membersRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 8 },
   memberAvatar: { marginRight: -4 },
   avatarImage: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: theme.background },
@@ -324,12 +344,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   memberNames: { flex: 1, marginLeft: 8 },
   memberNameText: { fontSize: 15, fontWeight: '600' },
-  memberOccupation: { fontSize: 12, marginTop: 2 },
+  memberOccupation: { fontSize: 14, marginTop: 2 },
   compatRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  compatText: { fontSize: 13, fontWeight: '600' },
+  compatText: { fontSize: 14, fontWeight: '600' },
   detailsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   detailChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  detailText: { fontSize: 12 },
+  detailText: { fontSize: 14 },
   requestBtn: {
     borderRadius: 12,
     paddingVertical: 12,

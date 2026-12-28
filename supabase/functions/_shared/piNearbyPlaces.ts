@@ -17,6 +17,7 @@
  * questions are never answered with nearby data.
  */
 import { getCoordinatesFromNeighborhood } from '../../../utils/locationData.ts';
+import { PI_WALK_METERS_PER_MIN, piProximity, piWalkMinutes } from './piProximity.ts';
 
 export type NearbyCategory =
   | 'grocery' | 'park' | 'bar' | 'restaurant' | 'cafe' | 'gym' | 'pharmacy' | 'laundromat' | 'transit';
@@ -108,27 +109,18 @@ export function haversineMeters(a: LatLng, b: LatLng): number {
 }
 
 /** Walking pace used for estimates: ~80 m per minute (about 3 mph). */
-export const WALK_METERS_PER_MIN = 80;
+export const WALK_METERS_PER_MIN = PI_WALK_METERS_PER_MIN;
 export function walkingMinutes(meters: number): number {
-  return Math.max(1, Math.round(meters / WALK_METERS_PER_MIN));
+  return piWalkMinutes(meters);
 }
 
-const METERS_PER_MILE = 1609.344;
-/** NYC short blocks are ~264 ft (about 1/20 mile); used only as a friendly "about N blocks" hint under 1 mile. */
+/** Proximity guardrail: walking minutes up to 15 min, otherwise car or transit time. Never raw distance. */
 export function formatDistance(meters: number): string {
-  const miles = meters / METERS_PER_MILE;
-  if (miles < 0.1) return `${Math.max(10, Math.round((meters * 3.28084) / 10) * 10)} ft`;
-  const mi = `${miles.toFixed(miles < 10 ? 1 : 0)} mi`;
-  if (miles < 1) {
-    const blocks = Math.max(1, Math.round(meters / 80));
-    return `${mi} (about ${blocks} block${blocks === 1 ? '' : 's'})`;
-  }
-  return mi;
+  return piProximity(meters);
 }
 
 export function formatWalk(meters: number): string {
-  const m = walkingMinutes(meters);
-  return `${m} min walk`;
+  return piProximity(meters);
 }
 
 // ---------------------------------------------------------------------------
@@ -422,7 +414,7 @@ export function rankPlaces(origin: LatLng, places: NearbyPlace[], category: Near
 function placeLine(p: RankedPlace): string {
   const where = p.street ? ` on ${p.street}` : '';
   const detail = p.detail && p.category === 'transit' && p.detail !== 'Bus stop' ? ` (${p.detail})` : '';
-  return `• ${p.name}${detail}${where}: ${formatDistance(p.meters)}, about ${formatWalk(p.meters)}`;
+  return `• ${p.name}${detail}${where}: ${formatDistance(p.meters)}`;
 }
 
 export function buildNearbyAnswer(args: {
@@ -442,16 +434,16 @@ export function buildNearbyAnswer(args: {
     const ranked = rankPlaces(origin.point, lookup.places, cat, limit, args.transitPrefer ?? null);
     const label = NEARBY_CATEGORY_LABEL[cat];
     if (!ranked.length) {
-      sections.push(`No ${label.one} was found in the map data within about 1 mile ${from}.`);
+      sections.push(`No ${label.one} was found in the map data close by ${from}.`);
       continue;
     }
     const head = ranked.length === 1 ? `Nearest ${label.one} ${from}:` : `Closest ${label.many.toLowerCase()} ${from}:`;
     sections.push([head, ...ranked.map(placeLine)].join('\n'));
   }
   const note = origin.approx && origin.neighborhood
-    ? `Distances are measured from ${origin.neighborhood} (the neighborhood's center point, since this listing has no exact map pin)`
-    : 'Distances are straight-line from this listing';
-  return `${sections.join('\n\n')}\n\n${note}; walking times are estimates at about 80 m per minute. Place data: ${lookup.provider === 'google' ? 'Google Maps' : 'OpenStreetMap'}.`;
+    ? `Travel times are measured from ${origin.neighborhood} (the neighborhood's center point, since this listing has no exact map pin)`
+    : 'Travel times are measured from this listing';
+  return `${sections.join('\n\n')}\n\n${note} and are estimates. Place data: ${lookup.provider === 'google' ? 'Google Maps' : 'OpenStreetMap'}.`;
 }
 
 /** Guard the final text: never leak a street address with a house number or coordinates. */

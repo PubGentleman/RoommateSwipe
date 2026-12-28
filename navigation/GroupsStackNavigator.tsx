@@ -27,6 +27,7 @@ import OpenGroupsScreen from '../screens/renter/OpenGroupsScreen';
 import GroupRequestScreen from '../screens/renter/GroupRequestScreen';
 import GroupRequestReviewScreen from '../screens/renter/GroupRequestReviewScreen';
 import { EventsScreen } from '../screens/shared/EventsScreen';
+import RoommateGroupDetailScreen from '../screens/shared/RoommateGroupDetailScreen';
 import { EventDetailScreen } from '../screens/shared/EventDetailScreen';
 import { CreateEventScreen } from '../screens/shared/CreateEventScreen';
 import { RoommateProfile, OpenGroupListing } from '../types/models';
@@ -59,6 +60,7 @@ export type GroupsStackParamList = {
     groupId: string;
     groupName?: string;
   };
+  RoommateGroupDetail: { groupId: string; listing?: OpenGroupListing };
   InterestedUsers: {
     groupId: string;
     groupName: string;
@@ -118,6 +120,7 @@ export const GroupsStackNavigator = () => {
       <Stack.Screen name="PromoteAdmin" component={PromoteAdminScreen} />
       <Stack.Screen name="ListingGroups" component={ListingGroupsScreen} />
       <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />
+      <Stack.Screen name="RoommateGroupDetail" component={RoommateGroupDetailScreen} />
       <Stack.Screen name="InterestedUsers" component={InterestedUsersScreen} />
       <Stack.Screen name="ApartmentPreferences" component={ApartmentPreferencesScreen} />
       <Stack.Screen name="GroupApartmentSuggestions" component={GroupApartmentSuggestionsScreen} />

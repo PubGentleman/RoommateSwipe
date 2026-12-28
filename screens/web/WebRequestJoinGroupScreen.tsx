@@ -1,6 +1,7 @@
-import { safeInitials } from '../../utils/displayName';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { G1, fromPreformed } from '../../utils/groupG1';
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
@@ -10,47 +11,14 @@ import { requestToJoin } from '../../services/groupJoinService';
 import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
 import { palette } from '../../constants/tokens';
-const PI_AMBER = palette.amber;
-const FRIENDS_GREEN = '#22C55E';
-
-const GRADIENTS: [string, string][] = [
-  ['#667EEA', '#764BA2'],
-  ['#F59E0B', '#EF4444'],
-  ['#4ADE80', '#3B82F6'],
-  ['#EC4899', palette.amber],
-  ['#06B6D4', '#3B82F6'],
-];
-
 const MAX = 200;
-
-function MemberRow({ m, idx }: { m: PreformedGroupMember; idx: number }) {
-  const grad = GRADIENTS[idx % GRADIENTS.length];
-  const initial = safeInitials(m.name).charAt(0);
-  return (
-    <View style={s.memberRow}>
-      <View
-        style={[
-          s.avatar,
-          { backgroundColor: grad[0] },
-          Platform.OS === 'web'
-            ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any)
-            : null,
-        ]}
-      >
-        <Text style={s.avatarText}>{initial}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={s.memberName}>{m.name || 'Member'}</Text>
-        <Text style={s.memberOcc}>{m.status === 'joined' ? 'Confirmed member' : 'Pending'}</Text>
-      </View>
-    </View>
-  );
-}
 
 export default function WebRequestJoinGroupScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
+  const wide = width >= 1000;
   const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
 
   const [group, setGroup] = useState<PreformedGroup | null>(null);
@@ -96,7 +64,7 @@ export default function WebRequestJoinGroupScreen() {
     }
   };
 
-  const joined = members.filter((m) => m.status === 'joined').length;
+  const joined = members.filter((m) => m.status === 'joined').length || Number((group as any)?.member_count) || 0;
   const total = group?.group_size ?? members.length;
   const openSpots = Math.max(0, total - joined);
   const budget = group?.combined_budget_min && group?.combined_budget_max
@@ -110,8 +78,8 @@ export default function WebRequestJoinGroupScreen() {
   return (
     <WebPage>
       <ScrollView
-        style={{ flex: 1, backgroundColor: C.bg2 }}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 560 }}
+        style={{ flex: 1, backgroundColor: G1.canvas }}
+        contentContainerStyle={{ paddingHorizontal: width < 520 ? 16 : 24, paddingTop: 24, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: wide ? 1040 : 560 }}
       >
         <Pressable onPress={back} style={s.back}>
           <Text style={{ color: C.ink2, fontSize: 14 }}>← Back</Text>
@@ -139,45 +107,12 @@ export default function WebRequestJoinGroupScreen() {
             </View>
           </View>
         ) : (
-          <>
-            <View style={s.card}>
-              <View style={s.cardTop}>
-                <View style={[s.typeBadge, { backgroundColor: 'rgba(255,176,0,0.15)' }]}>
-                  <Text style={[s.typeBadgeText, { color: PI_AMBER }]}>
-                    {group.name || 'Roommate group'}
-                  </Text>
-                </View>
-                <Text style={[s.spotsText, { color: openSpots > 0 ? C.primary : C.ink3 }]}>
-                  {openSpots > 0 ? `${openSpots} spot${openSpots === 1 ? '' : 's'} open` : 'Full'}
-                </Text>
-              </View>
-
-              <Text style={s.sectionLabel}>MEMBERS ({members.length})</Text>
-              {members.length === 0 ? (
-                <Text style={{ fontSize: 13, color: C.ink3, marginBottom: 8 }}>No members yet.</Text>
-              ) : (
-                members.map((m, i) => <MemberRow key={m.id} m={m} idx={i} />)
-              )}
-
-              <View style={s.divider} />
-
-              <View style={s.detailItem}>
-                <Text style={s.detailIcon}>📍</Text>
-                <Text style={s.detailText}>{neighborhoods}</Text>
-              </View>
-              <View style={s.detailItem}>
-                <Text style={s.detailIcon}>💰</Text>
-                <Text style={s.detailText}>{budget}</Text>
-              </View>
-              {bedrooms ? (
-                <View style={s.detailItem}>
-                  <Text style={s.detailIcon}>🏠</Text>
-                  <Text style={s.detailText}>{bedrooms} Bedroom{bedrooms === 1 ? '' : 's'}</Text>
-                </View>
-              ) : null}
+          <View style={wide ? { flexDirection: 'row', gap: 20, alignItems: 'flex-start' } : { gap: 16 }}>
+            <View style={wide ? { width: 460 } : null}>
+              <LiveG1Card group={fromPreformed(group, members)} variant="summary" heroLabel="Friends" />
             </View>
-
-            <Text style={[s.sectionLabel, { marginTop: 20 }]}>SAY HI (OPTIONAL)</Text>
+            <View style={[s.card, wide ? { flex: 1 } : null]}>
+            <Text style={s.sectionLabel}>Say hi (optional)</Text>
             <TextInput
               value={message}
               onChangeText={(t) => setMessage(t.slice(0, MAX))}
@@ -190,18 +125,19 @@ export default function WebRequestJoinGroupScreen() {
             <Text style={s.charCount}>{message.length}/{MAX}</Text>
 
             <Pressable
-              style={[s.sendBtn, { backgroundColor: FRIENDS_GREEN, opacity: submitting || openSpots === 0 ? 0.5 : 1 }]}
+              style={[s.sendBtn, { backgroundColor: G1.coral, opacity: submitting || openSpots === 0 ? 0.5 : 1 }]}
               onPress={onSend}
               disabled={submitting || openSpots === 0}
             >
               <Text style={s.sendBtnText}>
-                {submitting ? 'Sending…' : openSpots === 0 ? 'Group is full' : '✉  Send Request'}
+                {submitting ? 'Sending…' : openSpots === 0 ? 'Group is full' : 'Send request'}
               </Text>
             </Pressable>
             <Pressable style={s.cancelBtn} onPress={back}>
               <Text style={s.cancelText}>Cancel</Text>
             </Pressable>
-          </>
+            </View>
+          </View>
         )}
       </ScrollView>
     </WebPage>
@@ -209,8 +145,8 @@ export default function WebRequestJoinGroupScreen() {
 }
 
 const s = StyleSheet.create({
-  back: { marginBottom: 16, alignSelf: 'flex-start' },
-  pageTitle: { fontSize: 18, fontWeight: '800', color: C.ink, marginBottom: 20, textAlign: 'center' },
+  back: { marginBottom: 8, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  pageTitle: { fontSize: 24, fontWeight: '800', color: G1.ink, marginBottom: 16 },
 
   card: {
     backgroundColor: '#fff', borderWidth: 1, borderColor: C.line,
@@ -218,10 +154,10 @@ const s = StyleSheet.create({
   },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8 },
   typeBadge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8, flexShrink: 1 },
-  typeBadgeText: { fontSize: 12, fontWeight: '800' },
-  spotsText: { fontSize: 13, fontWeight: '700' },
+  typeBadgeText: { fontSize: 14, fontWeight: '800' },
+  spotsText: { fontSize: 14, fontWeight: '700' },
 
-  sectionLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5, color: C.ink3, marginBottom: 8 },
+  sectionLabel: { fontSize: 16, fontWeight: '800', color: G1.ink, marginBottom: 10 },
 
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   avatar: {
@@ -230,7 +166,7 @@ const s = StyleSheet.create({
   },
   avatarText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   memberName: { fontSize: 15, fontWeight: '700', color: C.ink },
-  memberOcc: { fontSize: 12, color: C.ink2, marginTop: 2 },
+  memberOcc: { fontSize: 14, color: C.ink2, marginTop: 2 },
 
   divider: { height: 1, backgroundColor: C.line, marginVertical: 14 },
 
@@ -242,21 +178,21 @@ const s = StyleSheet.create({
     padding: 24, borderRadius: 14, borderWidth: 1, borderColor: C.line,
     backgroundColor: '#fff', alignItems: 'center', gap: 12,
   },
-  retryBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.primary },
-  retryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  retryBtn: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.primary },
+  retryText: { color: '#111111', fontWeight: '700', fontSize: 14 },
 
   input: {
     width: '100%', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line,
-    backgroundColor: '#fff', color: C.ink, fontSize: 15, minHeight: 80,
+    backgroundColor: '#fff', color: C.ink, fontSize: 16, minHeight: 110,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null),
   },
-  charCount: { fontSize: 12, color: C.ink3, textAlign: 'right', marginTop: 4, marginBottom: 20 },
+  charCount: { fontSize: 14, color: C.ink3, textAlign: 'right', marginTop: 4, marginBottom: 20 },
 
   sendBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 16, borderRadius: R.lg, marginBottom: 12,
   },
-  sendBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  cancelBtn: { paddingVertical: 12, alignItems: 'center' },
+  sendBtnText: { color: '#111111', fontSize: 16, fontWeight: '800' },
+  cancelBtn: { minHeight: 44, justifyContent: 'center', paddingVertical: 12, alignItems: 'center' },
   cancelText: { color: C.ink2, fontSize: 14 },
 });

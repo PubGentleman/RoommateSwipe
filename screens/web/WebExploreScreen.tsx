@@ -24,6 +24,7 @@ import {
 } from './_actions';
 import { useWebListings, isPetFriendly, type WebListing } from './_listings';
 import WebGoogleMap from '../../components/web/WebGoogleMap';
+import { placesMapToggleLabel } from '../../utils/placesMapToggle';
 import { useSavedListings } from './hooks/useSavedListings';
 import {
   createSavedSearch,
@@ -158,7 +159,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const nav = useNavigation<any>();
   const route = useRoute<any>();
   const savedSearchId: string | undefined = route?.params?.savedSearchId;
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const isNarrow = width < 520;
   // Pass 22: embedded in Discover on phones, the header/filters/listings flow in the outer Discover scroll.
   const mobileFlow = embedded && width < 768;
@@ -181,9 +182,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     if (!compactMobile) return;
     setSearch(topBarSearch);
   }, [topBarSearch, compactMobile]);
-  const showMap = !!(route.params as any)?.focusListingId && width >= 900;
+  const routeFocusId: string | undefined = (route.params as any)?.focusListingId;
+  const [mapOpen, setMapOpen] = useState(!!routeFocusId);
+  useEffect(() => { if (routeFocusId) setMapOpen(true); }, [routeFocusId]);
+  // Wide desktop keeps the list beside the map; narrower screens swap the list for the map.
+  const showMap = mapOpen && width >= 1100;
+  const fullMap = mapOpen && !showMap;
   const marketCols = width >= 1100 ? 3 : 2;
-  const showMarketRail = width >= 1200 && !showMap;
+  const showMarketRail = width >= 1200 && !mapOpen;
   const [tab, setTab] = useState<'all' | 'saved' | 'foryou'>('all');
   // Search text intentionally does NOT persist between visits — it always
   // starts blank so renters get a fresh search each time they return.
@@ -642,11 +648,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const realMapPins = useMemo(
     () => {
       const pins: Array<{ id: string; lat: number; lng: number; label: string; onPress: () => void; focused?: boolean; popup?: string }> = displayListings
-        .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
+        .filter((l) => l.lat != null && l.lng != null && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng)) && !(Number(l.lat) === 0 && Number(l.lng) === 0))
         .map((l) => ({
           id: l.id,
-          lat: l.lat as number,
-          lng: l.lng as number,
+          lat: Number(l.lat),
+          lng: Number(l.lng),
           label: l.price.replace('/mo', ''),
           onPress: () => onCardPress(l.id),
         }));
@@ -665,7 +671,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       }
       return pins;
     },
-    [filteredListings, focusListingId, listings],
+    [displayListings, focusListingId, listings],
   );
 
   useEffect(() => {
@@ -748,6 +754,20 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const openNotifications = () => nav.navigate('WebNotifications' as any);
   const openProfile = () => nav.navigate('WebProfile' as any);
 
+  const mapToggle = (
+    <Pressable
+      onPress={() => setMapOpen((v) => !v)}
+      accessibilityRole="button"
+      accessibilityLabel={mapOpen ? 'Show list view' : 'Show map view'}
+      accessibilityState={{ selected: mapOpen }}
+      testID="places-map-toggle"
+      style={[s.mapToggle, mapOpen && s.mapToggleOn]}
+    >
+      <Feather name={mapOpen ? 'list' : 'map'} size={16} color="#111111" />
+      <Text style={s.mapToggleText}>{placesMapToggleLabel(mapOpen)}</Text>
+    </Pressable>
+  );
+
   const Wrap: React.ComponentType<any> = embedded ? React.Fragment : WebPage;
   return (
     <Wrap>
@@ -759,7 +779,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     <View style={[s.layout, !showMap && { flexDirection: showMarketRail ? 'row' : 'column' }, flowLayout && s.layoutFlow]}>
       <View style={[
         showMap
-          ? { width: 480, flexGrow: 0, flexShrink: 0, flexBasis: 480, borderRightWidth: 1, borderRightColor: C.lineLight }
+          ? { width: width >= 1400 ? 560 : 480, flexGrow: 0, flexShrink: 0, flexBasis: width >= 1400 ? 560 : 480, borderRightWidth: 1, borderRightColor: C.lineLight }
           : flowLayout ? { flexGrow: 0, flexShrink: 0, width: '100%' } : { flex: 1, width: '100%' },
       ]}>
         {compactMobile ? null : (
@@ -774,6 +794,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             <Text style={s.title}>{embedded ? (hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Places') : 'Explore'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            {mapToggle}
             <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
             <Pressable onPress={openProfile}><Avatar initials={initials} size={36} /></Pressable>
           </View>
@@ -786,6 +807,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             <MobileDiscoverFilterStrip
               count={mobileFilterCount + (mobileHood ? 1 : 0) + (mobileMoveIn !== 'any' ? 1 : 0) + (mobileCommute !== 'any' ? 1 : 0) + (mobileRoomType ? 1 : 0)}
               onOpenFilters={openFilters}
+              pinned={mapToggle}
               chips={[
                 // CTO-168 (Errol): All / Rooms / Whole Apts first, right next to Filters. Whole-apartment / group seekers only see Whole Apts.
                 ...scopePills
@@ -927,6 +949,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
         {/* Pass 21: flex:1 + minHeight:0 keeps the listing scroller filling the space above the Discover commute Pi bar,
             so on mobile /explore it never collapses to a sliver at max scroll. */}
+        {fullMap ? (
+          <View testID="places-map" style={[s.fullMapPane, flowLayout ? { height: Math.max(380, windowHeight - (compactMobile ? 190 : 260)) } : { flex: 1, minHeight: 380 }]}>
+            <WebGoogleMap pins={realMapPins} zoom={focusCenter ? 15 : 12} center={focusCenter} fitPins />
+          </View>
+        ) : (
         <ListingScroll mobileFlow={flowLayout} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom, compactMobile && { paddingHorizontal: 16, paddingTop: 6, gap: 14 }]}>
           {canUseGroups && !compactMobile ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
@@ -1230,11 +1257,12 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           </View>
           ) : null}
         </ListingScroll>
+        )}
       </View>
 
       {showMap ? (
-        <View style={s.mapPane}>
-          <WebGoogleMap pins={realMapPins} zoom={focusCenter ? 15 : 12} center={focusCenter} />
+        <View style={s.mapPane} testID="places-map">
+          <WebGoogleMap pins={realMapPins} zoom={focusCenter ? 15 : 12} center={focusCenter} fitPins />
         </View>
       ) : showMarketRail ? (
         <View style={s.marketRail} testID="discover-right-rail">
@@ -1791,7 +1819,11 @@ const s = StyleSheet.create({
   },
   matchPillText: { fontSize: 14, fontWeight: '700', color: palette.coral },
 
-  mapPane: { flex: 1, backgroundColor: C.bg2, position: 'relative' as any },
+  mapPane: { flex: 1, minWidth: 0, backgroundColor: C.bg2, position: 'relative' as any, overflow: 'hidden', zIndex: 0 },
+  fullMapPane: { marginHorizontal: 12, marginTop: 10, marginBottom: 16, borderRadius: 16, overflow: 'hidden', backgroundColor: C.bg2, position: 'relative' as any, zIndex: 0 },
+  mapToggle: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: '#111111', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0 },
+  mapToggleOn: { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' },
+  mapToggleText: { fontSize: 14, fontWeight: '700', color: '#111111' },
   mapInner: {
     flex: 1, position: 'relative' as any,
     ...(({

@@ -16,7 +16,10 @@ import { extractSmartMatchSignals } from '../../utils/roommateSwipe';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence, runOnJS, interpolate, FadeInDown } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import * as Haptics from 'expo-haptics';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
+import { getUserProfile as getLinkedProfile } from '../../services/profileService';
+import { buildRoommateProfile as buildLinkedProfile, buildUserForMatch as buildLinkedViewer } from '../web/_matchMappers';
+import { scoreRoommate as scoreLinked } from '../../utils/matchingAlgorithm';
 import { ThemedText } from '../../components/ThemedText';
 import { ThemedView } from '../../components/ThemedView';
 import { useTheme } from '../../hooks/useTheme';
@@ -711,6 +714,51 @@ const RoommatesScreenInner = () => {
     });
     return map;
   }, [profiles, user?.id]);
+
+  // Group Detail tap-through: open one roommate's full profile, even when they are not in today's deck.
+  const linkedRoute = useRoute<any>();
+  const viewUserId: string | undefined = linkedRoute?.params?.viewUserId;
+  useEffect(() => {
+    if (!viewUserId || isLoading || !user?.id) return;
+    let live = true;
+    (async () => {
+      const idx = profiles.findIndex((p) => p.id === viewUserId);
+      if (idx >= 0) {
+        setCurrentIndex(idx);
+      } else {
+        const [row, me] = await Promise.all([getLinkedProfile(viewUserId).catch(() => null), getLinkedProfile(user.id).catch(() => null)]);
+        if (!live) return;
+        if (!row?.user) { (navigation as any).setParams({ viewUserId: undefined }); return; }
+        const p: any = row.profile || {};
+        const base: any = buildLinkedProfile(row.user, p);
+        let compatibility: number | undefined;
+        try { if (me?.user) compatibility = Math.round(Number(scoreLinked(buildLinkedViewer(me.user, me.profile), base)?.score) || 0); } catch { /* no score */ }
+        const linked: any = {
+          ...base,
+          age: base.age || 0,
+          occupation: '',
+          bio: base.bio || '',
+          budget: base.budget || 0,
+          photos: row.user.avatar_url ? [row.user.avatar_url] : (Array.isArray(p.photos) ? p.photos : []),
+          preferences: { location: '', moveInDate: '', bedrooms: 1, ...base.preferences },
+          compatibility,
+          zodiacSign: p.zodiac_show_opt_in && p.zodiac_sign_selected ? String(p.zodiac_sign_selected) : undefined,
+          whatIDo: whatIDoLine(row.user),
+          genderLabel: genderDisplayLabel(row.user.gender),
+          moveInDate: p.move_in_date,
+          verified: false,
+          profileData: { interests: Array.isArray(p.interests) ? p.interests : [], profileNote: p.profile_note || undefined },
+        };
+        setProfiles((prev) => [linked, ...prev.filter((x) => x.id !== viewUserId)]);
+        setCurrentIndex(0);
+      }
+      setCurrentPhotoIndex(0);
+      setShowProfileDetail(true);
+      (navigation as any).setParams({ viewUserId: undefined });
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewUserId, isLoading, user?.id]);
 
   const currentProfile = profiles[currentIndex];
   const nextProfile = profiles[currentIndex + 1];

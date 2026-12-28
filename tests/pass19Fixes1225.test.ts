@@ -202,7 +202,7 @@ describe('Fix 5b: throttle survives a real module reload', () => {
 describe('Fix 6 + 8 + 9 + 10: polish', () => {
   it('groups list formats a max-only budget as "Up to $2,000"', () => {
     expect(formatGroupBudget({ budget_min: null, budget_max: 2000 })).toBe('Up to $2,000');
-    expect(read('screens/web/WebGroupsScreen.tsx')).toContain('formatGroupBudget({ budget_min: budgetMin, budget_max: budgetMax })');
+    expect(read('utils/groupG1.ts')).toContain('formatGroupBudget({ budget_min: lo, budget_max: hi })');
   });
 
   it('right rail pluralizes "waiting on votes" and vote copy is replaced with shortlist copy', () => {

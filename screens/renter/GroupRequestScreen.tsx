@@ -20,8 +20,12 @@ import { Image } from 'expo-image';
 import { Spacing } from '../../constants/theme';
 
 import { palette } from '../../constants/tokens';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { G1, fromOpenListing } from '../../utils/groupG1';
+import { useNativeRenterShell } from '../../components/NativeRenterChrome';
 export default function GroupRequestScreen() {
   const insets = useSafeAreaInsets();
+  const inShell = useNativeRenterShell();
   const { theme } = useTheme();
   const { user } = useAuth();
   const { alert: showAlert } = useConfirm();
@@ -67,7 +71,7 @@ export default function GroupRequestScreen() {
             The group has 48 hours to respond. We'll notify you either way.
           </Text>
           <Pressable
-            style={[styles.doneBtn, { backgroundColor: theme.primary }]}
+            style={[styles.doneBtn, { backgroundColor: G1.coral }]}
             onPress={() => navigation.goBack()}
           >
             <Text style={styles.doneBtnText}>Done</Text>
@@ -83,7 +87,7 @@ export default function GroupRequestScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.header, { paddingTop: inShell ? 8 : insets.top + 12 }]}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={theme.text} />
         </Pressable>
@@ -92,9 +96,18 @@ export default function GroupRequestScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + Spacing.xl }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + Spacing.xl + 80 }]}
         keyboardShouldPersistTaps="handled"
       >
+        {group.groupType !== 'agent' ? (
+          <LiveG1Card
+            group={fromOpenListing(group, user)}
+            variant="summary"
+            heroLabel={group.groupType === 'pi_auto' ? 'Pi Matched' : 'Friends'}
+            heroHeight={240}
+            onOpen={() => (navigation as any).navigate('RoommateGroupDetail', { groupId: group.id, listing: group })}
+          />
+        ) : (
         <View style={[styles.groupCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.cardHeader}>
             <View style={[styles.typeBadge, { backgroundColor: typeBadge.color + '20' }]}>
@@ -159,7 +172,9 @@ export default function GroupRequestScreen() {
           </View>
         </View>
 
-        {group.compatibility ? (
+        )}
+
+        {group.groupType === 'agent' && group.compatibility ? (
           <View style={[styles.compatCard, { backgroundColor: '#F59E0B15', borderColor: '#F59E0B30' }]}>
             <View style={styles.compatHeader}>
               <Feather name="zap" size={18} color="#F59E0B" />
@@ -191,15 +206,15 @@ export default function GroupRequestScreen() {
         </Text>
 
         <Pressable
-          style={[styles.sendBtn, { backgroundColor: '#22C55E' }, sending && { opacity: 0.6 }]}
+          style={[styles.sendBtn, { backgroundColor: G1.coral }, sending && { opacity: 0.6 }]}
           onPress={handleSend}
           disabled={sending}
         >
           {sending ? (
-            <ActivityIndicator color="#fff" size="small" />
+            <ActivityIndicator color="#111111" size="small" />
           ) : (
             <>
-              <Feather name="send" size={16} color="#fff" />
+              <Feather name="send" size={16} color="#111111" />
               <Text style={styles.sendBtnText}>Send Request</Text>
             </>
           )}
@@ -227,17 +242,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14,
   },
   typeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  typeBadgeText: { fontSize: 12, fontWeight: '700' },
-  spotsText: { fontSize: 13, fontWeight: '600' },
-  sectionLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5, marginBottom: 8, textTransform: 'uppercase' },
+  typeBadgeText: { fontSize: 14, fontWeight: '700' },
+  spotsText: { fontSize: 14, fontWeight: '600' },
+  sectionLabel: { fontSize: 14, fontWeight: '600', letterSpacing: 0.5, marginBottom: 8, textTransform: 'uppercase' },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   memberPhoto: { width: 40, height: 40, borderRadius: 20 },
   memberPhotoPlaceholder: {
     width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
   },
   memberName: { fontSize: 15, fontWeight: '600' },
-  memberOcc: { fontSize: 12, marginTop: 2 },
-  memberAge: { fontSize: 13 },
+  memberOcc: { fontSize: 14, marginTop: 2 },
+  memberAge: { fontSize: 14 },
   divider: { height: 1, marginVertical: 14 },
   detailsGrid: { gap: 10 },
   detailItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -247,15 +262,15 @@ const styles = StyleSheet.create({
   compatScore: { fontSize: 16, fontWeight: '700' },
   piTake: { fontSize: 14, lineHeight: 20 },
   messageInput: {
-    borderRadius: 12, borderWidth: 1, padding: 14, fontSize: 15,
+    borderRadius: 12, borderWidth: 1, padding: 14, fontSize: 16,
     minHeight: 80, maxHeight: 120,
   },
-  charCount: { fontSize: 12, textAlign: 'right', marginTop: 4, marginBottom: 20 },
+  charCount: { fontSize: 14, textAlign: 'right', marginTop: 4, marginBottom: 20 },
   sendBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 8, borderRadius: 14, paddingVertical: 16, marginBottom: 12,
   },
-  sendBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  sendBtnText: { color: '#111111', fontSize: 16, fontWeight: '700' },
   cancelBtn: { alignItems: 'center', paddingVertical: 12 },
   cancelBtnText: { fontSize: 14 },
   centeredContent: { alignItems: 'center', paddingHorizontal: 40 },
@@ -265,5 +280,5 @@ const styles = StyleSheet.create({
   successTitle: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
   successSubtitle: { fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 30 },
   doneBtn: { borderRadius: 14, paddingVertical: 14, paddingHorizontal: 40 },
-  doneBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  doneBtnText: { color: '#111111', fontSize: 16, fontWeight: '700' },
 });

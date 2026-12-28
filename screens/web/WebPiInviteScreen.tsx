@@ -15,10 +15,7 @@ const PI_AMBER = palette.amber;
 const SCORE_GREEN = '#4ADE80';
 const RED = '#F87171';
 const GRADIENTS: [string, string][] = [
-  ['#667EEA', '#764BA2'],
-  ['#F59E0B', '#EF4444'],
-  ['#4ADE80', '#3B82F6'],
-  ['#EC4899', palette.amber],
+  ['#2A2A2A', '#2A2A2A'],
 ];
 
 function fmtDate(v?: string) {

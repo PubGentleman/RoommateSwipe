@@ -1080,4 +1080,6 @@ export interface OpenGroupListing {
   createdAt: string;
   needsReplacement?: boolean;
   agentId?: string;
+  moveInDate?: string;
+  budgetIsCombined?: boolean;
 }

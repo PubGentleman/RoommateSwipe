@@ -21,6 +21,8 @@ import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
 
 import { palette } from '../../constants/tokens';
+import { LiveG1Card, G1Grid } from '../../components/groups/LiveG1Card';
+import { G1, anonymousMembers, fromGroupRow, type G1Group } from '../../utils/groupG1';
 const PI_ACCENT = palette.amber;
 const BLUE = '#3B82F6';
 const GREEN = '#3ECF8E';
@@ -48,6 +50,7 @@ type Group = {
   state: CardState;
   unlockPrice?: string;
   createdDaysAgo: number;
+  model: G1Group;
 };
 
 const AVATAR_GRADIENTS = [palette.coral, '#4ECDC4', palette.amber, '#3ECF8E', '#FBBF24'];
@@ -111,6 +114,11 @@ function mapPiGroup(g: any): Group {
     rationale: g.pi_rationale || undefined,
     state: isForming ? 'forming' : 'unlock-free',
     createdDaysAgo: daysSince(g.created_at),
+    model: {
+      ...fromGroupRow({ id: g.id, name: `${capacity || memberCount} roommates · ${g.desired_bedrooms ?? capacity ?? '?'} BR`, member_count: memberCount, max_members: capacity || memberCount, budget_min: g.budget_min, budget_max: g.budget_max, move_in_date: g.move_in_window_start, neighborhoods: g.neighborhoods, city: g.city, bedrooms: g.desired_bedrooms }),
+      members: anonymousMembers(g.id, memberCount),
+      match: score, why: g.pi_rationale || null, typeLabel: isForming ? 'Forming' : 'Pi Matched',
+    },
   };
 }
 
@@ -141,6 +149,10 @@ function mapRenterGroup(g: any): Group {
     hoods: Array.isArray(g.preferred_neighborhoods) ? g.preferred_neighborhoods : [],
     state: 'unlock-paid',
     createdDaysAgo: daysSince(g.created_at),
+    model: {
+      ...fromGroupRow({ ...g, member_count: count, max_members: capacity }),
+      match: score, typeLabel: isPreformed ? 'Pre-formed' : 'Renter group',
+    },
   };
 }
 
@@ -290,18 +302,18 @@ export default function WebGroupMatchesScreen() {
   return (
     <HostShell activeKey="WebGroupMatches" noPadding>
       <View style={s.layout}>
-        <Pressable onPress={back}><Text style={s.back}>← Back</Text></Pressable>
+        <Pressable onPress={back} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={s.back}>← Back</Text></Pressable>
 
         {/* Page header w/ unlocks pill */}
         <View style={s.pageHead}>
-          <View style={{ flex: 1, minWidth: 240 }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
             <Text style={s.pageTitle}>Group Matches</Text>
             <Text style={s.pageSubtitle}>Renter groups looking for apartments in your area</Text>
           </View>
           <View style={s.unlocksPill}>
             <Feather name="unlock" size={16} color={PI_ACCENT} />
             <Text style={s.unlocksPillText}>
-              Plan unlocks: <Text style={{ fontWeight: '800', color: PI_ACCENT }}>{claimsPill(freeUnlocks.used, freeUnlocks.total)}</Text>{isUnlimited(freeUnlocks.total) || freeUnlocks.total <= 0 ? '' : ' this month'}
+              Plan unlocks: <Text style={{ fontWeight: '800', color: G1.amberInk }}>{claimsPill(freeUnlocks.used, freeUnlocks.total)}</Text>{isUnlimited(freeUnlocks.total) || freeUnlocks.total <= 0 ? '' : ' this month'}
             </Text>
           </View>
         </View>
@@ -309,9 +321,9 @@ export default function WebGroupMatchesScreen() {
         {/* Summary stats */}
         <View style={s.summaryStrip}>
           <StatCard num={String(summary.total)} label="Total Groups" />
-          <StatCard num={String(summary.piCount)} label="Pi Matched" color={PI_ACCENT} />
-          <StatCard num={`${summary.avg}%`} label="Avg Compatibility" color={H.primary} />
-          <StatCard num={String(summary.ready)} label="Ready to Move" color={GREEN} />
+          <StatCard num={String(summary.piCount)} label="Pi Matched" color={G1.amberInk} />
+          <StatCard num={`${summary.avg}%`} label="Avg Compatibility" color={G1.link} />
+          <StatCard num={String(summary.ready)} label="Ready to Move" color="#166534" />
         </View>
 
         {/* Filters + sort */}
@@ -329,7 +341,7 @@ export default function WebGroupMatchesScreen() {
                     active && { backgroundColor: H.primary },
                   ]}
                 >
-                  <Text style={[s.tabText, active && { color: '#fff' }]}>{l}</Text>
+                  <Text style={[s.tabText, active && { color: '#111111' }]}>{l}</Text>
                 </Pressable>
               );
             })}
@@ -345,7 +357,7 @@ export default function WebGroupMatchesScreen() {
                   onPress={() => setSort(k as Sort)}
                   style={[s.sortBtn, active && s.sortBtnActive]}
                 >
-                  <Text style={[s.sortText, active && { color: H.primary }]}>{l}</Text>
+                  <Text style={[s.sortText, active && { color: G1.link }]}>{l}</Text>
                 </Pressable>
               );
             })}
@@ -360,12 +372,13 @@ export default function WebGroupMatchesScreen() {
           <Card style={{ padding: 32, alignItems: 'center' }}>
             <Feather name="users" size={32} color={H.ink4} />
             <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '700', color: H.ink }}>No groups found</Text>
-            <Text style={{ marginTop: 4, fontSize: 13, color: H.ink3, textAlign: 'center' }}>
+            <Text style={{ marginTop: 4, fontSize: 14, color: H.ink3, textAlign: 'center' }}>
               {tab === 'all' ? 'No renter groups are active in your area yet.' : 'Try a different filter to see more groups.'}
             </Text>
           </Card>
         ) : (
-          filtered.map((g) => (
+          <G1Grid>
+          {filtered.map((g) => (
             <GroupCard
               key={g.id}
               g={g}
@@ -376,7 +389,8 @@ export default function WebGroupMatchesScreen() {
               claimsTotal={freeUnlocks.total}
               canOutreach={canOutreach}
             />
-          ))
+          ))}
+          </G1Grid>
         )}
 
         {composeTarget ? (
@@ -434,9 +448,9 @@ export default function WebGroupMatchesScreen() {
                     ]}
                     disabled={sending || outreachMessage.trim().length < MIN_MSG_LENGTH || !(outreachQuota?.canSend ?? true)}
                   >
-                    {sending ? <ActivityIndicator color="#fff" size="small" /> : (
+                    {sending ? <ActivityIndicator color="#111111" size="small" /> : (
                       <>
-                        <Feather name="send" size={14} color="#fff" />
+                        <Feather name="send" size={14} color="#111111" />
                         <Text style={s.modalSendText}>Send</Text>
                       </>
                     )}
@@ -547,92 +561,28 @@ function GroupCard({
     onCompose(g);
   };
 
-  const filledMembers = `${g.memberNames.length}/${g.capacity}`;
-
+  const pi = g.origin === 'pi' || g.origin === 'forming';
   return (
-    <Card style={[s.groupCard, { borderLeftWidth: 4, borderLeftColor: borderColorFor(g.origin) }, g.state === 'forming' && { opacity: 0.75 }]}>
-      <View style={s.cardBody}>
-        <View style={s.cardTop}>
-          <View
-            style={[
-              s.scoreRing,
-              { backgroundImage: `linear-gradient(135deg, ${g.ringColors[0]}, ${g.ringColors[1]})` } as any,
-              { backgroundColor: g.ringColors[1] },
-            ]}
-          >
-            <Text style={[s.scoreText, g.score == null && { fontSize: 13 }]}>{g.score ?? 'New'}</Text>
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Pressable onPress={openDetail} accessibilityRole="link" accessibilityLabel={`Open ${g.title}`} testID={`browse-group-name-${g.id}`}>
-              <Text style={s.groupTitle}>{g.title}</Text>
-            </Pressable>
-            <OriginBadge origin={g.origin} />
-          </View>
-          <MemberAvatars names={g.memberNames} />
-        </View>
-
-        <View style={s.metaStats}>
-          <MetaStat icon="users" label="Members" value={filledMembers} />
-          <MetaStat icon="dollar-sign" label="Budget" value={g.budget} />
-          {g.date ? <MetaStat icon="calendar" label="Move-in" value={g.date} /> : null}
-        </View>
-
-        <View style={s.hoodRow}>
-          {g.hoods.map((h) => (
-            <View key={h} style={s.hoodChip}>
-              <Feather name="map-pin" size={12} color={H.primary} />
-              <Text style={s.hoodText}>{h}</Text>
-            </View>
-          ))}
-        </View>
-
-        {g.rationale ? (
-          <View style={s.rationale}>
-            <View style={s.rationaleHead}>
-              <Feather name="cpu" size={12} color={PI_ACCENT} />
-              <Text style={s.rationaleLabel}>PI'S RATIONALE</Text>
-            </View>
-            <Text style={s.rationaleText}>{g.rationale}</Text>
-          </View>
-        ) : null}
-      </View>
-
-      {g.state === 'unlock-free' || g.state === 'unlock-paid' ? (
-        <View style={s.cardActions}>
-          <Pressable
-            onPress={onUnlock}
-            style={[s.unlockBtn, allowanceLeft ? { backgroundColor: PI_ACCENT } : { backgroundColor: H.primary }]}
-          >
-            <Feather name="unlock" size={16} color="#fff" />
-            <Text style={s.unlockBtnText}>
-              Unlock · {unlockFeeLabel}
-            </Text>
-          </Pressable>
-          <Pressable onPress={onMessage} style={[s.messageBtn, alreadySent && { opacity: 0.5 }]} disabled={alreadySent}>
-            <Feather name={alreadySent ? 'check' : 'message-circle'} size={16} color={H.ink2} />
-            <Text style={s.messageBtnText}>{alreadySent ? 'Sent' : 'Message'}</Text>
-          </Pressable>
-        </View>
-      ) : g.state === 'locked' ? (
-        <View style={s.lockedBar}>
-          <Feather name="lock" size={16} color={H.ink4} />
-          <Text style={s.lockedText}>Unlock to see member details and send messages</Text>
-          <Pressable onPress={onUnlock} style={[s.unlockBtn, { flex: 0, paddingHorizontal: 20, backgroundColor: H.primary }]}>
-            <Text style={s.unlockBtnText}>Unlock · {unlockFeeLabel}</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <View style={s.lockedBar}>
-          <Feather name="clock" size={16} color={H.ink4} />
-          <Text style={s.lockedText}>Group still forming — check back soon</Text>
-        </View>
-      )}
-    </Card>
+    <View testID={`browse-group-name-${g.id}`}>
+      <LiveG1Card
+        group={g.model}
+        variant="host"
+        live={!pi}
+        onOpen={openDetail}
+        statuses={g.score == null ? [{ key: 'new', label: String(g.score ?? 'New'), icon: 'star', tone: 'amber' }] : g.state === 'forming' ? [{ key: 'forming', label: 'Group still forming', icon: 'clock' }] : []}
+        rosterNote={pi ? 'Profiles open after unlock' : undefined}
+        actions={g.state === 'forming' ? [{ key: 'view', label: 'View group', onPress: openDetail }] : [
+          { key: 'message', label: alreadySent ? 'Message sent' : 'Message this group', icon: alreadySent ? 'check' : 'message-circle', kind: 'primary', disabled: alreadySent, onPress: onMessage },
+          { key: 'view', label: 'View group', onPress: openDetail },
+          { key: 'unlock', label: `Unlock · ${unlockFeeLabel}`, icon: 'unlock', kind: allowanceLeft ? 'amber' : 'outline', onPress: onUnlock },
+        ]}
+      />
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  layout: { maxWidth: 960, width: '100%', alignSelf: 'center', paddingHorizontal: 32, paddingVertical: 36 },
+  layout: { maxWidth: 1320, width: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 28 },
   back: { color: H.ink3, fontSize: 14, marginBottom: 16 },
 
   pageHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 24 },
@@ -644,32 +594,32 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,176,0,0.08)',
     borderWidth: 1, borderColor: 'rgba(255,176,0,0.15)',
   },
-  unlocksPillText: { fontSize: 13, color: H.ink2 },
+  unlocksPillText: { fontSize: 14, color: H.ink2 },
 
   summaryStrip: { flexDirection: 'row', gap: 12, marginBottom: 24, flexWrap: 'wrap' },
   statCard: {
-    flex: 1, minWidth: 140, padding: 16, borderRadius: 12,
+    flex: 1, minWidth: 120, padding: 16, borderRadius: 12,
     backgroundColor: H.bg, borderWidth: 1, borderColor: H.lineLight, alignItems: 'center',
   },
   statNum: { fontSize: 28, fontWeight: '900', color: H.ink },
-  statLabel: { fontSize: 12, color: H.ink4, fontWeight: '500', marginTop: 2 },
+  statLabel: { fontSize: 14, color: G1.muted, textAlign: 'center', fontWeight: '500', marginTop: 2 },
 
   filters: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 24, flexWrap: 'wrap' },
   tabGroup: {
-    flexDirection: 'row', backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
+    flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', backgroundColor: H.bg, borderWidth: 1, borderColor: H.line,
     borderRadius: 10, overflow: 'hidden',
   },
-  tabBtn: { paddingVertical: 8, paddingHorizontal: 16, backgroundColor: 'transparent' },
-  tabText: { fontSize: 13, fontWeight: '600', color: H.ink3 },
+  tabBtn: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16, backgroundColor: 'transparent' },
+  tabText: { fontSize: 14, fontWeight: '600', color: H.ink3 },
 
-  sortGroup: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' as any },
-  sortLabel: { fontSize: 12, color: H.ink4, fontWeight: '500' },
+  sortGroup: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 6 },
+  sortLabel: { fontSize: 14, color: G1.muted, fontWeight: '500' },
   sortBtn: {
-    paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8,
+    minHeight: 44, justifyContent: 'center', paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8,
     borderWidth: 1, borderColor: H.line, backgroundColor: H.bg,
   },
   sortBtnActive: { backgroundColor: 'rgba(255,107,91,0.08)', borderColor: 'rgba(255,107,91,0.2)' },
-  sortText: { fontSize: 12, color: H.ink3, fontWeight: '600' },
+  sortText: { fontSize: 14, color: H.ink3, fontWeight: '600' },
 
   groupCard: { padding: 0, marginBottom: 16, overflow: 'hidden' },
   cardBody: { padding: 24 },
@@ -685,7 +635,7 @@ const s = StyleSheet.create({
     alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingVertical: 3, paddingHorizontal: 10, borderRadius: 6,
   },
-  originBadgeText: { fontSize: 11, fontWeight: '700' },
+  originBadgeText: { fontSize: 14, fontWeight: '700' },
 
   memberAvatars: { flexDirection: 'row' },
   avatarCircle: {
@@ -693,9 +643,9 @@ const s = StyleSheet.create({
     borderWidth: 2, borderColor: '#fff',
     alignItems: 'center', justifyContent: 'center',
   },
-  avatarText: { fontSize: 12, fontWeight: '700', color: '#fff' },
+  avatarText: { fontSize: 14, fontWeight: '700', color: '#fff' },
   moreAvatar: { backgroundColor: H.line },
-  moreText: { fontSize: 11, fontWeight: '700', color: H.ink3 },
+  moreText: { fontSize: 14, fontWeight: '700', color: H.ink3 },
 
   metaStats: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 20,
@@ -703,8 +653,8 @@ const s = StyleSheet.create({
     backgroundColor: H.bg2, borderRadius: 10,
   },
   metaStat: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaStatLabel: { fontSize: 11, color: H.ink4, fontWeight: '500' },
-  metaStatValue: { fontSize: 13, color: H.ink, fontWeight: '600' },
+  metaStatLabel: { fontSize: 14, color: H.ink4, fontWeight: '500' },
+  metaStatValue: { fontSize: 14, color: H.ink, fontWeight: '600' },
 
   hoodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
   hoodChip: {
@@ -712,7 +662,7 @@ const s = StyleSheet.create({
     paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8,
     backgroundColor: H.bg, borderWidth: 1, borderColor: H.lineLight,
   },
-  hoodText: { fontSize: 12, color: H.ink2, fontWeight: '500' },
+  hoodText: { fontSize: 14, color: H.ink2, fontWeight: '500' },
 
   rationale: {
     paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10,
@@ -720,8 +670,8 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,176,0,0.10)',
   },
   rationaleHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  rationaleLabel: { fontSize: 11, fontWeight: '800', color: PI_ACCENT, letterSpacing: 0.3 },
-  rationaleText: { fontSize: 13, color: H.ink2, lineHeight: 19 },
+  rationaleLabel: { fontSize: 14, fontWeight: '800', color: PI_ACCENT, letterSpacing: 0.3 },
+  rationaleText: { fontSize: 14, color: H.ink2, lineHeight: 19 },
 
   cardActions: {
     flexDirection: 'row', gap: 10,
@@ -733,7 +683,7 @@ const s = StyleSheet.create({
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 12, borderRadius: 10,
   },
-  unlockBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  unlockBtnText: { color: '#111111', fontSize: 14, fontWeight: '700' },
   messageBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingVertical: 12, paddingHorizontal: 20, borderRadius: 10,
@@ -747,7 +697,7 @@ const s = StyleSheet.create({
     backgroundColor: '#FAFBFC',
     borderTopWidth: 1, borderTopColor: H.lineLight,
   },
-  lockedText: { flex: 1, fontSize: 13, color: H.ink4 },
+  lockedText: { flex: 1, fontSize: 14, color: H.ink4 },
 
   modalBackdrop: {
     position: ('fixed' as any), top: 0, left: 0, right: 0, bottom: 0,
@@ -762,19 +712,19 @@ const s = StyleSheet.create({
   },
   modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   modalTitle: { fontSize: 18, fontWeight: '800', color: H.ink },
-  modalSub: { fontSize: 13, color: H.ink3 },
+  modalSub: { fontSize: 14, color: H.ink3 },
   quotaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: H.bg2 },
-  quotaText: { fontSize: 12, color: H.ink2, flex: 1 },
+  quotaText: { fontSize: 14, color: H.ink2, flex: 1 },
   modalInput: {
     minHeight: 140, padding: 14, borderWidth: 1, borderColor: H.line,
     borderRadius: 10, backgroundColor: H.bg, color: H.ink,
-    fontSize: 14, lineHeight: 20,
+    fontSize: 16, lineHeight: 22,
     textAlignVertical: 'top',
   },
   modalFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  charCount: { fontSize: 12, color: H.ink3 },
+  charCount: { fontSize: 14, color: H.ink3 },
   modalCancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: H.line, backgroundColor: H.bg },
-  modalCancelText: { fontSize: 13, fontWeight: '600', color: H.ink2 },
+  modalCancelText: { fontSize: 14, fontWeight: '600', color: H.ink2 },
   modalSendBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: H.primary },
-  modalSendText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  modalSendText: { fontSize: 14, fontWeight: '700', color: '#111111' },
 });

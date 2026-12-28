@@ -193,7 +193,7 @@ export function AIGroupInviteScreen() {
                 style={styles.memberPhoto}
               />
             ) : (
-              <LinearGradient colors={['#667eea', '#764ba2']} style={styles.memberPhoto}>
+              <LinearGradient colors={['#2A2A2A', '#2A2A2A']} style={styles.memberPhoto}>
                 <Text style={styles.memberInitial}>
                   {(displayNameOf(m.users, 'R')).charAt(0).toUpperCase()}
                 </Text>
@@ -278,7 +278,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   memberInitial: {
-    color: theme.text,
+    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
   },

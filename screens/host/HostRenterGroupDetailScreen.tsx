@@ -25,18 +25,19 @@ import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportUser, blockUser as blockUserRemote } from '../../services/moderationService';
 import { useTheme } from '@/hooks/useTheme';
 import { palette } from '../../constants/tokens';
+import { G1GroupDetail } from '../../components/groups/G1GroupDetail';
+import { useG1Group, useG1Shortlist } from '../../hooks/useG1Group';
+import { G1, fromHostGroup, lifestyleChips } from '../../utils/groupG1';
 const ACCENT = palette.coral;
 
 const AMBER_PI = palette.amber;
-const ROOMDR_AMBER_PI = '#7B5EA7';
+const ROOMDR_AMBER_PI = '#FF5A4A';
 const MIN_MSG_LENGTH = 50;
 
 interface MemberDetail {
   id: string;
   name: string;
-  age: number;
   photo: string;
-  occupation: string;
   bio: string;
   cleanliness: number;
   socialLevel: number;
@@ -72,6 +73,12 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
 
   const [showUnlock, setShowUnlock] = useState(false);
   const [purchasing, setPurchasing] = useState<string | null>(null);
+  const base = React.useMemo(() => fromHostGroup({
+    ...group,
+    members: members.length ? members.map((m) => ({ id: m.id, name: m.name, photo: m.photo, bio: m.bio, verified: m.verified, lifestyle: lifestyleChips({ cleanliness: m.cleanliness, has_pets: m.pets, smoking: m.smoking }) })) : group?.members,
+  }), [group, members]);
+  const { group: model } = useG1Group(base, { id: userId, role: 'host' }, { host: true, withFit: false });
+  const shortlist = useG1Shortlist(group ? model : null, userId, group?.kind || 'group');
 
   useEffect(() => {
     loadData();
@@ -224,226 +231,20 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
           <ActivityIndicator size="large" color={AMBER_PI} />
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={{ paddingBottom: 180 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.heroSection}>
-            <View style={styles.photoRow}>
-              {members.slice(0, 4).map((m, i) => (
-                <View key={m.id} style={[styles.heroAvatarWrap, { zIndex: members.length - i }]}>
-                  {m.photo ? (
-                    <Image source={{ uri: m.photo }} style={styles.heroAvatar} />
-                  ) : (
-                    <LinearGradient colors={['#667eea', '#764ba2']} style={styles.heroAvatar}>
-                      <Text style={styles.heroAvatarLetter}>{m.name[0]}</Text>
-                    </LinearGradient>
-                  )}
-                </View>
-              ))}
-              {spotsLeft > 0 ? (
-                <View style={[styles.heroAvatarWrap, styles.heroAvatarEmpty]}>
-                  <Text style={styles.heroAvatarPlus}>+{spotsLeft}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={styles.heroName}>{group.name}</Text>
-            <View style={styles.heroBadgeRow}>
-              <View style={styles.heroBadge}>
-                <Feather name="users" size={12} color={theme.textFaint} />
-                <Text style={styles.heroBadgeText}>{group.memberCount}/{group.maxMembers} members</Text>
-              </View>
-              {spotsLeft > 0 ? (
-                <View style={[styles.heroBadge, { borderColor: 'rgba(34,197,94,0.3)', backgroundColor: 'rgba(34,197,94,0.08)' }]}>
-                  <Text style={[styles.heroBadgeText, { color: '#22c55e' }]}>{spotsLeft} spots open</Text>
-                </View>
-              ) : null}
-            </View>
-          </View>
-
-          {group.description ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>About This Group</Text>
-              <Text style={styles.descText}>{group.description}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Group Details</Text>
-            <View style={styles.detailGrid}>
-              <View style={styles.detailCard}>
-                <View style={[styles.detailIcon, { backgroundColor: 'rgba(255,107,91,0.12)' }]}>
-                  <Feather name="dollar-sign" size={18} color={ACCENT} />
-                </View>
-                <Text style={styles.detailLabel}>Budget Range</Text>
-                <Text style={styles.detailValue}>
-                  ${group.budgetMin?.toLocaleString()} — ${group.budgetMax?.toLocaleString()}/mo
-                </Text>
-              </View>
-              <View style={styles.detailCard}>
-                <View style={[styles.detailIcon, { backgroundColor: 'rgba(255,176,0,0.12)' }]}>
-                  <Feather name="map-pin" size={18} color={AMBER_PI} />
-                </View>
-                <Text style={styles.detailLabel}>Preferred Area</Text>
-                <Text style={styles.detailValue}>{group.location || group.neighborhoods?.[0] || 'Flexible'}</Text>
-              </View>
-              <View style={styles.detailCard}>
-                <View style={[styles.detailIcon, { backgroundColor: 'rgba(34,197,94,0.12)' }]}>
-                  <Feather name="calendar" size={18} color="#22c55e" />
-                </View>
-                <Text style={styles.detailLabel}>Move-in</Text>
-                <Text style={styles.detailValue}>{group.moveInDate || 'Flexible'}</Text>
-              </View>
-              <View style={styles.detailCard}>
-                <View style={[styles.detailIcon, { backgroundColor: 'rgba(59,130,246,0.12)' }]}>
-                  <Feather name="briefcase" size={18} color="#3b82f6" />
-                </View>
-                <Text style={styles.detailLabel}>Occupations</Text>
-                <Text style={styles.detailValue}>{group.occupationTypes?.join(', ') || 'Mixed'}</Text>
-              </View>
-            </View>
-          </View>
-
-          {group.neighborhoods?.length > 0 ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Neighborhoods</Text>
-              <View style={styles.chipsRow}>
-                {group.neighborhoods.map((n: string) => (
-                  <View key={n} style={styles.neighborhoodChip}>
-                    <Feather name="map-pin" size={11} color={theme.textFaint} />
-                    <Text style={styles.neighborhoodText}>{n}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-
-          {group.lifestyleTags?.length > 0 ? (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Lifestyle Preferences</Text>
-              <View style={styles.chipsRow}>
-                {group.lifestyleTags.map((t: string) => (
-                  <View key={t} style={styles.lifestyleChip}>
-                    <Text style={styles.lifestyleText}>{t}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              Members ({members.length})
-              {(() => {
-                const couples = members.filter(m => m.isCouple).length;
-                const singles = members.length - couples;
-                const roomsNeeded = getGroupRoomsNeeded(members as any[]); // bugfix-batch-1222: a couple shares one room
-                if (couples > 0) {
-                  return ` · ${couples} couple${couples > 1 ? 's' : ''}, ${singles} single${singles !== 1 ? 's' : ''} · ${roomsNeeded} room${roomsNeeded !== 1 ? 's' : ''} needed`;
-                }
-                return ` · ${roomsNeeded} room${roomsNeeded !== 1 ? 's' : ''} needed`;
-              })()}
-            </Text>
-            {members.length === 0 && !loading ? (
-              <Text testID="group-members-empty" style={{ color: theme.textSecondary, paddingVertical: 12 }}>
-                {membersError ? "Couldn't load group members. Please try again later." : 'No member details are available for this group yet.'}
-              </Text>
-            ) : null}
-            {members.map(member => (
-              <View key={member.id} style={styles.memberCard}>
-                <View style={styles.memberHeader}>
-                  {member.photo ? (
-                    <Image source={{ uri: member.photo }} style={styles.memberPhoto} />
-                  ) : (
-                    <View style={[styles.memberPhoto, { backgroundColor: 'rgba(123,94,167,0.2)', alignItems: 'center', justifyContent: 'center' }]}>
-                      <Text style={{ fontSize: 20, fontWeight: '800', color: theme.text }}>{member.name[0]}</Text>
-                    </View>
-                  )}
-                  <View style={styles.memberInfo}>
-                    <View style={styles.memberNameRow}>
-                      <Text style={styles.memberName}>{member.name}</Text>
-                      {member.verified ? (
-                        <View style={styles.verifiedBadge}>
-                          <Feather name="check" size={10} color="#22c55e" />
-                        </View>
-                      ) : null}
-                      <Pressable
-                        onPress={() => onReport({ id: member.id, name: member.name })}
-                        hitSlop={8}
-                        style={{ marginLeft: 'auto' }}
-                      >
-                        <Feather name="more-vertical" size={16} color="#666" />
-                      </Pressable>
-                    </View>
-                    {member.isCouple ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3, backgroundColor: 'rgba(236,72,153,0.15)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, alignSelf: 'flex-start' }}>
-                        <Feather name="heart" size={9} color="#ec4899" />
-                        <Text style={{ fontSize: 10, color: '#ec4899', fontWeight: '700' }}>Couple</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-                {member.bio ? (
-                  <Text style={styles.memberBio}>{member.bio}</Text>
-                ) : null}
-                <View style={styles.memberTraits}>
-                  <View style={styles.traitRow}>
-                    <Text style={styles.traitLabel}>Cleanliness</Text>
-                    {renderLevelDots(member.cleanliness)}
-                  </View>
-                  <View style={styles.traitRow}>
-                    <Text style={styles.traitLabel}>Social</Text>
-                    {renderLevelDots(member.socialLevel)}
-                  </View>
-                  <View style={styles.traitRow}>
-                    <Text style={styles.traitLabel}>Schedule</Text>
-                    <Text style={styles.traitValue}>{member.workSchedule}</Text>
-                  </View>
-                  <View style={styles.traitRow}>
-                    <Text style={styles.traitLabel}>Pets</Text>
-                    <Text style={styles.traitValue}>{member.pets ? 'Has pets' : 'No pets'}</Text>
-                  </View>
-                </View>
-                {member.interests.length > 0 ? (
-                  <View style={styles.interestRow}>
-                    {member.interests.slice(0, 4).map(int => (
-                      <View key={int} style={styles.interestChip}>
-                        <Text style={styles.interestText}>{int}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            ))}
-          </View>
-        </ScrollView>
+        <G1GroupDetail
+          group={model}
+          host
+          hideAppBar
+          listings={shortlist.items}
+          listingsTitle={shortlist.title}
+          onReportMember={(m) => onReport({ id: m.id, name: m.name })}
+          actions={[{
+            key: 'message', label: alreadySent ? 'Message sent' : onCooldown ? 'Recently contacted' : 'Message this group',
+            icon: alreadySent ? 'check' : 'message-circle', kind: 'primary', disabled: alreadySent || onCooldown || quota?.suspended === true, onPress: openCompose, testID: 'g1-host-message',
+          }]}
+          actionNote={onCooldown ? 'Recently contacted — wait 30 days' : membersError ? "Couldn't load some group members. Please try again later." : null}
+        />
       )}
-
-      <View style={[styles.bottomBar, { paddingBottom: 80 + 14 }]}>
-        {alreadySent ? (
-          <View style={styles.sentBar}>
-            <Feather name="check-circle" size={18} color="#22c55e" />
-            <Text style={styles.sentBarText}>Message sent to this group</Text>
-          </View>
-        ) : onCooldown ? (
-          <View style={styles.cooldownBar}>
-            <Feather name="clock" size={16} color="#f59e0b" />
-            <Text style={styles.cooldownText}>Recently contacted — wait 30 days</Text>
-          </View>
-        ) : (
-          <Pressable onPress={openCompose} style={styles.messageBtn}>
-            <LinearGradient
-              colors={[ROOMDR_AMBER_PI, '#6a4d96']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.messageBtnGradient}
-            >
-              <Feather name="send" size={16} color={theme.text} />
-              <Text style={styles.messageBtnText}>Message This Group</Text>
-            </LinearGradient>
-          </Pressable>
-        )}
-      </View>
 
       <Modal visible={showCompose} transparent animationType="slide" onRequestClose={() => setShowCompose(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setShowCompose(false)}>
@@ -483,11 +284,11 @@ const GroupDetailPage = React.memo(({ group, userId, plan, onReport }: GroupPage
               onPress={handleSend}
               disabled={message.trim().length < MIN_MSG_LENGTH || sending}
             >
-              <LinearGradient colors={[ROOMDR_AMBER_PI, '#6a4d96']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.sendBtnGradient}>
-                {sending ? <ActivityIndicator size="small" color={theme.text} /> : (
+              <LinearGradient colors={[ROOMDR_AMBER_PI, ROOMDR_AMBER_PI]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.sendBtnGradient}>
+                {sending ? <ActivityIndicator size="small" color="#111111" /> : (
                   <>
-                    <Feather name="send" size={15} color={theme.text} />
-                    <Text style={styles.sendBtnText}>Send Message</Text>
+                    <Feather name="send" size={15} color="#111111" />
+                    <Text style={[styles.sendBtnText, { color: '#111111' }]}>Send Message</Text>
                   </>
                 )}
               </LinearGradient>
@@ -598,22 +399,10 @@ export const HostRenterGroupDetailScreen = () => {
       onLayout={(e) => setScreenWidth(e.nativeEvent.layout.width)}
     >
       <AppHeader
-        title={currentGroup?.name || 'Group Detail'}
+        title="Roommate group"
         subtitle={hasMultiple ? `${currentIndex + 1} of ${allGroups.length}` : undefined}
         mode="back"
         role="host"
-        rightActions={
-          <Pressable
-            onPress={() => {
-              if (reportMemberTarget) {
-                setShowMemberReport(true);
-              }
-            }}
-            style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.borderSubtle, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Feather name="more-vertical" size={20} color="#999" />
-          </Pressable>
-        }
       />
 
       {hasMultiple ? (
@@ -686,7 +475,7 @@ export const HostRenterGroupDetailScreen = () => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: G1.canvas },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -698,7 +487,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: theme.borderSubtle },
   headerCenter: { flex: 1, alignItems: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '800', color: theme.text, textAlign: 'center' },
-  headerCounter: { fontSize: 12, fontWeight: '600', color: theme.textFaint, marginTop: 2 },
+  headerCounter: { fontSize: 14, fontWeight: '600', color: theme.textFaint, marginTop: 2 },
 
   pagerDotsRow: {
     flexDirection: 'row',
@@ -748,7 +537,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface3,
     backgroundColor: theme.surface1,
   },
-  heroBadgeText: { fontSize: 12, color: theme.textFaint, fontWeight: '600' },
+  heroBadgeText: { fontSize: 14, color: theme.textFaint, fontWeight: '600' },
 
   section: { paddingHorizontal: 20, marginBottom: 22 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: theme.text, marginBottom: 12 },
@@ -764,7 +553,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.borderSubtle,
   },
   detailIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  detailLabel: { fontSize: 11, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.3, marginBottom: 4 },
+  detailLabel: { fontSize: 14, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.3, marginBottom: 4 },
   detailValue: { fontSize: 14, fontWeight: '700', color: theme.text },
 
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -779,7 +568,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.surface2,
   },
-  neighborhoodText: { fontSize: 13, color: theme.textMuted, fontWeight: '500' },
+  neighborhoodText: { fontSize: 14, color: theme.textMuted, fontWeight: '500' },
   lifestyleChip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -788,7 +577,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(123,94,167,0.25)',
   },
-  lifestyleText: { fontSize: 13, fontWeight: '500', color: AMBER_PI },
+  lifestyleText: { fontSize: 14, fontWeight: '500', color: AMBER_PI },
 
   memberCard: {
     backgroundColor: theme.card,
@@ -813,8 +602,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  memberOccupation: { fontSize: 13, color: theme.textFaint, marginTop: 2 },
-  memberBio: { fontSize: 13, color: theme.textFaint, lineHeight: 20, marginBottom: 12 },
+  memberOccupation: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
+  memberBio: { fontSize: 14, color: theme.textFaint, lineHeight: 20, marginBottom: 12 },
 
   memberTraits: {
     backgroundColor: theme.surface1,
@@ -824,8 +613,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   traitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  traitLabel: { fontSize: 12, color: theme.textFaint, fontWeight: '600' },
-  traitValue: { fontSize: 12, color: theme.textMuted, fontWeight: '600' },
+  traitLabel: { fontSize: 14, color: theme.textFaint, fontWeight: '600' },
+  traitValue: { fontSize: 14, color: theme.textMuted, fontWeight: '600' },
   levelDots: { flexDirection: 'row', gap: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotFilled: { backgroundColor: AMBER_PI },
@@ -840,7 +629,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,107,91,0.2)',
   },
-  interestText: { fontSize: 11, fontWeight: '600', color: ACCENT },
+  interestText: { fontSize: 14, fontWeight: '600', color: ACCENT },
 
   bottomBar: {
     position: 'absolute',
@@ -871,7 +660,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   composeSheet: { backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 24 },
   composeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   composeTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
-  composeHint: { fontSize: 13, color: theme.textFaint, lineHeight: 19, marginBottom: 16 },
+  composeHint: { fontSize: 14, color: theme.textFaint, lineHeight: 19, marginBottom: 16 },
   composeInput: {
     borderWidth: 1,
     borderColor: theme.surface3,
@@ -885,8 +674,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface1,
   },
   charRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, marginBottom: 8 },
-  charCount: { fontSize: 11, fontWeight: '600' },
-  charMax: { fontSize: 11, color: theme.surface3 },
+  charCount: { fontSize: 14, fontWeight: '600' },
+  charMax: { fontSize: 14, color: theme.surface3 },
   warningRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -898,7 +687,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(245,158,11,0.06)',
     marginBottom: 12,
   },
-  warningText: { fontSize: 12, color: '#f59e0b' },
+  warningText: { fontSize: 14, color: '#f59e0b' },
   sendBtn: { borderRadius: 14, overflow: 'hidden' },
   sendBtnGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   sendBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
@@ -919,7 +708,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
-  unlockPkgNote: { fontSize: 11, color: theme.textFaint, marginTop: 2 },
+  unlockPkgNote: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
   unlockPricePill: { backgroundColor: ACCENT, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   unlockPriceText: { fontSize: 14, fontWeight: '800', color: theme.text },
   cancelUnlock: { marginTop: 8, paddingVertical: 10 },

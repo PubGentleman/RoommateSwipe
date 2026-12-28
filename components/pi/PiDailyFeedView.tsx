@@ -9,8 +9,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, Pressable, ScrollView, TextInput, StyleSheet, ActivityIndicator, Platform, KeyboardAvoidingView,
-  useWindowDimensions, type ViewStyle,
+  useWindowDimensions, Modal, Image, type ViewStyle,
 } from 'react-native';
+import { Feather } from '../VectorIcons';
+import { PiLearningSettingsToggle } from '../PiLearningSettingsToggle';
+import { useNativeRenterShell } from '../NativeRenterChrome';
+import { G1Avatar, G1Check, G1PiPill } from '../groups/G1GroupCard';
+import { fromOpenListing, spotsLeft, spotsLabel } from '../../utils/groupG1';
+import { transitForCard } from '../../utils/transitFit';
+import { useMyTransit } from '../../hooks/useMyTransit';
+import { enforcePiProximity, piProximityFromWalk } from '../../supabase/functions/_shared/piProximity';
+import { PI_TABS, PI_PREFILL_NOTE, piTabPills, piInlineCards, piCardKindLabel, piGreeting, isPiAreaQuestion, isPiDraftQuestion, type PiTabId, type PiPill } from '../../utils/piConcierge';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -50,7 +59,9 @@ const BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-se
 const CARD_SHADOW = Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) : {};
 
 type CardState = 'default' | 'loading' | 'applied' | 'error';
-type QaTurn = { id: string; role: 'user' | 'pi'; text: string; res?: PiLiveResponse };
+type QaTurn = { id: string; role: 'user' | 'pi'; text: string; res?: PiLiveResponse; cards?: PiDailyPick[]; draft?: boolean; hidden?: boolean };
+const SKYLINE = require('../../assets/photos/nyc-skyline-golden.jpg');
+const SUBWAY = require('../../assets/photos/nyc-subway-platform.jpg');
 
 const dismissKey = (uid: string) => `pi_feed_dismissed:${uid}:${nyDayKey()}`;
 
@@ -60,13 +71,21 @@ export default function PiDailyFeedView() {
   const { user } = useAuth() as any;
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
+  const shortScreen = windowHeight < 700;
   const isDesktop = Platform.OS === 'web' && width >= 1024;
   // Wave 1 D3 P1: native safe-area padding (Dynamic Island / home indicator / Android system bars).
   const insets = useSafeAreaInsets();
   const nativeSafe = Platform.OS !== 'web';
   const showRail = Platform.OS === 'web' && width >= 1200;
   const stackButtons = width < 560;
+  const inShell = useNativeRenterShell();
+  const shellTab = inShell && route?.name === 'Pi';
+  const myTransit = useMyTransit();
+  const [tab, setTab] = useState<PiTabId>('ask');
+  const [learningOpen, setLearningOpen] = useState(false);
+  const [learningOn, setLearningOn] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
 
   const [data, setData] = useState<PiDailyFeedData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -151,6 +170,7 @@ export default function PiDailyFeedView() {
       setDismissed(dis);
       const d = await loadPiDailyFeed(uid, { dismissed: dis });
       setData(d);
+      setLearningOn(d.learningOptIn === true);
       setSaved(new Set(d.savedListingIds));
     } catch {
       setError('Pi could not load today\'s feed. Try again.');
@@ -202,10 +222,11 @@ export default function PiDailyFeedView() {
       else go([['Explore', { screen: 'ExploreMain', params: { viewListingId: p.id } }], ['ExploreMain', { viewListingId: p.id }]]);
     } else if (p.kind === 'roommate') {
       if (Platform.OS === 'web') go([['WebRoommateDetail', { userId: p.id }]]);
-      else go([['Roommates', { screen: 'RoommatesList' }], ['RoommatesList']]);
+      else go([['Roommates', { screen: 'RoommatesList', params: { viewUserId: p.id } }], ['RoommatesList', { viewUserId: p.id }]]);
     } else {
-      if (Platform.OS === 'web') go([['WebOpenGroups'], ['WebGroups']]);
-      else go([['Groups', { screen: 'OpenGroups' }], ['OpenGroups'], ['Groups']]);
+      const listing = p.raw?.groupType ? p.raw : undefined;
+      if (Platform.OS === 'web') go([['WebRoommateGroupDetail', { id: p.id, groupId: p.id, listing }], ['WebOpenGroups'], ['WebGroups']]);
+      else go([['Groups', { screen: 'RoommateGroupDetail', params: { groupId: p.id, listing } }], ['RoommateGroupDetail', { groupId: p.id, listing }], ['Groups']]);
     }
   };
 
@@ -225,10 +246,7 @@ export default function PiDailyFeedView() {
     else go([['Chat', { conversationId, otherUser: other, prefill }], ['Messages', { screen: 'Chat', params: { conversationId, otherUser: other, prefill } }]]);
   };
 
-  const openPreferences = () => {
-    if (Platform.OS === 'web') go([['WebPrivacySecurity'], ['WebSettings'], ['WebProfile']]);
-    else go([['PrivacySecurity'], ['Profile', { screen: 'PrivacySecurity' }], ['Profile']]);
-  };
+  const openPreferences = () => setLearningOpen(true);
 
   const openExplore = (sortByFit = false) => {
     const params = sortByFit ? { piSortByFit: true } : undefined;
@@ -283,7 +301,7 @@ export default function PiDailyFeedView() {
   const useIcebreaker = async (c: PiActionCard) => {
     if (!c.icebreaker || !c.targetUserId) return;
     const text = iceText ?? c.icebreaker.starter;
-    // Pass 19: "Use opener in chat · Free" ("It will not be sent") never sends interest, a swipe or a push.
+    // Pass 19: "Use opener in chat" ("It will not be sent") never sends interest, a swipe or a push.
     // Matched already: open that chat with the opener in the composer (not sent).
     // Not matched yet: copy the opener so the renter can paste it once matched. No mutation either way.
     const convId = await matchConversationWith(c.targetUserId);
@@ -317,29 +335,6 @@ export default function PiDailyFeedView() {
     setState(c.kind, 'applied');
   };
 
-  const ask = async (question: string, chip?: PiLiveChip) => {
-    const q = question.trim();
-    if ((!q && !chip) || asking) return;
-    // Count the canonical intent (never the raw text) so the starter bar ranks by most-asked questions.
-    noteIntent(chip ? (chip as PiStarterIntentId) : matchPiStarterIntent(q));
-    setAsking(true);
-    setDraft('');
-    const id = String(Date.now());
-    const foundChip = chip ? PI_LIVE_CHIPS.find((c) => c.id === chip) : undefined;
-    const label = foundChip ? chipLabel(foundChip) : q;
-    setTurns((t) => [...t, { id: id + 'u', role: 'user', text: label }]);
-    const history: PiChatTurn[] = turns.slice(-6).map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }));
-    const res = await askPiLive({ question: q, chip, history, listingId: listingContextId ?? undefined });
-    let text = res.answer ?? '';
-    if (!text && res.filterDiff?.length) text = res.filterDiff.map((f) => `${f.filter.replace(/_/g, ' ')}: ${f.from ?? '—'} → ${f.to}${f.reason ? ` (${f.reason})` : ''}`).join('\n');
-    if (!text && res.whyYouMatch?.length) text = res.whyYouMatch.join('\n');
-    if (!text) text = localChipFallback(chip, data);
-    const paused = !res.live ? (res.message ?? PI_PAUSED_MESSAGE) : null;
-    setTurns((t) => [...t, { id: id + 'p', role: 'pi', text: paused ? `${paused}\n${text}` : text, res }]);
-    setAsking(false);
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
-  };
-
   const picks = (data?.picks ?? []).filter((p) => {
     if (!wholeOnly) return true;
     if (p.kind === 'roommate') return false;
@@ -347,165 +342,329 @@ export default function PiDailyFeedView() {
     if (p.kind === 'listing' && /room in shared|shared room|private room/i.test(String(p.tag || ''))) return false;
     return true;
   });
+  const areaListing = picks.find((p) => p.kind === 'listing') ?? null;
+
+  const ask = async (question: string, chip?: PiLiveChip, shown?: string) => {
+    const q = question.trim();
+    if ((!q && !chip) || asking) return;
+    // Count the canonical intent (never the raw text) so the starter bar ranks by most-asked questions.
+    noteIntent(chip ? (chip as PiStarterIntentId) : matchPiStarterIntent(q));
+    setTab('ask');
+    setAsking(true);
+    setDraft('');
+    setPrefilled(false);
+    const id = String(Date.now());
+    const foundChip = chip ? PI_LIVE_CHIPS.find((c) => c.id === chip) : undefined;
+    const label = shown || (foundChip ? chipLabel(foundChip) : q);
+    setTurns((t) => [...t, { id: id + 'u', role: 'user', text: label }]);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+    const history: PiChatTurn[] = turns.slice(-6).map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }));
+    // Nearby questions outside a listing use today's listing pick, so Pi has a real place to look around.
+    const areaContext = !listingContextId && !chip && isPiAreaQuestion(q) && areaListing && /^[0-9a-f-]{36}$/i.test(areaListing.id) ? areaListing.id : undefined;
+    const res = await askPiLive({ question: q, chip, history, listingId: listingContextId ?? areaContext });
+    let text = res.answer ?? '';
+    if (!text && res.filterDiff?.length) text = res.filterDiff.map((f) => `${f.filter.replace(/_/g, ' ')}: ${f.from ?? '—'} → ${f.to}${f.reason ? ` (${f.reason})` : ''}`).join('\n');
+    if (!text && res.whyYouMatch?.length) text = res.whyYouMatch.join('\n');
+    const cards = piInlineCards(label + ' ' + q, text, picks, chip);
+    if (!text) text = !chip && cards.length ? 'Here ' + (cards.length === 1 ? 'is a pick' : 'are a few picks') + ' for you today.' : localChipFallback(chip, data);
+    text = enforcePiProximity(text);
+    if (areaContext && areaListing && res.live && (res as any).nearby?.status === 'ok') text = `Around ${areaListing.title}:\n${text}`;
+    const paused = !res.live ? (res.message ?? PI_PAUSED_MESSAGE) : null;
+    const isDraft = res.live && !!res.answer && isPiDraftQuestion(q, chip);
+    setTurns((t) => [...t, { id: id + 'p', role: 'pi', text: paused ? `${paused}\n${text}` : text, res, cards, draft: isDraft }]);
+    setAsking(false);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+  };
 
   // Pass 19: "Help me write an intro" only prefills the composer; the renter reviews and presses Send.
   const prefillIntro = () => {
+    setTab('ask');
     setDraft(PI_WRITE_INTRO_PROMPT);
+    setPrefilled(true);
     try { composerRef.current?.focus(); } catch { /* ignore */ }
   };
   const chipPress = (id: PiLiveChip) => (id === 'write_intro' ? prefillIntro() : ask('', id));
   const nearbyChips = listingContextId
     ? PI_NEARBY_CHIPS.map((c) => ({ key: c.key, label: c.label, onPress: () => ask(c.question) }))
     : [];
-  const starterChips = starterPills.map((p) => ({
-    key: p.id,
-    label: p.chip ? chipLabel({ id: p.chip, label: p.label }) : p.label,
-    onPress: () => {
-      if (p.chip === 'write_intro') noteIntent('write_intro');
-      if (p.chip) chipPress(p.chip); else ask(p.question);
-    },
-  }));
-  // Nearby chips first in listing context; existing starter pills stay available right after them.
-  const composerChips = [...nearbyChips, ...starterChips];
+  const pressPill = (p: PiPill) => {
+    if (p.chip === 'write_intro') noteIntent('write_intro');
+    if (p.chip) chipPress(p.chip); else ask(p.question, undefined, p.label);
+  };
+  const composerChips = piTabPills(tab, { audience: starterAudience, ranked: starterPills, listingContext: nearbyChips.length > 0 })
+    .map((p) => ({ key: p.key, label: p.chip ? chipLabel({ id: p.chip, label: p.label }) : p.label, onPress: () => pressPill(p) }));
+
+  const pills = (
+    <View style={s.pillWrap} testID="pi-starter-pills">
+      {composerChips.map((chip) => (
+        <Pressable key={chip.key} onPress={chip.onPress} disabled={asking} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.key}`}>
+          <Feather name="zap" size={14} color="#8A4B00" />
+          <Text style={s.chipText} numberOfLines={1}>{chip.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  const hero = tab === 'ask' && turns.length === 0;
+  const composer = (
+    <View style={hero ? s.heroComposer : [s.composer, nativeSafe ? (shellTab ? { paddingBottom: insets.bottom + 72 } : { paddingBottom: Math.max(insets.bottom, 12) }) : null]} testID="pi-qa-bar">
+      {!hero && tab === 'ask' && !shortScreen ? (showRail ? null : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }} testID="pi-starter-pills">
+          {composerChips.map((chip) => (
+            <Pressable key={chip.key} onPress={chip.onPress} disabled={asking} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.key}`}>
+              <Feather name="zap" size={14} color="#8A4B00" />
+              <Text style={s.chipText}>{chip.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )) : null}
+      <View style={s.inputRow}>
+        {width >= 360 ? <PiBadge size={piSize.badgeComposer} /> : null}
+        <TextInput
+          ref={composerRef}
+          value={draft}
+          onChangeText={(v) => { setDraft(v); if (!v) setPrefilled(false); }}
+          placeholder={soloWhole ? 'Ask Pi about a listing' : width < 420 ? 'Ask Pi anything' : 'Ask Pi about a listing, roommate or group'}
+          placeholderTextColor={PI.muted}
+          style={s.input}
+          onSubmitEditing={() => ask(draft)}
+          returnKeyType="send"
+          accessibilityLabel="Ask Pi"
+          testID="pi-qa-input"
+        />
+        <Pressable
+          onPress={() => ask(draft)}
+          disabled={!draft.trim() || asking}
+          style={[s.send, !draft.trim() || asking ? { opacity: 0.5 } : null]}
+          accessibilityRole="button"
+          accessibilityLabel="Send to Pi"
+          testID="pi-qa-send"
+        >
+          <ArrowUpIcon size={22} color="#111111" strokeWidth={2} />
+        </Pressable>
+      </View>
+      {prefilled || (routePrefill && draft === routePrefill) ? <Text style={[s.meta, { marginTop: 6 }]} testID="pi-prefill-hint">Prefilled by Pi · review and edit before you send</Text> : null}
+      <Text style={s.attrib}>{PI_POWERED_LABEL}</Text>
+    </View>
+  );
+
+  const feedStatus = loading ? <View style={s.center}><ActivityIndicator color={PI.text} /><Text style={s.secondary}>Loading today&apos;s picks…</Text></View> : error ? (
+    <View style={s.card}>
+      <Text style={[s.secondary, { color: PI.error, padding: 12 }]}>{error}</Text>
+      <Pressable onPress={load} style={[s.secondaryBtn, { margin: 12 }]} accessibilityRole="button"><Text style={s.btnText}>Retry</Text></Pressable>
+    </View>
+  ) : null;
+
+  const areaTransit = areaListing ? transitForCard({
+    lat: areaListing.raw?.latitude ?? areaListing.raw?.lat, lng: areaListing.raw?.longitude ?? areaListing.raw?.lng,
+    coordinates: areaListing.raw?.coordinates, neighborhood: areaListing.raw?.neighborhood ?? null, transitInfo: areaListing.raw?.transit_info,
+  }, myTransit) : null;
+
+  const hideTurn = (tid: string) => setTurns((all) => all.map((x) => (x.id === tid ? { ...x, hidden: true } : x)));
 
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID="pi-daily-feed">
       <View style={[s.layout, isDesktop ? { flexDirection: 'row', justifyContent: 'center' } : null]}>
         <View style={[s.column, isDesktop ? s.columnDesktop : null]}>
-          <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={[s.scroll, nativeSafe ? { paddingTop: insets.top + 8 } : null]} keyboardShouldPersistTaps="handled">
+          <View style={[s.top, nativeSafe ? (shellTab ? { paddingTop: 8 } : { paddingTop: insets.top + 8 }) : null]}>
             <View style={s.header}>
-              <PiBadge size={piSize.badgeHeader} />
-              <View style={{ flex: 1 }}>
-                <Text style={[s.h1, isDesktop ? { fontSize: 28, lineHeight: 32 } : null]} accessibilityRole="header">Pi Daily Feed</Text>
-                <Text style={s.meta}>{loading ? 'LOADING TODAY\'S PICKS' : `TODAY · ${picks.length} PICK${picks.length === 1 ? '' : 'S'} · CURATED BY PI`}</Text>
+              <PiBadge size={isDesktop ? 48 : 36} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.h1, isDesktop ? { fontSize: 28, lineHeight: 32 } : null]} accessibilityRole="header">Pi</Text>
+                <Text style={s.meta} numberOfLines={1}>{loading ? 'Your housing concierge' : `TODAY · ${picks.length} PICK${picks.length === 1 ? '' : 'S'}`}</Text>
               </View>
+              <Pressable onPress={openPreferences} style={[s.iconBtn, { backgroundColor: '#FFFFFF' }]} accessibilityRole="button" accessibilityLabel="Pi settings" testID="pi-settings">
+                <SettingsIcon size={20} color="#111111" />
+              </Pressable>
             </View>
+            <View style={s.tabs} accessibilityRole="tablist" testID="pi-tabs">
+              {PI_TABS.map((t) => {
+                const on = tab === t.id;
+                return (
+                  <Pressable key={t.id} onPress={() => { setTab(t.id); scrollRef.current?.scrollTo({ y: 0, animated: false }); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} testID={`pi-tab-${t.id}`} style={[s.tab, on && s.tabOn]}>
+                    <Text style={[s.tabText, on && { color: '#111111' }]} numberOfLines={2}>{t.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
 
-            {loading ? <View style={s.center}><ActivityIndicator color={PI.text} /><Text style={s.secondary}>Loading today&apos;s picks…</Text></View> : null}
-            {error ? (
-              <View style={s.card}>
-                <Text style={[s.secondary, { color: PI.error, padding: 12 }]}>{error}</Text>
-                <Pressable onPress={load} style={[s.secondaryBtn, { margin: 12 }]} accessibilityRole="button"><Text style={s.btnText}>Retry</Text></Pressable>
+          <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={[s.scroll, hero ? { flexGrow: 1, justifyContent: 'center', paddingBottom: shellTab ? insets.bottom + 80 : 24 } : null]} keyboardShouldPersistTaps="handled">
+            {tab === 'ask' ? (
+              hero ? (
+                <View style={{ gap: shortScreen ? 10 : 16 }} testID="pi-welcome">
+                  <Image source={SKYLINE} style={[s.photo, { height: isDesktop ? 170 : shortScreen ? 56 : 120 }]} resizeMode="cover" accessibilityLabel="New York City skyline at golden hour" />
+                  <View style={{ gap: shortScreen ? 4 : 6, alignItems: 'center' }}>
+                    <Text style={[s.greeting, isDesktop ? { fontSize: 32, lineHeight: 38 } : shortScreen ? { fontSize: 22, lineHeight: 27 } : null]}>{piGreeting(user?.firstName || user?.first_name || user?.name)}</Text>
+                    <Text style={[s.secondary, { textAlign: 'center', fontSize: shortScreen ? 14 : 16, lineHeight: shortScreen ? 19 : 23 }]}>{soloWhole ? 'Ask me about apartments, commutes or what is nearby.' : 'Ask me about rooms, roommates, groups, rent splits or what is nearby.'}</Text>
+                  </View>
+                  {composer}
+                  {showRail ? null : pills}
+                </View>
+              ) : (
+                <View style={{ gap: 12 }} testID="pi-qa-thread">
+                  {turns.map((t) => t.role === 'user' ? (
+                    <View key={t.id} style={[s.bubble, s.bubbleUser]}><Text style={s.body}>{t.text}</Text></View>
+                  ) : (
+                    <View key={t.id} style={{ gap: 8 }}>
+                      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+                        <PiBadge size={28} />
+                        {t.draft && !t.hidden ? (
+                          <View style={s.draftCard} testID="pi-draft-card">
+                            <Text style={s.tagText}>Draft intro · prefilled, not sent</Text>
+                            <Text style={s.body}>{t.text}</Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                              <Pressable onPress={() => { setDraft(t.text); setPrefilled(true); composerRef.current?.focus(); }} style={s.piBtn} accessibilityRole="button"><Text style={s.btnText}>Edit in message box</Text></Pressable>
+                              <Pressable onPress={() => hideTurn(t.id)} style={s.secondaryBtn} accessibilityRole="button"><Text style={s.btnText}>Dismiss</Text></Pressable>
+                            </View>
+                            <Text style={s.meta}>{PI_PREFILL_NOTE}</Text>
+                          </View>
+                        ) : (
+                          <View style={[s.bubble, s.bubblePi]}><Text style={s.body}>{t.text}</Text></View>
+                        )}
+                      </View>
+                      {t.res?.filterDiff?.length && !t.hidden ? (
+                        <View style={[s.draftCard, { marginLeft: 36 }]} testID="pi-filter-card">
+                          <Text style={s.tagText}>Suggested filters · not applied</Text>
+                          {t.res.filterDiff.map((f, i) => <Text key={i} style={s.secondary}>{`${f.filter.replace(/_/g, ' ')}: ${f.from ?? '—'} → ${f.to}`}</Text>)}
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                            <Pressable onPress={() => openExplore(true)} style={s.piBtn} accessibilityRole="button"><Text style={s.btnText}>Review in Places</Text></Pressable>
+                            <Pressable onPress={() => hideTurn(t.id)} style={s.secondaryBtn} accessibilityRole="button"><Text style={s.btnText}>Dismiss</Text></Pressable>
+                          </View>
+                          <Text style={s.meta}>Pi only suggests. Nothing changes until you apply it.</Text>
+                        </View>
+                      ) : null}
+                      {(t.cards ?? []).map((c) => <InlineCard key={`${c.kind}:${c.id}`} pick={c} onOpen={() => openPick(c)} />)}
+                    </View>
+                  ))}
+                  {asking ? <Text style={s.secondary} accessibilityLiveRegion="polite">Pi is thinking…</Text> : null}
+                </View>
+              )
+            ) : null}
+
+            {tab === 'matches' ? (
+              <View style={{ gap: 12 }} testID="pi-matches">
+                {showRail ? null : pills}
+                {feedStatus}
+                {!loading && !error ? (
+                  <>
+                    <View style={s.sectionRow}>
+                      <Text style={s.section}>Today&apos;s picks</Text>
+                      <Text style={[s.meta, { flexShrink: 1, textAlign: 'right' }]}>{soloWhole ? `${picks.filter((p) => p.kind === 'listing').length} LISTING` : `${picks.filter((p) => p.kind === 'roommate').length} ROOMMATE · ${picks.filter((p) => p.kind === 'group').length} GROUP · ${picks.filter((p) => p.kind === 'listing').length} LISTING`}</Text>
+                    </View>
+                    {picks.length === 0 ? (
+                      <View style={[s.card, { padding: 12 }]} testID="pi-no-picks">
+                        <Text style={s.secondary}>No active picks for you right now. Check back later or browse Places.</Text>
+                        <Pressable onPress={() => openExplore(false)} style={[s.secondaryBtn, { marginTop: 8 }]} accessibilityRole="button"><Text style={s.btnText}>Browse Places</Text></Pressable>
+                      </View>
+                    ) : picks.map((p) => (
+                      <PickCard
+                        key={`${p.kind}:${p.id}`}
+                        pick={p}
+                        desktop={isDesktop}
+                        saved={p.kind === 'listing' && saved.has(p.id)}
+                        interested={interested.has(p.id)}
+                        onOpen={() => openPick(p)}
+                        onPrimary={() => primaryPickAction(p)}
+                        onSave={p.kind === 'listing' ? () => toggleSave(p.id) : undefined}
+                      />
+                    ))}
+
+                    {visibleCards.length || undoKind ? (
+                      <View style={s.sectionRow}>
+                        <Text style={s.section}>From Pi</Text>
+                        <Text style={s.meta}>ONE-TAP ACTIONS</Text>
+                      </View>
+                    ) : null}
+                    {undoKind ? (
+                      <Pressable onPress={undoDismiss} style={s.undoRow} accessibilityRole="button" accessibilityLabel="Dismissed. Undo" testID="pi-undo-dismiss">
+                        <Text style={s.chipText}>Dismissed · Undo</Text>
+                      </Pressable>
+                    ) : null}
+                    {visibleCards.map((c) => (
+                      <ActionCard
+                        key={c.kind}
+                        card={c}
+                        state={cardState[c.kind] ?? 'default'}
+                        error={cardError[c.kind]}
+                        stack={stackButtons}
+                        learningOptIn={learningOn}
+                        splitEdit={splitEdit}
+                        setSplitEdit={setSplitEdit}
+                        iceText={iceText}
+                        setIceText={setIceText}
+                        iceEditing={iceEditing}
+                        setIceEditing={setIceEditing}
+                        onDismiss={() => dismissCard(c.kind)}
+                        onApplyNudge={() => applyNudge(c)}
+                        onAlertMe={() => alertMe(c)}
+                        onWiden={() => openExplore(true)}
+                        onUseIcebreaker={() => useIcebreaker(c)}
+                        onProposeSplit={() => proposeSplit(c)}
+                        wholeOnly={wholeOnly}
+                        onPreferences={openPreferences}
+                      />
+                    ))}
+                    {iceNote ? (
+                      <View style={[s.card, { padding: 12 }]} testID="pi-opener-note" accessibilityLiveRegion="polite">
+                        <Text style={s.secondary}>{iceNote}</Text>
+                      </View>
+                    ) : null}
+                  </>
+                ) : null}
               </View>
             ) : null}
 
-            {!loading && !error ? (
-              <>
-                <View style={s.sectionRow}>
-                  <Text style={s.section}>Today&apos;s picks</Text>
-                  <Text style={s.meta}>{soloWhole ? `${picks.filter((p) => p.kind === 'listing').length} LISTING` : `${picks.filter((p) => p.kind === 'roommate').length} ROOMMATE · ${picks.filter((p) => p.kind === 'group').length} GROUP · ${picks.filter((p) => p.kind === 'listing').length} LISTING`}</Text>
-                </View>
-                {picks.length === 0 ? (
-                  <View style={[s.card, { padding: 12 }]} testID="pi-no-picks">
-                    <Text style={s.secondary}>No active picks for you right now. Check back later or browse Explore.</Text>
-                    <Pressable onPress={() => openExplore(false)} style={[s.secondaryBtn, { marginTop: 8 }]} accessibilityRole="button"><Text style={s.btnText}>Browse Explore</Text></Pressable>
-                  </View>
-                ) : picks.map((p) => (
-                  <PickCard
-                    key={`${p.kind}:${p.id}`}
-                    pick={p}
-                    desktop={isDesktop}
-                    saved={p.kind === 'listing' && saved.has(p.id)}
-                    interested={interested.has(p.id)}
-                    onOpen={() => openPick(p)}
-                    onPrimary={() => primaryPickAction(p)}
-                    onSave={p.kind === 'listing' ? () => toggleSave(p.id) : undefined}
-                  />
-                ))}
-
-                {visibleCards.length || undoKind ? (
-                  <View style={s.sectionRow}>
-                    <Text style={s.section}>From Pi</Text>
-                    <Text style={s.meta}>ONE-TAP ACTIONS</Text>
-                  </View>
-                ) : null}
-                {undoKind ? (
-                  <Pressable onPress={undoDismiss} style={s.undoRow} accessibilityRole="button" accessibilityLabel="Dismissed. Undo" testID="pi-undo-dismiss">
-                    <Text style={s.chipText}>Dismissed · Undo</Text>
-                  </Pressable>
-                ) : null}
-                {visibleCards.map((c) => (
-                  <ActionCard
-                    key={c.kind}
-                    card={c}
-                    state={cardState[c.kind] ?? 'default'}
-                    error={cardError[c.kind]}
-                    stack={stackButtons}
-                    learningOptIn={data?.learningOptIn === true}
-                    splitEdit={splitEdit}
-                    setSplitEdit={setSplitEdit}
-                    iceText={iceText}
-                    setIceText={setIceText}
-                    iceEditing={iceEditing}
-                    setIceEditing={setIceEditing}
-                    onDismiss={() => dismissCard(c.kind)}
-                    onApplyNudge={() => applyNudge(c)}
-                    onAlertMe={() => alertMe(c)}
-                    onWiden={() => openExplore(true)}
-                    onUseIcebreaker={() => useIcebreaker(c)}
-                    onProposeSplit={() => proposeSplit(c)}
-                    wholeOnly={wholeOnly}
-                    onPreferences={openPreferences}
-                  />
-                ))}
-                {iceNote ? (
-                  <View style={[s.card, { padding: 12 }]} testID="pi-opener-note" accessibilityLiveRegion="polite">
-                    <Text style={s.secondary}>{iceNote}</Text>
+            {tab === 'area' ? (
+              <View style={{ gap: 12 }} testID="pi-area">
+                {showRail ? null : pills}
+                <Image source={SUBWAY} style={[s.photo, { height: isDesktop ? 170 : 120 }]} resizeMode="cover" accessibilityLabel="New York City subway platform" />
+                {feedStatus}
+                {!loading && !error ? (
+                  <View style={[s.card, { padding: 14, gap: 10 }]} testID="pi-area-transit">
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <TrainFrontIcon size={20} color="#111111" />
+                      <Text style={s.section}>Commute & transit</Text>
+                    </View>
+                    {areaListing ? (
+                      <>
+                        <Text style={s.secondary}>Around {areaListing.title}</Text>
+                        {areaTransit?.view?.lines?.length ? (
+                          <View style={[s.transitRow, { flexWrap: 'wrap' }]}>
+                            {areaTransit.view.lines.slice(0, 6).map((l) => {
+                              const c = getSubwayColor(l.line);
+                              return <View key={l.line} style={[s.bullet, { backgroundColor: c.bg }]}><Text style={[s.bulletText, { color: c.fg }]}>{l.line}</Text></View>;
+                            })}
+                          </View>
+                        ) : null}
+                        {areaTransit?.view?.stop?.name ? <Text style={s.body}>{`${areaTransit.view.stop.name}: ${piProximityFromWalk(areaTransit.view.stop.walkMin)}`}</Text> : null}
+                        {areaTransit?.commuteMin ? <Text style={s.body}>{`About ${Math.round(areaTransit.commuteMin)} min to your commute destination`}</Text> : null}
+                        {!areaTransit?.view?.lines?.length && !areaTransit?.commuteMin ? <Text style={s.secondary}>Ask Pi about the commute or the closest subway for this place.</Text> : null}
+                      </>
+                    ) : <Text style={s.secondary}>Open a listing and tap Ask Pi to see what is around it, or ask about a neighborhood commute.</Text>}
                   </View>
                 ) : null}
-              </>
-            ) : null}
-
-            {turns.length ? (
-              <View style={{ gap: 8, marginTop: 8 }} testID="pi-qa-thread">
-                {turns.map((t) => (
-                  <View key={t.id} style={[s.bubble, t.role === 'user' ? s.bubbleUser : s.bubblePi]}>
-                    <Text style={s.body}>{t.text}</Text>
+                {!loading && !error ? (
+                  <View style={[s.card, { padding: 14, gap: 10 }]} testID="pi-area-nearby">
+                    <Text style={s.section}>Nearby spots</Text>
+                    {[
+                      { icon: 'coffee', label: 'Restaurants and cafes', q: 'What restaurants and cafes are nearby?' },
+                      { icon: 'shopping-bag', label: 'Grocery stores', q: 'How close is the nearest grocery store?' },
+                      { icon: 'sun', label: 'Parks', q: 'What is the closest park nearby?' },
+                    ].map((r) => (
+                      <Pressable key={r.label} onPress={() => ask(r.q, undefined, r.label)} style={s.areaRow} accessibilityRole="button" accessibilityLabel={`Ask Pi about ${r.label}`}>
+                        <Feather name={r.icon} size={18} color="#111111" />
+                        <Text style={[s.body, { flex: 1 }]}>{r.label}</Text>
+                        <Feather name="chevron-right" size={18} color={PI.muted} />
+                      </Pressable>
+                    ))}
                   </View>
-                ))}
-                {asking ? <Text style={s.secondary}>Pi is thinking…</Text> : null}
+                ) : null}
               </View>
             ) : null}
           </ScrollView>
 
-          <View style={[s.composer, nativeSafe ? { paddingBottom: Math.max(insets.bottom, 12) } : null]} testID="pi-qa-bar">
-            {/* Desktop (>=1200px web) shows the same max-4 intelligent pills in the Ask Pi rail instead, so there is one bar. */}
-            {showRail ? null : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxWidth: '100%' }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }} testID="pi-starter-pills">
-              {composerChips.map((chip) => (
-                <Pressable key={chip.key} onPress={chip.onPress} style={s.chip} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-chip-${chip.key}`}>
-                  <Text style={s.chipText}>{chip.label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-            )}
-            <View style={s.inputRow}>
-              <PiBadge size={piSize.badgeComposer} />
-              <TextInput
-                ref={composerRef}
-                value={draft}
-                onChangeText={setDraft}
-                placeholder="Ask Pi about a listing"
-                placeholderTextColor={PI.muted}
-                style={s.input}
-                onSubmitEditing={() => ask(draft)}
-                returnKeyType="send"
-                accessibilityLabel="Ask Pi"
-                testID="pi-qa-input"
-              />
-              <Pressable
-                onPress={() => ask(draft)}
-                disabled={!draft.trim() || asking}
-                style={[s.send, !draft.trim() || asking ? { opacity: 0.5 } : null]}
-                accessibilityRole="button"
-                accessibilityLabel="Send to Pi"
-                testID="pi-qa-send"
-              >
-                <ArrowUpIcon size={22} color={PI.onAmber} strokeWidth={2} />
-              </Pressable>
-            </View>
-            <Text style={s.attrib}>{PI_POWERED_LABEL}</Text>
-          </View>
+          {hero ? null : composer}
         </View>
 
         {showRail ? (
@@ -515,17 +674,54 @@ export default function PiDailyFeedView() {
               <Text style={s.cardTitle}>Ask Pi</Text>
             </View>
             {composerChips.map((chip) => (
-              <Pressable key={chip.key} onPress={chip.onPress} style={s.railPrompt} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-rail-chip-${chip.key}`}>
+              <Pressable key={chip.key} onPress={chip.onPress} disabled={asking} style={s.railPrompt} accessibilityRole="button" accessibilityLabel={chip.label} testID={`pi-rail-chip-${chip.key}`}>
+                <Feather name="zap" size={14} color="#8A4B00" />
                 <Text style={s.railPromptText}>{chip.label}</Text>
               </Pressable>
             ))}
             <View style={s.note}>
-              <Text style={[s.chipText, { color: PI.amberText }]}>Pi learning is off by default. Turn it on or off in Preferences.</Text>
+              <Text style={[s.chipText, { color: PI.amberText }]}>{learningOn ? 'Pi learning is on. Turn it off any time.' : 'Pi learning is off by default. Turn it on or off in Pi settings.'}</Text>
             </View>
+            <Pressable onPress={openPreferences} style={s.secondaryBtn} accessibilityRole="button" testID="pi-rail-settings">
+              <SettingsIcon size={18} color="#111111" />
+              <Text style={s.btnText}>Pi settings</Text>
+            </Pressable>
           </View>
         ) : null}
       </View>
+
+      <Modal visible={learningOpen} transparent animationType={isDesktop ? 'fade' : 'slide'} onRequestClose={() => setLearningOpen(false)}>
+        <Pressable style={[s.scrim, { justifyContent: isDesktop ? 'center' : 'flex-end' }]} onPress={() => setLearningOpen(false)}>
+          <Pressable onPress={() => {}} style={[s.sheet, isDesktop ? { width: 520, borderRadius: 16 } : { width: '100%', paddingBottom: insets.bottom + 16 }]} testID="pi-learning-sheet">
+            <Text style={s.section} accessibilityRole="header">Pi learning</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <View style={[s.tag, learningOn ? { backgroundColor: '#FFF1D6' } : null]}><Text style={s.tagText} testID="pi-learning-status">{learningOn ? 'Currently on' : 'Currently off'}</Text></View>
+              <Text style={s.chipText}>Pi learning is off by default</Text>
+            </View>
+            {uid ? <PiLearningSettingsToggle onChange={setLearningOn} /> : <Text style={s.secondary}>Sign in to change this setting.</Text>}
+            <Pressable onPress={() => setLearningOpen(false)} style={s.cta} accessibilityRole="button" testID="pi-learning-done"><Text style={s.btnText}>Done</Text></Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
+  );
+}
+
+function InlineCard({ pick, onOpen }: { pick: PiDailyPick; onOpen: () => void }) {
+  const kind = piCardKindLabel(pick.kind, pick.tag);
+  const group = pick.kind === 'group' && pick.raw ? fromOpenListing(pick.raw) : null;
+  return (
+    <Pressable onPress={onOpen} style={s.inline} accessibilityRole="button" accessibilityLabel={`${kind}: ${pick.title}. Open details`} testID={`pi-inline-${pick.kind}`}>
+      {group ? <G1Avatar m={group.members[0] ?? { id: pick.id, name: pick.title, photo: null }} size={64} radius={12} /> : (
+        <ListingPhoto uri={pick.photoUrl} photos={pick.photos} style={[s.thumb, { width: 64, height: 64 }]} accessibilityLabel={`${pick.title} photo`} iconSize={20} />
+      )}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={[s.meta, { color: '#8A4B00', fontWeight: '700' }]}>{kind}{pick.kind === 'roommate' && pick.score ? ` · ${Math.round(pick.score)}% Pi Match` : ''}</Text>
+        <Text style={[s.cardTitle, { fontSize: 16, lineHeight: 20 }]} numberOfLines={1}>{pick.title}</Text>
+        <Text style={s.meta} numberOfLines={1}>{[pick.price ? `${pick.price}${pick.priceUnit || ''}` : null, pick.neighborhood].filter(Boolean).join(' · ') || pick.why}</Text>
+      </View>
+      <Feather name="chevron-right" size={20} color={PI.muted} />
+    </Pressable>
   );
 }
 
@@ -536,13 +732,13 @@ function localChipFallback(chip: PiLiveChip | undefined, data: PiDailyFeedData |
   }
   if (chip === 'refine_filters') return 'Open Explore filters to adjust budget, neighborhoods, move-in date and room type. Try "Sorted by Fit" to order listings by your own budget, commute, size, move-in and amenities.';
   if (chip === 'write_intro') return 'Try "Draft with Pi" inside a new chat to get a starter message you can edit before sending.';
-  return 'Here is what Pi can help with: your daily picks above, listing breakdowns via "Ask Pi" on any listing, and drafts for new chats.';
+  return 'Here is what Pi can help with: your daily picks in Matches, listing breakdowns via "Ask Pi" on any listing, and drafts for new chats.';
 }
 
 function pickCta(pick: PiDailyPick, interested: boolean): string {
-  if (pick.kind === 'roommate') return interested ? 'Interest sent' : 'Message · Free';
+  if (pick.kind === 'roommate') return interested ? 'Interest sent' : 'Message';
   if (pick.kind === 'group') return 'View group';
-  return 'Message host · Free';
+  return 'Message host';
 }
 
 function transitLines(pick: PiDailyPick): string[] {
@@ -563,7 +759,6 @@ function PiRoommateDetails({ pick }: { pick: PiDailyPick }) {
     const safe = piSafeText(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1));
     if (safe && !chips.includes(safe)) chips.push(safe);
   };
-  if (typeof pick.score === 'number' && pick.score > 0) chips.push(Math.round(pick.score) + '% match');
   const moveIn = p.move_in_date ?? raw.move_in_date;
   if (moveIn) {
     const label = formatRoommateMoveIn(moveIn);
@@ -578,13 +773,11 @@ function PiRoommateDetails({ pick }: { pick: PiDailyPick }) {
   add('Pets', p.pets_okay ?? p.pets);
   add('Guests', p.guest_policy ?? p.guests);
   for (const t of (Array.isArray(p.lifestyle_tags) ? p.lifestyle_tags : [])) { const safe = piSafeText(t); if (safe && !chips.includes(safe)) chips.push(safe); }
-  const verified = !!(raw.phone_verified || raw.identity_verified || p.phone_verified || p.identity_verified);
   const bio = piSafeText(p.bio ?? raw.bio);
   const whatIDo = piSafeText(p.what_i_do ?? raw.what_i_do);
-  if (!chips.length && !bio && !whatIDo && !verified) return null;
+  if (!chips.length && !bio && !whatIDo) return null;
   return (
-    <View style={{ gap: 6 }} testID="pi-roommate-details">
-      {verified ? <Text style={s.meta}>Verified</Text> : null}
+    <View style={{ gap: 6, paddingHorizontal: 12, paddingBottom: 8 }} testID="pi-roommate-details">
       {whatIDo ? <Text style={s.secondary} numberOfLines={1}>{whatIDo}</Text> : null}
       {bio ? <Text style={s.secondary} numberOfLines={3}>{bio}</Text> : null}
       {chips.length ? (
@@ -604,8 +797,13 @@ function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave 
   pick: PiDailyPick; desktop: boolean; saved: boolean; interested: boolean; onOpen: () => void; onPrimary: () => void; onSave?: () => void;
 }) {
   const cta = pickCta(pick, interested);
-  const lines = desktop ? transitLines(pick) : [];
-  const thumb = desktop ? 80 : 64;
+  const lines = pick.kind === 'listing' ? transitLines(pick) : [];
+  const thumb = desktop ? 84 : 72;
+  const raw: any = pick.raw ?? {};
+  const prof: any = raw.profile ?? raw;
+  const checked = pick.kind === 'roommate' && !!(raw.phone_verified || raw.identity_verified || prof.phone_verified || prof.identity_verified);
+  const group = pick.kind === 'group' && pick.raw ? fromOpenListing(pick.raw) : null;
+  const faces = group ? group.members.filter((m) => !m.anonymous).slice(0, 3) : [];
   return (
     <Pressable onPress={onOpen} style={s.card} accessibilityRole="button" accessibilityLabel={`${pick.tag}: ${pick.title}. Open details`} testID={`pi-pick-${pick.kind}`}>
       {desktop ? (
@@ -632,7 +830,17 @@ function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave 
               ) : null}
             </View>
           ) : null}
-          <Text style={s.cardTitle} numberOfLines={2}>{pick.title}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[s.cardTitle, { flexShrink: 1 }]} numberOfLines={2}>{pick.title}</Text>
+            {checked ? <G1Check /> : null}
+          </View>
+          {pick.kind === 'roommate' && pick.score ? <View style={{ alignSelf: 'flex-start' }}><G1PiPill label={`${Math.round(pick.score)}% Pi Match`} /></View> : null}
+          {group ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              {faces.map((m) => <G1Avatar key={m.id} m={m} size={32} />)}
+              {spotsLeft(group) > 0 ? <View style={[s.tag, { backgroundColor: '#FFE9E6' }]}><Text style={[s.tagText, { color: '#C62F28' }]}>{spotsLabel(group)}</Text></View> : null}
+            </View>
+          ) : null}
           {pick.price ? (
             <Text style={s.figure}>
               {pick.price}
@@ -656,7 +864,7 @@ function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave 
         </View>
       </View>
       {pick.kind === 'roommate' ? <PiRoommateDetails pick={pick} /> : null}
-      <Text style={[s.why, desktop ? { fontSize: 16, lineHeight: 23 } : null]} numberOfLines={pick.kind === 'roommate' ? 4 : 2}><Text style={{ fontWeight: '700' }}>Why you match: </Text>{pick.why}</Text>
+      <View style={s.whyBox}><Text style={[s.why, desktop ? { fontSize: 16, lineHeight: 23 } : null]} numberOfLines={pick.kind === 'roommate' ? 4 : 2}><Text style={{ fontWeight: '700', color: '#8A4B00' }}>Why you match: </Text>{enforcePiProximity(pick.why)}</Text></View>
       <View style={s.ctaRow}>
         <Pressable onPress={onPrimary} style={[s.cta, { flex: 1 }]} accessibilityRole="button" accessibilityLabel={cta} testID={`pi-pick-cta-${pick.kind}`}>
           {pick.kind === 'group' ? <UsersIcon size={20} color={PI.text} /> : <MessageIcon size={20} color={PI.text} />}
@@ -779,7 +987,7 @@ function ActionCard(props: {
         {c.kind === 'shared_habit_icebreaker' ? (
           <Pressable onPress={props.onUseIcebreaker} style={[applied ? s.appliedBtn : s.piBtn, { flex: 1 }]} accessibilityRole="button" accessibilityLabel="Use this opener in chat. It will not be sent." testID="pi-use-opener">
             {applied ? <CheckIcon size={20} color={PI.success} /> : <SendIcon size={20} color={PI.text} />}
-            <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? 'Opener ready · nothing sent' : 'Use opener in chat · Free'}</Text>
+            <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? 'Opener ready · nothing sent' : 'Use opener in chat'}</Text>
           </Pressable>
         ) : null}
         {c.kind === 'nyc_beta_empty_rescue' ? (
@@ -793,10 +1001,12 @@ function ActionCard(props: {
         ) : null}
       </View>
 
+      {c.kind === 'shared_habit_icebreaker' || (c.kind === 'rent_split_proposal' && c.groupId) ? <Text style={[s.meta, { marginTop: 8 }]} testID="pi-prefill-note">{PI_PREFILL_NOTE}</Text> : null}
+      {c.kind === 'swipe_filter_nudge' ? <Text style={[s.meta, { marginTop: 8 }]} testID="pi-prefill-note">Pi only suggests. Nothing changes until you apply it.</Text> : null}
       {c.kind === 'swipe_filter_nudge' ? (
         <Pressable onPress={props.onPreferences} style={s.optIn} accessibilityRole="button" accessibilityLabel={props.learningOptIn ? 'Pi learning is on. Manage in Preferences' : 'Pi learning is off by default. Manage in Preferences'}>
           <SettingsIcon size={16} color={PI.muted} />
-          <Text style={[s.chipText, { color: PI.muted }]}>{props.learningOptIn ? 'Pi learning is on · Manage in Preferences' : 'Pi learning is off by default · Manage in Preferences'}</Text>
+          <Text style={[s.chipText, { color: PI.muted, flexShrink: 1 }]}>{props.learningOptIn ? 'Pi learning is on · Manage in Preferences' : 'Pi learning is off by default · Manage in Preferences'}</Text>
         </Pressable>
       ) : null}
       {state === 'error' && props.error ? <Text style={[s.chipText, { color: PI.error, marginTop: 6 }]}>{props.error}</Text> : null}
@@ -807,10 +1017,25 @@ function ActionCard(props: {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: PI.bg },
   layout: { flex: 1 },
-  column: { flex: 1, backgroundColor: PI.bg },
+  column: { flex: 1, minWidth: 0, backgroundColor: PI.bg },
+  top: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 10 },
+  tabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 16, backgroundColor: '#FFFFFF', ...CARD_SHADOW },
+  tab: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabOn: { backgroundColor: '#FFB000' },
+  tabText: { ...BODY, fontSize: 14, lineHeight: 17, fontWeight: '700', color: '#4A4F55', textAlign: 'center' },
+  photo: { width: '100%', borderRadius: 16, backgroundColor: '#FFF1D6' },
+  greeting: { ...DISPLAY, fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#111111', textAlign: 'center' },
+  heroComposer: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 12, borderWidth: 2, borderColor: '#FFB000', ...CARD_SHADOW },
+  pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 36, padding: 10, borderRadius: 16, backgroundColor: '#FFFFFF', ...CARD_SHADOW },
+  draftCard: { flex: 1, minWidth: 0, gap: 10, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: '#FFB000', backgroundColor: '#FFFFFF' },
+  areaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: PI.bg },
+  scrim: { flex: 1, backgroundColor: 'rgba(17,17,17,0.5)', alignItems: 'center' },
+  sheet: { maxWidth: '100%', backgroundColor: '#FFFFFF', padding: 20, gap: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  whyBox: { marginHorizontal: 12, marginBottom: 6, padding: 10, borderRadius: 12, backgroundColor: '#FFF1D6' },
   columnDesktop: { width: piSize.feedColumn, maxWidth: piSize.feedColumn, flexGrow: 0, flexBasis: piSize.feedColumn },
-  scroll: { padding: 16, gap: 12, paddingBottom: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 6, backgroundColor: PI.amberTint, borderRadius: 16, padding: 12 },
+  scroll: { padding: 16, paddingTop: 8, gap: 12, paddingBottom: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF1D6', borderRadius: 16, padding: 10 },
   h1: { ...DISPLAY, fontSize: 24, lineHeight: 28, fontWeight: '800', color: PI.text },
   meta: { ...MONO, fontSize: 14, lineHeight: 18, fontWeight: '500', color: PI.muted },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 8, gap: 8 },
@@ -825,7 +1050,7 @@ const s = StyleSheet.create({
   tagText: { ...MONO, fontSize: 14, lineHeight: 18, fontWeight: '700', color: PI.text },
   cardTitle: { ...DISPLAY, fontSize: 18, lineHeight: 22, fontWeight: '800', color: PI.text },
   figure: { ...MONO, fontSize: 18, lineHeight: 22, fontWeight: '700', color: PI.text },
-  why: { ...BODY, fontSize: 15, lineHeight: 21, color: PI.text, paddingHorizontal: 12, paddingBottom: 8 },
+  why: { ...BODY, fontSize: 15, lineHeight: 21, color: PI.text },
   secondary: { ...BODY, fontSize: 15, lineHeight: 21, color: PI.muted },
   body: { ...BODY, fontSize: 16, lineHeight: 24, color: PI.text },
   ctaRow: { flexDirection: 'row', gap: 8, padding: 12, paddingTop: 4 },
@@ -846,18 +1071,18 @@ const s = StyleSheet.create({
   optIn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 4 },
   undoRow: { minHeight: 44, backgroundColor: PI.surface, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 16, ...CARD_SHADOW },
   bubble: { padding: 10, maxWidth: '92%', borderRadius: 16 },
-  bubbleUser: { alignSelf: 'flex-end', backgroundColor: PI.surfaceMuted },
-  bubblePi: { alignSelf: 'flex-start', backgroundColor: PI.surface, ...CARD_SHADOW },
+  bubbleUser: { alignSelf: 'flex-end', backgroundColor: '#FFE9E6' },
+  bubblePi: { flexShrink: 1, alignSelf: 'flex-start', backgroundColor: PI.surface, ...CARD_SHADOW },
   composer: { backgroundColor: PI.surface, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, maxWidth: '100%', overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16, ...CARD_SHADOW },
-  chip: { height: 44, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: PI.surfaceMuted },
+  chip: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0C98F' },
   chipText: { ...BODY, fontSize: 14, lineHeight: 18, fontWeight: '600', color: PI.text },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minWidth: 0 },
   input: { ...BODY, flex: 1, minWidth: 0, height: 48, paddingHorizontal: 12, borderRadius: 16, backgroundColor: PI.bg, fontSize: 16, color: PI.text },
-  send: { width: 44, height: 44, borderRadius: 999, backgroundColor: PI.amber, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 48, height: 48, borderRadius: 999, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center' },
   attrib: { ...MONO, fontSize: 14, lineHeight: 18, color: PI.muted, textAlign: 'right', marginTop: 6 },
-  rail: { width: piSize.rail, padding: 16, gap: 10, backgroundColor: PI.surface, borderRadius: 16, margin: 12, ...CARD_SHADOW },
-  railPrompt: { minHeight: 44, borderRadius: 999, justifyContent: 'center', paddingHorizontal: 12, backgroundColor: PI.amberTint },
-  railPromptText: { ...BODY, fontSize: 15, lineHeight: 21, color: PI.text },
+  rail: { width: 320, alignSelf: 'flex-start', padding: 16, gap: 10, backgroundColor: PI.surface, borderRadius: 16, margin: 12, ...CARD_SHADOW },
+  railPrompt: { minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0C98F' },
+  railPromptText: { ...BODY, flex: 1, fontSize: 15, lineHeight: 21, color: PI.text },
   note: { backgroundColor: PI.amberTint, padding: 10, borderRadius: 16 },
   legal: { ...BODY, fontSize: 14, lineHeight: 20, color: PI.muted },
   transitRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },

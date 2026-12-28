@@ -165,7 +165,7 @@ const RENTER_ROUTES = names(`
   WebRoommates WebGroups WebMyGroup WebNewGroup WebGroupSetup WebRoommateDetail WebRoommateOnboarding
   WebPlaceSeekerOnboarding WebApartmentPreferences WebSavedListings WebSavedSearches WebWhoLikedMe WebMatchesList
   WebMyInterests WebOpenGroups WebRequestJoinGroup WebJoinRequests WebGroupInvite WebInviteRoommates WebApartmentGroup
-  WebGroupApartmentSuggestions WebMatchPriorities WebProfileBoost WebGroupSwipe
+  WebGroupApartmentSuggestions WebMatchPriorities WebProfileBoost WebGroupSwipe WebRoommateGroupDetail
 `);
 
 /** Agent-only and company-only screens. Pass 22: onboarding and company group invite are guarded too (hosts/renters saw the forms). */

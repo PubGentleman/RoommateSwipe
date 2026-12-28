@@ -16,11 +16,7 @@ const SCORE_GREEN = '#4ADE80';
 const RED = '#E04848';
 
 const GRADIENTS: [string, string][] = [
-  ['#667EEA', '#764BA2'],
-  ['#F59E0B', '#EF4444'],
-  ['#4ADE80', '#3B82F6'],
-  ['#EC4899', palette.amber],
-  ['#06B6D4', '#3B82F6'],
+  ['#2A2A2A', '#2A2A2A'],
 ];
 
 const STATUS_FLOW: PreformedGroup['status'][] = ['forming', 'ready', 'searching', 'applied', 'placed'];

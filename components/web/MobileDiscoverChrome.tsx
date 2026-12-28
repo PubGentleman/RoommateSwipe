@@ -109,14 +109,16 @@ export function MobileDiscoverFilterStrip({
   count,
   chips,
   onOpenFilters,
+  pinned,
 }: {
+  pinned?: React.ReactNode;
   count: number;
   chips: Array<{ key: string; label: string; active?: boolean; onPress: () => void; plain?: boolean }>;
   onOpenFilters: () => void;
 }) {
   return (
-    <View style={st.stripWrap} testID="mobile-discover-filter-strip">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.stripRow}>
+    <View style={[st.stripWrap, pinned ? st.stripPinned : null]} testID="mobile-discover-filter-strip">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={pinned ? { flex: 1, minWidth: 0 } : undefined} contentContainerStyle={[st.stripRow, pinned ? { paddingRight: 8 } : null]}>
         <Pressable
           onPress={onOpenFilters}
           accessibilityRole="button"
@@ -144,7 +146,7 @@ export function MobileDiscoverFilterStrip({
           </Pressable>
         ))}
       </ScrollView>
-      {Platform.OS === 'web' ? (
+      {pinned ? <View style={{ marginLeft: 4, marginRight: 12, flexShrink: 0 }}>{pinned}</View> : Platform.OS === 'web' ? (
         <View pointerEvents="none" style={st.fade as any} />
       ) : null}
     </View>
@@ -176,6 +178,7 @@ const st = StyleSheet.create({
   segmentOn: { backgroundColor: MD.coral },
   segmentText: { fontSize: 15, fontWeight: '700', ...DISPLAY },
   stripWrap: { paddingTop: 6, position: 'relative' },
+  stripPinned: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
   stripRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingRight: 36 },
   filtersPill: {
     minHeight: 44,

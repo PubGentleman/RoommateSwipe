@@ -10,7 +10,9 @@
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, TextInput } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, TextInput, useWindowDimensions } from 'react-native';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { G1, fromGroupRow } from '../../utils/groupG1';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Badge, Button, H2, Sub, WebPage } from './_shell';
@@ -44,6 +46,9 @@ function fmtMoveIn(v?: string | null): string {
 export default function WebGroupSwipeScreen() {
   const { user, hasActiveUndoPass } = useAuth() as any;
   const navigation = useNavigation<any>();
+  const { width } = useWindowDimensions();
+  const wide = width >= 1100;
+  const openDetail = (id: string) => navigation.navigate('WebRoommateGroupDetail' as any, { id, groupId: id });
   const [rows, setRows] = useState<OpenGroupRow[]>([]);
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const [mutual, setMutual] = useState<Set<string>>(new Set());
@@ -140,9 +145,9 @@ export default function WebGroupSwipeScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View>
+      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: width < 520 ? 16 : 24, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <View style={{ flexShrink: 1, minWidth: 200 }}>
             <H2>Swipe groups</H2>
             <Sub>Like groups you would want to live with. Admins see your like and can like you back.</Sub>
           </View>
@@ -150,7 +155,7 @@ export default function WebGroupSwipeScreen() {
         </View>
 
         <View style={s.filterRow}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
             <Text style={s.label}>Area</Text>
             <select aria-label="Deck area" value={area} onChange={(e: any) => setArea(e.target.value)} style={selStyle as any}>
               <option value="">Any area</option>
@@ -169,34 +174,26 @@ export default function WebGroupSwipeScreen() {
           </View>
         </View>
 
+        <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start', marginTop: 20 } : { marginTop: 20 }}>
+        <View style={wide ? { width: 460 } : { width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         {loading ? (
           <View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : current ? (
-          <Card style={s.card} elevated>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={s.title} accessibilityRole="header">{current.name}</Text>
-              <Badge variant="success">{openSpots(current)} open spot{openSpots(current) === 1 ? '' : 's'}</Badge>
-            </View>
-            <Text style={s.meta}><Feather name="map-pin" size={13} /> {[current.city, current.state].filter(Boolean).join(', ') || 'Area not set'}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-              <Badge variant="info">{fmtBudget(current)}</Badge>
-              <Badge variant="neutral">{fmtMoveIn(current.move_in_date)}</Badge>
-              <Badge variant="neutral">{current.member_count ?? 0}/{current.max_members || 4} members</Badge>
-            </View>
-            <Sub style={{ marginTop: 14 }}>Member names and photos are shown once you join.</Sub>
-            <View style={s.actions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Skip group" onPress={() => swipe('skip')} style={[s.round, { borderColor: C.line }]} disabled={busy}>
-                <Feather name="x" size={28} color={C.ink2} />
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Undo last swipe" onPress={undo} style={[s.roundSm, { opacity: last ? 1 : 0.4 }]} disabled={!last || busy}>
-                <Feather name="rotate-ccw" size={18} color={C.ink2} />
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Like group" onPress={() => swipe('like')} style={[s.round, { borderColor: C.primary, backgroundColor: C.primaryLight }]} disabled={busy}>
-                <Feather name="heart" size={28} color={C.primary} />
-              </Pressable>
-            </View>
+          <View>
+            <LiveG1Card
+              key={current.id}
+              group={fromGroupRow(current)}
+              variant="swipe"
+              testID={`group-card-${current.id}`}
+              onOpen={() => openDetail(current.id)}
+              actions={[
+                { key: 'undo', icon: 'rotate-ccw', a11y: 'Undo last swipe', disabled: !last || busy, onPress: undo },
+                { key: 'skip', label: 'Pass', icon: 'x', a11y: 'Skip group', disabled: busy, onPress: () => swipe('skip') },
+                { key: 'like', label: 'Like', icon: 'heart', kind: 'primary', a11y: 'Like group', disabled: busy, onPress: () => swipe('like') },
+              ]}
+            />
             <Text style={s.count}>{deck.length} group{deck.length === 1 ? '' : 's'} left</Text>
-          </Card>
+          </View>
         ) : (
           <Card style={[s.card, { alignItems: 'center' }]}>
             <Feather name="layers" size={28} color={C.ink3} />
@@ -204,23 +201,25 @@ export default function WebGroupSwipeScreen() {
             <Sub style={{ textAlign: 'center', marginTop: 4 }}>
               {rows.length === 0 ? 'No open groups right now.' : 'No more groups match. Change the filters, or see the ones you skipped again.'}
             </Sub>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
               {skipped.size > 0 ? <Button label={`Show ${skipped.size} skipped`} variant="outline" onPress={resetSkips} /> : null}
               {last ? <Button label="Undo last swipe" variant="outline" onPress={undo} /> : null}
               <Button label="+ Create group" onPress={() => navigation.navigate('WebGroupSetup' as any)} />
             </View>
           </Card>
         )}
+        </View>
 
+        <View style={wide ? { flex: 1, minWidth: 0 } : { marginTop: 28 }}>
         <Text style={s.section}>Groups you liked ({likedRows.length})</Text>
         {likedRows.length === 0 ? <Sub>None yet.</Sub> : likedRows.map((g) => (
           <Card key={g.id} style={s.likedRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '700', color: C.ink }}>{g.name}</Text>
-              <Text style={{ color: C.ink3, fontSize: 13 }}>{[g.city, g.state].filter(Boolean).join(', ')} · {g.member_count ?? 0}/{g.max_members || 4}</Text>
-            </View>
+            <Pressable onPress={() => openDetail(g.id)} accessibilityRole="button" accessibilityLabel={`View ${g.name}`} style={{ flex: 1, minWidth: 160, minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ fontWeight: '700', color: G1.ink, fontSize: 15 }}>{g.name}</Text>
+              <Text style={{ color: G1.muted, fontSize: 14 }}>{[g.city, g.state].filter(Boolean).join(', ')} · {g.member_count ?? 0}/{g.max_members || 4}</Text>
+            </Pressable>
             {mutual.has(g.id) ? (
-              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Badge variant="success">Liked you back</Badge>
                 <Button label="Join" onPress={() => join(g)} disabled={busy || openSpots(g) === 0} />
               </View>
@@ -229,15 +228,17 @@ export default function WebGroupSwipeScreen() {
             )}
           </Card>
         ))}
+        </View>
+        </View>
       </ScrollView>
     </WebPage>
   );
 }
 
-const selStyle = { width: '100%', padding: 10, borderRadius: 10, border: '1px solid #ddd', fontSize: 14, background: 'transparent' };
+const selStyle = { width: '100%', padding: 10, borderRadius: 10, border: '1px solid #ddd', fontSize: 16, minHeight: 44, background: '#FFFFFF' };
 const s = StyleSheet.create({
-  filterRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
-  label: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 4 },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
+  label: { fontSize: 14, fontWeight: '700', color: C.ink2, marginBottom: 4 },
   input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: C.ink },
   card: { marginTop: 20, padding: 24 },
   title: { fontSize: 22, fontWeight: '800', color: C.ink, flexShrink: 1 },
@@ -245,7 +246,7 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 24, marginTop: 24 },
   round: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   roundSm: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  count: { textAlign: 'center', marginTop: 12, color: C.ink3, fontSize: 12 },
-  section: { marginTop: 28, marginBottom: 8, fontSize: 15, fontWeight: '800', color: C.ink },
-  likedRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, padding: 14 },
+  count: { textAlign: 'center', marginTop: 12, color: G1.muted, fontSize: 14, fontWeight: '600' },
+  section: { marginBottom: 10, fontSize: 18, fontWeight: '800', color: C.ink },
+  likedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 8, padding: 14 },
 });

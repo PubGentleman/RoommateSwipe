@@ -33,6 +33,10 @@ import { PrivateImage as Image } from '../../components/PrivateImage';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { useTheme } from '@/hooks/useTheme';
 import { palette } from '../../constants/tokens';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import type { G1Action, G1Status } from '../../components/groups/G1GroupCard';
+import { G1, fromHostGroup, hostSafeText } from '../../utils/groupG1';
+import { getGroups } from '../../services/groupService';
 const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
@@ -44,6 +48,7 @@ type SortOption = 'score' | 'budget' | 'newest';
 
 interface UnifiedGroup {
   id: string;
+  name?: string;
   origin: 'pi' | 'renter' | 'preformed';
   status: PiAutoMatchStatus | 'ready';
   memberCount: number;
@@ -161,9 +166,7 @@ export const HostGroupMatchesScreen = () => {
           neighborhoods: pg.neighborhoods || [],
           budgetMin: pg.budget_min || 0,
           budgetMax: pg.budget_max || 0,
-          moveInWindow: pg.move_in_window_start
-            ? new Date(pg.move_in_window_start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-            : null,
+          moveInWindow: pg.move_in_window_start || null,
           matchScore: pg.match_score || 0,
           amenityPreferences: pg.amenity_preferences,
           locationPreferences: pg.location_preferences,
@@ -176,85 +179,10 @@ export const HostGroupMatchesScreen = () => {
         });
       }
 
-      if (piGroups.length === 0 && BETA_MODE) {
-        const piMocks: Partial<UnifiedGroup>[] = [
-          {
-            id: 'pi-mock-1',
-            memberCount: 3, maxMembers: 3, desiredBedrooms: 3,
-            city: 'New York', neighborhoods: ['East Village', 'Lower East Side', 'Alphabet City'],
-            budgetMin: 1200, budgetMax: 1800,
-            moveInWindow: 'Jun 1',
-            matchScore: 92,
-            amenityPreferences: ['Dishwasher', 'Laundry', 'Elevator', 'Gym'],
-            piRationale: 'All three share similar schedules, lifestyle preferences, and budget range. Strong compatibility on cleanliness and noise tolerance.',
-            status: 'matched',
-            isForming: false,
-          },
-          {
-            id: 'pi-mock-2',
-            memberCount: 2, maxMembers: 2, desiredBedrooms: 2,
-            city: 'New York', neighborhoods: ['Williamsburg', 'Greenpoint', 'Bushwick'],
-            budgetMin: 1400, budgetMax: 2000,
-            moveInWindow: 'May 15',
-            matchScore: 87,
-            amenityPreferences: ['Pets', 'Balcony', 'Natural Light'],
-            piRationale: 'Both are creative professionals with pet-friendly needs and overlapping neighborhood preferences. High lifestyle alignment score.',
-            status: 'matched',
-            isForming: false,
-          },
-          {
-            id: 'pi-mock-3',
-            memberCount: 4, maxMembers: 4, desiredBedrooms: 4,
-            city: 'New York', neighborhoods: ['Astoria', 'Long Island City', 'Sunnyside'],
-            budgetMin: 900, budgetMax: 1400,
-            moveInWindow: 'Jul 1',
-            matchScore: 78,
-            amenityPreferences: ['Parking', 'Storage', 'AC', 'Rooftop'],
-            piRationale: 'Budget-conscious group with similar work schedules. All prefer Queens for commute to Midtown. Compatible on guest and noise policies.',
-            status: 'forming',
-            isForming: true,
-          },
-          {
-            id: 'pi-mock-4',
-            memberCount: 2, maxMembers: 3, desiredBedrooms: 3,
-            city: 'Jersey City', neighborhoods: ['Jersey City', 'Hoboken'],
-            budgetMin: 1100, budgetMax: 1600,
-            moveInWindow: 'Jun 15',
-            matchScore: 84,
-            amenityPreferences: ['Gym', 'Doorman', 'Laundry'],
-            piRationale: 'Strong match on cleanliness standards and work-from-home schedules. Both prioritize quiet living and proximity to PATH train.',
-            status: 'forming',
-            isForming: true,
-          },
-          {
-            id: 'pi-mock-5',
-            memberCount: 3, maxMembers: 3, desiredBedrooms: 3,
-            city: 'New York', neighborhoods: ['Upper West Side', 'Harlem', 'Morningside Heights'],
-            budgetMin: 1000, budgetMax: 1500,
-            moveInWindow: 'Aug 1',
-            matchScore: 81,
-            amenityPreferences: ['Laundry', 'Elevator', 'Natural Light', 'Storage'],
-            piRationale: 'Graduate students with aligned academic schedules. All three value quiet study hours and shared cooking. High compatibility on guest policies.',
-            status: 'matched',
-            isForming: false,
-          },
-        ];
-
-        for (const mock of piMocks) {
-          unified.push({
-            ...mock,
-            origin: 'pi',
-            unlockStatus: 'locked',
-            unlockFeeCents: getUnlockFee(),
-            trainLines: mock.id === 'pi-mock-1' ? ['F', 'L'] : mock.id === 'pi-mock-2' ? ['L', 'G'] : mock.id === 'pi-mock-3' ? ['N', 'W', 'R'] : mock.id === 'pi-mock-5' ? ['1', '2', '3'] : undefined,
-            createdAt: new Date(Date.now() - Math.random() * 7 * 86400000).toISOString(),
-          } as UnifiedGroup);
-        }
-      }
-
       for (const pf of preformedResult) {
         unified.push({
           id: pf.id,
+          name: (pf.name as string) || (pf.group_name as string) || undefined,
           origin: 'preformed',
           status: 'ready',
           memberCount: (pf.group_size as number) || 2,
@@ -264,7 +192,7 @@ export const HostGroupMatchesScreen = () => {
           neighborhoods: (pf.preferred_neighborhoods as string[]) || [],
           budgetMin: (pf.combined_budget_min as number) || 0,
           budgetMax: (pf.combined_budget_max as number) || 0,
-          moveInWindow: null,
+          moveInWindow: (pf.move_in_date as string) || (pf.desired_move_in_date as string) || null,
           matchScore: 0,
           unlockStatus: 'locked',
           unlockFeeCents: getUnlockFee(),
@@ -273,115 +201,30 @@ export const HostGroupMatchesScreen = () => {
         });
       }
 
-      if (preformedResult.length === 0 && BETA_MODE) {
-        const preformedMocks = [
-          {
-            id: 'pf-mock-1', memberCount: 2, maxMembers: 2, desiredBedrooms: 2,
-            city: 'New York', neighborhoods: ['Hell\'s Kitchen', 'Chelsea', 'Midtown West'],
-            budgetMin: 1600, budgetMax: 2200,
-            matchScore: 74,
-          },
-          {
-            id: 'pf-mock-2', memberCount: 3, maxMembers: 3, desiredBedrooms: 3,
-            city: 'New York', neighborhoods: ['Prospect Heights', 'Park Slope', 'Crown Heights'],
-            budgetMin: 1100, budgetMax: 1500,
-            matchScore: 68,
-          },
-        ];
-        for (const pf of preformedMocks) {
-          unified.push({
-            ...pf,
-            origin: 'preformed',
-            status: 'ready',
-            moveInWindow: null,
-            unlockStatus: 'locked',
-            unlockFeeCents: getUnlockFee(),
-            isForming: false,
-            createdAt: new Date(Date.now() - Math.random() * 5 * 86400000).toISOString(),
-          } as UnifiedGroup);
-        }
-      }
-
-      const renterGroups = await StorageService.getGroups();
-      const allProfiles = await StorageService.getRoommateProfiles()
-        .then(p => p.length > 0 ? p : StorageService.getUsers());
       const listings = await StorageService.getProperties();
-      const targetListing = listingId ? listings.find((l: any) => l.id === listingId) : null;
-
+      const renterGroups: any[] = await withTimeout(getGroups(cityFilter || undefined, 'roommate'), 5000, 'getGroups').catch(() => []);
       for (const group of renterGroups) {
-        const rawMembers = group.members || [];
-        const memberIds: string[] = rawMembers.map((m: any) =>
-          typeof m === 'string' ? m : m.id || m.user_id
-        ).filter(Boolean);
-        if (memberIds.length < 2) continue;
-
-        const memberProfiles = memberIds
-          .map(id => allProfiles.find((p: any) => p.id === id))
-          .filter(Boolean);
-
-        const budgets = memberProfiles.map((p: any) => p.budget || p.budgetMax || p.apartmentPrefs?.budgetPerPersonMax || 1200);
-        const budgetMin = budgets.reduce((a: number, b: number) => a + b, 0);
-        const budgetMax = Math.round(budgetMin * 1.2);
-        const trains = [...new Set(memberProfiles.flatMap((p: any) =>
-          p.apartmentPrefs?.preferredTrains || []
-        ))];
-
+        const count = Number(group.member_count) || 0;
+        if (count < 1) continue;
         unified.push({
-          id: `renter-${group.id}`,
+          id: group.id,
+          name: group.name || 'Roommate group',
           origin: 'renter',
           status: 'ready',
-          memberCount: memberIds.length,
-          maxMembers: memberIds.length,
-          desiredBedrooms: targetListing?.bedrooms || memberIds.length,
-          city: '',
+          memberCount: count,
+          maxMembers: Math.max(Number(group.max_members) || 4, count),
+          desiredBedrooms: Number(group.max_members) || count,
+          city: [group.city, group.state].filter(Boolean).join(', '),
           neighborhoods: [],
-          budgetMin,
-          budgetMax,
-          moveInWindow: 'Next 1-2 months',
-          matchScore: 65 + Math.floor(Math.random() * 30),
-          trainLines: trains.length > 0 ? trains.slice(0, 4) : undefined,
-          members: memberProfiles,
+          budgetMin: group.budget_min || 0,
+          budgetMax: group.budget_max || 0,
+          moveInWindow: group.move_in_date || null,
+          matchScore: 0,
           unlockStatus: 'locked',
           unlockFeeCents: getUnlockFee(),
           isForming: false,
-          createdAt: new Date().toISOString(),
+          createdAt: group.created_at || new Date(0).toISOString(),
         });
-      }
-
-      if (unified.filter(g => g.origin === 'renter').length === 0 && BETA_MODE && allProfiles.length >= 2) {
-        const groupNames = ['Downtown Professionals', 'Brooklyn Creatives', 'Midtown Duo', 'Village Seekers', 'UWS Roommates'];
-        const trainSets = [['A', 'C', 'E'], ['L', 'G'], ['1', '2', '3'], ['N', 'Q', 'R'], ['B', 'D', 'F']];
-        const shuffled = [...allProfiles].sort(() => Math.random() - 0.5);
-
-        for (let i = 0; i < Math.min(4, Math.floor(shuffled.length / 2)); i++) {
-          const memberCount = 2 + Math.floor(Math.random() * 2);
-          const members = shuffled.slice(i * memberCount, i * memberCount + memberCount);
-          if (members.length < 2) break;
-
-          const perPerson = members.map((m: any) => m.budget || m.budgetMax || 1200);
-          const budgetMin = perPerson.reduce((a: number, b: number) => a + b, 0);
-
-          unified.push({
-            id: `beta-renter-${i}`,
-            origin: 'renter',
-            status: 'ready',
-            memberCount: members.length,
-            maxMembers: members.length,
-            desiredBedrooms: targetListing?.bedrooms || members.length,
-            city: 'New York',
-            neighborhoods: [],
-            budgetMin,
-            budgetMax: Math.round(budgetMin * 1.2),
-            moveInWindow: ['Next 1-2 months', 'Flexible', 'Next 2-4 weeks'][i % 3],
-            matchScore: 70 + Math.floor(Math.random() * 25),
-            trainLines: trainSets[i % trainSets.length],
-            members,
-            unlockStatus: 'locked',
-            unlockFeeCents: getUnlockFee(),
-            isForming: false,
-            createdAt: new Date().toISOString(),
-          });
-        }
       }
 
       const limits = getAutoClaimLimits(agentPlan || hostPlan, hostType);
@@ -642,220 +485,80 @@ export const HostGroupMatchesScreen = () => {
 
   const FORMING_COLOR = '#f59e0b';
 
+  const hostShape = (item: UnifiedGroup) => ({
+    groupId: item.id,
+    name: item.name || (item.origin === 'pi' ? 'Pi matched group' : 'Roommate group'),
+    memberCount: item.memberCount,
+    maxMembers: item.maxMembers,
+    budgetMin: item.budgetMin,
+    budgetMax: item.budgetMax,
+    budgetIsCombined: item.origin === 'preformed',
+    moveInDate: item.moveInWindow,
+    location: item.city,
+    neighborhoods: item.neighborhoods || [],
+    bedrooms: item.origin === 'renter' ? null : item.desiredBedrooms,
+    lifestyleTags: [...(item.amenityPreferences || []), ...(item.trainLines?.length ? [`Trains ${item.trainLines.join(', ')}`] : [])],
+    match: item.matchScore > 0 && item.matchScore <= 1 ? Math.round(item.matchScore * 100) : item.matchScore,
+    why: hostSafeText(item.piRationale),
+    typeLabel: item.origin === 'pi' ? 'Pi Matched' : item.origin === 'preformed' ? 'Pre-formed' : 'Friends',
+    kind: item.origin === 'pi' ? 'pi_auto' : item.origin === 'preformed' ? 'preformed' : 'group',
+  });
+
   const renderGroupCard = ({ item }: { item: UnifiedGroup }) => {
-    const score = item.matchScore;
-    const scoreColor = getScoreColor(score);
     const isUnlocking = unlockingId === item.id;
     const isUnlocked = item.unlockStatus === 'unlocked';
     const progress = acceptanceProgress[item.id];
-
-    const originBadge = item.origin === 'pi'
-      ? { label: 'Pi Match', color: AMBER_PI, icon: 'cpu' as const }
-      : item.origin === 'preformed'
-        ? { label: 'Pre-formed', color: GREEN, icon: 'check-circle' as const }
-        : { label: 'Renter Group', color: '#3b82f6', icon: 'users' as const };
-
+    const sent = sentGroupIds.has(item.id);
+    const shape = hostShape(item);
+    const open = () => {
+      if (item.origin === 'pi' && item.rawPiGroup) navigation.navigate('PiClaimedGroupDetail', { groupId: item.id });
+      else navigation.navigate('RenterGroupDetail', { group: shape });
+    };
+    const statuses: G1Status[] = [];
+    if (item.isForming) statuses.push({ key: 'forming', label: progress ? `Forming · ${progress.accepted}/${progress.total} accepted` : 'Group still forming', icon: 'clock', tone: 'amber' });
+    else if (!item.matchScore) statuses.push({ key: 'new', label: 'New', icon: 'star', tone: 'amber' });
+    const actions: G1Action[] = isUnlocked ? [
+      { key: 'message', label: sent ? 'Message sent' : 'Message this group', icon: sent ? 'check' : 'message-circle', kind: 'primary', disabled: sent || outreachQuota?.suspended === true, onPress: () => openCompose(item) },
+      { key: 'view', label: 'View group', onPress: open },
+    ] : item.isForming ? [] : [
+      { key: 'unlock', label: isUnlocking ? 'Unlocking…' : freeRemaining > 0 || freeRemaining === -1 || BETA_MODE ? 'Unlock group' : 'Monthly unlocks used', icon: 'unlock', kind: 'primary', disabled: isUnlocking, onPress: () => handleUnlock(item) },
+    ];
+    const matched = groupListingMatches[item.id] || [];
     return (
-      <View style={[styles.card, item.isForming ? { borderColor: FORMING_COLOR + '30', borderWidth: 1 } : null]}>
-        <View style={styles.cardHeader}>
-          <View style={styles.cardHeaderLeft}>
-            <View style={[styles.badge, { backgroundColor: originBadge.color + '20' }]}>
-              <Feather name={originBadge.icon} size={12} color={originBadge.color} />
-              <Text style={[styles.badgeText, { color: originBadge.color }]}>{originBadge.label}</Text>
-            </View>
-            <View style={[styles.badge, { backgroundColor: AMBER_PI + '20' }]}>
-              <Feather name="users" size={12} color={AMBER_PI} />
-              <Text style={[styles.badgeText, { color: AMBER_PI }]}>
-                {item.isForming && item.memberCount < item.maxMembers
-                  ? `${item.memberCount}/${item.maxMembers}`
-                  : `${item.maxMembers}`} {item.maxMembers === 1 ? 'person' : 'people'}
-              </Text>
-            </View>
-            {item.desiredBedrooms > 0 ? (
-              <View style={[styles.badge, { backgroundColor: '#3b82f6' + '20' }]}>
-                <Feather name="home" size={11} color="#3b82f6" />
-                <Text style={[styles.badgeText, { color: '#3b82f6' }]}>
-                  {item.desiredBedrooms === -1 ? 'Studio' : `${item.desiredBedrooms}BR`}
-                </Text>
-              </View>
-            ) : null}
-            {item.isForming ? (
-              <View style={[styles.badge, { backgroundColor: FORMING_COLOR + '20' }]}>
-                <Feather name="clock" size={11} color={FORMING_COLOR} />
-                <Text style={[styles.badgeText, { color: FORMING_COLOR }]}>Forming</Text>
-              </View>
-            ) : null}
-          </View>
-          {score > 0 ? (
-            <View style={[styles.scoreRing, { borderColor: scoreColor }]}>
-              <Text style={[styles.scoreText, { color: scoreColor }]}>{score}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        {item.city || (item.neighborhoods && item.neighborhoods.length > 0) ? (
-          <View style={styles.infoRow}>
-            <Feather name="map-pin" size={12} color={theme.textFaint} />
-            <Text style={styles.infoText} numberOfLines={1}>
-              {item.neighborhoods && item.neighborhoods.length > 0
-                ? item.neighborhoods.slice(0, 3).join(', ')
-                : item.city}
+      <LiveG1Card
+        group={fromHostGroup(shape)}
+        variant="host"
+        live={isUnlocked && item.origin === 'renter'}
+        onOpen={isUnlocked ? open : undefined}
+        statuses={statuses}
+        actions={actions}
+        rosterNote={isUnlocked ? undefined : 'Profiles hidden until unlocked'}
+        style={{ marginBottom: 16 }}
+      >
+        {matched.length > 0 ? (
+          <View style={{ gap: 6 }}>
+            <Text style={{ color: G1.ink, fontSize: 14, fontWeight: '700' }}>
+              Matches {matched.length} of your listing{matched.length > 1 ? 's' : ''}
             </Text>
-          </View>
-        ) : null}
-
-        {item.budgetMin > 0 && item.budgetMax > 0 ? (
-          <View style={styles.infoRow}>
-            <Feather name="dollar-sign" size={12} color={theme.textFaint} />
-            <Text style={styles.infoText}>{formatBudget(item.budgetMin, item.budgetMax)}/mo</Text>
-          </View>
-        ) : null}
-
-        {item.moveInWindow ? (
-          <View style={styles.infoRow}>
-            <Feather name="calendar" size={12} color={theme.textFaint} />
-            <Text style={styles.infoText}>Move-in: {item.moveInWindow}</Text>
-          </View>
-        ) : null}
-
-        {item.trainLines && item.trainLines.length > 0 ? (
-          <View style={styles.infoRow}>
-            <Feather name="navigation" size={12} color={theme.textFaint} />
-            <Text style={styles.infoText}>Trains: {item.trainLines.join(', ')}</Text>
-          </View>
-        ) : null}
-
-        {item.amenityPreferences && item.amenityPreferences.length > 0 ? (
-          <View style={styles.amenityRow}>
-            {item.amenityPreferences.slice(0, 6).map(amenity => {
-              const iconName = AMENITY_ICONS[amenity.toLowerCase()] || 'check';
-              return (
-                <View key={amenity} style={styles.amenityChip}>
-                  <Feather name={iconName as string} size={10} color={theme.textFaint} />
-                  <Text style={styles.amenityChipText}>{amenity}</Text>
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
-
-        {groupListingMatches[item.id] && groupListingMatches[item.id].length > 0 ? (
-          <View style={styles.listingMatchBox}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-              <Feather name="home" size={12} color={ACCENT} />
-              <Text style={{ color: ACCENT, fontSize: 12, fontWeight: '600' }}>
-                Matches {groupListingMatches[item.id].length} of your listing{groupListingMatches[item.id].length > 1 ? 's' : ''}
-              </Text>
-            </View>
-            {groupListingMatches[item.id].slice(0, 2).map(listing => (
-              <View key={listing.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            {matched.slice(0, 2).map(listing => (
+              <View key={listing.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {listing.photos && listing.photos.length > 0 ? (
-                  <Image source={{ uri: listing.photos[0] }} style={{ width: 32, height: 32, borderRadius: 6 }} />
+                  <Image source={{ uri: listing.photos[0] }} style={{ width: 40, height: 40, borderRadius: 8 }} />
                 ) : (
-                  <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: theme.border, alignItems: 'center', justifyContent: 'center' }}>
-                    <Feather name="home" size={14} color="#555" />
+                  <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: G1.canvas, alignItems: 'center', justifyContent: 'center' }}>
+                    <Feather name="home" size={16} color={G1.muted} />
                   </View>
                 )}
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: theme.text, fontSize: 12, fontWeight: '500' }} numberOfLines={1}>{listing.title}</Text>
-                  <Text style={{ color: '#888', fontSize: 11 }}>{listing.bedrooms}BR · ${listing.price ? listing.price.toLocaleString() : '?'}/mo</Text>
+                  <Text style={{ color: G1.ink, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{listing.title}</Text>
+                  <Text style={{ color: G1.muted, fontSize: 14 }}>{listing.bedrooms}BR · ${listing.price ? listing.price.toLocaleString() : '?'}/mo</Text>
                 </View>
               </View>
             ))}
           </View>
         ) : null}
-
-        {item.piRationale ? (
-          <Text style={styles.rationale} numberOfLines={2}>{item.piRationale}</Text>
-        ) : null}
-
-        {item.isForming && progress ? (
-          <View style={styles.progressSection}>
-            <View style={styles.progressHeader}>
-              <Feather name="loader" size={12} color={FORMING_COLOR} />
-              <Text style={styles.progressLabel}>
-                {progress.accepted}/{progress.total} members accepted
-              </Text>
-            </View>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, {
-                width: `${progress.total > 0 ? (progress.accepted / progress.total) * 100 : 0}%`,
-                backgroundColor: FORMING_COLOR,
-              }]} />
-            </View>
-          </View>
-        ) : null}
-
-        {isUnlocked ? (
-          <View style={{ marginTop: 8 }}>
-            {(item.members || []).map((member: any, idx: number) => (
-              <View key={idx} style={styles.memberRow}>
-                <LinearGradient colors={['#667eea', '#764ba2']} style={styles.memberAvatar}>
-                  <Text style={styles.memberInitial}>{(member.name || 'R').charAt(0).toUpperCase()}</Text>
-                </LinearGradient>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.memberName}>{member.name || 'Renter'}</Text>
-                  {member.bio ? <Text style={styles.memberOccupation}>{member.bio}</Text> : null}
-                </View>
-              </View>
-            ))}
-            <View style={styles.unlockedActions}>
-              <Pressable
-                style={[styles.messageGroupBtn, sentGroupIds.has(item.id) ? { backgroundColor: '#1a3a1a' } : null]}
-                onPress={() => sentGroupIds.has(item.id) ? null : openCompose(item)}
-                disabled={sentGroupIds.has(item.id) || outreachQuota?.suspended === true}
-              >
-                <Feather name={sentGroupIds.has(item.id) ? "check-circle" : "message-circle"} size={16} color={sentGroupIds.has(item.id) ? "#22c55e" : "#fff"} />
-                <Text style={[styles.messageGroupText, sentGroupIds.has(item.id) ? { color: '#22c55e' } : null]}>
-                  {sentGroupIds.has(item.id) ? 'Sent' : 'Message Group'}
-                </Text>
-              </Pressable>
-              <Pressable style={styles.inviteBtn} onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}>
-                <Feather name="send" size={16} color={ACCENT} />
-                <Text style={styles.inviteText}>Invite to Apply</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : item.isForming ? (
-          <View style={styles.formingFooter}>
-            <Feather name="eye" size={14} color={FORMING_COLOR} />
-            <Text style={[styles.formingFooterText, { color: FORMING_COLOR }]}>
-              Group is still forming — unlockable once all members accept
-            </Text>
-          </View>
-        ) : (
-          <View>
-            {!isUnlocked && item.members ? (
-              <View style={styles.blurredProfiles}>
-                {Array.from({ length: Math.min(item.memberCount, 3) }).map((_, i) => (
-                  <View key={i} style={styles.blurredAvatar}>
-                    <Feather name="user" size={18} color="#555" />
-                  </View>
-                ))}
-                <Text style={styles.blurredLabel}>Profiles hidden until unlocked</Text>
-              </View>
-            ) : null}
-            <Pressable
-              style={[styles.unlockBtn, isUnlocking ? { opacity: 0.5 } : null]}
-              onPress={() => handleUnlock(item)}
-              disabled={isUnlocking}
-            >
-              {isUnlocking ? (
-                <ActivityIndicator size="small" color={theme.text} />
-              ) : (
-                <>
-                  <Feather name="unlock" size={16} color={theme.text} />
-                  <Text style={styles.unlockBtnText}>
-                    {freeRemaining > 0 || freeRemaining === -1 || BETA_MODE
-                      ? 'Unlock Group — included in plan'
-                      : 'Monthly unlocks used'}
-                  </Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        )}
-      </View>
+        {item.isForming ? <Text style={{ color: G1.muted, fontSize: 14 }}>You can unlock this group once all members accept.</Text> : null}
+      </LiveG1Card>
     );
   };
 
@@ -877,7 +580,7 @@ export const HostGroupMatchesScreen = () => {
       {passedListing ? (
         <View style={styles.listingFilterBanner}>
           <Feather name="home" size={14} color={ACCENT} />
-          <Text style={{ color: '#ccc', fontSize: 12, flex: 1 }}>
+          <Text style={{ color: '#ccc', fontSize: 14, flex: 1 }}>
             Showing groups of <Text style={{ color: theme.text, fontWeight: '700' }}>{passedListing.bedrooms}</Text> for{' '}
             <Text style={{ color: theme.text, fontWeight: '600' }}>{passedListing.title}</Text>
           </Text>
@@ -1141,10 +844,10 @@ export const HostGroupMatchesScreen = () => {
               disabled={outreachMessage.trim().length < MIN_MSG_LENGTH || sending}
             >
               {sending ? (
-                <ActivityIndicator size="small" color={theme.text} />
+                <ActivityIndicator size="small" color="#111111" />
               ) : (
                 <>
-                  <Feather name="send" size={15} color={theme.text} />
+                  <Feather name="send" size={15} color="#111111" />
                   <Text style={styles.sendBtnText}>Send Message</Text>
                 </>
               )}
@@ -1157,7 +860,7 @@ export const HostGroupMatchesScreen = () => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: G1.canvas },
   filterBtn: { padding: 6 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
   loadingText: { color: theme.textFaint, fontSize: 14 },
@@ -1165,7 +868,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: AMBER_PI + '12', borderRadius: 10, padding: 12, marginBottom: 12,
   },
-  allowanceText: { flex: 1, color: theme.textMuted, fontSize: 12 },
+  allowanceText: { flex: 1, color: theme.textMuted, fontSize: 14 },
   listingFilterBanner: {
     backgroundColor: theme.card, borderRadius: 10, padding: 10, marginBottom: 10,
     flexDirection: 'row', alignItems: 'center', gap: 10,
@@ -1178,7 +881,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   tabChipActive: { backgroundColor: ACCENT + '20', borderColor: ACCENT + '40' },
-  tabChipText: { color: theme.textFaint, fontSize: 13, fontWeight: '600' },
+  tabChipText: { color: theme.textFaint, fontSize: 14, fontWeight: '600' },
   tabChipTextActive: { color: ACCENT },
   sortRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   sortChip: {
@@ -1187,7 +890,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   sortChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI + '40' },
-  sortChipText: { color: theme.textFaint, fontSize: 12, fontWeight: '600' },
+  sortChipText: { color: theme.textFaint, fontSize: 14, fontWeight: '600' },
   sortChipTextActive: { color: AMBER_PI },
   card: {
     backgroundColor: theme.card, borderRadius: 14, padding: 16, marginBottom: 12,
@@ -1202,32 +905,32 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
   },
-  badgeText: { fontSize: 11, fontWeight: '600' },
+  badgeText: { fontSize: 14, fontWeight: '600' },
   scoreRing: {
     width: 42, height: 42, borderRadius: 21, borderWidth: 2.5,
     alignItems: 'center', justifyContent: 'center',
   },
   scoreText: { fontSize: 14, fontWeight: '700' },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  infoText: { color: theme.textFaint, fontSize: 12 },
+  infoText: { color: theme.textFaint, fontSize: 14 },
   amenityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
   amenityChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: theme.borderFaint, borderRadius: 6,
     paddingHorizontal: 6, paddingVertical: 3,
   },
-  amenityChipText: { color: theme.textFaint, fontSize: 10 },
+  amenityChipText: { color: theme.textFaint, fontSize: 14 },
   listingMatchBox: {
     backgroundColor: '#0d1117', borderRadius: 8, padding: 10, marginTop: 8,
     borderWidth: 1, borderColor: ACCENT + '25',
   },
   rationale: {
-    color: theme.textFaint, fontSize: 12, lineHeight: 17,
+    color: theme.textFaint, fontSize: 14, lineHeight: 17,
     marginTop: 6, marginBottom: 8, fontStyle: 'italic',
   },
   progressSection: { marginTop: 8, marginBottom: 4 },
   progressHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  progressLabel: { color: theme.textMuted, fontSize: 12, fontWeight: '500' },
+  progressLabel: { color: theme.textMuted, fontSize: 14, fontWeight: '500' },
   progressBar: {
     height: 4, backgroundColor: theme.surface2, borderRadius: 2,
     overflow: 'hidden',
@@ -1242,7 +945,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: theme.borderLight, alignItems: 'center', justifyContent: 'center',
   },
-  blurredLabel: { color: theme.textSecondary, fontSize: 12, fontStyle: 'italic', flex: 1 },
+  blurredLabel: { color: theme.textSecondary, fontSize: 14, fontStyle: 'italic', flex: 1 },
   unlockBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 12, marginTop: 4,
@@ -1255,7 +958,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   memberInitial: { color: theme.text, fontSize: 15, fontWeight: '700' },
   memberName: { color: theme.text, fontSize: 14, fontWeight: '600' },
-  memberOccupation: { color: '#888', fontSize: 12 },
+  memberOccupation: { color: '#888', fontSize: 14 },
   unlockedActions: { flexDirection: 'row', gap: 12, marginTop: 8 },
   messageGroupBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
@@ -1272,7 +975,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingVertical: 10, paddingHorizontal: 4, marginTop: 4,
   },
-  formingFooterText: { fontSize: 12, flex: 1 },
+  formingFooterText: { fontSize: 14, flex: 1 },
   emptyContainer: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
   emptyIconWrap: {
     width: 72, height: 72, borderRadius: 36,
@@ -1280,7 +983,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   emptyTitle: { color: theme.text, fontSize: 17, fontWeight: '600', marginBottom: 8 },
   emptySubtitle: {
-    color: theme.textFaint, fontSize: 13, textAlign: 'center', lineHeight: 19,
+    color: theme.textFaint, fontSize: 14, textAlign: 'center', lineHeight: 19,
   },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   modalContent: {
@@ -1288,7 +991,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: 20, paddingBottom: 40,
   },
   modalTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 20 },
-  modalLabel: { color: theme.textMuted, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  modalLabel: { color: theme.textMuted, fontSize: 14, fontWeight: '600', marginBottom: 8 },
   modalInput: {
     backgroundColor: theme.borderSubtle, borderRadius: 10, padding: 12,
     color: theme.text, fontSize: 14, marginBottom: 16, borderWidth: 1,
@@ -1302,7 +1005,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: theme.surface2,
   },
   sizeChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI },
-  sizeChipText: { color: theme.textFaint, fontSize: 13 },
+  sizeChipText: { color: theme.textFaint, fontSize: 14 },
   sizeChipTextActive: { color: AMBER_PI, fontWeight: '600' },
   modalActions: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   modalClearBtn: {
@@ -1322,7 +1025,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.card, marginHorizontal: 16, marginTop: 8,
     borderRadius: 10, padding: 10, borderWidth: 1, borderColor: theme.borderSubtle,
   },
-  quotaText: { color: theme.textMuted, fontSize: 12, marginRight: 4 },
+  quotaText: { color: theme.textMuted, fontSize: 14, marginRight: 4 },
   quotaTrack: {
     flex: 1, height: 4, borderRadius: 2, backgroundColor: theme.surface2,
     flexDirection: 'row', overflow: 'hidden',
@@ -1333,7 +1036,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: '#2a1515', marginHorizontal: 16, marginTop: 8,
     borderRadius: 10, padding: 10, borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)',
   },
-  suspendedText: { flex: 1, color: '#ef4444', fontSize: 12 },
+  suspendedText: { flex: 1, color: '#ef4444', fontSize: 14 },
   composeSheet: {
     backgroundColor: theme.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     padding: 20, paddingBottom: 40,
@@ -1344,7 +1047,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   composeTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
   composeHint: {
-    color: theme.textFaint, fontSize: 13, lineHeight: 18, marginBottom: 14,
+    color: theme.textFaint, fontSize: 14, lineHeight: 18, marginBottom: 14,
   },
   composeInput: {
     backgroundColor: theme.borderSubtle, borderRadius: 12, padding: 14,
@@ -1354,15 +1057,15 @@ const createStyles = (theme: any) => StyleSheet.create({
   charRow: {
     flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, marginBottom: 4,
   },
-  charCount: { fontSize: 12 },
-  charMax: { color: theme.textFaint, fontSize: 12 },
+  charCount: { fontSize: 14 },
+  charMax: { color: theme.textFaint, fontSize: 14 },
   warningRow: {
     flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8,
   },
-  warningText: { color: '#f59e0b', fontSize: 12 },
+  warningText: { color: '#f59e0b', fontSize: 14 },
   sendBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 14, marginTop: 8,
   },
-  sendBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  sendBtnText: { color: '#111111', fontSize: 15, fontWeight: '700' },
 });

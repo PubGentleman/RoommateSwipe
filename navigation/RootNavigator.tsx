@@ -100,6 +100,7 @@ import WebRequestJoinGroupScreen from '../screens/web/WebRequestJoinGroupScreen'
 import WebJoinRequestsScreen from '../screens/web/WebJoinRequestsScreen';
 import WebGroupInviteScreen from '../screens/web/WebGroupInviteScreen';
 import WebGroupInfoScreen from '../screens/web/WebGroupInfoScreen';
+import WebRoommateGroupDetailScreen from '../screens/web/WebRoommateGroupDetailScreen';
 import WebNewGroupScreen from '../screens/web/WebNewGroupScreen';
 import WebListingPerformanceScreen from '../screens/web/WebListingPerformanceScreen';
 import WebComparativeInsightsScreen from '../screens/web/WebComparativeInsightsScreen';
@@ -236,6 +237,7 @@ export type RootStackParamList = {
   WebMessages: undefined;
   WebMyApartments: undefined;
   WebProfileBoost: undefined;
+  WebRoommateGroupDetail: { id: string; groupId?: string; listing?: any };
 };
 
 // /diagnostic exposes account and database details: admins only (same guard as /admin).
@@ -615,6 +617,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebJoinRequests" component={signedOutScreen('WebJoinRequests', WebJoinRequestsScreen)} />
             <Stack.Screen name="WebGroupInvite" component={signedOutScreen('WebGroupInvite', WebGroupInviteScreen)} />
             <Stack.Screen name="WebGroupInfo" component={signedOutScreen('WebGroupInfo', WebGroupInfoScreen)} />
+            <Stack.Screen name="WebRoommateGroupDetail" component={signedOutScreen('WebRoommateGroupDetail', WebRoommateGroupDetailScreen)} />
             <Stack.Screen name="WebNewGroup" component={signedOutScreen('WebNewGroup', WebNewGroupScreen)} />
             <Stack.Screen name="WebListingPerformance" component={signedOutScreen('WebListingPerformance', WebListingPerformanceScreen)} />
             <Stack.Screen name="WebComparativeInsights" component={signedOutScreen('WebComparativeInsights', WebComparativeInsightsScreen)} />
@@ -955,6 +958,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebJoinRequests" component={roleScreen('WebJoinRequests', WebJoinRequestsScreen)} />
             <Stack.Screen name="WebGroupInvite" component={roleScreen('WebGroupInvite', WebGroupInviteScreen)} />
             <Stack.Screen name="WebGroupInfo" component={WebGroupInfoScreen} />
+            <Stack.Screen name="WebRoommateGroupDetail" component={roleScreen('WebRoommateGroupDetail', WebRoommateGroupDetailScreen)} />
             <Stack.Screen name="WebNewGroup" component={roleScreen('WebNewGroup', WebNewGroupScreen)} />
             <Stack.Screen name="WebListingPerformance" component={roleScreen('WebListingPerformance', WebListingPerformanceScreen)} />
             <Stack.Screen name="WebComparativeInsights" component={roleScreen('WebComparativeInsights', WebComparativeInsightsScreen)} />

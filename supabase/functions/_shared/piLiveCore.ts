@@ -18,6 +18,7 @@
  */
 import { mentionsProtectedCharacteristic, FAIR_HOUSING_PROMPT_RULE } from './matching/fairHousing.ts';
 import { scrubFreeText } from './matching/pi.ts';
+import { PI_PROXIMITY_RULE, enforcePiProximity } from './piProximity.ts';
 import { BLOCKED_AI_PROFILE_FIELDS } from '../ai-neighborhood-info/listingQuery.ts';
 import { findForbiddenPromptField } from './ai.ts';
 
@@ -436,6 +437,7 @@ const BREAKDOWN_SYSTEM =
   'You are Pi, the Rhome housing assistant. Write a plain-English breakdown of ONE rental listing for a renter, using ONLY the listing facts given. ' +
   'Do not invent numbers, places, transit lines or rules. Do not discuss or describe any person (host, roommates or renter). ' +
   'Never negotiate rent or lease terms and never give payment instructions. Keep each field to one or two short sentences. ' +
+  PI_PROXIMITY_RULE + ' ' +
   FAIR_HOUSING_PROMPT_RULE + ' ' +
   'Return ONLY JSON: {"summary": string, "rent": string, "roomType": string, "neighborhoodLogistics": string, "moveInAndLease": string, "houseRules": string, "hostQuestions": [string, string]}. ' +
   'hostQuestions are exactly 2 smart, practical questions the renter should ask the host.';
@@ -463,10 +465,10 @@ export function normalizeBreakdown(model: unknown, base: ListingBreakdown): List
     ? rawRoomType.replace(/entire apartment sublet/gi, 'Entire apartment')
     : rawRoomType.replace(/entire_apartment/gi, 'Entire apartment').replace(/private_room/gi, 'Private room').replace(/shared_room/gi, 'Shared room');
   return {
-    summary: formatIsoDatesInText(safeLine(m.summary, base.summary)),
+    summary: enforcePiProximity(formatIsoDatesInText(safeLine(m.summary, base.summary))),
     rent: formatRentText(safeLine(m.rent, base.rent)),
     roomType: cleanRoomType,
-    neighborhoodLogistics: safeLine(m.neighborhoodLogistics, base.neighborhoodLogistics),
+    neighborhoodLogistics: enforcePiProximity(safeLine(m.neighborhoodLogistics, base.neighborhoodLogistics)),
     moveInAndLease: formatIsoDatesInText(safeLine(m.moveInAndLease, base.moveInAndLease)),
     houseRules: safeLine(m.houseRules, base.houseRules),
     hostQuestions: qs.length === 2 ? qs : [...base.hostQuestions],
@@ -482,7 +484,7 @@ const QA_SYSTEM =
   'in at most 120 words, using only the logistics and lifestyle facts provided and general, widely known NYC housing knowledge. ' +
   'If you are not sure about a number (for example typical rents), say it is an estimate and suggest checking current listings. ' +
   'Never describe, guess or ask about any person\'s identity. Never negotiate leases, quote legal advice, or handle or recommend sending money. ' +
-  FAIR_HOUSING_PROMPT_RULE;
+  FAIR_HOUSING_PROMPT_RULE + ' ' + PI_PROXIMITY_RULE;
 
 export type QaChipContext = {
   chip?: PiLiveChip | null;

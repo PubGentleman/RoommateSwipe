@@ -115,6 +115,7 @@ import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicCo
 import { RhomeLogo } from '../../components/RhomeLogo';
 import { AppHeader, HeaderIconButton } from '../../components/AppHeader';
 import { NativeDiscoverFilterStrip, useNativeDiscoverSearch } from '../../components/NativeDiscoverChrome';
+import { placesMapToggleChip } from '../../utils/placesMapToggle';
 import { useDiscoverEmbedded } from '../../contexts/DiscoverEmbedContext';
 import { useFeedBadge } from '../../contexts/FeedBadgeContext';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
@@ -2793,6 +2794,11 @@ export const ExploreScreen = () => {
           <NativeDiscoverFilterStrip
             count={hasActiveFilters() ? 1 : 0}
             onOpenFilters={handleFilterPress}
+            pinned={placesMapToggleChip(displayMode, (mode) => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              if (mode === 'map' && viewMode === 'forYou') setViewMode('all');
+              setDisplayMode(mode);
+            })}
             chips={[
               // CTO-168 (Errol): All / Rooms / Whole Apts first, right next to Filters. Whole-apartment seekers only see Whole Apts.
               ...getVisibleMarketplacePills(isEntireApartmentSeeker)

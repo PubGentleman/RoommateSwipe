@@ -1,54 +1,41 @@
-import { safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { recordPiBrowseContext } from '../../utils/piStarterPrompts';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, Modal, TextInput } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { Feather } from '@expo/vector-icons';
-import { H, R, HostShell, Card } from './host/_shell';
+import { HostShell, Card } from './host/_shell';
 import { notify } from './_actions';
+import { useAuth } from '../../contexts/AuthContext';
 import { getGroupById, getGroupMembers } from '../../services/preformedGroupService';
-import { getOpenGroupPublic } from '../../services/groupService';
+import { getOpenGroupPublic, getOpenGroupsPublic } from '../../services/groupService';
+import { checkGroupCooldown, getOutreachQuotaStatus, sendProactiveOutreach, type OutreachQuotaStatus } from '../../services/hostOutreachService';
+import { resolveEffectiveAgentPlan } from '../../utils/planResolver';
+import { canUseProactiveOutreach, type HostPlan } from '../../constants/planLimits';
 import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
+import { G1GroupDetail } from '../../components/groups/G1GroupDetail';
+import { G1Actions } from '../../components/groups/G1GroupCard';
+import { useG1Group, useG1Shortlist } from '../../hooks/useG1Group';
+import { G1, fromGroupRow, fromPreformed, type G1Group } from '../../utils/groupG1';
+import { shareGroupLink } from '../shared/RoommateGroupDetailScreen';
 
-import { palette } from '../../constants/tokens';
-const GREEN = '#4ADE80';
-const RED = '#E04848';
-const AMBER = '#B45309';
-
-const GRADIENTS: [string, string][] = [
-  ['#667EEA', '#764BA2'],
-  ['#F59E0B', '#EF4444'],
-  ['#4ADE80', '#3B82F6'],
-  ['#EC4899', palette.amber],
-  ['#06B6D4', '#3B82F6'],
-];
+const MIN_MSG_LENGTH = 50;
+const EMPTY: G1Group = { id: '', name: '', members: [], memberCount: 0, maxMembers: 4, neighborhoods: [], vibes: [] };
 
 function fmtDate(v?: string) {
   const d = parseLocalDate(v);
   return d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
 }
 
-function scoreFor(group: PreformedGroup, joined: number): number {
-  let score = 60;
-  if (joined >= group.group_size) score += 15;
-  else if (joined >= Math.ceil(group.group_size * 0.66)) score += 8;
-  if (group.combined_budget_min && group.combined_budget_max) score += 6;
-  if (group.move_in_date) score += 6;
-  if (group.preferred_neighborhoods && group.preferred_neighborhoods.length > 0) score += 5;
-  if (group.desired_bedroom_count) score += 4;
-  if (group.status === 'ready' || group.status === 'searching') score += 4;
-  return Math.min(99, score);
-}
-
 export default function WebRenterGroupDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
+  const { user, getHostPlan } = useAuth() as any;
   const groupId: string | undefined = route?.params?.groupId || route?.params?.id;
   const action: string | undefined = route?.params?.action;
 
   const [group, setGroup] = useState<PreformedGroup | null>(null);
   const [members, setMembers] = useState<PreformedGroupMember[]>([]);
+  const [openRow, setOpenRow] = useState<any | null>(null);
   // Pi intelligent starter pills: remember that the user was browsing groups (no group data stored).
   useEffect(() => {
     if (!group?.id) return;
@@ -57,23 +44,35 @@ export default function WebRenterGroupDetailScreen() {
   }, [group?.id]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [quota, setQuota] = useState<OutreachQuotaStatus | null>(null);
 
-  const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
+  const hostPlan = (getHostPlan?.() ?? 'free') as string;
+  const agentPlan = user?.hostType === 'agent' ? resolveEffectiveAgentPlan(user) : undefined;
+  const plan = (agentPlan || hostPlan) as HostPlan;
+  const canOutreach = canUseProactiveOutreach(plan);
+
+  const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebGroupMatches'); } catch { /* no-op */ } };
   const compose = () => {
-    if (!groupId) return;
-    try { navigation.navigate('WebMessages' as any, { groupId }); } catch { notify('Open Messages to compose'); }
+    if (!groupId || sent) return;
+    if (!canOutreach) { try { navigation.navigate('WebHostPricing' as any); } catch { notify('Upgrade to message renter groups'); } return; }
+    setMessage('');
+    setComposing(true);
   };
 
   const load = useCallback(async () => {
     if (!groupId) { setErr('No group selected'); setLoading(false); return; }
-    setLoading(true); setErr(null);
+    setLoading(true); setErr(null); setOpenRow(null);
     try {
       let [g, ms] = await Promise.all([
         getGroupById(groupId).catch(() => null),
         getGroupMembers(groupId).catch(() => []),
       ]);
       if (!g) {
-        // Pass 22: discoverable renter groups live in `groups`, not preformed_groups. Use the public preview (no member list).
+        // Pass 22: discoverable renter groups live in `groups`, not preformed_groups. Use the public preview.
         const preview: any = await getOpenGroupPublic(groupId).catch(() => null);
         if (preview) {
           g = {
@@ -89,6 +88,8 @@ export default function WebRenterGroupDetailScreen() {
             member_count: preview.memberCount,
           } as any;
           ms = [];
+          const rows = await getOpenGroupsPublic().catch(() => []);
+          setOpenRow(rows.find((r) => r.id === groupId) || { id: preview.id, name: preview.name, member_count: preview.memberCount, max_members: preview.memberLimit, budget_min: preview.minBudget, city: preview.targetNeighborhood });
         }
       }
       setGroup(g); setMembers(g ? (ms || []) : []);
@@ -101,6 +102,12 @@ export default function WebRenterGroupDetailScreen() {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    if (!user?.id || !groupId) return;
+    getOutreachQuotaStatus(user.id, plan as string).then(setQuota).catch(() => {});
+    checkGroupCooldown(user.id, groupId).then((ok) => setSent(!ok)).catch(() => {});
+  }, [user?.id, groupId, plan]);
+
   const autoComposeRef = React.useRef(false);
   useEffect(() => {
     if (autoComposeRef.current) return;
@@ -110,192 +117,94 @@ export default function WebRenterGroupDetailScreen() {
     }
   }, [action, groupId, group]);
 
-  const joined = members.filter(m => m.status === 'joined').length;
-  const budgetLabel = group?.combined_budget_min && group?.combined_budget_max
-    ? `$${group.combined_budget_min.toLocaleString()}–$${group.combined_budget_max.toLocaleString()}/mo`
-    : 'Budget flexible';
-  const moveIn = fmtDate(group?.move_in_date);
-  const neigh = group?.preferred_neighborhoods?.[0] || group?.city || '';
-  const bedrooms = group?.desired_bedroom_count;
-  const score = group ? scoreFor(group, joined) : 0;
+  const base = useMemo<G1Group | null>(() => {
+    if (!group) return null;
+    if (openRow) return { ...fromGroupRow(openRow), typeLabel: 'Renter' };
+    return { ...fromPreformed(group, members), typeLabel: 'Pre-formed' };
+  }, [group, members, openRow]);
+  const { group: model } = useG1Group(base || EMPTY, user, { host: true, withFit: false });
+  const shortlist = useG1Shortlist(base ? model : null, user?.id, openRow ? 'group' : 'preformed');
+
+  const send = async () => {
+    if (!user?.id || !groupId) return;
+    const trimmed = message.trim();
+    if (trimmed.length < MIN_MSG_LENGTH) { notify(`Message must be at least ${MIN_MSG_LENGTH} characters`); return; }
+    setSending(true);
+    try {
+      await sendProactiveOutreach(user.id, groupId, trimmed, plan as string);
+      setSent(true); setComposing(false); setMessage('');
+      notify('Message sent');
+    } catch (e: any) {
+      const map: Record<string, string> = {
+        MESSAGE_TOO_SHORT: `Message must be at least ${MIN_MSG_LENGTH} characters`,
+        DAILY_LIMIT_REACHED: 'Daily outreach limit reached',
+        HOURLY_LIMIT_REACHED: 'Hourly outreach limit reached — try again later',
+        GROUP_COOLDOWN: 'You already messaged this group recently',
+        SUSPENDED: 'Outreach is suspended on your account',
+      };
+      notify(map[e?.message] || 'Could not send message');
+    } finally { setSending(false); }
+  };
+
+  const status = group ? ({ forming: 'Forming', ready: 'Ready', searching: 'Searching', applied: 'Applied', placed: 'Moved in' } as Record<string, string>)[group.status] || null : null;
+  const closed = group?.open_to_requests === false;
+  const pending = members.filter((m) => m.status === 'invited');
 
   return (
-    <HostShell activeKey="WebBrowseRenterGroups" noPadding>
-      <View style={s.layout}>
-        <Pressable onPress={back}><Text style={s.back}>← Back to Matches</Text></Pressable>
-
-        {loading ? (
-          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={H.primary} /></View>
-        ) : err || !group ? (
-          <Card style={{ padding: 18 }}>
-            <Text style={{ color: '#B91C1C', fontWeight: '700' }}>{err || 'Group not found'}</Text>
-            {groupId ? (
-              <Pressable onPress={load} style={{ marginTop: 10, alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: H.line }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: H.ink2 }}>Retry</Text>
-              </Pressable>
-            ) : null}
-          </Card>
-        ) : (
-          <>
-            <Card style={{ padding: 20, marginBottom: 16 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <View
-                  style={[
-                    s.scoreBadge,
-                    Platform.OS === 'web'
-                      ? ({ backgroundImage: 'linear-gradient(135deg, #4ADE80, #22C55E)' } as any)
-                      : { backgroundColor: GREEN },
-                  ]}
-                >
-                  <Text style={s.scoreText}>{score}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.groupTitle}>
-                    {group.name || `${group.group_size} Roommates${neigh ? ` · ${neigh}` : ''}`}
-                  </Text>
-                  <Text style={s.groupSubtitle}>
-                    {group.status === 'forming' ? 'Forming' : group.status === 'ready' ? 'Ready' : group.status === 'searching' ? 'Searching' : group.status === 'applied' ? 'Applied' : 'Moved in'}
-                    {bedrooms ? ` · ${bedrooms} bedroom${bedrooms === 1 ? '' : 's'}` : ''}
-                  </Text>
-                </View>
-              </View>
-              <View style={s.metaRow}>
-                <Text style={s.metaItem}>{budgetLabel}</Text>
-                {moveIn ? <Text style={s.metaItem}>Move-in: {moveIn}</Text> : null}
-                <Text style={s.metaItem}>{joined}/{group.group_size} confirmed</Text>
-              </View>
-            </Card>
-
-            <Section title={`MEMBERS (${members.length})`}>
-              {members.length === 0 ? (
-                <Card style={{ padding: 16 }}>
-                  <Text style={{ fontSize: 13, color: H.ink3 }}>No members yet.</Text>
-                </Card>
-              ) : (
-                members.map((m, idx) => <MemberCard key={m.id} m={m} idx={idx} />)
-              )}
-            </Section>
-
-            <Section title="SEND A MESSAGE">
-              <Card style={{ padding: 16 }}>
-                <View style={s.outreachStatus}>
-                  <Feather name="mail" size={14} color={H.ink2} />
-                  <Text style={s.outreachStatusText}>
-                    {group.open_to_requests === false
-                      ? 'This group is not accepting new outreach'
-                      : 'Reach out to the group lead with your listing'}
-                  </Text>
-                </View>
-                <Text style={s.quotaText}>Outreach quota varies by plan · Upgrade for unlimited</Text>
-                <Pressable
-                  onPress={compose}
-                  style={[
-                    s.composeBtn,
-                    Platform.OS === 'web'
-                      ? ({ backgroundImage: `linear-gradient(90deg, ${H.primary}, #FF8A7A)` } as any)
-                      : { backgroundColor: H.primary },
-                  ]}
-                >
-                  <Text style={s.composeText}>Compose Message</Text>
-                </Pressable>
-              </Card>
-            </Section>
-          </>
-        )}
-      </View>
+    <HostShell activeKey="WebBrowseRenterGroups" noPadding scroll={false} bg={G1.canvas}>
+      {loading ? (
+        <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={G1.coral} /></View>
+      ) : err || !group ? (
+        <Card style={{ padding: 18, margin: 16 }}>
+          <Text style={{ color: '#B91C1C', fontWeight: '700', fontSize: 15 }}>{err || 'Group not found'}</Text>
+          <View style={{ marginTop: 12 }}>
+            <G1Actions actions={[{ key: 'back', label: 'Back', onPress: back }, ...(groupId ? [{ key: 'retry', label: 'Retry', kind: 'primary' as const, onPress: load }] : [])]} />
+          </View>
+        </Card>
+      ) : (
+        <G1GroupDetail
+          group={model}
+          host
+          status={status}
+          onBack={back}
+          onShare={async () => { const r = await shareGroupLink(model, `/host/groups/${model.id}`); if (r) notify(r); }}
+          listings={shortlist.items}
+          listingsTitle={shortlist.title}
+          onListing={(l) => navigation.navigate('WebListingDetail', { listingId: l.id })}
+          actions={[{ key: 'message', label: sent ? 'Message sent' : 'Message this group', icon: sent ? 'check' : 'message-circle', kind: 'primary', disabled: sent || closed || quota?.suspended === true, onPress: compose, testID: 'g1-host-message' }]}
+          actionNote={closed ? 'This group is not accepting new outreach' : quota && canOutreach ? `${quota.remaining} of ${quota.dailyCap + quota.paidExtra} outreach messages left today` : 'Reach out to the group with your listing.'}
+        >
+          {pending.length ? (
+            <View style={s.pending}>
+              <Text style={s.h}>Invites pending</Text>
+              {pending.map((m) => <Text key={m.id} style={s.muted}>{`${m.name || 'Member'}${fmtDate(m.invited_at) ? ` · invited ${fmtDate(m.invited_at)}` : ''}`}</Text>)}
+            </View>
+          ) : null}
+        </G1GroupDetail>
+      )}
+      <Modal visible={composing} transparent animationType="fade" onRequestClose={() => setComposing(false)}>
+        <Pressable style={s.overlay} onPress={() => setComposing(false)}>
+          <Pressable style={s.sheet} onPress={() => {}}>
+            <Text style={s.h}>Message {model.name}</Text>
+            <TextInput value={message} onChangeText={setMessage} multiline editable={!sending} accessibilityLabel="Message to this group"
+              placeholder={`Introduce yourself and your listing. Min ${MIN_MSG_LENGTH} characters.`} placeholderTextColor={G1.muted} style={s.input} />
+            <Text style={s.muted}>{message.trim().length}/{MIN_MSG_LENGTH} chars</Text>
+            <G1Actions actions={[
+              { key: 'cancel', label: 'Cancel', disabled: sending, onPress: () => setComposing(false) },
+              { key: 'send', label: sending ? 'Sending…' : 'Send', icon: 'send', kind: 'primary', disabled: sending || message.trim().length < MIN_MSG_LENGTH || !(quota?.canSend ?? true), onPress: send },
+            ]} />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </HostShell>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={{ marginBottom: 20 }}>
-      <Text style={s.sectionTitle}>{title}</Text>
-      {children}
-    </View>
-  );
-}
-
-function MemberCard({ m, idx }: { m: PreformedGroupMember; idx: number }) {
-  const grad = GRADIENTS[idx % GRADIENTS.length];
-  const initial = safeInitials(m.name).charAt(0);
-  const status = m.status;
-  const sub = status === 'joined'
-    ? `Confirmed${m.joined_at ? ` · ${fmtDate(m.joined_at)}` : ''}`
-    : status === 'declined'
-    ? 'Declined invite'
-    : `Pending${m.invited_at ? ` · invited ${fmtDate(m.invited_at)}` : ''}`;
-  const badgeBg = status === 'joined'
-    ? 'rgba(74,222,128,0.12)'
-    : status === 'declined'
-    ? 'rgba(224,72,72,0.10)'
-    : 'rgba(251,191,36,0.14)';
-  const badgeColor = status === 'joined' ? GREEN : status === 'declined' ? RED : AMBER;
-  const badgeLabel = status === 'joined' ? 'In' : status === 'declined' ? 'Out' : 'Pending';
-
-  return (
-    <Card style={{ padding: 16, marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View
-          style={[
-            s.avatar,
-            { backgroundColor: grad[0] },
-            Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any) : null,
-          ]}
-        >
-          <Text style={s.avatarText}>{initial}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={s.memberName}>{m.name || 'Member'}</Text>
-          <Text style={s.memberDetail}>{sub}</Text>
-        </View>
-        <View style={[s.tinyBadge, { backgroundColor: badgeBg }]}>
-          <Text style={{ fontSize: 11, fontWeight: '800', color: badgeColor }}>{badgeLabel}</Text>
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 const s = StyleSheet.create({
-  layout: { maxWidth: 600, width: '100%', alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 32 },
-  back: { color: H.ink2, fontSize: 14, marginBottom: 16 },
-
-  scoreBadge: {
-    width: 52, height: 52, borderRadius: 26,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  scoreText: { fontSize: 18, fontWeight: '800', color: '#fff' },
-  groupTitle: { fontSize: 18, fontWeight: '800', color: H.ink },
-  groupSubtitle: { fontSize: 13, color: H.ink2, marginTop: 2 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  metaItem: { fontSize: 13, color: H.ink2 },
-
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: H.ink, marginBottom: 10, letterSpacing: 0.5 },
-
-  avatar: {
-    width: 48, height: 48, borderRadius: 24,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#667EEA',
-  },
-  avatarText: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  memberName: { fontSize: 15, fontWeight: '800', color: H.ink },
-  memberDetail: { fontSize: 13, color: H.ink2, marginTop: 1 },
-
-  tinyBadge: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 6 },
-
-  outreachStatus: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingVertical: 10, paddingHorizontal: 10, borderRadius: 10,
-    backgroundColor: H.bg2, marginBottom: 12,
-  },
-  outreachStatusText: { fontSize: 13, color: H.ink2 },
-  quotaText: { fontSize: 12, color: H.ink3, marginBottom: 10 },
-
-  composeBtn: {
-    width: '100%', paddingVertical: 14, borderRadius: 12,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: H.primary,
-  },
-  composeText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  pending: { backgroundColor: G1.card, borderRadius: 16, padding: 16, gap: 6 },
+  h: { fontSize: 18, fontWeight: '800', color: G1.ink },
+  muted: { fontSize: 14, color: G1.muted },
+  overlay: { flex: 1, backgroundColor: 'rgba(17,17,17,0.5)', alignItems: 'center', justifyContent: 'center', padding: 16 },
+  sheet: { backgroundColor: G1.card, borderRadius: 16, padding: 20, gap: 12, width: '100%', maxWidth: 520 },
+  input: { minHeight: 140, padding: 14, borderWidth: 1, borderColor: G1.outline, borderRadius: 12, fontSize: 16, color: G1.ink, textAlignVertical: 'top' },
 });

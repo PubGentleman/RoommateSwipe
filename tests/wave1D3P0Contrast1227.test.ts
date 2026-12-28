@@ -68,7 +68,7 @@ describe('P0-4 Web Groups buttons', () => {
   it('Approve, Join and active tab labels use ink on coral', () => {
     expect(src).toContain("<Text style={{ color: C.onPrimary, fontWeight: '700' }}>Approve</Text>");
     expect(src).toContain("<Text style={{ color: C.onPrimary, fontWeight: '700' }}>{busy ? 'Working…' : 'Join'}</Text>");
-    expect(src).toContain("tabBtnTextActive: { color: C.onPrimary");
+    expect(src).toContain("tabBtnTextActive: { color: '#111111'");
   });
 });
 

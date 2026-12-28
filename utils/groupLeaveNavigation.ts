@@ -6,7 +6,7 @@
 export function goToGroupsAfterLeave(navigation: any, fallback?: () => void) {
   try {
     const state = navigation.getState?.();
-    const routes: any[] = (state?.routes || []).filter((r: any) => r.name !== 'WebGroupInfo' && r.name !== 'WebMyGroup');
+    const routes: any[] = (state?.routes || []).filter((r: any) => r.name !== 'WebGroupInfo' && r.name !== 'WebMyGroup' && r.name !== 'WebRoommateGroupDetail');
     if (typeof navigation.reset === 'function' && Array.isArray(state?.routes)) {
       const idx = routes.map((r: any) => r.name).lastIndexOf('WebGroups');
       const next = idx >= 0 ? routes.slice(0, idx + 1) : [...routes, { name: 'WebGroups' }];

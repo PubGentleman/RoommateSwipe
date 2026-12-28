@@ -51,6 +51,7 @@ const LINKED: Record<string, string> = {
   WebJoinRequests: 'group/:id/join-requests',
   WebGroupInvite: 'group-invite/:id',
   WebGroupInfo: 'group/:id/info',
+  WebRoommateGroupDetail: 'group/:id/detail',
   WebApartmentGroup: 'groups/apartment',
   WebNewGroup: 'groups/new',
   WebOpenGroups: 'groups/open',

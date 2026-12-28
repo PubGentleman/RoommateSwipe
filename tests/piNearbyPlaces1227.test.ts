@@ -1,3 +1,5 @@
+import { PI_WALK_LIMIT_MIN, PI_PROXIMITY_RULE, piProximityFromWalk, enforcePiProximity } from '../supabase/functions/_shared/piProximity';
+import { buildQaPrompt } from '../supabase/functions/_shared/piLiveCore';
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,10 +68,27 @@ describe('distance and walking time', () => {
     expect(walkingMinutes(800)).toBe(10);
     expect(formatWalk(400)).toBe('5 min walk');
   });
-  it('formats feet, miles with blocks, and miles', () => {
-    expect(formatDistance(60)).toMatch(/ft$/);
-    expect(formatDistance(400)).toMatch(/mi \(about \d+ blocks\)/);
-    expect(formatDistance(2400)).toMatch(/^1\.5 mi$/);
+  it('formats proximity as travel time, never raw distance', () => {
+    expect(formatDistance(60)).toBe('1 min walk');
+    expect(formatDistance(400)).toBe('5 min walk');
+    expect(formatDistance(2400)).toMatch(/min by (car|subway|bus)$/);
+  });
+  it('switches from walking to car or transit above the 15-minute threshold', () => {
+    expect(PI_WALK_LIMIT_MIN).toBe(15);
+    expect(formatDistance(15 * 80)).toBe('15 min walk');
+    expect(piProximityFromWalk(15)).toBe('15 min walk');
+    expect(formatDistance(16 * 80)).toBe('about 5 min by car');
+    expect(piProximityFromWalk(16, 'subway')).toMatch(/^\d+ min by subway$/);
+    expect(piProximityFromWalk(40)).toMatch(/^\d+ min by subway$/);
+    for (const m of [50, 400, 1200, 1280, 5000]) expect(formatDistance(m)).not.toMatch(/\b(ft|feet|m|meters?|mi|miles?)\b/);
+  });
+  it('enforces the proximity guardrail in the pi-live-qa prompt and answers', () => {
+    expect(buildQaPrompt({ question: 'Where is the nearest park?' }).system).toContain(PI_PROXIMITY_RULE);
+    expect(enforcePiProximity('The park is 400 meters away.')).toBe('The park is 5 min walk away.');
+    expect(enforcePiProximity('Groceries are 1,300 ft from here.')).toBe('Groceries are 5 min walk from here.');
+    expect(enforcePiProximity('The museum is a 25 min walk.')).toBe('The museum is about 8 min by car.');
+    expect(enforcePiProximity('The cafe is a 15 min walk.')).toBe('The cafe is a 15 min walk.');
+    expect(enforcePiProximity('A 600 sq ft studio.')).toBe('A 600 sq ft studio.');
   });
 });
 
@@ -274,7 +293,7 @@ describe('client wiring across all four surfaces', () => {
   });
   it('Pi feed sends listingId and shows nearby chips in listing context', () => {
     const src = read('components/pi/PiDailyFeedView.tsx');
-    expect(src).toContain('listingId: listingContextId ?? undefined');
+    expect(src).toContain('listingId: listingContextId ?? areaContext');
     expect(src).toContain('PI_NEARBY_CHIPS');
     expect(PI_NEARBY_CHIPS.map((c) => c.label)).toEqual(['Nearest grocery store?', 'Closest park nearby?', 'Bars & restaurants nearby?', 'Closest subway?']);
     expect(read('screens/renter/AIAssistantScreen.tsx')).toContain('PiDailyFeedView');

@@ -5,8 +5,9 @@ import { View, Text, StyleSheet, Pressable, Dimensions, ActivityIndicator, TextI
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { whatIDoLine } from '../../utils/matchingCore';
 import WebGroupsScreen from '../web/WebGroupsScreen';
-import { GroupMemberStack } from '../../components/groups/GroupMemberStack';
-import { GroupMembersDetailList } from '../../components/groups/GroupMembersDetailList';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { G1Actions, type G1Status } from '../../components/groups/G1GroupCard';
+import { fromGroupRow, toMember, type G1Group } from '../../utils/groupG1';
 import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, useAnimatedScrollHandler, withSpring, withTiming, runOnJS, interpolate, Extrapolation } from 'react-native-reanimated';
@@ -60,7 +61,7 @@ export const GroupsScreen = () => {
   if (Platform.OS === 'web') return <WebGroupsScreen />;
   const { theme, isDark } = useTheme();
   // Wave 1 D3 P0: native light primary is coralDeep #BD2B24 (white 5.9:1); dark primary is coral #FF5A4A (ink 6.1:1).
-  const onPrimaryFill = isDark ? '#111111' : '#FFFFFF';
+  const onPrimaryFill = '#111111';
   const styles = createStyles(theme);
   const { user, purchaseUndoPass, hasActiveUndoPass, blockUser: blockUserLocal } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
@@ -738,7 +739,7 @@ export const GroupsScreen = () => {
   };
 
   const openGroupDetail = () => {
-    setShowGroupDetail(true);
+    if (currentGroup) (navigation as any).navigate('RoommateGroupDetail', { groupId: currentGroup.id });
   };
 
   const tap = Gesture.Tap()
@@ -971,255 +972,68 @@ export const GroupsScreen = () => {
     );
   };
 
+  const toG1 = (group: Group): G1Group => {
+    const cached = nativeCardMembers[group.id];
+    const ids: string[] = (group.members || []).map((m: any) => (typeof m === 'string' ? m : m?.userId || m?.id)).filter(Boolean);
+    const members = cached && cached.length
+      ? cached.map((m: any) => toMember(m, user))
+      : ids.map((id) => {
+          const p: any = profileCache.find((x) => x.id === id);
+          return toMember({ id, name: p?.name || 'Member', photo: p?.photos?.[0] || p?.profilePicture || null, role: id === group.createdBy ? 'admin' : 'member', verified: p ? getVerificationLevel(p.verification) >= 2 : false }, user);
+        });
+    return fromGroupRow({ ...group, members: [], memberCount: groupMemberCount(group) }, members);
+  };
+
   const renderMyGroup = (group: Group) => {
     const isCreator = group.createdBy === user?.id;
-    const memberProfiles = (group.members || [])
-      .map(id => profileCache.find(p => p.id === id))
-      .filter((p): p is NonNullable<typeof p> => p !== null && p !== undefined);
     const pendingCount = (group.pendingMembers || []).length;
     const filled = group.members.length || (group as any).memberCount || 0;
-    const total = group.maxMembers || 4;
-    const fillPercent = filled / total;
-
+    const roomsNeeded = Array.isArray(group.members) && group.members.length ? getGroupRoomsNeeded(group.members as any[]) : filled;
+    const likes = groupLikeCounts.get(group.id) ?? 0;
+    const health = groupHealthScores[group.id];
+    const quick = groupQuickStats[group.id];
+    const statuses: G1Status[] = [];
+    if (isCreator && likes > 0) statuses.push({ key: 'likes', label: `${likes > 9 ? '9+' : likes} interested`, icon: 'heart', tone: 'coral', onPress: () => navigation.navigate('InterestedUsers', { groupId: group.id, groupName: group.name }) });
+    if (pendingCount > 0) statuses.push({ key: 'pending', label: `${pendingCount} join request${pendingCount === 1 ? '' : 's'}`, icon: 'user-plus', tone: 'amber' });
+    if (group.linkedListing || group.listingId) statuses.push({ key: 'linked', label: 'Property linked', icon: 'home' });
+    if (health) statuses.push({ key: 'health', label: `Group health · ${health.statusLabel} · ${health.score}%`, icon: health.topConflict ? 'alert-circle' : 'activity' });
+    if (quick && quick.suggestedMemberCount > 0) statuses.push({ key: 'suggested', label: `${quick.suggestedMemberCount} suggested`, icon: 'user-plus', onPress: () => navigation.navigate('GroupInfo', { groupId: group.id, scrollTo: 'suggestions' }) });
+    if (quick && quick.matchingApartmentCount > 0) statuses.push({
+      key: 'apts', label: `${quick.matchingApartmentCount} apt${quick.matchingApartmentCount !== 1 ? 's' : ''} match`, icon: renterLimits.hasAIApartmentSuggestions ? 'home' : 'lock',
+      onPress: () => { if (renterLimits.hasAIApartmentSuggestions) navigation.navigate('GroupApartmentSuggestions', { groupId: group.id }); else navigation.navigate('Plans'); },
+    });
+    const openInfo = () => navigation.navigate('GroupInfo', { groupId: group.id, groupName: group.name });
     return (
-      <Pressable
+      <LiveG1Card
         key={group.id}
-        style={[styles.redesignCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-        onPress={() => navigation.navigate('GroupInfo', { groupId: group.id, groupName: group.name })}
-        accessibilityRole="button"
-        accessibilityLabel={`View ${group.name} and its members`}
         testID={`group-card-${group.id}`}
+        group={{ ...toG1(group), isAdmin: isCreator, roomsNeeded }}
+        variant="mine"
+        style={{ marginBottom: 16 }}
+        onOpen={() => (navigation as any).navigate('RoommateGroupDetail', { groupId: group.id })}
+        statuses={statuses}
+        rosterNote={filled <= 1 ? 'Looking for roommates' : undefined}
+        actions={[
+          { key: 'chat', label: 'Chat', icon: 'message-circle', kind: 'primary', onPress: () => handleOpenGroupChat(group) },
+          { key: 'manage', label: 'Manage', onPress: openInfo },
+          { key: 'info', icon: 'info', a11y: 'Group info', onPress: openInfo },
+        ]}
       >
-        <View style={[styles.accentBar, { backgroundColor: theme.primary }]} />
-
-        <View style={{ flex: 1, paddingLeft: 14 }}>
-          <View style={styles.cardTopRow}>
-            <View style={styles.avatarStack}>
-              {memberProfiles.slice(0, 3).map((profile, i) => {
-                const photo = profile?.photos?.[0] || profile?.profilePicture;
-                return photo ? (
-                  <Image
-                    key={profile.id}
-                    source={{ uri: photo }}
-                    style={[
-                      styles.stackAvatar,
-                      { borderColor: theme.card, zIndex: 3 - i, marginLeft: i === 0 ? 0 : -10 },
-                    ]}
-                  />
-                ) : (
-                  <View
-                    key={profile.id}
-                    style={[
-                      styles.stackAvatar,
-                      { backgroundColor: theme.primary, borderColor: theme.card, zIndex: 3 - i, marginLeft: i === 0 ? 0 : -10, alignItems: 'center', justifyContent: 'center' },
-                    ]}
-                  >
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: theme.text }}>
-                      {(profile.name || '?').charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
-                );
-              })}
-              {memberProfiles.length === 0 ? (
-                <View style={[styles.stackAvatar, { backgroundColor: theme.primary, borderColor: theme.card, alignItems: 'center', justifyContent: 'center' }]}>
-                  <Feather name="users" size={14} color={onPrimaryFill} />
-                </View>
-              ) : null}
-              {filled > 3 ? (
-                <View style={[styles.stackAvatar, { backgroundColor: theme.border, borderColor: theme.card, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }]}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>+{filled - 3}</Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <ThemedText style={[Typography.body, { fontWeight: '800' }]} numberOfLines={1}>
-                  {group.name}
-                </ThemedText>
-                {isCreator ? (
-                  <View style={[styles.adminPill, { backgroundColor: theme.primary + '25' }]}>
-                    <Text style={{ fontSize: 14, color: theme.primary, fontWeight: '700' }}>Admin</Text>
-                  </View>
-                ) : null}
-              </View>
-              <GroupMemberStack members={nativeCardMembers[group.id]} loaded={nativeCardMembers[group.id] !== undefined} textColor={theme.textSecondary} />
-              <View style={styles.progressRow}>
-                <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        backgroundColor: fillPercent >= 1 ? '#22C55E' : theme.primary,
-                        width: `${Math.min(fillPercent * 100, 100)}%` as any,
-                      },
-                    ]}
-                  />
-                </View>
-                <Text style={[styles.slotText, { color: theme.textSecondary }]}>{filled}/{total}</Text>
-              </View>
-              <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }}>
-                {filled} member{filled !== 1 ? 's' : ''} · {(() => { const rn = Array.isArray(group.members) && group.members.length ? getGroupRoomsNeeded(group.members as any[]) : filled; return rn + ' room' + (rn !== 1 ? 's' : ''); })()} needed
-              </Text>
-
-            </View>
-
-            {pendingCount > 0 ? (
-              <View style={[styles.pendingBadge, { backgroundColor: '#F59E0B' }]}>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: theme.text }}>{pendingCount}</Text>
-              </View>
-            ) : null}
-            {isCreator && (groupLikeCounts.get(group.id) ?? 0) > 0 ? (
-              <Pressable
-                style={styles.likeBadge}
-                onPress={(e) => {
-                  e.stopPropagation?.();
-                  navigation.navigate('InterestedUsers', { groupId: group.id, groupName: group.name });
-                }}
-              >
-                <Feather name="heart" size={11} color="#111111" />
-                <Text style={styles.likeBadgeText}>
-                  {(groupLikeCounts.get(group.id) ?? 0) > 9 ? '9+' : groupLikeCounts.get(group.id)}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {group.description ? (
-            <ThemedText
-              style={[Typography.caption, { color: theme.textSecondary, marginTop: 8, marginBottom: 8 }]}
-              numberOfLines={2}
-            >
-              {group.description}
-            </ThemedText>
-          ) : null}
-
-          <View style={styles.chipRow}>
-            {group.budget ? (
-              <View style={[styles.chip, { backgroundColor: theme.primary + '15', borderColor: theme.primary + '30' }]}>
-                <Feather name="dollar-sign" size={10} color={theme.primary} />
-                <Text style={[styles.chipText, { color: theme.primary }]}>${group.budget}/mo</Text>
-              </View>
-            ) : null}
-            {group.preferredLocation ? (
-              <View style={[styles.chip, { backgroundColor: theme.border + '60', borderColor: theme.border }]}>
-                <Feather name="map-pin" size={10} color={theme.textSecondary} />
-                <Text style={[styles.chipText, { color: theme.textSecondary }]}>{group.preferredLocation}</Text>
-              </View>
-            ) : null}
-            {group.linkedListing || group.listingId ? (
-              <View style={[styles.chip, { backgroundColor: '#22C55E15', borderColor: '#22C55E40' }]}>
-                <Feather name="home" size={10} color="#22C55E" />
-                <Text style={[styles.chipText, { color: '#22C55E' }]}>Property Linked</Text>
-              </View>
-            ) : null}
-            {group.bedrooms ? (
-              <View style={[styles.chip, { backgroundColor: theme.border + '60', borderColor: theme.border }]}>
-                <Feather name="grid" size={10} color={theme.textSecondary} />
-                <Text style={[styles.chipText, { color: theme.textSecondary }]}>{group.bedrooms} bed</Text>
-              </View>
-            ) : null}
-          </View>
-
-          {companyInvites.some(ci => ci.groupId === group.id) ? (
-            <Pressable
-              style={styles.companyInviteBadge}
-              onPress={() => {
-                const ci = companyInvites.find(c => c.groupId === group.id);
-                if (ci) navigation.navigate('CompanyGroupInvite', { listingId: ci.listingId, groupId: ci.groupId });
-              }}
-            >
-              <Feather name="briefcase" size={12} color={palette.coral} />
-              <Text style={styles.companyInviteBadgeText}>A property manager selected your group</Text>
-              <Feather name="chevron-right" size={12} color={palette.coral} />
-            </Pressable>
-          ) : null}
-
-          {groupHealthScores[group.id] ? (
-            <View style={styles.healthRow}>
-              <View style={[styles.healthDot, { backgroundColor: groupHealthScores[group.id].statusColor }]} />
-              <Text style={[styles.healthLabel, { color: groupHealthScores[group.id].statusColor }]}>
-                {groupHealthScores[group.id].statusLabel}
-              </Text>
-              <Text style={styles.healthScore}>
-                {' '}· {groupHealthScores[group.id].score}%
-              </Text>
-              {groupHealthScores[group.id].topConflict ? (
-                <Feather name="alert-circle" size={12} color="#f39c12" />
-              ) : null}
-            </View>
-          ) : null}
-
-          {groupHealthScores[group.id]?.status === 'conflict' ? (
-            <Text style={styles.conflictSnippet} numberOfLines={1}>
-              {groupHealthScores[group.id].topConflict}
-            </Text>
-          ) : null}
-
-          {groupQuickStats[group.id] && (groupQuickStats[group.id].suggestedMemberCount > 0 || groupQuickStats[group.id].matchingApartmentCount > 0) ? (
-            <View style={styles.quickStatsRow}>
-              {groupQuickStats[group.id].suggestedMemberCount > 0 ? (
-                <Pressable
-                  style={styles.quickStatChip}
-                  onPress={() => navigation.navigate('GroupInfo', { groupId: group.id, scrollTo: 'suggestions' })}
-                >
-                  <Feather name="user-plus" size={11} color={palette.coral} />
-                  <Text style={styles.quickStatText}>
-                    {groupQuickStats[group.id].suggestedMemberCount} suggested
-                  </Text>
-                </Pressable>
-              ) : null}
-              {groupQuickStats[group.id].matchingApartmentCount > 0 ? (
-                <Pressable
-                  style={styles.quickStatChip}
-                  onPress={() => {
-                    if (renterLimits.hasAIApartmentSuggestions) {
-                      navigation.navigate('GroupApartmentSuggestions', { groupId: group.id });
-                    } else {
-                      navigation.navigate('Plans');
-                    }
-                  }}
-                >
-                  <Feather name={renterLimits.hasAIApartmentSuggestions ? "home" : "lock"} size={11} color={renterLimits.hasAIApartmentSuggestions ? "#3498db" : "rgba(255,176,0,0.6)"} />
-                  <Text style={[styles.quickStatText, { color: renterLimits.hasAIApartmentSuggestions ? '#3498db' : 'rgba(255,176,0,0.6)' }]}>
-                    {groupQuickStats[group.id].matchingApartmentCount} apt{groupQuickStats[group.id].matchingApartmentCount !== 1 ? 's' : ''} match
-                  </Text>
-                  {!renterLimits.hasAIApartmentSuggestions ? <PlanBadgeInline plan="Plus" locked /> : null}
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          <View style={[styles.actionRow, { borderTopColor: theme.border }]}>
-            {group.members.length <= 1 ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 4 }}>
-                <Feather name="user-plus" size={12} color={theme.primary} />
-                <Text style={{ fontSize: 14, color: theme.primary, fontWeight: '600' }}>Looking for roommates</Text>
-              </View>
-            ) : (
-              <Text style={{ fontSize: 14, color: theme.textSecondary, flex: 1 }} numberOfLines={1}>
-                {memberProfiles.map(p => p.name?.split(' ')[0] || '').filter(Boolean).join(', ')}
-              </Text>
-            )}
-
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable
-                style={[styles.cardActionBtn, { backgroundColor: theme.primary }]}
-                onPress={() => handleOpenGroupChat(group)}
-              >
-                <Feather name="message-circle" size={13} color={onPrimaryFill} />
-                <Text style={{ fontSize: 14, color: onPrimaryFill, fontWeight: '700', marginLeft: 4 }}>Chat</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.cardActionBtn, { backgroundColor: theme.border }]}
-                onPress={() => navigation.navigate('GroupInfo', { groupId: group.id, groupName: group.name })}
-              >
-                <Feather name="info" size={13} color={theme.text} />
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Pressable>
+        {companyInvites.some(ci => ci.groupId === group.id) ? (
+          <Pressable
+            style={styles.companyInviteBadge}
+            onPress={() => {
+              const ci = companyInvites.find(c => c.groupId === group.id);
+              if (ci) navigation.navigate('CompanyGroupInvite', { listingId: ci.listingId, groupId: ci.groupId });
+            }}
+          >
+            <Feather name="briefcase" size={12} color={palette.coral} />
+            <Text style={styles.companyInviteBadgeText}>A property manager selected your group</Text>
+            <Feather name="chevron-right" size={12} color={palette.coral} />
+          </Pressable>
+        ) : null}
+        {health?.status === 'conflict' && health.topConflict ? <Text style={{ color: '#8A4B00', fontSize: 14, fontWeight: '700' }}>{health.topConflict}</Text> : null}
+      </LiveG1Card>
     );
   };
 
@@ -1531,185 +1345,46 @@ export const GroupsScreen = () => {
       }
 
       const compatibility = calculateGroupCompatibility(currentGroup);
-      const spotsLeft = currentGroup.maxMembers - groupMemberCount(currentGroup);
-      const memberProfiles = currentGroup.members
-        .map(id => profileCache.find(p => p.id === id))
-        .filter((p): p is NonNullable<typeof p> => !!p);
+      const hasFit = (Array.isArray(currentGroup.members) && currentGroup.members.length > 0) || fitByGroup[currentGroup.id]?.overall != null;
+      const deckModel: G1Group = {
+        ...toG1(currentGroup),
+        match: hasFit && typeof compatibility === 'number' && compatibility > 0 ? compatibility : null,
+        dealbreakers: fitByGroup[currentGroup.id]?.overall != null ? (fitByGroup[currentGroup.id]?.dealbreakers || 0) : null,
+      };
+      const mutualNow = mutualGroupIds.has(currentGroup?.id ?? '');
 
       return (
         <View style={styles.cardContainer}>
           <GestureDetector gesture={cardGesture}>
             <Animated.View style={[styles.card, animatedCardStyle]}>
             <View style={styles.cardClip}>
-              <ScrollView 
+              <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={styles.cardContent}
                 showsVerticalScrollIndicator={false}
               >
-                <LinearGradient
-                  colors={[
-                    compatibility >= 80 ? 'rgba(46,204,113,0.12)' :
-                    compatibility >= 60 ? 'rgba(255,107,91,0.10)' :
-                    theme.surface1,
-                    'transparent'
-                  ]}
-                  style={styles.dkCardHeaderGlow}
-                />
-
-                <View style={styles.dkAvatarCluster}>
-                  {memberProfiles.slice(0, 3).map((profile, i) => {
-                    const gradients: [string, string][] = [['#C62F28', '#9A241E'], ['#B45309', '#92400E'], ['#15803D', '#166534']];
-                    return (
-                      <Pressable
-                        key={profile.id}
-                        onPress={() => { setSelectedMember(profile); setShowMemberProfile(true); }}
-                        style={[styles.dkAvatar, i > 0 && { marginLeft: -16 }, { zIndex: 3 - i }]}
-                      >
-                        {profile.photos?.[0] ? (
-                          <Image source={{ uri: profile.photos[0] }} style={styles.dkAvatarImg} />
-                        ) : (
-                          <LinearGradient colors={gradients[i % 3]} style={styles.dkAvatarImg}>
-                            <Text style={styles.dkAvatarLetter}>{profile.name[0]}</Text>
-                          </LinearGradient>
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <View style={styles.dkMembersCount}>
-                  <Feather name="users" size={12} color={theme.textSecondary} />
-                  <Text style={styles.dkMembersCountText}>
-                    {groupMemberCount(currentGroup)} of {currentGroup.maxMembers} filled
-                  </Text>
-                  {spotsLeft > 0 ? (
-                    <View style={styles.dkSpotPill}>
-                      <Text style={styles.dkSpotPillText}>{spotsLeft} spot{spotsLeft > 1 ? 's' : ''} left</Text>
-                    </View>
-                  ) : (
-                    <View style={[styles.dkSpotPill, { backgroundColor: 'rgba(255,107,91,0.1)', borderColor: 'rgba(255,107,91,0.2)' }]}>
-                      <Text style={[styles.dkSpotPillText, { color: palette.coral }]}>Full</Text>
-                    </View>
-                  )}
-                </View>
-
-                {/* CTO-67: the % shows only when real member data is loaded (it used to show for empty groups). */}
-                {((Array.isArray(currentGroup.members) && currentGroup.members.length > 0) || fitByGroup[currentGroup.id]?.overall != null) && typeof compatibility === 'number' ? (
-                  <View style={styles.dkMatchBadge}>
-                    <Feather name="heart" size={12} color={palette.coral} />
-                    <Text style={styles.dkMatchBadgeText}>{compatibility}% Group Match</Text>
-                  </View>
-                ) : null}
-                {dealbreakerNote(fitByGroup[currentGroup.id]?.dealbreakers || 0) ? (
-                  <Text style={{ color: '#B45309', fontWeight: '700', fontSize: 14, marginTop: 4 }}>{dealbreakerNote(fitByGroup[currentGroup.id]?.dealbreakers || 0)}</Text>
-                ) : null}
-
-                <Text style={styles.dkGroupName}>{currentGroup.name}</Text>
-                <GroupMemberStack members={nativeCardMembers[currentGroup.id]} loaded={nativeCardMembers[currentGroup.id] !== undefined} textColor={theme.textSecondary} />
-
-                {currentGroup.description ? (
-                  <Text style={styles.dkGroupDesc}>{currentGroup.description}</Text>
-                ) : null}
-
-                <View style={styles.dkStatsRow}>
-                  <View style={styles.dkStatCard}>
-                    <View style={styles.dkStatIcon}>
-                      <Feather name="dollar-sign" size={16} color={palette.coral} />
-                    </View>
-                    <View>
-                      <Text style={styles.dkStatLabel}>BUDGET</Text>
-                      <Text style={styles.dkStatValue}>${currentGroup.budget?.toLocaleString()}/mo</Text>
-                    </View>
-                  </View>
-                  <View style={styles.dkStatCard}>
-                    <View style={styles.dkStatIcon}>
-                      <Feather name="map-pin" size={16} color={palette.coral} />
-                    </View>
-                    <View>
-                      <Text style={styles.dkStatLabel}>LOCATION</Text>
-                      <Text style={styles.dkStatValue} numberOfLines={1}>{currentGroup.preferredLocation}</Text>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.dkDivider} />
-
-                {memberProfiles.length > 0 ? (
-                  <View style={styles.dkMembersSection}>
-                    <Text style={styles.dkMembersLabel}>CURRENT MEMBERS</Text>
-                    <View style={styles.dkMembersList}>
-                      {memberProfiles.map((profile, i) => {
-                        const gradients: [string, string][] = [['#C62F28', '#9A241E'], ['#B45309', '#92400E'], ['#15803D', '#166534']];
-                        return (
-                          <Pressable
-                            key={profile.id}
-                            style={styles.dkMemberChip}
-                            onPress={() => { setSelectedMember(profile); setShowMemberProfile(true); }}
-                          >
-                            {profile.photos?.[0] ? (
-                              <Image source={{ uri: profile.photos[0] }} style={styles.dkMemberAvatar} />
-                            ) : (
-                              <LinearGradient colors={gradients[i % 3]} style={styles.dkMemberAvatar}>
-                                <Text style={{ fontSize: 14, fontWeight: '700', color: theme.text }}>{profile.name[0]}</Text>
-                              </LinearGradient>
-                            )}
-                            <View>
-                              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <Text style={styles.dkMemberName}>{profile.name.split(' ')[0]}</Text>
-                                {getVerificationLevel(profile.verification) >= 2 ? (
-                                  <Feather name="check-circle" size={12} color="#15803D" style={{ marginLeft: 3 }} />
-                                ) : null}
-                              </View>
-                              <Text style={styles.dkMemberMeta}>
-                                Member
-                              </Text>
-                            </View>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                ) : null}
+                <LiveG1Card key={currentGroup.id} group={deckModel} variant="swipe" testID={`group-card-${currentGroup.id}`} onMembers={openGroupDetail} />
               </ScrollView>
             </View>
             </Animated.View>
           </GestureDetector>
 
-          <View style={styles.actionButtons}>
-            <Pressable
-              style={[styles.dkActBtn, styles.dkActSm, styles.dkActUndo, { opacity: lastSwipedGroup ? 1 : 0.4 }]}
-              onPress={handleUndo}
-            >
-              <Feather name="rotate-ccw" size={18} color={theme.textSecondary} />
-            </Pressable>
-            <View style={styles.dkActGlowRed}>
-              <Pressable
-                style={[styles.dkActBtn, styles.dkActLg, styles.dkActPass]}
-                onPress={() => handleSwipeAction('skip')}
-              >
-                <Feather name="x" size={26} color="#ff4d4d" />
-              </Pressable>
-            </View>
-            <View style={styles.dkActGlowGreen}>
-              <Pressable
-                style={[styles.dkActBtn, styles.dkActXl, styles.dkActJoin]}
-                accessibilityRole="button"
-                accessibilityLabel={mutualGroupIds.has(currentGroup?.id ?? '') ? 'Join group' : 'Like group'}
-                onPress={() => {
+          <View style={{ width: '100%' }}>
+            <G1Actions actions={[
+              { key: 'undo', icon: 'rotate-ccw', a11y: 'Undo last swipe', disabled: !lastSwipedGroup, onPress: handleUndo },
+              { key: 'skip', label: 'Pass', icon: 'x', a11y: 'Skip group', onPress: () => handleSwipeAction('skip') },
+              {
+                key: 'like', label: mutualNow ? 'Join group' : 'Like', icon: mutualNow ? 'user-plus' : 'heart', kind: 'primary',
+                a11y: mutualGroupIds.has(currentGroup?.id ?? '') ? 'Join group' : 'Like group',
+                onPress: () => {
                   if (currentGroup && mutualGroupIds.has(currentGroup.id)) {
                     handleRequestToJoin(currentGroup);
                   } else {
                     handleSwipeAction('like');
                   }
-                }}
-              >
-                <Feather
-                  name={mutualGroupIds.has(currentGroup?.id ?? '') ? 'user-plus' : 'heart'}
-                  size={30}
-                  color={likedGroupIds.has(currentGroup?.id ?? '') ? '#22C55E' : '#2ecc71'}
-                />
-              </Pressable>
-            </View>
+                },
+              },
+            ]} />
           </View>
 
           <View style={styles.swipeHint}>
@@ -1845,7 +1520,7 @@ export const GroupsScreen = () => {
                 <ThemedText style={[Typography.body, { color: theme.textSecondary }]}>Cancel</ThemedText>
               </Pressable>
               <Pressable
-                style={[styles.editGroupSaveBtn, { backgroundColor: theme.primary, opacity: savingEdit || !editName.trim() ? 0.5 : 1 }]}
+                style={[styles.editGroupSaveBtn, { backgroundColor: '#FF5A4A', opacity: savingEdit || !editName.trim() ? 0.5 : 1 }]}
                 onPress={handleSaveGroupEdit}
                 disabled={savingEdit || !editName.trim()}
               >
@@ -1920,7 +1595,7 @@ export const GroupsScreen = () => {
                 </ThemedText>
               </Pressable>
               <Pressable
-                style={[styles.vipModalButton, { backgroundColor: theme.primary, marginTop: Spacing.md }]}
+                style={[styles.vipModalButton, { backgroundColor: '#FF5A4A', marginTop: Spacing.md }]}
                 onPress={() => {
                   setShowUndoUpgradeModal(false);
                   navigation.navigate('Settings');
@@ -1939,294 +1614,6 @@ export const GroupsScreen = () => {
                 </ThemedText>
               </Pressable>
             </View>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={showGroupDetail && currentGroup != null}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowGroupDetail(false)}
-      >
-        <View style={styles.gdOverlay}>
-          <View style={styles.gdSheet}>
-
-            <View style={styles.gdHandle} />
-
-            <View style={styles.gdHeader}>
-              <View style={{ flex: 1 }} />
-              <Pressable onPress={() => setShowGroupDetail(false)} style={styles.gdCloseBtn} hitSlop={8}>
-                <Feather name="x" size={20} color={theme.textMuted} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              style={{ flex: 1 }}
-              contentContainerStyle={styles.gdScrollContent}
-              showsVerticalScrollIndicator={false}
-            >
-              {currentGroup ? (() => {
-                const compatibility = calculateGroupCompatibility(currentGroup);
-                const spotsLeft = currentGroup.maxMembers - groupMemberCount(currentGroup);
-                const memberProfiles = currentGroup.members
-                  .map(id => profileCache.find(p => p.id === id))
-                  .filter((p): p is NonNullable<typeof p> => !!p);
-
-                return (
-                  <>
-                    <View style={styles.gdHero}>
-
-                      <View style={styles.gdAvatarStack}>
-                        {memberProfiles.length === 0 ? (
-                          <View style={styles.gdAvatarEmpty}>
-                            <Feather name="users" size={28} color={theme.textSecondary} />
-                          </View>
-                        ) : (
-                          memberProfiles.slice(0, 4).map((profile, i) => {
-                            const gradients: [string, string][] = [
-                              ['#C62F28', '#9A241E'],
-                              ['#B45309', '#92400E'],
-                              ['#15803D', '#166534'],
-                              ['#f7971e', '#ffd200'],
-                            ];
-                            const size = 56;
-                            const overlap = 16;
-                            return profile.photos?.[0] ? (
-                              <Image
-                                key={profile.id}
-                                source={{ uri: profile.photos[0] }}
-                                style={[
-                                  styles.gdAvatarImg,
-                                  {
-                                    position: 'absolute',
-                                    left: i * (size - overlap),
-                                    zIndex: 10 - i,
-                                  },
-                                ]}
-                              />
-                            ) : (
-                              <LinearGradient
-                                key={profile.id}
-                                colors={gradients[i % 4]}
-                                style={[
-                                  styles.gdAvatarImg,
-                                  {
-                                    position: 'absolute',
-                                    left: i * (size - overlap),
-                                    zIndex: 10 - i,
-                                    justifyContent: 'center',
-                                    alignItems: 'center',
-                                  },
-                                ]}
-                              >
-                                <Text style={styles.gdAvatarLetter}>
-                                  {profile.name[0].toUpperCase()}
-                                </Text>
-                              </LinearGradient>
-                            );
-                          })
-                        )}
-                        {spotsLeft > 0 && memberProfiles.length > 0 ? (
-                          <View
-                            style={[
-                              styles.gdAvatarImg,
-                              styles.gdAvatarOpenSlot,
-                              {
-                                position: 'absolute',
-                                left: Math.min(memberProfiles.length, 4) * (56 - 16),
-                                zIndex: 0,
-                              },
-                            ]}
-                          >
-                            <Text style={styles.gdAvatarPlus}>+{spotsLeft}</Text>
-                          </View>
-                        ) : null}
-                      </View>
-
-                      <View style={{
-                        height: 56,
-                        width: Math.min(memberProfiles.length, 4) * (56 - 16) + 56 + (spotsLeft > 0 ? 40 : 0),
-                        marginBottom: 16,
-                      }} />
-
-                      <View style={[
-                        styles.gdMatchBadge,
-                        {
-                          backgroundColor: compatibility >= 80
-                            ? 'rgba(46,204,113,0.15)'
-                            : 'rgba(255,107,91,0.15)',
-                          borderColor: compatibility >= 80
-                            ? 'rgba(46,204,113,0.3)'
-                            : 'rgba(255,107,91,0.3)',
-                        }
-                      ]}>
-                        <Feather
-                          name="heart"
-                          size={11}
-                          color={compatibility >= 80 ? '#2ecc71' : palette.coral}
-                        />
-                        <Text style={[
-                          styles.gdMatchBadgeText,
-                          { color: compatibility >= 80 ? '#2ecc71' : palette.coral }
-                        ]}>
-                          {compatibility}% Match
-                        </Text>
-                      </View>
-
-                      <Text style={styles.gdGroupName}>{currentGroup.name}</Text>
-
-                      <View style={styles.gdMembersRow}>
-                        <Feather name="users" size={12} color={theme.textSecondary} />
-                        <Text style={styles.gdMembersText}>
-                          {groupMemberCount(currentGroup)} of {currentGroup.maxMembers} members
-                        </Text>
-                        <View style={[
-                          styles.gdSpotPill,
-                          spotsLeft === 0 && { backgroundColor: 'rgba(255,107,91,0.1)', borderColor: 'rgba(255,107,91,0.2)' }
-                        ]}>
-                          <Text style={[
-                            styles.gdSpotPillText,
-                            spotsLeft === 0 && { color: palette.coral }
-                          ]}>
-                            {spotsLeft > 0 ? `${spotsLeft} spot${spotsLeft > 1 ? 's' : ''} left` : 'Full'}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {currentGroup.description ? (
-                        <Text style={styles.gdDescription}>{currentGroup.description}</Text>
-                      ) : null}
-                    </View>
-
-                    <GroupMembersDetailList groupId={currentGroup.id} />
-
-                    <View style={styles.gdInfoRow}>
-                      <View style={styles.gdInfoCard}>
-                        <View style={styles.gdInfoIconWrap}>
-                          <Feather name="dollar-sign" size={15} color={palette.coral} />
-                        </View>
-                        <Text style={styles.gdInfoLabel}>BUDGET</Text>
-                        <Text style={styles.gdInfoValue}>${currentGroup.budget?.toLocaleString()}/mo</Text>
-                      </View>
-                      <View style={styles.gdInfoCard}>
-                        <View style={styles.gdInfoIconWrap}>
-                          <Feather name="map-pin" size={15} color={palette.coral} />
-                        </View>
-                        <Text style={styles.gdInfoLabel}>LOCATION</Text>
-                        <Text style={styles.gdInfoValue} numberOfLines={1}>{currentGroup.preferredLocation}</Text>
-                      </View>
-                    </View>
-
-                    {(currentGroup.apartmentPrice || currentGroup.bedrooms) ? (
-                      <View style={styles.gdInfoRow}>
-                        {currentGroup.bedrooms ? (
-                          <View style={styles.gdInfoCard}>
-                            <View style={styles.gdInfoIconWrap}>
-                              <Feather name="grid" size={15} color={palette.coral} />
-                            </View>
-                            <Text style={styles.gdInfoLabel}>BEDROOMS</Text>
-                            <Text style={styles.gdInfoValue}>{currentGroup.bedrooms} bed</Text>
-                          </View>
-                        ) : null}
-                        {currentGroup.apartmentPrice ? (
-                          <View style={styles.gdInfoCard}>
-                            <View style={styles.gdInfoIconWrap}>
-                              <Feather name="home" size={15} color={palette.coral} />
-                            </View>
-                            <Text style={styles.gdInfoLabel}>TOTAL RENT</Text>
-                            <Text style={styles.gdInfoValue}>${currentGroup.apartmentPrice?.toLocaleString()}/mo</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    ) : null}
-
-                    {memberProfiles.length > 0 ? (
-                      <View style={styles.gdMembersSection}>
-                        <Text style={styles.gdSectionLabel}>MEMBERS</Text>
-                        {memberProfiles.map((profile, i) => {
-                          const gradients: [string, string][] = [
-                            ['#C62F28', '#9A241E'],
-                            ['#B45309', '#92400E'],
-                            ['#15803D', '#166534'],
-                          ];
-                          const memberPhoto = profile.photos?.[0] || profile.profilePicture;
-                          // Opt-in only: a sign the member picked and chose to show (never the legacy derived column).
-                          const pickedSign: string | undefined = (profile as any).zodiac_show_opt_in ? (profile as any).zodiac_sign_selected : undefined;
-                          const zodiacText = pickedSign ? pickedSign.charAt(0).toUpperCase() + pickedSign.slice(1).toLowerCase() : null;
-                          const memberWhatIDo = whatIDoLine(profile as any);
-
-                          return (
-                            <View key={profile.id} style={styles.gdMemberCard}>
-                              {memberPhoto ? (
-                                <Image source={{ uri: memberPhoto }} style={styles.gdMemberPhoto} />
-                              ) : (
-                                <LinearGradient colors={gradients[i % 3]} style={[styles.gdMemberPhoto, { justifyContent: 'center', alignItems: 'center' }]}>
-                                  <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text }}>
-                                    {profile.name[0].toUpperCase()}
-                                  </Text>
-                                </LinearGradient>
-                              )}
-                              <View style={{ flex: 1 }}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                  <Text style={styles.gdMemberName}>
-                                    {profile.name}
-                                  </Text>
-                                  {(() => {
-                                    const mf = fitByGroup[currentGroup.id]?.members.find((x) => x.id === profile.id);
-                                    return mf ? (
-                                      <Text style={{ fontSize: 14, fontWeight: '800', color: mf.dealbreaker ? '#B45309' : '#2ecc71' }}>
-                                        {`${mf.score}%${mf.dealbreaker ? ' · possible dealbreaker' : ''}`}
-                                      </Text>
-                                    ) : null;
-                                  })()}
-                                  {getVerificationLevel(profile.verification) >= 2 ? (
-                                    <Feather name="check-circle" size={13} color="#15803D" />
-                                  ) : null}
-                                </View>
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                                  {memberWhatIDo ? (
-                                    <View style={styles.gdMemberTag}>
-                                      <Text style={styles.gdMemberTagText} numberOfLines={1}>
-                                        {memberWhatIDo}
-                                      </Text>
-                                    </View>
-                                  ) : null}
-                                  {zodiacText ? (
-                                    <View style={[styles.gdMemberTag, { backgroundColor: 'rgba(255,176,0,0.12)', borderColor: 'rgba(255,176,0,0.2)' }]}>
-                                      <Text style={[styles.gdMemberTagText, { color: palette.amber }]}>
-                                        {zodiacText}
-                                      </Text>
-                                    </View>
-                                  ) : null}
-                                </View>
-                              </View>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    ) : null}
-
-                    <View style={{ height: 100 }} />
-                  </>
-                );
-              })() : null}
-            </ScrollView>
-
-            <View style={styles.gdActionBar}>
-              <Pressable
-                style={styles.gdActionLike}
-                onPress={() => {
-                  setShowGroupDetail(false);
-                  if (currentGroup) handleSwipeAction('like');
-                }}
-              >
-                <Feather name="heart" size={20} color="#2ecc71" />
-                <Text style={styles.gdActionLikeText}>Interested</Text>
-              </Pressable>
-              {/* CTO-67: no cold 'Message' to a group you're not in; use Interested. */}
-            </View>
-
           </View>
         </View>
       </Modal>
@@ -2281,7 +1668,7 @@ export const GroupsScreen = () => {
             
             <View style={styles.vipModalActions}>
               <Pressable
-                style={[styles.vipModalButton, { backgroundColor: theme.primary, opacity: 0.5 }]}
+                style={[styles.vipModalButton, { backgroundColor: '#FF5A4A', opacity: 0.5 }]}
                 disabled
                 accessibilityState={{ disabled: true }}
                 accessibilityRole="button"
@@ -2624,28 +2011,23 @@ const createStyles = (theme: any) => StyleSheet.create({
   card: {
     flex: 1,
     width: '100%',
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.surface3,
-    borderRadius: 24,
+    backgroundColor: 'transparent',
+    borderRadius: 16,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
     elevation: 8,
   },
   // Wave 1 D3 P2: inner clip frame so Android elevation shadow is not clipped by overflow:'hidden'.
   cardClip: {
     flex: 1,
     width: '100%',
-    borderRadius: 24,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   cardContent: {
-    padding: 24,
-    paddingTop: 24,
-    paddingBottom: 20,
-    alignItems: 'center',
+    paddingBottom: 8,
   },
   dkAvatarCluster: {
     flexDirection: 'row',
@@ -2880,7 +2262,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 40,
+    paddingHorizontal: 12,
     paddingBottom: 4,
     width: '100%',
   },

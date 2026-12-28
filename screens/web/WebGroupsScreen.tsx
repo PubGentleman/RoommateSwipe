@@ -16,9 +16,11 @@ import type { GroupFit } from '../../utils/groupFit';
 import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
 import { parseLocalDate } from '../../utils/dateUtils';
 import { formatGroupBudget } from '../../utils/groupBudget';
-import { GroupMemberStack, pointerCursor } from '../../components/groups/GroupMemberStack';
-import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
-import type { GroupCardMember } from '../../utils/groupCardMembers';
+import { pointerCursor } from '../../components/groups/GroupMemberStack';
+import { LiveG1Card, G1Grid } from '../../components/groups/LiveG1Card';
+import { G1, fromGroupRow } from '../../utils/groupG1';
+import { ReportBlockModal } from '../../components/ReportBlockModal';
+import { reportGroup } from '../../services/moderationService';
 
 import { palette } from '../../constants/tokens';
 type GroupRow = any;
@@ -141,12 +143,17 @@ export default function WebGroupsScreen() {
   };
 
   const primaryGroup = myGroups[0];
-  const cardMemberIds = useMemo(() => [...myGroups.map((g: any) => g.id), ...discover.map((g: any) => g.id)], [myGroups, discover]);
-  const cardMembers = useGroupCardMembers(cardMemberIds, !!user?.id);
+  const [reportTarget, setReportTarget] = useState<any | null>(null);
   const openGroupDetail = (id: string) => {
+    if (!id) return;
+    try { navigation.navigate('WebRoommateGroupDetail' as any, { id, groupId: id }); } catch { /* no-op */ }
+  };
+  const openGroupInfo = (id: string) => {
     if (!id) return;
     try { navigation.navigate('WebGroupInfo' as any, { id, groupId: id }); } catch { /* no-op */ }
   };
+  const openChat = (id: string) => { try { navigation.navigate('WebMessages' as any, { groupId: id }); } catch { /* no-op */ } };
+  const wide = width >= 1100;
 
   const answerInvite = async (inv: MyInviteRow, accept: boolean) => {
     setAnswering(inv.id);
@@ -178,20 +185,22 @@ export default function WebGroupsScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: isNarrow ? 16 : 32 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: isNarrow ? 16 : 32, width: '100%', maxWidth: 1320, alignSelf: 'center' }}>
         <View style={s.headerRow}>
           <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={s.h1}>My groups</Text>
             <Sub>Browse listings and plan together</Sub>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', maxWidth: '100%', flexShrink: 1 }}>
             <Button label="Swipe groups" variant="outline" onPress={() => navigation.navigate('WebGroupSwipe' as any)} />
             <Button label="Search & filters" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
             <Button label="+ Create group" onPress={onCreate} />
           </View>
         </View>
 
-        {primaryGroup ? <PrimaryGroupCard group={primaryGroup} onManage={onManagePrimary} onOpen={() => openGroupDetail(primaryGroup.id)} previewMembers={cardMembers[primaryGroup.id]} /> : (
+        <View style={wide && primaryGroup ? { flexDirection: 'row', gap: 20, alignItems: 'flex-start' } : null}>
+        <View style={wide && primaryGroup ? { width: 440 } : null}>
+        {primaryGroup ? <PrimaryGroupCard group={primaryGroup} viewerId={user?.id} onManage={onManagePrimary} onChat={() => openChat(primaryGroup.id)} onInfo={() => openGroupInfo(primaryGroup.id)} onOpen={() => openGroupDetail(primaryGroup.id)} /> : (
           <Card style={{ marginBottom: 32, padding: 32, alignItems: 'center' }}>
             <H3 style={{ marginBottom: 8 }}>You're not in a group yet</H3>
             <Sub style={{ marginBottom: 18, textAlign: 'center', maxWidth: 420 }}>Create your own group and invite roommates, or browse open groups below and join one.</Sub>
@@ -199,6 +208,8 @@ export default function WebGroupsScreen() {
           </Card>
         )}
 
+        </View>
+        <View style={wide && primaryGroup ? { flex: 1, minWidth: 0 } : null}>
         {invites.length > 0 ? (
           <View style={{ marginBottom: 28 }} testID="groups-pending-invites">
             <H3 style={{ marginBottom: 12 }}>Group invites</H3>
@@ -233,15 +244,15 @@ export default function WebGroupsScreen() {
         {myGroups.length > 1 ? (
           <View style={{ marginBottom: 32 }} testID="groups-other-mine">
             <H3 style={{ marginBottom: 12 }}>Other groups you're in</H3>
-            <View style={[s.suggestRow, { flexWrap: 'wrap' }]}>
+            <G1Grid max={2}>
               {myGroups.slice(1).map((g: any) => (
-                <DiscoverCard narrow={isNarrow} key={g.id} group={g} members={cardMembers[g.id]} onOpen={() => openGroupDetail(g.id)} onAction={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: g.id }); } catch { /* no-op */ } }} actionLabel="Open" />
+                <PrimaryGroupCard key={g.id} group={g} viewerId={user?.id} onChat={() => openChat(g.id)} onInfo={() => openGroupInfo(g.id)} onOpen={() => openGroupDetail(g.id)} onManage={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: g.id }); } catch { /* no-op */ } }} />
               ))}
-            </View>
+            </G1Grid>
           </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
           <H3>Discover groups</H3>
           <View style={s.tabsBar}>
             {(['open', 'all'] as const).map((t) => (
@@ -270,28 +281,34 @@ export default function WebGroupsScreen() {
                 : 'No public groups yet — be the first to create one in your city.'}</Sub>
           </Card>
         ) : (
-          <View style={[s.suggestRow, isNarrow ? { flexDirection: 'column' } : null]}>
+          <G1Grid max={wide && primaryGroup ? 2 : 3}>
             {filteredDiscover.slice(0, 6).map((g: any) => (
               <DiscoverCard
-                narrow={isNarrow}
                 key={g.id}
                 group={g}
-                members={cardMembers[g.id]}
                 onOpen={() => openGroupDetail(g.id)}
-                viewerId={user?.id}
-                showFit
-                onAction={() => { if ((g.member_count ?? 0) >= (g.max_members || 4)) { try { navigation.navigate('WebGroupInfo' as any, { id: g.id }); } catch { /* no-op */ } } else onJoin(g); }}
+                onReport={() => setReportTarget(g)}
+                onAction={() => { if ((g.member_count ?? 0) >= (g.max_members || 4)) openGroupDetail(g.id); else onJoin(g); }}
                 actionLabel={(g.member_count ?? 0) >= (g.max_members || 4) ? 'Full · View' : joining === g.id ? 'Joining…' : 'Join group'}
               />
             ))}
-          </View>
+          </G1Grid>
         )}
         {filteredDiscover.length > 6 ? (
           <View style={{ alignItems: 'center', marginTop: 8 }}>
             <Button label={`See all open groups (${filteredDiscover.length})`} variant="outline" onPress={() => { try { navigation.navigate('WebOpenGroups' as any); } catch { /* no-op */ } }} />
           </View>
         ) : null}
+        </View>
+        </View>
       </ScrollView>
+      <ReportBlockModal
+        visible={!!reportTarget}
+        onClose={() => setReportTarget(null)}
+        userName={reportTarget?.name || 'Group'}
+        type="group"
+        onReport={async (reason: string) => { try { if (reportTarget && user) await reportGroup(user.id, reportTarget.id, reason); } catch { /* no-op */ } }}
+      />
     </WebPage>
   );
 }
@@ -302,72 +319,27 @@ function fmtDate(v: any): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function PrimaryGroupCard({ group, onManage, onOpen, previewMembers }: { group: any; onManage: () => void; onOpen?: () => void; previewMembers?: GroupCardMember[] }) {
-  const members = group.members || [];
-  const budgetMin = group.budget_min;
-  const budgetMax = group.budget_max;
-  const combined = formatGroupBudget({ budget_min: budgetMin, budget_max: budgetMax });
-  const moveIn = fmtDate(group.move_in_date);
-
+function PrimaryGroupCard({ group, viewerId, onManage, onChat, onInfo, onOpen }: { group: any; viewerId?: string; onManage: () => void; onChat: () => void; onInfo: () => void; onOpen?: () => void }) {
+  const model = useMemo(() => {
+    const members = orderedMembers(group.members || []);
+    const g = fromGroupRow({ ...group, members, member_count: members.length || group.member_count });
+    const me = members.find((m: any) => m.user_id === viewerId);
+    return { ...g, isAdmin: !!viewerId && (group.created_by === viewerId || me?.role === 'admin' || me?.role === 'leader'), roomsNeeded: members.length || null };
+  }, [group, viewerId]);
   return (
-    <Pressable
-      onPress={onOpen}
-      accessibilityRole="button"
-      accessibilityLabel={`View ${group.name || 'group'} and its members`}
-      testID={`group-card-${group.id}`}
-      style={({ pressed, hovered }: any) => [pointerCursor, hovered ? { opacity: 0.96 } : null, pressed ? { opacity: 0.9 } : null, { marginBottom: 32 }]}
-    >
-    <Card elevated>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 200 }}>
-          <View style={{ marginBottom: 8 }}>
-            <Badge variant={group.is_archived ? 'neutral' : 'success'}>{group.is_archived ? 'Archived' : 'Active'}</Badge>
-          </View>
-          <H2 style={{ marginBottom: 4 }}>{group.name}</H2>
-          <GroupMemberStack members={previewMembers ?? members.map((m: any) => ({ id: m.user_id, name: displayNameOf(m.user, '') || displayNameOf(m, '') || 'Member', photo: m.user?.avatar_url || null }))} />
-          <Sub>
-            {group.description ||
-              `${members.length} of ${group.max_members || 4} members · Move in ${moveIn}${group.city ? ` · ${group.city}` : ''}`}
-          </Sub>
-        </View>
-        <Button label="Manage" variant="outline" size="sm" onPress={onManage} />
-      </View>
-
-      <View style={s.membersRow}>
-        {members.length === 0 ? (
-          <Sub>No members yet — invite roommates to get started.</Sub>
-        ) : orderedMembers(members).slice(0, 4).map((m: any, i: number) => {
-          const name = displayNameOf(m.user, '') || displayNameOf(m, '') || 'Member';
-          return (
-          <View key={m.user_id || i} style={s.memberTile}>
-            <Avatar initials={initialsOf(name)} size={56} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
-            <Text style={{ fontWeight: '600', color: C.ink, marginTop: 12 }} numberOfLines={1}>{name}</Text>
-            <Text style={{ fontSize: 14, color: C.ink3, marginTop: 2 }}>{m.role === 'admin' || m.role === 'leader' ? 'Admin' : 'Member'}</Text>
-          </View>
-          );
-        })}
-      </View>
-
-      <View style={s.kpiRow}>
-        <View style={s.kpiCard}>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: C.primary }}>{combined}</Text>
-          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Budget range</Text>
-        </View>
-        <View style={s.kpiCard}>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: C.secondary }}>{members.length}/{group.max_members || 4}</Text>
-          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Members</Text>
-        </View>
-        <View style={s.kpiCard}>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: C.info }}>{moveIn}</Text>
-          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Move-in</Text>
-        </View>
-        <View style={s.kpiCard}>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: C.success }}>{group.city || group.state || '—'}</Text>
-          <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4, textAlign: 'center' }}>Searching in</Text>
-        </View>
-      </View>
-    </Card>
-    </Pressable>
+    <View testID={`group-card-${group.id}`} style={[pointerCursor, { marginBottom: 24 }]}>
+      <LiveG1Card
+        group={model}
+        variant="mine"
+        onOpen={onOpen}
+        statuses={group.listing ? [{ key: 'linked', label: 'Property linked', icon: 'home' }] : []}
+        actions={[
+          { key: 'chat', label: 'Chat', icon: 'message-circle', kind: 'primary', onPress: onChat },
+          { key: 'manage', label: 'Manage', onPress: onManage },
+          { key: 'info', icon: 'info', a11y: 'Group info', onPress: onInfo },
+        ]}
+      />
+    </View>
   );
 }
 
@@ -402,76 +374,28 @@ function InviteRowCard({ inv, viewerId, busy, onJoin, onDecline }: { inv: MyInvi
   );
 }
 
-/** Overall match with the viewer for a group they're not in, plus a dealbreaker note so a high average can't hide a bad pair. */
-function DiscoverFit({ groupId, viewerId }: { groupId: string; viewerId?: string }) {
-  const [fit, setFit] = useState<GroupFit | null>(null);
-  useEffect(() => {
-    let live = true;
-    if (!viewerId) return;
-    getGroupCard(groupId).then((c) => {
-      if (live && c && c.members.length) getGroupFit(viewerId, c.members.map((m) => m.id)).then((f) => { if (live) setFit(f); }).catch(() => {});
-    });
-    return () => { live = false; };
-  }, [groupId, viewerId]);
-  if (!fit || fit.overall == null) return null;
-  const note = dealbreakerNote(fit.dealbreakers);
+function DiscoverCard({ group, onAction, actionLabel, onOpen, onReport }: { group: any; onAction: () => void; actionLabel: string; onOpen?: () => void; onReport?: () => void }) {
+  const model = useMemo(() => fromGroupRow(group), [group]);
+  const full = (group.member_count ?? 0) >= (group.max_members || 4);
   return (
-    <View style={{ marginBottom: 4 }}>
-      <Text testID="discover-group-score" style={{ color: '#16A34A', fontWeight: '800', fontSize: 14 }}>{`${fit.overall}% match with you`}</Text>
-      {note ? <Text testID="group-dealbreaker-note" style={{ color: '#B45309', fontWeight: '700', fontSize: 14 }}>{note}</Text> : null}
-    </View>
-  );
-}
-
-function DiscoverCard({ narrow, group, onAction, actionLabel, viewerId, showFit, members: previewMembers, onOpen }: { group: any; onAction: () => void; actionLabel: string; viewerId?: string; showFit?: boolean; members?: GroupCardMember[]; onOpen?: () => void; narrow?: boolean }) {
-  const count = group.member_count ?? (group.members || []).length;
-  const max = group.max_members || 4;
-  const moveIn = fmtDate(group.move_in_date);
-  const budget = (group.budget_min != null && group.budget_max != null)
-    ? `$${Number(group.budget_min).toLocaleString()} - $${Number(group.budget_max).toLocaleString()}`
-    : 'Budget TBD';
-
-  const stop = (e: any) => { try { e?.stopPropagation?.(); } catch { /* no-op */ } };
-  return (
-    <Pressable
-      onPress={onOpen}
-      accessibilityRole="button"
-      accessibilityLabel={`View ${group.name || 'group'} and the people in it`}
-      testID={`group-card-${group.id}`}
-      style={({ pressed, hovered }: any) => [narrow ? { width: '100%' } : { flex: 1 }, pointerCursor, hovered ? { transform: [{ translateY: -2 }] } : null, pressed ? { opacity: 0.9 } : null]}
-    >
-    <Card style={[{ flex: 1 }, { minWidth: 220 }]}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-        <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15, flex: 1 }}>{group.name}</Text>
-        <Badge variant={count < max ? 'success' : 'neutral'}>{count}/{max}</Badge>
-      </View>
-      <Row icon="map-pin" text={[group.city, group.state].filter(Boolean).join(', ') || 'Location TBD'} />
-      <Row icon="dollar-sign" text={budget} />
-      <Row icon="calendar" text={`Move in ${moveIn}`} />
-      <GroupMemberStack members={previewMembers} loaded={previewMembers !== undefined} />
-      {showFit && group?.id ? <DiscoverFit groupId={group.id} viewerId={viewerId} /> : null}
-      <View style={{ height: 14 }} />
-      <View onStartShouldSetResponder={() => true}>
-        <Button label={actionLabel} variant="outline" size="sm" full onPress={(...a: any[]) => { stop(a[0]); onAction(); }} />
-      </View>
-      <Text style={{ marginTop: 8, textAlign: 'center', color: C.ink3, fontSize: 14 }}>Tap to see who's in this group</Text>
-    </Card>
-    </Pressable>
-  );
-}
-
-function Row({ icon, text }: { icon: keyof typeof Feather.glyphMap; text: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-      <Feather name={icon} size={12} color={C.ink3} />
-      <Text style={{ color: C.ink3, fontSize: 14 }}>{text}</Text>
+    <View testID={`group-card-${group.id}`} style={pointerCursor}>
+      <LiveG1Card
+        group={model}
+        variant="open"
+        onOpen={onOpen}
+        actions={[
+          { key: 'join', label: actionLabel, kind: 'primary', onPress: onAction, disabled: actionLabel === 'Joining…' },
+          ...(full || !onOpen ? [] : [{ key: 'view', label: 'View group', onPress: onOpen }]),
+          ...(onReport ? [{ key: 'report', icon: 'flag', a11y: 'Report group', onPress: onReport }] : []),
+        ]}
+      />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  smallBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
-  search: { marginBottom: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: C.ink, backgroundColor: C.bg },
+  smallBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  search: { marginBottom: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, minHeight: 44, color: C.ink, backgroundColor: C.bg },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 },
   h1: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   membersRow: {
@@ -486,8 +410,8 @@ const s = StyleSheet.create({
   },
   suggestRow: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
   tabsBar: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
-  tabBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
+  tabBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   tabBtnActive: { backgroundColor: C.primary },
   tabBtnText: { fontSize: 14, color: C.ink3, fontWeight: '600' },
-  tabBtnTextActive: { color: C.onPrimary, fontWeight: '700' },
+  tabBtnTextActive: { color: '#111111', fontWeight: '700' },
 });

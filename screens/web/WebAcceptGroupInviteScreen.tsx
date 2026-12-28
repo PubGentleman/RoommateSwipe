@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, ActivityIndicator, ScrollView, useWindowDimensions } from 'react-native';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { G1, fromGroupRow, toMember } from '../../utils/groupG1';
+import { listMyGroupInvites, respondToGroupInvite, type MyInviteRow } from '../../services/groupInviteService';
+import { friendlyInviteError } from '../../utils/groupInvite';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Button, H1, H2, H3, Sub, WebPage } from './_shell';
@@ -27,6 +31,27 @@ export default function WebAcceptGroupInviteScreen() {
   const [groupName, setGroupName] = useState<string>('Your new group');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [alreadyMember, setAlreadyMember] = useState(false);
+  const { width } = useWindowDimensions();
+  const [invites, setInvites] = useState<MyInviteRow[]>([]);
+  const [answering, setAnswering] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user?.id) return;
+    listMyGroupInvites().then(setInvites).catch(() => setInvites([]));
+  }, [user?.id]);
+  const answer = async (inv: MyInviteRow, accept: boolean) => {
+    setAnswering(inv.id);
+    try {
+      const r = await respondToGroupInvite(inv.id, accept);
+      setInvites((cur) => cur.filter((x) => x.id !== inv.id));
+      if (accept) {
+        const gid = r.groupId || inv.group_id;
+        setJoinedGroupId(gid);
+        setGroupName(inv.group_name);
+        await loadMembers(gid);
+        notify('Welcome to the group!');
+      } else notify('Invite declined');
+    } catch (e) { notify(friendlyInviteError(e)); } finally { setAnswering(null); }
+  };
 
   const loadMembers = useCallback(async (gid: string) => {
     try {
@@ -95,12 +120,31 @@ export default function WebAcceptGroupInviteScreen() {
   }
 
   return (
-    <WebPage>
-      <View style={{ maxWidth: 640, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
+    <WebPage bg={G1.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ maxWidth: invites.length && !joinedGroupId && width >= 1000 ? 1040 : 640, alignSelf: 'center', width: '100%', padding: width < 520 ? 16 : 24, gap: 16 }}>
         {!joinedGroupId ? (
           <>
             <H1>Accept group invite</H1>
             <Sub>Enter the invite code your friend shared to join their roommate group.</Sub>
+            <View style={invites.length && width >= 1000 ? { flexDirection: 'row', gap: 20, alignItems: 'flex-start' } : { gap: 16 }}>
+            {invites.length ? (
+              <View style={[{ gap: 16 }, width >= 1000 ? { width: 460 } : null]}>
+                {invites.map((inv) => (
+                  <LiveG1Card
+                    key={inv.id}
+                    group={fromGroupRow({ id: inv.group_id, name: inv.group_name })}
+                    variant="summary"
+                    statuses={[{ key: 'by', label: `Invited by ${inv.inviter_name}`, icon: 'mail', tone: 'coral' }]}
+                    onOpen={() => nav.navigate('WebRoommateGroupDetail', { id: inv.group_id, groupId: inv.group_id })}
+                    actions={[
+                      { key: 'decline', label: 'Decline', disabled: answering === inv.id, onPress: () => answer(inv, false) },
+                      { key: 'join', label: answering === inv.id ? 'Working…' : 'Join group', kind: 'primary', disabled: answering === inv.id, onPress: () => answer(inv, true) },
+                    ]}
+                  />
+                ))}
+              </View>
+            ) : null}
+            <View style={{ flex: 1, minWidth: 0, gap: 16 }}>
             <Card>
               <H3>Invite code</H3>
               <TextInput
@@ -114,7 +158,7 @@ export default function WebAcceptGroupInviteScreen() {
               />
               {errorMsg ? (
                 <View accessibilityRole="alert" style={{ marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: alreadyMember ? 'rgba(59,130,246,0.10)' : 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: alreadyMember ? 'rgba(59,130,246,0.35)' : 'rgba(239,68,68,0.35)', gap: 8 }}>
-                  <Text style={{ color: alreadyMember ? '#1D4ED8' : '#DC2626', fontSize: 13, fontWeight: '600' }}>{errorMsg}</Text>
+                  <Text style={{ color: alreadyMember ? '#1D4ED8' : '#DC2626', fontSize: 14, fontWeight: '600' }}>{errorMsg}</Text>
                   {alreadyMember ? <Button label="Open my groups" variant="outline" size="sm" onPress={() => nav.navigate('WebGroups' as any)} /> : null}
                 </View>
               ) : null}
@@ -130,6 +174,8 @@ export default function WebAcceptGroupInviteScreen() {
                 <Button label="Create a new group" variant="outline" onPress={() => nav.navigate('WebNewGroup' as any)} />
               </View>
             </Card>
+            </View>
+            </View>
           </>
         ) : (
           <>
@@ -140,32 +186,22 @@ export default function WebAcceptGroupInviteScreen() {
               <H1 style={{ textAlign: 'center' }}>You're in!</H1>
               <Sub style={{ textAlign: 'center' }}>Welcome to {groupName}.</Sub>
             </View>
-            <Card>
-              <H3>Group members ({members.length})</H3>
-              {members.length === 0 ? (
-                <View style={{ paddingVertical: 16, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
-              ) : (
-                <View style={{ marginTop: 12, gap: 8 }}>
-                  {members.slice(0, 8).map((m: any) => {
-                    // group-invites-1215: getGroupMembers returns users.display_name, not name, so every member showed as 'Member'.
-                    const name = displayNameOf(m?.user, '') || m?.user?.name || m?.name || 'Member';
-                    return (
-                      <View key={m.user_id || m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 }}>
-                        <Avatar initials={safeInitials(name).charAt(0)} />
-                        <Text style={{ fontSize: 15, fontWeight: '600', color: C.ink }}>{name}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </Card>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label="Open group" icon="arrow-right" onPress={() => nav.navigate('WebMyGroup' as any, { groupId: joinedGroupId })} />
-              <Button label="Browse listings" variant="outline" onPress={() => nav.navigate('WebExplore' as any)} />
-            </View>
+            {members.length === 0 ? (
+              <View style={{ paddingVertical: 16, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
+            ) : (
+              <LiveG1Card
+                group={fromGroupRow({ id: joinedGroupId, name: groupName, member_count: members.length }, members.map((m: any) => toMember({ id: m.user_id || m.id, name: displayNameOf(m?.user, '') || m?.user?.name || m?.name || 'Member', photo: m?.user?.avatar_url || null, role: m.role }, user)))}
+                variant="mine"
+                onOpen={() => nav.navigate('WebRoommateGroupDetail', { id: joinedGroupId, groupId: joinedGroupId })}
+                actions={[
+                  { key: 'open', label: 'Open group', icon: 'arrow-right', kind: 'primary', onPress: () => nav.navigate('WebMyGroup' as any, { groupId: joinedGroupId }) },
+                  { key: 'browse', label: 'Browse listings', onPress: () => nav.navigate('WebExplore' as any) },
+                ]}
+              />
+            )}
           </>
         )}
-      </View>
+      </ScrollView>
     </WebPage>
   );
 }

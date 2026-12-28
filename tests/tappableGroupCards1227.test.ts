@@ -55,7 +55,8 @@ describe('group cards are tappable on every surface', () => {
     const s = read('screens/web/WebGroupsScreen.tsx');
     expect(s).toContain(tid('group'));
     expect(s).toContain("navigation.navigate('WebGroupInfo' as any, { id, groupId: id })");
-    expect(s).toContain('<GroupMemberStack');
+    expect(s).toContain("navigation.navigate('WebRoommateGroupDetail' as any, { id, groupId: id })");
+    expect(s).toContain('<LiveG1Card');
     expect(s).toContain('pointerCursor');
   });
 
@@ -67,8 +68,8 @@ describe('group cards are tappable on every surface', () => {
   it('native (iOS + Android) Groups cards open GroupInfo and show member previews', () => {
     const s = read('screens/renter/GroupsScreen.tsx');
     expect(s).toContain("navigation.navigate('GroupInfo', { groupId: group.id, groupName: group.name })");
-    expect(s).toContain('<GroupMemberStack');
-    expect(s).toContain('<GroupMembersDetailList groupId={currentGroup.id} />');
+    expect(s).toContain('<LiveG1Card');
+    expect(s).toContain("navigate('RoommateGroupDetail', { groupId: currentGroup.id })");
     expect(read('screens/shared/ListingGroupsScreen.tsx')).toContain("navigation.navigate('GroupInfo', { groupId: item.id, groupName: item.name })");
   });
 

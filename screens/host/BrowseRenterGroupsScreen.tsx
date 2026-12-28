@@ -28,6 +28,9 @@ import FeatureGate from '../../components/FeatureGate';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { useTheme } from '@/hooks/useTheme';
 import { palette } from '../../constants/tokens';
+import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { fromHostGroup } from '../../utils/groupG1';
+import { getGroups } from '../../services/groupService';
 const ACCENT = palette.coral;
 
 const AMBER_PI = palette.amber;
@@ -46,7 +49,6 @@ interface RenterGroupCard {
   location: string;
   neighborhoods: string[];
   lifestyleTags: string[];
-  occupationTypes: string[];
   memberPhotos: string[];
   createdAt: string;
 }
@@ -105,7 +107,7 @@ export const BrowseRenterGroupsScreen = () => {
       if (quotaData) setQuota(quotaData);
       setSentGroupIds(new Set(sentIds));
     } catch {
-      loadMockGroups();
+      setGroups([]);
     } finally {
       setLoading(false);
     }
@@ -113,119 +115,25 @@ export const BrowseRenterGroupsScreen = () => {
 
   const loadGroups = async () => {
     try {
-      const data = await StorageService.getVisibleRenterGroups();
-      if (data.length > 0) {
-        setGroups(data);
-      } else {
-        loadMockGroups();
+      const rows: any[] = await getGroups(undefined, 'roommate');
+      if (rows.length > 0) {
+        setGroups(rows.map((g) => ({
+          groupId: g.id, name: g.name || 'Roommate group', description: '',
+          memberCount: Number(g.member_count) || 0, maxMembers: Number(g.max_members) || 4,
+          budgetMin: g.budget_min || 0, budgetMax: g.budget_max || 0, moveInDate: g.move_in_date || '',
+          location: [g.city, g.state].filter(Boolean).join(', '), neighborhoods: [], lifestyleTags: [], memberPhotos: [],
+          createdAt: g.created_at || '',
+        })));
+        return;
       }
+      const [data, stored] = await Promise.all([StorageService.getVisibleRenterGroups(), StorageService.getGroups()]);
+      setGroups((data || []).map(({ occupationTypes, ...rest }: any) => {
+        const src: any = stored.find((g: any) => g.id === rest.groupId) || {};
+        return { ...rest, budgetMin: src.budgetMin || 0, budgetMax: src.budgetMax || 0, moveInDate: src.moveInDate || '', memberCount: Array.isArray(src.members) ? src.members.length : 0 };
+      }));
     } catch {
-      loadMockGroups();
+      setGroups([]);
     }
-  };
-
-  const loadMockGroups = () => {
-    setGroups([
-      {
-        groupId: 'group_mock_1',
-        name: 'Creative Roommates',
-        description: 'Artists, designers, and creative professionals seeking a collaborative living space',
-        memberCount: 3,
-        maxMembers: 4,
-        budgetMin: 2000,
-        budgetMax: 2800,
-        moveInDate: 'April 2026',
-        location: 'Williamsburg',
-        neighborhoods: ['Brooklyn', 'Bushwick', 'Bed-Stuy'],
-        lifestyleTags: ['Pet-friendly', 'Non-smoker', 'Remote work'],
-        occupationTypes: ['Professional', 'Creative'],
-        memberPhotos: [
-          'https://picsum.photos/200/200?random=31',
-          'https://picsum.photos/200/200?random=32',
-          'https://picsum.photos/200/200?random=33',
-        ],
-        createdAt: new Date().toISOString(),
-      },
-      {
-        groupId: 'group_mock_2',
-        name: 'Young Professionals',
-        description: 'Working professionals looking for a clean, quiet apartment near transit',
-        memberCount: 2,
-        maxMembers: 3,
-        budgetMin: 1500,
-        budgetMax: 2200,
-        moveInDate: 'May 2026',
-        location: 'Astoria',
-        neighborhoods: ['Astoria', 'Long Island City'],
-        lifestyleTags: ['Early riser', 'Clean', 'Social'],
-        occupationTypes: ['Student', 'Professional'],
-        memberPhotos: [
-          'https://picsum.photos/200/200?random=34',
-          'https://picsum.photos/200/200?random=35',
-        ],
-        createdAt: new Date().toISOString(),
-      },
-      {
-        groupId: 'group_mock_3',
-        name: 'Manhattan Movers',
-        description: 'Finance and tech professionals seeking upscale shared living in Manhattan',
-        memberCount: 4,
-        maxMembers: 4,
-        budgetMin: 3000,
-        budgetMax: 4000,
-        moveInDate: 'March 2026',
-        location: 'Upper West Side',
-        neighborhoods: ['Manhattan', 'Upper West Side', 'Harlem'],
-        lifestyleTags: ['Quiet hours', 'Non-smoker', 'Professional'],
-        occupationTypes: ['Professional', 'Finance'],
-        memberPhotos: [
-          'https://picsum.photos/200/200?random=36',
-          'https://picsum.photos/200/200?random=37',
-          'https://picsum.photos/200/200?random=38',
-          'https://picsum.photos/200/200?random=39',
-        ],
-        createdAt: new Date().toISOString(),
-      },
-      {
-        groupId: 'group_mock_4',
-        name: 'Grad School Crew',
-        description: 'Graduate students at NYU and Columbia looking for an affordable 3-bedroom near campus',
-        memberCount: 2,
-        maxMembers: 3,
-        budgetMin: 1200,
-        budgetMax: 1800,
-        moveInDate: 'June 2026',
-        location: 'Morningside Heights',
-        neighborhoods: ['Morningside Heights', 'Washington Heights', 'Inwood'],
-        lifestyleTags: ['Student', 'Quiet', 'Non-smoker', 'Study-friendly'],
-        occupationTypes: ['Student'],
-        memberPhotos: [
-          'https://picsum.photos/200/200?random=40',
-          'https://picsum.photos/200/200?random=41',
-        ],
-        createdAt: new Date().toISOString(),
-      },
-      {
-        groupId: 'group_mock_5',
-        name: 'Jersey City Pals',
-        description: 'Friends relocating from out of state, looking for a spacious apartment with parking in JC',
-        memberCount: 3,
-        maxMembers: 3,
-        budgetMin: 1800,
-        budgetMax: 2500,
-        moveInDate: 'May 2026',
-        location: 'Jersey City',
-        neighborhoods: ['Jersey City', 'Hoboken', 'Journal Square'],
-        lifestyleTags: ['Pet-friendly', 'Parking needed', 'Social', 'Remote work'],
-        occupationTypes: ['Professional', 'Creative'],
-        memberPhotos: [
-          'https://picsum.photos/200/200?random=42',
-          'https://picsum.photos/200/200?random=43',
-          'https://picsum.photos/200/200?random=44',
-        ],
-        createdAt: new Date().toISOString(),
-      },
-    ]);
   };
 
   const openCompose = (group: RenterGroupCard) => {
@@ -346,115 +254,18 @@ export const BrowseRenterGroupsScreen = () => {
 
   const renderGroup = ({ item }: { item: RenterGroupCard }) => {
     const alreadySent = sentGroupIds.has(item.groupId);
-    const spotsLeft = item.maxMembers - item.memberCount;
-
-    const photos = item.memberPhotos || [];
-    const gradients: [string, string][] = [['#667eea', '#764ba2'], ['#f093fb', '#f5576c'], ['#11998e', '#38ef7d'], ['#f6d365', '#fda085']];
-    const avatarSlots = Array.from({ length: Math.min(item.memberCount, 3) }, (_, i) => ({
-      photo: photos[i] || null,
-      gradient: gradients[i % gradients.length],
-      label: String.fromCharCode(65 + i),
-    }));
-
+    const open = () => navigation.navigate('RenterGroupDetail', { group: item, groups, initialIndex: groups.indexOf(item) });
     return (
-      <Pressable style={styles.card} onPress={() => navigation.navigate('RenterGroupDetail', { group: item, groups, initialIndex: groups.indexOf(item) })}>
-        <View style={styles.avatarCluster}>
-          {avatarSlots.map((slot, i) => (
-            <View
-              key={i}
-              style={[styles.avatarWrap, i > 0 && { marginLeft: -18 }, { zIndex: avatarSlots.length - i }]}
-            >
-              {slot.photo ? (
-                <Image source={{ uri: slot.photo }} style={styles.avatarImage} />
-              ) : (
-                <LinearGradient colors={slot.gradient} style={styles.avatarCircle}>
-                  <Text style={styles.avatarLetter}>{slot.label}</Text>
-                </LinearGradient>
-              )}
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.memberCountRow}>
-          <Feather name="users" size={12} color={theme.textFaint} />
-          <Text style={styles.memberCountText}>
-            {item.memberCount} of {item.maxMembers} filled
-          </Text>
-          {spotsLeft > 0 ? (
-            <View style={styles.spotPill}>
-              <Text style={styles.spotPillText}>{spotsLeft} spot{spotsLeft > 1 ? 's' : ''} left</Text>
-            </View>
-          ) : (
-            <View style={[styles.spotPill, { backgroundColor: 'rgba(255,107,91,0.1)', borderColor: 'rgba(255,107,91,0.2)' }]}>
-              <Text style={[styles.spotPillText, { color: palette.coral }]}>Full</Text>
-            </View>
-          )}
-        </View>
-
-        <Text style={styles.groupName}>{item.name}</Text>
-
-        {item.description ? (
-          <Text style={styles.groupDesc} numberOfLines={2}>{item.description}</Text>
-        ) : null}
-
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <View style={[styles.statIcon, { backgroundColor: 'rgba(255,107,91,0.12)' }]}>
-              <Feather name="dollar-sign" size={16} color={ACCENT} />
-            </View>
-            <View>
-              <Text style={styles.statLabel}>BUDGET</Text>
-              <Text style={styles.statValue}>${item.budgetMin.toLocaleString()}/mo</Text>
-            </View>
-          </View>
-          <View style={styles.statCard}>
-            <View style={[styles.statIcon, { backgroundColor: 'rgba(255,107,91,0.12)' }]}>
-              <Feather name="map-pin" size={16} color={ACCENT} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.statLabel}>LOCATION</Text>
-              <Text style={styles.statValue} numberOfLines={1}>{item.location || item.neighborhoods[0] || 'Flexible'}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.cardDivider} />
-
-        {item.lifestyleTags.length > 0 ? (
-          <View style={styles.chipsRow}>
-            {item.lifestyleTags.slice(0, 4).map(t => (
-              <View key={t} style={styles.lifestyleChip}>
-                <Text style={styles.lifestyleText}>{t}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {item.moveInDate ? (
-          <View style={styles.moveInRow}>
-            <Feather name="calendar" size={12} color={theme.textFaint} />
-            <Text style={styles.moveInText}>Move-in: {item.moveInDate}</Text>
-          </View>
-        ) : null}
-
-        <Pressable
-          style={[styles.ctaButton, alreadySent ? styles.ctaButtonSent : null]}
-          onPress={() => openCompose(item)}
-          disabled={alreadySent || (quota?.suspended === true)}
-        >
-          {alreadySent ? (
-            <View style={styles.ctaInner}>
-              <Feather name="check-circle" size={15} color="#22c55e" />
-              <Text style={[styles.ctaText, { color: '#22c55e' }]}>Message Sent</Text>
-            </View>
-          ) : (
-            <>
-              <Feather name="message-circle" size={16} color={theme.text} />
-              <Text style={styles.ctaText}>Message This Group</Text>
-            </>
-          )}
-        </Pressable>
-      </Pressable>
+      <LiveG1Card
+        group={fromHostGroup(item)}
+        variant="host"
+        style={{ marginBottom: 16 }}
+        onOpen={open}
+        actions={[
+          { key: 'message', label: alreadySent ? 'Message sent' : 'Message this group', icon: alreadySent ? 'check' : 'message-circle', kind: 'primary', disabled: alreadySent || quota?.suspended === true, onPress: () => openCompose(item) },
+          { key: 'view', label: 'View group', onPress: open },
+        ]}
+      />
     );
   };
 
@@ -575,10 +386,10 @@ export const BrowseRenterGroupsScreen = () => {
               disabled={message.trim().length < MIN_MSG_LENGTH || sending}
             >
               {sending ? (
-                <ActivityIndicator size="small" color={theme.text} />
+                <ActivityIndicator size="small" color="#111111" />
               ) : (
                 <>
-                  <Feather name="send" size={15} color={theme.text} />
+                  <Feather name="send" size={15} color="#111111" />
                   <Text style={styles.sendBtnText}>Send Message</Text>
                 </>
               )}
@@ -640,7 +451,7 @@ export const BrowseRenterGroupsScreen = () => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: '#F2F3F5' },
 
   header: {
     flexDirection: 'row',
@@ -653,7 +464,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomColor: theme.borderSubtle,
   },
   title: { fontSize: 22, fontWeight: '800', color: theme.text, marginBottom: 3, letterSpacing: -0.3 },
-  subtitle: { fontSize: 13, color: theme.textFaint },
+  subtitle: { fontSize: 14, color: theme.textFaint },
   headerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -665,7 +476,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  headerBadgeText: { fontSize: 13, fontWeight: '700', color: AMBER_PI },
+  headerBadgeText: { fontSize: 14, fontWeight: '700', color: AMBER_PI },
 
   quotaBar: {
     flexDirection: 'row',
@@ -679,7 +490,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface1,
     gap: 8,
   },
-  quotaText: { fontSize: 12, color: theme.textFaint, fontWeight: '600' },
+  quotaText: { fontSize: 14, color: theme.textFaint, fontWeight: '600' },
   quotaTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: theme.surface2, overflow: 'hidden', flexDirection: 'row' },
   quotaFill: { height: 6, borderRadius: 3 },
   unlockBtn: {
@@ -693,14 +504,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,107,91,0.25)',
   },
-  unlockBtnText: { fontSize: 11, fontWeight: '700', color: ACCENT },
+  unlockBtnText: { fontSize: 14, fontWeight: '700', color: ACCENT },
   paidPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
     backgroundColor: 'rgba(34,197,94,0.12)',
   },
-  paidPillText: { fontSize: 10, fontWeight: '700', color: '#22c55e' },
+  paidPillText: { fontSize: 14, fontWeight: '700', color: '#22c55e' },
 
   suspendedBar: {
     flexDirection: 'row',
@@ -714,7 +525,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(239,68,68,0.06)',
     gap: 8,
   },
-  suspendedText: { fontSize: 12, color: '#ef4444', flex: 1 },
+  suspendedText: { fontSize: 14, color: '#ef4444', flex: 1 },
 
   list: { padding: 16, paddingBottom: 100 },
 
@@ -767,7 +578,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     marginBottom: 10,
   },
-  memberCountText: { fontSize: 13, color: theme.textFaint },
+  memberCountText: { fontSize: 14, color: theme.textFaint },
   spotPill: {
     backgroundColor: 'rgba(46,204,113,0.12)',
     borderWidth: 1,
@@ -777,7 +588,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 2,
     marginLeft: 6,
   },
-  spotPillText: { fontSize: 10, fontWeight: '700', color: '#2ecc71', letterSpacing: 0.3 },
+  spotPillText: { fontSize: 14, fontWeight: '700', color: '#2ecc71', letterSpacing: 0.3 },
 
   groupName: {
     fontSize: 20,
@@ -818,7 +629,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statLabel: { fontSize: 10, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.5 },
+  statLabel: { fontSize: 14, fontWeight: '700', color: theme.textFaint, letterSpacing: 0.5 },
   statValue: { fontSize: 14, fontWeight: '700', color: theme.text, marginTop: 1 },
 
   cardDivider: { height: 1, backgroundColor: theme.borderSubtle, marginBottom: 14 },
@@ -832,7 +643,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  lifestyleText: { fontSize: 11, fontWeight: '600', color: 'rgba(255,176,0,0.75)' },
+  lifestyleText: { fontSize: 14, fontWeight: '600', color: 'rgba(255,176,0,0.75)' },
 
   moveInRow: {
     flexDirection: 'row',
@@ -840,7 +651,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     marginBottom: 14,
   },
-  moveInText: { fontSize: 12, color: theme.textFaint },
+  moveInText: { fontSize: 14, color: theme.textFaint },
 
   ctaButton: {
     flexDirection: 'row',
@@ -869,7 +680,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   loadingText: { fontSize: 14, color: theme.textFaint },
   emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 10 },
   emptyText: { color: theme.textFaint, fontSize: 16, fontWeight: '700' },
-  emptySubtext: { color: theme.textFaint, fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  emptySubtext: { color: theme.textFaint, fontSize: 14, textAlign: 'center', lineHeight: 19 },
 
   modalOverlay: {
     flex: 1,
@@ -892,7 +703,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   composeTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
   composeHint: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
     lineHeight: 19,
     marginBottom: 16,
@@ -915,8 +726,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 6,
     marginBottom: 8,
   },
-  charCount: { fontSize: 11, fontWeight: '600' },
-  charMax: { fontSize: 11, color: theme.surface3 },
+  charCount: { fontSize: 14, fontWeight: '600' },
+  charMax: { fontSize: 14, color: theme.surface3 },
   warningRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -928,7 +739,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(245,158,11,0.06)',
     marginBottom: 12,
   },
-  warningText: { fontSize: 12, color: '#f59e0b' },
+  warningText: { fontSize: 14, color: '#f59e0b' },
   sendBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -938,7 +749,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 16,
   },
-  sendBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
+  sendBtnText: { fontSize: 16, fontWeight: '700', color: '#111111' },
 
   unlockSheet: {
     backgroundColor: theme.card,
@@ -977,7 +788,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
   unlockPkgLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
-  unlockPkgNote: { fontSize: 11, color: theme.textFaint, marginTop: 2 },
+  unlockPkgNote: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
   unlockPricePill: {
     backgroundColor: ACCENT,
     paddingHorizontal: 14,

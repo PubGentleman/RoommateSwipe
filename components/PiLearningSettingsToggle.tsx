@@ -10,7 +10,7 @@ import { fetchMyUserRow } from '../lib/publicColumns';
 import { supabase } from '../lib/supabase';
 import { SETTINGS_TOGGLE_COLORS } from '../constants/settingsToggleColors';
 
-export function PiLearningSettingsToggle({ ink = '#111111', muted = '#4B5563' }: { ink?: string; muted?: string }) {
+export function PiLearningSettingsToggle({ ink = '#111111', muted = '#4B5563', onChange }: { ink?: string; muted?: string; onChange?: (on: boolean) => void }) {
   const { user } = useAuth();
   const [on, setOn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -24,7 +24,7 @@ export function PiLearningSettingsToggle({ ink = '#111111', muted = '#4B5563' }:
     setError(null);
     fetchMyUserRow()
       .then(({ data }) => {
-        if (!cancelled && data) setOn(data.pi_chat_learning_opt_in === true);
+        if (!cancelled && data) { setOn(data.pi_chat_learning_opt_in === true); onChange?.(data.pi_chat_learning_opt_in === true); }
       })
       .catch(() => { /* leave default OFF */ })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -41,6 +41,7 @@ export function PiLearningSettingsToggle({ ink = '#111111', muted = '#4B5563' }:
     try {
       const { error: rpcErr } = await (supabase as any).rpc('set_pi_chat_learning', { p_on: next });
       if (rpcErr) throw rpcErr;
+      onChange?.(next);
     } catch {
       setOn(prev);
       setError('Could not save this setting. Please try again.');

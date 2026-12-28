@@ -62,7 +62,7 @@ describe('QA batch 2 (Dec 22 2026)', () => {
 
   it('group cards read member names from the joined user row', () => {
     expect(read('services/groupService.ts')).toContain('joined_at, user:users!group_members_user_id_fkey(id, display_name, avatar_url)');
-    expect(read('screens/web/WebGroupsScreen.tsx')).toContain("displayNameOf(m.user, '')");
+    expect(read('utils/groupG1.ts')).toContain("displayNameOf(m?.user, '')");
   });
 
   it('new listings do not pre-check amenities; publish URL has no extra ?id', () => {

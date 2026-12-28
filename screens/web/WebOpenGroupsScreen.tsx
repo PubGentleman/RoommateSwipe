@@ -2,8 +2,10 @@ import { safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TextInput, useWindowDimensions, Pressable, Platform } from 'react-native';
-import { GroupMemberStack } from '../../components/groups/GroupMemberStack';
-import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
+import { LiveG1Card, G1Grid } from '../../components/groups/LiveG1Card';
+import { G1, fromGroupRow } from '../../utils/groupG1';
+import { ReportBlockModal } from '../../components/ReportBlockModal';
+import { reportGroup } from '../../services/moderationService';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Avatar, Badge, Button, H2, Sub, WebPage } from './_shell';
@@ -38,7 +40,8 @@ export default function WebOpenGroupsScreen() {
   const isNarrow = width < 520;
   const navigation = useNavigation<any>();
   const [groups, setGroups] = useState<any[]>([]);
-  const cardMembers = useGroupCardMembers(groups.map((g: any) => g.id));
+  const [reportTarget, setReportTarget] = useState<any | null>(null);
+  const [limit, setLimit] = useState(12);
   const [myIds, setMyIds] = useState<Set<string>>(new Set());
   const [declinedGroupIds, setDeclinedGroupIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -102,7 +105,7 @@ export default function WebOpenGroupsScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: isNarrow ? 16 : 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: isNarrow ? 16 : 24, maxWidth: 1320, width: '100%', alignSelf: 'center' }}>
         <H2>Open groups</H2>
         <Sub>Groups accepting new members right now</Sub>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 16, flexWrap: 'wrap' }}>
@@ -112,7 +115,7 @@ export default function WebOpenGroupsScreen() {
             placeholder="Search by group name or area"
             placeholderTextColor={C.ink3}
             accessibilityLabel="Search open groups"
-            style={[s.search, { flex: 1, marginTop: 0 }]}
+            style={[s.search, { flex: 1, minWidth: 180, marginTop: 0 }]}
           />
           <Button label="Swipe groups" variant="outline" onPress={() => navigation.navigate('WebGroupSwipe' as any)} />
         </View>
@@ -152,7 +155,7 @@ export default function WebOpenGroupsScreen() {
         </View>
         {!loading ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 }}>
-            <Text style={{ color: C.ink2, fontSize: 13 }} accessibilityLabel="Result count">{shown.length} of {open.length} open group{open.length === 1 ? '' : 's'}</Text>
+            <Text style={{ color: G1.muted, fontSize: 14 }} accessibilityLabel="Result count">{shown.length} of {open.length} open group{open.length === 1 ? '' : 's'}</Text>
             {nActive > 0 ? <Button label={`Clear filters (${nActive})`} variant="ghost" size="sm" onPress={clearAll} /> : null}
           </View>
         ) : null}
@@ -173,53 +176,47 @@ export default function WebOpenGroupsScreen() {
             <Button label="+ Create group" onPress={() => { try { navigation.navigate('WebGroupSetup' as any); } catch {} }} style={{ marginTop: 12 }} />
           </Card>
         ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 20 }}>
-            {shown.map((g, i) => {
-              const max = g.max_members || 4;
-              const count = g.member_count ?? 0;
-              const loc = [g.city, g.state].filter(Boolean).join(', ') || 'Location TBD';
-              return (
-                <Pressable
-                  key={g.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`View ${g.name} and the people in it`}
-                  testID={`group-card-${g.id}`}
-                  onPress={() => navigation.navigate('WebGroupInfo' as any, { id: g.id, groupId: g.id })}
-                  style={({ pressed, hovered }: any) => [s.card, isNarrow && { width: '100%' }, { backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 20 }, Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null, hovered ? { borderColor: C.primary } : null, pressed ? { opacity: 0.9 } : null]}
-                >
-                  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    <Avatar initials={initialsOf(g.name)} size={48} gradient={AV_GRADIENTS[i % AV_GRADIENTS.length]} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }}>{g.name}</Text>
-                      <Text style={{ fontSize: 13, color: C.ink3 }}>{loc} · {fmtBudget(g)}</Text>
-                    </View>
-                    <Badge variant="success">{count}/{max}</Badge>
+          <View style={{ marginTop: 20, gap: 16 }}>
+            <G1Grid>
+              {shown.slice(0, limit).map((g) => {
+                const openDetail = () => navigation.navigate('WebRoommateGroupDetail' as any, { id: g.id, groupId: g.id });
+                return (
+                  <View key={g.id} testID={`group-card-${g.id}`}>
+                    <LiveG1Card
+                      group={fromGroupRow(g)}
+                      variant="open"
+                      onOpen={openDetail}
+                      actions={[
+                        { key: 'join', label: joining === g.id ? 'Joining…' : 'Join group', kind: 'primary', disabled: joining === g.id, onPress: () => onJoin(g) },
+                        { key: 'view', label: 'View group', onPress: openDetail },
+                        { key: 'report', icon: 'flag', a11y: 'Report group', onPress: () => setReportTarget(g) },
+                      ]}
+                    />
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
-                    <Badge variant="info">Move in {fmtDate(g.move_in_date)}</Badge>
-                    <Badge variant="neutral">{openSpots(g)} open spot{openSpots(g) === 1 ? '' : 's'}</Badge>
-                  </View>
-                  <GroupMemberStack members={cardMembers[g.id]} loaded={cardMembers[g.id] !== undefined} />
-                  <View onStartShouldSetResponder={() => true} style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-                    <Button label={joining === g.id ? 'Joining…' : 'Join group'} onPress={() => onJoin(g)} />
-                    <Button label="View" variant="outline" onPress={() => navigation.navigate('WebGroupInfo' as any, { id: g.id })} />
-                  </View>
-                </Pressable>
-              );
-            })}
+                );
+              })}
+            </G1Grid>
+            {shown.length > limit ? <Button label="Show more groups" variant="outline" onPress={() => setLimit((n) => n + 12)} /> : null}
           </View>
         )}
       </ScrollView>
+      <ReportBlockModal
+        visible={!!reportTarget}
+        onClose={() => setReportTarget(null)}
+        userName={reportTarget?.name || 'Group'}
+        type="group"
+        onReport={async (reason: string) => { try { if (reportTarget && user) await reportGroup(user.id, reportTarget.id, reason); } catch { /* no-op */ } }}
+      />
     </WebPage>
   );
 }
 
-const sel = { width: '100%', padding: 9, borderRadius: 10, border: '1px solid #ddd', fontSize: 14, background: 'transparent', boxSizing: 'border-box' };
+const sel = { width: '100%', padding: 9, borderRadius: 10, border: '1px solid #ddd', fontSize: 16, minHeight: 44, background: '#FFFFFF', boxSizing: 'border-box' };
 const s = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
   f: { width: 160, flexGrow: 1 },
-  fl: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 4 },
-  fi: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14, color: C.ink },
+  fl: { fontSize: 14, fontWeight: '700', color: C.ink2, marginBottom: 4 },
+  fi: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 16, minHeight: 44, backgroundColor: '#FFFFFF', color: C.ink },
   card: { width: '48.5%', marginBottom: 14 },
-  search: { marginTop: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: C.ink, backgroundColor: C.bg },
+  search: { marginTop: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, minHeight: 44, color: C.ink, backgroundColor: C.bg },
 });

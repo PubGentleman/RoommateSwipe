@@ -41,7 +41,7 @@ describe('Groups Dec 7 2026: web group search / browse and host inquiry paths', 
   it('web Open groups: View opens the group page (preview), not the host pre-formed group screen; search box present', () => {
     const s = code('screens/web/WebOpenGroupsScreen.tsx');
     expect(s).not.toContain("'WebRenterGroupDetail'");
-    expect(s).toContain("navigate('WebGroupInfo' as any, { id: g.id })");
+    expect(s).toContain("navigate('WebRoommateGroupDetail' as any, { id: g.id, groupId: g.id })");
     expect(s).toContain('accessibilityLabel="Search open groups"');
     expect(s).toContain('g.is_member');
     expect(code('App.tsx')).toContain("WebOpenGroups: 'groups/open'");

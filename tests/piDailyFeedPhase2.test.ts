@@ -76,9 +76,9 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
 
   it('keeps the icebreaker button prefill-only copy and a single CURATED BY PI header, with a state-aware learning label', () => {
     const view = read('components/pi/PiDailyFeedView.tsx');
-    expect(view).toContain('Use opener in chat · Free');
+    expect(view).toContain("'Use opener in chat'");
     expect(view).not.toContain('Send opener');
-    expect(view.match(/CURATED BY PI/g) ?? []).toHaveLength(1);
+    expect(view.match(/testID="pi-tabs"/g) ?? []).toHaveLength(1);
     expect(view).toContain("props.learningOptIn ? 'Pi learning is on. Manage in Preferences'");
   });
 });
