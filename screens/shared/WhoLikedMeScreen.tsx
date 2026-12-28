@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
 import WebWhoLikedMeScreen from '../web/WebWhoLikedMeScreen';
 import { View, FlatList, Pressable, StyleSheet, Platform } from 'react-native';
@@ -7,7 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
 import { ThemedText } from '../../components/ThemedText';
 import { StorageService } from '../../utils/storage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography, Spacing } from '../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -68,7 +69,7 @@ const WhoLikedMeScreenInner = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color={theme.text} />
@@ -82,7 +83,7 @@ const WhoLikedMeScreenInner = () => {
       {!canReveal && likers.length > 0 ? (
         <Pressable onPress={handleUpgrade} style={styles.upgradeBanner}>
           <LinearGradient
-            colors={[palette.coral, '#ff8e7f']}
+            colors={[palette.coral, palette.coral]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
             style={styles.upgradeBannerInner}
           >
@@ -101,7 +102,7 @@ const WhoLikedMeScreenInner = () => {
         </View>
       ) : likers.length === 0 ? (
         <View style={styles.center}>
-          <Feather name="star" size={48} color="#FFD700" style={{ marginBottom: Spacing.md }} />
+          <Feather name="star" size={48} color="#7A4B00" style={{ marginBottom: Spacing.md }} />
           <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.sm }]}>No Super Interests Yet</ThemedText>
           <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center' }]}>
             When someone sends you a Super Interest, they'll appear here.
@@ -125,7 +126,7 @@ const WhoLikedMeScreenInner = () => {
                   />
                 ) : (
                   <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme.borderLight }]}>
-                    <Feather name="user" size={32} color="#888" />
+                    <Feather name="user" size={32} color="#4B5563" />
                   </View>
                 )}
                 {!canReveal ? (
@@ -138,7 +139,7 @@ const WhoLikedMeScreenInner = () => {
                 {canReveal ? (item.profile?.name || 'Unknown') : '??????'}
               </ThemedText>
               {canReveal && item.profile?.budget ? (
-                <ThemedText style={[Typography.small, { color: theme.textSecondary, textAlign: 'center' }]}>
+                <ThemedText style={[Typography.caption, { color: theme.textSecondary, textAlign: 'center' }]}>
                   ${item.profile.budget}/mo
                 </ThemedText>
               ) : null}
@@ -153,7 +154,7 @@ const WhoLikedMeScreenInner = () => {
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, justifyContent: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   upgradeBanner: { marginHorizontal: 16, marginBottom: 8, borderRadius: 12, overflow: 'hidden' },
   upgradeBannerInner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },

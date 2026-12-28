@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState } from 'react';
 import WebPaymentScreen from '../web/WebPaymentScreen';
 import { View, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
@@ -32,7 +33,7 @@ export const PaymentScreen = () => {
   };
 
   return (
-    <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
+    <ScreenScrollView style={{ backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ backgroundColor: theme.background }}>
       <View style={styles.container}>
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -61,7 +62,7 @@ export const PaymentScreen = () => {
               <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.md, textAlign: 'center' }]}>
                 Payment methods are managed securely through Stripe when you subscribe to a plan
               </ThemedText>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
+              <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
                 Your card details are handled securely by Stripe and never stored on our servers
               </ThemedText>
             </View>

@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import RoomsManager from '../../components/rooms/RoomsManager';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
@@ -275,7 +276,7 @@ export default function WebMyListingsScreen() {
   const verifiedHost = hasPassedIdCheck(user);
 
   return (
-    <HostShell activeKey="WebMyListings">
+    <HostShell bg={WAVE2_D3.canvas} activeKey="WebMyListings">
       <View style={s.header}>
         <View>
           <H1>My Listings</H1>
@@ -339,7 +340,7 @@ export default function WebMyListingsScreen() {
       ) : (
         <View style={s.grid}>
           {filtered.map((p) => (
-            <View key={p.id}>
+            <View key={p.id} style={{ maxWidth: '100%' }}>
             <ListingCard
               key={p.id}
               p={p}
@@ -452,7 +453,7 @@ export default function WebMyListingsScreen() {
                           )}
                         </View>
                         <Text style={s.pickName}>{it.name}</Text>
-                        {selected ? <Feather name="check-circle" size={18} color="#22C55E" style={{ marginLeft: 'auto' as any }} /> : null}
+                        {selected ? <Feather name="check-circle" size={18} color="#166534" style={{ marginLeft: 'auto' as any }} /> : null}
                       </Pressable>
                     );
                   });
@@ -473,15 +474,15 @@ export default function WebMyListingsScreen() {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24 },
-  tabs: { flexDirection: 'row', gap: 4, backgroundColor: H.bg, borderRadius: 12, padding: 4, borderWidth: 1, borderColor: H.line, marginBottom: 24, alignSelf: 'flex-start' },
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', gap: 4, backgroundColor: H.bg, borderRadius: 12, padding: 4, borderWidth: 1, borderColor: H.line, marginBottom: 24, alignSelf: 'flex-start' },
+  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
   tabActive: { backgroundColor: H.primaryLight },
-  tabText: { fontSize: 13, fontWeight: '600', color: H.ink3 },
+  tabText: { fontSize: 14, fontWeight: '600', color: H.ink3 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  modalCard: { width: '100%', maxWidth: 520, backgroundColor: H.bg, borderRadius: 16, borderWidth: 1, borderColor: H.line, padding: 20, boxShadow: '0 12px 36px rgba(0,0,0,0.18)' as any },
+  modalCard: { width: '100%', maxWidth: 520, backgroundColor: H.bg, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', padding: 20, boxShadow: '0 12px 36px rgba(0,0,0,0.18)' as any },
   modalHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: H.ink },
   modalClose: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
@@ -489,6 +490,6 @@ const s = StyleSheet.create({
   agentPickSelected: { borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.06)' },
   pickAv: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   pickAvImg: { width: 36, height: 36, borderRadius: 18 },
-  pickAvText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  pickAvText: { color: '#111111', fontSize: 14, fontWeight: '800' },
   pickName: { fontSize: 14, fontWeight: '700', color: H.ink, flexShrink: 1 },
 });

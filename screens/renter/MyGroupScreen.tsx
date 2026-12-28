@@ -1,8 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebMyGroupScreen from '../web/WebMyGroupScreen';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, TextInput, Share, FlatList, ScrollView, Switch, Platform, KeyboardAvoidingView } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -256,7 +257,7 @@ export default function MyGroupScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60 }]}>
-        <ActivityIndicator color="#fff" size="large" />
+        <ActivityIndicator color="#FF5A4A" size="large" />
       </View>
     );
   }
@@ -266,7 +267,7 @@ export default function MyGroupScreen() {
       <View style={[styles.container, { paddingTop: insets.top + 60, alignItems: 'center', justifyContent: 'center' }]}>
         <Feather name="alert-circle" size={48} color={palette.coral} />
         <Text style={{ color: theme.text, fontSize: 16, marginTop: 16, textAlign: 'center', paddingHorizontal: 32 }}>{error}</Text>
-        <Pressable onPress={loadData} style={{ marginTop: 20, backgroundColor: '#22C55E', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
+        <Pressable onPress={loadData} style={{ marginTop: 20, backgroundColor: '#FF5A4A', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}>
           <Text style={{ color: theme.text, fontWeight: '600', fontSize: 15 }}>Try Again</Text>
         </Pressable>
       </View>
@@ -284,7 +285,7 @@ export default function MyGroupScreen() {
 
         <View style={styles.createGroupState}>
           <View style={styles.createGroupIcon}>
-            <Feather name="users" size={40} color="#22C55E" />
+            <Feather name="users" size={40} color="#166534" />
           </View>
 
           <Text style={styles.createGroupTitle}>Start Your Group</Text>
@@ -296,25 +297,25 @@ export default function MyGroupScreen() {
             style={styles.createGroupBtn}
             onPress={() => navigation.navigate('GroupSetup' as never)}
           >
-            <Feather name="plus" size={18} color={theme.background} />
+            <Feather name="plus" size={18} color="#111111" />
             <Text style={styles.createGroupBtnText}>Create Group</Text>
           </Pressable>
 
           <View style={styles.featuresList}>
             <View style={styles.featureRow}>
-              <Feather name="mail" size={14} color="#22C55E" />
+              <Feather name="mail" size={14} color="#166534" />
               <Text style={styles.featureText}>Invite friends by email or phone</Text>
             </View>
             <View style={styles.featureRow}>
-              <Feather name="heart" size={14} color="#22C55E" />
+              <Feather name="heart" size={14} color="#166534" />
               <Text style={styles.featureText}>See what everyone likes in a shared shortlist</Text>
             </View>
             <View style={styles.featureRow}>
-              <Feather name="calendar" size={14} color="#22C55E" />
+              <Feather name="calendar" size={14} color="#166534" />
               <Text style={styles.featureText}>Schedule tours and RSVP together</Text>
             </View>
             <View style={styles.featureRow}>
-              <Feather name="message-circle" size={14} color="#22C55E" />
+              <Feather name="message-circle" size={14} color="#166534" />
               <Text style={styles.featureText}>Group chat with hosts when you inquire</Text>
             </View>
           </View>
@@ -327,12 +328,12 @@ export default function MyGroupScreen() {
   const openSlots = (group.group_size || 0) - joinedCount;
   const hasDropout = openSlots > 0 && joinedCount < (group.group_size || 0);
 
-  const renderTab = (tab: Tab, label: string, icon: string) => (
+  const renderTab = (tab: Tab, label: string, icon: React.ComponentProps<typeof Feather>['name']) => (
     <Pressable
       style={[styles.tab, activeTab === tab && styles.tabActive]}
       onPress={() => setActiveTab(tab)}
     >
-      <Feather name={icon} size={14} color={activeTab === tab ? '#22C55E' : theme.surface3} />
+      <Feather name={icon} size={14} color={activeTab === tab ? '#111111' : '#4B5563'} />
       <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -343,7 +344,7 @@ export default function MyGroupScreen() {
       <View style={styles.header}>
         {navigation.canGoBack() ? (
           <Pressable onPress={() => navigation.goBack()} style={styles.headerBack}>
-            <Feather name="arrow-left" size={22} color="#fff" />
+            <Feather name="arrow-left" size={22} color="#111111" />
           </Pressable>
         ) : (
           <View style={{ width: 36 }} />
@@ -351,17 +352,17 @@ export default function MyGroupScreen() {
         <Text style={styles.headerTitle}>{group.name || 'Your Group'}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pressable onPress={shareInvite} style={styles.headerAction}>
-            <Feather name="send" size={18} color="#22C55E" />
+            <Feather name="send" size={18} color="#166534" />
           </Pressable>
           <Pressable onPress={() => setShowGroupReport(true)} style={styles.headerAction}>
-            <Feather name="more-vertical" size={18} color="#999" />
+            <Feather name="more-vertical" size={18} color="#4B5563" />
           </Pressable>
         </View>
       </View>
 
       <View style={styles.inviteBanner}>
         <Pressable style={styles.inviteCodeBtn} onPress={copyCode}>
-          <Feather name={copied ? 'check' : 'clipboard'} size={14} color="#22C55E" />
+          <Feather name={copied ? 'check' : 'clipboard'} size={14} color="#166534" />
           <Text style={styles.inviteCodeText}>
             {copied ? 'Copied!' : `Code: ${group.invite_code}`}
           </Text>
@@ -477,9 +478,9 @@ export default function MyGroupScreen() {
                   </Text>
                   {pendingInvites.map((inv: any) => (
                     <View key={inv.id} style={styles.pendingInviteRow}>
-                      <Feather name={inv.invite_email ? 'mail' : 'phone'} size={14} color="#F59E0B" />
+                      <Feather name={inv.invite_email ? 'mail' : 'phone'} size={14} color="#7A4B00" />
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: '#ccc', fontSize: 14 }}>
+                        <Text style={{ color: '#4B5563', fontSize: 14 }}>
                           {inv.invite_email || inv.invite_phone}
                         </Text>
                         <Text style={{ color: theme.textSecondary, fontSize: 14 }}>
@@ -494,7 +495,7 @@ export default function MyGroupScreen() {
                           }}
                           style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'rgba(245,158,11,0.1)', borderRadius: 8 }}
                         >
-                          <Text style={{ color: '#F59E0B', fontSize: 14, fontWeight: '600' }}>Resend</Text>
+                          <Text style={{ color: '#7A4B00', fontSize: 14, fontWeight: '600' }}>Resend</Text>
                         </Pressable>
                       ) : null}
                     </View>
@@ -505,7 +506,7 @@ export default function MyGroupScreen() {
           }
           ListFooterComponent={
             <Pressable style={styles.inviteMemberBtn} onPress={shareInvite}>
-              <Feather name="plus-circle" size={16} color="#22C55E" />
+              <Feather name="plus-circle" size={16} color="#166534" />
               <Text style={styles.inviteMemberText}>Invite more people</Text>
             </Pressable>
           }
@@ -523,8 +524,8 @@ export default function MyGroupScreen() {
                   setCompareItems([]);
                 }}
               >
-                <Feather name="columns" size={14} color={compareMode ? palette.coral : theme.surface3} />
-                <Text style={[styles.compareModeText, compareMode ? { color: palette.coral } : null]}>
+                <Feather name="columns" size={14} color={compareMode ? palette.coral : '#4B5563'} />
+                <Text style={[styles.compareModeText, compareMode ? { color: '#C62F28' } : null]}>
                   {compareMode ? 'Cancel' : 'Compare'}
                 </Text>
               </Pressable>
@@ -535,7 +536,7 @@ export default function MyGroupScreen() {
                   onPress={() => setShowCompare(true)}
                 >
                   <Text style={styles.compareGoBtnText}>Compare {compareItems.length}</Text>
-                  <Feather name="arrow-right" size={14} color="#fff" />
+                  <Feather name="arrow-right" size={14} color="#111111" />
                 </Pressable>
               ) : null}
             </View>
@@ -591,7 +592,7 @@ export default function MyGroupScreen() {
             style={styles.scheduleTourBtn}
             onPress={() => setShowTourForm(!showTourForm)}
           >
-            <Feather name="plus" size={16} color="#fff" />
+            <Feather name="plus" size={16} color="#111111" />
             <Text style={{ color: theme.text, fontWeight: '600', fontSize: 14 }}>Schedule a Tour</Text>
           </Pressable>
 
@@ -685,7 +686,7 @@ export default function MyGroupScreen() {
                   placeholderTextColor={theme.textSecondary}
                 />
                 <Pressable onPress={handleSaveName}>
-                  <Feather name="check" size={18} color="#22C55E" />
+                  <Feather name="check" size={18} color="#166534" />
                 </Pressable>
               </View>
             ) : (
@@ -814,7 +815,7 @@ export default function MyGroupScreen() {
                     }}
                   >
                     <Feather name="user" size={14} color={theme.textSecondary} />
-                    <Text style={{ color: '#ccc', fontSize: 14, flex: 1 }}>{m.name || 'Member'}</Text>
+                    <Text style={{ color: '#4B5563', fontSize: 14, flex: 1 }}>{m.name || 'Member'}</Text>
                     <Feather name="chevron-right" size={14} color={theme.textSecondary} />
                   </Pressable>
                 ))}
@@ -829,7 +830,7 @@ export default function MyGroupScreen() {
                 .map(m => (
                   <View key={`report-${m.id}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, marginTop: 4 }}>
                     <Feather name="user" size={14} color={theme.textSecondary} />
-                    <Text style={{ color: '#ccc', fontSize: 14, flex: 1, marginLeft: 8 }}>{m.name || 'Member'}</Text>
+                    <Text style={{ color: '#4B5563', fontSize: 14, flex: 1, marginLeft: 8 }}>{m.name || 'Member'}</Text>
                     <Pressable
                       onPress={() => {
                         setReportMemberTarget({ id: m.user_id, name: m.name || 'Member' });
@@ -845,7 +846,7 @@ export default function MyGroupScreen() {
           ) : null}
 
           <Pressable style={styles.leaveBtn} onPress={handleLeave}>
-            <Feather name="log-out" size={16} color="#EF4444" />
+            <Feather name="log-out" size={16} color="#B91C1C" />
             <Text style={styles.leaveBtnText}>
               {isLead ? 'Dissolve Group' : 'Leave Group'}
             </Text>
@@ -890,7 +891,7 @@ export default function MyGroupScreen() {
 const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.background,
+    backgroundColor: WAVE2_D3.canvas,
   },
   header: {
     flexDirection: 'row',
@@ -899,9 +900,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 12,
   },
   headerBack: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: theme.surface2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -942,7 +943,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inviteCodeText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#22C55E',
+    color: '#166534',
   },
   inviteHint: {
     fontSize: 14,
@@ -960,12 +961,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    paddingVertical: 10,
+    minHeight: 44, paddingVertical: 10,
     borderRadius: 8,
     backgroundColor: theme.surface1,
   },
   tabActive: {
-    backgroundColor: 'rgba(34,197,94,0.1)',
+    backgroundColor: '#FF5A4A',
   },
   tabText: {
     fontSize: 14,
@@ -973,14 +974,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '500',
   },
   tabTextActive: {
-    color: '#22C55E',
+    color: '#111111',
     fontWeight: '600',
   },
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 40,
   },
-  inviteMemberBtn: {
+  inviteMemberBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -991,7 +992,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   inviteMemberText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#22C55E',
+    color: '#166534',
   },
   emptyState: {
     flex: 1,
@@ -1038,7 +1039,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   shortlistVotes: {
     fontSize: 14,
-    color: '#22C55E',
+    color: '#166534',
     fontWeight: '600',
   },
   settingsContent: {
@@ -1071,12 +1072,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
+    fontSize: 16,
     color: theme.text,
     borderWidth: 1,
     borderColor: theme.surface3,
   },
-  leaveBtn: {
+  leaveBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1091,9 +1092,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   leaveBtnText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#EF4444',
+    color: '#B91C1C',
   },
-  reviewRequestsBtn: {
+  reviewRequestsBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1110,7 +1111,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
     color: '#111111',
   },
-  backBtn: {
+  backBtn: { minWidth: 44, minHeight: 44,
     marginTop: 20,
     paddingVertical: 12,
     paddingHorizontal: 24,
@@ -1158,7 +1159,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     gap: 8,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#FF5A4A',
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 32,
@@ -1168,7 +1169,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   createGroupBtnText: {
     fontSize: 16,
     fontWeight: '700' as const,
-    color: theme.background,
+    color: '#111111',
   },
   featuresList: {
     width: '100%' as const,
@@ -1200,21 +1201,21 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 12,
     padding: 14,
     marginBottom: 16,
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     borderRadius: 12,
   },
   needRoommateIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   needRoommateTitle: {
-    color: palette.coral,
+    color: '#C62F28',
     fontSize: 14,
     fontWeight: '700' as const,
   },
@@ -1224,13 +1225,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 2,
   },
   liveBadge: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#E7F6EE',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   liveBadgeText: {
-    color: theme.text,
+    color: '#166534',
     fontSize: 14,
     fontWeight: '800' as const,
     letterSpacing: 0.5,
@@ -1256,7 +1257,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.surface2,
   },
-  compareModeBtn: {
+  compareModeBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -1270,7 +1271,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
     color: theme.textSecondary,
   },
-  compareGoBtn: {
+  compareGoBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -1297,16 +1298,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
   },
   shortlistFilterBtnActive: {
-    backgroundColor: 'rgba(255,107,91,0.12)',
+    backgroundColor: 'rgba(255,90,74,0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.3)',
+    borderColor: 'rgba(255,90,74,0.3)',
   },
   shortlistFilterText: {
-    color: '#888',
+    color: '#4B5563',
     fontSize: 14,
     fontWeight: '600',
   },
-  scheduleTourBtn: {
+  scheduleTourBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

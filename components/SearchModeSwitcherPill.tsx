@@ -44,8 +44,10 @@ const ICONS: Record<SearchChoice, keyof typeof Feather.glyphMap> = {
 export function SearchModeSwitcherPill({
   variant = 'sidebar',
   onSwitched,
+  d3 = false,
 }: {
   variant?: SwitcherVariant;
+  d3?: boolean;
   onSwitched?: (choice: SearchChoice) => void;
 }) {
   const { user, applyLocalProfileData } = useAuth();
@@ -188,16 +190,16 @@ export function SearchModeSwitcherPill({
           testID="profile-search-mode-card"
           accessibilityRole="button"
           accessibilityLabel={`What I'm looking for: ${pillLabel}. Tap to change.`}
-          style={st.cardPill}
+          style={[st.cardPill, d3 && { minHeight: 44, borderRadius: 16, borderColor: 'rgba(17,17,17,0.08)' }]}
         >
           <View style={st.sidebarIconWrap}>
             <Feather name={pillIcon} size={16} color="#111111" />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={st.cardTitle}>What I'm looking for</Text>
-            <Text style={st.cardSub}>{pillLabel}</Text>
+            <Text style={[st.cardSub, d3 && { fontSize: 14, color: '#4B5563' }]}>{pillLabel}</Text>
           </View>
-          <Text style={st.switchTagText}>Change</Text>
+          <Text style={[st.switchTagText, d3 && { fontSize: 14, color: '#C62F28' }]}>Change</Text>
         </Pressable>
       )}
 
@@ -210,7 +212,7 @@ export function SearchModeSwitcherPill({
                 <Feather name="x" size={18} color="#4A4F55" />
               </Pressable>
             </View>
-            <Text style={st.sheetSub}>Switch anytime. Your tabs and Explore results update right away.</Text>
+            <Text style={[st.sheetSub, d3 && { fontSize: 14, lineHeight: 20 }]}>Switch anytime. Your tabs and Explore results update right away.</Text>
 
             <View style={{ gap: 8, marginTop: 12 }}>
               {SEARCH_CHOICES.map((c) => {
@@ -224,14 +226,14 @@ export function SearchModeSwitcherPill({
                     testID={`search-mode-option-${c.key}`}
                     accessibilityRole="radio"
                     accessibilityState={{ selected, disabled: !!saving }}
-                    style={[st.option, selected && st.optionOn]}
+                    style={[st.option, selected && st.optionOn, d3 && selected && { borderColor: '#FF5A4A', backgroundColor: '#FFE9E6' }]}
                   >
-                    <View style={[st.optIcon, selected && st.optIconOn]}>
+                    <View style={[st.optIcon, selected && st.optIconOn, d3 && selected && { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' }]}>
                       <Feather name={ICONS[c.key]} size={16} color={selected ? '#111111' : '#4A4F55'} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={st.optLabel}>{c.label}</Text>
-                      <Text style={st.optDesc}>{c.desc}</Text>
+                      <Text style={[st.optDesc, d3 && { fontSize: 14, lineHeight: 20 }]}>{c.desc}</Text>
                     </View>
                     {isBusy ? (
                       <ActivityIndicator size="small" color="#111111" />
@@ -242,7 +244,7 @@ export function SearchModeSwitcherPill({
                 );
               })}
             </View>
-            {err ? <Text style={st.err} accessibilityRole="alert">{err}</Text> : null}
+            {err ? <Text style={[st.err, d3 && { fontSize: 14 }]} accessibilityRole="alert">{err}</Text> : null}
           </Pressable>
         </Pressable>
       </Modal>

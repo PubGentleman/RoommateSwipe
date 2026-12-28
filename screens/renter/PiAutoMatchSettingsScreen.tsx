@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
 import { GENDER_PREFERENCE_CONFIRM } from '../../constants/genderFieldCopy';
@@ -9,7 +10,7 @@ import { View, Text, StyleSheet, Pressable, Switch, ActivityIndicator, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -37,15 +38,15 @@ type ScreenNavProp = NativeStackNavigationProp<ProfileStackParamList, 'PiAutoMat
 type AutoMatchStatusType = 'forming' | 'pending_acceptance' | 'partial' | 'ready' | 'invited' | 'claimed' | 'placed' | 'expired' | 'dissolved';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
-  forming: { label: 'Forming', color: '#fbbf24', icon: 'loader' },
-  pending_acceptance: { label: 'Pending', color: '#f59e0b', icon: 'clock' },
-  partial: { label: 'Partial', color: '#fb923c', icon: 'users' },
-  ready: { label: 'Ready', color: '#4ade80', icon: 'check-circle' },
-  invited: { label: 'Invited', color: '#60a5fa', icon: 'send' },
-  claimed: { label: 'Claimed', color: palette.amber, icon: 'home' },
-  placed: { label: 'Moved in', color: '#34d399', icon: 'award' },
-  expired: { label: 'Expired', color: '#6b7280', icon: 'x-circle' },
-  dissolved: { label: 'Dissolved', color: '#ef4444', icon: 'slash' },
+  forming: { label: 'Forming', color: '#7A4B00', icon: 'loader' },
+  pending_acceptance: { label: 'Pending', color: '#7A4B00', icon: 'clock' },
+  partial: { label: 'Partial', color: '#7A4B00', icon: 'users' },
+  ready: { label: 'Ready', color: '#166534', icon: 'check-circle' },
+  invited: { label: 'Invited', color: '#C62F28', icon: 'send' },
+  claimed: { label: 'Claimed', color: '#7A4B00', icon: 'home' },
+  placed: { label: 'Moved in', color: '#166534', icon: 'award' },
+  expired: { label: 'Expired', color: '#4B5563', icon: 'x-circle' },
+  dissolved: { label: 'Dissolved', color: '#B91C1C', icon: 'slash' },
 };
 
 const ROOMMATE_COUNT_OPTIONS = [
@@ -219,23 +220,23 @@ const PiAutoMatchSettingsScreenInner = () => {
   };
 
   const getStatusConfig = (status: string) => {
-    return STATUS_CONFIG[status] ?? { label: status, color: '#6b7280', icon: 'help-circle' };
+    return STATUS_CONFIG[status] ?? { label: status, color: '#4B5563', icon: 'help-circle' };
   };
 
   const getOverallStatus = (): { text: string; color: string; icon: string } => {
-    if (!enabled) return { text: 'Not active', color: '#6b7280', icon: 'pause-circle' };
+    if (!enabled) return { text: 'Not active', color: '#4B5563', icon: 'pause-circle' };
     if (stats?.pendingInvites && stats.pendingInvites > 0) {
-      return { text: 'Pi found a match!', color: '#4ade80', icon: 'check-circle' };
+      return { text: 'Pi found a match!', color: '#166534', icon: 'check-circle' };
     }
     if (stats?.activeGroup) {
-      return { text: 'Pi is searching...', color: '#fbbf24', icon: 'loader' };
+      return { text: 'Pi is searching...', color: '#7A4B00', icon: 'loader' };
     }
-    return { text: 'Pi is searching...', color: '#60a5fa', icon: 'search' };
+    return { text: 'Pi is searching...', color: '#111111', icon: 'search' };
   };
 
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+      <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas, paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
             <Feather name="chevron-left" size={28} color={theme.text} />
@@ -264,9 +265,9 @@ const PiAutoMatchSettingsScreenInner = () => {
           </Text>
           <Pressable
             onPress={() => navigation.goBack()}
-            style={{ backgroundColor: theme.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24, alignSelf: 'center' }}
+            style={{ backgroundColor: '#FF5A4A', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24, alignSelf: 'center' }}
           >
-            <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600' }}>Go Back</Text>
+            <Text style={{ color: '#111111', fontSize: 15, fontWeight: '600' }}>Go Back</Text>
           </Pressable>
         </View>
       </View>
@@ -274,7 +275,7 @@ const PiAutoMatchSettingsScreenInner = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
           <Feather name="chevron-left" size={28} color={theme.text} />
@@ -289,7 +290,7 @@ const PiAutoMatchSettingsScreenInner = () => {
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient
-          colors={['#1a1a2e', '#16213e']}
+          colors={['#FFF8EB', '#FFF8EB']}
           style={styles.heroCard}
         >
           <View style={styles.piIconWrapper}>
@@ -302,7 +303,7 @@ const PiAutoMatchSettingsScreenInner = () => {
         </LinearGradient>
 
         <View style={[styles.statusIndicator, { backgroundColor: overallStatus.color + '15', borderColor: overallStatus.color + '40' }]}>
-          <Feather name={overallStatus.icon as string} size={16} color={overallStatus.color} />
+          <Feather name={overallStatus.icon as React.ComponentProps<typeof Feather>['name']} size={16} color={overallStatus.color} />
           <Text style={[styles.statusIndicatorText, { color: overallStatus.color }]}>
             {overallStatus.text}
           </Text>
@@ -323,8 +324,8 @@ const PiAutoMatchSettingsScreenInner = () => {
               value={enabled}
               onValueChange={handleToggle}
               disabled={toggling}
-              trackColor={{ false: '#3e3e3e', true: 'palette.coral80' }}
-              thumbColor={enabled ? palette.coral : '#888'}
+              trackColor={{ false: '#E4E6EB', true: '#FF5A4A' }}
+              thumbColor={enabled ? palette.white : '#FFFFFF'}
             />
           </View>
         </View>
@@ -442,10 +443,10 @@ const PiAutoMatchSettingsScreenInner = () => {
           </View>
           {renterPlan === 'free' ? (
             <Pressable
-              style={[styles.upgradeBtn, { backgroundColor: theme.primary }]}
+              style={[styles.upgradeBtn, { backgroundColor: '#FF5A4A' }]}
               onPress={() => (navigation as NativeStackNavigationProp<ProfileStackParamList>).navigate('Plans')}
             >
-              <Feather name="arrow-up-circle" size={16} color="#fff" />
+              <Feather name="arrow-up-circle" size={16} color="#111111" />
               <Text style={styles.upgradeBtnText}>Upgrade for priority matching</Text>
             </Pressable>
           ) : null}
@@ -471,7 +472,7 @@ const PiAutoMatchSettingsScreenInner = () => {
                 </ThemedText>
               </View>
               <View style={styles.statItem}>
-                <ThemedText style={[styles.statNumber, { fontSize: 13 }]}>
+                <ThemedText style={[styles.statNumber, { fontSize: 14 }]}>
                   {formatDate(stats.lastMatchAttempt)}
                 </ThemedText>
                 <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
@@ -497,7 +498,7 @@ const PiAutoMatchSettingsScreenInner = () => {
                 >
                   <View style={styles.groupHeader}>
                     <View style={[styles.statusBadge, { backgroundColor: statusConf.color + '20' }]}>
-                      <Feather name={statusConf.icon as string} size={12} color={statusConf.color} />
+                      <Feather name={statusConf.icon as React.ComponentProps<typeof Feather>['name']} size={12} color={statusConf.color} />
                       <Text style={[styles.statusText, { color: statusConf.color }]}>
                         {statusConf.label}
                       </Text>
@@ -553,7 +554,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   scrollContent: { flex: 1 },
   scrollInner: { paddingHorizontal: Spacing.md },
   heroCard: {
-    borderRadius: BorderRadius.lg,
+    borderRadius: 16, borderWidth: 1, borderColor: '#FFB000',
     padding: 24,
     alignItems: 'center',
     marginBottom: 12,
@@ -562,22 +563,22 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(255,107,91,0.2)',
+    backgroundColor: '#FFB000',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
   },
-  piIcon: { fontSize: 28, fontWeight: '700', color: palette.coral },
+  piIcon: { fontSize: 28, fontWeight: '700', color: '#111111' },
   heroTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#fff',
+    color: '#111111',
     textAlign: 'center',
     marginBottom: 8,
   },
   heroSubtitle: {
     fontSize: 14,
-    color: theme.textMuted,
+    color: '#4B5563',
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -603,7 +604,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   settingInfo: { flex: 1, marginRight: 12 },
   settingLabel: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
-  settingDesc: { fontSize: 13, lineHeight: 18 },
+  settingDesc: { fontSize: 14, lineHeight: 18 },
   prefsCard: {
     borderRadius: BorderRadius.md,
     padding: 16,
@@ -623,13 +624,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  optionChip: {
+  optionChip: { minHeight: 44, justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
   },
-  optionChipText: { fontSize: 13, fontWeight: '500' },
+  optionChipText: { fontSize: 14, fontWeight: '500' },
   planCard: {
     borderRadius: BorderRadius.md,
     padding: 16,
@@ -650,7 +651,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   planLabel: { fontSize: 14 },
   planValue: { fontSize: 14, fontWeight: '600' },
-  upgradeBtn: {
+  upgradeBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -659,7 +660,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: BorderRadius.md,
     marginTop: 14,
   },
-  upgradeBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  upgradeBtnText: { color: '#111111', fontSize: 14, fontWeight: '600' },
   statsCard: {
     borderRadius: BorderRadius.md,
     padding: 16,
@@ -672,7 +673,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   statItem: { alignItems: 'center', flex: 1 },
   statNumber: { fontSize: 20, fontWeight: '700' },
-  statLabel: { fontSize: 12, marginTop: 4 },
+  statLabel: { fontSize: 14, marginTop: 4 },
   section: { marginBottom: 16 },
   sectionHeader: {
     flexDirection: 'row',
@@ -700,11 +701,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  statusText: { fontSize: 12, fontWeight: '600' },
-  groupDate: { fontSize: 12 },
+  statusText: { fontSize: 14, fontWeight: '600' },
+  groupDate: { fontSize: 14 },
   groupDetails: { gap: 6 },
   groupDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  groupDetailText: { fontSize: 13 },
+  groupDetailText: { fontSize: 14 },
   infoSection: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -713,7 +714,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 8,
     marginBottom: 20,
   },
-  infoText: { fontSize: 13, lineHeight: 18, flex: 1 },
+  infoText: { fontSize: 14, lineHeight: 18, flex: 1 },
 });
 
 /** Paid renter plans: 'pi' gate (lock); unchanged while RENTER_PAYWALL_ENABLED is OFF. */

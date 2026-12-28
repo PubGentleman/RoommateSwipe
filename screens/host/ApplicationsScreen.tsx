@@ -1,8 +1,10 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState, useCallback } from 'react';
 import WebApplicationsScreen from '../web/WebApplicationsScreen';
-import { View, StyleSheet, Pressable, TextInput, Platform, Alert } from 'react-native';
+import { View, StyleSheet, Pressable, TextInput, Platform, Alert, KeyboardAvoidingView } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { ScreenScrollView } from '../../components/ScreenScrollView';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -20,6 +22,7 @@ type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected';
 export const ApplicationsScreen = () => {
   if (Platform.OS === 'web') return <WebApplicationsScreen />;
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = createStyles(theme);
   const { user } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
@@ -106,9 +109,9 @@ export const ApplicationsScreen = () => {
   };
 
   const getStatusColor = (status: string) => {
-    if (status === 'approved') return theme.success;
-    if (status === 'rejected') return theme.error;
-    return theme.warning;
+    if (status === 'approved') return '#E7F6EE';
+    if (status === 'rejected') return '#FEE2E2';
+    return '#FFF1D6';
   };
 
   const filterTabs: { key: FilterStatus; label: string }[] = [
@@ -119,7 +122,7 @@ export const ApplicationsScreen = () => {
   ];
 
   return (
-    <ScreenScrollView>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScreenScrollView style={{ backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ paddingTop: insets.top + Spacing.xl, paddingBottom: insets.bottom + Spacing.xl }}>
       <View style={styles.container}>
         <View style={styles.filterRow}>
           {filterTabs.map(tab => (
@@ -168,12 +171,12 @@ export const ApplicationsScreen = () => {
                   <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                     {app.propertyTitle}
                   </ThemedText>
-                  <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.xs }]}>
+                  <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.xs }]}>
                     Applied {formatDate(app.submittedDate)}
                   </ThemedText>
                 </View>
                 <View style={[styles.statusBadge, { backgroundColor: getStatusColor(app.status) }]}>
-                  <ThemedText style={[Typography.small, { color: '#FFFFFF', fontWeight: '600' }]}>
+                  <ThemedText style={[Typography.caption, { color: '#111111', fontWeight: '600' }]}>
                     {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
                   </ThemedText>
                 </View>
@@ -230,7 +233,7 @@ export const ApplicationsScreen = () => {
           ))
         )}
       </View>
-    </ScreenScrollView>
+    </ScreenScrollView></KeyboardAvoidingView>
   );
 };
 
@@ -243,7 +246,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: Spacing.sm,
     marginBottom: Spacing.lg,
   },
-  filterPill: {
+  filterPill: { minHeight: 44, justifyContent: 'center',
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.full,
@@ -279,7 +282,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: BorderRadius.small,
     padding: Spacing.md,
     minHeight: 60,
-    fontSize: 14,
+    fontSize: 16,
     textAlignVertical: 'top',
   },
   actions: {
@@ -287,7 +290,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: Spacing.md,
     marginTop: Spacing.lg,
   },
-  actionButton: {
+  actionButton: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

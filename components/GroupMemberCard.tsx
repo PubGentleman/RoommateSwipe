@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Feather } from './VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { PreformedGroupMember } from '../types/models';
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
 }
 
 export function GroupMemberCard({ member, isLead, isCurrentUser, onRemove, showRemove }: Props) {
-  const statusColor = member.status === 'joined' ? '#22C55E' : member.status === 'declined' ? '#EF4444' : '#F59E0B';
+  const statusColor = member.status === 'joined' ? '#166534' : member.status === 'declined' ? '#B91C1C' : '#7A4B00';
   const statusLabel = member.status === 'joined' ? 'Joined' : member.status === 'declined' ? 'Declined' : 'Pending';
 
   return (
@@ -48,7 +48,7 @@ export function GroupMemberCard({ member, isLead, isCurrentUser, onRemove, showR
             onRemove?.();
           }}
         >
-          <Feather name="x" size={16} color="#EF4444" />
+          <Feather name="x" size={16} color="#B91C1C" />
         </TouchableOpacity>
       ) : null}
     </View>
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 4,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: 'rgba(17,17,17,0.08)',
   },
   avatar: {
     width: 40,
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: '#111111',
   },
   leadBadge: {
     backgroundColor: 'rgba(34,197,94,0.15)',
@@ -92,12 +92,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   leadBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
-    color: '#22C55E',
+    color: '#166534',
   },
   status: {
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 2,
   },
   removeBtn: {

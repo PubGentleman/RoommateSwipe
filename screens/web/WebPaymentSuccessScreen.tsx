@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, Pressable, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -6,9 +7,9 @@ import { supabase } from '../../lib/supabase';
 
 import { palette } from '../../constants/tokens';
 const C = {
-  bg: '#F8FAFC', ink: '#0F172A', ink2: '#334155', ink3: '#64748B',
-  primary: palette.coral, primaryLight: '#FFEEEE', line: '#E2E8F0',
-  success: '#10B981', successLight: '#ECFDF5', successBorder: '#A7F3D0',
+  bg: WAVE2_D3.canvas, ink: '#111111', ink2: '#4B5563', ink3: '#4B5563',
+  primary: palette.coral, primaryLight: '#FFE9E6', line: 'rgba(17,17,17,0.08)',
+  success: '#166534', successLight: '#ECFDF5', successBorder: '#A7F3D0',
 };
 
 const PLAN_LABELS: Record<string, string> = {
@@ -185,7 +186,7 @@ export default function WebPaymentSuccessScreen() {
               style={{ flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center', backgroundColor: C.primary }}
               accessibilityRole="button"
             >
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Back to Explore</Text>
+              <Text style={{ color: '#111111', fontWeight: '700', fontSize: 14 }}>Back to Explore</Text>
             </Pressable>
           </View>
         </View>
@@ -197,7 +198,7 @@ export default function WebPaymentSuccessScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, alignItems: 'center', minHeight: '100vh' as any, justifyContent: 'center' }}>
       <View style={{ width: '100%' as any, maxWidth: 520, backgroundColor: '#fff', borderRadius: 20, padding: 32, borderWidth: 1, borderColor: C.line, alignItems: 'center' }}>
         <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: C.successLight, borderWidth: 2, borderColor: C.successBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-          <Text style={{ fontSize: 38, color: C.success, fontWeight: '900' }}>✓</Text>
+          <Text style={{ fontSize: 38, color: '#166534', fontWeight: '900' }}>✓</Text>
         </View>
 
         <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8, textAlign: 'center' }}>
@@ -217,9 +218,9 @@ export default function WebPaymentSuccessScreen() {
 
         {(planLabel || cycleLabel || params.boostType) ? (
           <View style={{ width: '100%', backgroundColor: C.successLight, borderWidth: 1, borderColor: C.successBorder, borderRadius: 12, padding: 16, marginBottom: 20, gap: 6 }}>
-            {planLabel ? <Text style={{ fontSize: 13, color: C.ink2 }}>Plan: <Text style={{ fontWeight: '700', color: C.ink }}>{planLabel}</Text></Text> : null}
-            {cycleLabel ? <Text style={{ fontSize: 13, color: C.ink2 }}>{cycleLabel}</Text> : null}
-            {params.boostType ? <Text style={{ fontSize: 13, color: C.ink2 }}>Boost: <Text style={{ fontWeight: '700', color: C.ink }}>{params.boostType}</Text></Text> : null}
+            {planLabel ? <Text style={{ fontSize: 14, color: C.ink2 }}>Plan: <Text style={{ fontWeight: '700', color: C.ink }}>{planLabel}</Text></Text> : null}
+            {cycleLabel ? <Text style={{ fontSize: 14, color: C.ink2 }}>{cycleLabel}</Text> : null}
+            {params.boostType ? <Text style={{ fontSize: 14, color: C.ink2 }}>Boost: <Text style={{ fontWeight: '700', color: C.ink }}>{params.boostType}</Text></Text> : null}
           </View>
         ) : null}
 
@@ -227,12 +228,12 @@ export default function WebPaymentSuccessScreen() {
           {polling ? (
             <>
               <ActivityIndicator size="small" color={C.primary} />
-              <Text style={{ fontSize: 13, color: C.ink3 }}>Confirming with Stripe…</Text>
+              <Text style={{ fontSize: 14, color: C.ink3 }}>Confirming with Stripe…</Text>
             </>
           ) : confirmed ? (
-            <Text style={{ fontSize: 13, color: C.success, fontWeight: '700' }}>Confirmed and active</Text>
+            <Text style={{ fontSize: 14, color: '#166534', fontWeight: '700' }}>Confirmed and active</Text>
           ) : (
-            <Text style={{ fontSize: 13, color: C.ink3, textAlign: 'center' }}>
+            <Text style={{ fontSize: 14, color: C.ink3, textAlign: 'center' }}>
               Activation can take a moment. Refresh in a minute if you don't see it yet — your payment is safe.
             </Text>
           )}
@@ -249,7 +250,7 @@ export default function WebPaymentSuccessScreen() {
             onPress={goPrimary}
             style={{ flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center', backgroundColor: C.primary }}
           >
-            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{params.kind === 'boost' ? 'Open listing' : params.kind === 'profile_boost' || params.kind === 'super_interest_pack' ? 'Back to roommates' : params.isHost ? 'Go to dashboard' : 'Start exploring'}</Text>
+            <Text style={{ color: '#111111', fontWeight: '700', fontSize: 14 }}>{params.kind === 'boost' ? 'Open listing' : params.kind === 'profile_boost' || params.kind === 'super_interest_pack' ? 'Back to roommates' : params.isHost ? 'Go to dashboard' : 'Start exploring'}</Text>
           </Pressable>
         </View>
       </View>

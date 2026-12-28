@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
 import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
@@ -9,8 +10,9 @@ import {
   ScrollView,
   Platform,
   TextInput,
+  KeyboardAvoidingView,
 } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import Animated, { FadeInDown, SlideInRight, SlideOutLeft } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -223,7 +225,7 @@ function RoomApartmentPreferencesScreen() {
             </ThemedText>
             <ThemedText style={[
               styles.chipHint,
-              bedrooms === opt.value && { color: 'rgba(255,107,91,0.7)' },
+              bedrooms === opt.value && { color: '#C62F28' },
             ]}>
               {opt.hint}
             </ThemedText>
@@ -323,8 +325,8 @@ function RoomApartmentPreferencesScreen() {
           style={[styles.flexOption, hasCar && styles.chipSelected]}
           onPress={() => { setHasCar(!hasCar); }}
         >
-          <Feather name="truck" size={18} color={hasCar ? CORAL : '#888'} />
-          <ThemedText style={[styles.flexLabel, hasCar && { color: CORAL }]}>
+          <Feather name="truck" size={18} color={hasCar ? CORAL : '#4B5563'} />
+          <ThemedText style={[styles.flexLabel, hasCar && { color: '#C62F28' }]}>
             I have a car — location flexible
           </ThemedText>
         </Pressable>
@@ -332,8 +334,8 @@ function RoomApartmentPreferencesScreen() {
           style={[styles.flexOption, isWfh && styles.chipSelected]}
           onPress={() => { setIsWfh(!isWfh); }}
         >
-          <Feather name="home" size={18} color={isWfh ? CORAL : '#888'} />
-          <ThemedText style={[styles.flexLabel, isWfh && { color: CORAL }]}>
+          <Feather name="home" size={18} color={isWfh ? CORAL : '#4B5563'} />
+          <ThemedText style={[styles.flexLabel, isWfh && { color: '#C62F28' }]}>
             I work from home — location flexible
           </ThemedText>
         </Pressable>
@@ -354,8 +356,8 @@ function RoomApartmentPreferencesScreen() {
           if (!moveInFlexible) setMoveInDate('');
         }}
       >
-        <Feather name="calendar" size={18} color={moveInFlexible ? CORAL : '#888'} />
-        <ThemedText style={[styles.flexLabel, moveInFlexible && { color: CORAL }]}>
+        <Feather name="calendar" size={18} color={moveInFlexible ? CORAL : '#4B5563'} />
+        <ThemedText style={[styles.flexLabel, moveInFlexible && { color: '#C62F28' }]}>
           I'm flexible — within 60 days
         </ThemedText>
       </Pressable>
@@ -495,12 +497,12 @@ function RoomApartmentPreferencesScreen() {
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
           <Feather name="cpu" size={12} color={palette.amber} />
-          <ThemedText style={{ color: palette.amber, fontSize: 12, fontWeight: '700' }}>Pi reads this</ThemedText>
+          <ThemedText style={{ color: '#7A4B00', fontSize: 14, fontWeight: '700' }}>Pi reads this</ThemedText>
         </View>
         <TextInput
           style={{
             color: theme.text,
-            fontSize: 15,
+            fontSize: 16,
             lineHeight: 22,
             minHeight: 100,
             textAlignVertical: 'top',
@@ -512,7 +514,7 @@ function RoomApartmentPreferencesScreen() {
           multiline
           maxLength={500}
         />
-        <ThemedText style={{ color: theme.textFaint, fontSize: 11, textAlign: 'right', marginTop: 4 }}>
+        <ThemedText style={{ color: theme.textFaint, fontSize: 14, textAlign: 'right', marginTop: 4 }}>
           {piIdealText.length}/500
         </ThemedText>
       </View>
@@ -533,7 +535,7 @@ function RoomApartmentPreferencesScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 10 }]}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><View style={[styles.container, { paddingTop: insets.top + 10 }]}>
       <View style={styles.header}>
         <Pressable onPress={handleBack} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color={theme.text} />
@@ -574,19 +576,19 @@ function RoomApartmentPreferencesScreen() {
           </Pressable>
         ) : null}
       </View>
-    </View>
+    </View></KeyboardAvoidingView>
   );
 }
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   header: {
     flexDirection: 'row', alignItems: 'center',
     justifyContent: 'space-between', paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.sm,
   },
   backBtn: {
-    width: 40, height: 40, borderRadius: 20,
+    width: 44, height: 44, borderRadius: 22,
     backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center',
   },
   headerTitle: { fontSize: 17, fontWeight: '700', color: theme.text },
@@ -604,20 +606,20 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   sectionLabel: {
-    fontSize: 13, fontWeight: '600', color: theme.textMuted,
+    fontSize: 14, fontWeight: '600', color: theme.textMuted,
     marginBottom: Spacing.sm, textTransform: 'uppercase', letterSpacing: 1,
   },
   optionGrid: { gap: 10 },
-  bedroomChip: {
+  bedroomChip: { minHeight: 44, justifyContent: 'center',
     backgroundColor: theme.card, borderRadius: 14, paddingVertical: 16,
     paddingHorizontal: 18, borderWidth: 1.5, borderColor: theme.border,
   },
   chipSelected: {
-    backgroundColor: 'rgba(255,107,91,0.1)', borderColor: CORAL,
+    backgroundColor: 'rgba(255,90,74,0.1)', borderColor: CORAL,
   },
   chipLabel: { fontSize: 16, fontWeight: '600', color: theme.text },
-  chipLabelSelected: { color: CORAL },
-  chipHint: { fontSize: 13, color: theme.textFaint, marginTop: 2 },
+  chipLabelSelected: { color: '#C62F28' },
+  chipHint: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
   trainGrid: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 8,
   },
@@ -627,60 +629,60 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1.5, borderColor: theme.border,
   },
   wideChip: { width: 'auto', paddingHorizontal: 16 },
-  trainLabel: { fontSize: 16, fontWeight: '600', color: '#aaa' },
+  trainLabel: { fontSize: 16, fontWeight: '600', color: '#4B5563' },
   flexOption: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     backgroundColor: theme.card, borderRadius: 14, paddingVertical: 14,
     paddingHorizontal: 16, borderWidth: 1.5, borderColor: theme.border,
     marginBottom: 8,
   },
-  flexLabel: { fontSize: 15, color: '#ccc' },
+  flexLabel: { fontSize: 15, color: '#4B5563' },
   dateInputWrapper: { marginTop: Spacing.lg },
   dateLabel: { fontSize: 16, fontWeight: '600', color: theme.text, marginBottom: 4 },
-  dateHint: { fontSize: 13, color: theme.textFaint, marginBottom: Spacing.md },
+  dateHint: { fontSize: 14, color: theme.textFaint, marginBottom: Spacing.md },
   dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  dateChip: {
+  dateChip: { minHeight: 44, justifyContent: 'center',
     backgroundColor: theme.card, borderRadius: 12, paddingVertical: 12,
     paddingHorizontal: 20, borderWidth: 1.5, borderColor: theme.border,
   },
-  dateChipLabel: { fontSize: 14, fontWeight: '600', color: '#ccc' },
+  dateChipLabel: { fontSize: 14, fontWeight: '600', color: '#4B5563' },
   amenityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  amenityChip: {
+  amenityChip: { minHeight: 44, justifyContent: 'center',
     backgroundColor: theme.card, borderRadius: 12, paddingVertical: 10,
     paddingHorizontal: 14, borderWidth: 1.5, borderColor: theme.border,
   },
-  amenityLabel: { fontSize: 14, color: '#ccc' },
+  amenityLabel: { fontSize: 14, color: '#4B5563' },
   boroughSection: { marginBottom: Spacing.lg },
   boroughTitle: {
-    fontSize: 15, fontWeight: '700', color: CORAL,
+    fontSize: 15, fontWeight: '700', color: '#C62F28',
     marginBottom: Spacing.sm,
   },
   hoodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  hoodChip: {
+  hoodChip: { minHeight: 44, justifyContent: 'center',
     backgroundColor: theme.card, borderRadius: 10, paddingVertical: 8,
     paddingHorizontal: 12, borderWidth: 1.5, borderColor: theme.border,
   },
-  hoodLabel: { fontSize: 13, color: '#ccc' },
+  hoodLabel: { fontSize: 14, color: '#4B5563' },
   zipLabel: {
-    fontSize: 13, fontWeight: '600', color: theme.textMuted,
+    fontSize: 14, fontWeight: '600', color: theme.textMuted,
     marginBottom: 6,
   },
   zipInput: {
     backgroundColor: theme.card, borderRadius: 12, borderWidth: 1.5, borderColor: theme.border, paddingVertical: 12, paddingHorizontal: 14,
-    fontSize: 15, color: theme.text,
+    fontSize: 16, color: theme.text,
   },
   footer: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     paddingHorizontal: Spacing.xl, paddingTop: Spacing.md,
     backgroundColor: theme.background,
   },
-  nextBtn: {
+  nextBtn: { minHeight: 44,
     backgroundColor: CORAL, borderRadius: 14, paddingVertical: 16,
     flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8,
   },
   nextBtnDisabled: { opacity: 0.4 },
   nextBtnText: { fontSize: 16, fontWeight: '700', color: theme.text },
-  skipBtn: { alignSelf: 'center', paddingVertical: 12 },
+  skipBtn: { minHeight: 44, justifyContent: 'center', alignSelf: 'center', paddingVertical: 12 },
   skipText: { fontSize: 14, color: theme.textMuted },
 });
 

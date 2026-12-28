@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { a11yState } from '../../utils/a11y';
 import React from 'react';
 import { hostPlanBadge } from '../../utils/sidebarStats';
@@ -43,8 +44,10 @@ const NOTIF_DEFAULTS = { matches: true, superLikes: true, messages: true, groupI
 
 function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; label?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} {...a11yState({ checked: on })} hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }} style={[s.toggle, { backgroundColor: on ? SETTINGS_TOGGLE_COLORS.trackOn : SETTINGS_TOGGLE_COLORS.trackOff }]}>
-      <View style={[s.toggleKnob, on ? { right: 2 } : { left: 2 }]} />
+    <Pressable onPress={onPress} accessibilityRole="switch" accessibilityLabel={label} {...a11yState({ checked: on })} hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }} style={s.toggleHit}>
+      <View style={[s.toggle, { backgroundColor: on ? SETTINGS_TOGGLE_COLORS.trackOn : SETTINGS_TOGGLE_COLORS.trackOff }]}>
+        <View style={[s.toggleKnob, on ? { right: 2 } : { left: 2 }]} />
+      </View>
     </Pressable>
   );
 }
@@ -56,7 +59,7 @@ function Row({ title, subtitle, action, last }: { title: string; subtitle?: stri
         <Text style={{ fontWeight: '600', color: C.ink, fontSize: 14 }}>{title}</Text>
         {subtitle ? <Sub style={{ marginTop: 4, fontSize: 14 }}>{subtitle}</Sub> : null}
       </View>
-      {action}
+      <View style={s.rowAction}>{action}</View>
     </View>
   );
 }
@@ -94,7 +97,7 @@ export default function WebSettingsScreen() {
       setSavingNotif(null);
     }
   };
-  const [invitePref, setInvitePref] = React.useState<{ available: boolean; allow: boolean }>({ available: false, allow: true });
+  const [invitePref, setInvitePref] = React.useState<{ available: boolean; allow: boolean }>({ available: false, allow: false });
   React.useEffect(() => {
     if (user?.role !== 'renter') return;
     getMyInvitePreference().then(setInvitePref).catch(() => undefined);
@@ -192,11 +195,11 @@ export default function WebSettingsScreen() {
 
   const isHost = isHostMode;
   const Shell: any = isHost ? HostShell : WebPage;
-  const shellProps: any = isHost ? { activeKey: 'WebSettings', noPadding: true } : {};
+  const shellProps: any = isHost ? { activeKey: 'WebSettings', noPadding: true, bg: WAVE2_D3.canvas } : { bg: WAVE2_D3.canvas };
 
   return (
     <Shell {...shellProps}>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: isNarrow ? 16 : 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: isNarrow ? 16 : 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
         <H2 style={{ marginBottom: 24 }}>Settings</H2>
 
         {/* Account */}
@@ -205,7 +208,7 @@ export default function WebSettingsScreen() {
           <Row title="Name" subtitle={fullName} action={<Button label="Edit" variant="ghost" size="sm" onPress={() => go('WebProfileQuestionnaire')} />} />
           <Row title="Email" subtitle={emailRowSubtitle(email, emailVerified)} action={<Button label="Manage" variant="ghost" size="sm" onPress={() => setEmailSheetOpen(true)} />} />
           <EmailSettingsSheet visible={emailSheetOpen} onClose={() => setEmailSheetOpen(false)} fallbackEmail={email}
-            colors={{ bg: C.bg, card: C.bg2, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: C.success, bad: C.error }} />
+            colors={{ bg: C.bg, card: C.bg2, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: '#166534', bad: C.error }} />
           {/* Phone check entry: hidden while the phone check is OFF (default), so it never leads to a dead end. */}
           {PHONE_VERIFICATION_ACTIVE ? (
           <Row title="Phone" subtitle="Verify your phone number" action={<Button label="Verify" variant="outline" size="sm" onPress={() => { try { (navigation as any).navigate('WebVerification'); } catch { /* no-op */ } }} />} />
@@ -294,7 +297,7 @@ export default function WebSettingsScreen() {
 
         {isRenter ? (
           <View style={{ marginBottom: 18 }}>
-            <SearchModeSwitcherPill variant="card" />
+            <SearchModeSwitcherPill variant="card" d3 />
           </View>
         ) : null}
 
@@ -307,7 +310,7 @@ export default function WebSettingsScreen() {
               subtitle={invitePref.available
                 ? 'Let hosts on a paid plan invite you to apply to their listings. You can decline any invite silently.'
                 : 'Invite to apply is not switched on yet.'}
-              action={<Toggle label="Invites to apply from hosts" on={invitePref.allow} onPress={flipInvitePref} />}
+              action={<Toggle label="Invites to apply from hosts" on={invitePref.available && invitePref.allow} onPress={flipInvitePref} />}
             />
           ) : null}
           <LiveInHostGenderSettingsToggle ink={C.ink} muted={C.ink3} />
@@ -374,7 +377,9 @@ export default function WebSettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, minHeight: 44 },
+  rowAction: { minHeight: 44, justifyContent: 'center', flexShrink: 0, maxWidth: '60%' },
+  toggleHit: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: C.lineLight },
   toggle: { width: 44, height: 24, borderRadius: 12, position: 'relative' as any },
   toggleKnob: { position: 'absolute' as any, top: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },

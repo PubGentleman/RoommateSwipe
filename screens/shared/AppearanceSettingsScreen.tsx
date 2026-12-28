@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React from 'react';
 import { ScrollView } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
@@ -11,7 +12,7 @@ import { AppearancePicker } from '../../components/AppearancePicker';
 export default function AppearanceSettingsScreen() {
   const { theme } = useTheme();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16 }} testID="appearance-settings">
+    <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 16 }} testID="appearance-settings">
       <AppearancePicker />
     </ScrollView>
   );

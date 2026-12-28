@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -57,7 +58,7 @@ export default function WebManageSubscriptionScreen() {
 
   if (!user) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ padding: 40, alignItems: 'center' }}>
           <H2>Sign in to manage billing</H2>
           <Sub style={{ marginTop: 8 }}>Log in to view and manage your subscription.</Sub>
@@ -71,7 +72,7 @@ export default function WebManageSubscriptionScreen() {
 
   if (loading) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
       </WebPage>
     );
@@ -86,7 +87,7 @@ export default function WebManageSubscriptionScreen() {
   const renewsOn = sub?.current_period_end ? new Date(sub.current_period_end).toLocaleDateString() : '—';
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <View style={{ maxWidth: 880, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <H1>Manage subscription</H1>
         <Sub>Update, pause, or cancel your Rhome plan.</Sub>

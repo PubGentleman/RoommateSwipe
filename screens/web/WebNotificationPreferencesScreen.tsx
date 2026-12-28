@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
 import { C, Card, H2, H3, Sub, WebPage } from './_shell';
@@ -159,8 +160,8 @@ export default function WebNotificationPreferencesScreen() {
   };
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <H2>Notifications</H2>
         <Sub>Choose what you want to hear about</Sub>
         {saveError ? (
@@ -179,7 +180,7 @@ export default function WebNotificationPreferencesScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 14, color: C.ink, fontWeight: '500' }}>{it.label}</Text>
                       {it.description ? (
-                        <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{it.description}</Text>
+                        <Text style={{ fontSize: 14, color: C.ink3, marginTop: 2 }}>{it.description}</Text>
                       ) : null}
                     </View>
                     <Switch
@@ -194,7 +195,7 @@ export default function WebNotificationPreferencesScreen() {
             </Card>
           ))}
 
-          <Text style={{ fontSize: 12, color: C.ink3, paddingHorizontal: 4 }}>
+          <Text style={{ fontSize: 14, color: C.ink3, paddingHorizontal: 4 }}>
             System alerts cannot be disabled as they contain important account and security information.
           </Text>
         </View>

@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 /**
  * Group apartment suggestions with real data (Errol, Dec 7 2026: "build it for real, no placeholders").
  *   Matches: group_listing_matches for this group (match-groups-to-listings, member-scoped since v22), joined to live listings.
@@ -202,7 +203,7 @@ export default function WebGroupApartmentSuggestionsScreen() {
             {slots.length < 3 ? <Button label="+ Add another time" variant="ghost" size="sm" onPress={() => setSlots([...slots, { date: '', time: '18:00' }])} style={{ marginTop: 6 }} /> : null}
             <TextInput accessibilityLabel="Showing note" value={note} onChangeText={(v) => setNote(v.slice(0, 300))} placeholder="Note for the host (optional)" placeholderTextColor={C.ink3} style={s.note} multiline />
             <Button label={sending ? 'Sending…' : 'Send request'} onPress={() => sendShowing(l.id)} disabled={sending} style={{ marginTop: 10 }} />
-            {!showings.available ? <Text style={{ color: C.ink3, fontSize: 12, marginTop: 6 }}>Booking showings is not switched on yet.</Text> : null}
+            {!showings.available ? <Text style={{ color: C.ink3, fontSize: 14, marginTop: 6 }}>Booking showings is not switched on yet.</Text> : null}
           </View>
         ) : null}
       </View>
@@ -211,7 +212,7 @@ export default function WebGroupApartmentSuggestionsScreen() {
 
   if (notMember) {
     return (
-      <WebPage><View style={{ padding: 48, alignItems: 'center' }}>
+      <WebPage bg={WAVE2_D3.canvas}><View style={{ padding: 48, alignItems: 'center' }}>
         <Text style={s.title}>Only group members can see apartment suggestions</Text>
         <Button label="Back" variant="outline" onPress={back} style={{ marginTop: 12 }} />
       </View></WebPage>
@@ -219,8 +220,8 @@ export default function WebGroupApartmentSuggestionsScreen() {
   }
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24, maxWidth: 820, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 820, width: '100%', alignSelf: 'center' }}>
         <Pressable onPress={back}><Text style={{ color: C.ink2, marginBottom: 12 }}>← Back</Text></Pressable>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <View>
@@ -271,21 +272,21 @@ export default function WebGroupApartmentSuggestionsScreen() {
   );
 }
 
-const inp = { padding: 8, borderRadius: 8, border: '1px solid #ddd', fontSize: 14 };
+const inp = { padding: 8, borderRadius: 8, border: '1px solid #ddd', fontSize: 16 };
 const s = StyleSheet.create({
   h1: { fontSize: 24, fontWeight: '800', color: C.ink },
-  sub: { fontSize: 13, color: C.ink3, marginTop: 2 },
+  sub: { fontSize: 14, color: C.ink3, marginTop: 2 },
   section: { fontSize: 15, fontWeight: '800', color: C.ink2, marginTop: 24, marginBottom: 10 },
-  card: { backgroundColor: C.bg, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, padding: 16, marginBottom: 14 },
+  card: { backgroundColor: C.bg, borderRadius: R.lg, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', padding: 16, marginBottom: 14 },
   photo: { width: '100%', height: 180, borderRadius: 12, marginBottom: 12, backgroundColor: C.bg3 },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '800', color: C.ink },
   price: { fontSize: 15, fontWeight: '700', color: C.primaryText, marginTop: 8 },
   voteRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  voteBtn: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.line },
-  voteText: { fontSize: 13, color: C.ink2, fontWeight: '600' },
+  voteBtn: { minHeight: 44, justifyContent: 'center', flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.line },
+  voteText: { fontSize: 14, color: C.ink2, fontWeight: '600' },
   booker: { marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
   bookTitle: { fontWeight: '700', color: C.ink },
-  note: { marginTop: 10, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 10, minHeight: 60, color: C.ink, backgroundColor: C.bg },
+  note: { fontSize: 16, marginTop: 10, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 10, minHeight: 60, color: C.ink, backgroundColor: C.bg },
   showRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 12, marginBottom: 8 },
 });

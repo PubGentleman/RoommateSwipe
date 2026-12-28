@@ -1,8 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { supabase } from '../../lib/supabase';
 import { displayNameOf } from '../../utils/displayName';
 import { webNotificationText, notificationNameIds, dedupeNotifications } from '../../utils/webNotificationCopy';
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Sub, H2, WebPage } from './_shell';
@@ -86,6 +87,7 @@ function notificationWhen(iso?: string | null, now: number = Date.now()): string
 }
 
 export default function WebNotificationsScreen() {
+  const { width: winW } = useWindowDimensions();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const [items, setItems] = useState<any[]>([]);
@@ -176,40 +178,40 @@ export default function WebNotificationsScreen() {
   };
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: winW < 768 ? 16 : 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View>
             <H2>Notifications</H2>
             <Sub>{unreadCount > 0 ? `${unreadCount} unread` : 'You’re all caught up'}</Sub>
           </View>
           {unreadCount > 0 ? (
-            <Pressable onPress={onMarkAll}><Text style={{ fontSize: 13, fontWeight: '600', color: C.primary }}>Mark all read</Text></Pressable>
+            <Pressable onPress={onMarkAll} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontSize: 14, fontWeight: '600', color: '#C62F28' }}>Mark all read</Text></Pressable>
           ) : null}
         </View>
 
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : items.length === 0 ? (
-          <View style={{ marginTop: 36, padding: 32, alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 12, backgroundColor: C.bg2 }}>
+          <View style={{ marginTop: 36, padding: 32, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: 16, backgroundColor: '#FFFFFF' }}>
             <Feather name="bell-off" size={28} color={C.ink3} />
             <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink }}>Nothing new</Text>
             <Sub style={{ marginTop: 4, textAlign: 'center' }}>Matches, messages, and group activity will show up here.</Sub>
           </View>
         ) : (
-          <View style={{ marginTop: 20, gap: 6 }}>
+          <View style={{ marginTop: 20, gap: 10 }}>
             {items.map((n) => {
               const unread = !n.is_read && !n.read;
               const icon = ICON_BY_TYPE[String(n.type || '')] || 'bell';
               const text = webNotificationText(n, names);
               return (
-                <Pressable key={n.id} onPress={() => onTap(n)} style={[s.item, unread && { backgroundColor: C.primaryLight }]}>
-                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: unread ? C.bg3 : C.bg2, alignItems: 'center', justifyContent: 'center' }}>
-                    <Feather name={icon} size={18} color={unread ? C.primary : C.ink3} />
+                <Pressable key={n.id} onPress={() => onTap(n)} style={[s.item, unread && { borderLeftWidth: 4, borderLeftColor: '#FF5A4A' }]}>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: unread ? '#FFE9E6' : '#F2F3F5', alignItems: 'center', justifyContent: 'center' }}>
+                    <Feather name={icon} size={18} color={unread ? '#C62F28' : '#4B5563'} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 14, color: C.ink, fontWeight: unread ? '700' : '500' }}>{text}</Text>
-                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>{notificationWhen(n.created_at)}</Text>
+                    <Text style={{ fontSize: 14, color: C.ink3, marginTop: 2 }}>{notificationWhen(n.created_at)}</Text>
                   </View>
                   {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary }} /> : null}
                 </Pressable>
@@ -223,5 +225,5 @@ export default function WebNotificationsScreen() {
 }
 
 const s = StyleSheet.create({
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
 });

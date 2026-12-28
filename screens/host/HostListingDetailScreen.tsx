@@ -5,7 +5,7 @@ import { stripDepositLines } from '../../utils/money';
 import WebHostListingDetailScreen from '../web/WebHostListingDetailScreen';
 import { View, Text, Pressable, StyleSheet, ScrollView, Dimensions, ActivityIndicator, Platform, Modal } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -99,11 +99,11 @@ export function HostListingDetailScreen() {
   );
 
   const getStatusInfo = () => {
-    if (!property) return { label: 'Unknown', color: '#6B7280' };
-    if (property.isArchived) return { label: 'Archived', color: '#6B7280' };
-    if (property.rentedDate && !property.available) return { label: 'Rented', color: '#F59E0B' };
-    if (!property.available) return { label: 'Paused', color: '#F59E0B' };
-    return { label: 'Active', color: '#22C55E' };
+    if (!property) return { label: 'Unknown', color: '#4B5563' };
+    if (property.isArchived) return { label: 'Archived', color: '#4B5563' };
+    if (property.rentedDate && !property.available) return { label: 'Rented', color: '#7A4B00' };
+    if (!property.available) return { label: 'Paused', color: '#7A4B00' };
+    return { label: 'Active', color: '#166534' };
   };
 
   const handlePause = async () => {
@@ -152,7 +152,7 @@ export function HostListingDetailScreen() {
         <Feather name="alert-circle" size={40} color={theme.textSecondary} />
         <Text style={{ color: theme.textSecondary, fontSize: 16, marginTop: 12 }}>Listing not found</Text>
         <Pressable onPress={() => navigation.goBack()} style={{ marginTop: 16 }}>
-          <Text style={{ color: palette.coral, fontSize: 14, fontWeight: '600' }}>Go Back</Text>
+          <Text style={{ color: '#C62F28', fontSize: 14, fontWeight: '600' }}>Go Back</Text>
         </Pressable>
       </View>
     );
@@ -297,7 +297,7 @@ export function HostListingDetailScreen() {
             <View style={styles.amenitiesGrid}>
               {property.amenities.slice(0, 12).map((amenity, i) => (
                 <View key={i} style={[styles.amenityChip, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                  <Feather name={(amenityIcon(amenity) === 'check' ? 'check' : amenityIcon(amenity)) as any} size={12} color="#22C55E" />
+                  <Feather name={(amenityIcon(amenity) === 'check' ? 'check' : amenityIcon(amenity)) as any} size={12} color="#166534" />
                   <Text style={[styles.amenityText, { color: theme.text }]}>{amenityDisplayLabel(amenity)}</Text>
                 </View>
               ))}
@@ -332,12 +332,12 @@ export function HostListingDetailScreen() {
                   return (
                     <View key={`transit-${i}`} style={styles.transitCard}>
                       <View style={[styles.transitIcon, {
-                        backgroundColor: isSubway ? 'rgba(0,57,166,0.08)' : isBus ? 'rgba(255,99,25,0.08)' : isTrain ? 'rgba(0,147,60,0.08)' : 'rgba(128,129,131,0.08)',
+                        backgroundColor: isSubway ? 'rgba(255,90,74,0.08)' : isBus ? 'rgba(255,99,25,0.08)' : isTrain ? 'rgba(0,147,60,0.08)' : 'rgba(128,129,131,0.08)',
                       }]}>
                         <Feather
                           name={isSubway ? 'navigation' : isBus ? 'truck' : isTrain ? 'navigation' : 'map-pin'}
                           size={14}
-                          color={isSubway ? '#5b8cff' : isBus ? '#FF6319' : isTrain ? '#00933C' : '#808183'}
+                          color={isSubway ? '#4B5563' : isBus ? '#FF6319' : isTrain ? '#00933C' : '#808183'}
                         />
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
@@ -404,7 +404,7 @@ export function HostListingDetailScreen() {
           onPress={() => setShowReviews(true)}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Feather name="star" size={16} color={property.average_rating ? '#FFD700' : theme.textSecondary} />
+            <Feather name="star" size={16} color={property.average_rating ? '#7A4B00' : theme.textSecondary} />
             <Text style={[styles.sectionTitle, { color: theme.text, marginBottom: 0 }]}>
               {property.average_rating
                 ? `${property.average_rating.toFixed(1)} · ${property.review_count || 0} reviews`
@@ -422,7 +422,7 @@ export function HostListingDetailScreen() {
           onPress={() => navigation.navigate('CreateEditListing', { propertyId: property.id })}
         >
           <LinearGradient
-            colors={[palette.coral, '#e83a2a']}
+            colors={[palette.coral, palette.coral]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.editBtnGrad}
@@ -434,11 +434,11 @@ export function HostListingDetailScreen() {
 
         {property.available && !property.isArchived ? (
           <Pressable style={[styles.quickAction, { borderColor: theme.border }]} onPress={handlePause}>
-            <Feather name="pause" size={16} color="#F59E0B" />
+            <Feather name="pause" size={16} color="#7A4B00" />
           </Pressable>
         ) : !property.available && !property.isArchived && !property.rentedDate ? (
           <Pressable style={[styles.quickAction, { borderColor: theme.border }]} onPress={handleActivate}>
-            <Feather name="play" size={16} color="#22C55E" />
+            <Feather name="play" size={16} color="#166534" />
           </Pressable>
         ) : null}
 
@@ -528,7 +528,7 @@ const galleryStyles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' },
   closeBtn: {
     position: 'absolute', right: 16,
-    width: 40, height: 40, borderRadius: 20,
+    width: 44, height: 44, borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center', justifyContent: 'center',
   },
@@ -561,10 +561,10 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   backBtn: {
-    width: 36, height: 36, borderRadius: 18,
+    width: 44, height: 44, borderRadius: 22,
     backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center',
   },
-  statusPill: {
+  statusPill: { minHeight: 44,
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
   },
@@ -608,7 +608,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   statDivider: { width: 1, height: 30 },
 
   amenitiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  amenityChip: {
+  amenityChip: { minHeight: 44,
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1,
   },

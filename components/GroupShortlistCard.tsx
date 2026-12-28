@@ -1,7 +1,9 @@
+import { WAVE2_D3 } from '../theme/wave2D3';
+import { Wave2D3Shadow } from './Wave2D3Card';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { PrivateImage as Image } from './PrivateImage';
-import { Feather } from './VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
 import { palette } from '../constants/tokens';
 const ACCENT = palette.coral;
@@ -38,7 +40,7 @@ export function GroupShortlistCard({ listing,
   const photo = listing.photos?.[0];
 
   return (
-    <Pressable style={styles.card} onPress={onPress}>
+    <Wave2D3Shadow style={{ marginBottom: 12 }}><Pressable style={styles.card} onPress={onPress}>
       {photo ? (
         <Image source={{ uri: photo }} style={styles.photo} />
       ) : (
@@ -48,7 +50,7 @@ export function GroupShortlistCard({ listing,
       )}
 
       <View style={styles.likeBadge}>
-        <Feather name="heart" size={10} color="#fff" />
+        <Feather name="heart" size={10} color="#111111" />
         <Text style={styles.likeBadgeText}>
           {likeCount} of {totalMembers}
         </Text>
@@ -56,7 +58,7 @@ export function GroupShortlistCard({ listing,
 
       {everyoneLiked ? (
         <View style={styles.everyoneBadge}>
-          <Feather name="award" size={10} color="#D4AF37" />
+          <Feather name="award" size={10} color="#7A4B00" />
           <Text style={styles.everyoneBadgeText}>Everyone loves this!</Text>
         </View>
       ) : null}
@@ -99,21 +101,20 @@ export function GroupShortlistCard({ listing,
 
         {everyoneLiked && onInquire ? (
           <Pressable style={styles.inquireBtn} onPress={onInquire}>
-            <Feather name="send" size={12} color="#fff" />
+            <Feather name="send" size={12} color="#111111" />
             <Text style={styles.inquireBtnText}>Inquire as Group</Text>
           </Pressable>
         ) : null}
       </View>
-    </Pressable>
+    </Pressable></Wave2D3Shadow>
   );
 }
 
 const createStyles = (theme: any) => StyleSheet.create({
-  card: {
+  card: { borderWidth: 1, borderColor: WAVE2_D3.hairline,
     backgroundColor: theme.card,
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
-    marginBottom: 12,
   },
   photo: {
     width: '100%',
@@ -138,7 +139,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   likeBadgeText: {
     color: theme.text,
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
   },
   everyoneBadge: {
@@ -156,8 +157,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: 'rgba(212,175,55,0.4)',
   },
   everyoneBadgeText: {
-    color: '#D4AF37',
-    fontSize: 10,
+    color: '#7A4B00',
+    fontSize: 14,
     fontWeight: '700',
   },
   info: {
@@ -175,13 +176,13 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   price: {
-    color: ACCENT,
+    color: '#C62F28',
     fontWeight: '700',
     fontSize: 14,
   },
   meta: {
-    color: '#888',
-    fontSize: 12,
+    color: '#4B5563',
+    fontSize: 14,
   },
   avatarRow: {
     flexDirection: 'row',
@@ -205,15 +206,15 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   avatarInitial: {
     color: theme.text,
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
   },
   moreAvatars: {
     color: theme.textSecondary,
-    fontSize: 10,
+    fontSize: 14,
     marginLeft: 4,
   },
-  inquireBtn: {
+  inquireBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -226,6 +227,6 @@ const createStyles = (theme: any) => StyleSheet.create({
   inquireBtnText: {
     color: theme.text,
     fontWeight: '600',
-    fontSize: 13,
+    fontSize: 14,
   },
 });

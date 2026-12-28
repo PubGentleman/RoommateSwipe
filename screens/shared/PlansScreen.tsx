@@ -1,7 +1,8 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState } from 'react';
 import WebPlansScreen from '../web/WebPlansScreen';
 import { View, StyleSheet, Pressable, Text, ScrollView, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigator';
@@ -30,7 +31,7 @@ const ACCENT = palette.coral;
 type PlansScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'Plans'>;
 
 const ROOMDR_CORAL = palette.coral;
-const ACCENT_DARK = '#e83a2a';
+const ACCENT_DARK = ROOMDR_CORAL;
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
 
@@ -43,9 +44,9 @@ const PRICING: Record<BillingCycle, { plus: number; elite: number }> = {
 };
 
 const PLAN_ACCENT: Record<RenterPlan, string> = {
-  free: '#8E8E93',
-  plus: '#6C63FF',
-  elite: '#F59E0B',
+  free: '#4B5563',
+  plus: '#C62F28',
+  elite: '#7A4B00',
 };
 
 const PLAN_ICON: Record<RenterPlan, string> = {
@@ -93,7 +94,7 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
   {
     id: 'free',
     badge: 'FREE',
-    badgeColor: '#888',
+    badgeColor: '#4B5563',
     subtitle: 'Get started with the basics',
     isPopular: false,
     ctaLabel: 'Free',
@@ -104,7 +105,7 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
   {
     id: 'plus',
     badge: 'PLUS',
-    badgeColor: '#6C63FF',
+    badgeColor: '#C62F28',
     subtitle: 'More swipes, groups, and visibility',
     isPopular: false,
     ctaLabel: 'Subscribe Now',
@@ -115,7 +116,7 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
   {
     id: 'elite',
     badge: 'ELITE',
-    badgeColor: '#F59E0B',
+    badgeColor: '#7A4B00',
     subtitle: 'Every advantage in your search',
     isPopular: false,
     ctaLabel: 'Subscribe Now',
@@ -356,14 +357,14 @@ const LegacyRenterPlansScreen = () => {
         ]}
       >
         {isCurrent ? (
-          <View style={[styles.currentBanner, { backgroundColor: accent }]}>
+          <View style={[styles.currentBanner, { backgroundColor: '#E7F6EE' }]}>
             <Feather name="check-circle" size={12} color={theme.text} />
             <Text style={styles.currentBannerText}>Your Current Plan</Text>
           </View>
         ) : null}
 
         {plan === 'elite' && !isCurrent ? (
-          <View style={[styles.bestValueBadge, { backgroundColor: '#F59E0B' }]}>
+          <View style={[styles.bestValueBadge, { backgroundColor: '#FFB000' }]}>
             <Feather name="zap" size={11} color={theme.text} />
             <Text style={styles.bestValueBadgeText}>Best Value</Text>
           </View>
@@ -405,7 +406,7 @@ const LegacyRenterPlansScreen = () => {
             style={[
               styles.ctaBtn,
               {
-                backgroundColor: isCurrent ? theme.borderFaint : accent,
+                backgroundColor: isCurrent ? theme.borderFaint : ROOMDR_CORAL,
                 opacity: isCurrent ? 0.6 : 1,
               },
             ]}
@@ -415,7 +416,7 @@ const LegacyRenterPlansScreen = () => {
             <Text
               style={[
                 styles.ctaBtnText,
-                { color: isCurrent ? theme.surface3 : theme.text },
+                { color: isCurrent ? '#4B5563' : theme.text },
               ]}
             >
               {processing && !isCurrent ? 'Processing...' : cta}
@@ -447,7 +448,7 @@ const LegacyRenterPlansScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas }]}>
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color={theme.text} />
@@ -459,7 +460,7 @@ const LegacyRenterPlansScreen = () => {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {isAnyHost && subscriptionSource === 'host' && renterTier !== 'free' ? (
           <View style={styles.hostBundleBanner}>
-            <Feather name="check-circle" size={20} color="#4CAF50" />
+            <Feather name="check-circle" size={20} color="#166534" />
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={styles.hostBundleTitle}>Renter Access Included</Text>
               <Text style={styles.hostBundleBody}>
@@ -475,7 +476,7 @@ const LegacyRenterPlansScreen = () => {
           </View>
           <Text style={styles.heroTitle}>
             Find Your Perfect Home.{'\n'}
-            <Text style={{ color: ROOMDR_CORAL }}>Match smarter.</Text>
+            <Text style={{ color: '#C62F28' }}>Match smarter.</Text>
           </Text>
           <Text style={styles.heroSubtitle}>
             Plus unlocks roommate matching and chats.{'\n'}Elite adds unlimited swipes, See who liked you and priority placement.
@@ -606,7 +607,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 12,
   },
   backBtn: {
-    width: 38, height: 38, borderRadius: 19,
+    width: 44, height: 44, borderRadius: 22,
     backgroundColor: theme.borderSubtle,
     alignItems: 'center', justifyContent: 'center',
   },
@@ -615,14 +616,14 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   heroSection: { alignItems: 'center', marginBottom: 24, marginTop: 8 },
   heroEyebrow: {
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 5,
     marginBottom: 16,
   },
   heroEyebrowText: {
-    fontSize: 11, fontWeight: '700', color: ROOMDR_CORAL,
+    fontSize: 14, fontWeight: '700', color: '#C62F28',
     letterSpacing: 1.5,
   },
   heroTitle: {
@@ -636,16 +637,16 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   scheduledBanner: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     borderRadius: 14,
     padding: 12,
     marginBottom: 14,
   },
-  scheduledTitle: { fontSize: 13, fontWeight: '700', color: ACCENT, marginBottom: 3 },
-  scheduledBody: { fontSize: 12, color: theme.textMuted, lineHeight: 17 },
-  reactivateBtn: {
+  scheduledTitle: { fontSize: 14, fontWeight: '700', color: '#C62F28', marginBottom: 3 },
+  scheduledBody: { fontSize: 14, color: theme.textMuted, lineHeight: 20 },
+  reactivateBtn: { minHeight: 44, justifyContent: 'center',
     backgroundColor: ACCENT,
     borderRadius: 8,
     paddingVertical: 6,
@@ -653,7 +654,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 8,
     alignSelf: 'flex-start',
   },
-  reactivateBtnText: { fontSize: 11, fontWeight: '700', color: theme.text },
+  reactivateBtnText: { fontSize: 14, fontWeight: '700', color: theme.text },
 
   billingRow: {
     flexDirection: 'row',
@@ -662,7 +663,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     marginBottom: 24,
   },
-  billingChip: {
+  billingChip: { justifyContent: 'center', minHeight: 44,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -672,30 +673,30 @@ const createStyles = (theme: any) => StyleSheet.create({
   billingChipActive: {
     backgroundColor: ROOMDR_CORAL,
   },
-  billingChipText: { fontSize: 13, fontWeight: '500', color: theme.textMuted },
-  billingChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
-  savePill: {
-    backgroundColor: '#16A34A',
+  billingChipText: { fontSize: 14, fontWeight: '500', color: theme.textMuted },
+  billingChipTextActive: { color: '#111111', fontWeight: '600' },
+  savePill: { minHeight: 44, justifyContent: 'center',
+    backgroundColor: '#E7F6EE',
     borderRadius: 20,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  savePillText: { fontSize: 11, fontWeight: '700', color: theme.text },
+  savePillText: { fontSize: 14, fontWeight: '700', color: theme.text },
   saveBadgeInline: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#E7F6EE',
     borderRadius: 8,
     paddingHorizontal: 5,
     paddingVertical: 1,
     marginTop: 2,
   },
-  saveBadgeInlineText: { fontSize: 9, fontWeight: '700', color: theme.text },
+  saveBadgeInlineText: { fontSize: 14, fontWeight: '700', color: theme.text },
 
   planCard: {
     backgroundColor: theme.card,
-    borderRadius: 20,
+    borderRadius: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#242424',
+    borderColor: 'rgba(17,17,17,0.08)',
     overflow: 'hidden',
   },
   currentBanner: {
@@ -705,7 +706,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     paddingVertical: 6,
   },
-  currentBannerText: { fontSize: 11, fontWeight: '700', color: theme.text },
+  currentBannerText: { fontSize: 14, fontWeight: '700', color: theme.text },
   bestValueBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -717,7 +718,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 20,
     gap: 4,
   },
-  bestValueBadgeText: { fontSize: 11, fontWeight: '700', color: theme.text },
+  bestValueBadgeText: { fontSize: 14, fontWeight: '700', color: theme.text },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -729,9 +730,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   planLabel: { fontSize: 15, fontWeight: '800' },
-  planSubtitle: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
+  planSubtitle: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
   planBigPrice: { fontSize: 24, fontWeight: '800' },
-  planPricePeriod: { fontSize: 12, color: theme.textFaint },
+  planPricePeriod: { fontSize: 14, color: theme.textFaint },
 
   divider: {
     height: 1,
@@ -750,9 +751,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 26, height: 26, borderRadius: 8,
     alignItems: 'center', justifyContent: 'center',
   },
-  featureText: { fontSize: 13.5, color: '#ccc', flex: 1, lineHeight: 19 },
+  featureText: { fontSize: 14, color: '#4B5563', flex: 1, lineHeight: 19 },
 
-  ctaBtn: {
+  ctaBtn: { minHeight: 44,
     marginHorizontal: 20,
     marginBottom: 20,
     marginTop: 4,
@@ -765,7 +766,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   ctaBtnText: { fontSize: 15, fontWeight: '700' },
 
   manageRow: { paddingHorizontal: 20, paddingBottom: 16, gap: 6 },
-  manageBtn: {
+  manageBtn: { minHeight: 44, justifyContent: 'center',
     borderWidth: 1,
     borderColor: theme.surface3,
     borderRadius: 10,
@@ -773,30 +774,30 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
   },
   manageBtnCancel: { borderColor: 'rgba(239,68,68,0.3)' },
-  manageBtnCancelText: { fontSize: 12, fontWeight: '600', color: '#EF4444' },
+  manageBtnCancelText: { fontSize: 14, fontWeight: '600', color: '#B91C1C' },
 
   upgradeNudge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderRadius: 10,
     padding: 12,
     marginHorizontal: 20,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
   },
-  upgradeNudgeText: { fontSize: 12, color: ROOMDR_CORAL, flex: 1, lineHeight: 17 },
+  upgradeNudgeText: { fontSize: 14, color: '#C62F28', flex: 1, lineHeight: 20 },
 
-  restoreBtn: {
+  restoreBtn: { minHeight: 44, justifyContent: 'center',
     alignSelf: 'center',
     paddingVertical: 10,
     paddingHorizontal: 20,
     marginBottom: 8,
   },
   restoreBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: theme.textFaint,
     textDecorationLine: 'underline',
@@ -804,9 +805,9 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   finePrint: {
     textAlign: 'center',
-    fontSize: 10.5,
+    fontSize: 14,
     color: theme.textSecondary,
-    lineHeight: 16,
+    lineHeight: 20,
     marginTop: 4,
   },
   hostBundleBanner: {
@@ -823,13 +824,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   hostBundleTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#4CAF50',
+    color: '#166534',
     marginBottom: 3,
   },
   hostBundleBody: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textMuted,
-    lineHeight: 17,
+    lineHeight: 20,
   },
 });
 
@@ -859,7 +860,7 @@ const RenterFreePlansScreen = () => {
             <Text style={{ marginLeft: 10, fontSize: 15, color: theme.text, flex: 1 }}>{line}</Text>
           </View>
         ))}
-        <Text style={{ fontSize: 13, lineHeight: 19, color: theme.textFaint, marginTop: 12 }}>{RENTER_FREE_NOW_COPY}</Text>
+        <Text style={{ fontSize: 14, lineHeight: 19, color: theme.textFaint, marginTop: 12 }}>{RENTER_FREE_NOW_COPY}</Text>
       </ScrollView>
     </View>
   );

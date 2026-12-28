@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
@@ -19,16 +20,10 @@ import { spotsFilledLabel } from '../../utils/groupCardMembers';
 import { goToGroupsAfterLeave } from '../../utils/groupLeaveNavigation';
 
 import { palette } from '../../constants/tokens';
-const RED = '#EF4444';
-const GREEN = '#4ADE80';
+const RED = '#B91C1C';
+const GREEN = '#166534';
 
-const GRADIENTS: [string, string][] = [
-  ['#667EEA', '#764BA2'],
-  ['#F59E0B', '#EF4444'],
-  ['#4ADE80', '#3B82F6'],
-  ['#EC4899', palette.amber],
-  ['#06B6D4', '#3B82F6'],
-];
+const GRADIENTS: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 
 function GradientCircle({ initial, gradIdx, size = 44 }: { initial: string; gradIdx: number; size?: number }) {
   const g = GRADIENTS[gradIdx % GRADIENTS.length];
@@ -36,10 +31,10 @@ function GradientCircle({ initial, gradIdx, size = 44 }: { initial: string; grad
     <View
       style={[
         { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: g[0] },
-        Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${g[0]}, ${g[1]})` } as any) : null,
+        null,
       ]}
     >
-      <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.42 }}>{initial}</Text>
+      <Text style={{ color: '#C62F28', fontWeight: '700', fontSize: Math.max(14, size * 0.42) }}>{initial}</Text>
     </View>
   );
 }
@@ -48,7 +43,7 @@ function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: b
   return (
     <Pressable
       onPress={() => !disabled && onChange(!value)}
-      style={[s.toggle, { backgroundColor: value ? 'rgba(255,107,91,0.5)' : C.line, opacity: disabled ? 0.5 : 1 }]}
+      style={[s.toggle, { backgroundColor: value ? 'rgba(255,90,74,0.5)' : C.line, opacity: disabled ? 0.5 : 1 }]}
     >
       <View style={[s.knob, { backgroundColor: value ? palette.coral : '#888', left: value ? 22 : 2 }]} />
     </Pressable>
@@ -195,7 +190,7 @@ export default function WebGroupInfoScreen() {
 
   if (loading) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
           <ActivityIndicator color={C.primary} />
         </View>
@@ -205,7 +200,7 @@ export default function WebGroupInfoScreen() {
 
   if (!details) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64, gap: 12 }}>
           <Feather name="users" size={28} color={C.ink3} />
           <Text style={{ color: C.ink, fontWeight: '700', fontSize: 16 }}>Group not found</Text>
@@ -232,9 +227,9 @@ export default function WebGroupInfoScreen() {
       }
     };
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <ScrollView
-          style={{ flex: 1, backgroundColor: C.bg2 }}
+          style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
           contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
         >
           <Pressable onPress={back} style={s.back}>
@@ -261,7 +256,7 @@ export default function WebGroupInfoScreen() {
               disabled={busy || pc >= pl}
               style={{ marginTop: 16, backgroundColor: C.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', opacity: busy || pc >= pl ? 0.6 : 1 }}
             >
-              <Text style={{ color: '#fff', fontWeight: '700' }}>{pc >= pl ? 'Group is full' : busy ? 'Joining…' : 'Join group'}</Text>
+              <Text style={{ color: '#111111', fontWeight: '700' }}>{pc >= pl ? 'Group is full' : busy ? 'Joining…' : 'Join group'}</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -274,9 +269,9 @@ export default function WebGroupInfoScreen() {
   const healthPct = memberLimit > 0 ? Math.min(100, Math.round((memberCount / memberLimit) * 100)) : 100;
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <ScrollView
-        style={{ flex: 1, backgroundColor: C.bg2 }}
+        style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
       >
         <Pressable onPress={back} style={s.back}>
@@ -322,13 +317,13 @@ export default function WebGroupInfoScreen() {
               <View
                 style={[
                   s.listingThumb,
-                  Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, #4ECDC4, #5B7FFF)` } as any) : null,
+                  null,
                 ]}
               />
               <View style={{ flex: 1 }}>
                 <Text style={s.listingTitle}>{details.linkedListing.title}</Text>
                 <Text style={s.listingAddr}>{details.linkedListing.address}{details.linkedListing.city ? `, ${details.linkedListing.city}` : ''}</Text>
-                <Text style={[s.listingPrice, { color: C.primary }]}>${details.linkedListing.rent?.toLocaleString()}/mo · {details.linkedListing.bedrooms} BR</Text>
+                <Text style={[s.listingPrice, { color: '#C62F28' }]}>${details.linkedListing.rent?.toLocaleString()}/mo · {details.linkedListing.bedrooms} BR</Text>
               </View>
             </View>
           </>
@@ -343,7 +338,7 @@ export default function WebGroupInfoScreen() {
               onPress={() => { try { navigation.navigate('WebInviteRoommates' as any, { groupId }); } catch { /* no-op */ } }}
               testID="group-info-invite"
             >
-              <Feather name="user-plus" size={13} color="#fff" />
+              <Feather name="user-plus" size={13} color="#111111" />
               <Text style={s.sectionActionText}>Invite</Text>
             </Pressable>
           ) : null}
@@ -374,13 +369,13 @@ export default function WebGroupInfoScreen() {
                 <Text style={s.memberName}>{m.name || 'Member'}</Text>
                 <VerificationStatusChips status={verificationStatuses[m.id]} compact />
                 {m.isAdmin ? (
-                  <View style={[s.adminBadge, { backgroundColor: 'rgba(255,107,107,0.10)' }]}>
-                    <Text style={[s.adminBadgeText, { color: C.primary }]}>Admin</Text>
+                  <View style={[s.adminBadge, { backgroundColor: 'rgba(255,90,74,0.10)' }]}>
+                    <Text style={[s.adminBadgeText, { color: '#C62F28' }]}>Admin</Text>
                   </View>
                 ) : null}
                 {m.isHost ? (
-                  <View style={[s.adminBadge, { backgroundColor: 'rgba(78,205,196,0.15)' }]}>
-                    <Text style={[s.adminBadgeText, { color: '#0E8A80' }]}>Host</Text>
+                  <View style={[s.adminBadge, { backgroundColor: '#F2F3F5' }]}>
+                    <Text style={[s.adminBadgeText, { color: '#111111' }]}>Host</Text>
                   </View>
                 ) : null}
               </View>
@@ -440,14 +435,14 @@ export default function WebGroupInfoScreen() {
               </Pressable>
             </View>
           ) : (
-            <Text style={{ fontSize: 13, color: C.ink3 }}>Only the group admin can see and share the invite link.</Text>
+            <Text style={{ fontSize: 14, color: C.ink3 }}>Only the group admin can see and share the invite link.</Text>
           )}
         </View>
 
         {/* Settings */}
         <Text style={s.sectionLabel}>SETTINGS</Text>
         <View style={s.settingRow}>
-          <View style={[s.settingIcon, { backgroundColor: 'rgba(255,107,107,0.10)' }]}>
+          <View style={[s.settingIcon, { backgroundColor: 'rgba(255,90,74,0.10)' }]}>
             <Feather name="search" size={16} color={C.primary} />
           </View>
           <View style={{ flex: 1 }}>
@@ -498,44 +493,44 @@ function PreviewMembers({ groupId, viewerId }: { groupId: string; viewerId: stri
 
 const s = StyleSheet.create({
   back: { marginBottom: 16, alignSelf: 'flex-start' },
-  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.lg, padding: 20, marginBottom: 20 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: R.lg, padding: 20, marginBottom: 20 },
   groupTitle: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 4 },
   groupSubtitle: { fontSize: 14, color: C.ink2, lineHeight: 21, marginBottom: 12 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontSize: 13, color: C.ink2 },
+  metaText: { fontSize: 14, color: C.ink2 },
   healthHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   healthTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
   healthBarWrap: { height: 8, borderRadius: 4, backgroundColor: C.bg2, overflow: 'hidden' },
   healthBar: { height: '100%', borderRadius: 4 },
-  healthLabel: { fontSize: 12, color: C.ink3, marginTop: 6 },
-  sectionLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, color: C.ink3, marginBottom: 12 },
+  healthLabel: { fontSize: 14, color: C.ink3, marginTop: 6 },
+  sectionLabel: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5, color: C.ink3, marginBottom: 12 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 12, borderRadius: R.sm },
-  sectionActionText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  sectionAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 12, borderRadius: R.sm },
+  sectionActionText: { color: '#111111', fontSize: 14, fontWeight: '800' },
   linkedListing: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1.5, borderColor: C.primary, borderRadius: R.md, padding: 12, marginBottom: 16 },
-  listingThumb: { width: 52, height: 52, borderRadius: 10, backgroundColor: '#4ECDC4' },
+  listingThumb: { width: 52, height: 52, borderRadius: 10, backgroundColor: '#E4E6EB' },
   listingTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
-  listingAddr: { fontSize: 12, color: C.ink2, marginTop: 2 },
-  listingPrice: { fontSize: 12, fontWeight: '800', marginTop: 3 },
-  memberCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14, marginBottom: 8 },
+  listingAddr: { fontSize: 14, color: C.ink2, marginTop: 2 },
+  listingPrice: { fontSize: 14, fontWeight: '800', marginTop: 3 },
+  memberCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: R.md, padding: 14, marginBottom: 8 },
   memberName: { fontSize: 15, fontWeight: '700', color: C.ink },
-  memberRole: { fontSize: 12, color: C.ink3, marginTop: 2 },
+  memberRole: { fontSize: 14, color: C.ink3, marginTop: 2 },
   adminBadge: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999 },
-  adminBadgeText: { fontSize: 10, fontWeight: '800' },
-  inviteLabel: { fontSize: 13, color: C.ink2, marginBottom: 8 },
-  inviteCode: { flex: 1, paddingVertical: 10, paddingHorizontal: 14, borderRadius: R.sm, backgroundColor: C.bg2, fontSize: 13, color: C.ink, borderWidth: 1, borderColor: C.line, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', fontFamily: 'monospace' } as any) : null) },
-  copyBtn: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center' },
-  copyBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  adminBadgeText: { fontSize: 14, fontWeight: '800' },
+  inviteLabel: { fontSize: 14, color: C.ink2, marginBottom: 8 },
+  inviteCode: { flex: 1, paddingVertical: 10, paddingHorizontal: 14, borderRadius: R.sm, backgroundColor: C.bg2, fontSize: 16, color: C.ink, borderWidth: 1, borderColor: C.line, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', fontFamily: 'monospace' } as any) : null) },
+  copyBtn: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 16, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center' },
+  copyBtnText: { color: '#111111', fontWeight: '700', fontSize: 14 },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14, marginBottom: 8 },
   settingIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   settingLabel: { fontSize: 14, fontWeight: '700', color: C.ink },
-  settingDesc: { fontSize: 12, color: C.ink2, marginTop: 2 },
+  settingDesc: { fontSize: 14, color: C.ink2, marginTop: 2 },
   toggle: { width: 44, height: 24, borderRadius: 12, justifyContent: 'center' },
   knob: { width: 20, height: 20, borderRadius: 10, position: 'absolute', top: 2 },
-  removeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: RED },
-  removeBtnText: { color: RED, fontWeight: '700', fontSize: 13 },
-  allowBtn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line },
-  allowBtnText: { color: C.ink, fontWeight: '700', fontSize: 13 },
-  dangerBtn: { paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderRadius: R.md, marginTop: 24, backgroundColor: 'transparent' },
+  removeBtn: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: RED },
+  removeBtnText: { color: RED, fontWeight: '700', fontSize: 14 },
+  allowBtn: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line },
+  allowBtnText: { color: C.ink, fontWeight: '700', fontSize: 14 },
+  dangerBtn: { minHeight: 44, justifyContent: 'center', paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderRadius: R.md, marginTop: 24, backgroundColor: 'transparent' },
 });

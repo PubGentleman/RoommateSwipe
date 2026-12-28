@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -108,20 +109,20 @@ export default function WebLifestyleQuestionsScreen() {
   };
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 820, alignSelf: 'center', width: '100%' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 32, maxWidth: 820, alignSelf: 'center', width: '100%' }}>
         <H2>Lifestyle questions</H2>
         <Sub style={{ marginTop: 6 }}>Better answers = better matches. Updates your compatibility score in real time.</Sub>
 
         <View style={s.progBar}>
           <View style={[s.progFill, { width: `${pct}%` as any }]} />
         </View>
-        <Sub style={{ marginTop: 8, fontSize: 12 }}>{answeredCount} of {QUESTIONS.length} answered · {pct}% complete</Sub>
+        <Sub style={{ marginTop: 8, fontSize: 14 }}>{answeredCount} of {QUESTIONS.length} answered · {pct}% complete</Sub>
 
         <View style={{ gap: 16, marginTop: 22 }}>
           {QUESTIONS.map((q, idx) => (
             <Card key={q.id}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, letterSpacing: 0.5 }}>QUESTION {idx + 1}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink3, letterSpacing: 0.5 }}>QUESTION {idx + 1}</Text>
               <H3 style={{ marginTop: 4 }}>{q.q}</H3>
               <View style={{ marginTop: 14, gap: 8 }}>
                 {q.opts.map((o) => {

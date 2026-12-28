@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch, ActivityIndicator, Pressable, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -104,8 +105,8 @@ export default function WebSavedSearchesScreen() {
   };
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center', paddingBottom: 64 }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center', paddingBottom: 64 }}>
         <H2>Saved searches</H2>
         <Sub>Get notified when new listings match your filters</Sub>
 
@@ -119,7 +120,7 @@ export default function WebSavedSearchesScreen() {
             <Feather name="alert-circle" size={28} color={C.ink3} />
             <Text style={s.centerText}>{error || 'Could not load your saved searches.'}</Text>
             <Pressable onPress={load} style={s.retryBtn}>
-              <Feather name="refresh-cw" size={14} color="#fff" />
+              <Feather name="refresh-cw" size={14} color="#111111" />
               <Text style={s.retryBtnText}>Try again</Text>
             </Pressable>
           </View>
@@ -136,7 +137,7 @@ export default function WebSavedSearchesScreen() {
             <Feather name="bookmark" size={28} color={C.ink4} />
             <Text style={s.centerText}>No saved searches yet. Apply filters in Explore and save them to get alerts.</Text>
             <Pressable onPress={() => navigation.navigate('WebExplore')} style={s.retryBtn}>
-              <Feather name="search" size={14} color="#fff" />
+              <Feather name="search" size={14} color="#111111" />
               <Text style={s.retryBtnText}>Browse listings</Text>
             </Pressable>
           </View>
@@ -150,7 +151,7 @@ export default function WebSavedSearchesScreen() {
                       <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }}>{q.name}</Text>
                       {q.new_match_count > 0 ? <Badge variant="success">{q.new_match_count} new</Badge> : null}
                     </View>
-                    <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>{formatCriteria(q.filters)}</Text>
+                    <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>{formatCriteria(q.filters)}</Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Switch
@@ -159,7 +160,7 @@ export default function WebSavedSearchesScreen() {
                       trackColor={{ true: C.primary, false: C.line }}
                       thumbColor="#fff"
                     />
-                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 4 }}>Alerts</Text>
+                    <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>Alerts</Text>
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
@@ -178,7 +179,7 @@ export default function WebSavedSearchesScreen() {
 
 const s = StyleSheet.create({
   center: { paddingVertical: 48, alignItems: 'center', gap: 10 },
-  centerText: { fontSize: 13, color: C.ink3, textAlign: 'center', maxWidth: 360 },
-  retryBtn: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary, marginTop: 4 },
-  retryBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  centerText: { fontSize: 14, color: C.ink3, textAlign: 'center', maxWidth: 360 },
+  retryBtn: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: C.primary, marginTop: 4 },
+  retryBtnText: { color: '#111111', fontSize: 14, fontWeight: '700' },
 });

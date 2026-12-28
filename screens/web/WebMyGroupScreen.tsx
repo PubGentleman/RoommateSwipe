@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -135,7 +136,7 @@ export default function WebMyGroupScreen() {
 
   if (loading) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
           <ActivityIndicator color={C.primary} />
         </View>
@@ -145,7 +146,7 @@ export default function WebMyGroupScreen() {
 
   if (loadError && !group) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <ScrollView contentContainerStyle={{ padding: 48, alignItems: 'center' }} testID="my-group-load-error">
           <Feather name="alert-circle" size={32} color="#B91C1C" />
           <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink, fontSize: 16 }}>Couldn't load your group</Text>
@@ -160,12 +161,12 @@ export default function WebMyGroupScreen() {
 
   if (!group) {
     return (
-      <WebPage>
-        <ScrollView contentContainerStyle={{ padding: 48, alignItems: 'center' }}>
+      <WebPage bg={WAVE2_D3.canvas}>
+        <ScrollView contentContainerStyle={{ paddingVertical: 48, paddingHorizontal: 16, alignItems: 'center' }}>
           <Feather name="users" size={32} color={C.ink3} />
           <Text style={{ marginTop: 12, fontWeight: '700', color: C.ink, fontSize: 16 }}>You're not in a group yet</Text>
           <Sub style={{ marginTop: 4, textAlign: 'center' }}>Create a group or join an open one to get started.</Sub>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '100%', gap: 8, marginTop: 16 }}>
             <Button label="+ Create group" onPress={() => navigation.navigate('WebGroupSetup' as any)} />
             <Button label="I have an invite code" variant="outline" onPress={() => navigation.navigate('WebAcceptGroupInvite' as any)} />
             <Button label="Browse open groups" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
@@ -180,8 +181,8 @@ export default function WebMyGroupScreen() {
   const isAdmin = myMember?.role === 'admin' || myMember?.role === 'leader' || group.created_by === user?.id;
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: isNarrow ? 16 : 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: isNarrow ? 16 : 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
           <View style={{ flexShrink: 1, minWidth: 0 }}>
             <Text style={{ fontSize: 14, color: C.ink3 }}>Your active group</Text>
@@ -333,7 +334,7 @@ export default function WebMyGroupScreen() {
 }
 
 const s = StyleSheet.create({
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   tabActive: { backgroundColor: C.primaryLight },
   tabText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },

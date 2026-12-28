@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../theme/wave2D3';
 /**
  * The single account-email flow (phone Profile "Email Verification" row and web Settings "Email" row).
  * Shows the signed-in email and its status, resends verification with feedback and a cooldown, and changes the
@@ -78,7 +79,8 @@ export default function EmailSettingsSheet({ visible, onClose, fallbackEmail, co
     setBusy(null);
   };
 
-  const btn = (disabled: boolean) => ({ backgroundColor: disabled ? c.line : c.accent, borderRadius: 10, paddingVertical: 11, alignItems: 'center' as const });
+  const btn = (disabled: boolean) => ({ backgroundColor: disabled ? WAVE2_D3.surface2 : WAVE2_D3.coral, borderRadius: 12, minHeight: 44, paddingVertical: 11, alignItems: 'center' as const, justifyContent: 'center' as const });
+  const btnInk = (disabled: boolean) => (disabled ? '#65676B' : '#111111');
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)' }}>
@@ -90,38 +92,38 @@ export default function EmailSettingsSheet({ visible, onClose, fallbackEmail, co
           {loading ? <ActivityIndicator color={c.accent} /> : (
             <>
               <View style={{ backgroundColor: c.card, borderRadius: 12, borderWidth: 1, borderColor: c.line, padding: 14, gap: 6 }}>
-                <Text style={{ color: c.muted, fontSize: 12 }}>Signed in as</Text>
+                <Text style={{ color: c.muted, fontSize: 14 }}>Signed in as</Text>
                 <Text testID="email-current" style={{ color: c.ink, fontSize: 16, fontWeight: '700' }} selectable>{email || 'No email on this account'}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Feather name={verified ? 'check-circle' : 'alert-circle'} size={14} color={verified ? c.good : c.bad} />
-                  <Text style={{ color: verified ? c.good : c.bad, fontSize: 13 }}>{verified ? EMAIL_COPY.verified(email) : EMAIL_COPY.notVerified}</Text>
+                  <Text style={{ color: verified ? c.good : c.bad, fontSize: 14 }}>{verified ? EMAIL_COPY.verified(email) : EMAIL_COPY.notVerified}</Text>
                 </View>
-                {pendingEmail ? <Text style={{ color: c.muted, fontSize: 12 }}>{EMAIL_COPY.pending(pendingEmail)}</Text> : null}
+                {pendingEmail ? <Text style={{ color: c.muted, fontSize: 14 }}>{EMAIL_COPY.pending(pendingEmail)}</Text> : null}
               </View>
 
               {!verified && email ? (
                 <Pressable testID="email-resend" onPress={resend} disabled={left > 0 || busy !== null} accessibilityRole="button" style={btn(left > 0 || busy !== null)}>
-                  {busy === 'resend' ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '700' }}>{left > 0 ? EMAIL_COPY.cooldown(left) : 'Resend verification'}</Text>}
+                  {busy === 'resend' ? <ActivityIndicator color={btnInk(true)} /> : <Text style={{ color: btnInk(left > 0 || busy !== null), fontWeight: '700', fontSize: 15 }}>{left > 0 ? EMAIL_COPY.cooldown(left) : 'Resend verification'}</Text>}
                 </Pressable>
               ) : null}
 
               {apple ? (
                 <View testID="email-apple" style={{ flexDirection: 'row', gap: 8 }}>
                   <Feather name="info" size={14} color={c.muted} />
-                  <Text style={{ color: c.muted, fontSize: 13, flex: 1 }}>{EMAIL_COPY.apple}</Text>
+                  <Text style={{ color: c.muted, fontSize: 14, flex: 1 }}>{EMAIL_COPY.apple}</Text>
                 </View>
               ) : (
                 <View style={{ gap: 8 }}>
                   <Text style={{ color: c.ink, fontWeight: '700' }}>Change email</Text>
                   <TextInput testID="email-new" value={next} onChangeText={setNext} placeholder="New email address" placeholderTextColor={c.muted}
                     autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" onSubmitEditing={change}
-                    style={{ borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: c.ink, backgroundColor: c.card }} />
+                    style={{ borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: c.ink, backgroundColor: c.card, fontSize: 16, minHeight: 44 }} />
                   <Pressable testID="email-change" onPress={change} disabled={busy !== null || !next.trim()} accessibilityRole="button" style={btn(busy !== null || !next.trim())}>
-                    {busy === 'change' ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '700' }}>Change email</Text>}
+                    {busy === 'change' ? <ActivityIndicator color={btnInk(true)} /> : <Text style={{ color: btnInk(busy !== null || !next.trim()), fontWeight: '700', fontSize: 15 }}>Change email</Text>}
                   </Pressable>
                 </View>
               )}
-              {msg ? <Text testID="email-msg" accessibilityLiveRegion="polite" style={{ color: msg.ok ? c.good : c.bad, fontSize: 13 }}>{msg.text}</Text> : null}
+              {msg ? <Text testID="email-msg" accessibilityLiveRegion="polite" style={{ color: msg.ok ? c.good : c.bad, fontSize: 14 }}>{msg.text}</Text> : null}
             </>
           )}
         </View>

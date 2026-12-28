@@ -1,8 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { RENTER_PAID_PLANS_ENABLED } from '../../utils/planPrice';
 import React, { useState, useMemo, useEffect } from 'react';
 import WebPlansScreen from '../web/WebPlansScreen';
 import { View, Text, StyleSheet, Pressable, ScrollView, Modal, ActivityIndicator, Linking, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,8 +19,8 @@ import { RENTER_PLAN_FEATURES } from '../../supabase/functions/_shared/renterPay
 
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
-const ACCENT_DARK = '#e83a2a';
-const GOLD = '#FFD700';
+const ACCENT_DARK = ACCENT;
+const GOLD = '#FFB000';
 
 type BillingCycle = 'monthly' | '3month' | 'annual';
 
@@ -322,7 +323,7 @@ export const PlanSelectionScreen = () => {
                     <Feather
                       name={f.included ? 'check' : 'x'}
                       size={14}
-                      color={f.included ? '#34c759' : theme.surface3}
+                      color={f.included ? '#166534' : '#4B5563'}
                     />
                     <Text style={[styles.featureText, !f.included ? styles.featureTextDim : null]}>{f.text}</Text>
                   </View>
@@ -332,7 +333,7 @@ export const PlanSelectionScreen = () => {
               {hostType === 'company' ? (() => {
                 const m = getCompanyMetrics(plan.id);
                 const isEnt = plan.id.includes('enterprise');
-                const pillColor = plan.badgeColor || '#888';
+                const pillColor = plan.badgeColor === ACCENT ? '#C62F28' : plan.badgeColor === GOLD ? '#7A4B00' : '#4B5563';
                 return (
                   <View style={styles.metricsRow}>
                     <View style={styles.metricPill}>
@@ -356,7 +357,7 @@ export const PlanSelectionScreen = () => {
 
               {hostType === 'agent' ? (() => {
                 const m = getAgentMetrics(plan.id);
-                const pillColor = plan.badgeColor || '#888';
+                const pillColor = plan.badgeColor === ACCENT ? '#C62F28' : plan.badgeColor === GOLD ? '#7A4B00' : '#4B5563';
                 return (
                   <View style={styles.metricsRow}>
                     <View style={styles.metricPill}>
@@ -497,45 +498,45 @@ export const PlanSelectionScreen = () => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: theme.background },
+  root: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   header: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8, position: 'relative' as const },
-  backBtn: { position: 'absolute' as const, left: 24, top: 18, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface3, alignItems: 'center' as const, justifyContent: 'center' as const },
+  backBtn: { position: 'absolute' as const, left: 24, top: 18, zIndex: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface3, alignItems: 'center' as const, justifyContent: 'center' as const },
   headerTitle: { fontSize: 26, fontWeight: '900', color: theme.text, letterSpacing: -0.5 },
   headerSub: { fontSize: 14, color: theme.textMuted, marginTop: 4 },
 
   cycleRow: { flexDirection: 'row', marginHorizontal: 16, marginVertical: 12, backgroundColor: theme.card, borderRadius: 12, padding: 4 },
-  cycleBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
-  cycleBtnActive: { backgroundColor: 'rgba(255,107,91,0.15)' },
-  cycleBtnText: { fontSize: 13, fontWeight: '600', color: theme.textMuted },
-  cycleBtnTextActive: { color: ACCENT },
-  cycleSave: { fontSize: 9, fontWeight: '700', color: theme.textFaint, marginTop: 2 },
-  cycleSaveActive: { color: ACCENT },
+  cycleBtn: { flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
+  cycleBtnActive: { backgroundColor: '#FF5A4A' },
+  cycleBtnText: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
+  cycleBtnTextActive: { color: '#111111' },
+  cycleSave: { fontSize: 14, fontWeight: '700', color: theme.textFaint, marginTop: 2 },
+  cycleSaveActive: { color: '#111111' },
 
   scroll: { flex: 1, paddingHorizontal: 16 },
 
-  planCard: { backgroundColor: theme.card, borderRadius: 20, padding: 20, marginBottom: 14, borderWidth: 1, borderColor: theme.surface2 },
-  planCardHighlight: { borderColor: 'rgba(255,107,91,0.3)', borderWidth: 1.5 },
+  planCard: { backgroundColor: theme.card, borderRadius: 16, padding: 20, marginBottom: 14, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
+  planCardHighlight: { borderColor: 'rgba(255,90,74,0.3)', borderWidth: 1.5 },
 
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginBottom: 10 },
-  badgeText: { fontSize: 10, fontWeight: '800', color: theme.text, letterSpacing: 0.5 },
+  badgeText: { fontSize: 14, fontWeight: '800', color: theme.text, letterSpacing: 0.5 },
 
   planName: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 8 },
 
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: 4 },
   priceMain: { fontSize: 28, fontWeight: '900', color: theme.text },
   pricePer: { fontSize: 14, color: theme.textFaint },
-  perMonthNote: { fontSize: 12, color: theme.textFaint, marginBottom: 4 },
+  perMonthNote: { fontSize: 14, color: theme.textFaint, marginBottom: 4 },
 
   featureList: { marginTop: 14, marginBottom: 16, gap: 8 },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  featureText: { fontSize: 13, color: theme.text },
+  featureText: { fontSize: 14, color: theme.text },
   featureTextDim: { color: theme.textFaint },
   metricsRow: {
     flexDirection: 'row',
     gap: 8,
     marginBottom: 16,
   },
-  metricPill: {
+  metricPill: { minHeight: 44, justifyContent: 'center',
     flex: 1,
     backgroundColor: theme.card,
     borderRadius: 12,
@@ -553,34 +554,34 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   metricLabel: {
-    color: '#888',
-    fontSize: 10,
+    color: '#4B5563',
+    fontSize: 14,
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginTop: 2,
   },
 
-  selectBtn: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: theme.surface3, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
+  selectBtn: { minHeight: 44, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: theme.surface3, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
   selectBtnFree: { backgroundColor: theme.surface2 },
   selectBtnAccent: { borderWidth: 0 },
   selectBtnGradient: { width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 14 },
   selectBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
   selectBtnTextFree: { color: theme.text },
 
-  restoreBtn: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20, marginBottom: 4 },
-  restoreBtnText: { fontSize: 13, fontWeight: '600', color: theme.textFaint, textDecorationLine: 'underline' },
-  footer: { textAlign: 'center', fontSize: 12, color: theme.textFaint, marginTop: 8, marginBottom: 20, paddingHorizontal: 20, lineHeight: 18 },
+  restoreBtn: { minHeight: 44, justifyContent: 'center', alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20, marginBottom: 4 },
+  restoreBtnText: { fontSize: 14, fontWeight: '600', color: theme.textFaint, textDecorationLine: 'underline' },
+  footer: { textAlign: 'center', fontSize: 14, color: theme.textFaint, marginTop: 8, marginBottom: 20, paddingHorizontal: 20, lineHeight: 18 },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { backgroundColor: theme.card, borderRadius: 24, padding: 28, width: '100%', maxWidth: 360, alignItems: 'center', borderWidth: 1, borderColor: theme.surface2 },
+  modalCard: { backgroundColor: theme.card, borderRadius: 16, padding: 28, width: '100%', maxWidth: 360, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
   modalTitle: { fontSize: 20, fontWeight: '800', color: theme.text, marginBottom: 16 },
-  modalPlanName: { fontSize: 16, fontWeight: '700', color: ACCENT, marginBottom: 4 },
+  modalPlanName: { fontSize: 16, fontWeight: '700', color: '#C62F28', marginBottom: 4 },
   modalPrice: { fontSize: 24, fontWeight: '900', color: theme.text, marginBottom: 4 },
-  modalNote: { fontSize: 12, color: theme.textFaint, marginBottom: 20 },
+  modalNote: { fontSize: 14, color: theme.textFaint, marginBottom: 20 },
   modalConfirmBtn: { width: '100%', borderRadius: 14, overflow: 'hidden', marginBottom: 10 },
   modalConfirmGradient: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
   modalConfirmText: { fontSize: 16, fontWeight: '700', color: theme.text },
-  modalCancelBtn: { paddingVertical: 12 },
+  modalCancelBtn: { minHeight: 44, justifyContent: 'center', paddingVertical: 12 },
   modalCancelText: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
 });

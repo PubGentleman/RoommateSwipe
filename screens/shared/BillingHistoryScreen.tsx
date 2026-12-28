@@ -1,6 +1,7 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Linking } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,10 +12,10 @@ import { useTheme } from '@/hooks/useTheme';
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
-const GREEN = '#3ECF8E';
-const RED = '#ef4444';
-const BLUE = '#3b82f6';
-const GOLD = '#ffd700';
+const GREEN = '#166534';
+const RED = '#B91C1C';
+const BLUE = '#C62F28';
+const GOLD = '#7A4B00';
 
 interface BillingEntry {
   id: string;
@@ -181,7 +182,7 @@ export const BillingHistoryScreen = () => {
                       </View>
                     ) : entry.type === 'boost' ? (
                       <View style={[styles.typeBadge, { backgroundColor: 'rgba(255,176,0,0.1)' }]}>
-                        <Text style={[styles.typeText, { color: palette.amber }]}>Boost</Text>
+                        <Text style={[styles.typeText, { color: '#7A4B00' }]}>Boost</Text>
                       </View>
                     ) : null}
                     {entry.receiptUrl ? (
@@ -216,7 +217,7 @@ export const BillingHistoryScreen = () => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -230,17 +231,17 @@ const createStyles = (theme: any) => StyleSheet.create({
   sectionTitle: { fontSize: 14, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
   currentPlanCard: {
     backgroundColor: theme.card,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
     borderColor: ACCENT + '15',
   },
   currentPlanTop: { flexDirection: 'row', alignItems: 'flex-start' },
   currentPlanName: { fontSize: 18, fontWeight: '700', color: theme.text },
-  currentPlanCycle: { fontSize: 13, color: theme.textMuted, marginTop: 4 },
-  currentPlanNext: { fontSize: 12, color: BLUE, marginTop: 4 },
+  currentPlanCycle: { fontSize: 14, color: theme.textMuted, marginTop: 4 },
+  currentPlanNext: { fontSize: 14, color: BLUE, marginTop: 4 },
   currentPlanActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  currentPlanBtn: {
+  currentPlanBtn: { minHeight: 44, justifyContent: 'center',
     flex: 1,
     paddingVertical: 10,
     borderRadius: 10,
@@ -248,44 +249,44 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderColor: ACCENT + '30',
     alignItems: 'center',
   },
-  currentPlanBtnText: { fontSize: 13, fontWeight: '600', color: ACCENT },
-  entryCard: {
+  currentPlanBtnText: { fontSize: 14, fontWeight: '600', color: '#C62F28' },
+  entryCard: { borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)',
     backgroundColor: theme.card,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 14,
     marginBottom: 8,
   },
   entryTop: { flexDirection: 'row', alignItems: 'flex-start' },
-  entryDate: { fontSize: 11, color: theme.textFaint },
+  entryDate: { fontSize: 14, color: theme.textFaint },
   entryDesc: { fontSize: 14, fontWeight: '600', color: theme.text, marginTop: 2 },
   entryAmount: { fontSize: 16, fontWeight: '700', color: theme.text },
   entryBottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  statusText: { fontSize: 11, fontWeight: '600' },
+  statusText: { fontSize: 14, fontWeight: '600' },
   typeBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
-    backgroundColor: 'rgba(59,130,246,0.1)',
+    backgroundColor: 'rgba(255,90,74,0.1)',
   },
-  typeText: { fontSize: 10, fontWeight: '600', color: BLUE },
-  receiptLink: { fontSize: 11, fontWeight: '600', color: ACCENT, textDecorationLine: 'underline' },
-  emptyCard: {
+  typeText: { fontSize: 14, fontWeight: '600', color: BLUE },
+  receiptLink: { fontSize: 14, fontWeight: '600', color: '#C62F28', textDecorationLine: 'underline' },
+  emptyCard: { borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)',
     backgroundColor: theme.card,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 32,
     alignItems: 'center',
     gap: 8,
     marginTop: 12,
   },
   emptyText: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
-  emptySubtext: { fontSize: 12, color: theme.textFaint },
-  totalCard: {
+  emptySubtext: { fontSize: 14, color: theme.textFaint },
+  totalCard: { borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: theme.card,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     marginTop: 4,
   },

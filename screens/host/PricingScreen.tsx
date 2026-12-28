@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 /**
  * Pricing screen (approved pricing, Nov 30 2026 ~5:59 PM ET). Every number on this screen is read
  * from supabase/functions/_shared/pricing.ts — the single source of truth — and
@@ -82,15 +83,15 @@ export default PricingScreen;
 export { PLANS };
 
 const makeStyles = (t: ThemeColors) => StyleSheet.create({
-  page: { flex: 1, backgroundColor: t.background, padding: 20 },
+  page: { flex: 1, backgroundColor: WAVE2_D3.canvas, padding: 20 },
   h1: { color: t.text, fontSize: 24, fontWeight: '700' },
   sub: { color: t.textSecondary, fontSize: 14, marginTop: 6, marginBottom: 14 },
   toggle: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  tbtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border },
+  tbtn: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border },
   tbtnOn: { backgroundColor: t.piFill, borderColor: t.piFill },
   ttext: { color: t.textSecondary, fontSize: 14, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { width: 230, backgroundColor: t.card, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: t.border },
+  card: { width: 230, backgroundColor: t.card, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: t.border },
   cardOn: { borderColor: t.pi, borderWidth: 2 },
   name: { color: t.text, fontWeight: '700', fontSize: 16 },
   price: { color: t.success, fontSize: 22, fontWeight: '800', marginVertical: 8 },

@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useRef, useState } from 'react';
 import {
   View, Text, Pressable, StyleSheet, Dimensions, FlatList,
@@ -9,7 +10,7 @@ import Animated, {
   useAnimatedScrollHandler, Extrapolation,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -123,7 +124,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }
 
         <Pressable style={styles.ctaBtn} onPress={goNext}>
           <LinearGradient
-            colors={['#FF8E53', palette.coral]}
+            colors={[palette.coral, palette.coral]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.ctaGradient}
@@ -163,11 +164,11 @@ const WelcomeVisual = ({ active }: { active: boolean }) => {
 
   return (
     <Animated.View style={[styles.visualCenter, animStyle]}>
-      <LinearGradient colors={['#FF8E53', palette.coral]} style={styles.logoBig}>
+      <LinearGradient colors={[palette.coral, palette.coral]} style={styles.logoBig}>
         <Feather name="home" size={48} color={theme.text} />
       </LinearGradient>
       <View style={styles.orbitRing}>
-        {['#6366f1', '#3ECF8E', '#f59e0b', '#ec4899'].map((color, i) => (
+        {['#FF5A4A', '#111111', '#FF5A4A', '#111111'].map((color, i) => (
           <View key={i} style={[styles.orbitDot, {
             backgroundColor: color,
             transform: [
@@ -206,9 +207,9 @@ const MatchingVisual = ({ active }: { active: boolean }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const bars = [
-    { label: 'Location', pct: 85, color: '#3ECF8E' },
-    { label: 'Budget', pct: 100, color: '#3ECF8E' },
-    { label: 'Sleep', pct: 92, color: '#3ECF8E' },
+    { label: 'Location', pct: 85, color: palette.coral },
+    { label: 'Budget', pct: 100, color: palette.coral },
+    { label: 'Sleep', pct: 92, color: palette.coral },
     { label: 'Cleanliness', pct: 75, color: palette.coral },
   ];
 
@@ -236,7 +237,7 @@ const AvatarEntry = ({ colors, delay, active }: { colors: string[]; delay: numbe
   return (
     <Animated.View style={style}>
       <LinearGradient colors={colors as [string, string]} style={styles.avatarCircle}>
-        <Feather name="user" size={20} color={theme.text} />
+        <Feather name="user" size={20} color="#C62F28" />
       </LinearGradient>
     </Animated.View>
   );
@@ -245,7 +246,7 @@ const AvatarEntry = ({ colors, delay, active }: { colors: string[]; delay: numbe
 const TogetherVisual = ({ active }: { active: boolean }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
-  const avatarColors: [string, string][] = [['#667eea', '#764ba2'], ['#f7971e', '#ffd200'], ['#11998e', '#38ef7d']];
+  const avatarColors: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
   const cardY = useSharedValue(60);
   const cardOpacity = useSharedValue(0);
 
@@ -339,7 +340,7 @@ const StartVisual = ({ active }: { active: boolean }) => {
 
   return (
     <Animated.View style={[styles.visualCenter, style]}>
-      <LinearGradient colors={['#FF8E53', palette.coral]} style={styles.logoBig}>
+      <LinearGradient colors={[palette.coral, palette.coral]} style={styles.logoBig}>
         <Feather name="home" size={48} color={theme.text} />
       </LinearGradient>
     </Animated.View>
@@ -347,7 +348,7 @@ const StartVisual = ({ active }: { active: boolean }) => {
 };
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   skipBtn: { position: 'absolute', top: 60, right: 20, zIndex: 10, padding: 8 },
   skipText: { fontSize: 14, color: theme.textFaint },
   slide: {
@@ -415,20 +416,20 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     width: 20, height: 20, borderRadius: 10,
   },
-  barsVisual: { gap: 14, width: 260 },
+  barsVisual: { gap: 14, width: 300, maxWidth: '100%' },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  barLabel: { fontSize: 12, color: theme.textMuted, width: 80 },
-  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: theme.surface2, overflow: 'hidden' },
+  barLabel: { fontSize: 14, color: theme.textMuted, width: 96 },
+  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#E4E6EB', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 4 },
-  barPct: { fontSize: 12, color: theme.textFaint, width: 36, textAlign: 'right' },
+  barPct: { fontSize: 14, color: theme.textFaint, width: 44, textAlign: 'right' },
   togetherVisual: { alignItems: 'center', gap: 20 },
   avatarRow: { flexDirection: 'row', gap: 12 },
   avatarCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   miniCard: {
-    width: 200, backgroundColor: theme.background, borderRadius: 14,
-    overflow: 'hidden', borderWidth: 1, borderColor: theme.surface2,
+    width: 200, backgroundColor: theme.background, borderRadius: 16,
+    overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)',
   },
-  sampleTag: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '700', color: theme.text, backgroundColor: theme.surface2, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginBottom: 8, overflow: 'hidden' },
+  sampleTag: { alignSelf: 'flex-start', fontSize: 14, fontWeight: '700', color: theme.text, backgroundColor: theme.surface2, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginBottom: 8, overflow: 'hidden' },
   miniCardPhoto: { width: '100%', height: 60, backgroundColor: theme.surface1 },
   miniCardLines: { padding: 10, gap: 6 },
   miniCardLine: { height: 8, borderRadius: 4, backgroundColor: theme.surface2 },

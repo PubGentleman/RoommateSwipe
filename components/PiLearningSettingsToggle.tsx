@@ -10,7 +10,7 @@ import { fetchMyUserRow } from '../lib/publicColumns';
 import { supabase } from '../lib/supabase';
 import { SETTINGS_TOGGLE_COLORS } from '../constants/settingsToggleColors';
 
-export function PiLearningSettingsToggle({ ink = '#111827', muted = '#6B7280' }: { ink?: string; muted?: string }) {
+export function PiLearningSettingsToggle({ ink = '#111111', muted = '#4B5563' }: { ink?: string; muted?: string }) {
   const { user } = useAuth();
   const [on, setOn] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -50,14 +50,15 @@ export function PiLearningSettingsToggle({ ink = '#111827', muted = '#6B7280' }:
   };
 
   return (
-    <View testID="settings-pi-learning" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+    <View testID="settings-pi-learning" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 44 }}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>Let Pi learn from my chats</Text>
-        <Text style={{ fontSize: 12, color: muted, marginTop: 2, lineHeight: 17 }}>
+        <Text style={{ fontSize: 14, color: muted, marginTop: 2, lineHeight: 20 }}>
           Optional, and off unless you turn it on. Separate from accepting the Terms. Lets Pi learn from your chats to give better suggestions when that feature launches. Pi does not read chats today. Turn it off here any time.
         </Text>
-        {error ? <Text style={{ fontSize: 12, color: '#B91C1C', marginTop: 4 }}>{error}</Text> : null}
+        {error ? <Text style={{ fontSize: 14, color: '#B91C1C', marginTop: 4 }}>{error}</Text> : null}
       </View>
+      <View style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Switch
         testID="settings-pi-learning-toggle"
         value={on}
@@ -68,6 +69,7 @@ export function PiLearningSettingsToggle({ ink = '#111827', muted = '#6B7280' }:
         {...({ activeThumbColor: SETTINGS_TOGGLE_COLORS.thumb } as any)}
         accessibilityLabel="Let Pi learn from my chats"
       />
+      </View>
     </View>
   );
 }

@@ -113,15 +113,15 @@ function Toggle({ label, on, onPress, disabled, testID }: { label: string; on: b
 }
 
 const makeStyles = (t: ThemeColors) => StyleSheet.create({
-  card: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: t.border, backgroundColor: t.card },
+  card: { padding: 14, borderRadius: 16, borderWidth: 1, borderColor: t.border, backgroundColor: t.card },
   label: { fontSize: 15, fontWeight: '700', color: t.text, flexShrink: 1 },
   help: { fontSize: 14, color: t.textSecondary, marginTop: 4, lineHeight: 18 },
-  input: { borderWidth: 1, borderColor: t.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, width: 100, fontSize: 14, color: t.text, backgroundColor: t.inputBackground },
+  input: { borderWidth: 1, borderColor: t.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, width: 100, fontSize: 16, color: t.text, backgroundColor: t.inputBackground },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: t.textFaint, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: t.primary, borderColor: t.primary },
   tick: { color: t.buttonText, fontWeight: '800', fontSize: 14 },
-  chip: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.border },
+  chip: { minHeight: 44, justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.border },
   chipOn: { backgroundColor: t.primary, borderColor: t.primary },
   chipText: { fontSize: 14, color: t.textSecondary },
   chipTextOn: { color: t.buttonText, fontWeight: '700' },

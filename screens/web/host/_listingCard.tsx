@@ -1,3 +1,4 @@
+import { Wave2D3Shadow } from '../../../components/Wave2D3Card';
 import React from 'react';
 import WebWalkScoreRow from '../../../components/web/WebWalkScoreRow';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
@@ -16,8 +17,8 @@ import { palette } from '../../../constants/tokens';
 export type Status = 'active' | 'draft' | 'paused' | 'rented' | 'archived';
 
 const COLORS = {
-  green: '#22C55E', orange: '#F59E0B', blue: '#3B82F6', amber: palette.amber,
-  gold: '#EAB308', archived: '#6B7280', coral: palette.coral,
+  green: '#166534', orange: '#7A4B00', blue: '#4B5563', amber: palette.amberText,
+  gold: '#7A4B00', archived: '#4B5563', coral: palette.coralText,
 };
 
 export function getStatus(p: Property): Status {
@@ -30,11 +31,11 @@ export function getStatus(p: Property): Status {
 }
 
 function statusColor(s: Status): string {
-  if (s === 'active') return COLORS.green;
-  if (s === 'draft') return COLORS.archived;
-  if (s === 'paused') return COLORS.orange;
-  if (s === 'archived') return COLORS.archived;
-  return COLORS.blue;
+  if (s === 'active') return '#E7F6EE';
+  if (s === 'draft') return '#F2F3F5';
+  if (s === 'paused') return '#FFF1D6';
+  if (s === 'archived') return '#E4E6EB';
+  return '#F2F3F5';
 }
 
 function statusLabel(s: Status): string {
@@ -93,7 +94,7 @@ export function ListingCard({
   const ws = (p as any).walkScore as number | undefined;
 
   return (
-    <View style={s.card}>
+    <Wave2D3Shadow style={{ width: 380, maxWidth: '100%' }}><View style={s.card}>
       <Pressable onPress={() => go('WebHostListingDetail', { listingId: p.id })} style={s.cardPhoto}>
         {p.photos && p.photos.length > 0 ? (
           <Image source={{ uri: p.photos[0] }} style={s.photoImg} resizeMode="cover" />
@@ -116,7 +117,7 @@ export function ListingCard({
             <Text style={s.boostedPillText}>Boosted</Text>
           </View>
         ) : featured ? (
-          <View style={[s.boostedPill, { backgroundColor: 'rgba(234,179,8,0.18)', borderColor: 'rgba(234,179,8,0.4)' }]}>
+          <View style={[s.boostedPill, { backgroundColor: '#FFF1D6', borderColor: '#FFB000' }]}>
             <Feather name="star" size={10} color={COLORS.gold} />
             <Text style={[s.boostedPillText, { color: COLORS.gold }]}>Featured</Text>
           </View>
@@ -334,16 +335,16 @@ export function ListingCard({
           </View>
         </View>
       </View>
-    </View>
+    </View></Wave2D3Shadow>
   );
 }
 
 function Chip({ icon, children, tint }: { icon: any; children: React.ReactNode; tint?: 'coral' | 'green' | 'amber' | 'blue' }) {
   const map: Record<string, { bg: string; fg: string }> = {
-    coral: { bg: 'rgba(255,107,107,0.12)', fg: COLORS.coral },
-    green: { bg: 'rgba(34,197,94,0.12)', fg: COLORS.green },
-    amber: { bg: 'rgba(255,176,0,0.16)', fg: COLORS.amber },
-    blue: { bg: 'rgba(59,130,246,0.12)', fg: COLORS.blue },
+    coral: { bg: '#FFE9E6', fg: COLORS.coral },
+    green: { bg: '#E7F6EE', fg: COLORS.green },
+    amber: { bg: '#FFF1D6', fg: COLORS.amber },
+    blue: { bg: '#F2F3F5', fg: '#111111' },
   };
   const c = tint ? map[tint] : { bg: H.bg2, fg: H.ink3 };
   return (
@@ -355,66 +356,66 @@ function Chip({ icon, children, tint }: { icon: any; children: React.ReactNode; 
 }
 
 const s = StyleSheet.create({
-  card: { width: 380, backgroundColor: H.bg, borderRadius: 16, borderWidth: 1, borderColor: H.line, overflow: 'hidden' },
+  card: { backgroundColor: H.bg, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', overflow: 'hidden' },
   cardPhoto: { height: 200, position: 'relative' as any },
   photoImg: { width: '100%', height: '100%' },
   photoGradient: { position: 'absolute' as any, left: 0, right: 0, bottom: 0, height: 100 },
   statusBadge: { position: 'absolute' as any, top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  statusDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#fff' },
-  statusBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.4, textTransform: 'uppercase' as any },
+  statusDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#111111' },
+  statusBadgeText: { fontSize: 14, fontWeight: '800', color: '#111111', letterSpacing: 0.4, textTransform: 'uppercase' as any },
   priceOnPhoto: { position: 'absolute' as any, left: 14, bottom: 12 },
   priceText: { fontSize: 22, fontWeight: '900', color: '#fff' },
-  pricePeriod: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
-  boostedPill: { position: 'absolute' as any, top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,176,0,0.18)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.4)' },
-  boostedPillText: { fontSize: 10, fontWeight: '800', color: COLORS.amber, letterSpacing: 0.3 },
+  pricePeriod: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+  boostedPill: { position: 'absolute' as any, top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: '#FFF1D6', borderWidth: 1, borderColor: '#FFB000' },
+  boostedPillText: { fontSize: 14, fontWeight: '800', color: COLORS.amber, letterSpacing: 0.3 },
 
   cardBody: { padding: 14, gap: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, fontSize: 15, fontWeight: '800', color: H.ink },
   verifiedBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(34,197,94,0.12)' },
-  verifiedBadgeText: { fontSize: 9, fontWeight: '800', color: COLORS.green, letterSpacing: 0.3 },
+  verifiedBadgeText: { fontSize: 14, fontWeight: '800', color: COLORS.green, letterSpacing: 0.3 },
   locRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  locText: { flex: 1, fontSize: 12, color: H.ink3 },
+  locText: { flex: 1, fontSize: 14, color: H.ink3 },
 
   transitRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   transitBadges: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center' },
-  transitMore: { fontSize: 11, fontWeight: '700', color: H.ink3, marginLeft: 4 },
+  transitMore: { fontSize: 14, fontWeight: '700', color: H.ink3, marginLeft: 4 },
 
   walkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  walkScore: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  walkScoreText: { fontSize: 11, fontWeight: '800' },
-  walkLabel: { fontSize: 12, color: H.ink3, fontWeight: '600' },
+  walkScore: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  walkScoreText: { fontSize: 14, fontWeight: '800' },
+  walkLabel: { fontSize: 14, color: H.ink3, fontWeight: '600' },
 
-  inquiryRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(255,107,107,0.08)', borderWidth: 1, borderColor: 'rgba(255,107,107,0.18)' },
+  inquiryRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(255,90,74,0.08)', borderWidth: 1, borderColor: 'rgba(255,90,74,0.18)' },
   inquiryRowEmpty: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
-  inquiryRowText: { fontSize: 12, color: H.ink2 },
-  inquiryRowTextEmpty: { fontSize: 12, color: H.ink3 },
+  inquiryRowText: { fontSize: 14, color: H.ink2 },
+  inquiryRowTextEmpty: { fontSize: 14, color: H.ink3 },
 
-  statsBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,107,107,0.3)', backgroundColor: 'rgba(255,107,107,0.05)' },
-  statsBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.coral },
+  statsBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,90,74,0.3)', backgroundColor: 'rgba(255,90,74,0.05)' },
+  statsBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.coral },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  chipText: { fontSize: 11, fontWeight: '700' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  chipText: { fontSize: 14, fontWeight: '700' },
 
   reviewsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  reviewsText: { fontSize: 12, color: H.ink3, fontWeight: '600' },
+  reviewsText: { fontSize: 14, color: H.ink3, fontWeight: '600' },
 
   divider: { height: 1, backgroundColor: H.lineLight, marginVertical: 4 },
 
   agentRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
-  agentAv: { width: 22, height: 22, borderRadius: 11, backgroundColor: COLORS.coral, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  agentAv: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFE9E6', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   agentAvEmpty: { backgroundColor: H.bg, borderWidth: 1, borderColor: H.line },
-  agentAvImg: { width: 22, height: 22, borderRadius: 11 },
-  agentAvText: { fontSize: 10, fontWeight: '800', color: '#fff' },
-  agentText: { fontSize: 12, fontWeight: '600', color: H.ink2, flexShrink: 1 },
+  agentAvImg: { width: 28, height: 28, borderRadius: 14 },
+  agentAvText: { fontSize: 14, fontWeight: '800', color: '#C62F28' },
+  agentText: { fontSize: 14, fontWeight: '600', color: H.ink2, flexShrink: 1 },
 
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  actGhost: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
-  actGhostText: { fontSize: 11, fontWeight: '700', color: H.ink2 },
-  actIcon: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: H.line, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg2 },
+  actGhost: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 44, paddingVertical: 7, borderRadius: 8, backgroundColor: H.bg2, borderWidth: 1, borderColor: H.line },
+  actGhostText: { fontSize: 14, fontWeight: '700', color: H.ink2 },
+  actIcon: { width: 44, height: 44, borderRadius: 8, borderWidth: 1, borderColor: H.line, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg2 },
 
-  menu: { position: 'absolute' as any, top: 36, right: 0, minWidth: 170, backgroundColor: H.bg, borderRadius: 10, borderWidth: 1, borderColor: H.line, paddingVertical: 4, zIndex: 100, boxShadow: '0 4px 16px rgba(0,0,0,0.08)' as any },
-  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
-  menuText: { fontSize: 13, color: H.ink, fontWeight: '600' },
+  menu: { position: 'absolute' as any, top: 48, right: 0, minWidth: 170, backgroundColor: H.bg, borderRadius: 10, borderWidth: 1, borderColor: H.line, paddingVertical: 4, zIndex: 100, boxShadow: '0 4px 16px rgba(0,0,0,0.08)' as any },
+  menuItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
+  menuText: { fontSize: 14, color: H.ink, fontWeight: '600' },
 });

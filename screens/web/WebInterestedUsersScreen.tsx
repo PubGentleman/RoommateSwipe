@@ -1,5 +1,6 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, WebPage } from './_shell';
@@ -9,13 +10,7 @@ import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
 
 import { palette } from '../../constants/tokens';
-const GRADIENTS: Array<[string, string]> = [
-  [palette.coral, '#FFA500'],
-  ['#4ECDC4', '#5B7FFF'],
-  [palette.amber, palette.coral],
-  ['#3ECF8E', '#4ECDC4'],
-  ['#3B82F6', palette.amber],
-];
+const GRADIENTS: Array<[string, string]> = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 
 type Tab = 'all' | 'liked' | 'super' | 'matched';
 type Sort = 'score' | 'newest' | 'name';
@@ -60,6 +55,7 @@ function firstHood(p?: any): string | null {
 }
 
 export default function WebInterestedUsersScreen() {
+  const narrow = useWindowDimensions().width < 768;
   const hostInvites = useHostInvites();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
@@ -110,10 +106,10 @@ export default function WebInterestedUsersScreen() {
   }, [cards, tab, sort]);
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <ScrollView
-        style={{ flex: 1, backgroundColor: C.bg2 }}
-        contentContainerStyle={{ padding: 32, paddingBottom: 80, maxWidth: 960, width: '100%', alignSelf: 'center' }}
+        style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
+        contentContainerStyle={{ padding: narrow ? 8 : 32, paddingBottom: 80, maxWidth: 960, width: '100%', alignSelf: 'center' }}
       >
         {/* Page header */}
         <View style={s.pageHead}>
@@ -126,10 +122,10 @@ export default function WebInterestedUsersScreen() {
 
         {/* Summary */}
         <View style={s.summaryRow}>
-          <StatCard num={counts.total} label="Total Likes" color={C.primary} />
-          <StatCard num={counts.matched} label="Mutual Matches" color="#3ECF8E" />
-          <StatCard num={counts.supers} label="Super Interests" color={palette.amber} />
-          <StatCard num={counts.waiting} label="Waiting" color="#3B82F6" />
+          <StatCard num={counts.total} label="Total Likes" color={'#111111'} />
+          <StatCard num={counts.matched} label="Mutual Matches" color="#111111" />
+          <StatCard num={counts.supers} label="Super Interests" color="#111111" />
+          <StatCard num={counts.waiting} label="Waiting" color="#111111" />
         </View>
 
         {/* Controls */}
@@ -154,10 +150,10 @@ export default function WebInterestedUsersScreen() {
                     active && { backgroundColor: C.primary },
                   ]}
                 >
-                  <Text style={[s.tabText, active && { color: '#fff' }]}>{l}</Text>
+                  <Text style={[s.tabText, active && { color: '#111111' }]}>{l}</Text>
                   {n > 0 ? (
                     <View style={[s.tabCount, active && { backgroundColor: '#fff' }]}>
-                      <Text style={[s.tabCountText, active && { color: C.primary }]}>{n}</Text>
+                      <Text style={[s.tabCountText, active && { color: '#C62F28' }]}>{n}</Text>
                     </View>
                   ) : null}
                 </Pressable>
@@ -175,7 +171,7 @@ export default function WebInterestedUsersScreen() {
                   onPress={() => setSort(k)}
                   style={[s.sortBtn, active && s.sortBtnActive]}
                 >
-                  <Text style={[s.sortText, active && { color: C.primary }]}>
+                  <Text style={[s.sortText, active && { color: '#C62F28' }]}>
                     {k === 'score' ? 'Score' : k === 'newest' ? 'Newest' : 'Name'}
                   </Text>
                 </Pressable>
@@ -229,9 +225,9 @@ function StatCard({ num, label, color }: { num: number; label: string; color?: s
 
 function Tag({ text, variant }: { text: string; variant: 'budget' | 'hood' | 'movein' }) {
   const styleMap = {
-    budget: { bg: 'rgba(62,207,142,0.10)', fg: '#3ECF8E' },
-    hood:   { bg: 'rgba(91,127,255,0.10)', fg: '#5B7FFF' },
-    movein: { bg: 'rgba(255,165,0,0.10)',  fg: '#D97706' },
+    budget: { bg: '#E7F6EE', fg: '#166534' },
+    hood: { bg: '#F2F3F5', fg: '#111111' },
+    movein: { bg: '#FFF1D6', fg: '#7A4B00' },
   }[variant];
   return (
     <View style={[s.tag, { backgroundColor: styleMap.bg }]}>
@@ -256,9 +252,9 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
 
   const scoreClass =
     score == null ? null :
-    score >= 80 ? { backgroundImage: 'linear-gradient(135deg, #4ADE80, #22C55E)', backgroundColor: '#22C55E' } :
-    score >= 60 ? { backgroundImage: 'linear-gradient(135deg, #FBBF24, #F59E0B)', backgroundColor: '#F59E0B' } :
-                  { backgroundImage: 'linear-gradient(135deg, palette.coral, #EF4444)', backgroundColor: '#EF4444' };
+    score >= 80 ? { backgroundColor: '#E7F6EE' } :
+    score >= 60 ? { backgroundColor: '#FFF1D6' } :
+                  { backgroundColor: '#FFE9E6' };
 
   const statusStyle =
     matched ? s.statusMatched : passed ? s.statusPassed : s.statusWaiting;
@@ -316,8 +312,8 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
             onPress={() => { try { navigation.navigate('WebMessages' as any, { participantId: r.id }); } catch { /* no-op */ } }}
             style={[s.btnAct, matched ? s.btnGreen : s.btnPrimary]}
           >
-            <Feather name="message-circle" size={14} color="#fff" />
-            <Text style={[s.btnActText, { color: '#fff' }]}>{matched ? 'Chat' : 'Message'}</Text>
+            <Feather name="message-circle" size={14} color="#111111" />
+            <Text style={[s.btnActText, { color: '#111111' }]}>{matched ? 'Chat' : 'Message'}</Text>
           </Pressable>
           <InviteToApplyButton renterId={r.id} renterName={displayNameOf(r, 'Renter')} defaultListingId={c.listing_id ?? null} host={hostInvites} compact />
         </View>
@@ -325,7 +321,7 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
 
       {matched ? (
         <View style={s.matchBanner}>
-          <Feather name="check-circle" size={16} color="#3ECF8E" />
+          <Feather name="check-circle" size={16} color="#166534" />
           <Text style={s.matchBannerText}>Mutual match! Start a conversation.</Text>
         </View>
       ) : null}
@@ -341,62 +337,62 @@ const s = StyleSheet.create({
   summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 },
   statCard: {
     flex: 1, minWidth: 140, paddingVertical: 16, paddingHorizontal: 20,
-    backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.lineLight,
+    backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)',
   },
   statNum: { fontSize: 28, fontWeight: '900', color: C.ink },
-  statLabel: { fontSize: 12, color: C.ink4, fontWeight: '500', marginTop: 2 },
+  statLabel: { fontSize: 14, color: C.ink4, fontWeight: '500', marginTop: 2 },
 
   controls: { flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 20 },
   tabGroup: {
     flexDirection: 'row', backgroundColor: C.bg, borderWidth: 1, borderColor: C.line,
-    borderRadius: 10, overflow: 'hidden',
+    borderRadius: 12, overflow: 'hidden', flexWrap: 'wrap', maxWidth: '100%',
   },
-  tabBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 18 },
-  tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
+  tabBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingVertical: 8, paddingHorizontal: 18 },
+  tabText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
   tabCount: { backgroundColor: C.primary, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 99 },
-  tabCountText: { fontSize: 10, fontWeight: '700', color: '#fff' },
+  tabCountText: { fontSize: 14, fontWeight: '700', color: '#111111' },
 
   sortGroup: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' as any },
-  sortLabel: { fontSize: 12, color: C.ink4 },
-  sortBtn: {
+  sortLabel: { fontSize: 14, color: C.ink4 },
+  sortBtn: { minHeight: 44, justifyContent: 'center',
     paddingVertical: 5, paddingHorizontal: 12, borderRadius: 8,
     borderWidth: 1, borderColor: C.line, backgroundColor: C.bg,
   },
-  sortBtnActive: { backgroundColor: 'rgba(255,107,91,0.08)', borderColor: 'rgba(255,107,91,0.2)' },
-  sortText: { fontSize: 12, fontWeight: '600', color: C.ink3 },
+  sortBtnActive: { backgroundColor: 'rgba(255,90,74,0.08)', borderColor: 'rgba(255,90,74,0.2)' },
+  sortText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
 
-  renterCard: { backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.lineLight, overflow: 'hidden' },
+  renterCard: { backgroundColor: C.bg, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', overflow: 'hidden' },
   cardInner: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingHorizontal: 20, flexWrap: 'wrap' },
 
   renterName: { fontSize: 15, fontWeight: '700', color: C.ink },
   renterMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 12, color: C.ink4 },
+  metaText: { fontSize: 14, color: C.ink4 },
 
   renterTags: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 6 },
   tag: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 6 },
-  tagText: { fontSize: 11, fontWeight: '600' },
+  tagText: { fontSize: 14, fontWeight: '600' },
 
   scorePill: {
     width: 44, height: 44, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center',
   },
-  scoreText: { fontSize: 14, fontWeight: '800', color: '#fff' },
+  scoreText: { fontSize: 14, fontWeight: '800', color: '#111111' },
 
   statusBadge: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 6 },
-  statusText: { fontSize: 11, fontWeight: '700' },
-  statusWaiting: { backgroundColor: 'rgba(255,165,0,0.10)', color: '#D97706' },
-  statusMatched: { backgroundColor: 'rgba(62,207,142,0.10)', color: '#3ECF8E' },
-  statusPassed: { backgroundColor: 'rgba(148,163,184,0.15)', color: '#94A3B8' },
+  statusText: { fontSize: 14, fontWeight: '700' },
+  statusWaiting: { backgroundColor: 'rgba(255,165,0,0.10)', color: '#7A4B00' },
+  statusMatched: { backgroundColor: 'rgba(62,207,142,0.10)', color: '#166534' },
+  statusPassed: { backgroundColor: 'rgba(148,163,184,0.15)', color: '#4B5563' },
 
-  timeAgo: { fontSize: 11, color: '#CBD5E1', minWidth: 32, textAlign: 'right' },
+  timeAgo: { fontSize: 14, color: '#CBD5E1', minWidth: 32, textAlign: 'right' },
 
   actions: { flexDirection: 'row', gap: 6 },
-  btnAct: {
+  btnAct: { minHeight: 44,
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8,
   },
-  btnActText: { fontSize: 13, fontWeight: '600' },
+  btnActText: { fontSize: 14, fontWeight: '600' },
   btnOutline: { backgroundColor: C.bg, borderWidth: 1.5, borderColor: C.line },
   btnPrimary: { backgroundColor: C.primary },
   btnGreen: { backgroundColor: '#3ECF8E' },
@@ -407,7 +403,7 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(62,207,142,0.06)',
     borderTopWidth: 1, borderTopColor: 'rgba(62,207,142,0.12)',
   },
-  matchBannerText: { fontSize: 13, fontWeight: '600', color: '#3ECF8E' },
+  matchBannerText: { fontSize: 14, fontWeight: '600', color: '#166534' },
 
   emptyState: {
     backgroundColor: C.bg, borderRadius: 14,
@@ -415,5 +411,5 @@ const s = StyleSheet.create({
     paddingVertical: 40, paddingHorizontal: 24, alignItems: 'center',
   },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: C.ink2, marginTop: 12 },
-  emptySub: { fontSize: 13, color: C.ink4, marginTop: 6, textAlign: 'center', maxWidth: 320 },
+  emptySub: { fontSize: 14, color: C.ink4, marginTop: 6, textAlign: 'center', maxWidth: 320 },
 });

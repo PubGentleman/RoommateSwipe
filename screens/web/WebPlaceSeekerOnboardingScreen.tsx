@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
@@ -168,7 +169,7 @@ function WebRoomPlaceSeekerOnboardingScreen() {
 
   if (!user) {
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <View style={{ padding: 40, alignItems: 'center' }}>
           <H2>Sign in to continue</H2>
           <View style={{ marginTop: 16 }}>
@@ -178,13 +179,13 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       </WebPage>
     );
   }
-  if (loading) return <WebPage><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
+  if (loading) return <WebPage bg={WAVE2_D3.canvas}><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
 
   const isLast = step === STEPS.length - 1;
   const nbhdGroups = getNeighborhoodsByBorough(city);
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <View>
           <Sub>Step {step + 1} of {STEPS.length}</Sub>
@@ -244,7 +245,7 @@ function WebRoomPlaceSeekerOnboardingScreen() {
                 savedMoveIn={savedMoveIn || null}
                 colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }}
               />
-              {moveProblem ? <Text style={{ color: C.error, fontSize: 13, fontWeight: '600' }}>{moveProblem}</Text> : null}
+              {moveProblem ? <Text style={{ color: C.error, fontSize: 14, fontWeight: '600' }}>{moveProblem}</Text> : null}
               <Sub style={{ marginTop: 4 }}>Or pick a rough timeline:</Sub>
               {TIMELINES.map(o => {
                 const on = timeline === o.k;
@@ -265,13 +266,13 @@ function WebRoomPlaceSeekerOnboardingScreen() {
                 <ScrollView style={{ maxHeight: 360 }} nestedScrollEnabled>
                   {Array.from(nbhdGroups.entries()).map(([borough, list]) => (
                     <View key={borough} style={{ marginTop: 8 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, marginBottom: 6, textTransform: 'uppercase' }}>{borough}</Text>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink3, marginBottom: 6, textTransform: 'uppercase' }}>{borough}</Text>
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         {list.map(n => {
                           const on = neighborhoods.includes(n.label) || neighborhoods.includes(n.id);
                           return (
                             <Pressable key={n.id} onPress={() => toggleNbhd(n.label)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
-                              <Text style={{ fontSize: 13, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{n.label}</Text>
+                              <Text style={{ fontSize: 14, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{n.label}</Text>
                             </Pressable>
                           );
                         })}
@@ -289,9 +290,9 @@ function WebRoomPlaceSeekerOnboardingScreen() {
               {neighborhoods.length > 0 ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                   {neighborhoods.map(n => (
-                    <Pressable key={n} onPress={() => setNeighborhoods(neighborhoods.filter(x => x !== n))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: C.primary }}>
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#fff' }}>{n}</Text>
-                      <Feather name="x" size={12} color="#fff" />
+                    <Pressable key={n} onPress={() => setNeighborhoods(neighborhoods.filter(x => x !== n))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, minHeight: 44, borderRadius: 999, backgroundColor: C.primary }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>{n}</Text>
+                      <Feather name="x" size={12} color="#111111" />
                     </Pressable>
                   ))}
                 </View>
@@ -306,8 +307,8 @@ function WebRoomPlaceSeekerOnboardingScreen() {
                 {MUST_HAVES.map(a => {
                   const on = mustHaves.includes(a);
                   return (
-                    <Pressable key={a} onPress={() => toggleMust(a)} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{a}</Text>
+                    <Pressable key={a} onPress={() => toggleMust(a)} style={{ paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{a}</Text>
                     </Pressable>
                   );
                 })}
@@ -322,8 +323,8 @@ function WebRoomPlaceSeekerOnboardingScreen() {
                 {NICE_TO_HAVES.map(a => {
                   const on = niceToHaves.includes(a);
                   return (
-                    <Pressable key={a} onPress={() => toggleNice(a)} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: on ? C.secondary : C.line, backgroundColor: on ? C.secondaryLight : C.bg }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: on ? '#0F766E' : C.ink }}>{a}</Text>
+                    <Pressable key={a} onPress={() => toggleNice(a)} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, minHeight: 44, justifyContent: 'center', borderColor: on ? C.primary : C.line, backgroundColor: on ? '#FFE9E6' : C.bg }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#111111' : C.ink }}>{a}</Text>
                     </Pressable>
                   );
                 })}
@@ -352,7 +353,7 @@ export default function WebPlaceSeekerOnboardingScreen() {
   if (user?.id && isWholeRenterProfile(user?.profileData)) {
     const done = () => nav.navigate('WebExplore' as any);
     return (
-      <WebPage>
+      <WebPage bg={WAVE2_D3.canvas}>
         <ScrollView contentContainerStyle={{ padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <H1>Your apartment search</H1>
           <Sub style={{ marginTop: 6, marginBottom: 16 }}>A few quick answers so we can show the apartments that fit</Sub>

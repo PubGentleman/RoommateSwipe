@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
@@ -41,10 +42,7 @@ type Inquiry = {
   isSuperInterest?: boolean;
 };
 
-const GRADIENTS: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'], [palette.amber, palette.coral],
-  ['#3ECF8E', '#4ECDC4'], ['#FFA500', palette.coral],
-];
+const GRADIENTS: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 
 const FILTER_LABELS: Record<FilterStatus, string> = {
   all: 'All', pending: 'Pending', accepted: 'Accepted', passed: 'Passed',
@@ -243,8 +241,8 @@ export default function WebHostInquiriesScreen() {
     : listingOptions.find(o => o.id === listingFilter)?.title || 'Selected listing';
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <H2>Inquiries</H2>
         <Sub>Renters reaching out about your listings</Sub>
         <View style={{ marginTop: 16 }}>
@@ -319,7 +317,7 @@ export default function WebHostInquiriesScreen() {
         {error ? (
           <Card style={{ marginTop: 16, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' }}>
             <Text style={{ color: '#B91C1C', fontWeight: '600' }}>Couldn&apos;t load inquiries</Text>
-            <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 13 }}>{error}</Text>
+            <Text style={{ color: '#B91C1C', marginTop: 4, fontSize: 14 }}>{error}</Text>
             <View style={{ flexDirection: 'row', marginTop: 12 }}>
               <Button label="Retry" variant="outline" size="sm" onPress={() => load()} />
             </View>
@@ -360,12 +358,12 @@ export default function WebHostInquiriesScreen() {
                       {passed ? <Badge variant="neutral">Passed</Badge> : null}
                     </View>
                     <Pressable onPress={() => { try { navigation.navigate('WebHostListingDetail' as any, { listingId: i.listingId }); } catch { /* no-op */ } }}>
-                      <Text style={{ fontSize: 12, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
+                      <Text style={{ fontSize: 14, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
                     </Pressable>
                     {roomWants.wantsText(i.listingId, i.senderId) ? (
-                      <Text testID={'inquiry-room-' + i.id} style={{ fontSize: 13, color: C.ink, fontWeight: '700', marginTop: 4 }}>{roomWants.wantsText(i.listingId, i.senderId)}</Text>
+                      <Text testID={'inquiry-room-' + i.id} style={{ fontSize: 14, color: C.ink, fontWeight: '700', marginTop: 4 }}>{roomWants.wantsText(i.listingId, i.senderId)}</Text>
                     ) : null}
-                    <Text style={{ fontSize: 13, color: C.ink2, marginTop: 6 }} numberOfLines={3}>&ldquo;{i.message}&rdquo;</Text>
+                    <Text style={{ fontSize: 14, color: C.ink2, marginTop: 6 }} numberOfLines={3}>&ldquo;{i.message}&rdquo;</Text>
                     <HostRenterScorePill listingId={i.listingId ?? null} renterId={i.senderId} compact />
                   </View>
                   <View style={{ gap: 6, minWidth: 110 }}>
@@ -390,15 +388,15 @@ export default function WebHostInquiriesScreen() {
 }
 
 const s = StyleSheet.create({
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   tabActive: { backgroundColor: C.primaryLight },
-  tabText: { fontSize: 13, fontWeight: '600', color: C.ink3 },
+  tabText: { fontSize: 14, fontWeight: '600', color: C.ink3 },
   tabTextActive: { color: C.primaryDark },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, borderRadius: 12, backgroundColor: C.bg, borderWidth: 1, borderColor: C.lineLight },
   dropdown: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: C.lineLight, backgroundColor: C.bg, maxWidth: 200 },
-  dropdownText: { fontSize: 12, fontWeight: '600', color: C.ink2, maxWidth: 130 },
+  dropdownText: { fontSize: 14, fontWeight: '600', color: C.ink2, maxWidth: 130 },
   menu: { position: 'absolute' as any, top: 36, right: 0, minWidth: 220, maxHeight: 280, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.lineLight, paddingVertical: 4, zIndex: 100, boxShadow: '0 4px 16px rgba(0,0,0,0.10)' as any },
   menuItem: { paddingHorizontal: 14, paddingVertical: 9 },
   menuItemActive: { backgroundColor: C.primaryLight },
-  menuItemText: { fontSize: 13, fontWeight: '600', color: C.ink },
+  menuItemText: { fontSize: 14, fontWeight: '600', color: C.ink },
 });

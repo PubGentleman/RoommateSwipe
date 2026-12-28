@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import { firstNameOf } from '../../utils/displayName';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -41,13 +42,7 @@ interface ListingRow {
 
 const CHECKLIST_DISMISS_KEY = (uid: string) => `host_checklist_web_dismissed_${uid}`;
 
-const FALLBACK_GRADIENTS: Array<[string, string]> = [
-  ['#FFE5B4', '#FFD9A0'],
-  ['#E0D5FF', '#D0C5FF'],
-  ['#B4FFE5', '#A0FFD9'],
-  ['#FFB4E5', '#FFA0D9'],
-  ['#B4D5FF', '#A0C5FF'],
-];
+const FALLBACK_GRADIENTS: Array<[string, string]> = [['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB'], ['#E4E6EB', '#E4E6EB']];
 
 function statusFor(l: ListingRow): { label: string; variant: 'success' | 'warning' | 'neutral' | 'info' } {
   // Same precedence as My Listings getStatus / countActiveFromListingRows.
@@ -295,7 +290,7 @@ export default function WebHostDashboardScreen() {
   const monthlyRevenue = listings.filter((l) => l.is_rented).reduce((s, l) => s + l.rent, 0);
 
   return (
-    <HostShell activeKey="WebHostDashboard">
+    <HostShell bg={WAVE2_D3.canvas} activeKey="WebHostDashboard">
       <View style={s.headerRow}>
         <View>
           <H1>Dashboard</H1>
@@ -316,10 +311,10 @@ export default function WebHostDashboardScreen() {
       </View>
 
       <View style={s.kpiRow}>
-        <StatBox value={String(activeCount)} label="Active Listings" />
-        <StatBox value={String(totalInquiries)} label="Inquiries (Total)" />
-        <StatBox value={String(totalViews)} label="Views" />
-        <StatBox value={monthlyRevenue > 0 ? `$${monthlyRevenue.toLocaleString()}` : '—'} label="Monthly Revenue" />
+        <View style={s.kpiCell}><StatBox value={String(activeCount)} label="Active Listings" /></View>
+        <View style={s.kpiCell}><StatBox value={String(totalInquiries)} label="Inquiries (Total)" /></View>
+        <View style={s.kpiCell}><StatBox value={String(totalViews)} label="Views" /></View>
+        <View style={s.kpiCell}><StatBox value={monthlyRevenue > 0 ? `$${monthlyRevenue.toLocaleString()}` : '—'} label="Monthly Revenue" /></View>
       </View>
 
       {error ? (
@@ -356,7 +351,7 @@ export default function WebHostDashboardScreen() {
                 <Sub>Keep going to unlock your full host experience.</Sub>
               )}
               <View style={{ height: 6, backgroundColor: '#FDE68A', borderRadius: 3, marginTop: 12, overflow: 'hidden' }}>
-                <View style={{ width: `${(checklist.completedCount / Math.max(1, checklist.totalSteps)) * 100}%`, height: '100%', backgroundColor: '#F59E0B' }} />
+                <View style={{ width: `${(checklist.completedCount / Math.max(1, checklist.totalSteps)) * 100}%`, height: '100%', backgroundColor: '#FF5A4A' }} />
               </View>
               {checklist.currentStep?.action ? (
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
@@ -405,7 +400,7 @@ export default function WebHostDashboardScreen() {
                   <View key={'inq-' + (c.sender_id || i) + '-' + i} style={s.actRow}>
                     <View style={s.actIcon}><Feather name="message-circle" size={16} color={H.primary} /></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 13, color: H.ink2 }}>
+                      <Text style={{ fontSize: 14, color: H.ink2 }}>
                         <Text style={{ fontWeight: '700', color: H.ink }}>New inquiry</Text>
                         {c.listing_title ? ` on ${c.listing_title}` : ''}
                         {c.personal_note ? ` · ${String(c.personal_note).slice(0, 80)}` : ''}
@@ -417,11 +412,11 @@ export default function WebHostDashboardScreen() {
                   <View key={a.id || i} style={[s.actRow, i < activity.length - 1 && { borderBottomWidth: 1, borderBottomColor: H.lineLight, paddingBottom: 14 }]}>
                     <View style={s.actIcon}><Feather name={feedIcon(a.eventType)} size={16} color={H.primary} /></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 13, color: H.ink2 }}>
+                      <Text style={{ fontSize: 14, color: H.ink2 }}>
                         <Text style={{ fontWeight: '700', color: H.ink }}>{a.title || a.eventType}</Text>
                         {a.body ? ` ${a.body}` : ''}
                       </Text>
-                      <Text style={{ fontSize: 12, color: H.ink4, marginTop: 4 }}>{a.createdAt ? timeAgo(a.createdAt) : ''}</Text>
+                      <Text style={{ fontSize: 14, color: H.ink4, marginTop: 4 }}>{a.createdAt ? timeAgo(a.createdAt) : ''}</Text>
                     </View>
                   </View>
                 ))}
@@ -434,7 +429,7 @@ export default function WebHostDashboardScreen() {
               <H4>Your Listings</H4>
               {listings.length > 0 ? (
                 <Pressable onPress={() => go('WebMyListings')}>
-                  <Text style={{ color: H.primary, fontWeight: '600', fontSize: 13 }}>View all →</Text>
+                  <Text style={{ color: '#C62F28', fontWeight: '600', fontSize: 14 }}>View all →</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -460,13 +455,13 @@ export default function WebHostDashboardScreen() {
                       {photo ? (
                         <Image source={{ uri: photo }} style={s.listingThumb} resizeMode="cover" />
                       ) : (
-                        <View style={[s.listingThumb, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any) : { backgroundColor: grad[0] }]}>
-                          <Feather name="home" size={32} color="#fff" />
+                        <View style={[s.listingThumb, { backgroundColor: grad[0] }]}>
+                          <Feather name="home" size={32} color="#4B5563" />
                         </View>
                       )}
                       <View style={{ padding: 14 }}>
                         <Text numberOfLines={1} style={{ fontWeight: '700', color: H.ink, fontSize: 14, marginBottom: 6 }}>{p.title}</Text>
-                        <Text style={{ color: H.primary, fontWeight: '700', fontSize: 14, marginBottom: 8 }}>${p.rent.toLocaleString()}/mo</Text>
+                        <Text style={{ color: '#111111', fontWeight: '700', fontSize: 14, marginBottom: 8 }}>${p.rent.toLocaleString()}/mo</Text>
                         <View style={{ marginBottom: 10 }}><Badge variant={st.variant}>{st.label}</Badge></View>
                         <Small>{p.views} views · {p.inquiries} inquiries</Small>
                       </View>
@@ -500,7 +495,7 @@ export default function WebHostDashboardScreen() {
                 <H4>Reviews</H4>
                 {reviewSummary && reviewSummary.reviewCount > 0 ? (
                   <Pressable onPress={() => go('WebProfile')}>
-                    <Text style={{ color: H.primary, fontWeight: '600', fontSize: 12 }}>View all →</Text>
+                    <Text style={{ color: '#C62F28', fontWeight: '600', fontSize: 14 }}>View all →</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -511,7 +506,7 @@ export default function WebHostDashboardScreen() {
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-                    <Feather name="star" size={18} color="#F59E0B" />
+                    <Feather name="star" size={18} color="#7A4B00" />
                     <Text style={{ fontSize: 22, fontWeight: '700', color: H.ink }}>
                       {reviewSummary.averageRating != null ? reviewSummary.averageRating.toFixed(1) : '—'}
                     </Text>
@@ -544,12 +539,13 @@ export default function WebHostDashboardScreen() {
 
 const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 },
-  iconBtn: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: H.line, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg },
+  iconBtn: { width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderColor: H.line, alignItems: 'center', justifyContent: 'center', backgroundColor: H.bg },
   kpiRow: { flexDirection: 'row', gap: 16, marginBottom: 32, flexWrap: 'wrap' },
+  kpiCell: { flexGrow: 1, flexBasis: 150 },
   layout: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
   actRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   actIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: H.primaryLight, alignItems: 'center', justifyContent: 'center' },
   listingGrid: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
-  listingTile: { width: 'calc(33.333% - 11px)' as any, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: H.line, backgroundColor: H.bg },
+  listingTile: { width: 'calc(33.333% - 11px)' as any, minWidth: 260, flexGrow: 1, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', backgroundColor: H.bg },
   listingThumb: { aspectRatio: 16 / 10, alignItems: 'center', justifyContent: 'center', width: '100%' },
 });

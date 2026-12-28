@@ -3,7 +3,7 @@ import React from 'react';
 import {
   View, Pressable, ScrollView, Modal, StyleSheet, Dimensions,
 } from 'react-native';
-import { Feather } from './VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
 import { RENTER_PLAN_LIMITS } from '../constants/renterPlanLimits';
 import { PLAN_LIMITS } from '../constants/planLimits';
@@ -73,7 +73,7 @@ export default function InlinePlanCompare({ role, currentPlan, highlightPlan, on
           <View style={styles.sheetHeader}>
             <ThemedText style={styles.sheetTitle}>Compare Plans</ThemedText>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Feather name="x" size={24} color="#FFFFFF" />
+              <Feather name="x" size={24} color="#111111" />
             </Pressable>
           </View>
 
@@ -123,7 +123,7 @@ export default function InlinePlanCompare({ role, currentPlan, highlightPlan, on
                         ]}
                       >
                         {isYes ? (
-                          <Feather name="check-circle" size={18} color="#3ECF8E" />
+                          <Feather name="check-circle" size={18} color="#166534" />
                         ) : isDash ? (
                           <Feather name="x-circle" size={18} color="#444" />
                         ) : (
@@ -194,27 +194,27 @@ const createStyles = (theme: any) => StyleSheet.create({
   headerRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.borderLight, paddingBottom: 8 },
   featureLabelCell: { width: 130, paddingHorizontal: 12, justifyContent: 'center' },
   planHeaderCell: { width: 90, alignItems: 'center', paddingVertical: 8 },
-  highlightedHeader: { backgroundColor: 'palette.amber15', borderRadius: 8 },
-  currentPlanHeader: { borderWidth: 1, borderColor: 'palette.amber30', borderRadius: 8 },
+  highlightedHeader: { backgroundColor: '#FFF1D6', borderRadius: 8 },
+  currentPlanHeader: { borderWidth: 1, borderColor: '#FFB000', borderRadius: 8 },
   planName: { fontSize: 14, fontWeight: '700' },
-  highlightedText: { color: palette.amber },
-  planPrice: { fontSize: 11, color: theme.textSecondary, marginTop: 2 },
-  currentLabel: { fontSize: 9, color: '#3ECF8E', fontWeight: '600', marginTop: 2 },
+  highlightedText: { color: '#7A4B00' },
+  planPrice: { fontSize: 14, color: theme.textSecondary, marginTop: 2 },
+  currentLabel: { fontSize: 14, color: '#166534', fontWeight: '600', marginTop: 2 },
   featureRow: { flexDirection: 'row', paddingVertical: 8 },
   featureRowAlt: { backgroundColor: '#14141480' },
-  featureLabel: { fontSize: 12 },
+  featureLabel: { fontSize: 14 },
   featureValueCell: { width: 90, alignItems: 'center', justifyContent: 'center' },
-  highlightedCell: { backgroundColor: 'palette.amber08' },
-  featureValue: { fontSize: 13, fontWeight: '600' },
-  highlightedValue: { color: palette.amber },
+  highlightedCell: { backgroundColor: '#FFF8EB' },
+  featureValue: { fontSize: 14, fontWeight: '600' },
+  highlightedValue: { color: '#7A4B00' },
   ctaRow: { flexDirection: 'row', paddingVertical: 12 },
   ctaCell: { width: 90, alignItems: 'center' },
-  selectButton: {
+  selectButton: { minHeight: 44, justifyContent: 'center',
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6,
     borderWidth: 1, borderColor: palette.amber,
   },
   highlightedButton: { backgroundColor: palette.amber, borderColor: palette.amber },
-  selectButtonText: { fontSize: 12, fontWeight: '600', color: palette.amber },
+  selectButtonText: { fontSize: 14, fontWeight: '600', color: '#7A4B00' },
   highlightedButtonText: { color: theme.text },
-  currentPlanText: { fontSize: 11, color: '#3ECF8E', fontWeight: '600' },
+  currentPlanText: { fontSize: 14, color: '#166534', fontWeight: '600' },
 });

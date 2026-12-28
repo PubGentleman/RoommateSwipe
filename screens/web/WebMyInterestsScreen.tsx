@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
@@ -164,8 +165,8 @@ export default function WebMyInterestsScreen() {
   const list = tab === 'received' ? received : sent;
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 980, alignSelf: 'center', width: '100%' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 32, maxWidth: 980, alignSelf: 'center', width: '100%' }}>
         <H2>My Interests</H2>
         <Sub style={{ marginTop: 6, marginBottom: 20 }}>People who liked you and people you liked</Sub>
 
@@ -200,14 +201,14 @@ export default function WebMyInterestsScreen() {
             {list.map((p) => (
               <Card key={p.id} style={{ width: 'calc(50% - 8px)' as any }}>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Avatar initials={p.initials} size={56} gradient={[C.primary, C.secondary]} />
+                  <Avatar initials={p.initials} size={56} gradient={['#FFE9E6', '#FFE9E6']} />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>{p.name}</Text>
                       {p.match > 0 ? <Badge variant="primary">{p.match}% match</Badge> : null}
                     </View>
                     <Sub style={{ marginTop: 2 }}>{p.occ}</Sub>
-                    <Sub style={{ fontSize: 12, marginTop: 2 }}>{p.when}</Sub>
+                    <Sub style={{ fontSize: 14, marginTop: 2 }}>{p.when}</Sub>
                   </View>
                 </View>
 
@@ -256,10 +257,10 @@ export default function WebMyInterestsScreen() {
 
 const s = StyleSheet.create({
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line, marginBottom: 18, gap: 24 },
-  tab: { paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tab: { minHeight: 44, justifyContent: 'center', paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabActive: { borderBottomColor: C.primary },
   tabText: { color: C.ink3, fontWeight: '600' },
-  tabTextActive: { color: C.primary },
+  tabTextActive: { color: '#C62F28' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   noteBox: { marginTop: 12, padding: 12, backgroundColor: C.bg2, borderRadius: R.md, borderLeftWidth: 3, borderLeftColor: C.primary },
 });

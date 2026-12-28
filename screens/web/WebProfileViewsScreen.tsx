@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -22,10 +23,7 @@ export function profileViewTarget(viewerRole: string | null | undefined): 'WebRe
 }
 
 import { palette } from '../../constants/tokens';
-const AV_GRADIENTS: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#4ECDC4', '#5B7FFF'],
-  ['#3ECF8E', '#4ECDC4'], [palette.amber, palette.coral],
-];
+const AV_GRADIENTS: [string, string][] = [['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6'], ['#FFE9E6', '#FFE9E6']];
 
 function timeAgo(iso?: string | null): string {
   if (!iso) return '';
@@ -79,18 +77,18 @@ export default function WebProfileViewsScreen() {
   const viewTarget = profileViewTarget((user as any)?.role);
 
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={WAVE2_D3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
         <H2>Profile views</H2>
         <Sub>People who checked out your profile recently</Sub>
 
         {!premium && PROFILE_VIEWS_UPSELL_ENABLED ? (
-          <Card style={{ marginTop: 16, ...(({ backgroundImage: 'linear-gradient(135deg, #FFE5E8, #E6FAF8)' } as any)) }}>
+          <Card style={{ marginTop: 16, backgroundColor: '#FFFFFF', borderColor: 'rgba(17,17,17,0.08)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <Feather name="eye" size={16} color={C.ink} />
               <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Unlock who's viewing you</Text>
             </View>
-            <Text style={{ fontSize: 13, color: C.ink2, marginTop: 4 }}>Upgrade to Premium to see all profile views and like-backs.</Text>
+            <Text style={{ fontSize: 14, color: C.ink2, marginTop: 4 }}>Upgrade to Premium to see all profile views and like-backs.</Text>
             <Button label="Upgrade" onPress={() => navigation.navigate('WebPlans' as any)} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
           </Card>
         ) : null}
@@ -117,8 +115,8 @@ export default function WebProfileViewsScreen() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{name}</Text>
-                      <Text style={{ fontSize: 13, color: C.ink3 }}>{v.blurred ? 'Hidden · Upgrade to see' : 'Viewed your profile'}</Text>
-                      <Text style={{ fontSize: 11, color: C.ink4, marginTop: 2 }}>{timeAgo(v.created_at)}</Text>
+                      <Text style={{ fontSize: 14, color: C.ink3 }}>{v.blurred ? 'Hidden · Upgrade to see' : 'Viewed your profile'}</Text>
+                      <Text style={{ fontSize: 14, color: C.ink4, marginTop: 2 }}>{timeAgo(v.created_at)}</Text>
                     </View>
                     {!v.blurred && viewer.id ? (
                       <Button label="View" variant="outline" size="sm" onPress={() => navigation.navigate(viewTarget as any, { userId: viewer.id })} />

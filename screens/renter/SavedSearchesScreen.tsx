@@ -1,7 +1,9 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState, useEffect, useCallback } from 'react';
 import WebSavedSearchesScreen from '../web/WebSavedSearchesScreen';
 import { View, Text, FlatList, Pressable, StyleSheet, RefreshControl, ActivityIndicator, Platform } from 'react-native';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
@@ -14,6 +16,7 @@ import { palette } from '../../constants/tokens';
 export default function SavedSearchesScreen({ navigation }: any) {
   if (Platform.OS === 'web') return <WebSavedSearchesScreen />;
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = createStyles(theme);
   const { user } = useAuth();
   const { confirm, alert: showAlert } = useConfirm();
@@ -177,7 +180,7 @@ export default function SavedSearchesScreen({ navigation }: any) {
             <Feather
               name={item.notify_enabled ? 'bell' : 'bell-off'}
               size={16}
-              color={item.notify_enabled ? '#F39C12' : '#666'}
+              color={item.notify_enabled ? '#7A4B00' : '#4B5563'}
             />
             <Text style={styles.actionText}>
               {item.notify_enabled ? 'Alerts On' : 'Alerts Off'}
@@ -185,8 +188,8 @@ export default function SavedSearchesScreen({ navigation }: any) {
           </Pressable>
 
           <Pressable style={styles.actionButton} onPress={() => handleDelete(item)}>
-            <Feather name="trash-2" size={16} color="#ef4444" />
-            <Text style={[styles.actionText, { color: '#ef4444' }]}>Delete</Text>
+            <Feather name="trash-2" size={16} color="#B91C1C" />
+            <Text style={[styles.actionText, { color: '#B91C1C' }]}>Delete</Text>
           </Pressable>
         </View>
       </Pressable>
@@ -195,19 +198,19 @@ export default function SavedSearchesScreen({ navigation }: any) {
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <ActivityIndicator size="large" color={palette.amber} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <FlatList
         data={searches}
         keyExtractor={item => item.id}
         renderItem={renderSearch}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: 16 + insets.bottom }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadSearches(); }} tintColor={palette.amber} />
         }
@@ -232,30 +235,30 @@ export default function SavedSearchesScreen({ navigation }: any) {
 }
 
 const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.background },
+  container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background },
   list: { padding: 16, gap: 12 },
-  searchCard: { backgroundColor: theme.card, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: theme.border },
+  searchCard: { backgroundColor: theme.card, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
   cardHeader: { marginBottom: 10 },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   searchName: { fontSize: 17, fontWeight: '700', color: theme.text, flex: 1 },
   newBadge: { backgroundColor: palette.coral, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
-  newBadgeText: { color: theme.text, fontSize: 11, fontWeight: '700' },
-  lastChecked: { color: theme.textSecondary, fontSize: 12 },
+  newBadgeText: { color: theme.text, fontSize: 14, fontWeight: '700' },
+  lastChecked: { color: theme.textSecondary, fontSize: 14 },
   filterChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-  miniChip: { backgroundColor: '#252525', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  miniChipText: { color: theme.textSecondary, fontSize: 11 },
-  moreFilters: { color: theme.textSecondary, fontSize: 11, alignSelf: 'center' },
+  miniChip: { minHeight: 44, justifyContent: 'center', backgroundColor: '#F2F3F5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  miniChipText: { color: theme.textSecondary, fontSize: 14 },
+  moreFilters: { color: theme.textSecondary, fontSize: 14, alignSelf: 'center' },
   statsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  totalMatches: { color: theme.textSecondary, fontSize: 13 },
+  totalMatches: { color: theme.textSecondary, fontSize: 14 },
   dot: { color: '#444' },
-  frequency: { color: theme.textSecondary, fontSize: 13 },
-  cardActions: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#252525', paddingTop: 12 },
-  actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4 },
-  actionText: { color: theme.textSecondary, fontSize: 12 },
+  frequency: { color: theme.textSecondary, fontSize: 14 },
+  cardActions: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#E4E6EB', paddingTop: 12 },
+  actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 4, minHeight: 44 },
+  actionText: { color: theme.textSecondary, fontSize: 14 },
   emptyContainer: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
   emptyTitle: { color: theme.text, fontSize: 20, fontWeight: '700', marginTop: 16 },
   emptySubtitle: { color: theme.textSecondary, fontSize: 14, textAlign: 'center', lineHeight: 20, marginTop: 8, marginBottom: 24 },
-  exploreButton: { backgroundColor: palette.amber, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 20 },
+  exploreButton: { minHeight: 44, justifyContent: 'center', backgroundColor: palette.amber, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 20 },
   exploreButtonText: { color: theme.text, fontSize: 15, fontWeight: '600' },
 });

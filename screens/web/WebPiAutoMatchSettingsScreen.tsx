@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
 import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
@@ -25,9 +26,9 @@ import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 
 import { palette } from '../../constants/tokens';
 const PI_AMBER = '#7A4B00';
-const BLUE = '#60A5FA';
-const GREEN = '#4ADE80';
-const GOLD = '#F59E0B';
+const BLUE = '#111111';
+const GREEN = '#166534';
+const GOLD = '#7A4B00';
 
 const ROOMMATE_OPTIONS = ['No preference', '1 roommate', '2 roommates', '3 roommates', '4+ roommates'];
 const BEDROOM_OPTIONS = ['No preference', 'Studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4+ bedrooms'];
@@ -47,7 +48,7 @@ const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }
   forming: { bg: 'rgba(251,191,36,0.15)', color: GOLD, label: 'Forming' },
   ready: { bg: 'rgba(74,222,128,0.15)', color: GREEN, label: 'Ready' },
   claimed: { bg: 'rgba(255,176,0,0.15)', color: PI_AMBER, label: 'Claimed' },
-  dissolved: { bg: 'rgba(148,163,184,0.18)', color: '#64748B', label: 'Dissolved' },
+  dissolved: { bg: 'rgba(148,163,184,0.18)', color: '#4B5563', label: 'Dissolved' },
 };
 
 function ChipGroup({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
@@ -58,8 +59,8 @@ function ChipGroup({ label, options, value, onChange }: { label: string; options
         {options.map((o) => {
           const active = value === o;
           return (
-            <Pressable key={o} onPress={() => onChange(o)} style={[s.chip, active && { borderColor: C.primary, backgroundColor: 'rgba(255,107,107,0.08)' }]}>
-              <Text style={[s.chipText, active && { color: C.primary }]}>{o}</Text>
+            <Pressable key={o} onPress={() => onChange(o)} style={[s.chip, active && { borderColor: C.primary, backgroundColor: 'rgba(255,90,74,0.08)' }]}>
+              <Text style={[s.chipText, active && { color: '#C62F28' }]}>{o}</Text>
             </Pressable>
           );
         })}
@@ -70,7 +71,7 @@ function ChipGroup({ label, options, value, onChange }: { label: string; options
 
 function Toggle({ on, onPress, disabled }: { on: boolean; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[s.toggle, on && { backgroundColor: 'rgba(255,107,107,0.5)' }, disabled && { opacity: 0.5 }]}>
+    <Pressable onPress={onPress} disabled={disabled} style={[s.toggle, on && { backgroundColor: 'rgba(255,90,74,0.5)' }, disabled && { opacity: 0.5 }]}>
       <View style={[s.toggleKnob, { backgroundColor: '#888', left: 2 }, on && { left: 24, backgroundColor: C.primary }]} />
     </Pressable>
   );
@@ -80,7 +81,7 @@ function PlanRow({ label, value, accent }: { label: string; value: string; accen
   return (
     <View style={s.planRow}>
       <Text style={s.planLabel}>{label}</Text>
-      <Text style={[s.planValue, accent && { color: C.primary }]}>{value}</Text>
+      <Text style={[s.planValue, accent && { color: '#C62F28' }]}>{value}</Text>
     </View>
   );
 }
@@ -197,10 +198,10 @@ export default function WebPiAutoMatchSettingsScreen() {
   };
 
   return (
-    <WebPage>
+    <WebPage bg={WAVE2_D3.canvas}>
       <RenterGateArea reason="pi" mode="lock">
       <ScrollView
-        style={{ flex: 1, backgroundColor: C.bg2 }}
+        style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
         contentContainerStyle={{ paddingHorizontal: 32, paddingTop: 28, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
       >
         <Pressable onPress={back} style={s.backLink}>
@@ -210,9 +211,9 @@ export default function WebPiAutoMatchSettingsScreen() {
           </View>
         </Pressable>
 
-        <View style={[s.hero, Platform.OS === 'web' ? ({ backgroundColor: '#111111' } as any) : null]}>
+        <View style={s.hero}>
           <View style={s.heroIcon}>
-            <Text style={{ fontSize: 28, color: palette.coral, fontWeight: '800' }}>π</Text>
+            <Text style={{ fontSize: 28, color: '#111111', fontWeight: '800' }}>π</Text>
           </View>
           <Text style={s.heroTitle}>Pi Auto-Match</Text>
           <Text style={s.heroSub}>
@@ -226,14 +227,14 @@ export default function WebPiAutoMatchSettingsScreen() {
           <View style={{ padding: 48, alignItems: 'center', gap: 12 }}>
             <Text style={{ fontSize: 14, color: C.ink2, textAlign: 'center' }}>{loadError}</Text>
             <Pressable onPress={() => load()} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: R.md, backgroundColor: C.primary }}>
-              <Text style={{ color: '#fff', fontWeight: '700' }}>Try again</Text>
+              <Text style={{ color: '#111111', fontWeight: '700' }}>Try again</Text>
             </Pressable>
           </View>
         ) : !isRoommateSeeker ? (
           <View style={[s.card, { alignItems: 'center', paddingVertical: 36 }]}>
             <Feather name="users" size={28} color={C.ink3} />
             <Text style={{ marginTop: 12, fontSize: 16, fontWeight: '700', color: C.ink, textAlign: 'center' }}>Not in roommate mode</Text>
-            <Text style={{ marginTop: 6, fontSize: 13, color: C.ink2, textAlign: 'center', maxWidth: 420, lineHeight: 19 }}>
+            <Text style={{ marginTop: 6, fontSize: 14, color: C.ink2, textAlign: 'center', maxWidth: 420, lineHeight: 19 }}>
               Pi Auto-Match is only available when you&apos;re looking for roommates. Update your search intent in Settings.
             </Text>
             <Pressable onPress={back} style={[s.upgradeBtn, { marginTop: 16, paddingHorizontal: 24 }]}>
@@ -242,8 +243,8 @@ export default function WebPiAutoMatchSettingsScreen() {
           </View>
         ) : (
           <>
-            <View style={[s.statusInd, { backgroundColor: enabled ? 'rgba(96,165,250,0.08)' : 'rgba(148,163,184,0.10)', borderColor: enabled ? 'rgba(96,165,250,0.3)' : C.line }]}>
-              <Feather name={enabled ? 'search' : 'pause-circle'} size={16} color={enabled ? BLUE : C.ink3} />
+            <View style={[s.statusInd, { backgroundColor: enabled ? 'rgba(255,90,74,0.08)' : 'rgba(148,163,184,0.10)', borderColor: enabled ? 'rgba(255,90,74,0.3)' : C.line }]}>
+              <Feather name={enabled ? 'search' : 'pause-circle'} size={16} color={enabled ? '#C62F28' : C.ink3} />
               <Text style={[s.statusText, { color: enabled ? BLUE : C.ink3 }]}>{enabled ? 'Pi is searching for matches' : 'Auto-match is paused'}</Text>
             </View>
 
@@ -297,7 +298,7 @@ export default function WebPiAutoMatchSettingsScreen() {
               />
               {planLimits.autoMatchPriority !== 'highest' ? (
                 <Pressable style={s.upgradeBtn} onPress={upgrade}>
-                  <Feather name="arrow-up-circle" size={16} color="#fff" />
+                  <Feather name="arrow-up-circle" size={16} color="#111111" />
                   <Text style={s.upgradeBtnText}>Upgrade for priority matching</Text>
                 </Pressable>
               ) : null}
@@ -333,7 +334,7 @@ export default function WebPiAutoMatchSettingsScreen() {
                 <View style={[s.card, { alignItems: 'center', paddingVertical: 28 }]}>
                   <Feather name="inbox" size={26} color={C.ink3} />
                   <Text style={{ marginTop: 10, color: C.ink, fontWeight: '700' }}>No Pi groups yet</Text>
-                  <Text style={{ marginTop: 4, color: C.ink2, fontSize: 13, textAlign: 'center' }}>Pi will assemble groups for you in the background.</Text>
+                  <Text style={{ marginTop: 4, color: C.ink2, fontSize: 14, textAlign: 'center' }}>Pi will assemble groups for you in the background.</Text>
                 </View>
               ) : (
                 groups.map((g, idx) => {
@@ -377,18 +378,18 @@ export default function WebPiAutoMatchSettingsScreen() {
 const s = StyleSheet.create({
   backLink: { marginBottom: 20, alignSelf: 'flex-start' },
 
-  hero: { backgroundColor: '#111111', borderRadius: R.xl, padding: 28, marginBottom: 16, alignItems: 'center' },
-  heroIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,107,91,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
-  heroTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 8 },
-  heroSub: { fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center', maxWidth: 420, lineHeight: 22 },
+  hero: { backgroundColor: '#FFF8EB', borderWidth: 1, borderColor: '#FFB000', borderRadius: R.xl, padding: 28, marginBottom: 16, alignItems: 'center' },
+  heroIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  heroTitle: { fontSize: 22, fontWeight: '700', color: '#111111', marginBottom: 8 },
+  heroSub: { fontSize: 14, color: '#4B5563', textAlign: 'center', maxWidth: 420, lineHeight: 22 },
 
   statusInd: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 16, borderRadius: R.md, borderWidth: 1, marginBottom: 16 },
   statusText: { fontSize: 14, fontWeight: '700', flex: 1 },
 
-  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.lg, padding: 18, marginBottom: 16 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: R.lg, padding: 18, marginBottom: 16 },
   settingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   settingLabel: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 4 },
-  settingDesc: { fontSize: 13, color: C.ink2, lineHeight: 19 },
+  settingDesc: { fontSize: 14, color: C.ink2, lineHeight: 19 },
 
   toggle: { width: 48, height: 26, borderRadius: 13, backgroundColor: C.line, position: 'relative' },
   toggleKnob: { width: 22, height: 22, borderRadius: 11, position: 'absolute', top: 2 },
@@ -398,31 +399,31 @@ const s = StyleSheet.create({
 
   prefLabel: { fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
-  chipText: { fontSize: 13, fontWeight: '600', color: C.ink2 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
+  chipText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
 
-  saveBtn: { paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, alignItems: 'center', marginTop: 6 },
-  saveBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  saveBtn: { minHeight: 44, paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, alignItems: 'center', marginTop: 6 },
+  saveBtnText: { color: '#111111', fontSize: 14, fontWeight: '700' },
 
   planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
   planLabel: { fontSize: 14, color: C.ink2 },
   planValue: { fontSize: 14, fontWeight: '700', color: C.ink },
-  upgradeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, marginTop: 14 },
-  upgradeBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  upgradeBtn: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, marginTop: 14 },
+  upgradeBtnText: { fontSize: 14, fontWeight: '700', color: '#111111' },
 
   statsGrid: { flexDirection: 'row', gap: 12 },
   statItem: { flex: 1, alignItems: 'center' },
   statNumber: { fontSize: 22, fontWeight: '800', color: C.ink },
-  statLabel: { fontSize: 12, color: C.ink2, marginTop: 4, textAlign: 'center' },
+  statLabel: { fontSize: 14, color: C.ink2, marginTop: 4, textAlign: 'center' },
 
   groupItem: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 14, marginBottom: 8 },
   groupTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   statusBadge: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999 },
-  statusBadgeText: { fontSize: 12, fontWeight: '700' },
-  groupDate: { fontSize: 12, color: C.ink3 },
+  statusBadgeText: { fontSize: 14, fontWeight: '700' },
+  groupDate: { fontSize: 14, color: C.ink3 },
   groupDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  groupDetailText: { fontSize: 13, color: C.ink2 },
+  groupDetailText: { fontSize: 14, color: C.ink2 },
 
   infoNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4, marginTop: 8, marginBottom: 24 },
-  infoNoteText: { fontSize: 13, color: C.ink2, lineHeight: 19, flex: 1 },
+  infoNoteText: { fontSize: 14, color: C.ink2, lineHeight: 19, flex: 1 },
 });

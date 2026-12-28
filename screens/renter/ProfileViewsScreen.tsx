@@ -1,3 +1,6 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { useHeaderHeight } from '@react-navigation/elements';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
 import WebProfileViewsScreen from '../web/WebProfileViewsScreen';
 import { View, FlatList, StyleSheet, Pressable, Platform } from 'react-native';
@@ -8,7 +11,7 @@ import { ThemedText } from '@/components/ThemedText';
 import { ScreenScrollView } from '@/components/ScreenScrollView';
 import { StorageService } from '@/utils/storage';
 import { Typography, Spacing } from '@/constants/theme';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 
@@ -24,6 +27,8 @@ interface LikeItem {
 export const ProfileViewsScreen = () => {
   if (Platform.OS === 'web') return <WebProfileViewsScreen />;
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const styles = createStyles(theme);
   const { user } = useAuth();
   const navigation = useNavigation();
@@ -104,17 +109,17 @@ export const ProfileViewsScreen = () => {
           </ThemedText>
           {item.isSuperLike ? (
             <View style={styles.superLikeBadge}>
-              <Feather name="star" size={10} color="#FFD700" />
+              <Feather name="star" size={10} color="#7A4B00" />
               <ThemedText style={styles.superLikeText}>Super</ThemedText>
             </View>
           ) : null}
         </View>
-        <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+        <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
           {item.isSuperLike ? 'Sent you a Super Interest' : 'Liked you'} {formatTimeAgo(item.likedAt)}
         </ThemedText>
       </View>
       {item.isSuperLike ? (
-        <Feather name="star" size={20} color="#FFD700" />
+        <Feather name="star" size={20} color="#7A4B00" />
       ) : (
         <Feather name="heart" size={20} color={palette.coral} />
       )}
@@ -134,26 +139,26 @@ export const ProfileViewsScreen = () => {
       </ThemedText>
       <View style={styles.featuresList}>
         <View style={styles.featureItem}>
-          <Feather name="check-circle" size={20} color="#22c55e" />
+          <Feather name="check-circle" size={20} color="#166534" />
           <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
             See everyone who liked your profile
           </ThemedText>
         </View>
         <View style={styles.featureItem}>
-          <Feather name="check-circle" size={20} color="#22c55e" />
+          <Feather name="check-circle" size={20} color="#166534" />
           <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
             Spot Super Interests instantly
           </ThemedText>
         </View>
         <View style={styles.featureItem}>
-          <Feather name="check-circle" size={20} color="#22c55e" />
+          <Feather name="check-circle" size={20} color="#166534" />
           <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
             Match faster with people interested in you
           </ThemedText>
         </View>
       </View>
       {likes.length > 0 ? (
-        <ThemedText style={[Typography.body, { color: palette.coral, fontWeight: '700', marginBottom: Spacing.md }]}>
+        <ThemedText style={[Typography.body, { color: '#C62F28', fontWeight: '700', marginBottom: Spacing.md }]}>
           {likes.length} {likes.length === 1 ? 'person has' : 'people have'} liked you!
         </ThemedText>
       ) : null}
@@ -182,19 +187,19 @@ export const ProfileViewsScreen = () => {
 
   if (!canSeeLikes) {
     return (
-      <ScreenScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
+      <ScreenScrollView style={{ backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ backgroundColor: theme.background, paddingBottom: Spacing.xl + insets.bottom }}>
         {renderUpgradePrompt()}
       </ScreenScrollView>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas, paddingTop: headerHeight > 0 ? 0 : insets.top }]}>
       <FlatList
         data={likes}
         renderItem={renderLikeItem}
         keyExtractor={(item) => item.likerId}
-        contentContainerStyle={styles.listContainer}
+        contentContainerStyle={[styles.listContainer, { paddingBottom: Spacing.xxl + insets.bottom }]}
         ListEmptyComponent={isLoading ? null : renderEmptyState}
         showsVerticalScrollIndicator={false}
       />
@@ -242,9 +247,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 4,
   },
   superLikeText: {
-    fontSize: 10,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#FFD700',
+    color: '#7A4B00',
   },
   emptyContainer: {
     flex: 1,
@@ -275,7 +280,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.md,
   },
-  upgradeButton: {
+  upgradeButton: { minHeight: 44, justifyContent: 'center',
     width: '100%',
     paddingVertical: Spacing.lg,
     borderRadius: 16,

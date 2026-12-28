@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -6,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { resolveAppRole, ROLE_HOME_WEB } from '../../utils/roleAccess';
 
 import { palette } from '../../constants/tokens';
-const SUCCESS = '#3ECF8E';
+const SUCCESS = '#166534';
 
 type SlideKey = 'welcome' | 'matching' | 'together' | 'verified' | 'ready';
 
@@ -52,7 +53,7 @@ export default function WebOnboardingScreen() {
   const next = () => (isLast ? finish() : setIdx((n) => n + 1));
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ minHeight: '100%' }}>
+    <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ minHeight: '100%' }}>
       <View style={s.layout}>
         <Pressable onPress={finish} style={s.skipBtn}>
           <Text style={s.skipText}>Skip</Text>
@@ -85,7 +86,7 @@ export default function WebOnboardingScreen() {
             onPress={next}
             style={[
               s.ctaBtn,
-              { backgroundImage: 'linear-gradient(90deg, #FF8E53, palette.coral)' } as any,
+              { backgroundColor: '#FF5A4A' },
             ]}
           >
             <Text style={s.ctaText}>{isLast ? 'Get Started' : 'Next'}</Text>
@@ -105,16 +106,16 @@ function renderVisual(key: SlideKey) {
           <View
             style={[
               s.logoBig,
-              { backgroundImage: 'linear-gradient(135deg, #FF8E53, palette.coral)' } as any,
+              { backgroundColor: '#FF5A4A' },
             ]}
           >
-            <Text style={{ fontSize: 44, color: '#fff' }}>🏠</Text>
+            <Text style={{ fontSize: 44, color: '#111111' }}>🏠</Text>
           </View>
           {/* Orbit dots */}
-          <View style={[s.orbitDot, { backgroundColor: '#6366F1', top: 0, left: '50%', marginLeft: -7 }]} />
-          <View style={[s.orbitDot, { backgroundColor: '#3ECF8E', right: 0, top: '50%', marginTop: -7 }]} />
-          <View style={[s.orbitDot, { backgroundColor: '#F59E0B', bottom: 0, left: '50%', marginLeft: -7 }]} />
-          <View style={[s.orbitDot, { backgroundColor: '#EC4899', left: 0, top: '50%', marginTop: -7 }]} />
+          <View style={[s.orbitDot, { backgroundColor: '#FF5A4A', top: 0, left: '50%', marginLeft: -7 }]} />
+          <View style={[s.orbitDot, { backgroundColor: '#111111', right: 0, top: '50%', marginTop: -7 }]} />
+          <View style={[s.orbitDot, { backgroundColor: '#FF5A4A', bottom: 0, left: '50%', marginLeft: -7 }]} />
+          <View style={[s.orbitDot, { backgroundColor: '#111111', left: 0, top: '50%', marginTop: -7 }]} />
         </View>
       );
     case 'matching':
@@ -123,10 +124,10 @@ function renderVisual(key: SlideKey) {
           {/* Errol 7:02 PM ET: illustrative numbers must be labeled "Example". */}
           <Text style={{ alignSelf: 'flex-start', fontSize: 14, fontWeight: '700', color: C.ink, marginBottom: 8 }}>Example</Text>
           <Bar label="Sleep" pct={92} color={palette.coral} />
-          <Bar label="Clean" pct={88} color="#4ECDC4" />
-          <Bar label="Budget" pct={85} color="#5B7FFF" />
-          <Bar label="Social" pct={78} color="#F59E0B" />
-          <Text style={[s.matchScore, { color: C.primary }]}>87%</Text>
+          <Bar label="Clean" pct={88} color={palette.coral} />
+          <Bar label="Budget" pct={85} color={palette.coral} />
+          <Bar label="Social" pct={78} color={palette.coral} />
+          <Text style={[s.matchScore, { color: '#C62F28' }]}>87%</Text>
           <Text style={s.matchScoreLabel}>compatible</Text>
         </View>
       );
@@ -156,10 +157,10 @@ function renderVisual(key: SlideKey) {
         <View
           style={[
             s.ready,
-            { backgroundImage: 'linear-gradient(135deg, #FF8E53, palette.coral)' } as any,
+            { backgroundColor: '#FF5A4A' },
           ]}
         >
-          <Text style={{ fontSize: 52, color: '#fff' }}>🏠</Text>
+          <Text style={{ fontSize: 52, color: '#111111' }}>🏠</Text>
         </View>
       );
   }
@@ -169,7 +170,7 @@ function Bar({ label, pct, color }: { label: string; pct: number; color: string 
   return (
     <View style={s.barRow}>
       <Text style={[s.barLabel, { color: C.ink3 }]}>{label}</Text>
-      <View style={[s.barTrack, { backgroundColor: C.bg2 }]}>
+      <View style={[s.barTrack, { backgroundColor: '#E4E6EB' }]}>
         <View style={{ width: `${pct}%`, height: '100%', borderRadius: 4, backgroundColor: color }} />
       </View>
       <Text style={[s.barPct, { color: C.ink2 }]}>{pct}%</Text>
@@ -183,7 +184,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 24, paddingTop: 40, paddingBottom: 32,
     flex: 1, minHeight: 700,
   },
-  skipBtn: { alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 12, marginBottom: 12 },
+  skipBtn: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 12, marginBottom: 12 },
   skipText: { fontSize: 14, color: C.ink3 },
 
   slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
@@ -198,14 +199,14 @@ const s = StyleSheet.create({
 
   matchCard: { width: 220, padding: 16, borderRadius: 16, borderWidth: 1 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  barLabel: { fontSize: 11, width: 70 },
+  barLabel: { fontSize: 14, width: 70 },
   barTrack: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
-  barPct: { fontSize: 11, fontWeight: '700', width: 32, textAlign: 'right' },
+  barPct: { fontSize: 14, fontWeight: '700', width: 32, textAlign: 'right' },
   matchScore: { textAlign: 'center', fontSize: 24, fontWeight: '800', marginTop: 8 },
-  matchScoreLabel: { textAlign: 'center', fontSize: 11, color: C.ink3 },
+  matchScoreLabel: { textAlign: 'center', fontSize: 14, color: C.ink3 },
 
   miniGroup: { width: 90, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, alignItems: 'center' },
-  miniGroupText: { fontSize: 10, marginTop: 4 },
+  miniGroupText: { fontSize: 14, marginTop: 4 },
 
   verified: {
     width: 100, height: 100, borderRadius: 50,
@@ -230,12 +231,12 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 20 },
   dot: { width: 8, height: 8, borderRadius: 4 },
 
-  ctaBtn: {
+  ctaBtn: { minHeight: 44,
     width: '100%', borderRadius: 28,
     paddingVertical: 16, paddingHorizontal: 16,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: C.primary,
   },
-  ctaText: { fontSize: 17, fontWeight: '800', color: '#fff' },
-  ctaArrow: { fontSize: 18, color: '#fff' },
+  ctaText: { fontSize: 17, fontWeight: '800', color: '#111111' },
+  ctaArrow: { fontSize: 18, color: '#111111' },
 });

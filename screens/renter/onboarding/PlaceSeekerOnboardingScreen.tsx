@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator,
@@ -6,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { Feather } from '../../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTheme } from '../../../hooks/useTheme';
@@ -72,15 +73,15 @@ function SelectionCard({
   const { theme } = useTheme();
   const styles = createStyles(theme);
   return (
-    <Pressable onPress={onPress} style={[styles.selectionCard, selected ? { borderColor: accentColor, backgroundColor: accentColor + '12' } : null]}>
-      <View style={[styles.selectionCardIcon, { backgroundColor: accentColor + '15' }]}>
-        <Feather name={icon} size={20} color={selected ? accentColor : theme.surface3} />
+    <Pressable onPress={onPress} style={[styles.selectionCard, selected ? { borderColor: accentColor, backgroundColor: '#FFE9E6' } : null]}>
+      <View style={[styles.selectionCardIcon, { backgroundColor: '#FFE9E6' }]}>
+        <Feather name={icon} size={20} color={selected ? '#C62F28' : '#4B5563'} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.selectionCardLabel, selected ? { color: accentColor } : null]}>{label}</Text>
+        <Text style={[styles.selectionCardLabel, selected ? { color: '#111111' } : null]}>{label}</Text>
         {subtitle ? <Text style={styles.selectionCardSubtitle}>{subtitle}</Text> : null}
       </View>
-      {selected ? <Feather name="check-circle" size={18} color={accentColor} /> : null}
+      {selected ? <Feather name="check-circle" size={18} color="#C62F28" /> : null}
     </Pressable>
   );
 }
@@ -239,7 +240,7 @@ export default function PlaceSeekerOnboardingScreen() {
                           onPress={() => toggleNeighborhood(hood)}
                           style={[styles.hoodChip, isActive ? styles.hoodChipActive : null, disabled ? { opacity: 0.3 } : null]}
                         >
-                          <Text style={{ fontSize: 12, color: isActive ? palette.coral : '#ccc' }}>{hood}</Text>
+                          <Text style={{ fontSize: 14, color: isActive ? '#C62F28' : '#4B5563' }}>{hood}</Text>
                         </Pressable>
                       );
                     })}
@@ -265,10 +266,10 @@ export default function PlaceSeekerOnboardingScreen() {
             return (
               <Pressable
                 key={option.value}
-                style={[styles.bedroomChip, isActive ? { borderColor: palette.coral, backgroundColor: 'rgba(255,107,91,0.12)' } : null]}
+                style={[styles.bedroomChip, isActive ? { borderColor: palette.coral, backgroundColor: 'rgba(255,90,74,0.12)' } : null]}
                 onPress={() => { setBedrooms(option.value); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
               >
-                <Text style={[styles.bedroomChipText, isActive ? { color: palette.coral } : null]}>{option.label}</Text>
+                <Text style={[styles.bedroomChipText, isActive ? { color: '#C62F28' } : null]}>{option.label}</Text>
               </Pressable>
             );
           })}
@@ -283,10 +284,10 @@ export default function PlaceSeekerOnboardingScreen() {
             return (
               <Pressable
                 key={amenity.id}
-                style={[styles.amenityChip, isSelected ? { borderColor: palette.coral, backgroundColor: 'rgba(255,107,91,0.12)' } : null]}
+                style={[styles.amenityChip, isSelected ? { borderColor: palette.coral, backgroundColor: 'rgba(255,90,74,0.12)' } : null]}
                 onPress={() => toggleAmenity(amenity.id)}
               >
-                <Feather name={amenity.icon as any} size={14} color={isSelected ? palette.coral : theme.surface3} />
+                <Feather name={amenity.icon as any} size={14} color={isSelected ? palette.coral : '#4B5563'} />
                 <Text style={[styles.amenityChipText, isSelected ? { color: theme.text } : null]}>{amenity.label}</Text>
               </Pressable>
             );
@@ -313,10 +314,10 @@ export default function PlaceSeekerOnboardingScreen() {
                 onPress={() => { setMoveInDate(option.value); try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {} }}
                 style={[styles.timelineCard, isActive ? styles.timelineCardActive : null]}
               >
-                <View style={[styles.timelineIcon, isActive ? { backgroundColor: 'rgba(255,107,91,0.15)' } : null]}>
-                  <Feather name={option.icon} size={16} color={isActive ? palette.coral : theme.surface3} />
+                <View style={[styles.timelineIcon, isActive ? { backgroundColor: 'rgba(255,90,74,0.15)' } : null]}>
+                  <Feather name={option.icon} size={16} color={isActive ? palette.coral : '#4B5563'} />
                 </View>
-                <Text style={[styles.timelineLabel, isActive ? { color: palette.coral } : null]}>{option.label}</Text>
+                <Text style={[styles.timelineLabel, isActive ? { color: '#C62F28' } : null]}>{option.label}</Text>
                 {isActive ? <Feather name="check" size={16} color={palette.coral} /> : null}
               </Pressable>
             );
@@ -334,10 +335,10 @@ export default function PlaceSeekerOnboardingScreen() {
                 return (
                   <Pressable
                     key={item.id}
-                    style={[styles.amenityChip, isSelected ? { borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.12)' } : null]}
+                    style={[styles.amenityChip, isSelected ? { borderColor: '#FF5A4A', backgroundColor: '#FFE9E6' } : null]}
                     onPress={() => toggleNiceToHave(item.id)}
                   >
-                    <Feather name={item.icon} size={14} color={isSelected ? '#3b82f6' : theme.surface3} />
+                    <Feather name={item.icon} size={14} color={isSelected ? '#C62F28' : '#4B5563'} />
                     <Text style={[styles.amenityChipText, isSelected ? { color: theme.text } : null]}>{item.label}</Text>
                   </Pressable>
                 );
@@ -539,17 +540,17 @@ export default function PlaceSeekerOnboardingScreen() {
           disabled={loading}
         >
           <LinearGradient
-            colors={[palette.coral, '#e83a2a']}
+            colors={[palette.coral, palette.coral]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.nextBtn}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color="#111111" size="small" />
             ) : (
               <>
                 <Text style={styles.nextBtnText}>{step === TOTAL_STEPS ? "Let's Go" : 'Continue'}</Text>
-                <Feather name={step === TOTAL_STEPS ? 'check' : 'arrow-right'} size={18} color="#fff" />
+                <Feather name={step === TOTAL_STEPS ? 'check' : 'arrow-right'} size={18} color="#111111" />
               </>
             )}
           </LinearGradient>
@@ -562,7 +563,7 @@ export default function PlaceSeekerOnboardingScreen() {
 const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.background,
+    backgroundColor: WAVE2_D3.canvas,
   },
   scrollContent: {
     padding: 24,
@@ -576,9 +577,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,107,91,0.12)',
+    backgroundColor: 'rgba(255,90,74,0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255,107,91,0.2)',
+    borderColor: 'rgba(255,90,74,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -616,12 +617,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   sectionHint: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textSecondary,
     marginBottom: 12,
   },
   chipHint: {
-    fontSize: 12,
+    fontSize: 14,
     marginTop: 12,
     textAlign: 'center',
     color: theme.textSecondary,
@@ -630,9 +631,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.card,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 14,
-    borderWidth: 1.5, borderColor: theme.border,
+    borderWidth: 1.5, borderColor: 'rgba(17,17,17,0.08)',
     gap: 12,
   },
   selectionCardIcon: {
@@ -648,7 +649,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   selectionCardSubtitle: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textSecondary,
     marginTop: 2,
   },
@@ -661,7 +662,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   selectedChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -670,8 +671,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
   },
   selectedChipText: {
-    fontSize: 12,
-    color: palette.coral,
+    fontSize: 14,
+    color: '#C62F28',
   },
   boroughSection: {
     marginBottom: 4,
@@ -690,18 +691,18 @@ const createStyles = (theme: any) => StyleSheet.create({
   boroughLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: palette.coral,
+    color: '#C62F28',
   },
   boroughBadge: {
-    backgroundColor: 'rgba(255,107,91,0.2)',
+    backgroundColor: 'rgba(255,90,74,0.2)',
     borderRadius: 10,
     paddingHorizontal: 7,
     paddingVertical: 1,
   },
   boroughBadgeText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '700',
-    color: palette.coral,
+    color: '#C62F28',
   },
   boroughChips: {
     flexDirection: 'row',
@@ -710,7 +711,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingBottom: 12,
   },
-  hoodChip: {
+  hoodChip: { minHeight: 44, justifyContent: 'center',
     backgroundColor: theme.card,
     borderRadius: 10,
     paddingVertical: 7,
@@ -718,7 +719,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1.5, borderColor: theme.border,
   },
   hoodChipActive: {
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     borderColor: palette.coral,
   },
   bedroomRow: {
@@ -726,7 +727,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 8,
     flexWrap: 'wrap',
   },
-  bedroomChip: {
+  bedroomChip: { minHeight: 44, justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
@@ -743,7 +744,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  amenityChip: {
+  amenityChip: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -754,7 +755,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.card,
   },
   amenityChipText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
     color: theme.textSecondary,
   },
@@ -762,14 +763,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.card,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 14,
-    borderWidth: 1.5, borderColor: theme.border,
+    borderWidth: 1.5, borderColor: 'rgba(17,17,17,0.08)',
     gap: 12,
   },
   timelineCardActive: {
     borderColor: palette.coral,
-    backgroundColor: 'rgba(255,107,91,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
   },
   timelineIcon: {
     width: 32,
@@ -783,7 +784,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: '#ccc',
+    color: '#4B5563',
   },
   bottomBar: {
     flexDirection: 'row',
@@ -794,7 +795,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: theme.surface2,
   },
-  backButton: {
+  backButton: { minWidth: 44, minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -806,7 +807,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '500',
     color: theme.textMuted,
   },
-  nextBtn: {
+  nextBtn: { minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

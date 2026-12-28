@@ -1,3 +1,4 @@
+import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
 import WebMatchesListScreen from '../web/WebMatchesListScreen';
 import { View, FlatList, Pressable, StyleSheet, Platform } from 'react-native';
@@ -7,7 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
 import { ThemedText } from '../../components/ThemedText';
 import { StorageService } from '../../utils/storage';
-import { Feather } from '../../components/VectorIcons';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Typography, Spacing } from '../../constants/theme';
 
@@ -84,7 +85,7 @@ export const MatchesListScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color={theme.text} />
@@ -130,11 +131,11 @@ export const MatchesListScreen = () => {
                 <ThemedText style={[Typography.h3, { marginBottom: 2 }]}>
                   {item.profile?.name || 'Unknown'}
                 </ThemedText>
-                <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                   Matched {formatDate(item.matchedAt)}
                 </ThemedText>
               </View>
-              <View style={[styles.msgBtn, { backgroundColor: 'palette.coral22' }]}>
+              <View style={[styles.msgBtn, { backgroundColor: '#FFE9E6' }]}>
                 <Feather name="message-circle" size={18} color={palette.coral} />
               </View>
             </Pressable>
@@ -148,7 +149,7 @@ export const MatchesListScreen = () => {
 const createStyles = (theme: any) => StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, justifyContent: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   matchItem: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 14, borderWidth: 1, marginBottom: 10, gap: 12 },
   avatar: { width: 52, height: 52, borderRadius: 26 },
