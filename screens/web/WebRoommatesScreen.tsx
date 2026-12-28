@@ -38,7 +38,7 @@ import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/
 import { roommateTagIcon } from '../../theme/cardDesignA1R1';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 import { RoommateSwipeDeck } from '../../components/RoommateSwipeDeck';
-import { orderSwipeDeck, parseSwipeView, type SwipeViewMode } from '../../utils/roommateSwipe';
+import { orderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, type SwipeViewMode } from '../../utils/roommateSwipe';
 
 type RoommateCard = {
   id: string;
@@ -417,6 +417,9 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const [swipeDoneIds, setSwipeDoneIds] = useState<Set<string>>(new Set());
   // Undo in Swipe view: the restored card is pinned to the front of the deck until the next swipe.
   const [swipeUndoFrontId, setSwipeUndoFrontId] = useState<string | null>(null);
+  // Blocked this session: never brought back by the deck auto-loop.
+  const [blockedRoommateIds, setBlockedRoommateIds] = useState<Set<string>>(new Set());
+  const deckLoopArmed = useRef(true);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     try { setViewMode(parseSwipeView(window.localStorage.getItem('@rhome/roommate_view'))); } catch { /* ignore */ }
@@ -479,6 +482,21 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                     <View style={s.cardPhotoTopLeft} pointerEvents="none">
                       <ListingTypeTag label="ROOMMATE" variant="photoDark" />
                     </View>
+                    {/* Match % on the front of the card (Dec 28 2026): color-coded pill on the photo, "New" until enough answers exist. */}
+                    {c.match > 0 ? (
+                      <View style={s.cardPhotoMatch} pointerEvents="none" testID={'roommate-match-' + c.id}>
+                        {c.match > 0 && !c.matchKnown ? (
+                          <View style={[s.cardMatchPill, { backgroundColor: '#FFF0EE' }]}>
+                            <Text style={[s.cardMatchPillText, { color: '#C62F28' }]} accessibilityLabel="Not enough profile answers to score yet">New</Text>
+                          </View>
+                        ) : c.match > 0 && c.matchKnown ? (
+                          <View style={[s.cardMatchPill, { backgroundColor: matchTone(c.match).bg }]}>
+                            <Feather name="heart" size={13} color={matchTone(c.match).fg} />
+                            <Text style={[s.cardMatchPillText, { color: matchTone(c.match).fg }]}>{c.match}% Match</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) : null}
                     <View style={s.cardPhotoTopRight} pointerEvents="box-none">
                       {c.neighborhood ? (
                         <View style={s.cardHoodPill} pointerEvents="none">
@@ -508,8 +526,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                         <View style={s.identityLine}>
                         {c.neighborhood ? <Text style={s.cardHoodLine} numberOfLines={1}>{c.neighborhood.toUpperCase()}</Text> : null}
                         {c.alsoHosting ? <Text style={s.cardSubLine} testID="deck-also-hosting">Also hosting</Text> : null}
-                        {c.match > 0 && !c.matchKnown ? <View style={s.newPill}><Text style={s.newPillText} accessibilityLabel="Not enough profile answers to score yet">New</Text></View> : null}
-                        {c.match > 0 && c.matchKnown ? <View style={s.newPill}><Text style={s.newPillText}>{c.match}% Match</Text></View> : null}
                         {c.whatIDo ? (
                           <View style={s.idItem}>
                             <Feather name="briefcase" size={14} color="#4A4F55" />
@@ -622,6 +638,25 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     );
   }
 
+  // Auto-loop the swipe deck (Dec 28 2026): when every card has been swiped and some were only passed on,
+  // bring those passed profiles back from the start. Liked, matched and blocked people stay out.
+  // If nobody is eligible, the existing empty / clear-filters state stays.
+  useEffect(() => {
+    if (viewMode !== 'swipe' || loading) return;
+    if (filtered.length === 0) return;
+    const exclude = new Set<string>([...hiddenIds, ...swipeDoneIds]);
+    const remaining = filtered.filter((c) => !exclude.has(c.id));
+    if (remaining.length > 0) { deckLoopArmed.current = true; return; }
+    if (!deckLoopArmed.current) return;
+    const loop = deckLoopCandidates(filtered, { passedIds: exclude, likedIds, blockedIds: blockedRoommateIds });
+    if (!loop.length) return;
+    deckLoopArmed.current = false;
+    const ids = new Set(loop.map((c) => c.id));
+    setHiddenIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
+    setSwipeDoneIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
+    notify(DECK_LOOP_NOTE);
+  }, [viewMode, loading, filtered, hiddenIds, swipeDoneIds, likedIds, blockedRoommateIds]);
+
   if (loading) {
     return (
       <Wrap>
@@ -700,6 +735,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 tags: c.tags || [],
                 photo: c.photo,
                 piTake: c.why && c.why.length ? c.why[0] : undefined,
+                match: c.match,
+                matchKnown: c.matchKnown,
               }))}
               savedIds={savedRoommateIds}
               onPass={(id) => { const c = deckCards.find((x) => x.id === id); if (c) void onPass(c); }}
@@ -729,6 +766,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
         <View style={s.filterBarOuter}>
           <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null]}>
             <View style={s.filterChips}>
+              {viewMode === 'swipe' ? null : (
+              <>
               <FilterChip label="Best Match" active={sort === 'match'} onPress={() => setSort('match')} />
               <FilterChip
                 label="Budget"
@@ -760,6 +799,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 active={moveInWindow !== 'any'}
                 onPress={() => setMoveInWindow(MOVE_IN_NEXT[moveInWindow])}
               />
+              </>
+              )}
               <FilterChip
                 label={advancedActiveCount > 0 ? `More Filters (${advancedActiveCount})` : 'More Filters'}
                 icon="sliders"
@@ -845,6 +886,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: 24, paddingTop: 24 }}>
           {/* Results info */}
           <RenterSwipeCounter />
+          {viewMode === 'swipe' ? null : (
           <View style={s.resultsInfo}>
             <Text style={s.resultsCount}>
               Showing <Text style={{ color: C.ink, fontWeight: '700' }}>{visible.length}</Text> of{' '}
@@ -869,6 +911,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               ) : null}
             </View>
           </View>
+          )}
 
           {lastSwipe ? (
             <View style={s.undoBar} testID="undo-bar">
@@ -973,7 +1016,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
         userName={reportTarget?.name || 'this person'}
         type="user"
         onReport={async (reason, details) => { await reportUser(user!.id, reportTarget!.id, reason, details); }}
-        onBlock={async () => { await blockUser(user!.id, reportTarget!.id); hide(reportTarget!.id); }}
+        onBlock={async () => { await blockUser(user!.id, reportTarget!.id); hide(reportTarget!.id); setBlockedRoommateIds((prev) => { const next = new Set(prev); next.add(reportTarget!.id); return next; }); }}
       />
       <PiExplanationDrawer
         visible={!!piCard}
@@ -1079,6 +1122,9 @@ const s = StyleSheet.create({
   cardHoodTop: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, color: '#111111', flexShrink: 1 },
   reportBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)', ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 4px rgba(17,17,17,0.16)', cursor: 'pointer' } as any) : {}) },
   cardPhotoTopLeft: { position: 'absolute' as any, top: 12, left: 12, zIndex: 4 },
+  cardPhotoMatch: { position: 'absolute' as any, left: 12, bottom: 12, zIndex: 4 },
+  cardMatchPill: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(17,17,17,0.06)' },
+  cardMatchPillText: { fontSize: 15, fontWeight: '800', letterSpacing: 0.1 },
   cardPhotoTopRight: { position: 'absolute' as any, top: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 5, maxWidth: '70%' as any },
   cardHoodPill: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 11, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.93)', flexShrink: 1 },
   identityLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6, marginTop: 2 },

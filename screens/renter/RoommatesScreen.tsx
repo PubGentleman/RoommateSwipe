@@ -12,7 +12,8 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { extractSmartMatchSignals } from '../../utils/roommateSwipe';
+import { extractSmartMatchSignals, deckLoopCandidates, DECK_LOOP_NOTE } from '../../utils/roommateSwipe';
+import { photoSwipeStep } from '../../utils/photoSwipe';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence, runOnJS, interpolate, FadeInDown } from 'react-native-reanimated';
 import { Feather } from '../../components/VectorIcons';
 import * as Haptics from 'expo-haptics';
@@ -274,6 +275,13 @@ const RoommatesScreenInner = () => {
   // Roommate Detail D3 (Dec 27 2026): overflow in the detail top bar opens the same Report/Block modal.
   const [detailReportOpen, setDetailReportOpen] = useState(false);
   const pdPhotoRef = useRef<ScrollView>(null);
+  // Photo grid swipe (Dec 28 2026): horizontal swipe on the enlarged photo moves to the next / previous photo.
+  const gridSwipeStart = useRef<{ x: number; y: number } | null>(null);
+  // Swipe deck auto-loop (Dec 28 2026): remember passes, likes and blocks from this session.
+  const [nativePassedIds, setNativePassedIds] = useState<Set<string>>(new Set());
+  const [nativeLikedIds, setNativeLikedIds] = useState<Set<string>>(new Set());
+  const [nativeBlockedIds, setNativeBlockedIds] = useState<Set<string>>(new Set());
+  const [deckLoopNote, setDeckLoopNote] = useState(false);
   const { width: pdWidth } = useWindowDimensions();
   const [matchedProfileData, setMatchedProfileData] = useState<{ profile: RoommateProfile; compatibility: number } | null>(null);
   const [gateModal, setGateModal] = useState<{ visible: boolean; feature: string; requiredTier: ProfileTier } | null>(null);
@@ -563,6 +571,7 @@ const RoommatesScreenInner = () => {
             // never exists, so every card fell through to calculateCompatibility on placeholder lifestyle defaults (a blank profile showed 88%,
             // a near-identical one 79%) and the deck was re-sorted by that number.
             compatibility: p.compatibility ?? p._match?.score,
+            matchConfidence: typeof p._match?.confidence === 'number' ? p._match.confidence : undefined,
             _deckRow: p,
             // Opt-in only (ageZodiac.ts): a sign the renter picked AND chose to show; never the legacy derived column.
             zodiacSign: p.profile?.zodiac_show_opt_in && p.profile?.zodiac_sign_selected ? String(p.profile.zodiac_sign_selected) : undefined,
@@ -998,6 +1007,12 @@ const RoommatesScreenInner = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     
     setLastSwipedProfile({ profile: currentProfile, action });
+    if (action === 'nope') {
+      setNativePassedIds((prev) => { const next = new Set(prev); next.add(currentProfile.id); return next; });
+    } else {
+      setNativeLikedIds((prev) => { const next = new Set(prev); next.add(currentProfile.id); return next; });
+      setNativePassedIds((prev) => { if (!prev.has(currentProfile.id)) return prev; const next = new Set(prev); next.delete(currentProfile.id); return next; });
+    }
     
     const direction = action === 'like' ? 1 : action === 'nope' ? -1 : 0;
     const toX = direction * SCREEN_WIDTH * 1.5;
@@ -1041,6 +1056,9 @@ const RoommatesScreenInner = () => {
       stepBack: () => {
         setCurrentIndex(prev => prev - 1);
         setLastSwipedProfile(null);
+        const undoneId = lastSwipedProfile.profile.id;
+        setNativePassedIds((prev) => { if (!prev.has(undoneId)) return prev; const next = new Set(prev); next.delete(undoneId); return next; });
+        setNativeLikedIds((prev) => { if (!prev.has(undoneId)) return prev; const next = new Set(prev); next.delete(undoneId); return next; });
       },
     });
     if (!outcome.ok) {
@@ -1514,6 +1532,11 @@ const RoommatesScreenInner = () => {
   if (showCityPrompt && !activeCity) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
+      {deckLoopNote ? (
+        <View pointerEvents="none" style={styles.deckLoopNote} testID="native-roommate-deck-loop-note">
+          <Text style={styles.deckLoopNoteText}>{DECK_LOOP_NOTE}</Text>
+        </View>
+      ) : null}
         <AppHeader title="Roommates" role="renter" hideSeparator />
         <View style={styles.emptyState}>
           <Feather name="map-pin" size={64} color="#ff4d4d" />
@@ -1545,6 +1568,32 @@ const RoommatesScreenInner = () => {
       </View>
     );
   }
+
+  // Auto-loop the native swipe deck (Dec 28 2026) once the renter reaches the end.
+  const nativeLoopArmed = useRef(true);
+  useEffect(() => {
+    if (isLoading) return;
+    if (profiles.length === 0) return;
+    if (currentIndex < profiles.length) { nativeLoopArmed.current = true; return; }
+    if (!nativeLoopArmed.current) return;
+    const loop = deckLoopCandidates(profiles, {
+      passedIds: nativePassedIds,
+      likedIds: nativeLikedIds,
+      blockedIds: nativeBlockedIds,
+    });
+    if (!loop.length) return;
+    nativeLoopArmed.current = false;
+    setProfiles(loop);
+    setCurrentIndex(0);
+    setCurrentPhotoIndex(0);
+    setDeckLoopNote(true);
+  }, [isLoading, profiles, currentIndex, nativePassedIds, nativeLikedIds, nativeBlockedIds]);
+
+  useEffect(() => {
+    if (!deckLoopNote) return;
+    const t = setTimeout(() => setDeckLoopNote(false), 3200);
+    return () => clearTimeout(t);
+  }, [deckLoopNote]);
 
   if (isLoading) {
     return (
@@ -1805,11 +1854,7 @@ const RoommatesScreenInner = () => {
           <NativeDiscoverFilterStrip
             count={activeFilterChips.length}
             onOpenFilters={() => setShowFilterSheet(true)}
-            chips={[
-              { key: 'neighborhood', label: 'Neighborhood', onPress: () => setShowFilterSheet(true) },
-              { key: 'budget', label: 'Budget', onPress: () => setShowFilterSheet(true) },
-              { key: 'movein', label: 'Move-in', onPress: () => setShowFilterSheet(true) },
-            ]}
+            chips={[]}
           />
         </View>
       ) : (
@@ -2081,6 +2126,27 @@ const RoommatesScreenInner = () => {
               </View>
             ) : null}
 
+            {(() => {
+              // Match % on the front of the native swipe card (Dec 28 2026), color-coded; "New" when confidence < 0.3.
+              const score = Math.round(Number(currentProfile.compatibility ?? 50));
+              const conf = (currentProfile as any).matchConfidence;
+              const known = typeof conf === 'number' ? conf >= 0.3 : true;
+              const tone = !known
+                ? { bg: '#FFF0EE', fg: '#C62F28' }
+                : score >= 80 ? { bg: '#3ECF8E', fg: '#111111' }
+                : score >= 65 ? { bg: '#FFB000', fg: '#111111' }
+                : score >= 50 ? { bg: '#FB923C', fg: '#111111' }
+                : { bg: '#e74c3c', fg: '#FFFFFF' };
+              return (
+                <View style={[styles.cardMatchPill, { backgroundColor: tone.bg }]} pointerEvents="none" testID="native-roommate-match">
+                  {known ? <Feather name="heart" size={13} color={tone.fg} /> : null}
+                  <ThemedText style={[styles.cardMatchPillText, { color: tone.fg }]} accessibilityLabel={known ? undefined : 'Not enough profile answers to score yet'}>
+                    {known ? score + '% Match' : 'New'}
+                  </ThemedText>
+                </View>
+              );
+            })()}
+
             {photosArray.length > 1 ? (
               <View style={styles.photoCountPill} pointerEvents="none" testID="native-roommate-photo-count">
                 <Text style={styles.photoCountPillText}>{Math.min(currentPhotoIndex, photosArray.length - 1) + 1}/{photosArray.length}</Text>
@@ -2198,10 +2264,6 @@ const RoommatesScreenInner = () => {
                     <ThemedText style={styles.tagDarkText} numberOfLines={1}>{currentProfile.preferences.location}</ThemedText>
                   </View>
                 ) : null}
-                <View style={styles.tagMatch}>
-                  <Feather name="heart" size={12} color={palette.coral} />
-                  <ThemedText style={styles.tagMatchText}>{currentProfile.compatibility ?? 50}% Match</ThemedText>
-                </View>
                 {renterLimits.hasPiDeckReranking && piBoostedIds.has(currentProfile.id) ? (
                   <View style={styles.piPickBadge}>
                     <Feather name="cpu" size={10} color="#FFB000" />
@@ -2891,6 +2953,7 @@ const RoommatesScreenInner = () => {
           }}
           onBlock={async () => {
             await blockUser(currentProfile.id);
+            setNativeBlockedIds((prev) => { const next = new Set(prev); next.add(currentProfile.id); return next; });
             setShowReportBlockModal(false);
             await loadProfiles();
           }}
@@ -3058,6 +3121,11 @@ const RoommatesScreenInner = () => {
                           const idx = Math.round(e.nativeEvent.contentOffset.x / heroW);
                           setCurrentPhotoIndex(idx);
                         }}
+                        onScrollEndDrag={(e) => {
+                          // Keeps dots + counter in sync when a swipe settles without momentum.
+                          const idx = Math.round(e.nativeEvent.contentOffset.x / heroW);
+                          if (idx !== currentPhotoIndex && idx >= 0 && idx < Math.max(1, photosArray.length)) setCurrentPhotoIndex(idx);
+                        }}
                       >
                         {photosArray.length > 0 ? photosArray.map((uri, i) => (
                           <View key={i} style={{ width: heroW, height: heroH, overflow: 'hidden' }}>
@@ -3121,9 +3189,11 @@ const RoommatesScreenInner = () => {
                   <View style={nd.card} testID="native-roommate-detail-identity">
                     <View style={nd.idTopRow}>
                       <Text style={nd.name}>{nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))}</Text>
-                      <View style={nd.matchBadge}>
-                        <Feather name="heart" size={13} color={D3D.green} />
-                        <Text style={nd.matchBadgeText}>{matchScore}% Match</Text>
+                      <View style={[nd.matchBadge, { backgroundColor: nativeDetailMatchTone(matchScore, (currentProfile as any).matchConfidence).bg }]} testID="native-roommate-detail-match">
+                        <Feather name="heart" size={13} color={nativeDetailMatchTone(matchScore, (currentProfile as any).matchConfidence).fg} />
+                        <Text style={[nd.matchBadgeText, { color: nativeDetailMatchTone(matchScore, (currentProfile as any).matchConfidence).fg }]}>
+                          {typeof (currentProfile as any).matchConfidence === 'number' && (currentProfile as any).matchConfidence < 0.3 ? 'New' : <>{matchScore}% Match</>}
+                        </Text>
                       </View>
                     </View>
                     {currentProfile.budget ? <Text style={nd.idBudget}>{budgetText}</Text> : null}
@@ -3462,6 +3532,7 @@ const RoommatesScreenInner = () => {
                   }}
                   onBlock={async () => {
                     await blockUser(currentProfile.id);
+                    setNativeBlockedIds((prev) => { const next = new Set(prev); next.add(currentProfile.id); return next; });
                     setDetailReportOpen(false);
                     closeDetail();
                     await loadProfiles();
@@ -3522,7 +3593,23 @@ const RoommatesScreenInner = () => {
 
             return (
               <>
-                <View style={{ width: '100%', height: 340, marginBottom: 12 }}>
+                <View
+                  style={{ width: '100%', height: 340, marginBottom: 12 }}
+                  testID="native-roommate-photo-grid-hero"
+                  onTouchStart={(e) => {
+                    const t = e.nativeEvent;
+                    gridSwipeStart.current = { x: t.pageX, y: t.pageY };
+                  }}
+                  onTouchEnd={(e) => {
+                    const start = gridSwipeStart.current;
+                    gridSwipeStart.current = null;
+                    if (!start || gridPhotos.length < 2) return;
+                    const t = e.nativeEvent;
+                    const step = photoSwipeStep(t.pageX - start.x, t.pageY - start.y);
+                    if (step) setPhotoGridIndex((i) => (i + step + gridPhotos.length) % gridPhotos.length);
+                  }}
+                  onTouchCancel={() => { gridSwipeStart.current = null; }}
+                >
                   <Image
                     source={{ uri: gridPhotos[photoGridIndex] || '' }}
                     style={{ width: '100%', height: '100%' }}
@@ -3830,6 +3917,42 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 20,
+  },
+  deckLoopNote: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 96,
+    zIndex: 40,
+    alignItems: 'center',
+  },
+  deckLoopNoteText: {
+    overflow: 'hidden',
+    backgroundColor: 'rgba(17,17,17,0.88)',
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    textAlign: 'center',
+  },
+  cardMatchPill: {
+    position: 'absolute',
+    left: 14,
+    top: 14,
+    minHeight: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+    zIndex: 12,
+  },
+  cardMatchPillText: {
+    fontSize: 15,
+    fontWeight: '800',
   },
   photoCountPill: {
     position: 'absolute',
@@ -4983,6 +5106,16 @@ const createStyles = (theme: any) => StyleSheet.create({
 });
 
 /** Paid renter plans: 'roommate_swipe' gate (blur); unchanged while RENTER_PAYWALL_ENABLED is OFF. */
+
+/** Color-coded roommate detail match pill (Dec 28 2026). "New" is handled by the caller when confidence < 0.3. */
+function nativeDetailMatchTone(score: number, confidence?: number): { bg: string; fg: string } {
+  if (typeof confidence === 'number' && confidence < 0.3) return { bg: '#FFF0EE', fg: '#C62F28' };
+  if (score >= 80) return { bg: '#3ECF8E', fg: '#111111' };
+  if (score >= 65) return { bg: '#FFB000', fg: '#111111' };
+  if (score >= 50) return { bg: '#FB923C', fg: '#111111' };
+  return { bg: '#FF5A4A', fg: '#111111' };
+}
+
 export const RoommatesScreen = Platform.OS === 'web' ? RoommatesScreenInner : withRenterGate(RoommatesScreenInner, 'roommate_swipe', 'blur');
 
 const nativeSwipeStyles = StyleSheet.create({
