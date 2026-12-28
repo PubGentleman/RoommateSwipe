@@ -13,6 +13,8 @@ import {
 import {
   INQUIRY_STATUS_TONE, inquiryStatusLabel, isOpenInquiry, sortInquiriesBestFit, fmtTourTime, sharedSummaryLines, TOUR_SLOTS, nextNyDates, nyDayLabel, nyLocalToIso,
 } from '../../utils/wholeApartment';
+import { HostTourAvailabilityEditor, HostTourCalendar } from '../tours/HostTourTools';
+import TourCalendarActions, { tourCalendarInputFromInquiry } from '../tours/TourCalendarActions';
 
 export default function HostApartmentInquiries({
   p, onOpenChat, confirm, listingId, onCount, hasOtherInquiries = false,
@@ -87,15 +89,20 @@ export default function HostApartmentInquiries({
           {r.note ? <Text style={{ color: p.ink2, fontSize: 13, fontStyle: 'italic' }}>“{r.note}”</Text> : null}
         </View>
 
-        {r.status === 'tour_scheduled' && r.tourTime ? <Text style={{ color: p.success, fontWeight: '700' }}>Tour: {fmtTourTime(r.tourTime)}</Text> : null}
+        {r.status === 'tour_scheduled' && r.tourTime ? (
+          <View style={{ gap: 6 }}>
+            <Text style={{ color: p.success, fontWeight: '700' }}>Confirmed tour: {fmtTourTime(r.tourTime)}</Text>
+            <TourCalendarActions p={p} role="host" autoSync={false} tour={tourCalendarInputFromInquiry(r)} />
+          </View>
+        ) : null}
         {r.status === 'tour_proposed' && r.hostProposedTime ? <Hint p={p}>You suggested {fmtTourTime(r.hostProposedTime)}. Waiting for {r.otherName}.</Hint> : null}
 
         {openRow && r.kind === 'tour' && r.status !== 'tour_scheduled' && r.status !== 'tour_proposed' ? (
           <View style={{ gap: 6 }}>
-            <Hint p={p}>Times they offered (New York time):</Hint>
+            <Hint p={p}>Times they offered (New York time). Accept one to confirm the tour:</Hint>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {futureTimes.length ? futureTimes.map((t) => (
-                <Btn key={t} p={p} small label={`Confirm ${fmtTourTime(t)}`} onPress={() => respond(r, 'confirm', t)} disabled={busy === r.id} testID={`hostapt-confirm-${r.id}`} />
+                <Btn key={t} p={p} small label={`Accept ${fmtTourTime(t)}`} onPress={() => respond(r, 'confirm', t)} disabled={busy === r.id} testID={`hostapt-confirm-${r.id}`} />
               )) : <Hint p={p}>All their times have passed. Suggest a new one below.</Hint>}
             </View>
           </View>
@@ -103,14 +110,14 @@ export default function HostApartmentInquiries({
 
         {openRow && r.status !== 'tour_scheduled' ? (
           <View style={{ gap: 6 }}>
-            <Hint p={p}>{r.kind === 'tour' ? 'Or suggest another time:' : 'Offer a tour time:'}</Hint>
+            <Hint p={p}>{r.kind === 'tour' ? 'Or counter-propose another time:' : 'Or counter-propose a tour time:'}</Hint>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {days.map((d) => <Chip key={d} p={p} label={nyDayLabel(d)} on={sg.day === d} onPress={() => setSuggest({ ...suggest, [r.id]: { ...sg, day: d } })} />)}
             </ScrollView>
             {sg.day ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                 {TOUR_SLOTS.map((s) => <Chip key={s.key} p={p} label={s.label} on={sg.slot === s.key} onPress={() => setSuggest({ ...suggest, [r.id]: { ...sg, slot: s.key } })} />)}
-                <Btn p={p} small kind="outline" label={sgIso ? `Suggest ${fmtTourTime(sgIso)}` : 'Pick a time'} disabled={!sgIso || busy === r.id}
+                <Btn p={p} small kind="outline" label={sgIso ? `Counter-propose ${fmtTourTime(sgIso)}` : 'Pick a time'} disabled={!sgIso || busy === r.id}
                   onPress={() => respond(r, 'propose', sgIso)} testID={`hostapt-propose-${r.id}`} />
               </View>
             ) : null}
@@ -134,6 +141,8 @@ export default function HostApartmentInquiries({
 
   return (
     <View style={{ gap: 12 }} testID="host-apartment-inquiries">
+      <HostTourCalendar p={p} />
+      <HostTourAvailabilityEditor p={p} />
       {error ? <Text style={{ color: p.danger }}>{error}</Text> : null}
       {open.length === 0 && !hasOtherInquiries ? <Hint p={p}>No whole-apartment tour requests or inquiries right now.</Hint> : open.map(renderRow)}
       {past.length ? (

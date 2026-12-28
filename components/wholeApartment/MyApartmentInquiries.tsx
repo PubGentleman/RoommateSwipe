@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, Image, Pressable } from 'react-native';
 import { Btn, Chip, Pill, Hint, type Palette } from './ui';
 import { listMyApartmentInquiries, renterUpdateApartmentInquiry, type ApartmentInquiry } from '../../services/apartmentInquiryService';
+import TourCalendarActions, { tourCalendarInputFromInquiry } from '../tours/TourCalendarActions';
 import { INQUIRY_STATUS_TONE, inquiryStatusLabel, isOpenInquiry, fmtTourTime, sharedSummaryLines } from '../../utils/wholeApartment';
 
 export default function MyApartmentInquiries({
@@ -84,7 +85,10 @@ export default function MyApartmentInquiries({
             </View>
 
             {r.status === 'tour_scheduled' && r.tourTime ? (
-              <Text style={{ color: p.success, fontWeight: '700' }}>Tour: {fmtTourTime(r.tourTime)}</Text>
+              <View style={{ gap: 6 }}>
+                <Text style={{ color: p.success, fontWeight: '700' }}>Confirmed tour: {fmtTourTime(r.tourTime)}</Text>
+                <TourCalendarActions p={p} role="renter" tour={tourCalendarInputFromInquiry(r)} />
+              </View>
             ) : null}
             {r.status === 'tour_proposed' && r.hostProposedTime ? (
               <View style={{ gap: 6 }}>

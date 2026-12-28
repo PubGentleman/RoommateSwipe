@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -482,11 +483,16 @@ export default function WebChatScreen() {
               );
             }
             const isMe = m.sender_id === user.id;
+            const aptMeta = m.metadata;
+            const showTourCard = aptMeta?.kind === 'apartment_inquiry' && (aptMeta?.event === 'confirm' || aptMeta?.event === 'accept') && aptMeta?.inquiry_id;
+            const showVisitCal = m.message_type === 'visit_request' && ['confirmed', 'accepted'].includes(aptMeta?.status);
             return (
               <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
                 <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
                   <Text style={{ fontSize: 14, color: isMe ? C.onPrimary : C.ink, lineHeight: 20 }}>{chatLock.display(m.content, isMe)}</Text>
                 </View>
+                {showTourCard ? <ChatTourCard inquiryId={aptMeta.inquiry_id} /> : null}
+                {showVisitCal ? <ChatVisitCalendarActions message={m} /> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                   <Text style={{ fontSize: 14, color: C.ink4 }}>{bubbleTime(m.created_at)}</Text>
                   {showReceipts && isMe && !m.id.startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}

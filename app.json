@@ -23,7 +23,9 @@
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSLocationWhenInUseUsageDescription": "Rhome uses your location to show apartments and roommates in your city."
+        "NSLocationWhenInUseUsageDescription": "Rhome uses your location to show apartments and roommates in your city.",
+        "NSCalendarsUsageDescription": "Rhome adds confirmed apartment tours to your calendar.",
+        "NSCalendarsFullAccessUsageDescription": "Rhome adds confirmed apartment tours to your calendar."
       }
     },
     "android": {
@@ -39,7 +41,9 @@
       "useNextNotificationsApi": true,
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "READ_CALENDAR",
+        "WRITE_CALENDAR"
       ]
     },
     "web": {
@@ -68,6 +72,12 @@
         }
       ],
       "expo-web-browser",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Rhome adds confirmed apartment tours to your calendar."
+        }
+      ],
       [
         "expo-notifications",
         {

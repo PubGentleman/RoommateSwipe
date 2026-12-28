@@ -52,6 +52,7 @@ import { supersededInviteCardIds, type InviteStatus } from '../../utils/groupInv
 import MeetupSuggestionCard from '../../components/MeetupSuggestionCard';
 import { AskAboutPersonModal } from '../../components/AskAboutPersonModal';
 import { ChatActionCard } from '../../components/ChatActionCard';
+import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import { closeSupportThread, SUPPORT_USER_ID } from '../../services/supportChatService';
 import { VisitRequestModal } from '../../components/VisitRequestModal';
 import { BookingOfferModal } from '../../components/BookingOfferModal';
@@ -2081,6 +2082,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         );
       }
       return (
+        <View>
         <ChatActionCard
           message={msg}
           currentUserId={user?.id || ''}
@@ -2094,6 +2096,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           groupSize={chatGroupSize}
           isGroupLeader={isGroupLeader}
         />
+        <ChatVisitCalendarActions message={msg} role={isHost ? 'host' : 'renter'} />
+        </View>
       );
     }
 
@@ -2342,6 +2346,16 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         <View style={styles.blurredMessageWrapper}>
           {bubbleContent}
           <View style={styles.messageBlurOverlay} />
+        </View>
+      );
+    }
+
+    const aptMeta = (msg as any).metadata;
+    if (aptMeta?.kind === 'apartment_inquiry' && (aptMeta?.event === 'confirm' || aptMeta?.event === 'accept') && aptMeta?.inquiry_id) {
+      return (
+        <View>
+          {bubbleContent}
+          <ChatTourCard inquiryId={aptMeta.inquiry_id} />
         </View>
       );
     }

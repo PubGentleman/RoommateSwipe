@@ -12,6 +12,9 @@ import { DraftWithPiButton } from '../pi/DraftWithPiButton';
 import {
   SHARE_ITEMS, TOUR_SLOTS, nextNyDates, nyDayLabel, nyLocalToIso, fmtTourTime, sharePreview, type ShareChoice,
 } from '../../utils/wholeApartment';
+import { listListingTourSlots, bookListingTourSlot } from '../../services/tourAvailabilityService';
+import { groupSlotsByDate, tourTypeChoices, type OpenSlot } from '../../utils/tourAvailability';
+import { takeTourRequestPrefill } from '../../utils/tourRequestPrefill';
 
 export interface InquirySent { inquiryId: string; matchId: string; kind: 'tour' | 'message'; upgraded: boolean }
 
@@ -30,15 +33,31 @@ export default function ApartmentInquirySheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const days = useMemo(() => nextNyDates(14), [visible]);
+  // Host's published open tour times (empty when the host has not set any, or the feature is not live yet).
+  const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
+  const [pickedSlot, setPickedSlot] = useState<string | null>(null);
+  const [slotType, setSlotType] = useState<'in_person' | 'virtual'>('in_person');
+  const [prefilledByPi, setPrefilledByPi] = useState(false);
+  const slotGroups = useMemo(() => groupSlotsByDate(openSlots), [openSlots]);
 
   useEffect(() => {
     if (!visible) return;
     setKind(initialKind); setError(null); setTimes([]); setDay(null); setNote('');
+    setPickedSlot(null); setPrefilledByPi(false);
+    // Pi / Grok prefill: fills the listing's tour request in, but never sends it. The renter taps Send.
+    const pre = initialKind === 'tour' ? takeTourRequestPrefill(listingId) : null;
+    if (pre && pre.proposedTimes.length) {
+      setTimes(pre.proposedTimes.slice(0, 3));
+      if (pre.note) setNote(pre.note);
+      setPrefilledByPi(true);
+    }
+    listListingTourSlots(listingId, 14).then((r) => setOpenSlots(r.slots)).catch(() => setOpenSlots([]));
     fetchMyProfileRow().then((r: any) => setProfile(r?.data ?? null)).catch(() => setProfile(null));
   }, [visible, initialKind]);
 
   const toggleSlot = (slot: string) => {
     if (!day) return;
+    setPickedSlot(null);
     const iso = nyLocalToIso(day, slot);
     if (!iso) return;
     if (times.includes(iso)) { setTimes(times.filter((t) => t !== iso)); return; }
@@ -48,11 +67,17 @@ export default function ApartmentInquirySheet({
   };
 
   const preview = sharePreview(profile, share);
-  const canSend = kind === 'message' ? note.trim().length > 0 : times.length > 0;
+  const canSend = kind === 'message' ? note.trim().length > 0 : (times.length > 0 || !!pickedSlot);
 
   const send = async () => {
     setBusy(true); setError(null);
     try {
+      if (kind === 'tour' && pickedSlot) {
+        // Open-slot request: still a request. The host accepts it before the tour is confirmed.
+        const b = await bookListingTourSlot({ listingId, slotStartIso: pickedSlot, tourType: slotType, note, share });
+        onSent({ inquiryId: b.inquiryId, matchId: b.matchId, kind, upgraded: false });
+        return;
+      }
       const r = await sendApartmentInquiry({ listingId, kind, times, note, share });
       onSent({ inquiryId: r.inquiryId, matchId: r.matchId, kind, upgraded: r.upgraded });
     } catch (e: any) {
@@ -83,7 +108,45 @@ export default function ApartmentInquirySheet({
 
             {kind === 'tour' ? (
               <View style={{ gap: 10 }}>
-                <Label p={p}>Pick 1 to 3 times that work for you</Label>
+                {prefilledByPi ? (
+                  <View style={{ backgroundColor: p.bg, borderRadius: 10, padding: 10 }} testID="inq-pi-prefill">
+                    <Text style={{ color: p.ink, fontSize: 13 }}>Pi filled this in for you. Check the time, then tap Send tour request.</Text>
+                  </View>
+                ) : null}
+                {openSlots.length ? (
+                  <View style={{ gap: 8 }} testID="inq-open-slots">
+                    <Label p={p}>Host's open tour times</Label>
+                    <Hint p={p}>New York time. Pick one to ask for it. The host accepts it to confirm the tour.</Hint>
+                    {slotGroups.map((g) => (
+                      <View key={g.date} style={{ gap: 6 }}>
+                        <Text style={{ color: p.ink2, fontSize: 12, fontWeight: '700' }}>{nyDayLabel(g.date)}</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                          {g.slots.map((sl) => (
+                            <Chip key={sl.startIso} p={p} label={fmtTourTime(sl.startIso).replace(/^\w+, /, '').replace(/ ET$/, '')}
+                              on={pickedSlot === sl.startIso}
+                              onPress={() => {
+                                const next = pickedSlot === sl.startIso ? null : sl.startIso;
+                                setPickedSlot(next);
+                                if (next) { setTimes([]); setSlotType(tourTypeChoices(sl.tourType)[0]); }
+                              }}
+                              testID={`inq-open-slot-${sl.startIso}`} />
+                          ))}
+                        </View>
+                      </View>
+                    ))}
+                    {pickedSlot && (() => {
+                      const sl = openSlots.find((x) => x.startIso === pickedSlot);
+                      const choices = sl ? tourTypeChoices(sl.tourType) : [];
+                      return choices.length > 1 ? (
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <Chip p={p} label="In person" on={slotType === 'in_person'} onPress={() => setSlotType('in_person')} />
+                          <Chip p={p} label="Virtual" on={slotType === 'virtual'} onPress={() => setSlotType('virtual')} />
+                        </View>
+                      ) : choices.length === 1 ? <Hint p={p}>{choices[0] === 'virtual' ? 'Virtual tour (video call)' : 'In-person tour'}</Hint> : null;
+                    })()}
+                  </View>
+                ) : null}
+                <Label p={p}>{openSlots.length ? 'Or pick 1 to 3 times that work for you' : 'Pick 1 to 3 times that work for you'}</Label>
                 <Hint p={p}>New York time. The host confirms one or suggests another.</Hint>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                   {days.map((d) => <Chip key={d} p={p} label={nyDayLabel(d)} on={day === d} onPress={() => setDay(d)} testID={`inq-day-${d}`} />)}
@@ -153,7 +216,7 @@ export default function ApartmentInquirySheet({
 
             {error ? <Text style={{ color: p.danger, fontWeight: '600' }} accessibilityLiveRegion="polite">{error}</Text> : null}
 
-            <Btn p={p} label={busy ? 'Sending…' : kind === 'tour' ? `Send tour request${times.length ? ` (${times.length})` : ''}` : 'Send message'} onPress={send}
+            <Btn p={p} label={busy ? 'Sending…' : kind === 'tour' ? (pickedSlot ? `Send tour request · ${fmtTourTime(pickedSlot)}` : `Send tour request${times.length ? ` (${times.length})` : ''}`) : 'Send message'} onPress={send}
               busy={busy} disabled={!canSend} testID="inq-send" />
             <Hint p={p} style={{ textAlign: 'center' }}>
               Free. Rhome never charges renters to contact hosts, and doesn't run credit or background checks. It goes to your Messages too.
