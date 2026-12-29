@@ -1,3 +1,5 @@
+import d3Fs from 'fs';
+import d3Path from 'path';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -57,10 +59,17 @@ describe('CTO-60 onboarding gates (Wave 1, Dec 14 2026)', () => {
     expect(friendlyMessageError({ message: 'x', hint: 'host_no_listing' })).toBe(HOST_NO_LISTING_TEXT);
   });
 
-  it('host dashboard is listing-first and never shows other hosts listings as yours', () => {
-    const s = read('screens/host/HostDashboardScreen.tsx');
-    expect(s).not.toContain('myListings.length > 0 ? myListings : allProperties');
-    expect(s).toContain("'@rhome/listing_first_shown:'");
+  it("host dashboard is listing-first and only loads the signed-in host's listings", () => {
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(file('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const s = file('components/host/HostDashboardD3.tsx');
+    expect(s).toContain('getMyListings(user.id)');
+    expect(s).not.toMatch(/myListings\.length|myListings : allProperties|allProperties/);
+    const start = s.lastIndexOf('{listingsCard}');
+    expect(start).toBeGreaterThan(-1);
+    expect(s.indexOf('{inquiriesCard}', start)).toBeGreaterThan(start);
+    expect(s.indexOf('{inquiriesCard}', start)).toBeLessThan(s.indexOf('{statsStrip}', start));
+    expect(s.indexOf('{statsStrip}', start)).toBeLessThan(s.indexOf('{setupCard}', start));
   });
 });
 

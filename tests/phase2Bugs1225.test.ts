@@ -77,6 +77,7 @@ describe('Bug 2: accept_agent_offers strict explicit opt-in', () => {
       'services/agentMatchmakerService.ts',
       'services/companyMatchmakerService.ts',
       'screens/web/host/WebHostBrowseRentersScreen.tsx',
+      'components/host/HostRoommatesDeckD3.tsx',
       'screens/host/BrowseRentersScreen.tsx',
       'screens/host/AgentGroupBuilderScreen.tsx',
       'screens/host/AgentGroupsScreen.tsx',
@@ -90,7 +91,9 @@ describe('Bug 2: accept_agent_offers strict explicit opt-in', () => {
       expect(s, f).not.toMatch(/acceptAgentOffers\s*!==\s*false/);
       expect(s, f).not.toMatch(/acceptAgentOffers\s*===\s*false/);
     }
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain(".eq('accept_agent_offers', true)");
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    expect(read('components/host/HostRoommatesDeckD3.tsx')).toContain(".eq('accept_agent_offers', true)");
+    expect(read('components/host/HostRoommatesDeckD3.tsx')).toContain('acceptsAgentOffers(u.accept_agent_offers)');
     expect(read('screens/host/BrowseRentersScreen.tsx')).toContain(".eq('accept_agent_offers', true)");
     expect(read('services/agentMatchmakerService.ts')).toContain(".eq('accept_agent_offers', true)");
     expect(read('services/piMatchingService.ts')).not.toContain('accept_agent_offers: true');
@@ -146,11 +149,13 @@ describe('Bug 3: Slow/stale host web screens & active listing count', () => {
   });
 
   it('host dashboard parallelizes reviews/feed/contacts and review screens issue a single query', () => {
-    const dash = read('screens/web/WebHostDashboardScreen.tsx');
-    expect(dash.indexOf('getHostReviewSummaryResult(user.id)')).toBeLessThan(dash.indexOf('await listingsPromise'));
-    expect(dash.indexOf('getFeedEvents(user.id, 6)')).toBeLessThan(dash.indexOf('await listingsPromise'));
-    expect(dash.indexOf('fetchHostListingContacts(user.id)')).toBeLessThan(dash.indexOf('await listingsPromise'));
-    expect(dash).toContain('notifySidebarActiveListings(user.id, liveActive)');
+    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const dash = read('components/host/HostDashboardD3.tsx');
+    const parallel = dash.slice(dash.indexOf('await Promise.all(['), dash.indexOf('const listingRows'));
+    for (const call of ['getMyListings(user.id)', 'getReceivedInterestCards(user.id)', 'loadHostPlanUsage(user)', 'getFeedEvents(user.id, 5)', 'fetchHostListingContacts(user.id)']) {
+      expect(parallel).toContain(call);
+    }
+    expect(dash).toContain('notifySidebarActiveListings(user.id, activeCount)');
 
     const myListings = read('screens/web/WebMyListingsScreen.tsx');
     expect(myListings.indexOf('setListings(mapped)')).toBeLessThan(myListings.indexOf('listing_view_stats'));

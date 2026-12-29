@@ -1,3 +1,6 @@
+import d3Fs from 'fs';
+import { HOST_D3 as d3HostTokens } from '../utils/hostTabsD3';
+import d3Path from 'path';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -213,9 +216,15 @@ describe('P0: no white-on-coral regressions', () => {
     expect(read('screens/host/MyListingsScreen.tsx')).toMatch(/statusBadgeText: \{\s*fontSize: 14,\s*fontWeight: '800',\s*color: '#111111'/);
     expect(read('screens/host/ApplicationsScreen.tsx')).toContain("if (status === 'approved') return '#E7F6EE';");
   });
-  it('host dashboard price is ink and links are deep coral', () => {
-    const s = read('screens/web/WebHostDashboardScreen.tsx');
-    expect(s).toContain("color: '#111111', fontWeight: '700', fontSize: 14, marginBottom: 8 }}>$");
+  it("host dashboard price is ink and links are deep coral", () => {
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(file('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const s = file('components/host/HostDashboardD3.tsx');
+    expect(d3HostTokens.ink).toBe('#111111');
+    expect(d3HostTokens.deepCoral).toBe('#C62F28');
+    expect(d3HostTokens.inkOnCoral).toBe('#111111');
+    expect(s.slice(s.indexOf('  listingPrice: {'), s.indexOf('  listingTitle: {'))).toContain('color: HOST_D3.ink');
+    expect(s.slice(s.indexOf('  deepLink: {'), s.indexOf('  emptyBox: {'))).toContain('color: HOST_D3.deepCoral');
     expect(s).not.toMatch(/(?<![A-Za-z])color: H\.primary\b/);
   });
   it('agent-invite notification is a white D3 card', () => {

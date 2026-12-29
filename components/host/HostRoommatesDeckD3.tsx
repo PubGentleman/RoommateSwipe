@@ -17,6 +17,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { acceptsAgentOffers } from '../../utils/agentOffers';
 import { getMyListings } from '../../services/listingService';
 import { getReceivedInterestCards, recordSwipeAction } from '../../services/discoverService';
 import { sendInvite } from '../../services/inviteToApplyService';
@@ -36,7 +37,7 @@ const BODY_FONT = Platform.OS === 'web'
 
 /** Host-safe column select: strictly omits age, birthday, occupation, zodiac, and gender. */
 const HOST_DECK_SELECT = [
-  'id, role, display_name, first_name, avatar_url, bio, neighborhood, city, preferred_neighborhoods, move_in_timeline',
+  'id, role, display_name, first_name, avatar_url, bio, accept_agent_offers, account_restricted, neighborhood, city, preferred_neighborhoods, move_in_timeline',
   'profile:profiles(budget_min, budget_max, move_in_date, cleanliness, sleep_schedule, pets, has_pets, smoking, photos, preferred_neighborhoods, interests)',
 ].join(', ');
 
@@ -148,6 +149,8 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           .from('users')
           .select(HOST_DECK_SELECT)
           .eq('role', 'renter')
+          .eq('accept_agent_offers', true)
+          .or('account_restricted.is.null,account_restricted.eq.false')
           .neq('id', user.id)
           .limit(60),
       ]);
@@ -193,7 +196,18 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         else if (s.action === 'pass') alreadyPassedIds.add(String(s.recipient_id));
       }
 
-      const rawRenters = (rentersRes.data || []) as any[];
+      // Renters who already liked this host remain visible even if they did not opt in to general browsing.
+      let rawRenters = ((rentersRes.data || []) as any[]).filter((u: any) => acceptsAgentOffers(u.accept_agent_offers) && !u.account_restricted);
+      const missingIncoming = Array.from(incomingSet).filter((id) => !rawRenters.some((u: any) => String(u.id) === id));
+      if (missingIncoming.length > 0) {
+        const { data: interested } = await supabase
+          .from('users')
+          .select(HOST_DECK_SELECT)
+          .eq('role', 'renter')
+          .in('id', missingIncoming)
+          .neq('id', user!.id);
+        rawRenters = [...rawRenters, ...((interested || []) as any[]).filter((u: any) => !u.account_restricted)];
+      }
       const mapped = rawRenters
         .map((r) => {
           const base = buildHostSafeRenterCard(r);

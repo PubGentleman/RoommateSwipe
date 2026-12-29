@@ -16,6 +16,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import { getMyListings, countActiveFromListingRows } from '../../services/listingService';
 import { loadHostPlanUsage } from '../../services/hostPlanUsageService';
 import { acceptInterestCard, rejectInterestCard, getReceivedInterestCards } from '../../services/discoverService';
@@ -65,6 +66,7 @@ interface DashInquiry {
   message: string;
   createdAt: string;
   status: string;
+  contactMatchId?: string;
 }
 
 function relativeTime(iso?: string | null): string {
@@ -122,11 +124,12 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
     }
     if (isRefresh) setRefreshing(true);
     try {
-      const [rawListings, rawCards, planUsage, feedEvents] = await Promise.all([
+      const [rawListings, rawCards, planUsage, feedEvents, rawContacts] = await Promise.all([
         getMyListings(user.id).catch(() => []),
         getReceivedInterestCards(user.id).catch(() => []),
         loadHostPlanUsage(user).catch(() => ({ claims: null, boosts: null, listings: null })),
         isDesktop ? getFeedEvents(user.id, 5).catch(() => []) : Promise.resolve([]),
+        fetchHostListingContacts(user.id).catch(() => []),
       ]);
 
       const listingRows: any[] = Array.isArray(rawListings) ? rawListings : [];
@@ -158,6 +161,9 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
         const lid = c.listing_id ? String(c.listing_id) : null;
         if (lid) inqPerListing.set(lid, (inqPerListing.get(lid) || 0) + 1);
       }
+
+      const contacts = contactsWithoutCard(Array.isArray(rawContacts) ? rawContacts : [], cardsArr);
+      for (const c of contacts) inqPerListing.set(c.listingId, (inqPerListing.get(c.listingId) || 0) + 1);
 
       const mappedListings: DashListing[] = listingRows.map((l) => {
         const id = String(l.id);
@@ -204,6 +210,23 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
           status: String(c.status || 'pending'),
         };
       });
+
+      for (const c of contacts) {
+        const { displayName, initials } = formatHostSafeName({ display_name: c.renter?.display_name }, 'Renter');
+        mappedInquiries.push({
+          id: 'contact-' + c.matchId,
+          senderId: c.renterId,
+          senderName: displayName,
+          senderInitials: initials,
+          listingId: c.listingId,
+          listingTitle: c.listingTitle,
+          message: 'Contacted you about this listing.',
+          createdAt: c.createdAt || '',
+          status: 'pending',
+          contactMatchId: c.matchId,
+        });
+      }
+      mappedInquiries.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
 
       setListings(mappedListings);
       setInquiries(mappedInquiries);
@@ -302,6 +325,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
 
   const handleAccept = async (inq: DashInquiry) => {
     if (!user?.id || busyInquiryId) return;
+    if (inq.contactMatchId) { navToMessages(inq.contactMatchId); return; }
     setBusyInquiryId(inq.id);
     try {
       const { match } = await acceptInterestCard(user.id, inq.id, inq.senderId, { listingId: inq.listingId });
@@ -502,11 +526,11 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
                         onPress={() => void handleAccept(inq)}
                         disabled={busy}
                         accessibilityRole="button"
-                        accessibilityLabel={'Accept ' + inq.senderName}
+                        accessibilityLabel={(inq.contactMatchId ? 'Open chat with ' : 'Accept ') + inq.senderName}
                         testID={'inquiry-accept-' + inq.id}
                         style={[st.acceptBtn, { flex: 1 }, busy && { opacity: 0.6 }]}
                       >
-                        <Text style={st.acceptBtnText}>Accept</Text>
+                        <Text style={st.acceptBtnText}>{inq.contactMatchId ? "Open chat" : "Accept"}</Text>
                       </Pressable>
                       <Pressable
                         onPress={() => void handleInvite(inq)}
@@ -519,7 +543,8 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
                         <Text style={st.inviteBtnText}>Invite to apply</Text>
                       </Pressable>
                     </View>
-                    <Pressable
+                    {!inq.contactMatchId ? (
+<Pressable
                       onPress={() => void handleDecline(inq)}
                       disabled={busy}
                       accessibilityRole="button"
@@ -529,6 +554,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
                     >
                       <Text style={st.declineBtnText}>Decline</Text>
                     </Pressable>
+) : null}
                   </View>
                 ) : (
                   <View style={st.inquiryActionsRow}>
@@ -536,11 +562,11 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
                       onPress={() => void handleAccept(inq)}
                       disabled={busy}
                       accessibilityRole="button"
-                      accessibilityLabel={'Accept ' + inq.senderName}
+                      accessibilityLabel={(inq.contactMatchId ? 'Open chat with ' : 'Accept ') + inq.senderName}
                       testID={'inquiry-accept-' + inq.id}
                       style={[st.acceptBtn, busy && { opacity: 0.6 }]}
                     >
-                      <Text style={st.acceptBtnText}>Accept</Text>
+                      <Text style={st.acceptBtnText}>{inq.contactMatchId ? "Open chat" : "Accept"}</Text>
                     </Pressable>
                     <Pressable
                       onPress={() => void handleInvite(inq)}
@@ -553,7 +579,8 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
                       <Text style={st.inviteBtnText}>Invite to apply</Text>
                     </Pressable>
                     <View style={{ flex: 1 }} />
-                    <Pressable
+                    {!inq.contactMatchId ? (
+<Pressable
                       onPress={() => void handleDecline(inq)}
                       disabled={busy}
                       accessibilityRole="button"
@@ -563,6 +590,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
                     >
                       <Text style={st.declineBtnText}>Decline</Text>
                     </Pressable>
+) : null}
                   </View>
                 )}
               </View>

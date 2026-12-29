@@ -56,9 +56,15 @@ describe('Invite to apply: copy', () => {
 
 describe('Invite to apply: wiring', () => {
   it('host screens have the Invite to apply button', () => {
-    for (const f of ['screens/web/host/WebHostBrowseRentersScreen.tsx', 'screens/web/WebHostInquiriesScreen.tsx', 'screens/web/WebInterestedUsersScreen.tsx']) {
+    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/web/WebInterestedUsersScreen.tsx']) {
       expect(read(f), f).toContain('<InviteToApplyButton');
     }
+    expect(read('components/host/HostDashboardD3.tsx')).toContain('await sendInvite(inq.senderId, targetListingId);');
+    const deck = read('components/host/HostRoommatesDeckD3.tsx');
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    expect(deck).toContain('await sendInvite(card.id, selectedListing.id)');
+    expect(deck.indexOf('if (isMutual) {')).toBeGreaterThan(-1);
+    expect(deck.indexOf('await sendInvite(card.id, selectedListing.id)')).toBeGreaterThan(deck.indexOf('if (isMutual) {'));
   });
   it('renter Messages and My Interests pin invites on top', () => {
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('<RenterInvitesPanel');

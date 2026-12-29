@@ -20,11 +20,13 @@ vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1', 
 // RootNavigator renders this gate outside any screen, so, exactly like React Navigation, both hooks throw here.
 // (The real package cannot be loaded by the node test runner; these are its two error messages.)
 vi.mock('@react-navigation/native', () => ({
+  createNavigationContainerRef: () => ({ current: null, isReady: () => false, navigate: () => {}, getCurrentRoute: () => undefined }),
   useRoute: () => { throw new Error("Couldn't find a route object. Is your component inside a screen in a navigator?"); },
   useNavigation: () => { throw new Error("Couldn't find a navigation object. Is your component inside NavigationContainer?"); },
 }));
 
 vi.mock('../components/WebBrandLogo', () => ({ WebBrandLogo: () => null }));
+vi.mock('../components/host/HostChrome', () => ({ useHostMobileShell: () => ({ active: false, openDrawer: () => {} }), HostTopBar: () => null }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../components/RhomeLogo', () => ({ RhomeLogo: () => null }));
 vi.mock('expo-image', () => ({ Image: () => null }));

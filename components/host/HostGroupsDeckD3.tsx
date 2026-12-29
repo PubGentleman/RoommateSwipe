@@ -19,6 +19,9 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getMyListings } from '../../services/listingService';
+import { getOpenGroupsPublic } from '../../services/groupService';
+import { getGroupCard } from '../../services/groupInviteService';
+import { budgetFigures } from '../../utils/groupG1';
 import { HOST_D3, formatHostSafeName } from '../../utils/hostTabsD3';
 import {
   filterAndOrderGroupsForDeck,
@@ -80,7 +83,8 @@ function formatMoveIn(raw: any): string {
   if (!raw) return 'Flexible';
   const s = String(raw).trim();
   if (!s) return 'Flexible';
-  const d = new Date(s);
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(s);
   if (!Number.isNaN(d.getTime())) {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
@@ -95,6 +99,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   const isDesktop = Platform.OS === 'web' && width >= 1024;
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [activeListings, setActiveListings] = useState<HostActiveListing[]>([]);
   const [scopeListingId, setScopeListingId] = useState<string | 'all'>('all');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -135,14 +140,12 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       return;
     }
     setLoading(true);
+    setLoadError(false);
     try {
       const [rawListings, rawGroupsRes, localLikesRaw] = await Promise.all([
         getMyListings(user.id).catch(() => []),
-        supabase
-          .from('groups')
-          .select('id, name, description, group_type, max_members, target_size, budget_min, budget_max, move_in_date, preferred_neighborhoods, city, is_active')
-          .neq('group_type', 'listing_inquiry')
-          .limit(50),
+        // Hosts cannot read other people's groups or member rows directly; use the same public RPCs as the existing group browser.
+        getOpenGroupsPublic().then((rows) => ({ data: rows.filter((g: any) => ((g.type as string) || 'roommate') === 'roommate') })),
         AsyncStorage.getItem(LOCAL_LIKES_KEY(user.id)).catch(() => null),
       ]);
 
@@ -206,35 +209,23 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       const rawGroups: any[] = (rawGroupsRes.data || []) as any[];
       const groupIds = rawGroups.map((g) => String(g.id)).filter(Boolean);
 
-      // Load group members with strictly host-safe user columns (first_name, display_name, avatar_url ONLY)
+      // Group cards expose first names and portraits only after mapping; never request host-forbidden fields.
       const membersByGroup = new Map<string, HostGroupMemberSafe[]>();
-      if (groupIds.length > 0) {
-        try {
-          const { data: gmRows } = await supabase
-            .from('group_members')
-            .select('group_id, user_id')
-            .in('group_id', groupIds)
-            .limit(200);
-          const uids = Array.from(new Set((gmRows || []).map((r: any) => String(r.user_id)).filter(Boolean)));
-          const uMap = new Map<string, any>();
-          if (uids.length > 0) {
-            const { data: uRows } = await supabase
-              .from('users')
-              .select('id, first_name, display_name, avatar_url')
-              .in('id', uids);
-            for (const u of uRows || []) uMap.set(String((u as any).id), u);
-          }
-          for (const r of gmRows || []) {
-            const gid = String((r as any).group_id);
-            const uid = String((r as any).user_id);
-            const u = uMap.get(uid) || {};
-            const { firstName, initials } = formatHostSafeName(u, 'Member');
-            const arr = membersByGroup.get(gid) || [];
-            arr.push({ id: uid, firstName, initials, photo: u.avatar_url || null });
-            membersByGroup.set(gid, arr);
-          }
-        } catch { /* fallback to empty member list */ }
-      }
+      const cardsByGroup = new Map<string, any>();
+      const queue = groupIds.slice();
+      await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
+        while (queue.length) {
+          const gid = queue.shift()!;
+          const card: any = await getGroupCard(gid).catch(() => null);
+          if (!card) continue;
+          cardsByGroup.set(gid, card);
+          const members: any[] = Array.isArray(card.members) ? card.members : [];
+          membersByGroup.set(gid, members.map((m, i) => {
+            const { firstName, initials } = formatHostSafeName({ display_name: m.name }, 'Member');
+            return { id: String(m.id || gid + '-' + i), firstName, initials, photo: m.photo || null };
+          }));
+        }
+      }));
 
       // Check which listings groups have already liked/saved (for exact-listing mutual detection)
       const pairSet = new Set<string>();
@@ -260,19 +251,28 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         .map((g, idx) => {
           const gid = String(g.id);
           const members = membersByGroup.get(gid) || [];
-          const memberCount = Math.max(1, members.length || 1);
+          const card = cardsByGroup.get(gid);
+          const memberCount = Math.max(0, Number(card?.member_count ?? g.member_count ?? members.length) || 0);
           const targetSize = Math.max(memberCount, Number(g.max_members ?? g.target_size ?? memberCount + 1) || memberCount);
           const openSpots = Math.max(0, targetSize - memberCount);
-          const bMax = Number(g.budget_max ?? g.budget_min ?? 0) || 0;
-          const combined = bMax > 0 ? `$${bMax.toLocaleString()}/mo` : 'Budget flexible';
-          const perPerson = bMax > 0 ? `~$${Math.round(bMax / memberCount).toLocaleString()}/person` : '';
+          const bMax = Number(card?.budget_max ?? g.budget_max ?? card?.budget_min ?? g.budget_min ?? 0) || 0;
+          // Same per-person budget convention as the existing G1 group cards.
+          const budget = budgetFigures({
+            budgetMin: Number(card?.budget_min ?? g.budget_min ?? 0),
+            budgetMax: bMax,
+            maxMembers: targetSize,
+            memberCount,
+          });
+          const combined = budget ? `$${Math.round(budget.combined).toLocaleString()}/mo` : 'Budget flexible';
+          const perPerson = budget ? `~$${Math.round(budget.perPerson).toLocaleString()}/person` : '';
           const hoods = Array.isArray(g.preferred_neighborhoods) && g.preferred_neighborhoods.length > 0
             ? g.preferred_neighborhoods.slice(0, 3).join(', ')
             : String(g.city || 'NYC');
-          const gType = String(g.group_type || '').toLowerCase().includes('pre')
+          const gType = (g.is_preformed || String(g.group_type || g.type || '').toLowerCase().includes('pre'))
             ? 'Pre-formed group'
             : 'Renter group';
-          const score = Math.max(76, Math.min(97, 94 - (idx % 12)));
+          const rawScore = g.compatibility_score ?? g.match_score ?? g.pi_match_score;
+          const score = typeof rawScore === 'number' && Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 0;
           return {
             id: gid,
             name: String(g.name || 'Roommate Group'),
@@ -283,7 +283,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
             openSpots,
             combinedBudgetLabel: combined,
             perPersonBudgetLabel: perPerson,
-            moveInLabel: formatMoveIn(g.move_in_date),
+            moveInLabel: formatMoveIn(card?.move_in_date ?? g.move_in_date),
             searchedAreas: hoods,
             description: String(g.description || '').trim(),
             piMatchScore: score,
@@ -294,6 +294,8 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       const gNameMap = new Map(mappedGroups.map((g) => [g.id, g.name]));
       setLikedEntries(savedLikes.map((s) => ({ ...s, groupName: gNameMap.get(s.groupId) || s.groupName })));
       setGroups(mappedGroups);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -649,7 +651,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           </Pressable>
         ) : (
           <View style={st.scopeStatic} testID="host-groups-single-listing-label">
-            <Text style={st.scopePillText} numberOfLines={1}>{pickerLabel}</Text>
+            <Text style={st.scopePillText} numberOfLines={2}>{pickerLabel}</Text>
           </View>
         )}
 
@@ -703,15 +705,17 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
               <View style={st.whitePill}>
                 <Text style={st.whitePillText}>{currentGroup.groupType}</Text>
               </View>
-              <View style={st.coralPill}>
-                <Text style={st.coralPillText}>{currentGroup.piMatchScore}% Pi Match</Text>
-              </View>
+              {currentGroup.piMatchScore > 0 ? (
+                <View style={st.coralPill}>
+                  <Text style={st.coralPillText}>{currentGroup.piMatchScore}% Pi Match</Text>
+                </View>
+              ) : null}
             </View>
           </View>
 
           <View style={st.g1Body}>
             <View style={st.g1HeadRow}>
-              <Text style={st.g1Name} numberOfLines={1}>{currentGroup.name}</Text>
+              <Text style={st.g1Name} numberOfLines={2}>{currentGroup.name}</Text>
               {currentGroup.openSpots > 0 ? (
                 <View style={st.spotPill}>
                   <Text style={st.spotPillText}>
@@ -792,7 +796,12 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           <View style={st.emptyIconCircle}>
             <Feather name="users" size={26} color={HOST_D3.ink} />
           </View>
-          <Text style={st.emptyTitle}>No fitting groups right now</Text>
+          <Text style={st.emptyTitle}>{loadError ? "Could not load groups" : "No fitting groups right now"}</Text>
+          {loadError ? (
+            <Pressable onPress={() => void loadData()} accessibilityRole="button" style={st.coralBtn}>
+              <Text style={st.coralBtnText}>Try again</Text>
+            </Pressable>
+          ) : null}
           <Text style={st.emptySub}>
             {selectedListing
               ? `No remaining groups fit ${selectedListing.shortName} (${pluralRooms(selectedListing.openRooms)} open).`
@@ -994,8 +1003,8 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
 
       {/* Multi-listing Chooser: "Which listing is this like for?" */}
       <Modal visible={!!chooseModal} transparent animationType="fade" onRequestClose={() => setChooseModal(null)}>
-        <Pressable style={st.modalBackdrop} onPress={() => setChooseModal(null)}>
-          <Pressable style={st.modalSheet} onPress={() => undefined} testID="host-groups-choose-listing-modal">
+        <Pressable style={[st.modalBackdrop, !isDesktop && { justifyContent: 'flex-end', padding: 0 }]} onPress={() => setChooseModal(null)}>
+          <Pressable style={[st.modalSheet, !isDesktop && { maxWidth: '100%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 28 }]} onPress={() => undefined} testID="host-groups-choose-listing-modal">
             {chooseModal ? (
               <>
                 <Text style={st.modalTitle}>Which listing is this like for?</Text>
@@ -1197,8 +1206,8 @@ const st = StyleSheet.create({
   spotPillText: { fontSize: 12, fontWeight: '700', color: HOST_D3.ink },
   factList: { gap: 6 },
   factRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  factLabel: { fontSize: 14, color: HOST_D3.secondary, width: 120 },
-  factValue: { fontSize: 14, fontWeight: '600', color: HOST_D3.ink, flex: 1 },
+  factLabel: { fontSize: 14, color: HOST_D3.secondary, minWidth: 76 },
+  factValue: { fontSize: 14, fontWeight: '600', color: HOST_D3.ink, flex: 1, marginLeft: 'auto', textAlign: 'right' },
   fitLine: {
     minHeight: 44,
     borderRadius: 12,

@@ -184,9 +184,11 @@ describe('Pass 24 native iOS fixes', () => {
     expect(getHostPlanSummaryText({ plan: 'company_free', isAgent: false, isCompany: true, activeCount: 1, betaMode: false, isFreePlan, monthlyPriceLabel })).toBe('Company Free \u00B7 Upgrade to unlock all features');
 
     // Wired in HostDashboardScreen
-    const dash = read('screens/host/HostDashboardScreen.tsx');
-    expect(dash).toContain('getHostPlanSummaryText(');
-    expect(dash).toContain('betaMode: BETA_MODE');
+    expect(read('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const dash = read('components/host/HostDashboardD3.tsx');
+    expect(dash).toContain('loadHostPlanUsage(user)');
+    expect(dash).toContain('testID="host-dashboard-plan-row"');
+    expect(dash).not.toMatch(/Upgrade to unlock|Boosts off during beta/);
     expect(dash).not.toContain('Free Plan \u00B7 Upgrade to unlock all features');
   });
 });

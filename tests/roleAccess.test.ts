@@ -146,7 +146,7 @@ describe('navigators use the single role module', () => {
     expect(src).not.toContain('name="Applications"');
     // Dec 14 2026: Dashboard visible for individual hosts, app still opens on Listings; agent/company unchanged.
     expect(src).toContain('initialRouteName="Dashboard"');
-    expect(src).toContain('<Tab.Screen name="Dashboard" component={HostDashboardTab} />\n      <Tab.Screen name="Listings" component={HostListingsTab} />');
+    expect(src).toContain('<Tab.Screen name="Dashboard" component={HostDashboardTab} />\n      <Tab.Screen name="Roommates" component={HostRoommatesTab} />\n      <Tab.Screen name="Groups" component={HostGroupsScreenTab} />\n      <Tab.Screen name="Messages" component={HostMessagesTab} />');
   });
   it('web host sidebar shows only HOST_WEB_NAV; getInitialRoute and the web shells use resolveAppRole', () => {
     const shell = read('screens/web/host/_shell.tsx');

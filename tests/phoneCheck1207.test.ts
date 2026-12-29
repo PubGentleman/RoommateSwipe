@@ -1,3 +1,5 @@
+import d3Fs from 'fs';
+import d3Path from 'path';
 // Phone app check, Dec 7 2026: regressions for the native screens fixed on branch native-fixes-1207.
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
@@ -62,11 +64,16 @@ describe('native screens only ask for columns that exist (live schema, Dec 7 202
   it('profile note save does not send the missing profile_note_updated_at column', () => {
     expect(read('contexts/AuthContext.tsx')).not.toMatch(/profile_note_updated_at:\s/);
   });
-  it('host dashboard: unread count by match_id, ratings from property_reviews', () => {
-    const s = read('screens/host/HostDashboardScreen.tsx');
+  it("host dashboard reads only existing inquiry and contact sources", () => {
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(file('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const s = file('components/host/HostDashboardD3.tsx');
     expect(s).not.toContain(".in('group_id', groupIds)");
-    expect(s).toContain(".from('property_reviews')");
     expect(s).not.toContain(".from('reviews')");
+    expect(s).toContain(".select('id, first_name, display_name')");
+    expect(s).toContain('getReceivedInterestCards(user.id)');
+    expect(s).toContain('fetchHostListingContacts(user.id)');
+    expect(file('navigation/HostTabNavigator.tsx')).toContain('unreadMessageCount');
   });
   it('deck asks for the most recently active renters first', () => {
     expect(read('services/discoverService.ts')).toContain("query.order('last_active_at', { ascending: false, nullsFirst: false }).limit(100)");

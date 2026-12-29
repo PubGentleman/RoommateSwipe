@@ -63,11 +63,15 @@ describe('fix 03: client matches the live schema', () => {
     expect(sql).toContain('full_name');
   });
   it('host accept paths no longer insert notifications from the browser (service-role-only table)', () => {
-    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/host/HostInquiriesScreen.tsx', 'screens/host/HostDashboardScreen.tsx']) {
+    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/host/HostInquiriesScreen.tsx']) {
       const s = read(f);
       expect(s, f).toContain('notifyMatchAccepted');
       expect(s, f).not.toMatch(/from\('notifications'\)\.insert\(\{\s*user_id: (card\.renterId|i\.senderId)/);
     }
+    const dash = read('components/host/HostDashboardD3.tsx');
+    expect(read('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    expect(dash).toContain("await acceptInterestCard(user.id, inq.id, inq.senderId, { listingId: inq.listingId })");
+    expect(dash).not.toMatch(/from\('notifications'\)\s*\.\s*(insert|upsert)/);
   });
   it('payment methods page reads no non-existent columns and uses the portal', () => {
     const s = read('screens/web/WebPaymentMethodsScreen.tsx');

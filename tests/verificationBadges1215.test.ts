@@ -36,7 +36,10 @@ describe('verification badges 1215', () => {
     expect(sql).not.toMatch(/u\.verification/);
   });
   it('hosts see badges and the Verified renters only filter on browse + interested renters (web + app)', () => {
-    for (const f of ['screens/web/host/WebHostBrowseRentersScreen.tsx', 'screens/host/BrowseRentersScreen.tsx', 'screens/web/WebHostInquiriesScreen.tsx', 'screens/host/HostInquiriesScreen.tsx']) {
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    // D3 banned the copy "verified" on the host swipe deck.
+    expect(read('components/host/HostRoommatesDeckD3.tsx')).not.toMatch(/VerifiedOnlyToggle|VerificationStatusChips/);
+    for (const f of ['screens/host/BrowseRentersScreen.tsx', 'screens/web/WebHostInquiriesScreen.tsx', 'screens/host/HostInquiriesScreen.tsx']) {
       expect(read(f), f).toContain('VerifiedOnlyToggle');
       expect(read(f), f).toContain('isVerifiedStatus(verificationStatuses[');
       expect(read(f), f).toContain('VerificationStatusChips');

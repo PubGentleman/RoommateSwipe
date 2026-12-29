@@ -1,3 +1,5 @@
+import d3Fs from 'fs';
+import d3Path from 'path';
 /** Dec 24 2026 gender fixes: opt-in toggles OFF by default, Non-binary, live-in host gate, host leaks, AI stripping. */
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -140,12 +142,13 @@ describe('live-in host gender gate', () => {
     }
     expect(read('components/LiveInHostGenderSettingsToggle.tsx')).toContain('useState(false)');
   });
-  it('Browse renters gates labels and chips on genderActive and clears the filter when inactive', () => {
-    const src = read('screens/web/host/WebHostBrowseRentersScreen.tsx');
-    expect(src).toContain('{genderActive ? (');
-    expect(src).toContain('if (!genderActive && genderFilter !== \'any\') setGenderFilter(\'any\')');
-    expect(src).toContain('if (!genderActive || !selectedListing?.id) { setGenderLabels(new Map()); return; }');
-    expect(src).toContain('genderActive && genderLabels.get(');
+  it("D3 host deck never shows, filters, or scores gender", () => {
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(file('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    for (const f of ['components/host/HostRoommatesDeckD3.tsx', 'components/host/HostGroupsDeckD3.tsx']) {
+      const src = file(f).replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+      expect(src, f).not.toMatch(/gender/i);
+    }
   });
 });
 
@@ -156,8 +159,11 @@ describe('(d) host screens never query or show age / occupation / gender by defa
     }
   });
   it('WebHostBrowseRentersScreen uses the host-safe select and shows no age or occupation', () => {
-    const src = noComments(read('screens/web/host/WebHostBrowseRentersScreen.tsx'));
-    expect(src).toContain('USER_WITH_PROFILE_HOST_SAFE_SELECT');
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    const src = noComments(read('components/host/HostRoommatesDeckD3.tsx'));
+    expect(src).toContain('.select(HOST_DECK_SELECT)');
+    expect(src).toContain('buildHostSafeRenterCard(r)');
+    expect(src).not.toMatch(/\b(age|birthday|occupation|zodiac_sign|gender)\b/);
     expect(src).not.toMatch(/\bu\.(gender|age|occupation|what_i_do|zodiac_sign)\b/);
     expect(src).not.toMatch(/\b(r|selected)\.(age|occupation)\b/);
     expect(src).not.toContain('genderDisplayLabel');
