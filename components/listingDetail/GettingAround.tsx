@@ -5,11 +5,13 @@ import { BatchIcon } from './BatchIcons';
 import { BODY, DISPLAY, MtaBullets } from './BatchPrimitives';
 import { listingStations, spotlightPoint, stationLabel, type SpotlightListing } from '../../utils/areaSpotlight';
 import { fetchNearestCitiBike, type CitiBikeDock } from '../../services/citiBikeService';
+import { LocationMiniMap } from './LocationMiniMap';
 
-/** Location & transit "Getting around": each station once, then the CitiBike walk time (never live counts). */
+/** Location & transit: Option A mini map (exact listing pin), else the "Getting around" rows. CitiBike shows walk time only (never live counts). */
 export function GettingAround({ listing, desktop, isDark, fallbackLines }: { listing: SpotlightListing; desktop?: boolean; isDark?: boolean; fallbackLines?: string[] }) {
   const P = apartmentDetailD3(!!isDark);
   const stations = useMemo(() => listingStations(listing, 3), [listing]);
+  const mapStations = useMemo(() => listingStations(listing, 6), [listing]);
   const point = spotlightPoint(listing);
   const lat = point && !point.approx ? point.lat : null;
   const lng = point && !point.approx ? point.lng : null;
@@ -22,6 +24,9 @@ export function GettingAround({ listing, desktop, isDark, fallbackLines }: { lis
     return () => { alive = false; };
   }, [lat, lng]);
   const areaLines = !stations.length && fallbackLines?.length ? fallbackLines : [];
+  if (lat != null && lng != null) {
+    return <LocationMiniMap listingId={listing.id ?? null} origin={{ lat, lng }} stations={mapStations} dock={dock} desktop={desktop} isDark={isDark} />;
+  }
   if (!stations.length && !areaLines.length && !dock) return null;
   return (
     <View style={st.wrap} testID="getting-around">

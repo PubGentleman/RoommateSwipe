@@ -10,6 +10,8 @@ import {
 } from '../../utils/areaSpotlight';
 import { fetchPublicSpotlight, fetchSpotlightPlaces } from '../../services/areaSpotlightService';
 import { fetchLiveCitiBike, type CitiBikeLive } from '../../services/citiBikeService';
+import { registerAreaSpotlightTarget } from '../../utils/areaSpotlightFocus';
+import { scrollNearestAncestor } from '../../utils/scrollNearestAncestor';
 import { safeInitials } from '../../utils/displayName';
 
 const catLabel = (c: SpotlightCategory) => SPOTLIGHT_CATEGORIES.find((x) => x.key === c)!.label;
@@ -308,8 +310,36 @@ export function AreaSpotlightCard({ listing, hostName, desktop, isDark }: { list
   }, [lat, lng, stored]);
 
   const spotlight = useMemo(() => buildAreaSpotlight(listing, places, stored), [listing, places, stored]);
-  if (!point || stored === undefined || stored?.status === 'hidden') return null;
-  return <AreaSpotlightView spotlight={spotlight} expanded={expanded} onExpandedChange={setExpanded} hostName={hostName} desktop={desktop} isDark={isDark} loadingPlaces={loading} />;
+  const cardRef = useRef<any>(null);
+  const shown = !!point && stored !== undefined && stored?.status !== 'hidden';
+  // Lets the Location mini map open this card (expand + scroll into view).
+  useEffect(() => {
+    if (!shown) return;
+    return registerAreaSpotlightTarget({
+      open: () => {
+        setExpanded(true);
+        setTimeout(() => {
+          try {
+            const node: any = cardRef.current;
+            if (Platform.OS === 'web') {
+              const el: any = node && typeof node.scrollIntoView === 'function' ? node : null;
+              el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+            } else if (node?.measureInWindow) {
+              node.measureInWindow((_x: number, y: number) => {
+                if (Number.isFinite(y)) scrollNearestAncestor(node, y);
+              });
+            }
+          } catch { /* scrolling is best effort */ }
+        }, 80);
+      },
+    });
+  }, [shown]);
+  if (!shown) return null;
+  return (
+    <View ref={cardRef} collapsable={false}>
+      <AreaSpotlightView spotlight={spotlight} expanded={expanded} onExpandedChange={setExpanded} hostName={hostName} desktop={desktop} isDark={isDark} loadingPlaces={loading} />
+    </View>
+  );
 }
 
 const st = StyleSheet.create({

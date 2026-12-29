@@ -1,3 +1,4 @@
+import { showTransitOverride } from '../../utils/locationMiniMap';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import { getAuthUser } from '../../lib/authUser';
@@ -616,7 +617,7 @@ export default function WebListingDetailScreen() {
           <Text style={st.subNote}>Estimated by subway and walking from your private work location. Buses and exact door-to-door times are not included.</Text>
         </View>
       ) : null}
-      {property.transitInfo?.manualOverride ? <Text style={st.subNote}>{enforcePiProximity(String(property.transitInfo.manualOverride))}</Text> : null}
+      {showTransitOverride(property as any) ? <Text style={st.subNote}>{enforcePiProximity(String(property.transitInfo?.manualOverride))}</Text> : null}
       {hasScores ? (
         <View style={{ marginTop: 14 }}>
           <Text style={st.subHead}>Neighborhood scores</Text>
