@@ -49,6 +49,99 @@ AS $function$
   ORDER BY k.key;
 $function$;
 
+-- Restore the database functions that the migration replaced.
+CREATE OR REPLACE FUNCTION private.gender_pref_allows(pref text, own text, cand text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case
+    when pref = 'any' then true
+    when cand is null or cand in ('prefer_not_to_say', 'self_describe') then null
+    when pref = 'female_only' then cand = 'woman'
+    when pref = 'male_only' then cand = 'man'
+    when pref = 'nonbinary_only' then cand = 'nonbinary'
+    when pref = 'women_and_nonbinary' then cand in ('woman', 'nonbinary')
+    when pref = 'same_gender' then case when own is null then null else cand = own end
+    else null end
+$function$;
+
+CREATE OR REPLACE FUNCTION private.norm_gender_pref(v text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select case when v in ('female_only', 'male_only', 'same_gender', 'women_and_nonbinary', 'nonbinary_only') then v else 'any' end
+$function$;
+
+CREATE OR REPLACE FUNCTION private.reports_insert_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL THEN RETURN NEW; END IF;
+  IF private.is_staff(v_uid) THEN RETURN NEW; END IF;  -- staff = public.admin_users
+  NEW.status := 'pending';
+  NEW.moderator_id := NULL;
+  NEW.resolution_note := NULL;
+  NEW.resolved_at := NULL;
+  NEW.created_at := now();
+  NEW.severity := CASE
+    WHEN NEW.reason IN ('scam_fraud', 'scam', 'underage', 'Scam or fraud') THEN 'critical'
+    WHEN NEW.reason IN ('harassment', 'discriminatory', 'impersonation', 'fake_listing', 'Harassment', 'Fake or misleading listing') THEN 'high'
+    WHEN NEW.reason IN ('fake_profile', 'fake_photos', 'stolen_photos', 'inappropriate', 'Fake profile', 'Inappropriate content') THEN 'medium'
+    ELSE 'low' END;
+  RETURN NEW;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.enforce_listing_fair_housing_gate()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare htype text;
+begin
+  select u.host_type into htype from public.users u where u.id = new.host_id;
+  if coalesce(htype, 'individual') <> 'individual' then
+    new.host_lives_in := false;
+  end if;
+  if not (new.room_type in ('room','shared_room')
+          and new.host_lives_in is true
+          and coalesce(htype, 'individual') = 'individual'
+          and new.not_publicly_assisted_attested_at is not null)
+     or coalesce(new.preferred_tenant_gender, 'any') not in ('female_only','male_only') then
+    new.preferred_tenant_gender := 'any';
+  end if;
+  new.requires_background_check := false;  -- Legal A3
+  return new;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.listings_sync_listing_type()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare rt text := lower(btrim(coalesce(new.room_type, '')));
+declare lt text := lower(btrim(coalesce(new.listing_type, '')));
+begin
+  if rt in ('entire', 'entire_apartment', 'entire_unit', 'entire_place', 'entire place', 'apartment', 'whole', 'studio') then
+    new.listing_type := 'entire_apartment';
+  elsif rt in ('private', 'private_room', 'room', 'shared', 'shared_room') then
+    new.listing_type := 'room';
+  elsif lt in ('shared_room', 'private_room', 'roommate') then
+    new.listing_type := 'room';
+  elsif lt = 'entire' then
+    new.listing_type := 'entire_apartment';
+  end if;
+  return new;
+end $function$;
+
 -- 3. Clear any new preference values and coerce room_in_host_home back to room before restoring constraints
 UPDATE public.listings
    SET preferred_tenant_gender = 'any'

@@ -42,6 +42,25 @@ export interface A1CardData extends SpotlightListing {
   sharedHomeGenderPref?: string | null;
 }
 
+// Only the sanitized preference mapped for an attested shared-home listing reaches the card.
+export function a1SharedHomeFromListing(p: any): Pick<A1CardData, 'hostLivesIn' | 'liveInAttested' | 'liveInPrefSuspended' | 'sharedHomeGenderPref'> {
+  if (!p || isWholeUnit(p) || !p.sharedHomeGenderPref) return {};
+  const listingType = p.listing_type ?? p.listingType;
+  if (!formatSharedHomePreferenceChip({
+    listingType,
+    liveInAttested: p.liveInAttested,
+    hostLivesIn: p.hostLivesIn,
+    liveInPrefSuspended: p.liveInPrefSuspended,
+    preferredTenantGender: p.sharedHomeGenderPref,
+  })) return {};
+  return {
+    hostLivesIn: true,
+    liveInAttested: true,
+    liveInPrefSuspended: false,
+    sharedHomeGenderPref: p.sharedHomeGenderPref,
+  };
+}
+
 export function a1FromProperty(p: any, roomsPrice?: string | null): A1CardData {
   const whole = isWholeUnit(p);
   return {
@@ -53,10 +72,7 @@ export function a1FromProperty(p: any, roomsPrice?: string | null): A1CardData {
     address: p.address, neighborhood: p.neighborhood, city: p.city, coordinates: p.coordinates, transitInfo: p.transitInfo,
     amenities: p.amenities, description: p.description, noFee: p.noFee ?? p.no_fee, brokerFee: p.brokerFee ?? p.broker_fee,
     boosted: !!(p.listingBoost?.isActive && new Date(p.listingBoost.expiresAt) > new Date()),
-    hostLivesIn: p.hostLivesIn ?? false,
-    liveInAttested: p.liveInAttested === true,
-    liveInPrefSuspended: p.liveInPrefSuspended === true,
-    sharedHomeGenderPref: p.sharedHomeGenderPref ?? null,
+    ...a1SharedHomeFromListing(p),
   };
 }
 
