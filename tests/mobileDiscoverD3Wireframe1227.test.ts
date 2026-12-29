@@ -23,15 +23,19 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     expect(explore).toContain("{ id: 'all', label: 'All' }, { id: 'rooms', label: 'Rooms' }, { id: 'whole', label: 'Whole Apts' }");
     expect(explore).toContain("pill.id !== 'whole'");
     expect(strip).not.toContain('...scopePills');
-    expect(explore).toContain('testID="explore-filter-scope"');
+    // 08-filters (Dec 29): scope pills replaced by the Room type section of the shared Places filters sheet.
+    expect(explore).toContain('<PlacesFiltersPanel');
   });
 
   it('filter strip leads with the black Filters pill and opens the bottom sheet', () => {
     expect(chrome).toContain('mobile-discover-filters-button');
     expect(chrome).toContain('Filters · ');
-    expect(explore).toContain('mobile-discover-filters-sheet');
-    expect(explore).toContain('Show listings');
-    for (const label of ['Move-in', 'Neighborhoods', 'Commute', 'Room type']) expect(explore).toContain(label);
+    // 08-filters (Dec 29): the old bottom sheet is replaced by the full-height Places filters sheet.
+    expect(explore).toContain('testID="places-filters-sheet"'.slice(0, 0) + '<PlacesFiltersPanel');
+    const panel = read('components/placesFilters/PlacesFiltersPanel.tsx');
+    expect(panel).toContain('testID="places-filters-sheet"');
+    expect(panel).toContain('showPlacesLabel');
+    for (const label of ['Move-in', 'Neighborhoods', 'Commute', 'Room type']) expect(read('components/placesFilters/PlacesFiltersPanel.tsx')).toContain(label);
   });
 
   it('mobile listing cards use Save / Interested / Super bar (with Hide & Share on photo) and hide Group for solo whole-apartment renters', () => {

@@ -224,7 +224,8 @@ describe('Fix 6 + 8 + 9 + 10: polish', () => {
   it('scope=whole shows "Whole Apartments", hides room chips, and shortens the mobile placeholder', () => {
     const explore = read('screens/web/WebExploreScreen.tsx');
     expect(explore).toContain("hubScope === 'whole' ? 'Whole Apartments'");
-    expect(explore).toContain("wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter");
+    // 08-filters (Dec 29): room type lives in the shared Places filters sheet.
+    expect(explore).toContain('<PlacesFiltersPanel');
     expect(explore).toContain('placeholder={compactMobile ? "Search NYC rooms" : isNarrow ? "Search NYC" : "Search neighborhoods or areas"}');
   });
 

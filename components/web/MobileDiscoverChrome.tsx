@@ -128,9 +128,7 @@ export function MobileDiscoverFilterStrip({
         >
           <Feather name="sliders" size={15} color="#FFFFFF" />
           <Text style={st.filtersPillText}>{count > 0 ? `Filters · ${count}` : 'Filters'}</Text>
-          {count > 0 ? (
-            <View style={st.countBadge}><Text style={st.countBadgeText}>{count}</Text></View>
-          ) : null}
+          {/* 08-filters: the duplicate count badge next to 'Filters · N' is removed. */}
         </Pressable>
         {chips.map((chip) => (
           <Pressable
