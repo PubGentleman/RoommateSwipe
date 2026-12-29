@@ -693,7 +693,7 @@ export default function WebRoommateDetailScreen() {
         }}
       >
         <Text style={s.piMarkTiny}>π</Text>
-        <Text style={[s.btnAiText, { color: D3.ink }]} numberOfLines={1}>Ask AI about {firstName}</Text>
+        <Text style={[s.btnAiText, { color: '#C62F28' }]} numberOfLines={1}>Ask AI about {firstName}</Text>
       </Pressable>
     </View>
   );
@@ -982,19 +982,19 @@ const s = StyleSheet.create({
   upgradeLinkText: { color: D3.link, fontWeight: '700', fontSize: 14, textDecorationLine: 'underline' },
 
   piCard: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: D3.border, overflow: 'hidden', ...cardShadow },
-  piCardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: D3.amberBg, borderBottomWidth: 1, borderBottomColor: D3.amberBorder },
-  piMark: { width: 32, height: 32, borderRadius: 10, backgroundColor: D3.amber, alignItems: 'center', justifyContent: 'center' },
-  piMarkText: { fontSize: 18, fontWeight: '800', color: D3.ink },
+  piCardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#FFF1EF', borderBottomWidth: 1, borderBottomColor: '#FF5A4A' },
+  piMark: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
+  piMarkText: { fontSize: 18, fontWeight: '800', color: '#C62F28' },
   piCardTitle: { fontSize: 14, fontWeight: '800', color: D3.ink, letterSpacing: 0.8, textTransform: 'uppercase' },
   piScore: { fontSize: 18, fontWeight: '800', color: D3.ink },
-  piScoreLabel: { fontSize: 14, fontWeight: '600', color: D3.concern },
+  piScoreLabel: { fontSize: 14, fontWeight: '600', color: '#C62F28' },
   piCardBody: { padding: 16 },
 
   bioText: { fontSize: 15, lineHeight: 25, color: D3.ink },
 
-  piSection: { marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: D3.amberBg, borderLeftWidth: 3, borderLeftColor: D3.amber },
+  piSection: { marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: '#FFF1EF', borderLeftWidth: 3, borderLeftColor: '#FF5A4A' },
   piHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  piHeaderText: { fontSize: 14, fontWeight: '800', color: D3.concern, letterSpacing: 0.3 },
+  piHeaderText: { fontSize: 14, fontWeight: '800', color: '#C62F28', letterSpacing: 0.3 },
   piText: { fontSize: 14, lineHeight: 22, color: D3.ink, fontStyle: 'italic' },
 
   lifeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
@@ -1020,9 +1020,9 @@ const s = StyleSheet.create({
 
   aiBtnRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
   btnAi: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3.border },
-  btnPi: { backgroundColor: D3.amberBg, borderColor: D3.amberBorder },
+  btnPi: { backgroundColor: '#FFE9E6', borderColor: '#FF5A4A', borderRadius: 999 },
   btnAiText: { fontSize: 14, fontWeight: '700', color: D3.link },
-  piMarkTiny: { fontSize: 15, fontWeight: '800', color: D3.concern },
+  piMarkTiny: { fontSize: 15, fontWeight: '800', color: '#C62F28' },
   whyPanel: { marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: '#FAFAFB', borderWidth: 1, borderColor: D3.hair },
   whyClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 

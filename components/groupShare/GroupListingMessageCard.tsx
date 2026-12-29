@@ -167,7 +167,7 @@ export function GroupListingMessageCard({
 
   return (
     <View style={[s.card, compact && { width: 250 }]} testID="group-listing-card">
-      <Pressable onPress={() => openListing(navigation, listing.id)} accessibilityRole="button" accessibilityLabel={'Open listing: ' + listing.title} testID="group-listing-card-open">
+      <Pressable onPress={() => openListing(navigation, listing.id)} accessibilityRole="button" accessibilityLabel={'Open listing: ' + listing.title} style={{ width: '100%', minWidth: 0 }} testID="group-listing-card-open">
         {listing.photo ? (
           <Image source={{ uri: listing.photo }} style={s.photo} resizeMode="cover" accessibilityLabel={listing.title} />
         ) : (
@@ -179,11 +179,11 @@ export function GroupListingMessageCard({
             {onList ? <View style={s.pill}><Text style={s.pillText}>On Shortlist</Text></View> : null}
           </View>
           <Text style={s.title} numberOfLines={2}>{listing.title}</Text>
-          <Text style={s.meta} numberOfLines={1}>{[beds, place].filter(Boolean).join(' · ')}</Text>
+          <Text style={s.meta} numberOfLines={3}>{[beds, place].filter(Boolean).join(' · ')}</Text>
           {stop ? (
             <View style={s.stopRow}>
               <Feather name="navigation" size={13} color={MUTED} />
-              <Text style={s.stop} numberOfLines={1}>{stop}</Text>
+              <Text style={s.stop} numberOfLines={2}>{stop}</Text>
             </View>
           ) : null}
         </View>
@@ -213,7 +213,7 @@ export function GroupListingMessageCard({
                 style={[s.voteBtn, mine === v && s.voteBtnOn]}
                 testID={'group-listing-card-vote-' + v}
               >
-                <Text style={s.voteText} numberOfLines={1}>{(v === 'yes' ? '👍 Yes' : v === 'maybe' ? '🤔 Maybe' : '👎 No') + ' · ' + (tally?.[v] ?? 0)}</Text>
+                <Text style={s.voteText} numberOfLines={2}>{(v === 'yes' ? '👍 Yes' : v === 'maybe' ? '🤔 Maybe' : '👎 No') + ' · ' + (tally?.[v] ?? 0)}</Text>
               </Pressable>
             ))}
           </View>
@@ -236,7 +236,7 @@ export function ListingLinkText({ segments, color, onOpen }: { segments: Array<{
 }
 
 const s = StyleSheet.create({
-  card: { width: 280, maxWidth: '100%', alignSelf: 'stretch', backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: LINE, overflow: 'hidden' },
+  card: { width: '100%', maxWidth: '100%', minWidth: 0, alignSelf: 'stretch', backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: LINE, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center', minHeight: 80 },
   unavailable: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, flexWrap: 'wrap' },
   unavailableText: { color: MUTED, fontSize: 14, flexShrink: 1 },
@@ -245,7 +245,7 @@ const s = StyleSheet.create({
   photo: { width: '100%', height: 140, backgroundColor: '#F1F1F4' },
   photoEmpty: { alignItems: 'center', justifyContent: 'center' },
   body: { padding: 12, gap: 3 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   price: { fontSize: 17, fontWeight: '800', color: INK },
   pill: { backgroundColor: '#FFE9E6', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   pillText: { fontSize: 12, fontWeight: '800', color: '#9E241E' },
@@ -258,9 +258,9 @@ const s = StyleSheet.create({
   shortBtnOn: { backgroundColor: '#FFD2CC' },
   shortText: { color: INK, fontWeight: '800', fontSize: 14 },
   voteRow: { flexDirection: 'row', gap: 6 },
-  voteBtn: { flex: 1, minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  voteBtn: { flex: 1, minWidth: 0, minHeight: 40, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   voteBtnOn: { borderColor: palette.coral, backgroundColor: '#FFF1EF' },
-  voteText: { fontSize: 12, fontWeight: '700', color: INK },
+  voteText: { fontSize: 12, fontWeight: '700', color: INK, textAlign: 'center' },
   note: { paddingHorizontal: 12, paddingBottom: 10, fontSize: 13, color: MUTED },
 });
 

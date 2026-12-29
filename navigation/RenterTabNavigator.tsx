@@ -35,6 +35,7 @@ import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
 import { palette } from '../constants/tokens';
 import { NativeRenterShellProvider } from '../components/NativeRenterChrome';
+import { isChatTabRoute, useChatFocused } from '../utils/chatLayout';
 import { DiscoverEmbedProvider } from '../contexts/DiscoverEmbedContext';
 export type RenterTabParamList = {
   Pi: undefined;
@@ -80,6 +81,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const groupsHidden = !tabOrder.includes('Groups');
   const roommatesHidden = !tabOrder.includes('Roommates');
   const focusedTab = state.routes[state.index]?.name;
+  const chatFocused = useChatFocused();
+  const inChat = chatFocused || isChatTabRoute(state.routes[state.index]);
   useEffect(() => {
     if (roommatesHidden && focusedTab === 'Roommates') {
       try { navigation.navigate('Discover' as any); } catch { /* ignore */ }
@@ -92,6 +95,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: visibility ? visibility.offset.value : 0 }],
   }));
+
+  if (inChat) return null;
 
   return (
     <Animated.View style={[tabStyles.wrapper, { paddingBottom: insets.bottom }, animatedStyle]}>
@@ -142,8 +147,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             <Pressable key={route.key} onPress={onPress} style={tabStyles.tab}>
               <View>
                 {route.name === 'Pi' ? (
-                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#111111', fontWeight: '800', fontSize: 15 }}>π</Text>
+                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#C62F28', fontWeight: '800', fontSize: 15 }}>π</Text>
                   </View>
                 ) : (
                 <Feather name={config.icon as any} size={22} color={iconColor} />
@@ -460,6 +465,8 @@ export const RenterTabNavigator = () => {
   const showApartmentGroup = isApartmentSeeker;
 
   const [shellRoute, setShellRoute] = useState('Discover');
+  const [shellChat, setShellChat] = useState(false);
+  const chatFocused = useChatFocused();
 
   const tabKey = (showRoommates ? 'full' : showMyGroup ? 'group' : showApartmentGroup ? 'apt-group' : 'lite') + (isWideDesktop ? '-sidebar' : isDesktop ? '-web' : '');
 
@@ -497,8 +504,8 @@ export const RenterTabNavigator = () => {
     <View style={{ flex: 1 }}>
     {isDesktop ? <MarketplaceTopBar /> : null}
     {/* Mobile web: the D3 top bar is position:fixed at the top, so this banner sat hidden behind it and left a blank gap above Filters. */}
-    {Platform.OS === 'web' && !isDesktop ? null : <VerificationBanner />}
-    <NativeRenterShellProvider routeName={shellRoute}>
+    {Platform.OS === 'web' && !isDesktop ? null : (shellChat || chatFocused) && Platform.OS !== 'web' ? null : <VerificationBanner />}
+    <NativeRenterShellProvider routeName={shellRoute} hideTopBar={shellChat}>
     <Tab.Navigator
       key={tabKey}
       screenListeners={{
@@ -506,6 +513,7 @@ export const RenterTabNavigator = () => {
           const st = e?.data?.state;
           const name = st?.routes?.[st.index]?.name;
           if (name) setShellRoute(name);
+          if (st) setShellChat(isChatTabRoute(st.routes?.[st.index]));
         },
       }}
       initialRouteName="Discover"

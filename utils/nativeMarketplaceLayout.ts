@@ -24,10 +24,10 @@ export const NATIVE_D3_TOKENS = {
   onCoral: LIGHT.onCoral,          // #111111 (never white on coral)
   coralText: LIGHT.coralText,      // #C62F28
   coralTint: LIGHT.coralTint,      // #FFE9E6
-  piAmber: LIGHT.amber,            // #FFB000
-  onPiAmber: LIGHT.onAmber,        // #111111
-  piAmberText: LIGHT.amberText,    // #7A4B00
-  piAmberTint: LIGHT.amberTint,    // #FFF1D6
+  piAmber: '#FFE9E6',              // coral Pi pill
+  onPiAmber: '#C62F28',
+  piAmberText: '#C62F28',
+  piAmberTint: '#FFE9E6',
   cardRadius: rhomeTokens.radius.card, // 16
   pillRadius: rhomeTokens.radius.pill, // 999
 } as const;

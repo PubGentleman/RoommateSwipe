@@ -18,9 +18,9 @@ import type { RefinementQuestion } from '../utils/refinementQuestions';
 import type { RoommateProfile, User, Message, Group, Conversation } from '../types/models';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
-/** Pi brand accent: flat amber #FFB000 (Direction A). Coral and PI_ACCENT are retired for Pi. */
+/** Pi brand accent: Rhome coral (Dec 29 2026). */
 import { palette } from '../constants/tokens';
-export const PI_ACCENT = '#FFB000';
+export const PI_ACCENT = '#FF5A4A';
 const ACCENT = PI_ACCENT;
 /** Ink for text/icons drawn on the amber accent (white on amber fails contrast). */
 const PI_INK = '#111111';
@@ -764,7 +764,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
                 onDismiss();
               }}
             >
-              <Text style={styles.chipText} numberOfLines={2}>{chip}</Text>
+              <Text style={[styles.chipText, { color: '#C62F28' }]} numberOfLines={2}>{chip}</Text>
             </Pressable>
           ))}
         </View>
@@ -995,10 +995,10 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
               You're appearing in all relevant searches. Keep swiping!
             </Text>
             <Pressable
-              style={[styles.reminderFixBtn, { marginTop: Spacing.lg, backgroundColor: GREEN }]}
+              style={[styles.reminderFixBtn, { marginTop: Spacing.lg, backgroundColor: GREEN, borderColor: GREEN }]}
               onPress={onDismiss}
             >
-              <Text style={styles.reminderFixText}>Got it</Text>
+              <Text style={[styles.reminderFixText, { color: '#111111' }]}>Got it</Text>
             </Pressable>
           </View>
         </View>
@@ -1036,7 +1036,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
               }}
             >
               <Text style={styles.reminderFixText}>Fix</Text>
-              <Feather name="arrow-right" size={12} color="#fff" />
+              <Feather name="arrow-right" size={12} color="#C62F28" />
             </Pressable>
           </View>
         ))}
@@ -1522,10 +1522,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   suggestionChip: {
     borderWidth: 1,
     borderColor: ACCENT,
-    borderRadius: 12,
+    borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: 'transparent',
+    backgroundColor: '#FFE9E6',
   },
   chipText: {
     color: 'rgba(255,255,255,0.85)',
@@ -1839,13 +1839,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: ACCENT,
-    borderRadius: 10,
+    backgroundColor: '#FFE9E6',
+    borderWidth: 1,
+    borderColor: '#FF5A4A',
+    borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   reminderFixText: {
-    color: theme.text,
+    color: '#C62F28',
     fontSize: 13,
     fontWeight: '700',
   },

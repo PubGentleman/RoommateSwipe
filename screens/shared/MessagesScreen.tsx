@@ -928,8 +928,8 @@ export const MessagesScreen = () => {
             style={styles.aiConvRow}
             onPress={handleAIAssistantPress}
           >
-            <LinearGradient colors={['#FFB000', '#FFB000']} style={styles.aiConvAvatar}>
-              <Feather name="cpu" size={22} color={theme.text} />
+            <LinearGradient colors={['#FFE9E6', '#FFE9E6']} style={[styles.aiConvAvatar, { borderWidth: 1, borderColor: '#FF5A4A' }]}>
+              <Feather name="cpu" size={22} color="#C62F28" />
             </LinearGradient>
             <View style={styles.aiConvContent}>
               <View style={styles.convTopRow}>

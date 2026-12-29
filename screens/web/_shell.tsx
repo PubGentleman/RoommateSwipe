@@ -1,6 +1,8 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWebChatKeyboard } from '../../hooks/useWebChatKeyboard';
 import { a11yState } from '../../utils/a11y';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SidebarFrame, useSidebarInsets } from '../../components/web/SidebarPanel';
@@ -258,7 +260,7 @@ function ContextualSidebar() {
 
 import { WebToastHost } from '../../components/WebToastHost';
 
-export function WebPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
+export function WebPage({ children, bg, focusedChat = false }: { children: React.ReactNode; bg?: string; focusedChat?: boolean }) {
   const insets = useSidebarInsets();
   const showOwnSidebar = Platform.OS === 'web';
 
@@ -276,11 +278,12 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
         return <AgentShell>{children}</AgentShell>;
       }
       const { HostShell } = require('./host/_shell');
-      return <HostShell>{children}</HostShell>;
+      return focusedChat ? <HostShell focusedChat noPadding scroll={false}>{children}</HostShell> : <HostShell>{children}</HostShell>;
     }
   }
 
   const signedIn = !!((() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })()?.user);
+  if (focusedChat) return <FocusedChatPage bg={bg}>{children}</FocusedChatPage>;
   return (
     <View style={{ flex: 1, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, paddingBottom: signedIn && insets.paddingLeft === 0 ? 64 : 0, backgroundColor: bg || C.bg2 }}>
       {showOwnSidebar ? <ContextualSidebar /> : null}
@@ -290,4 +293,33 @@ export function WebPage({ children, bg }: { children: React.ReactNode; bg?: stri
   );
 }
 
+function useAuthUser() {
+  const { useAuth: authHook } = require('../../contexts/AuthContext');
+  return authHook()?.user;
+}
+
+/** Mobile web chats are full-screen. Desktop keeps its split view and site navigation. */
+function FocusedChatPage({ children, bg }: { children: React.ReactNode; bg?: string }) {
+  const insets = useSidebarInsets();
+  const safe = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const narrow = Platform.OS === 'web' && width < 768;
+  const keyboard = useWebChatKeyboard(narrow);
+  const signedIn = !!useAuthUser();
+  if (narrow) {
+    return (
+      <View testID="web-focused-chat" style={{ flex: 1, minHeight: 0, maxHeight: '100dvh' as any, paddingTop: safe.top, paddingBottom: keyboard || safe.bottom, backgroundColor: bg || C.bg2, overflow: 'hidden' }}>
+        <WebToastHost />
+        {children}
+      </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, minHeight: 0, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, paddingBottom: signedIn && insets.paddingLeft === 0 ? 64 : 0, backgroundColor: bg || C.bg2 }}>
+      {Platform.OS === 'web' ? <ContextualSidebar /> : null}
+      <WebToastHost />
+      {children}
+    </View>
+  );
+}
 

@@ -32,12 +32,12 @@ export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', siz
       }}
     >
       <LinearGradient
-        colors={['#FFB000', '#FFB000']} // Dec 25 2026: Pi is flat amber #FFB000 everywhere (PI_ACCENT and coral retired)
+        colors={['#FFE9E6', '#FFE9E6']} // Dec 29 2026: same coral pill as the top-right Pi button.
         style={styles.gradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <Feather name="cpu" size={iconSize} color="#111111" />
+        <Feather name="cpu" size={iconSize} color="#C62F28" />
         <Text style={styles.label}>Pi</Text>
       </LinearGradient>
     </Pressable>
@@ -49,26 +49,29 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     zIndex: 100,
-    borderRadius: 20,
+    borderRadius: 999,
     overflow: 'hidden',
   },
   inlineContainer: {
-    borderRadius: 20,
+    borderRadius: 999,
     overflow: 'hidden',
+    flexShrink: 0,
   },
   gradient: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    minHeight: 38,
-    borderRadius: 20,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    minHeight: 36,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FF5A4A',
   },
   label: {
     fontSize: MIN_TEXT,
     fontWeight: '800',
-    color: '#111111',
+    color: '#C62F28',
     letterSpacing: 0.5,
   },
 });

@@ -103,10 +103,10 @@ export function PiAskListingBreakdown({ listingId, listing, budget }: { listingI
 
 const st = StyleSheet.create({
   wrap: { marginVertical: 12, gap: 8 },
-  btn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FFB000', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  btnText: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#111111' },
-  panel: { backgroundColor: '#FFF1D6', padding: 12, gap: 8, borderRadius: 16 },
-  paused: { fontSize: 14, lineHeight: 20, color: '#7A4B00', backgroundColor: '#FFF1D6', padding: 8, borderRadius: 12 },
+  btn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btnText: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#C62F28' },
+  panel: { backgroundColor: '#FFF1EF', padding: 12, gap: 8, borderRadius: 16 },
+  paused: { fontSize: 14, lineHeight: 20, color: '#C62F28', backgroundColor: '#FFE9E6', padding: 8, borderRadius: 12 },
   body: { fontSize: 15, lineHeight: 21, color: '#111111' },
   table: { backgroundColor: '#FFFFFF', borderRadius: 12, overflow: 'hidden' },
   tr: { paddingHorizontal: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#E4E6EB', gap: 2 },

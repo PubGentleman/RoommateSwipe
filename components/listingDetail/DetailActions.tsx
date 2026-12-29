@@ -39,8 +39,8 @@ export function FocusedRail({ primaryLabel, onPrimary, actions, children }: { pr
 }
 
 const st = StyleSheet.create({
-  ask: { alignSelf: 'flex-start', marginVertical: 12, minHeight: TAP, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FFB000', flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
-  askText: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#111111' },
+  ask: { alignSelf: 'flex-start', marginVertical: 12, minHeight: TAP, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
+  askText: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: '#C62F28' },
   cta: { minHeight: 52, borderRadius: 12, backgroundColor: D3.coral, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   ctaText: { ...BODY, fontSize: 16, fontWeight: '800', color: '#111111' },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 },

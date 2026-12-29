@@ -348,9 +348,9 @@ export const rhomeTokens = {
     "replaces": "Card index numbering in the top hairline"
   },
   "piBadge": {
-    "fill": "#FFB000",
+    "fill": "#FFE9E6",
     "glyph": "π",
-    "glyphColor": "#111111",
+    "glyphColor": "#C62F28",
     "radius": 8,
     "outlineLight": "none",
     "outlineDark": "none (amber is 9.8:1 on #111111)",

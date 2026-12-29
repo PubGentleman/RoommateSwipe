@@ -488,16 +488,16 @@ function RoomApartmentPreferencesScreen() {
         Describe your ideal living situation in your own words. Pi uses this to find better matches.
       </ThemedText>
       <View style={{
-        backgroundColor: 'rgba(255,176,0,0.06)',
+        backgroundColor: 'rgba(255,90,74,0.06)',
         borderRadius: 14,
         borderLeftWidth: 3,
-        borderLeftColor: palette.amber,
+        borderLeftColor: '#FF5A4A',
         padding: 14,
         marginTop: 16,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-          <Feather name="cpu" size={12} color={palette.amber} />
-          <ThemedText style={{ color: '#7A4B00', fontSize: 14, fontWeight: '700' }}>Pi reads this</ThemedText>
+          <Feather name="cpu" size={12} color="#C62F28" />
+          <ThemedText style={{ color: '#C62F28', fontSize: 14, fontWeight: '700' }}>Pi reads this</ThemedText>
         </View>
         <TextInput
           style={{

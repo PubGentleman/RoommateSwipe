@@ -144,7 +144,12 @@ describe('listing share messages', () => {
   it('renders cards in all three chat screens and keeps Link a property separate', () => {
     for (const f of ['screens/web/WebMessagesScreen.tsx', 'screens/web/WebChatScreen.tsx', 'screens/shared/ChatScreen.tsx']) {
       expect(read(f)).toContain('GroupListingMessageBlock');
-      expect(read(f)).toContain('group-chat-share-apartment');
+      if (f.startsWith('screens/web/')) {
+        expect(read(f)).toContain('<GroupChatShareBar ');
+        expect(read('components/groupShare/GroupChatShareBar.tsx')).toContain('group-chat-share-apartment');
+      } else {
+        expect(read(f)).toContain('group-chat-share-apartment');
+      }
     }
     expect(read('screens/shared/ChatScreen.tsx')).toContain("'Link a property'");
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('metadata: m.metadata || undefined');

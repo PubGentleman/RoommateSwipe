@@ -11,7 +11,7 @@ import { getGroupById, getGroupMembers, acceptGroupInvite, declineGroupInvite } 
 import type { PreformedGroup, PreformedGroupMember } from '../../types/models';
 
 import { palette } from '../../constants/tokens';
-const PI_AMBER = palette.amber;
+const PI_AMBER = '#C62F28';
 const SCORE_GREEN = '#4ADE80';
 const RED = '#F87171';
 const GRADIENTS: [string, string][] = [
@@ -277,7 +277,7 @@ const s = StyleSheet.create({
   tag: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: C.bg2 },
   tagText: { fontSize: 12, color: C.ink2, fontWeight: '500' },
 
-  piCard: { backgroundColor: 'rgba(255,176,0,0.06)', borderRadius: R.lg, paddingVertical: 16, paddingHorizontal: 18, marginBottom: 24 },
+  piCard: { backgroundColor: 'rgba(255,90,74,0.06)', borderRadius: R.lg, paddingVertical: 16, paddingHorizontal: 18, marginBottom: 24 },
   piLabel: { fontSize: 12, fontWeight: '700', color: PI_AMBER, marginBottom: 6 },
   piText: { fontSize: 13, color: C.ink2, lineHeight: 21 },
 

@@ -178,7 +178,7 @@ export function A1ApartmentCard({ data: d, desktop = false, isDark = false, save
             <View style={st.line3} testID="card-line-address">
               <BatchIcon name="pin" size={15} color={P.muted} />
               <Text style={[st.addr, { color: P.muted }]} numberOfLines={1}>{addr}</Text>
-              {d.boosted ? <Text style={[st.boost, { color: P.piInk }]} numberOfLines={1} testID="card-boosted">BOOSTED</Text> : null}
+              {d.boosted ? <Text style={[st.boost, { color: isDark ? '#FCD34D' : '#5A3A00' }]} numberOfLines={1} testID="card-boosted">BOOSTED</Text> : null}
             </View>
           ) : null}
         </Pressable>

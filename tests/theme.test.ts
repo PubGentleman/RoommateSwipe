@@ -39,11 +39,11 @@ describe('theme palettes: WCAG 4.5:1 text contrast', () => {
     expect(lightColors.primary).toBe('#BD2B24');
     expect(lightColors.buttonText).toBe('#FFFFFF');
   });
-  it('flat amber for Pi in both (violet retired)', () => {
-    expect(lightColors.piFill).toBe('#FFB000');
-    expect(lightColors.onPi).toBe('#111111');
-    expect(darkColors.piFill).toBe('#FFB000');
-    expect(darkColors.onPi).toBe('#111111');
+  it('coral for Pi in both (violet and amber retired)', () => {
+    expect(lightColors.piFill).toBe('#FFE9E6');
+    expect(lightColors.onPi).toBe('#C62F28');
+    expect(darkColors.piFill).toBe('#FFE9E6');
+    expect(darkColors.onPi).toBe('#C62F28');
     expect(lightColors.pi.toLowerCase()).not.toMatch(/^#(a78bfa|6d28d9)$/);
     expect(darkColors.pi.toLowerCase()).not.toMatch(/^#(a78bfa|6d28d9)$/);
   });

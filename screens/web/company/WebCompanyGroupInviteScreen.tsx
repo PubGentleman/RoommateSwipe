@@ -5,7 +5,7 @@ import { Feather } from '../../../components/VectorIcons';
 import { C, R, CompanyShell, Card, Btn, Badge, H1, H2, H3, H4, Sub, Small, Avatar, ProgressBar } from './_shell';
 
 import { palette } from '../../../constants/tokens';
-const PI_AMBER = palette.amber;
+const PI_AMBER = '#C62F28';
 
 const MEMBERS = [
   { i: 'AK', n: 'Alex K.', age: 27, job: 'Designer · $85k/yr', match: 94, c: palette.coral, tags: ['Quiet', 'Pets ok', 'Verified'], note: 'Strong credit, has prior NYC tenant references.' },
@@ -206,9 +206,9 @@ const s = StyleSheet.create({
 
   memberRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   chip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
-  insightBox: { marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: C.amberTint + '60' },
+  insightBox: { marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: '#FFE9E6' },
 
-  piCard: { padding: 18, borderRadius: R.lg, backgroundColor: 'rgba(255,176,0,0.06)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.15)' },
+  piCard: { padding: 18, borderRadius: R.lg, backgroundColor: 'rgba(255,90,74,0.06)', borderWidth: 1, borderColor: 'rgba(255,90,74,0.15)' },
   piHeader: { fontSize: 13, fontWeight: '700', color: PI_AMBER, marginBottom: 10 },
   reasonRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 6 },
   reasonText: { flex: 1, fontSize: 13, color: C.ink2, lineHeight: 19 },

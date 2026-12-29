@@ -261,15 +261,15 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  color: var(--rhome-on-amber);
-  background: var(--rhome-amber);
-  border: none;
-  border-radius: 8px;
+  color: #C62F28;
+  background: #FFE9E6;
+  border: 1px solid #FF5A4A;
+  border-radius: 999px;
   box-shadow: none;
 }
 [data-theme="dark"] .rhome-pi-badge { border-color: transparent; }
 .rhome-pi-panel {
-  background: var(--rhome-amber-tint);
+  background: var(--pi-amber-tint);
   border: none;
   border-radius: var(--rhome-radius-card);
   box-shadow: var(--rhome-shadow);
@@ -316,11 +316,11 @@ html, body {
 }
 
 :root {
-  --pi-amber: var(--rhome-amber);
-  --pi-on-amber: var(--rhome-on-amber);
-  --pi-amber-text: var(--rhome-amber-text);
-  --pi-amber-tint: var(--rhome-amber-tint);
-  --pi-badge-border: transparent;
+  --pi-amber: #FFE9E6;
+  --pi-on-amber: #C62F28;
+  --pi-amber-text: #C62F28;
+  --pi-amber-tint: #FFE9E6;
+  --pi-badge-border: #FF5A4A;
   --pi-border: var(--rhome-rule);
   --pi-border-strong: var(--rhome-border-strong);
   --pi-bg: var(--rhome-bg);
@@ -339,5 +339,7 @@ html, body {
   --pi-text-input: 16px;
 }
 [data-theme="dark"] {
-  --pi-badge-border: var(--rhome-amber);
+  --pi-badge-border: #FF5A4A;
+  --pi-amber-text: #FF8B7F;
+  --pi-amber-tint: rgba(255,90,74,0.14);
 }

@@ -24,7 +24,7 @@ import { hostSafeText } from '../../utils/groupG1';
 const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
-const AMBER_PI = palette.amber;
+const AMBER_PI = '#C62F28';
 const GOLD = '#ffd700';
 
 type ClaimProgress = 'Claimed' | 'Contacted' | 'Applied' | 'Moved in';
@@ -266,7 +266,7 @@ export const PiClaimedGroupDetailScreen = () => {
                   <Pressable
                     style={[
                       styles.stepDot,
-                      isActive ? { backgroundColor: AMBER_PI, borderColor: AMBER_PI } : null,
+                      isActive ? { backgroundColor: '#FFE9E6', borderColor: '#FF5A4A' } : null,
                     ]}
                     onPress={() => {
                       if (idx <= currentIdx + 1) {
@@ -275,7 +275,7 @@ export const PiClaimedGroupDetailScreen = () => {
                     }}
                   >
                     {isActive ? (
-                      <Feather name="check" size={10} color={theme.text} />
+                      <Feather name="check" size={10} color="#C62F28" />
                     ) : null}
                   </Pressable>
                   <Text style={[styles.stepLabel, isActive ? { color: AMBER_PI } : null]}>
@@ -447,7 +447,7 @@ export const PiClaimedGroupDetailScreen = () => {
 
         <View style={styles.actionSection}>
           <Pressable style={styles.primaryBtn} onPress={handleSendIntro}>
-            <Feather name="send" size={16} color={theme.text} />
+            <Feather name="send" size={16} color="#C62F28" />
             <Text style={styles.primaryBtnText}>Send Introduction</Text>
           </Pressable>
 
@@ -623,13 +623,13 @@ const createStyles = (theme: any) => StyleSheet.create({
   actionSection: { marginTop: 24, gap: 10 },
   primaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: AMBER_PI, borderRadius: 12, paddingVertical: 14,
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999, paddingVertical: 14,
   },
-  primaryBtnText: { color: theme.text, fontSize: 15, fontWeight: '600' },
+  primaryBtnText: { color: '#C62F28', fontSize: 15, fontWeight: '600' },
   secondaryBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: AMBER_PI + '15', borderRadius: 12, paddingVertical: 14,
-    borderWidth: 1, borderColor: AMBER_PI + '30',
+    backgroundColor: '#FFE9E6', borderRadius: 999, paddingVertical: 14,
+    borderWidth: 1, borderColor: '#FF5A4A',
   },
   secondaryBtnText: { color: AMBER_PI, fontSize: 15, fontWeight: '600' },
   releaseBtn: {

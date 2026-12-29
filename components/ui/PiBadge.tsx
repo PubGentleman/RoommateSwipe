@@ -14,7 +14,6 @@ export const PI_POWERED_LABEL = 'Pi · Powered by Grok/xAI';
  * Zero PI_ACCENT, zero glow, zero gradient.
  */
 export function PiBadge({ size = 24, mode = 'light' }: { size?: number; mode?: RhomeThemeMode }) {
-  const stroke = 'none';
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32" accessibilityLabel="Pi, powered by Grok/xAI">
       <Rect
@@ -25,12 +24,12 @@ export function PiBadge({ size = 24, mode = 'light' }: { size?: number; mode?: R
         rx="8"
         ry="8"
         fill={rhomeTokens.piBadge.fill}
-        stroke={stroke}
-        strokeWidth={0}
+        stroke="#FF5A4A"
+        strokeWidth={1}
       />
       <G transform="translate(-26.1905 -17.6802) scale(0.082524)">
         <G transform="translate(-76.225 5.331) scale(1.15)">
-          <Path fill="#111111" fillRule="evenodd" d={PI_PATH} />
+          <Path fill={rhomeTokens.piBadge.glyphColor} fillRule="evenodd" d={PI_PATH} />
         </G>
       </G>
     </Svg>
@@ -63,16 +62,16 @@ export function PiTriggerStrip({
       accessibilityLabel={`${title}. ${subtitle}`}
       style={({ pressed }) => [
         s.strip,
-        { backgroundColor: c.amberTint, opacity: pressed ? 0.85 : 1 },
+        { backgroundColor: mode === 'dark' ? 'rgba(255,90,74,0.14)' : '#FFE9E6', opacity: pressed ? 0.85 : 1 },
         variant === 'r1' && mode !== 'dark' ? s.stripR1 : null,
       ]}
     >
       <PiBadge size={variant === 'r1' ? 34 : 24} mode={mode} />
       <View style={s.stripText}>
         <Text style={[s.stripTitle, { color: c.ink }]} numberOfLines={1}>{title}</Text>
-        <Text style={[s.stripSub, { color: c.amberText }, variant === 'r1' && mode !== 'dark' ? { color: '#7A4100', fontWeight: '600' } : null]} numberOfLines={1}>{subtitle}</Text>
+        <Text style={[s.stripSub, { color: mode === 'dark' ? '#FF8B7F' : '#C62F28' }, variant === 'r1' && mode !== 'dark' ? { color: '#C62F28', fontWeight: '600' } : null]} numberOfLines={1}>{subtitle}</Text>
       </View>
-      {variant === 'r1' ? <Feather name="chevron-right" size={18} color={mode === 'dark' ? c.amberText : '#7A4100'} /> : null}
+      {variant === 'r1' ? <Feather name="chevron-right" size={18} color={mode === 'dark' ? c.amberText : '#C62F28'} /> : null}
     </Pressable>
   );
 }
@@ -105,7 +104,7 @@ export function PiExplanationDrawer({
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Close Pi explanation">
         <Pressable
-          style={[s.drawer, { backgroundColor: c.amberTint }]}
+          style={[s.drawer, { backgroundColor: mode === 'dark' ? '#3A211F' : '#FFE9E6' }]}
           onPress={(e) => { if ((e as any)?.stopPropagation) (e as any).stopPropagation(); }}
           testID={testID || 'pi-explanation-drawer'}
         >
@@ -114,7 +113,7 @@ export function PiExplanationDrawer({
               <PiBadge size={24} mode={mode} />
               <View style={{ flex: 1 }}>
                 <Text style={[s.drawerTitle, { color: c.ink }]}>{title}</Text>
-                <Text style={[s.drawerSub, { color: c.amberText }]}>{PI_POWERED_LABEL}</Text>
+                <Text style={[s.drawerSub, { color: mode === 'dark' ? '#FF8B7F' : '#C62F28' }]}>{PI_POWERED_LABEL}</Text>
               </View>
             </View>
             <Pressable
@@ -165,9 +164,9 @@ const s = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
   stripR1: {
-    backgroundColor: '#FFF8EB',
+    backgroundColor: '#FFE9E6',
     borderWidth: 1,
-    borderColor: '#F3D9A4',
+    borderColor: '#FF5A4A',
     borderRadius: 12,
     minHeight: 56,
     paddingHorizontal: 10,

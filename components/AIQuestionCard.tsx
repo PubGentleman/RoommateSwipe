@@ -35,14 +35,14 @@ export function AIQuestionCard({ question, onAnswer, onSkip }: Props) {
   return (
     <Wave2D3Shadow style={{ width: '100%' }}><View style={styles.card}>
       <LinearGradient
-        colors={['#FFB000', '#FFB000']}
+        colors={['#FFE9E6', '#FFE9E6']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.gradientHeader}
       >
         <View style={styles.headerRow}>
           <View style={styles.aiLabel}>
-            <Feather name="cpu" size={14} color="#111111" />
+            <Feather name="cpu" size={14} color="#C62F28" />
             <Text style={styles.aiLabelText}>Pi</Text>
           </View>
           {!answered ? (
@@ -137,7 +137,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 100,
   },
   aiLabelText: {
-    color: '#111111',
+    color: '#C62F28',
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.3,

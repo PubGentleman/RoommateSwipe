@@ -17,8 +17,10 @@ export function useListingMessageParts(message: { content?: string | null; metad
 }
 
 export function GroupListingMessageBlock({
-  message, groupId, viewerId, isMe, textColor, canShortlist = true,
+  message, groupId, viewerId, isMe, textColor, canShortlist = true, fill = false,
 }: {
+  /** The parent message row already sets the 85% width and alignment. */
+  fill?: boolean;
   message: { content?: string | null; metadata?: any };
   groupId: string | null;
   viewerId: string | null | undefined;
@@ -34,9 +36,12 @@ export function GroupListingMessageBlock({
   const hideText = isShare ? isListingShareText(content) || !content.trim() : onlyLink;
   const extraIds = linked.filter((id) => id !== listingId).slice(0, 2);
   return (
-    <View style={{ gap: 6, alignItems: isMe ? 'flex-end' : 'flex-start', maxWidth: '100%' }} testID="group-listing-message">
+    <View
+      style={{ gap: 6, alignItems: 'stretch', width: fill ? '100%' : '85%', maxWidth: fill ? '100%' : 420, minWidth: 0, flexShrink: 1, alignSelf: isMe ? 'flex-end' : 'flex-start' }}
+      testID="group-listing-message"
+    >
       {!hideText ? (
-        <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: isMe ? '#FF5A4A' : '#FFFFFF', maxWidth: 300 }}>
+        <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: isMe ? '#FF5A4A' : '#FFFFFF', maxWidth: '100%', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
           <ListingLinkText segments={splitListingLinks(content)} color={textColor} onOpen={(id) => openListing(navigation, id)} />
         </View>
       ) : null}

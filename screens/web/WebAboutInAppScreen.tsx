@@ -13,7 +13,7 @@ const FEATURES: { icon: string; title: string; desc: string; tint: string }[] = 
   { icon: 'home', title: 'Listings', desc: 'Browse apartments shared by hosts and agents on Rhome.', tint: C.secondary },
   { icon: 'message-circle', title: 'Built-in chat', desc: 'Message matches, plan tours, and share listings instantly.', tint: C.info },
   { icon: 'shield', title: 'Optional ID checks', desc: 'Identity only. Rhome does not run background checks. Badges show what was checked, not that a person is safe.', tint: C.success },
-  { icon: 'zap', title: 'Pi AI matchmaker', desc: 'Our AI assembles compatible groups so you don\'t have to.', tint: palette.amber },
+  { icon: 'zap', title: 'Pi AI matchmaker', desc: 'Our AI assembles compatible groups so you don\'t have to.', tint: '#C62F28' },
   { icon: 'heart', title: 'Built for community', desc: 'Find roommates who share your lifestyle and values.', tint: C.warning },
 ];
 

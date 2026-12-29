@@ -916,7 +916,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     padding: 14,
-    backgroundColor: 'rgba(255,176,0,0.08)',
+    backgroundColor: 'rgba(255,90,74,0.08)',
     borderRadius: 14,
     marginTop: 12,
     alignItems: 'center',

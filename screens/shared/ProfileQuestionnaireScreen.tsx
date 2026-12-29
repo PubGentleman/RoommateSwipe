@@ -1636,10 +1636,10 @@ export const ProfileQuestionnaireScreen = () => {
               style={[styles.piAutoCard, piAutoMatchEnabled ? styles.piAutoCardActive : null]}
             >
               <View style={styles.piAutoIcon}>
-                <Feather name="cpu" size={22} color={palette.amber} />
+                <Feather name="cpu" size={22} color="#C62F28" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.piAutoLabel, piAutoMatchEnabled ? { color: '#7A4B00' } : null]}>
+                <Text style={[styles.piAutoLabel, piAutoMatchEnabled ? { color: '#C62F28' } : null]}>
                   Let Pi find your perfect group
                 </Text>
                 <Text style={styles.piAutoDesc}>
@@ -1808,8 +1808,8 @@ export const ProfileQuestionnaireScreen = () => {
                 {idealRoommateText.length}/{idealRoommateCharLimit}
               </Text>
             </View>
-            <View style={[styles.piHint, { backgroundColor: 'rgba(255,176,0,0.08)' }]}>
-              <Feather name="cpu" size={14} color={palette.amber} />
+            <View style={[styles.piHint, { backgroundColor: 'rgba(255,90,74,0.08)' }]}>
+              <Feather name="cpu" size={14} color="#C62F28" />
               <Text style={styles.piHintText}>Pi reads this to find people who actually fit</Text>
             </View>
             <TouchableOpacity onPress={() => isLastStep ? handleSave() : goNext()} style={{ alignItems: 'center', marginTop: 16 }}>
@@ -2500,14 +2500,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 14,
   },
   piAutoCardActive: {
-    borderColor: palette.amber,
-    backgroundColor: 'rgba(255,176,0,0.08)',
+    borderColor: '#FF5A4A',
+    backgroundColor: 'rgba(255,90,74,0.08)',
   },
   piAutoIcon: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,176,0,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2530,7 +2530,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   piAutoToggleOn: {
-    backgroundColor: palette.amber,
+    backgroundColor: '#C62F28',
   },
   piAutoToggleDot: {
     width: 20,

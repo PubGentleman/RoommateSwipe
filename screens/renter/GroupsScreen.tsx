@@ -1205,7 +1205,7 @@ export const GroupsScreen = () => {
           />
           {piPendingCount > 0 ? (
             <Pressable
-              style={[styles.piCtaCard, { backgroundColor: '#FFF1D6', borderColor: '#FFB000', borderWidth: 1 }]}
+              style={[styles.piCtaCard, { backgroundColor: '#FFE9E6', borderColor: '#FF5A4A', borderWidth: 1 }]}
               onPress={() => navigation.navigate('PiGroupInvite', {})}
             >
               <View style={styles.piCtaIconWrap}>
@@ -3058,14 +3058,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFB000',
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   piCtaIcon: {
     fontSize: 18,
     fontWeight: '700',
-    color: palette.coral,
+    color: '#C62F28',
   },
   piCtaTitle: {
     fontSize: 15,

@@ -11,7 +11,7 @@ import { getOpenGroupPublic } from '../../services/groupService';
 import type { PreformedGroup, PreformedGroupMember, GroupShortlistItem } from '../../types/models';
 
 import { palette } from '../../constants/tokens';
-const PI_AMBER = palette.amber;
+const PI_AMBER = '#C62F28';
 const SCORE_GREEN = '#4ADE80';
 const RED = '#E04848';
 
@@ -312,11 +312,11 @@ export default function WebPiGroupDetailScreen() {
           ) : null}
 
           <View style={s.actionStack}>
-            <Pressable style={[s.actionBtn, { backgroundColor: PI_AMBER }]} onPress={onIntro}>
-              <Feather name="mail" size={14} color="#fff" />
-              <Text style={[s.actionBtnText, { color: '#fff' }]}>Send Introduction</Text>
+            <Pressable style={[s.actionBtn, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999 }]} onPress={onIntro}>
+              <Feather name="mail" size={14} color="#C62F28" />
+              <Text style={[s.actionBtnText, { color: '#C62F28' }]}>Send Introduction</Text>
             </Pressable>
-            <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 2, borderColor: PI_AMBER }]} onPress={onMatch}>
+            <Pressable style={[s.actionBtn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999 }]} onPress={onMatch}>
               <Feather name="home" size={14} color={PI_AMBER} />
               <Text style={[s.actionBtnText, { color: PI_AMBER }]}>Manage Shortlist</Text>
             </Pressable>
@@ -374,7 +374,7 @@ const s = StyleSheet.create({
   tagPillText: { fontSize: 12, color: H.ink2, fontWeight: '500' },
 
   piBox: {
-    backgroundColor: 'rgba(255,176,0,0.06)', borderRadius: R.md,
+    backgroundColor: 'rgba(255,90,74,0.06)', borderRadius: R.md,
     paddingVertical: 14, paddingHorizontal: 16, marginBottom: 16,
   },
   piBoxLabel: { fontSize: 12, fontWeight: '700', color: PI_AMBER, marginBottom: 6 },

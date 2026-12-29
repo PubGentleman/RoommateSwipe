@@ -59,9 +59,9 @@ export function MtaBullets({ lines, max = 2, testID }: { lines: string[]; max?: 
 const st = StyleSheet.create({
   shadow: { borderRadius: 16, ...APT_D3_CARD_SHADOW },
   card: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: APT_D3.piAmber, alignSelf: 'flex-start' },
-  badgePi: { ...DISPLAY, fontSize: 17, fontWeight: '800', color: '#111111' },
-  badgeText: { ...DISPLAY, fontSize: 14, fontWeight: '800', color: '#111111' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: APT_D3.piAmber, borderWidth: 1, borderColor: '#FF5A4A', alignSelf: 'flex-start' },
+  badgePi: { ...DISPLAY, fontSize: 17, fontWeight: '800', color: '#C62F28' },
+  badgeText: { ...DISPLAY, fontSize: 14, fontWeight: '800', color: '#C62F28' },
   bullets: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   bullet: { minWidth: 24, height: 24, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   more: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#111111' },

@@ -88,7 +88,7 @@ export default function WebCompanyAIPairScreen() {
       </Card>
 
       {/* Pi's top recommendation */}
-      <Card style={{ marginBottom: 24, borderColor: C.amber, borderWidth: 2 }}>
+      <Card style={{ marginBottom: 24, borderColor: '#FF5A4A', borderWidth: 2 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontSize: 22 }}>🔮</Text>
@@ -122,19 +122,19 @@ export default function WebCompanyAIPairScreen() {
             </View>
           </View>
 
-          <View style={{ flex: 1, padding: 16, backgroundColor: C.amberTint, borderRadius: 12, borderWidth: 1, borderColor: '#E0CCFF' }}>
-            <H4 style={{ color: C.amberText, marginBottom: 10 }}>Why this match wins</H4>
+          <View style={{ flex: 1, padding: 16, backgroundColor: '#FFF1EF', borderRadius: 12, borderWidth: 1, borderColor: '#E0CCFF' }}>
+            <H4 style={{ color: '#C62F28', marginBottom: 10 }}>Why this match wins</H4>
             <View style={{ gap: 8 }}>
               {PI_PICK.reasons.map((r, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-                  <Text style={{ color: C.amberText, fontWeight: '700' }}>✓</Text>
+                  <Text style={{ color: '#C62F28', fontWeight: '700' }}>✓</Text>
                   <Text style={{ flex: 1, fontSize: 13, color: C.ink2, lineHeight: 19 }}>{r}</Text>
                 </View>
               ))}
             </View>
             <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E0CCFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ fontSize: 16 }}>⚡</Text>
-              <Small>Estimated time-to-fill: <Text style={{ color: C.amberText, fontWeight: '700' }}>4–7 days</Text></Small>
+              <Small>Estimated time-to-fill: <Text style={{ color: '#C62F28', fontWeight: '700' }}>4–7 days</Text></Small>
             </View>
           </View>
         </View>

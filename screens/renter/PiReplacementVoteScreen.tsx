@@ -221,7 +221,7 @@ export function PiReplacementVoteScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60 }]}>
-        <ActivityIndicator size="large" color={AMBER_PI} />
+        <ActivityIndicator size="large" color={'#C62F28'} />
       </View>
     );
   }
@@ -484,14 +484,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 14,
   },
   insightBox: {
-    backgroundColor: AMBER_PI + '10',
+    backgroundColor: '#C62F28' + '10',
     borderRadius: BorderRadius.md,
     padding: Spacing.sm,
     marginBottom: Spacing.sm,
   },
   insightLabel: {
     ...Typography.caption,
-    color: AMBER_PI,
+    color: '#C62F28',
     fontWeight: '600',
     marginBottom: 4,
   },

@@ -949,8 +949,8 @@ const ss = StyleSheet.create({
   },
   bottomTab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48 },
   bottomTabText: { fontSize: 14, fontWeight: '600', color: '#4A4F55' },
-  piTabBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: palette.amber, alignItems: 'center', justifyContent: 'center' },
-  piTabGlyph: { color: '#111111', fontWeight: '800', fontSize: 16 },
+  piTabBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
+  piTabGlyph: { color: '#C62F28', fontWeight: '800', fontSize: 16 },
   piTopBtn: {
     minHeight: 36, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',

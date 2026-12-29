@@ -64,7 +64,7 @@ export function DraftWithPiButton({
         accessibilityState={{ busy }}
         testID="draft-with-pi-button"
       >
-        {busy ? <ActivityIndicator size="small" color="#111111" /> : <PiBadge size={20} />}
+        {busy ? <ActivityIndicator size="small" color="#C62F28" /> : <PiBadge size={20} />}
         <Text style={st.label}>{busy ? 'Drafting…' : 'Draft with Pi'}</Text>
       </Pressable>
       {note ? <Text style={st.note}>{note}</Text> : null}
@@ -75,9 +75,9 @@ export function DraftWithPiButton({
 const st = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 16 },
   btn: {
-    minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFB000',
+    minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',
     flexDirection: 'row', alignItems: 'center', gap: 8,
   },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: '#111111' },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: '#C62F28' },
   note: { fontSize: 14, lineHeight: 18, color: '#4A4F55', textAlign: 'center' },
 });

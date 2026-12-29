@@ -22,7 +22,7 @@ interface Props {
   onSendMessage?: (text: string) => void;
 }
 
-const PI_AMBER = '#FFB000'; // Pi brand accent: flat amber (PI_ACCENT, Dec 25 2026)
+const PI_AMBER = '#C62F28'; // Rhome coral Pi accent (Dec 29 2026)
 
 export const WhyThisMatchModal: React.FC<Props> = ({
   visible, profileId, profileName, compatibilityScore, onClose, onSendMessage,
@@ -140,7 +140,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
 
           <ScrollView showsVerticalScrollIndicator={false}>
             <View style={styles.scoreRow}>
-              <View style={[styles.scoreBadge, { backgroundColor: PI_AMBER }]}>
+              <View style={[styles.scoreBadge, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]}>
                 <ThemedText style={styles.scoreNumber}>{compatibilityScore}%</ThemedText>
                 <ThemedText style={styles.scoreLabel}>Match</ThemedText>
               </View>
@@ -178,7 +178,7 @@ export const WhyThisMatchModal: React.FC<Props> = ({
             {error ? (
               <View style={styles.errorContainer}>
                 <ThemedText style={[styles.errorText, { color: theme.error }]}>{error}</ThemedText>
-                <Pressable style={[styles.retryButton, { backgroundColor: PI_AMBER }]} onPress={fetchExplanation}>
+                <Pressable style={[styles.retryButton, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]} onPress={fetchExplanation}>
                   <ThemedText style={styles.retryText}>Try Again</ThemedText>
                 </Pressable>
               </View>
@@ -281,13 +281,13 @@ export const WhyThisMatchModal: React.FC<Props> = ({
                       "{result.conversationStarter}"
                     </ThemedText>
                     <TouchableOpacity
-                      style={[styles.useStarterButton, { backgroundColor: PI_AMBER }]}
+                      style={[styles.useStarterButton, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]}
                       onPress={() => {
                         onSendMessage(result.conversationStarter);
                         onClose();
                       }}
                     >
-                      <Feather name="send" size={14} color="#111111" />
+                      <Feather name="send" size={14} color="#C62F28" />
                       <ThemedText style={styles.useStarterText}>Use this opener</ThemedText>
                     </TouchableOpacity>
                   </View>
@@ -343,7 +343,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   scoreNumber: {
-    color: '#111111',
+    color: '#C62F28',
     fontSize: 22,
     fontWeight: '800',
   },
@@ -427,7 +427,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 10,
   },
   retryText: {
-    color: '#111111',
+    color: '#C62F28',
     fontWeight: '700',
   },
   headlineCard: {
@@ -519,7 +519,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     alignSelf: 'flex-start',
   },
   useStarterText: {
-    color: '#111111',
+    color: '#C62F28',
     fontSize: 13,
     fontWeight: '700',
   },

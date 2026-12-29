@@ -267,15 +267,16 @@ describe('Pass 13 Round 2 Bug #6, #7, #8: canonical match %, /my-interests alias
 
   it('WebMessagesScreen and WebChatScreen truncate long Listing headers without overlapping View profile', () => {
     const wm = read('screens/web/WebMessagesScreen.tsx');
-    expect(wm).toContain("flex: 1, minWidth: 0, marginRight: 10");
+    expect(wm).toContain("flex: 1, minWidth: 0, marginRight: isNarrow ? 2 : 10");
     expect(wm).toContain('testID="messages-listing-link"');
     expect(wm).toContain('numberOfLines={1} ellipsizeMode="tail"');
-    expect(wm).toContain("flexShrink: 0 }}>\n                {activeConv.isGroup && activeConv.groupId");
+    expect(wm).toContain("flexDirection: 'row', gap: isNarrow ? 2 : 10, alignItems: 'center', flexShrink: 0 }}>\n                {isNarrow ? <AIFloatingButton");
+    expect(wm).toContain("{activeConv.isGroup && activeConv.groupId ? (\n                  <Pressable");
 
     const wc = read('screens/web/WebChatScreen.tsx');
     expect(wc).toContain("flex: 1, minWidth: 0, marginRight: 8");
     expect(wc).toContain('testID="chat-listing-link"');
     expect(wc).toContain('numberOfLines={1} ellipsizeMode="tail"');
-    expect(wc).toContain("flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0");
+    expect(wc).toContain("flexDirection: 'row', alignItems: 'center', gap: isNarrow ? 2 : 8, flexShrink: 0");
   });
 });

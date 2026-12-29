@@ -34,7 +34,7 @@ function nativeDetail(): string {
 
 describe('Apartment Detail D3 tokens', () => {
   it('defines the A1 / Roommate Detail D3 palette', () => {
-    for (const t of ["canvas: '#F2F3F5'", "card: '#FFFFFF'", "coral: '#FF5A4A'", "onCoral: '#111111'", "link: '#C62F28'", "softCoral: '#FFF0EE'", "piAmber: '#FFB000'", "piSurface: '#FFF8EB'", "dealGreen: '#166534'", "radius: 16", "shellMaxWidth: 1120"]) {
+    for (const t of ["canvas: '#F2F3F5'", "card: '#FFFFFF'", "coral: '#FF5A4A'", "onCoral: '#111111'", "link: '#C62F28'", "softCoral: '#FFF0EE'", "piAmber: '#FFE9E6'", "piSurface: '#FFF1EF'", "dealGreen: '#166534'", "radius: 16", "shellMaxWidth: 1120"]) {
       expect(tokens, t).toContain(t);
     }
   });

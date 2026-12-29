@@ -13,7 +13,7 @@ import {
   type HostMatchmakerHost, type HostMatchmakerPick, type HostMatchmakerRenter,
 } from '../../supabase/functions/_shared/matching/hostMatchmaker';
 
-const AMBER = '#FFB000';
+const AMBER = '#FFE9E6';
 const INK = '#111111';
 
 type Row = Record<string, any>;
@@ -146,8 +146,8 @@ export function HostMatchmakerPicks({ listing, renters, hostId, hostType, onOpen
 const st = StyleSheet.create({
   card: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: INK, borderRadius: 6, padding: 14, marginVertical: 12 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  piTag: { backgroundColor: AMBER, borderWidth: 1, borderColor: INK, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  piTagText: { color: INK, fontSize: 14, fontWeight: '800', letterSpacing: 0.5 },
+  piTag: { backgroundColor: AMBER, borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2 },
+  piTagText: { color: '#C62F28', fontSize: 14, fontWeight: '800', letterSpacing: 0.5 },
   title: { color: INK, fontSize: 17, fontWeight: '800', flexShrink: 1 },
   note: { color: '#3A3A3A', fontSize: 14, marginTop: 6, lineHeight: 20 },
   empty: { color: INK, fontSize: 14, marginTop: 10, lineHeight: 20 },
@@ -155,8 +155,8 @@ const st = StyleSheet.create({
   pickDivider: { borderTopWidth: 1, borderTopColor: '#E5E5E5' },
   pickTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   name: { color: INK, fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  badge: { backgroundColor: AMBER, borderWidth: 1, borderColor: INK, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { color: INK, fontSize: 14, fontWeight: '800' },
+  badge: { backgroundColor: AMBER, borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  badgeText: { color: '#C62F28', fontSize: 14, fontWeight: '800' },
   reason: { color: INK, fontSize: 14, marginTop: 4, lineHeight: 20 },
   meta: { color: '#3A3A3A', fontSize: 14, marginTop: 6 },
   rules: { borderTopWidth: 1, borderTopColor: '#E5E5E5', marginTop: 8, paddingTop: 8 },

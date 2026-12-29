@@ -152,10 +152,10 @@ export default function WebCompanyGroupsScreen() {
                   </View>
                 </View>
 
-                <View style={{ flex: 1.4, padding: 16, borderRadius: 12, backgroundColor: C.amberTint, borderWidth: 1, borderColor: '#E0CCFF' }}>
+                <View style={{ flex: 1.4, padding: 16, borderRadius: 12, backgroundColor: '#FFF1EF', borderWidth: 1, borderColor: '#FF5A4A' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                     <Text style={{ fontSize: 16 }}>🔮</Text>
-                    <H4 style={{ color: C.amberText }}>Why Pi recommends this match</H4>
+                    <H4 style={{ color: '#C62F28' }}>Why Pi recommends this match</H4>
                   </View>
                   <View style={{ gap: 6 }}>
                     {inv.reasoning.map((r, i) => (

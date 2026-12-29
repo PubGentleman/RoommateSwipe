@@ -28,12 +28,12 @@ describe('Explore Wave 1 (CTO-64)', () => {
     expect(w).toContain('(route.params as any)?.focusListingId');
     expect(w).toContain('center={focusCenter}');
   });
-  it('Ask Pi button uses Direction A flat amber with ink keyline (violet retired) and renders once on Listing Detail', () => {
+  it('Ask Pi button uses the Rhome coral pill (violet retired) and renders once on Listing Detail', () => {
     const piBtn = read('components/pi/PiAskListingBreakdown.tsx');
-    expect(piBtn).toContain("backgroundColor: '#FFB000'");
+    expect(piBtn).toContain("backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A'");
     // Dec 27 2026: D3 cleanup removed the black keyline from the amber Ask Pi button.
     expect(piBtn).not.toContain("borderColor: '#111111'");
-    expect(piBtn).toContain("#FFB000");
+    expect(piBtn).not.toContain("#FFB000");
     expect(s).toContain('<PiAskListingBreakdown');
     expect(s).not.toContain('style={styles.askPiFab}');
   });

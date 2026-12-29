@@ -402,7 +402,7 @@ export const MyListingsScreen = () => {
               <Feather
                 name={listing.listingBoost?.includesFeaturedBadge ? 'star' : 'zap'}
                 size={12}
-                color={listing.listingBoost?.includesFeaturedBadge ? '#7A4B00' : theme.pi}
+                color={listing.listingBoost?.includesFeaturedBadge ? '#7A4B00' : palette.amberText}
               />
               <Text style={[
                 styles.boostedPillText,
@@ -1083,7 +1083,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   boostedPillText: {
     fontSize: 14,
     fontWeight: '700',
-    color: theme.pi,
+    color: palette.amberText,
   },
 
   cardBody: { padding: 14, paddingHorizontal: 15 },
@@ -1340,7 +1340,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,176,0,0.2)',
   },
-  actBoostText: { fontSize: 14, fontWeight: '700', color: theme.pi },
+  actBoostText: { fontSize: 14, fontWeight: '700', color: palette.amberText },
   actPause: {
     paddingHorizontal: 10,
     height: 32,

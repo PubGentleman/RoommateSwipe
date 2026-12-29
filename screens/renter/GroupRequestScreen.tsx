@@ -82,7 +82,7 @@ export default function GroupRequestScreen() {
   }
 
   const typeBadge = group.groupType === 'pi_auto'
-    ? { label: 'Pi Matched', color: palette.amber }
+    ? { label: 'Pi Matched', color: '#C62F28' }
     : { label: 'Friends', color: '#22C55E' };
 
   return (

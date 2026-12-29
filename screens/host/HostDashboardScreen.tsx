@@ -958,8 +958,8 @@ export const HostDashboardScreen = () => {
             }}
           >
             <View style={styles.groupMatchLeft}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
-                <Feather name="cpu" size={18} color={AMBER_PI} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: '#FFE9E6' }]}>
+                <Feather name="cpu" size={18} color={'#C62F28'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>{'\u03C0'} Pi Matchmaker</Text>
@@ -1047,8 +1047,8 @@ export const HostDashboardScreen = () => {
             onPress={() => navigation.navigate('PiMatchedGroups')}
           >
             <View style={styles.groupMatchLeft}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
-                <Feather name="users" size={18} color={AMBER_PI} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: '#FFE9E6' }]}>
+                <Feather name="users" size={18} color={'#C62F28'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>{'\u03C0'} Pi Matched Groups</Text>
@@ -1061,8 +1061,8 @@ export const HostDashboardScreen = () => {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {piAvailableGroups > 0 ? (
-                <View style={{ backgroundColor: '#FFB000', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 }}>
-                  <Text style={{ color: theme.text, fontSize: 14, fontWeight: '700' }}>{piAvailableGroups}</Text>
+                <View style={{ backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 }}>
+                  <Text style={{ color: '#C62F28', fontSize: 14, fontWeight: '700' }}>{piAvailableGroups}</Text>
                 </View>
               ) : null}
               <Feather name="chevron-right" size={18} color="#4B5563" />
@@ -1134,8 +1134,8 @@ export const HostDashboardScreen = () => {
             onPress={() => navigation.navigate('CompanyFillPipeline')}
           >
             <View style={styles.groupMatchLeft}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
-                <Feather name="zap" size={18} color={AMBER_PI} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: '#FFE9E6' }]}>
+                <Feather name="zap" size={18} color={'#C62F28'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>AI Fill Pipeline</Text>
@@ -1149,8 +1149,8 @@ export const HostDashboardScreen = () => {
         {(user?.hostType === 'company' || user?.hostType === 'agent') && activeCount > 0 ? (
           <View style={[styles.groupMatchCard, { flexDirection: 'column' as const }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-              <View style={[styles.groupMatchIconWrap, { backgroundColor: AMBER_PI + '20' }]}>
-                <Feather name="cpu" size={18} color={AMBER_PI} />
+              <View style={[styles.groupMatchIconWrap, { backgroundColor: '#FFE9E6' }]}>
+                <Feather name="cpu" size={18} color={'#C62F28'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.groupMatchTitle}>{'\u03C0'} Pi Matchmaker Summary</Text>
@@ -1158,16 +1158,16 @@ export const HostDashboardScreen = () => {
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 10, marginBottom: piTopPicks.length > 0 ? 12 : 0 }}>
-              <View style={{ flex: 1, backgroundColor: AMBER_PI + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: AMBER_PI, fontSize: 20, fontWeight: '700' }}>{piMatchCount}</Text>
+              <View style={{ flex: 1, backgroundColor: '#FFE9E6', borderRadius: 10, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: '#C62F28', fontSize: 20, fontWeight: '700' }}>{piMatchCount}</Text>
                 <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 2 }}>Total Matches</Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: AMBER_PI + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: AMBER_PI, fontSize: 20, fontWeight: '700' }}>{piUsedThisMonth}</Text>
+              <View style={{ flex: 1, backgroundColor: '#FFE9E6', borderRadius: 10, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: '#C62F28', fontSize: 20, fontWeight: '700' }}>{piUsedThisMonth}</Text>
                 <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 2 }}>Calls Used</Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: AMBER_PI + '10', borderRadius: 10, padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: AMBER_PI, fontSize: 20, fontWeight: '700' }}>
+              <View style={{ flex: 1, backgroundColor: '#FFE9E6', borderRadius: 10, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: '#C62F28', fontSize: 20, fontWeight: '700' }}>
                   {piMonthlyLimit === -1 ? '\u221E' : Math.max(0, piMonthlyLimit - piUsedThisMonth)}
                 </Text>
                 <Text style={{ color: theme.textFaint, fontSize: 14, marginTop: 2 }}>Remaining</Text>

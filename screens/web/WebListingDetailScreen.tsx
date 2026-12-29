@@ -649,7 +649,7 @@ export default function WebListingDetailScreen() {
         <View key={r.id} style={st.review}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
             <Text style={{ fontWeight: '600', color: D3.ink, fontSize: 15 }}>{r.author}</Text>
-            <Text style={{ color: D3.piInk }}>{'★'.repeat(Math.round(r.rating || 0))}</Text>
+            <Text style={{ color: '#5A3A00' }}>{'★'.repeat(Math.round(r.rating || 0))}</Text>
           </View>
           <Text style={st.subNote}>{r.comment}</Text>
         </View>
@@ -723,7 +723,7 @@ export default function WebListingDetailScreen() {
       >
         {showTour && interestedNow ? (
           <Pressable onPress={() => { void onDetailInterest(true); }} disabled={interestBusy} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Send Super Interest" testID="apt-detail-action-super">
-            <Feather name="star" size={15} color={D3.piInk} />
+            <Feather name="star" size={15} color={'#5A3A00'} />
             <Text style={st.quietExtraText}>Send Super Interest</Text>
           </Pressable>
         ) : null}
@@ -1106,7 +1106,7 @@ const st = StyleSheet.create({
   hostLink: { fontSize: 14, fontWeight: '700', color: D3.link },
   hostAvail: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: D3.hairline },
   hostAvailText: { fontSize: 14, fontWeight: '600', color: D3.ink2 },
-  piCard: { padding: 0, overflow: 'hidden', borderColor: 'rgba(255,176,0,0.45)' },
+  piCard: { padding: 0, overflow: 'hidden', borderColor: 'rgba(255,90,74,0.45)' },
   piHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: D3.piSurface, flexWrap: 'wrap' },
   piTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: D3.ink, ...APT_D3_FONT_DISPLAY },
   piAttrib: { fontSize: 14, color: D3.piInk, fontWeight: '600' },

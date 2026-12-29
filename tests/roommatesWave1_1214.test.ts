@@ -28,9 +28,9 @@ describe('Roommates Wave 1 (CTO-65)', () => {
     expect(s).not.toMatch(/id: .match_\$\{Date\.now\(\)\}/);
     expect(s).toContain('const hasMatch = usedSupabase ? !!supabaseMatch : false;');
   });
-  it('Pi entries on the card are amber and say Pi', () => {
+  it('Pi entries on the card are coral and say Pi', () => {
     expect(s).not.toContain('>Ask AI<');
-    expect(s).toContain("color: '#FFB000' }]}>Ask Pi");
+    expect(s).toContain("color: '#C62F28' }]}>Ask Pi");
   });
   it('host Browse Renters defaults to All; invites use the real listing and saved group', () => {
     const b = read('screens/host/BrowseRentersScreen.tsx');

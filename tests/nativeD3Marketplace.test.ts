@@ -16,16 +16,16 @@ import {
 const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
 
 describe('Native D3 — Facebook Marketplace & Community Hub', () => {
-  it('locks D3 canvas, card, coral, and Pi amber tokens (zero violet, zero white-on-coral)', () => {
+  it('locks D3 canvas, card, coral, and Pi coral tokens (zero violet, zero white-on-coral)', () => {
     expect(NATIVE_D3_TOKENS.canvas).toBe('#F2F3F5');
     expect(NATIVE_D3_TOKENS.surface).toBe('#FFFFFF');
     expect(NATIVE_D3_TOKENS.hairline).toBe('#E4E6EB');
     expect(NATIVE_D3_TOKENS.coral).toBe('#FF5A4A');
     expect(NATIVE_D3_TOKENS.onCoral).toBe('#111111');
     expect(NATIVE_D3_TOKENS.coralText).toBe('#C62F28');
-    expect(NATIVE_D3_TOKENS.piAmber).toBe('#FFB000');
-    expect(NATIVE_D3_TOKENS.onPiAmber).toBe('#111111');
-    expect(NATIVE_D3_TOKENS.piAmberTint).toBe('#FFF1D6');
+    expect(NATIVE_D3_TOKENS.piAmber).toBe('#FFE9E6');
+    expect(NATIVE_D3_TOKENS.onPiAmber).toBe('#C62F28');
+    expect(NATIVE_D3_TOKENS.piAmberTint).toBe('#FFE9E6');
     expect(NATIVE_D3_TOKENS.cardRadius).toBe(16);
     expect(NATIVE_D3_TOKENS.pillRadius).toBe(999);
   });

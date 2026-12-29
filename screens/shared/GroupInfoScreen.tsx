@@ -1029,13 +1029,13 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                 </Pressable>
               ) : (
                 <Pressable
-                  style={[styles.searchCTA, { backgroundColor: 'rgba(255,176,0,0.12)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.25)' }]}
+                  style={[styles.searchCTA, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999 }]}
                   onPress={() => navigation.navigate('Plans' as never)}
                   accessibilityLabel="Upgrade for AI apartment suggestions"
                   accessibilityRole="button"
                 >
-                  <Feather name="lock" size={14} color={palette.amber} />
-                  <ThemedText style={[styles.searchCTAText, { color: '#7A4B00' }]}>AI Apartment Suggestions</ThemedText>
+                  <Feather name="lock" size={14} color="#C62F28" />
+                  <ThemedText style={[styles.searchCTAText, { color: '#C62F28' }]}>AI Apartment Suggestions</ThemedText>
                   <PlanBadgeInline plan="Plus" locked />
                 </Pressable>
               )
@@ -1127,7 +1127,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                   </View>
                   {!isCurrentUser && memberPiSummaries[member.id] ? (
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, marginTop: 4 }}>
-                      <Feather name="cpu" size={10} color={palette.amber} />
+                      <Feather name="cpu" size={10} color="#C62F28" />
                       <ThemedText style={{ fontSize: 14, color: theme.textMuted, flex: 1, fontStyle: 'italic' }} numberOfLines={1}>
                         {memberPiSummaries[member.id]}
                       </ThemedText>

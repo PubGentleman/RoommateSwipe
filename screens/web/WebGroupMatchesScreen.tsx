@@ -159,7 +159,7 @@ function mapRenterGroup(g: any): Group {
 const initialsOf = (name: string) => safeInitials(name);
 
 const borderColorFor = (origin: Origin) =>
-  origin === 'pi' ? PI_ACCENT : origin === 'renter' ? BLUE : origin === 'preformed' ? GREEN : GRAY;
+  origin === 'pi' ? '#FF5A4A' : origin === 'renter' ? BLUE : origin === 'preformed' ? GREEN : GRAY;
 
 const MIN_MSG_LENGTH = 50;
 
@@ -321,7 +321,7 @@ export default function WebGroupMatchesScreen() {
         {/* Summary stats */}
         <View style={s.summaryStrip}>
           <StatCard num={String(summary.total)} label="Total Groups" />
-          <StatCard num={String(summary.piCount)} label="Pi Matched" color={G1.amberInk} />
+          <StatCard num={String(summary.piCount)} label="Pi Matched" color="#C62F28" />
           <StatCard num={`${summary.avg}%`} label="Avg Compatibility" color={G1.link} />
           <StatCard num={String(summary.ready)} label="Ready to Move" color="#166534" />
         </View>
@@ -476,7 +476,7 @@ function StatCard({ num, label, color }: { num: string; label: string; color?: s
 
 function OriginBadge({ origin }: { origin: Origin }) {
   const map: Record<Origin, { bg: string; color: string; text: string; icon: any }> = {
-    pi: { bg: 'rgba(255,176,0,0.10)', color: PI_ACCENT, text: 'Pi Matched', icon: 'cpu' },
+    pi: { bg: '#FFE9E6', color: '#C62F28', text: 'Pi Matched', icon: 'cpu' },
     renter: { bg: 'rgba(59,130,246,0.10)', color: BLUE, text: 'Renter Group', icon: 'users' },
     preformed: { bg: 'rgba(62,207,142,0.10)', color: GREEN, text: 'Pre-formed', icon: 'link' },
     forming: { bg: 'rgba(156,163,175,0.15)', color: '#6B7280', text: 'Forming', icon: 'clock' },
@@ -670,7 +670,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,176,0,0.10)',
   },
   rationaleHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  rationaleLabel: { fontSize: 14, fontWeight: '800', color: PI_ACCENT, letterSpacing: 0.3 },
+  rationaleLabel: { fontSize: 14, fontWeight: '800', color: '#C62F28', letterSpacing: 0.3 },
   rationaleText: { fontSize: 14, color: H.ink2, lineHeight: 19 },
 
   cardActions: {

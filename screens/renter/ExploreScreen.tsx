@@ -2603,8 +2603,8 @@ const NativeExploreScreen = () => {
                   paddingHorizontal: 14,
                   paddingVertical: 8,
                   minHeight: 36,
-                  borderWidth: active ? 0 : 1,
-                  borderColor: isDark ? '#2E2E2E' : NATIVE_D3_TOKENS.hairline,
+                  borderWidth: active && !isPi ? 0 : 1,
+                  borderColor: active && isPi ? '#FF5A4A' : isDark ? '#2E2E2E' : NATIVE_D3_TOKENS.hairline,
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
@@ -6665,16 +6665,16 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    backgroundColor: '#FFB000', // Direction A: flat amber Pi badge
+    backgroundColor: '#FFE9E6', // Rhome coral Pi pill
     borderWidth: 1,
-    borderColor: '#111111',
-    borderRadius: 4,
+    borderColor: '#FF5A4A',
+    borderRadius: 999,
     elevation: 0,
   },
   askPiFabLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111111',
+    color: '#C62F28',
   },
   pdActionBar: {
     flexDirection: 'row',
@@ -7198,7 +7198,7 @@ const aptD3Styles = StyleSheet.create({
   locRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   locText: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
   aboutInline: { marginTop: 14, paddingTop: 14, borderTopWidth: 1 },
-  piCard: { padding: 0, overflow: 'hidden', borderColor: 'rgba(255,176,0,0.45)' },
+  piCard: { padding: 0, overflow: 'hidden', borderColor: 'rgba(255,90,74,0.45)' },
   piHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, flexWrap: 'wrap' },
   piTitle: { flex: 1, fontSize: 17, fontWeight: '800' },
   piAttrib: { fontSize: 14, fontWeight: '600' },

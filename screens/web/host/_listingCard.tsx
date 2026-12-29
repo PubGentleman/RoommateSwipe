@@ -276,9 +276,9 @@ export function ListingCard({
             </>
           ) : status === 'active' ? (
             <>
-              <Pressable style={s.actGhost} onPress={() => go('WebHostBrowseRenters', { listingId: p.id })}>
-                <Feather name="cpu" size={11} color={COLORS.amber} />
-                <Text style={[s.actGhostText, { color: COLORS.amber }]}>π Pi&apos;s Picks</Text>
+              <Pressable style={[s.actGhost, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999 }]} onPress={() => go('WebHostBrowseRenters', { listingId: p.id })}>
+                <Feather name="cpu" size={11} color="#C62F28" />
+                <Text style={[s.actGhostText, { color: '#C62F28' }]}>π Pi&apos;s Picks</Text>
               </Pressable>
               {TOP_UPS_ENABLED ? (
                 <Pressable style={s.actGhost} onPress={() => go('WebListingBoost', { listingId: p.id })}>

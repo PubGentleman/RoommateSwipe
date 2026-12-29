@@ -92,14 +92,15 @@ describe('No fabricated Pi stats', () => {
   });
 });
 
-describe('Pi brand accent is amber #FFB000', () => {
-  it('Pi button, sheet and assistant use amber, not violet or coral', () => {
+describe('Pi brand accent is Rhome coral', () => {
+  it('Pi button, sheet and assistant use coral, not violet or amber', () => {
     const btn = read('components/AIFloatingButton.tsx');
-    expect(btn).toContain('#FFB000');
+    expect(btn).toContain('#FFE9E6');
+    expect(btn).toContain('#FF5A4A');
     expect(btn).not.toContain('#7C3AED');
     const sheet = read('components/RhomeAISheet.tsx');
     expect(sheet).toContain("const ACCENT = PI_ACCENT;");
-    expect(sheet).toContain("PI_ACCENT = '#FFB000'");
+    expect(sheet).toContain("PI_ACCENT = '#FF5A4A'");
     expect(sheet).not.toContain("'#ff8c7a']");
     const pi = read('screens/renter/AIAssistantScreen.tsx');
     expect(pi).not.toContain("['#ff6b5b', '#ff8c7a']");

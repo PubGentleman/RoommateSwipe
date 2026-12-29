@@ -282,7 +282,7 @@ const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Admin: { icon: 'shield', label: 'Admin' },
 };
 
-const SCREENS_HIDE_TAB_BAR = ['CreateEditListing', 'HostListingDetail'];
+const SCREENS_HIDE_TAB_BAR = ['CreateEditListing', 'HostListingDetail', 'Chat', 'SupportChat', 'AdminChatView'];
 
 /** `order` limits the bar to those tabs, in that order (individual hosts: HOST_TABS). Agent/company bars show every tab. */
 type HostBarProps = BottomTabBarProps & { order?: readonly string[] };

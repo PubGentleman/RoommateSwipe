@@ -168,7 +168,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                 {isPremium && breakdown.aiInsight ? (
                   <View style={styles.aiSection}>
                     <View style={styles.aiHeader}>
-                      <Feather name="zap" size={14} color={palette.amber} />
+                      <Feather name="zap" size={14} color="#C62F28" />
                       <Text style={styles.aiTitle}>Pi's Take</Text>
                       <View style={[styles.confidenceBadge, {
                         backgroundColor: breakdown.aiInsight.confidence === 'strong' ? '#3ECF8E'
@@ -290,7 +290,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 16,
   },
   aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  aiTitle: { color: palette.amber, fontSize: 14, fontWeight: '700', flex: 1 },
+  aiTitle: { color: '#C62F28', fontSize: 14, fontWeight: '700', flex: 1 },
   confidenceBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
   confidenceText: { color: theme.text, fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   aiSummary: { color: '#ccc', fontSize: 13, lineHeight: 18, marginBottom: 8 },
@@ -305,7 +305,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 12,
     marginBottom: 16,
   },
-  aiLockedText: { color: palette.amber, fontSize: 13, flex: 1 },
+  aiLockedText: { color: '#C62F28', fontSize: 13, flex: 1 },
   closeButton: {
     alignItems: 'center',
     paddingVertical: 14,

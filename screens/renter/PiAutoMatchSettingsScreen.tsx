@@ -229,7 +229,7 @@ const PiAutoMatchSettingsScreenInner = () => {
       return { text: 'Pi found a match!', color: '#166534', icon: 'check-circle' };
     }
     if (stats?.activeGroup) {
-      return { text: 'Pi is searching...', color: '#7A4B00', icon: 'loader' };
+      return { text: 'Pi is searching...', color: '#C62F28', icon: 'loader' };
     }
     return { text: 'Pi is searching...', color: '#111111', icon: 'search' };
   };
@@ -290,7 +290,7 @@ const PiAutoMatchSettingsScreenInner = () => {
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient
-          colors={['#FFF8EB', '#FFF8EB']}
+          colors={['#FFF1EF', '#FFF1EF']}
           style={styles.heroCard}
         >
           <View style={styles.piIconWrapper}>
@@ -554,7 +554,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   scrollContent: { flex: 1 },
   scrollInner: { paddingHorizontal: Spacing.md },
   heroCard: {
-    borderRadius: 16, borderWidth: 1, borderColor: '#FFB000',
+    borderRadius: 16, borderWidth: 1, borderColor: '#FF5A4A',
     padding: 24,
     alignItems: 'center',
     marginBottom: 12,
@@ -563,12 +563,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#FFB000',
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
   },
-  piIcon: { fontSize: 28, fontWeight: '700', color: '#111111' },
+  piIcon: { fontSize: 28, fontWeight: '700', color: '#C62F28' },
   heroTitle: {
     fontSize: 22,
     fontWeight: '700',

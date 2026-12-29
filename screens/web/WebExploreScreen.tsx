@@ -910,9 +910,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               ) : null}
             </Pressable>
             {compactMobile ? null : (
-            <Pressable style={s.primaryBtn} onPress={openAi}>
-              <Feather name="cpu" size={14} color="#111111" />
-              <Text style={s.primaryBtnText}>Ask Pi</Text>
+            <Pressable style={[s.primaryBtn, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]} onPress={openAi}>
+              <Feather name="cpu" size={14} color="#C62F28" />
+              <Text style={[s.primaryBtnText, { color: '#C62F28' }]}>Ask Pi</Text>
             </Pressable>
             )}
           </View>
@@ -1214,8 +1214,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           <View style={s.railCardAmber}>
             <Text style={s.railTitle}>Pi Daily Feed</Text>
             {['Compare top 2', 'Estimate rent split', 'Draft intro note'].filter((label) => label !== 'Estimate rent split' || !authUser || shouldShowGroupFeatures(authUser)).map((label) => (
-              <Pressable key={label} onPress={() => openAiWithPrompt(label)} style={s.railPrompt} accessibilityRole="button">
-                <Text style={s.railPromptText}>{label}</Text>
+              <Pressable key={label} onPress={() => openAiWithPrompt(label)} style={[s.railPrompt, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]} accessibilityRole="button">
+                <Text style={[s.railPromptText, { color: '#C62F28' }]}>{label}</Text>
               </Pressable>
             ))}
             <Text style={s.railNote}>Pi learning is off by default</Text>
@@ -1710,20 +1710,20 @@ const s = StyleSheet.create({
   avatarStack: { flexDirection: 'row', alignItems: 'center' },
   avatarDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   avatarDotText: { fontSize: 14, fontWeight: '800', color: '#111111' },
-  piPill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, backgroundColor: '#FFB000', borderRadius: 999, paddingLeft: 8, paddingRight: 14, paddingVertical: 6 },
-  piPillText: { fontSize: 14, fontWeight: '800', color: '#111111' },
+  piPill: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999, paddingLeft: 8, paddingRight: 14, paddingVertical: 6 },
+  piPillText: { fontSize: 14, fontWeight: '800', color: '#C62F28' },
   marketRail: { width: 300, padding: 16, gap: 12 },
   railCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, gap: 8, ...( { boxShadow: '0 1px 4px rgba(17,17,17,0.04), 0 6px 18px rgba(17,17,17,0.05)' } as any) },
-  railCardAmber: { backgroundColor: LIGHT.amberTint, borderRadius: 16, padding: 16, gap: 8 },
+  railCardAmber: { backgroundColor: '#FFF1EF', borderRadius: 16, padding: 16, gap: 8 },
   railTitle: { fontSize: 16, fontWeight: '800', color: '#111111' },
   railBody: { fontSize: 14, lineHeight: 20, color: '#4A4F55' },
   railPrompt: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 10 },
   railPromptText: { fontSize: 14, fontWeight: '600', color: '#111111' },
-  railNote: { fontSize: 14, color: LIGHT.amberText, marginTop: 4 },
+  railNote: { fontSize: 14, color: '#C62F28', marginTop: 4 },
   cardTagBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, gap: 8 },
   cardPhotoTagRow: { position: 'absolute' as any, top: 12, left: 12, right: 112, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, zIndex: 4 },
   cardBoostedPill: { fontSize: 14, fontWeight: '800', color: '#111111', backgroundColor: '#FFB000', paddingHorizontal: 10, minHeight: 30, lineHeight: 30, borderRadius: 999, overflow: 'hidden' },
-  piStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, backgroundColor: '#FFF8EB', borderWidth: 1, borderColor: '#F3D9A4', borderRadius: 12, paddingVertical: 6, paddingLeft: 12, paddingRight: 6, minHeight: 56, marginTop: 4 },
+  piStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 12, paddingVertical: 6, paddingLeft: 12, paddingRight: 6, minHeight: 56, marginTop: 4 },
   piStripLeft: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, minHeight: 44, justifyContent: 'center' },
   piGlyph: { width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' },
   piGlyphText: { fontSize: 16, fontWeight: '900', color: '#111111' },

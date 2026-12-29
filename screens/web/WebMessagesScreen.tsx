@@ -1,4 +1,6 @@
 import { a11yState } from '../../utils/a11y';
+import { AIFloatingButton } from '../../components/AIFloatingButton';
+import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar';
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
@@ -129,10 +131,10 @@ function formatBubbleTime(iso: string): string {
  * is a new component type on every render, so React remounted the whole page (and the composer lost focus)
  * after every keystroke.
  */
-function MessagesShell({ isHost, children }: { isHost: boolean; children: React.ReactNode }) {
+function MessagesShell({ isHost, children, focusedChat = false }: { isHost: boolean; children: React.ReactNode; focusedChat?: boolean }) {
   return isHost
-    ? <HostShell activeKey="WebMessages" noPadding>{children}</HostShell>
-    : <WebPage>{children}</WebPage>;
+    ? <HostShell activeKey="WebMessages" noPadding focusedChat={focusedChat}>{children}</HostShell>
+    : <WebPage focusedChat={focusedChat}>{children}</WebPage>;
 }
 
 export default function WebMessagesScreen() {
@@ -615,8 +617,8 @@ export default function WebMessagesScreen() {
   const showChat = !isNarrow || (mobileShowChat && !!activeConv);
 
   return (
-    <MessagesShell isHost={isHost}>
-    <View style={s.layout}>
+    <MessagesShell isHost={isHost} focusedChat={isNarrow && showChat}>
+    <View style={[s.layout, { height: '100%' as any, minHeight: 0 }]}>
       {showList ? (
       <View style={[s.list, isNarrow && s.listNarrow]}>
         <View style={s.listHeader}>
@@ -706,23 +708,26 @@ export default function WebMessagesScreen() {
       <View style={[s.chat, isNarrow && s.chatNarrow]}>
         {activeConv ? (
           <>
-            <View style={[s.chatHeader, isNarrow && { paddingHorizontal: 14, flexWrap: 'wrap', gap: 8 }]}>
-              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flex: 1, minWidth: 0, marginRight: 10 }}>
+            <View testID="chat-header" style={[s.chatHeader, isNarrow && { paddingHorizontal: width < 360 ? 6 : 10, paddingVertical: 8, flexWrap: 'nowrap', gap: 4 }]}>
+              <View style={{ flexDirection: 'row', gap: isNarrow ? 6 : 10, alignItems: 'center', flex: 1, minWidth: 0, marginRight: isNarrow ? 2 : 10 }}>
                 {isNarrow ? (
                   <Pressable
                     onPress={() => setMobileShowChat(false)}
                     accessibilityRole="button"
                     accessibilityLabel="Back to conversations"
-                    style={{ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, flexShrink: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+                    style={{ paddingVertical: 6, paddingHorizontal: 2, borderRadius: 8, flexShrink: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
                   >
                     <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>←</Text>
                   </Pressable>
                 ) : null}
+                {width >= 360 && !(isNarrow && activeConv.isGroup && width < 480) ? (
                 <Avatar
                   initials={initialsFor(displayNameOf(activeConv.participant, ''))}
-                  size={44}
+                  size={isNarrow ? 36 : 44}
                   gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
+                  style={{ flexShrink: 0 }}
                 />
+                ) : null}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1} ellipsizeMode="tail">
                     {displayNameOf(activeConv.participant, 'Unknown')}
@@ -747,15 +752,17 @@ export default function WebMessagesScreen() {
                   )}
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexShrink: 0 }}>
+              <View style={{ flexDirection: 'row', gap: isNarrow ? 2 : 10, alignItems: 'center', flexShrink: 0 }}>
+                {isNarrow ? <AIFloatingButton onPress={() => nav.navigate('WebAIAssistant')} position="inline" size="sm" /> : null}
                 {activeConv.isGroup && activeConv.groupId ? (
                   <Pressable
                     onPress={() => { try { nav.navigate('WebGroupInfo' as any, { id: activeConv.groupId, groupId: activeConv.groupId }); } catch { /* no-op */ } }}
-                    style={s.safetyBtn}
+                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
                     accessibilityRole="button"
+                    accessibilityLabel="Group info"
                     testID="chat-group-info"
                   >
-                    <Text style={s.safetyBtnText}>Group info</Text>
+                    {isNarrow ? <Feather name="settings" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>Group info</Text>}
                   </Pressable>
                 ) : null}
                 {typeof activeConv.compatibilityScore === 'number' ? (
@@ -767,34 +774,34 @@ export default function WebMessagesScreen() {
                       const target = activeConv.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
                       try { nav.navigate(target as any, { userId: otherUserId }); } catch { /* no-op */ }
                     }}
-                    style={s.safetyBtn}
+                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
                     accessibilityRole="button"
                     accessibilityLabel={`View profile of ${otherName}`}
                     testID="chat-view-profile"
                   >
-                    <Text style={s.safetyBtnText}>View profile</Text>
+                    {isNarrow ? <Feather name="user" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>View profile</Text>}
                   </Pressable>
                 ) : null}
                 {activeConv.isGroup && activeConv.groupId ? (
                   <Pressable
                     onPress={() => setGroupSafetyOpen(true)}
-                    style={s.safetyBtn}
+                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
                     accessibilityRole="button"
                     accessibilityLabel="Report or block"
                     testID="group-chat-report-block"
                   >
-                    <Text style={s.safetyBtnText}>Report or block</Text>
+                    {isNarrow ? <Feather name="flag" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>Report or block</Text>}
                   </Pressable>
                 ) : null}
                 {!activeConv.isGroup && otherUserId ? (
                   <Pressable
                     onPress={() => setSafetyOpen(true)}
-                    style={s.safetyBtn}
+                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
                     accessibilityRole="button"
                     accessibilityLabel={`Report or block ${otherName}`}
                     testID="chat-report-block"
                   >
-                    <Text style={s.safetyBtnText}>Report or block</Text>
+                    {isNarrow ? <Feather name="flag" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>Report or block</Text>}
                   </Pressable>
                 ) : null}
               </View>
@@ -808,7 +815,9 @@ export default function WebMessagesScreen() {
 
             <WebSafeChatBanner conversationId={activeConv.matchId} />
 
-            <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
+            {activeGroupId && !activeConv.isInquiryThread ? <GroupChatShareBar onPress={() => setListingPickerOpen(true)} /> : null}
+
+            <ScrollView ref={scrollRef} style={{ flex: 1, minHeight: 0, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: isNarrow ? 12 : 24 }}>
               {msgLoading ? (
                 <View style={{ alignItems: 'center', padding: 24 }}>
                   <ActivityIndicator color={C.primary} />
@@ -837,13 +846,10 @@ export default function WebMessagesScreen() {
                   const senderLabel = activeGroupId && !isMe ? (m.sender_name || 'Member') : null;
                   if (activeGroupId && sharedListingIdOf(m)) {
                     return (
-                      <View key={m.id} style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', marginBottom: 16, gap: 12 }}>
-                        {!isMe ? (
-                          <Avatar initials={initialsFor(senderLabel || 'Member')} size={32} gradient={pickGradient(m.sender_id)} />
-                        ) : null}
-                        <View style={{ maxWidth: '82%' as any, width: 300, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
-                          {senderLabel ? <Text style={s.senderName} testID="group-msg-sender">{senderLabel}</Text> : null}
-                          <GroupListingMessageBlock message={m} groupId={activeGroupId} viewerId={user.id} isMe={isMe} textColor={C.ink} canShortlist={!activeConv.isInquiryThread} />
+                      <View key={m.id} testID="group-listing-row" style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', marginBottom: 16, width: '100%', minWidth: 0 }}>
+                        <View style={{ maxWidth: 420, width: '85%' as any, minWidth: 0, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+                          {senderLabel ? <Text style={[s.senderName, { maxWidth: '100%', marginBottom: 2 }]} numberOfLines={1} ellipsizeMode="tail" testID="group-msg-sender">{senderLabel}</Text> : null}
+                          <GroupListingMessageBlock message={m} groupId={activeGroupId} viewerId={user.id} isMe={isMe} textColor={C.ink} canShortlist={!activeConv.isInquiryThread} fill />
                           <Text style={[s.bubbleTime, { marginTop: 4 }]}>{formatBubbleTime(m.created_at)}</Text>
                         </View>
                       </View>
@@ -874,12 +880,7 @@ export default function WebMessagesScreen() {
               )}
             </ScrollView>
 
-            <View style={s.composer}>
-              {activeGroupId && !activeConv.isInquiryThread ? (
-                <Pressable onPress={() => setListingPickerOpen(true)} accessibilityRole="button" accessibilityLabel="Share an apartment" testID="group-chat-share-apartment" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF1EF' }}>
-                  <Feather name="home" size={20} color="#111111" />
-                </Pressable>
-              ) : null}
+            <View testID="chat-composer" style={[s.composer, isNarrow && { paddingHorizontal: 8, paddingVertical: 8, gap: 6 }]}>
               <TextInput
                 ref={inputRef}
                 value={draft}
@@ -997,7 +998,7 @@ const s = StyleSheet.create({
   guestBtn: { backgroundColor: C.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
   guestBtnText: { color: C.onPrimary, fontWeight: '700', fontSize: 14 },
 
-  chat: { flex: 1, flexDirection: 'column', minWidth: 0, maxWidth: '100%' },
+  chat: { flex: 1, flexDirection: 'column', minWidth: 0, minHeight: 0, maxWidth: '100%' },
   chatNarrow: { width: '100%', maxWidth: '100%' },
   chatHeader: {
     padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line,
@@ -1006,18 +1007,21 @@ const s = StyleSheet.create({
   matchInfo: { textAlign: 'center', color: C.ink4, fontSize: 14, marginBottom: 24 },
   bubbleTime: { fontSize: 14, color: C.ink4, marginTop: 4, display: 'block' as any },
   composer: {
+    flexShrink: 0,
     padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line,
     flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.bg,
   },
   composerInput: {
-    flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999,
+    flex: 1,
+    minWidth: 0, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999,
     borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
     fontSize: 16, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },
-  sendBtn: { backgroundColor: C.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10 },
+  sendBtn: { backgroundColor: C.primary, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10, flexShrink: 0 },
   counter: { fontSize: 14, color: C.ink3, minWidth: 56, textAlign: 'right' },
   safetyBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, minHeight: 36, justifyContent: 'center' },
+  headerIconBtn: { width: 34, minHeight: 40, paddingHorizontal: 0, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
   safetyBtnText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
 
 });

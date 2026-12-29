@@ -30,7 +30,7 @@ import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
 const GREEN = '#2ecc71';
-const AMBER_PI = palette.amber;
+const AMBER_PI = '#C62F28';
 const GOLD = '#ffd700';
 
 type SortOption = 'score' | 'budget' | 'newest';
@@ -340,11 +340,11 @@ export const PiMatchedGroupsScreen = () => {
             Upgrade to a Starter plan or higher to browse and claim Pi-assembled roommate groups.
           </Text>
           <Pressable
-            style={[styles.claimBtn, { marginTop: 24, paddingHorizontal: 32 }]}
+            style={[styles.claimBtn, { marginTop: 24, paddingHorizontal: 32, backgroundColor: palette.amber, borderColor: palette.amber, borderRadius: 10 }]}
             onPress={() => navigation.navigate('Profile', { screen: 'HostSubscription' })}
           >
             <Feather name="arrow-up-circle" size={16} color={theme.text} />
-            <Text style={styles.claimBtnText}>View Plans</Text>
+            <Text style={[styles.claimBtnText, { color: theme.text }]}>View Plans</Text>
           </Pressable>
         </View>
       </View>
@@ -523,11 +523,11 @@ export const PiMatchedGroupsScreen = () => {
 
         {item.is_preformed ? (
           <Pressable
-            style={[styles.claimBtn, { backgroundColor: GREEN }]}
+            style={[styles.claimBtn, { backgroundColor: GREEN, borderColor: GREEN }]}
             onPress={() => handleContactPreformedGroup(item)}
           >
-            <Feather name="message-circle" size={16} color={theme.text} />
-            <Text style={styles.claimBtnText}>Contact Group</Text>
+            <Feather name="message-circle" size={16} color="#111111" />
+            <Text style={[styles.claimBtnText, { color: '#111111' }]}>Contact Group</Text>
           </Pressable>
         ) : isForming ? (
           <View style={styles.formingFooter}>
@@ -543,10 +543,10 @@ export const PiMatchedGroupsScreen = () => {
             disabled={isClaiming}
           >
             {isClaiming ? (
-              <ActivityIndicator size="small" color={theme.text} />
+              <ActivityIndicator size="small" color="#C62F28" />
             ) : (
               <>
-                <Feather name="check-circle" size={16} color={theme.text} />
+                <Feather name="check-circle" size={16} color="#C62F28" />
                 <Text style={styles.claimBtnText}>Claim Group</Text>
               </>
             )}
@@ -779,7 +779,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderSubtle, borderWidth: 1,
     borderColor: theme.surface2,
   },
-  sortChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI + '40' },
+  sortChipActive: { backgroundColor: '#FFE9E6', borderColor: '#FF5A4A' },
   sortChipText: { color: theme.textFaint, fontSize: 12, fontWeight: '600' },
   sortChipTextActive: { color: AMBER_PI },
   card: {
@@ -811,9 +811,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   claimBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: AMBER_PI, borderRadius: 10, paddingVertical: 11, marginTop: 4,
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999, paddingVertical: 11, marginTop: 4,
   },
-  claimBtnText: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  claimBtnText: { color: '#C62F28', fontSize: 14, fontWeight: '600' },
   amenityRow: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6,
   },
@@ -868,7 +868,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.borderSubtle, borderWidth: 1,
     borderColor: theme.surface2,
   },
-  sizeChipActive: { backgroundColor: AMBER_PI + '20', borderColor: AMBER_PI },
+  sizeChipActive: { backgroundColor: '#FFE9E6', borderColor: '#FF5A4A' },
   sizeChipText: { color: theme.textFaint, fontSize: 13 },
   sizeChipTextActive: { color: AMBER_PI, fontWeight: '600' },
   modalActions: { flexDirection: 'row', gap: 12, marginBottom: 12 },
@@ -878,10 +878,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   modalClearText: { color: theme.textMuted, fontSize: 14, fontWeight: '600' },
   modalApplyBtn: {
-    flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
-    backgroundColor: AMBER_PI,
+    flex: 1, paddingVertical: 12, borderRadius: 999, alignItems: 'center',
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',
   },
-  modalApplyText: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  modalApplyText: { color: '#C62F28', fontSize: 14, fontWeight: '600' },
   modalCloseBtn: { alignItems: 'center', paddingVertical: 10 },
   modalCloseText: { color: theme.textFaint, fontSize: 14 },
 });

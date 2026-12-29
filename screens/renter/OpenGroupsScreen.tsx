@@ -73,7 +73,7 @@ export default function OpenGroupsScreen() {
 
   const renderGroupCard = ({ item }: { item: OpenGroupListing }) => {
     const typeBadge = item.groupType === 'pi_auto'
-      ? { label: 'Pi Matched', color: palette.amber }
+      ? { label: 'Pi Matched', color: '#C62F28' }
       : item.groupType === 'agent'
       ? { label: 'Agent Matched', color: '#7B5EA7' }
       : { label: 'Friends', color: '#22C55E' };

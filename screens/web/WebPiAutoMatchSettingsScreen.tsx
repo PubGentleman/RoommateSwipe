@@ -213,7 +213,7 @@ export default function WebPiAutoMatchSettingsScreen() {
 
         <View style={s.hero}>
           <View style={s.heroIcon}>
-            <Text style={{ fontSize: 28, color: '#111111', fontWeight: '800' }}>π</Text>
+            <Text style={{ fontSize: 28, color: '#C62F28', fontWeight: '800' }}>π</Text>
           </View>
           <Text style={s.heroTitle}>Pi Auto-Match</Text>
           <Text style={s.heroSub}>
@@ -378,8 +378,8 @@ export default function WebPiAutoMatchSettingsScreen() {
 const s = StyleSheet.create({
   backLink: { marginBottom: 20, alignSelf: 'flex-start' },
 
-  hero: { backgroundColor: '#FFF8EB', borderWidth: 1, borderColor: '#FFB000', borderRadius: R.xl, padding: 28, marginBottom: 16, alignItems: 'center' },
-  heroIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  hero: { backgroundColor: '#FFF1EF', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: R.xl, padding: 28, marginBottom: 16, alignItems: 'center' },
+  heroIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   heroTitle: { fontSize: 22, fontWeight: '700', color: '#111111', marginBottom: 8 },
   heroSub: { fontSize: 14, color: '#4B5563', textAlign: 'center', maxWidth: 420, lineHeight: 22 },
 

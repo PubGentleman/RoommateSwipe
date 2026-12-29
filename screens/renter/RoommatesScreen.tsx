@@ -2299,7 +2299,7 @@ const RoommatesScreenInner = () => {
                 ) : null}
                 {renterLimits.hasPiDeckReranking && piBoostedIds.has(currentProfile.id) ? (
                   <View style={styles.piPickBadge}>
-                    <Feather name="cpu" size={10} color="#FFB000" />
+                    <Feather name="cpu" size={10} color="#C62F28" />
                     <ThemedText style={styles.piPickText}>{'\u03C0'} Pi Pick</ThemedText>
                   </View>
                 ) : null}
@@ -2308,7 +2308,7 @@ const RoommatesScreenInner = () => {
                   onPress={() => setShowWhyModal(true)}
                 >
                   <ThemedText style={styles.whyMatchText}>Why?</ThemedText>
-                  <Feather name="cpu" size={12} color="#FFB000" />
+                  <Feather name="cpu" size={12} color="#C62F28" />
                 </Pressable>
                 <Pressable
                   style={styles.askAIPill}
@@ -2322,8 +2322,8 @@ const RoommatesScreenInner = () => {
                     setAskAboutVisible(true);
                   }}
                 >
-                  <Feather name="cpu" size={12} color="#FFB000" />
-                  <ThemedText style={[styles.askAIPillText, { color: '#FFB000' }]}>Ask Pi</ThemedText>
+                  <Feather name="cpu" size={12} color="#C62F28" />
+                  <ThemedText style={[styles.askAIPillText, { color: '#C62F28' }]}>Ask Pi</ThemedText>
                 </Pressable>
               </View>
               {(() => {
@@ -2357,14 +2357,14 @@ const RoommatesScreenInner = () => {
               })()}
               {piCardLoading ? (
                 <View style={styles.piSummaryRow}>
-                  <Feather name="cpu" size={11} color="#FFB000" />
+                  <Feather name="cpu" size={11} color="#C62F28" />
                   <View style={styles.piSummarySkeleton}>
                     <View style={[styles.piSkeletonBar, { width: '70%' }]} />
                   </View>
                 </View>
               ) : piCardSummary ? (
                 <View style={styles.piSummaryRow}>
-                  <Feather name="cpu" size={11} color="#FFB000" />
+                  <Feather name="cpu" size={11} color="#C62F28" />
                   <ThemedText style={styles.piSummaryText} numberOfLines={2}>
                     {'\u03C0'} Pi's Take: {humanizePiRefTokens(piCardSummary, currentProfile?.name)}
                   </ThemedText>
@@ -3031,10 +3031,10 @@ const RoommatesScreenInner = () => {
                         justifyContent: 'center',
                         gap: 6,
                         paddingVertical: 11, minHeight: 44,
-                        borderRadius: 12,
-                        backgroundColor: '#FFF8EB',
+                        borderRadius: 999,
+                        backgroundColor: '#FFE9E6',
                         borderWidth: 1,
-                        borderColor: '#F3D9A4',
+                        borderColor: '#FF5A4A',
                       }}
                       onPress={() => {
                         setShowProfileDetail(false);
@@ -3042,8 +3042,8 @@ const RoommatesScreenInner = () => {
                         setTimeout(() => (navigation as any).navigate('Plans'), 200);
                       }}
                     >
-                      <Feather name="lock" size={13} color={palette.amber} />
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>
+                      <Feather name="lock" size={13} color="#C62F28" />
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>
                         Why this match?
                       </Text>
                     </Pressable>
@@ -3057,10 +3057,10 @@ const RoommatesScreenInner = () => {
                       justifyContent: 'center',
                       gap: 6,
                       paddingVertical: 11, minHeight: 44,
-                      borderRadius: 12,
-                      backgroundColor: '#FFF8EB',
+                      borderRadius: 999,
+                      backgroundColor: '#FFE9E6',
                       borderWidth: 1,
-                      borderColor: '#F3D9A4',
+                      borderColor: '#FF5A4A',
                     }}
                     onPress={() => {
                       setShowProfileDetail(false);
@@ -3076,8 +3076,8 @@ const RoommatesScreenInner = () => {
                       }, 300);
                     }}
                   >
-                    <Feather name="cpu" size={14} color="#FFB000" />
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>
+                    <Feather name="cpu" size={14} color="#C62F28" />
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#C62F28' }}>
                       Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}
                     </Text>
                   </Pressable>
@@ -4137,7 +4137,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   piLookingFor: {
     fontSize: 14,
-    color: 'rgba(255,176,0,0.8)',
+    color: '#C62F28',
     fontStyle: 'italic',
     marginTop: 4,
     marginBottom: 2,
@@ -4163,22 +4163,22 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   piSkeletonBar: {
     height: 10,
-    backgroundColor: 'rgba(255,176,0,0.15)',
+    backgroundColor: 'rgba(255,90,74,0.15)',
     borderRadius: 5,
   },
   piPickBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(255,176,0,0.15)',
-    borderRadius: 12,
+    backgroundColor: '#FFE9E6',
+    borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderWidth: 1,
-    borderColor: 'rgba(255,176,0,0.3)',
+    borderColor: '#FF5A4A',
   },
   piPickText: {
-    color: '#FFB000',
+    color: '#C62F28',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -4186,15 +4186,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,176,0,0.15)',
-    borderRadius: 12,
+    backgroundColor: '#FFE9E6',
+    borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255,176,0,0.3)',
+    borderColor: '#FF5A4A',
   },
   whyMatchText: {
-    color: palette.coral,
+    color: '#C62F28',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -4202,12 +4202,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,107,107,0.1)',
-    borderRadius: 12,
+    backgroundColor: '#FFE9E6',
+    borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: 'rgba(255,107,107,0.25)',
+    borderColor: '#FF5A4A',
   },
   askAIPillText: {
     color: palette.coral,
@@ -5220,7 +5220,7 @@ const createDetailD3Styles = (d: ReturnType<typeof roommateDetailD3>) => StyleSh
   ownWords: { padding: 14, backgroundColor: d.dark ? 'rgba(255,90,74,0.10)' : '#FFF6F5', borderRadius: 12, borderLeftWidth: 3, borderLeftColor: palette.coral },
   ownWordsLabel: { color: d.dark ? '#FF8A80' : '#C62F28', fontSize: 14, fontWeight: '700', letterSpacing: 0.5, marginBottom: 6 },
   ownWordsText: { color: d.ink, fontSize: 14, lineHeight: 21, fontStyle: 'italic' },
-  piWant: { padding: 14, backgroundColor: d.dark ? 'rgba(255,176,0,0.10)' : '#FFF8EB', borderRadius: 12, borderLeftWidth: 3, borderLeftColor: '#FFB000' },
+  piWant: { padding: 14, backgroundColor: d.dark ? 'rgba(255,90,74,0.10)' : '#FFF1EF', borderRadius: 12, borderLeftWidth: 3, borderLeftColor: '#FF5A4A' },
   lifeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12 },
   lifeCell: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, flexBasis: '46%', flexGrow: 1, minWidth: 130, padding: 10, backgroundColor: d.dark ? 'rgba(255,255,255,0.04)' : '#FAFAFB', borderRadius: 12, borderWidth: 1, borderColor: d.border },
   piShadow: {
@@ -5228,9 +5228,9 @@ const createDetailD3Styles = (d: ReturnType<typeof roommateDetailD3>) => StyleSh
     ...Platform.select({ android: { elevation: 2 }, ios: { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, default: {} }),
   },
   piClip: { borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: d.border, backgroundColor: d.card },
-  piHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#FFF8EB', borderBottomWidth: 1, borderBottomColor: '#F3D9A4' },
-  piMark: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center' },
-  piMarkText: { fontSize: 18, fontWeight: '800', color: '#111111' },
+  piHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#FFF1EF', borderBottomWidth: 1, borderBottomColor: '#FF5A4A' },
+  piMark: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
+  piMarkText: { fontSize: 18, fontWeight: '800', color: '#C62F28' },
   piTitle: { fontSize: 14, fontWeight: '800', color: '#111111', letterSpacing: 0.8, textTransform: 'uppercase' },
   piScore: { fontSize: 18, fontWeight: '800', color: '#111111' },
   dock: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: d.border, backgroundColor: d.card },

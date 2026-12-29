@@ -59,7 +59,7 @@ export function SortedByFitBar({
           testID="sorted-by-fit-toggle"
         >
           <PiBadge size={20} />
-          <Text style={st.chipText}>Sorted by Fit</Text>
+          <Text style={[st.chipText, active ? { color: '#C62F28' } : null]}>Sorted by Fit</Text>
         </Pressable>
         {active ? (
           <Pressable onPress={() => setEditing((e) => !e)} style={st.chip} accessibilityRole="button" testID="sorted-by-fit-edit">
@@ -158,7 +158,7 @@ const st = StyleSheet.create({
   // Keep the horizontal chip row at its natural height so it can never collapse and paint over the location box above.
   chipScroll: { flexGrow: 0, flexShrink: 0, minHeight: 44 },
   chip: { height: 44, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: '#E4E6EB', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF' },
-  chipOn: { backgroundColor: '#FFB000' },
+  chipOn: { backgroundColor: '#FFE9E6', borderColor: '#FF5A4A' },
   chipText: { fontSize: 14, lineHeight: 18, fontWeight: '600', color: '#111111' },
   note: { fontSize: 14, lineHeight: 18, color: '#4A4F55' },
   panel: { borderWidth: 1, borderColor: '#E4E6EB', borderRadius: 16, backgroundColor: '#FFFFFF', padding: 12, gap: 8 },

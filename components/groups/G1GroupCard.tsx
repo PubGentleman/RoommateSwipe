@@ -142,7 +142,7 @@ export function G1Why({ text, label = 'Why you match' }: { text?: string | null;
   if (!text) return null;
   return (
     <View style={s.why} testID="g1-why">
-      <View style={[s.piGlyph, { backgroundColor: G1.amber, marginTop: 1 }]}><Text style={[s.piGlyphText, { color: G1.ink }]}>π</Text></View>
+      <View style={[s.piGlyph, { backgroundColor: '#FFE9E6', marginTop: 1 }]}><Text style={[s.piGlyphText, { color: '#C62F28' }]}>π</Text></View>
       <Text style={s.whyText}><Text style={{ fontWeight: '800' }}>{`${label}: `}</Text>{text}</Text>
     </View>
   );
@@ -305,10 +305,10 @@ const s = StyleSheet.create({
   lightPill: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   adminPill: { backgroundColor: G1.coral, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: G1.ink },
   lightPillText: { ...g1Body, color: G1.ink, fontSize: 14, fontWeight: '800' },
-  piPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: G1.amber, borderRadius: 999, paddingLeft: 6, paddingRight: 10, paddingVertical: 5 },
-  piGlyph: { width: 20, height: 20, borderRadius: 6, backgroundColor: G1.ink, alignItems: 'center', justifyContent: 'center' },
-  piGlyphText: { color: G1.amber, fontSize: 14, lineHeight: 17, fontWeight: '800' },
-  piPillText: { ...g1Body, color: G1.ink, fontSize: 14, fontWeight: '800' },
+  piPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999, paddingLeft: 6, paddingRight: 10, paddingVertical: 5 },
+  piGlyph: { width: 20, height: 20, borderRadius: 6, backgroundColor: '#FFE9E6', alignItems: 'center', justifyContent: 'center' },
+  piGlyphText: { color: '#C62F28', fontSize: 14, lineHeight: 17, fontWeight: '800' },
+  piPillText: { ...g1Body, color: '#C62F28', fontSize: 14, fontWeight: '800' },
   body: { paddingHorizontal: 16, paddingTop: 14, gap: 12 },
   lower: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 12 },
   identity: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
@@ -325,7 +325,7 @@ const s = StyleSheet.create({
   chip: { backgroundColor: G1.canvas, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '100%' },
   statusChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   chipText: { ...g1Body, color: G1.ink, fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  why: { flexDirection: 'row', gap: 8, backgroundColor: G1.amberTint, borderRadius: 12, padding: 10 },
+  why: { flexDirection: 'row', gap: 8, backgroundColor: '#FFF1EF', borderRadius: 12, padding: 10 },
   whyText: { ...g1Body, flex: 1, color: G1.ink, fontSize: 14, lineHeight: 20 },
   deal: { ...g1Body, color: G1.amberInk, fontSize: 14, fontWeight: '700' },
   roster: { backgroundColor: G1.canvas, borderRadius: 12, padding: 10, gap: 6, minHeight: G1_TAP },

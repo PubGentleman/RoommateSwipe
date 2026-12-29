@@ -2,6 +2,8 @@ import { WAVE2_D3 } from '../../../theme/wave2D3';
 import { WebToastHost } from '../../../components/WebToastHost';
 // The host sidebar (logo image: WebBrandLogo, plus the new panel) is rendered by components/web/SidebarPanel SidebarFrame.
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWebChatKeyboard } from '../../../hooks/useWebChatKeyboard';
 import { AA } from '../../../constants/a11yColors';
 import { View, Text, Pressable, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -61,7 +63,7 @@ export function HostSidebar({ activeKey }: { activeKey?: string }) {
 }
 
 export function HostShell({
-  children, scroll = true, noPadding, bg, activeKey, hideSidebarBelow,
+  children, scroll = true, noPadding, bg, activeKey, hideSidebarBelow, focusedChat = false,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
@@ -70,10 +72,14 @@ export function HostShell({
   activeKey?: string;
   /** Hide the fixed 240px sidebar when the window is narrower than this (px). */
   hideSidebarBelow?: number;
+  focusedChat?: boolean;
 }) {
   const { width: winW } = useWindowDimensions();
   const insets = useSidebarInsets();
-  const showSidebar = Platform.OS === 'web' && !(hideSidebarBelow && winW < hideSidebarBelow);
+  const fullChat = focusedChat && Platform.OS === 'web' && winW < 768;
+  const safe = useSafeAreaInsets();
+  const keyboard = useWebChatKeyboard(fullChat);
+  const showSidebar = Platform.OS === 'web' && !fullChat && !(hideSidebarBelow && winW < hideSidebarBelow);
   const offset = showSidebar ? insets.paddingLeft : 0;
   const content = (
     <View style={[{ flex: 1, backgroundColor: bg || H.bg2 }, !noPadding && { padding: winW < 768 ? 16 : 32, maxWidth: 1200, width: '100%', alignSelf: 'center' }]}>
@@ -81,7 +87,7 @@ export function HostShell({
     </View>
   );
   return (
-    <View style={{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, backgroundColor: bg || H.bg2 }}>
+    <View style={[{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, backgroundColor: bg || H.bg2 }, fullChat && { minHeight: 0, maxHeight: '100dvh' as any, paddingTop: safe.top, paddingBottom: keyboard || safe.bottom, overflow: 'hidden' }]}>
       {showSidebar ? <HostSidebar activeKey={activeKey} /> : null}
       <WebToastHost />
       {scroll ? (

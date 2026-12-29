@@ -547,10 +547,10 @@ export const AgentGroupBuilderScreen = () => {
             <Text style={styles.sectionTitle}>Your Message</Text>
             <Pressable
               onPress={() => setAgentMessage(generatePiInviteMessage())}
-              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, backgroundColor: '#2a1f3d', borderRadius: 8 }}
+              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 8, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999 }}
             >
-              <Feather name="zap" size={13} color={palette.amber} />
-              <Text style={{ color: palette.amber, fontSize: 12, fontWeight: '600', marginLeft: 4 }}>Rewrite with Pi</Text>
+              <Feather name="zap" size={13} color="#C62F28" />
+              <Text style={{ color: '#C62F28', fontSize: 12, fontWeight: '600', marginLeft: 4 }}>Rewrite with Pi</Text>
             </Pressable>
           </View>
           <TextInput

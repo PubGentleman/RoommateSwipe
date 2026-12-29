@@ -192,7 +192,7 @@ export default function WebCompanyDashboardScreen() {
             {[
               { value: String(pipelineStats.total), label: 'Active Listings' },
               { value: String(convs.length), label: 'Total Inquiries' },
-              { value: String(pipelineStats.piMatches), label: 'Pi Matches', color: C.amberText },
+              { value: String(pipelineStats.piMatches), label: 'Pi Matches', color: '#C62F28' },
               { value: String(team.length), label: 'Team Members' },
             ].map((s) => (
               <View key={s.label} style={{ flex: 1, padding: 18, backgroundColor: C.bg, borderRadius: 14, borderWidth: 1, borderColor: C.line }}>

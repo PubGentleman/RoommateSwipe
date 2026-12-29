@@ -441,7 +441,7 @@ export default function PiDailyFeedView() {
           accessibilityLabel="Send to Pi"
           testID="pi-qa-send"
         >
-          <ArrowUpIcon size={22} color="#111111" strokeWidth={2} />
+          <ArrowUpIcon size={22} color="#C62F28" strokeWidth={2} />
         </Pressable>
       </View>
       {prefilled || (routePrefill && draft === routePrefill) ? <Text style={[s.meta, { marginTop: 6 }]} testID="pi-prefill-hint">Prefilled by Pi · review and edit before you send</Text> : null}
@@ -483,7 +483,7 @@ export default function PiDailyFeedView() {
                 const on = tab === t.id;
                 return (
                   <Pressable key={t.id} onPress={() => { setTab(t.id); scrollRef.current?.scrollTo({ y: 0, animated: false }); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label} testID={`pi-tab-${t.id}`} style={[s.tab, on && s.tabOn]}>
-                    <Text style={[s.tabText, on && { color: '#111111' }]} numberOfLines={2}>{t.label}</Text>
+                    <Text style={[s.tabText, on && { color: '#C62F28' }]} numberOfLines={2}>{t.label}</Text>
                   </Pressable>
                 );
               })}
@@ -515,7 +515,7 @@ export default function PiDailyFeedView() {
                             <Text style={s.tagText}>Draft intro · prefilled, not sent</Text>
                             <Text style={s.body}>{t.text}</Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                              <Pressable onPress={() => { setDraft(t.text); setPrefilled(true); composerRef.current?.focus(); }} style={s.piBtn} accessibilityRole="button"><Text style={s.btnText}>Edit in message box</Text></Pressable>
+                              <Pressable onPress={() => { setDraft(t.text); setPrefilled(true); composerRef.current?.focus(); }} style={s.piBtn} accessibilityRole="button"><Text style={[s.btnText, { color: PI.onAmber }]}>Edit in message box</Text></Pressable>
                               <Pressable onPress={() => hideTurn(t.id)} style={s.secondaryBtn} accessibilityRole="button"><Text style={s.btnText}>Dismiss</Text></Pressable>
                             </View>
                             <Text style={s.meta}>{PI_PREFILL_NOTE}</Text>
@@ -529,7 +529,7 @@ export default function PiDailyFeedView() {
                           <Text style={s.tagText}>Suggested filters · not applied</Text>
                           {t.res.filterDiff.map((f, i) => <Text key={i} style={s.secondary}>{`${f.filter.replace(/_/g, ' ')}: ${f.from ?? '—'} → ${f.to}`}</Text>)}
                           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                            <Pressable onPress={() => openExplore(true)} style={s.piBtn} accessibilityRole="button"><Text style={s.btnText}>Review in Places</Text></Pressable>
+                            <Pressable onPress={() => openExplore(true)} style={s.piBtn} accessibilityRole="button"><Text style={[s.btnText, { color: PI.onAmber }]}>Review in Places</Text></Pressable>
                             <Pressable onPress={() => hideTurn(t.id)} style={s.secondaryBtn} accessibilityRole="button"><Text style={s.btnText}>Dismiss</Text></Pressable>
                           </View>
                           <Text style={s.meta}>Pi only suggests. Nothing changes until you apply it.</Text>
@@ -696,7 +696,7 @@ export default function PiDailyFeedView() {
           <Pressable onPress={() => {}} style={[s.sheet, isDesktop ? { width: 520, borderRadius: 16 } : { width: '100%', paddingBottom: insets.bottom + 16 }]} testID="pi-learning-sheet">
             <Text style={s.section} accessibilityRole="header">Pi learning</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <View style={[s.tag, learningOn ? { backgroundColor: '#FFF1D6' } : null]}><Text style={s.tagText} testID="pi-learning-status">{learningOn ? 'Currently on' : 'Currently off'}</Text></View>
+              <View style={[s.tag, learningOn ? { backgroundColor: '#FFE9E6' } : null]}><Text style={s.tagText} testID="pi-learning-status">{learningOn ? 'Currently on' : 'Currently off'}</Text></View>
               <Text style={s.chipText}>Pi learning is off by default</Text>
             </View>
             {uid ? <PiLearningSettingsToggle onChange={setLearningOn} /> : <Text style={s.secondary}>Sign in to change this setting.</Text>}
@@ -717,7 +717,7 @@ function InlineCard({ pick, onOpen }: { pick: PiDailyPick; onOpen: () => void })
         <ListingPhoto uri={pick.photoUrl} photos={pick.photos} style={[s.thumb, { width: 64, height: 64 }]} accessibilityLabel={`${pick.title} photo`} iconSize={20} />
       )}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={[s.meta, { color: '#8A4B00', fontWeight: '700' }]}>{kind}{pick.kind === 'roommate' && pick.score ? ` · ${Math.round(pick.score)}% Pi Match` : ''}</Text>
+        <Text style={[s.meta, { color: '#C62F28', fontWeight: '700' }]}>{kind}{pick.kind === 'roommate' && pick.score ? ` · ${Math.round(pick.score)}% Pi Match` : ''}</Text>
         <Text style={[s.cardTitle, { fontSize: 16, lineHeight: 20 }]} numberOfLines={1}>{pick.title}</Text>
         <Text style={s.meta} numberOfLines={1}>{[pick.price ? `${pick.price}${pick.priceUnit || ''}` : null, pick.neighborhood].filter(Boolean).join(' · ') || pick.why}</Text>
       </View>
@@ -865,7 +865,7 @@ function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave 
         </View>
       </View>
       {pick.kind === 'roommate' ? <PiRoommateDetails pick={pick} /> : null}
-      <View style={s.whyBox}><Text style={[s.why, desktop ? { fontSize: 16, lineHeight: 23 } : null]} numberOfLines={pick.kind === 'roommate' ? 4 : 2}><Text style={{ fontWeight: '700', color: '#8A4B00' }}>Why you match: </Text>{enforcePiProximity(pick.why)}</Text></View>
+      <View style={s.whyBox}><Text style={[s.why, desktop ? { fontSize: 16, lineHeight: 23 } : null]} numberOfLines={pick.kind === 'roommate' ? 4 : 2}><Text style={{ fontWeight: '700', color: '#C62F28' }}>Why you match: </Text>{enforcePiProximity(pick.why)}</Text></View>
       <View style={s.ctaRow}>
         <Pressable onPress={onPrimary} style={[s.cta, { flex: 1 }]} accessibilityRole="button" accessibilityLabel={cta} testID={`pi-pick-cta-${pick.kind}`}>
           {pick.kind === 'group' ? <UsersIcon size={20} color={PI.text} /> : <MessageIcon size={20} color={PI.text} />}
@@ -969,7 +969,7 @@ function ActionCard(props: {
           <>
             <Pressable onPress={props.onProposeSplit} disabled={busy || (!!props.splitEdit && sum !== c.split?.total)} style={[applied ? s.appliedBtn : s.piBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button" testID="pi-propose-split">
               {applied ? <CheckIcon size={20} color={PI.success} /> : null}
-              <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? (c.groupId ? 'Added to group chat draft' : 'Split proposed') : 'Propose split'}</Text>
+              <Text style={[s.btnText, applied ? { color: PI.success } : { color: PI.onAmber }]}>{applied ? (c.groupId ? 'Added to group chat draft' : 'Split proposed') : 'Propose split'}</Text>
             </Pressable>
             <Pressable onPress={() => props.setSplitEdit(props.splitEdit ? null : c.split!.rows.map((r) => r.amount))} style={[s.secondaryBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button">
               <Text style={s.btnText}>{props.splitEdit ? 'Done adjusting' : 'Adjust'}</Text>
@@ -979,21 +979,21 @@ function ActionCard(props: {
         {c.kind === 'swipe_filter_nudge' ? (
           <>
             <Pressable onPress={props.onApplyNudge} disabled={busy || applied} style={[applied ? s.appliedBtn : s.piBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button" accessibilityState={{ busy }} testID="pi-apply-filter">
-              {busy ? <LoaderCircleIcon size={20} color={PI.text} /> : applied ? <CheckIcon size={20} color={PI.success} /> : null}
-              <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{busy ? 'Applying…' : applied ? 'Filter applied' : 'Apply filter'}</Text>
+              {busy ? <LoaderCircleIcon size={20} color={PI.onAmber} /> : applied ? <CheckIcon size={20} color={PI.success} /> : null}
+              <Text style={[s.btnText, applied ? { color: PI.success } : { color: PI.onAmber }]}>{busy ? 'Applying…' : applied ? 'Filter applied' : 'Apply filter'}</Text>
             </Pressable>
             <Pressable onPress={props.onDismiss} style={[s.secondaryBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button"><Text style={s.btnText}>Keep current</Text></Pressable>
           </>
         ) : null}
         {c.kind === 'shared_habit_icebreaker' ? (
           <Pressable onPress={props.onUseIcebreaker} style={[applied ? s.appliedBtn : s.piBtn, { flex: 1 }]} accessibilityRole="button" accessibilityLabel="Use this opener in chat. It will not be sent." testID="pi-use-opener">
-            {applied ? <CheckIcon size={20} color={PI.success} /> : <SendIcon size={20} color={PI.text} />}
-            <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{applied ? 'Opener ready · nothing sent' : 'Use opener in chat'}</Text>
+            {applied ? <CheckIcon size={20} color={PI.success} /> : <SendIcon size={20} color={PI.onAmber} />}
+            <Text style={[s.btnText, applied ? { color: PI.success } : { color: PI.onAmber }]}>{applied ? 'Opener ready · nothing sent' : 'Use opener in chat'}</Text>
           </Pressable>
         ) : null}
         {c.kind === 'nyc_beta_empty_rescue' ? (
           <>
-            <Pressable onPress={props.onWiden} style={[s.piBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button" testID="pi-widen"><Text style={s.btnText}>Widen by 1 subway stop</Text></Pressable>
+            <Pressable onPress={props.onWiden} style={[s.piBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button" testID="pi-widen"><Text style={[s.btnText, { color: PI.onAmber }]}>Widen by 1 subway stop</Text></Pressable>
             <Pressable onPress={props.onAlertMe} disabled={busy || applied} style={[applied ? s.appliedBtn : s.secondaryBtn, { flex: props.stack ? undefined : 1 }]} accessibilityRole="button" accessibilityState={{ busy }}>
               {applied ? <CheckIcon size={20} color={PI.success} /> : <BellIcon size={20} color={PI.text} />}
               <Text style={[s.btnText, applied ? { color: PI.success } : null]}>{busy ? 'Saving…' : applied ? 'Alerts on' : (props.wholeOnly ? 'Alert me on new apartments' : 'Alert me on new rooms')}</Text>
@@ -1022,21 +1022,21 @@ const s = StyleSheet.create({
   top: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 10 },
   tabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 16, backgroundColor: '#FFFFFF', ...CARD_SHADOW },
   tab: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  tabOn: { backgroundColor: '#FFB000' },
+  tabOn: { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', borderRadius: 999 },
   tabText: { ...BODY, fontSize: 14, lineHeight: 17, fontWeight: '700', color: '#4A4F55', textAlign: 'center' },
-  photo: { width: '100%', borderRadius: 16, backgroundColor: '#FFF1D6' },
+  photo: { width: '100%', borderRadius: 16, backgroundColor: '#FFE9E6' },
   greeting: { ...DISPLAY, fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#111111', textAlign: 'center' },
-  heroComposer: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 12, borderWidth: 2, borderColor: '#FFB000', ...CARD_SHADOW },
+  heroComposer: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 12, borderWidth: 2, borderColor: '#FF5A4A', ...CARD_SHADOW },
   pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 36, padding: 10, borderRadius: 16, backgroundColor: '#FFFFFF', ...CARD_SHADOW },
-  draftCard: { flex: 1, minWidth: 0, gap: 10, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: '#FFB000', backgroundColor: '#FFFFFF' },
+  draftCard: { flex: 1, minWidth: 0, gap: 10, padding: 12, borderRadius: 16, borderWidth: 2, borderColor: '#FF5A4A', backgroundColor: '#FFFFFF' },
   areaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: PI.bg },
   scrim: { flex: 1, backgroundColor: 'rgba(17,17,17,0.5)', alignItems: 'center' },
   sheet: { maxWidth: '100%', backgroundColor: '#FFFFFF', padding: 20, gap: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-  whyBox: { marginHorizontal: 12, marginBottom: 6, padding: 10, borderRadius: 12, backgroundColor: '#FFF1D6' },
+  whyBox: { marginHorizontal: 12, marginBottom: 6, padding: 10, borderRadius: 12, backgroundColor: '#FFE9E6' },
   columnDesktop: { width: piSize.feedColumn, maxWidth: piSize.feedColumn, flexGrow: 0, flexBasis: piSize.feedColumn },
   scroll: { padding: 16, paddingTop: 8, gap: 12, paddingBottom: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF1D6', borderRadius: 16, padding: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFE9E6', borderRadius: 16, padding: 10 },
   h1: { ...DISPLAY, fontSize: 24, lineHeight: 28, fontWeight: '800', color: PI.text },
   meta: { ...MONO, fontSize: 14, lineHeight: 18, fontWeight: '500', color: PI.muted },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 8, gap: 8 },
@@ -1058,7 +1058,7 @@ const s = StyleSheet.create({
   cta: { minHeight: 44, borderRadius: 999, backgroundColor: PI.action, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },
   iconBtn: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: PI.surfaceMuted },
   btnText: { ...BODY, fontSize: 16, lineHeight: 20, fontWeight: '600', color: PI.text, textAlign: 'center' },
-  piBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.amber, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  piBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.amber, borderWidth: 1, borderColor: PI.badgeBorder, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   secondaryBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.surfaceMuted, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   appliedBtn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: PI.surface, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   actionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
@@ -1075,14 +1075,14 @@ const s = StyleSheet.create({
   bubbleUser: { alignSelf: 'flex-end', backgroundColor: '#FFE9E6' },
   bubblePi: { flexShrink: 1, alignSelf: 'flex-start', backgroundColor: PI.surface, ...CARD_SHADOW },
   composer: { backgroundColor: PI.surface, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, maxWidth: '100%', overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16, ...CARD_SHADOW },
-  chip: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0C98F' },
+  chip: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FF5A4A' },
   chipText: { ...BODY, fontSize: 14, lineHeight: 18, fontWeight: '600', color: PI.text },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minWidth: 0 },
   input: { ...BODY, flex: 1, minWidth: 0, height: 48, paddingHorizontal: 12, borderRadius: 16, backgroundColor: PI.bg, fontSize: 16, color: PI.text },
-  send: { width: 48, height: 48, borderRadius: 999, backgroundColor: '#FFB000', alignItems: 'center', justifyContent: 'center' },
+  send: { width: 48, height: 48, borderRadius: 999, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
   attrib: { ...MONO, fontSize: 14, lineHeight: 18, color: PI.muted, textAlign: 'right', marginTop: 6 },
   rail: { width: 320, alignSelf: 'flex-start', padding: 16, gap: 10, backgroundColor: PI.surface, borderRadius: 16, margin: 12, ...CARD_SHADOW },
-  railPrompt: { minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0C98F' },
+  railPrompt: { minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FF5A4A' },
   railPromptText: { ...BODY, flex: 1, fontSize: 15, lineHeight: 21, color: PI.text },
   note: { backgroundColor: PI.amberTint, padding: 10, borderRadius: 16 },
   legal: { ...BODY, fontSize: 14, lineHeight: 20, color: PI.muted },

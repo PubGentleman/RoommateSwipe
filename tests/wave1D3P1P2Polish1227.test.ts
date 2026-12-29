@@ -25,9 +25,9 @@ describe('P1 legacy color purge', () => {
   it.each(WAVE1)('%s has no legacy violet/blue/pink/teal/navy colors', (f) => {
     expect(read(f)).not.toMatch(legacy);
   });
-  it('Groups Pi CTA uses D3 Pi light tokens and My Group inbox is neutral', () => {
+  it('Groups Pi CTA uses Rhome coral and My Group inbox is neutral', () => {
     const g = read('screens/renter/GroupsScreen.tsx');
-    expect(g).toContain("backgroundColor: '#FFF1D6', borderColor: '#FFB000'");
+    expect(g).toContain("backgroundColor: '#FFE9E6', borderColor: '#FF5A4A'");
     const mg = read('screens/renter/MyGroupScreen.tsx');
     expect(mg).toContain('<Feather name="inbox" size={16} color="#111111" />');
   });

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useChatFocused } from '../utils/chatLayout';
 import { View, Text, Pressable, TextInput, StyleSheet, Modal, ScrollView, Image, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,14 +49,15 @@ const TITLES: Record<string, string> = {
   Events: 'Events',
 };
 
-export function NativeRenterShellProvider({ routeName, children }: { routeName: string; children: React.ReactNode }) {
+export function NativeRenterShellProvider({ routeName, children, hideTopBar = false }: { routeName: string; children: React.ReactNode; hideTopBar?: boolean }) {
   const [open, setOpen] = useState(false);
+  const chatFocused = useChatFocused();
   const value = useMemo(() => ({ active: Platform.OS !== 'web', routeName, openDrawer: () => setOpen(true) }), [routeName]);
   if (Platform.OS === 'web') return <>{children}</>;
   return (
     <NativeRenterShellContext.Provider value={value}>
       <View style={{ flex: 1 }}>
-        <NativeRenterTopBar />
+        {hideTopBar || chatFocused ? null : <NativeRenterTopBar />}
         <View style={{ flex: 1 }}>{children}</View>
       </View>
       <NativeAccountDrawer open={open} onClose={() => setOpen(false)} />

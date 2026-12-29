@@ -11,14 +11,15 @@ const root = path.resolve(__dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
 describe('Pi Daily Feed Phase 2 visual identity', () => {
-  it('maps Pi colors from central Direction A tokens and keeps light mode active', () => {
+  it('maps Pi colors to central Rhome coral tokens and keeps light mode active', () => {
     const light = getPiColors('light');
     const dark = getPiColors('dark');
     expect(rhomeTokens.activeMode).toBe('light');
-    expect(light.amber).toBe(rhomeTokens.colors.light.amber);
+    expect(light.amber).toBe(rhomeTokens.piBadge.fill);
+    expect(light.amber).toBe('#FFE9E6');
     expect(light.action).toBe(rhomeTokens.colors.light.coral);
-    expect(light.badgeBorder).toBe(rhomeTokens.colors.light.ink);
-    expect(dark.badgeBorder).toBe(rhomeTokens.colors.dark.amber);
+    expect(light.badgeBorder).toBe(rhomeTokens.colors.light.coral);
+    expect(dark.badgeBorder).toBe(rhomeTokens.colors.light.coral);
     expect(PI_FONT_MIN).toBe(14);
     expect(PI_INPUT_SIZE).toBe(16);
   });
@@ -54,7 +55,7 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
   it('wires Pi CSS aliases to central rhome tokens', () => {
     for (const f of ['public/tokens.css', 'web/tokens.css']) {
       const css = read(f);
-      expect(css).toContain('--pi-amber: var(--rhome-amber)');
+      expect(css).toContain('--pi-amber: #FFE9E6');
       expect(css).toContain('--pi-action: var(--rhome-coral)');
       expect(css).toContain('--pi-font-min: 14px');
     }

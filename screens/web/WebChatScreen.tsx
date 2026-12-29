@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
-import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { AIFloatingButton } from '../../components/AIFloatingButton';
+import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
@@ -95,6 +97,8 @@ function groupRowToDB(m: { id: string; groupId: string; senderId: string; conten
 export default function WebChatScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 768;
   const { user } = useAuth();
   const matchId: string | undefined = route?.params?.matchId || route?.params?.conversationId;
   // Group inquiry chats ('inquiry_<groupId>') and group chats ('group-<id>') use group_messages, same store as the phone.
@@ -397,11 +401,21 @@ export default function WebChatScreen() {
   const grad = pickGradient(matchId);
 
   return (
-    <WebPage>
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <View style={s.header}>
-          {nameReady ? (
-            <Avatar initials={initialsOf(name)} size={40} gradient={grad} />
+    <WebPage focusedChat>
+      <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: C.bg }}>
+        <View testID="chat-header" style={[s.header, isNarrow && { paddingHorizontal: width < 360 ? 6 : 10, paddingVertical: 8, gap: 6 }]}>
+          {isNarrow ? (
+            <Pressable
+              onPress={() => { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebMessages'); }}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+            >
+              <Feather name="arrow-left" size={22} color={C.ink} />
+            </Pressable>
+          ) : null}
+          {isNarrow && chatGroupId && width < 480 ? null : nameReady ? (
+            <Avatar initials={initialsOf(name)} size={isNarrow ? 34 : 40} gradient={grad} style={{ flexShrink: 0 }} />
           ) : (
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.bg3 }} accessibilityLabel="Loading conversation" />
           )}
@@ -425,15 +439,24 @@ export default function WebChatScreen() {
               </Pressable>
             ) : (
               <Text style={{ fontSize: 14, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
-                {conv?.participant?.city || conv?.matchType || ''}
+                {chatGroupId ? `Group chat${(conv as any)?.memberCount ? ` · ${(conv as any).memberCount} member${(conv as any).memberCount === 1 ? '' : 's'}` : ''}` : (conv?.participant?.city || conv?.matchType || '')}
               </Text>
             )}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          {typeof conv?.compatibilityScore === 'number' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: isNarrow ? 2 : 8, flexShrink: 0 }}>
+          {isNarrow ? <AIFloatingButton onPress={() => navigation.navigate('WebAIAssistant')} position="inline" size="sm" /> : null}
+          {!isNarrow && typeof conv?.compatibilityScore === 'number' ? (
             <Badge variant="primary">{Math.round(conv.compatibilityScore)}% match</Badge>
           ) : null}
           {conv?.participant?.id ? (
+            isNarrow ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="View profile" onPress={() => {
+                const target = conv?.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
+                try { navigation.navigate(target as any, { userId: conv.participant?.id }); } catch { /* no-op */ }
+              }} style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <Feather name="user" size={19} color={C.ink2} />
+              </Pressable>
+            ) : (
             <Button
               label="View profile"
               variant="outline"
@@ -442,13 +465,20 @@ export default function WebChatScreen() {
                 try { navigation.navigate(target as any, { userId: conv.participant?.id }); } catch { /* no-op */ }
               }}
             />
+            )
           ) : null}
           {otherUserId ? (
+            isNarrow ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Report or block" onPress={() => setSafetyOpen(true)} style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <Feather name="flag" size={19} color={C.ink2} />
+              </Pressable>
+            ) : (
             <Button
               label="Report or block"
               variant="outline"
               onPress={() => setSafetyOpen(true)}
             />
+            )
           ) : null}
           </View>
         </View>
@@ -461,10 +491,12 @@ export default function WebChatScreen() {
           </View>
         ) : null}
 
+        {chatGroupId && !route?.params?.inquiryGroup ? <GroupChatShareBar onPress={() => setListingPickerOpen(true)} /> : null}
+
         <ScrollView
           ref={scrollRef}
-          style={{ flex: 1, backgroundColor: C.bg2 }}
-          contentContainerStyle={{ padding: 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}
+          style={{ flex: 1, minHeight: 0, backgroundColor: C.bg2 }}
+          contentContainerStyle={{ padding: isNarrow ? 12 : 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}
         >
           {loading ? (
             <View style={{ alignItems: 'center', padding: 48 }}><ActivityIndicator color={C.primary} /></View>
@@ -492,7 +524,7 @@ export default function WebChatScreen() {
             const showTourCard = aptMeta?.kind === 'apartment_inquiry' && (aptMeta?.event === 'confirm' || aptMeta?.event === 'accept') && aptMeta?.inquiry_id;
             const showVisitCal = m.message_type === 'visit_request' && ['confirmed', 'accepted'].includes(aptMeta?.status);
             return (
-              <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+              <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12, width: '100%', minWidth: 0 }}>
                 {chatGroupId && sharedListingIdOf(m) ? (
                   <GroupListingMessageBlock message={m} groupId={chatGroupId} viewerId={user.id} isMe={isMe} textColor={C.ink} canShortlist={!route?.params?.inquiryGroup} />
                 ) : (
@@ -535,12 +567,7 @@ export default function WebChatScreen() {
           listing={effectiveListingId ? { title: effectiveListingTitle } : null}
           onPrefill={(text) => setDraft(text)}
         />
-        <View style={s.composer}>
-          {chatGroupId && !route?.params?.inquiryGroup ? (
-            <Pressable onPress={() => setListingPickerOpen(true)} accessibilityRole="button" accessibilityLabel="Share an apartment" testID="group-chat-share-apartment" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF1EF' }}>
-              <Feather name="home" size={20} color="#111111" />
-            </Pressable>
-          ) : null}
+        <View style={[s.composer, isNarrow && { paddingHorizontal: 8, paddingVertical: 8, gap: 6 }]}>
           <TextInput
             ref={inputRef}
             value={draft}
@@ -594,8 +621,8 @@ const s = StyleSheet.create({
   bubbleMe: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
   bubbleThem: { backgroundColor: C.bg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: C.lineLight },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.lineLight, backgroundColor: C.bg },
-  input: { flex: 1, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
-  sendBtn: { paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minWidth: 0, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  sendBtn: { flexShrink: 0, paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
   emptySub: { fontSize: 14, color: C.ink3, textAlign: 'center' },

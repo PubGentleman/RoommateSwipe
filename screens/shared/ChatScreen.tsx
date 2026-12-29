@@ -4,7 +4,7 @@ import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat
 import { isUuid, isLocalInterestConvId } from '../../utils/inquiryChatSync';
 import { startListingInquiry } from '../../services/listingInquiryService';
 import WebChatScreen from '../web/WebChatScreen';
-import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Keyboard, useWindowDimensions, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -95,6 +95,8 @@ import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/Draf
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 
 import { palette } from '../../constants/tokens';
+import { markChatFocused } from '../../utils/chatLayout';
+import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
 import { GroupListingMessageBlock } from '../../components/groupShare/GroupListingMessageBlock';
 import { GroupChatListingPicker } from '../../components/groupShare/GroupChatListingPicker';
 import { sharedListingIdOf, splitListingLinks, hasListingLink, isListingShareText, LISTING_SHARE_KIND } from '../../utils/groupListingShare';
@@ -510,8 +512,26 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     });
   };
 
-  // Tab bar height for bottom padding
-  const TAB_BAR_HEIGHT = 80;
+  // Chats are full-screen: the tab navigator hides its bottom bar while a chat is focused.
+  const { width: windowWidth } = useWindowDimensions();
+  const narrowHeader = windowWidth < 360;
+  useEffect(() => {
+    if (!navigation?.addListener) return;
+    let release: (() => void) | null = null;
+    const focus = () => { if (!release) release = markChatFocused(); };
+    const blur = () => { if (release) { release(); release = null; } };
+    const offFocus = navigation.addListener('focus', focus);
+    const offBlur = navigation.addListener('blur', blur);
+    if (navigation.isFocused?.()) focus();
+    return () => { offFocus(); offBlur(); blur(); };
+  }, [navigation]);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const composerBottomPadding = keyboardVisible ? Spacing.sm : Math.max(insets.bottom, Spacing.sm);
 
   const canSeeOnlineStatus = () => {
     const userPlan = user?.subscription?.plan || 'basic';
@@ -2128,6 +2148,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     const messageText = chatLock.display(msg.text || msg.content || '', msg.senderId === user?.id);
     const urls = (userPlan !== 'basic' && !isDeleted) ? extractUrls(messageText) : [];
     const isVoice = msgType === 'voice' && (msg as any).metadata?.audioUrl;
+    const isNativeListingMessage = !isDeleted && !isVoice && !!chatGroupId && !!sharedListingIdOf({ content: msg.text || msg.content || '', metadata: (msg as any).metadata }) && ((msg as any).metadata?.kind === LISTING_SHARE_KIND || hasListingLink(msg.text || msg.content || ''));
 
     const bubbleRadius = isOwnMessage
       ? { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 18, borderBottomRightRadius: isLastInCluster ? 4 : 18 }
@@ -2142,6 +2163,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         style={[
           styles.messageContainer,
           isOwnMessage ? styles.ownMessage : styles.otherMessage,
+          isNativeListingMessage ? styles.listingMessageContainer : null,
           !isFirstInCluster ? { marginTop: 2, marginBottom: 0 } : null,
           isHighlighted ? { backgroundColor: 'rgba(255,107,91,0.12)', borderRadius: 16, padding: 4 } : null,
         ]}
@@ -2256,6 +2278,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             isMe={isOwnMessage}
             textColor={isOwnMessage ? onPrimaryFill : theme.text}
             canShortlist={!isInquiryChat}
+            fill
           />
         ) : (
           <View
@@ -2400,7 +2423,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     >
       {isInquiryChat ? (
         <>
-          <View style={[styles.header, { backgroundColor: inquiryGroup?.isSuperInterest ? 'rgba(255,215,0,0.06)' : 'rgba(255,107,91,0.06)', paddingTop: insets.top + Spacing.lg }]}>
+          <View style={[styles.header, { backgroundColor: inquiryGroup?.isSuperInterest ? 'rgba(255,215,0,0.06)' : 'rgba(255,107,91,0.06)', paddingTop: insets.top + Spacing.sm }]}>
             <Pressable onPress={() => navigation.goBack()} style={styles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
               <Feather name="arrow-left" size={24} color={theme.text} />
             </Pressable>
@@ -2550,11 +2573,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           ) : null}
         </>
       ) : (
-        <View style={[styles.header, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.lg }]}>
-          <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed]} accessibilityLabel="Go back" accessibilityRole="button">
+        <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
+          <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
             <Feather name="arrow-left" size={24} color={theme.text} />
           </Pressable>
-          <View style={[styles.headerCenter, styles.headerCenterShrink]}>
+          <View style={[styles.headerCenter, styles.headerCenterShrink, narrowHeader && { marginLeft: 0, marginRight: 4 }]}>
             {isSupportChat ? (
               <>
                 <View style={[styles.headerAvatar, { backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center' }]}>
@@ -2690,7 +2713,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </Pressable>
           ) : conversationId.startsWith('group-') && !isInquiryChat ? (
             <>
-              <Pressable onPress={handleGroupMuteToggle} style={[styles.moreButton, styles.headerActionFixed]} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
+              <Pressable onPress={handleGroupMuteToggle} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
                 <Feather name={isGroupMuted ? 'bell-off' : 'bell'} size={18} color={isGroupMuted ? '#ef4444' : theme.textSecondary} />
               </Pressable>
               <Pressable
@@ -2701,7 +2724,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     groupName: groupName,
                   });
                 }}
-                style={[styles.moreButton, styles.headerActionFixed]}
+                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]}
                 accessibilityLabel="Group settings"
                 accessibilityRole="button"
               >
@@ -2717,7 +2740,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   groupName: groupName,
                 });
               }}
-              style={[styles.moreButton, styles.headerActionFixed]}
+              style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]}
               accessibilityLabel="Group settings"
               accessibilityRole="button"
             >
@@ -2730,13 +2753,13 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   const mid = matchIdFromConversation || conversationId;
                   (navigation as any).navigate('ConversationMedia', { matchId: mid, title: otherUser?.name ? `Media with ${otherUser.name}` : 'Shared Media' });
                 }}
-                style={[styles.moreButton, styles.headerActionFixed]}
+                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]}
                 accessibilityLabel="View shared media"
                 accessibilityRole="button"
               >
                 <Feather name="grid" size={18} color={theme.textSecondary} />
               </Pressable>
-              <Pressable onPress={() => setShowOptionsMenu(true)} style={[styles.moreButton, styles.headerActionFixed]} accessibilityLabel="More options" accessibilityRole="button">
+              <Pressable onPress={() => setShowOptionsMenu(true)} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel="More options" accessibilityRole="button">
                 <Feather name="more-vertical" size={24} color={theme.text} />
               </Pressable>
             </>
@@ -2920,8 +2943,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         />
       ) : null}
 
-      {conversationId.startsWith('group-') && !isInquiryChat ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      {conversationId.startsWith('group-') ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingHorizontal: 16 }}>
+        {isHostSide(resolveAppRole(user as any)) || isInquiryChat ? (
         <Pressable
           style={[styles.addPropertyBtn, { borderColor: theme.border }]}
           onPress={() => setShowPropertySearch(true)}
@@ -2937,6 +2961,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             {linkedListing ? 'Change property' : 'Link a property'}
           </ThemedText>
         </Pressable>
+        ) : null}
+        {!isInquiryChat ? (
         <Pressable
           style={[styles.addPropertyBtn, { borderColor: palette.coral, backgroundColor: '#FFF1EF' }]}
           onPress={() => setListingPickerOpen(true)}
@@ -2949,6 +2975,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             Share an apartment
           </ThemedText>
         </Pressable>
+        ) : null}
         </View>
       ) : null}
 
@@ -3282,7 +3309,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         listing={null}
         onPrefill={(text) => setInputText(text)}
       />
-      <View style={[styles.inputContainer, { backgroundColor: theme.backgroundRoot, paddingBottom: TAB_BAR_HEIGHT }]}>
+      <View testID="chat-composer" style={[styles.inputContainer, narrowHeader && { paddingHorizontal: 8, gap: 6 }, { backgroundColor: theme.backgroundRoot, paddingBottom: composerBottomPadding }]}>
         {chatLock.locked ? (
           <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" />
         ) : messagingLocked ? (
@@ -3760,6 +3787,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
+    minHeight: 0,
   },
   header: {
     flexDirection: 'row',
@@ -3866,6 +3894,12 @@ const createStyles = (theme: any) => StyleSheet.create({
   otherMessage: {
     alignSelf: 'flex-start',
   },
+  listingMessageContainer: {
+    width: '85%',
+    maxWidth: 420,
+    minWidth: 0,
+    alignItems: 'stretch',
+  },
   messageBubble: {
     padding: Spacing.md,
     borderRadius: BorderRadius.medium,
@@ -3879,6 +3913,8 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   inputContainer: {
     flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
     gap: Spacing.md,
