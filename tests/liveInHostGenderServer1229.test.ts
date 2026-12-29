@@ -13,6 +13,8 @@ const rollback = read('supabase/migrations/rollbacks/20261229190000_shared_livin
 const phase2 = read('supabase/migrations/20261229191000_revoke_users_gender_select.sql');
 const phase2Rollback = read('supabase/migrations/rollbacks/20261229191000_revoke_users_gender_select.rollback.sql');
 const section = migration.slice(migration.indexOf('-- 11. Server-enforced renter gender visibility'));
+const helpers = migration.slice(migration.indexOf('-- 4. Multi-select gender preference helpers'), migration.indexOf('-- 5. Update listings_sync_listing_type'));
+const deckFilter = migration.slice(migration.indexOf('-- 9. Live-in host deck gender filter RPC'), migration.indexOf('-- 10. Feature flag: gender_nonbinary_enabled'));
 
 const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const live = id(1), other = id(2), unattested = id(3), whole = id(4), renter = id(5), blank = id(6), skipped = id(7), nb = id(8), noListing = id(9);
@@ -45,7 +47,7 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
       "create schema auth; create schema private; grant usage on schema public, auth, private to anon, authenticated;" +
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;" +
       "create table public.users(id uuid primary key, role text, host_type text default 'individual', gender text, is_deleted boolean default false);" +
-      "create table public.listings(id uuid primary key default gen_random_uuid(), host_id uuid, listing_type text, live_in_attested boolean not null default false, is_active boolean default true, is_paused boolean default false, is_rented boolean default false, is_archived boolean not null default false);" +
+      "create table public.listings(id uuid primary key default gen_random_uuid(), host_id uuid, listing_type text, live_in_attested boolean not null default false, is_active boolean default true, is_paused boolean default false, is_rented boolean default false, is_archived boolean not null default false, preferred_tenant_gender text default 'any', host_lives_in boolean default false, live_in_pref_suspended boolean not null default false);alter table public.users add column account_restricted boolean default false;" +
       "grant select(id, role, gender, is_deleted) on public.users to authenticated;" +
       "grant select(id, role) on public.users to anon;" +
       "grant update(gender) on public.users to authenticated;" +
@@ -56,6 +58,9 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
       "('" + live + "','room_in_host_home',true)," +
       "('" + unattested + "','room_in_host_home',false),('" + whole + "','entire_apartment',true);"
     );
+    sql("CREATE OR REPLACE FUNCTION private.norm_self_gender(v text)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO ''\nAS $function$\n  select case lower(regexp_replace(btrim(coalesce(v, '')), '[\\\\s-]+', '_', 'g'))\n    when 'female' then 'woman' when 'woman' then 'woman' when 'f' then 'woman'\n    when 'male' then 'man' when 'man' then 'man' when 'm' then 'man'\n    when 'other' then 'nonbinary' when 'nonbinary' then 'nonbinary' when 'non_binary' then 'nonbinary' when 'enby' then 'nonbinary'\n    when 'self_describe' then 'self_describe' when 'self_described' then 'self_describe'\n    when 'prefer_not_to_say' then 'prefer_not_to_say'\n    else null end\n$function$;\n");
+    sql(helpers);
+    sql(deckFilter);
     sql(section);
   }, 60000);
 
@@ -206,6 +211,32 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
   it('fails closed for missing or NULL host ids', () => {
     expect(sql("SELECT private.host_can_see_gender(NULL)")).toBe('f');
     expect(sql("SELECT private.host_can_see_gender('" + id(999) + "')")).toBe('f');
+  });
+
+  it.each([
+    ['individual', true],
+    ['live_in_host', true],
+    ['agent', false],
+    ['company', false],
+    ['broker', false],
+    ['landlord', false],
+    [null, false],
+    ['', false],
+    ['unknown', false],
+  ] as [string | null, boolean][])('host deck filter for host_type %j applies gender filtering %s', (hostType, filters) => {
+    const value = hostType === null ? 'NULL' : "'" + hostType.replace(/'/g, "''") + "'";
+    const listing = sql("SELECT id FROM public.listings WHERE host_id='" + live + "' AND live_in_attested LIMIT 1");
+    const ids = [renter, blank, skipped, nb];
+    try {
+      sql("UPDATE public.listings SET preferred_tenant_gender='female_only', host_lives_in=true, live_in_pref_suspended=false WHERE id='" + listing + "'");
+      sql("UPDATE public.users SET host_type=" + value + ", gender='woman' WHERE id='" + live + "'");
+      const out = sql(asUser(live, "SELECT * FROM public.filter_host_deck_candidates('" + listing + "'," + all() + ") ORDER BY 1"));
+      const got = out.split('\n').filter(Boolean).slice(1);
+      const expected = filters ? [renter] : ids.slice().sort();
+      expect(got).toEqual(expected);
+    } finally {
+      sql("UPDATE public.users SET host_type='individual', gender=NULL WHERE id='" + live + "'; UPDATE public.listings SET preferred_tenant_gender='any', host_lives_in=false WHERE id='" + listing + "'");
+    }
   });
 
   it('contains the matching rollback', () => {
