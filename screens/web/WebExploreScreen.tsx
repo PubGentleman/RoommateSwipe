@@ -1164,6 +1164,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                 <Text style={{ fontSize: 14, color: C.ink3 }}>No listings available yet.</Text>
               </View>
             ) : countActivePlacesFilters(pf) > 0 ? (
+              <View style={{ width: '100%' }}>
               <PlacesZeroResults
                 filters={pf}
                 onRemoveMustHaves={() => {
@@ -1173,6 +1174,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                 }}
                 onClearAll={() => { places.resetAll(); if (phraseFilters.pills.length) setSearch(phraseFilters.rest); }}
               />
+              </View>
             ) : (
               <View style={s.emptyCard} testID="places-empty-state">
                 <Text style={s.emptyTitle}>No places match</Text>
