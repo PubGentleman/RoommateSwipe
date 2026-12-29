@@ -22,6 +22,7 @@ import { TextInput } from 'react-native';
 import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscoverChrome';
 import { getCityMarket } from '../../constants/cityAreas';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
+import { PLACES_SEARCH_PLACEHOLDER } from '../../constants/mapPinSpec';
 import { isWholeRenterProfile, isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';

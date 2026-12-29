@@ -89,7 +89,7 @@ function buildInteractiveLeafletHtml(
   const tileUrl = isDark
     ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
     : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-  const mapBg = isDark ? '#1a1a2e' : '#f0f0f0';
+  const mapBg = '#F2F3F5';
   const loadingColor = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)';
   const drawResultBg = isDark ? 'rgba(26,26,26,0.95)' : 'rgba(255,255,255,0.97)';
   const drawResultText = isDark ? '#fff' : '#1a1a1a';
@@ -98,7 +98,7 @@ function buildInteractiveLeafletHtml(
   const markerBorder = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.12)';
   const markerShadow = isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.18)';
   const accentColor = palette.coral;
-  const purpleColor = palette.amber;
+  const purpleColor = '#111111';
 
   return `<!DOCTYPE html>
 <html><head>
@@ -108,10 +108,11 @@ function buildInteractiveLeafletHtml(
 *{margin:0;padding:0;box-sizing:border-box}
 html,body,#map{width:100%;height:100%;background:${mapBg}}
 #loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:${loadingColor};font-family:-apple-system,system-ui,sans-serif;font-size:13px}
-.draw-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:rgba(108,92,231,0.9);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;font-weight:600;pointer-events:none;white-space:nowrap}
+.draw-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:#111111;color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;font-weight:600;pointer-events:none;white-space:nowrap}
 .draw-result{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:${drawResultBg};color:${drawResultText};padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px ${markerShadow}}
 .draw-result button{background:none;border:none;color:${accentColor};font-weight:700;cursor:pointer;font-size:13px;font-family:-apple-system,system-ui,sans-serif}
-.cluster-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:${purpleColor};color:#fff;font-weight:800;font-size:14px;font-family:-apple-system,system-ui,sans-serif;border:3px solid rgba(108,92,231,0.3);cursor:pointer;transition:transform 0.15s ease}
+.cluster-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#111111;color:#FFFFFF;border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(17,17,17,.28);font-weight:800;font-size:14px;font-family:Inter,-apple-system,system-ui,sans-serif;cursor:pointer;transition:transform 0.15s ease;box-sizing:border-box}
+.cluster-icon-lg{width:46px;height:46px}
 .cluster-icon:hover{transform:scale(1.1)}
 </style>
 </head><body>
@@ -150,14 +151,14 @@ function initMap(){
   if(typeof L==='undefined')return;
   var el=document.getElementById('loading');if(el)el.remove();
   _map=L.map('map',{zoomControl:false}).setView([${center.lat},${center.lng}],${zoom});
-  L.tileLayer('${tileUrl}',{attribution:'',maxZoom:19}).addTo(_map);
+  ${leafletTileLayerSnippet({ mapVar: '_map', fallbackUrl: tileUrl })}
   L.control.zoom({position:'bottomright'}).addTo(_map);
   var markers=${safeJson};
   var clusterGroup=L.markerClusterGroup({
     maxClusterRadius:${markers.some((m) => m.spotLabel) ? 20 : 50},
     iconCreateFunction:function(cluster){
       var count=cluster.getChildCount();
-      return L.divIcon({className:'',html:'<div class="cluster-icon">'+count+'</div>',iconSize:[40,40],iconAnchor:[20,20]});
+      var sz=count>=10?46:40;return L.divIcon({className:'',html:'<div class="cluster-icon'+(count>=10?' cluster-icon-lg':'')+'">'+count+'</div>',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
     },
     spiderfyOnMaxZoom:true,
     showCoverageOnHover:false,
@@ -176,12 +177,12 @@ function initMap(){
     var icon=L.divIcon({
       className:'',
       html:'<div style="'
-        +'display:inline-flex;align-items:center;justify-content:center;'
-        +'background:${markerBg};color:${markerText};'
-        +'font-weight:700;font-size:12px;font-family:-apple-system,system-ui,sans-serif;'
-        +'padding:6px 10px;border-radius:8px;white-space:nowrap;'
-        +'box-shadow:0 2px 8px ${markerShadow};'
-        +'border:1.5px solid ${markerBorder};'
+        +'display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:32px;'
+        +'background:#FFFFFF;color:#111111;'
+        +'font-weight:700;font-size:14px;font-family:Inter,-apple-system,system-ui,sans-serif;'
+        +'padding:0 10px;border-radius:999px;white-space:nowrap;box-sizing:border-box;'
+        +'box-shadow:0 1px 2px rgba(17,17,17,.12),0 4px 10px rgba(17,17,17,.14);'
+        +'border:1px solid rgba(17,17,17,0.14);'
         +'cursor:pointer;transition:all 0.15s ease;line-height:1;'
         +'" data-id="'+m.id+'">'
         +'$'+m.price.toLocaleString()
@@ -193,16 +194,18 @@ function initMap(){
     marker._propertyId=m.id;
     marker.on('click',function(){
       if(window._activeChip){
-        window._activeChip.style.background=theme.card;
-        window._activeChip.style.color='#fff';
-        window._activeChip.style.borderColor='rgba(255,255,255,0.1)';
+        window._activeChip.style.background='#F2F3F5';
+        window._activeChip.style.color='#5F6368';
+        window._activeChip.style.border='1px solid rgba(17,17,17,0.18)';
+        window._activeChip.style.boxShadow='0 1px 2px rgba(17,17,17,.10)';
         window._activeChip.style.transform='scale(1)';
       }
       var chip=marker.getElement().querySelector('[data-id]');
       if(chip){
-        chip.style.background='${accentColor}';
-        chip.style.color='#fff';
-        chip.style.borderColor='${accentColor}';
+        chip.style.background='#FF5A4A';
+        chip.style.color='#111111';
+        chip.style.border='2px solid #111111';
+        chip.style.boxShadow='0 0 0 3px #FFFFFF,0 2px 8px rgba(17,17,17,.22)';
         chip.style.transform='scale(1.08)';
         window._activeChip=chip;
       }
@@ -227,9 +230,10 @@ function initMap(){
       return;
     }
     if(window._activeChip){
-      window._activeChip.style.background=theme.card;
-      window._activeChip.style.color='#fff';
-      window._activeChip.style.borderColor='rgba(255,255,255,0.1)';
+      window._activeChip.style.background='#F2F3F5';
+      window._activeChip.style.color='#5F6368';
+      window._activeChip.style.border='1px solid rgba(17,17,17,0.18)';
+      window._activeChip.style.boxShadow='0 1px 2px rgba(17,17,17,.10)';
       window._activeChip.style.transform='scale(1)';
       window._activeChip=null;
     }

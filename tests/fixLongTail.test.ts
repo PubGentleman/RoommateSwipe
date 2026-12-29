@@ -10,7 +10,7 @@ describe('map fallback', () => {
   it('falls back to a free OpenStreetMap map without a key, on load failure and on key rejection (Dec 7 2026 maps task)', () => {
     expect(src).toContain('startOsmFallback');
     expect(src).toContain('gm_authFailure');
-    expect(src).toContain('tile.openstreetmap.org');
+    expect(read('utils/mapTiles.ts')).toContain('tile.openstreetmap.org');
     // Only if the OpenStreetMap fallback itself cannot load does the old message appear.
     expect(src).toContain("setEngine('none')");
     expect(src).toContain('The map is not available right now');

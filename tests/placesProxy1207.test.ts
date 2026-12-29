@@ -31,7 +31,7 @@ describe('places-proxy client (Google key stays server-side)', () => {
     expect(readFileSync('screens/web/WebCreateListingScreen.tsx', 'utf8')).toContain('placesAutocomplete');
     expect(readFileSync('screens/web/WebCreateListingScreen.tsx', 'utf8')).toContain('openstreetmap.org/export/embed.html');
     const map = readFileSync('components/web/WebGoogleMap.tsx', 'utf8');
-    expect(map).toContain('tile.openstreetmap.org');
+    expect(readFileSync('utils/mapTiles.ts', 'utf8')).toContain('tile.openstreetmap.org');
     expect(map).toContain('startOsmFallback');
   });
   it('transit geocoding tries the proxy before the direct Google call', () => {

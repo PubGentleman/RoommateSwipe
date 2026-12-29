@@ -142,7 +142,7 @@ export function A1ApartmentCard({ data: d, desktop = false, isDark = false, save
   const mini = w > 0 && w < 260;
   const compact = w > 0 && w < 400;
   const label = 'Open ' + (d.title || d.neighborhood || 'listing');
-  const primary = primaryLabel || 'Request a tour';
+  const primary = primaryLabel || "I'm interested";
   const copy = async () => {
     if (onCopyLink) { onCopyLink({ id: d.id, title: d.title, rent: d.rent, neighborhood: (d as any).neighborhood, city: (d as any).city }); return; }
     const ok = await copyListingLink(d.id);
