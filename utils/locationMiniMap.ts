@@ -4,7 +4,7 @@
  * Walk minutes use the Area Spotlight formula (max(1, round(meters / 80))); raw distances never reach the UI.
  */
 import { parseOverpass, type NearbyCategory, type NearbyPlace } from '../supabase/functions/_shared/piNearbyPlaces';
-import { haversineMeters, walkMinutesFor, type GeoPoint } from './areaSpotlight';
+import { haversineMeters, listingStations, walkMinutesFor, type GeoPoint, type SpotlightListing } from './areaSpotlight';
 
 export type MiniMapCategory = 'transit' | 'restaurants' | 'cafes' | 'bars' | 'groceries' | 'laundry' | 'parks' | 'dogparks' | 'vets';
 export type PlaceCategory = Exclude<MiniMapCategory, 'transit'>;
@@ -150,10 +150,7 @@ export function parseMiniMapElements(json: any): RawMiniMapPlace[] {
     if (typeof tags.name === 'string' && tags.name.trim()) continue;
     const lat = Number(el?.lat ?? el?.center?.lat), lng = Number(el?.lon ?? el?.center?.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    const street = typeof tags['addr:street'] === 'string' ? tags['addr:street'].trim() : '';
-    const self = tags.self_service === 'yes' || tags.laundry === 'self_service';
-    const name = self ? 'Self-service laundry' : street ? 'Laundry, ' + street : tags.shop === 'dry_cleaning' ? 'Dry cleaner' : 'Laundromat';
-    out.push({ category: 'laundry', name, lat, lng });
+    out.push({ category: 'laundry', name: 'Laundromat', lat, lng });
   }
   // Dog parks and veterinarians (not in the shared parser's category set).
   for (const el of els) {
@@ -242,6 +239,7 @@ function pointInPolygon(p: GeoPoint, poly: GeoPoint[]): boolean {
 /** Nearest first, within a 10-minute walk, deduped by name, up to PLACE_LIMIT per category. */
 export function rankMiniMapPlaces(origin: GeoPoint, raw: RawMiniMapPlace[], limit = PLACE_LIMIT): PlacesByCategory {
   const out = emptyPlaces();
+  const qkeys = new Map<MiniMapPlace, GeoPoint[]>();
   for (const cat of PLACE_CATEGORIES) {
     const seen = new Set<string>();
     const ranked = raw
@@ -255,9 +253,22 @@ export function rankMiniMapPlaces(origin: GeoPoint, raw: RawMiniMapPlace[], limi
       const walkMin = miniMapWalkMinutes(m);
       if (walkMin > PLACE_MAX_WALK_MIN) break;
       const k = p.name.toLowerCase().trim();
-      if (seen.has(k)) continue;
+      // Different unnamed laundromats share the generic name; dedupe those by location, including across data sources.
+      if (cat === 'laundry' && out.laundry.some((q) => {
+        const d = haversineMeters(q, at);
+        return d < 2 || ((q.name === 'Laundromat' || p.name === 'Laundromat') && d < 8);
+      })) continue;
+      if (cat === 'dogparks') {
+        // Photon omits unnamed dog parks. Merge the supplemental OSM data without duplicating a park mapped in both.
+        const pts = [at, { lat: p.lat, lng: p.lng }, ...(p.geometry ?? [])];
+        const duplicate = out.dogparks.some((q) => qkeys.get(q)?.some((a) => pts.some((b) => haversineMeters(a, b) < 3)));
+        if (duplicate) continue;
+      }
+      if (seen.has(k) && !(cat === 'laundry' && k === 'laundromat') && !(cat === 'dogparks' && k === 'dog park')) continue;
       seen.add(k);
-      out[cat].push({ category: cat, name: p.name.trim().slice(0, 60), lat: at.lat, lng: at.lng, walkMin });
+      const place: MiniMapPlace = { category: cat, name: p.name.trim().slice(0, 60), lat: at.lat, lng: at.lng, walkMin };
+      out[cat].push(place);
+      if (cat === 'dogparks') qkeys.set(place, [at, { lat: p.lat, lng: p.lng }, ...(p.geometry ?? [])]);
       if (out[cat].length >= limit) break;
     }
   }
@@ -266,7 +277,7 @@ export function rankMiniMapPlaces(origin: GeoPoint, raw: RawMiniMapPlace[], limi
 
 // ---- cache records ----
 export const PLACES_CACHE_TTL_MS = 7 * 24 * 3600 * 1000;
-export const PLACES_CACHE_PREFIX = 'rhome.locationMiniMap.v2.';
+export const PLACES_CACHE_PREFIX = 'rhome.locationMiniMap.v3.';
 
 export function placesCacheKey(listingId: string | null | undefined, origin: GeoPoint): string {
   return PLACES_CACHE_PREFIX + (listingId ? 'id.' + listingId : 'pt.' + origin.lat.toFixed(4) + ',' + origin.lng.toFixed(4));
@@ -400,4 +411,133 @@ export function petCategoryVisibility(viewer: PetViewer | null | undefined): { d
 export function visiblePlaceCategories(viewer: PetViewer | null | undefined): PlaceCategory[] {
   const v = petCategoryVisibility(viewer);
   return PLACE_CATEGORIES.filter((c) => (c === 'dogparks' ? v.dogparks : c === 'vets' ? v.vets : true));
+}
+
+/** Bounded Nominatim (OpenStreetMap) search for laundries. Photon omits some unnamed shop=laundry places. */
+export function laundryNominatimUrl(origin: GeoPoint): string {
+  const dLat = MINIMAP_RADIUS_M / 111320;
+  const dLng = MINIMAP_RADIUS_M / (111320 * Math.max(0.1, Math.cos((origin.lat * Math.PI) / 180)));
+  const box = [origin.lng - dLng, origin.lat + dLat, origin.lng + dLng, origin.lat - dLat].map((n) => n.toFixed(5)).join(',');
+  return 'https://nominatim.openstreetmap.org/search?q=laundry&format=jsonv2&limit=40&bounded=1&viewbox=' + encodeURIComponent(box);
+}
+
+export function parseLaundryNominatim(json: any): RawMiniMapPlace[] | null {
+  if (!Array.isArray(json)) return null;
+  const out: RawMiniMapPlace[] = [];
+  for (const x of json) {
+    const cat = x?.category ?? x?.class;
+    if (cat !== 'shop' || !/^(laundry|dry_cleaning)$/.test(String(x?.type ?? ''))) continue;
+    const lat = Number(x.lat), lng = Number(x.lon);
+    if (x.lat == null || x.lon == null || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const name = typeof x.name === 'string' && x.name.trim() ? x.name.trim() : 'Laundromat';
+    out.push({ category: 'laundry', name, lat, lng });
+  }
+  return out;
+}
+
+/** Official OpenStreetMap map.json -> laundry places, the source that worked for the design mock. */
+export function laundryOsmApiUrls(origin: GeoPoint): string[] {
+  const dLat = 250 / 111320;
+  const dLng = 250 / (111320 * Math.max(0.1, Math.cos((origin.lat * Math.PI) / 180)));
+  const out: string[] = [];
+  for (const sx of [-1, 0]) for (const sy of [-1, 0]) {
+    const box = [origin.lng + sx * dLng, origin.lat + sy * dLat, origin.lng + (sx + 1) * dLng, origin.lat + (sy + 1) * dLat];
+    out.push('https://api.openstreetmap.org/api/0.6/map.json?bbox=' + box.map((n) => n.toFixed(5)).join(','));
+  }
+  return out;
+}
+
+export function parseOsmApiLaundry(json: any): RawMiniMapPlace[] | null {
+  if (!Array.isArray(json?.elements)) return null;
+  const nodes = new Map<number, GeoPoint>();
+  for (const e of json.elements) if (e?.type === 'node' && Number.isFinite(e.lat) && Number.isFinite(e.lon)) nodes.set(e.id, { lat: e.lat, lng: e.lon });
+  const out: RawMiniMapPlace[] = [];
+  for (const e of json.elements) {
+    if (!/^(laundry|dry_cleaning)$/.test(String(e?.tags?.shop ?? ''))) continue;
+    let pts: GeoPoint[] = [];
+    if (e.type === 'node') pts = nodes.has(e.id) ? [nodes.get(e.id)!] : [];
+    else if (e.type === 'way' && Array.isArray(e.nodes)) pts = e.nodes.map((id: number) => nodes.get(id)).filter(Boolean) as GeoPoint[];
+    if (!pts.length) continue;
+    out.push({
+      category: 'laundry',
+      name: typeof e.tags.name === 'string' && e.tags.name.trim() ? e.tags.name.trim() : 'Laundromat',
+      lat: pts.reduce((a, q) => a + q.lat, 0) / pts.length,
+      lng: pts.reduce((a, q) => a + q.lng, 0) / pts.length,
+    });
+  }
+  return out;
+}
+
+export interface LayoutPin { key: string; x: number; y: number; w: number; h: number }
+export interface PinBox { x: number; y: number; w: number; h: number }
+
+/** Place pins in order, nudging overlapping ones to the nearest free spot inside the map. */
+export function separatePins(pins: LayoutPin[], width: number, height: number, fixed: PinBox[] = []): Record<string, { x: number; y: number }> {
+  const placed: PinBox[] = [...fixed];
+  const overlap = (a: PinBox, b: PinBox) =>
+    Math.max(0, Math.min(a.x + a.w, b.x + b.w) + 1 - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) + 1 - Math.max(a.y, b.y));
+  const out: Record<string, { x: number; y: number }> = {};
+  for (const p of pins) {
+    let best: { x: number; y: number; score: number } | null = null;
+    const tryAt = (cx: number, cy: number): boolean => {
+      const x = Math.max(p.w / 2 + 2, Math.min(width - p.w / 2 - 2, cx));
+      const y = Math.max(p.h / 2 + 2, Math.min(height - p.h / 2 - 2, cy));
+      const box = { x: x - p.w / 2, y: y - p.h / 2, w: p.w, h: p.h };
+      let hits = 0;
+      for (const b of placed) hits += overlap(box, b);
+      const score = hits * 1000 + Math.hypot(x - p.x, y - p.y);
+      if (!best || score < best.score) best = { x, y, score };
+      return hits === 0;
+    };
+    if (!tryAt(p.x, p.y)) {
+      outer: for (let r = 6; r <= 120; r += 6) {
+        const n = Math.max(8, Math.round((2 * Math.PI * r) / 8));
+        for (let i = 0; i < n; i++) {
+          const a = (i * 2 * Math.PI) / n;
+          if (tryAt(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r)) break outer;
+        }
+      }
+    }
+    const b = best as unknown as { x: number; y: number; score: number };
+    out[p.key] = { x: b.x, y: b.y };
+    placed.push({ x: b.x - p.w / 2, y: b.y - p.h / 2, w: p.w, h: p.h });
+  }
+  return out;
+}
+
+/** Hide the stale "No major transit stations found nearby" override when the page shows stations. */
+export function showTransitOverride(l: SpotlightListing): boolean {
+  const o = l.transitInfo?.manualOverride;
+  if (!o) return false;
+  if (/no major transit stations found nearby/i.test(String(o))) return listingStations(l, 6).length === 0;
+  return true;
+}
+
+/** Official OSM map.json -> dog parks, including unnamed ones that Photon does not index. */
+export function parseOsmApiDogParks(json: any): RawMiniMapPlace[] | null {
+  if (!Array.isArray(json?.elements)) return null;
+  const tagged = json.elements.filter((e: any) => e?.tags?.leisure === 'dog_park');
+  if (!tagged.length) return [];
+  const nodes = new Map<number, { lat: number; lon: number }>();
+  for (const e of json.elements) if (e?.type === 'node' && Number.isFinite(e.lat) && Number.isFinite(e.lon)) nodes.set(e.id, { lat: e.lat, lon: e.lon });
+  const elements: any[] = [];
+  for (const e of tagged) {
+    if (e.type === 'node') elements.push(e);
+    else if (e.type === 'way' && Array.isArray(e.nodes)) {
+      const g = e.nodes.map((id: number) => nodes.get(id)).filter(Boolean) as { lat: number; lon: number }[];
+      if (g.length) elements.push({ center: { lat: g.reduce((a, q) => a + q.lat, 0) / g.length, lon: g.reduce((a, q) => a + q.lon, 0) / g.length }, geometry: g, tags: e.tags });
+    }
+  }
+  return parseMiniMapElements({ elements }).filter((p) => p.category === 'dogparks');
+}
+
+export function mergeDogParks(origin: GeoPoint, existing: MiniMapPlace[], extra: RawMiniMapPlace[]): MiniMapPlace[] {
+  // Keep previously ranked entries first when the same park appears in both sources.
+  return rankMiniMapPlaces(origin, [...existing, ...extra]).dogparks;
+}
+
+export function nearbyBundledDogParks(origin: GeoPoint, parks: ReadonlyArray<readonly [number, number, string]>): RawMiniMapPlace[] {
+  return parks
+    .filter(([lat, lng]) => Math.abs(lat - origin.lat) < 0.01 && Math.abs(lng - origin.lng) < 0.015 && haversineMeters(origin, { lat, lng }) <= MINIMAP_RADIUS_M)
+    .map(([lat, lng, name]) => ({ category: 'dogparks' as const, name: name || 'Dog park', lat, lng }));
 }

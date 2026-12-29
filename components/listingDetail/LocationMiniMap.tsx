@@ -12,15 +12,15 @@ import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { apartmentDetailD3 } from './apartmentDetailD3';
 import { BatchIcon } from './BatchIcons';
-import { BODY, MtaBullets } from './BatchPrimitives';
+import { BODY, MtaBullets, mtaColors } from './BatchPrimitives';
 import { stationLabel, stationName, type GeoPoint, type SpotlightStation } from '../../utils/areaSpotlight';
 import type { CitiBikeDock } from '../../services/citiBikeService';
-import { fetchMiniMapPlaces, loadMiniMapBusStops } from '../../services/locationMiniMapService';
+import { fetchMiniMapPlaces, fetchSupplementalDogParks, loadMiniMapBusStops } from '../../services/locationMiniMapService';
 import { hasAreaSpotlightTarget, openAreaSpotlight, subscribeAreaSpotlightTargets } from '../../utils/areaSpotlightFocus';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  CATEGORY_COLOR, MINIMAP_CATEGORIES, PLACES_LOAD_ERROR, fitZoom, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
-  type MiniMapCategory, type NearbyBusRoute, type PlaceCategory, type PlacesByCategory,
+  CATEGORY_COLOR, MINIMAP_CATEGORIES, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, separatePins, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
+  type LayoutPin, type MiniMapCategory, type RawMiniMapPlace, type NearbyBusRoute, type PlaceCategory, type PlacesByCategory,
 } from '../../utils/locationMiniMap';
 
 const BUS = '#245A91';
@@ -59,6 +59,19 @@ type Pin =
   | { kind: 'bike'; key: string; lat: number; lng: number; label: string }
   | { kind: 'place'; key: string; lat: number; lng: number; category: PlaceCategory; label: string };
 
+function MapLabel({ text, x, y, width, height }: { text: string; x: number; y: number; width: number; height: number }) {
+  const maxWidth = Math.min(220, width - 8);
+  const [measured, setMeasured] = useState(0);
+  const w = measured || Math.min(maxWidth, text.length * 6.5 + 16);
+  const left = Math.max(4, Math.min(width - w - 4, x - w / 2));
+  return (
+    <View pointerEvents="none" testID="minimap-label" onLayout={(e) => setMeasured(Math.ceil(e.nativeEvent.layout.width))}
+      style={[st.label, { position: 'absolute', left, maxWidth, zIndex: 10 }, y < 42 ? { top: y + 12 } : { bottom: height - y + 12 }]}>
+      <Text style={st.labelText} numberOfLines={1}>{text}</Text>
+    </View>
+  );
+}
+
 export interface LocationMiniMapProps {
   listingId?: string | null;
   origin: GeoPoint;
@@ -73,7 +86,22 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   const mobile = !desktop;
   const { user } = useAuth();
   const visible = useMemo(() => visiblePlaceCategories(user as any), [user]);
-  const [places, setPlaces] = useState<PlacesByCategory | null>(null);
+  const [basePlaces, setPlaces] = useState<PlacesByCategory | null>(null);
+  const wantDogParks = visible.includes('dogparks');
+  const dogKey = (listingId ?? '') + ':' + origin.lat + ',' + origin.lng;
+  const [dogExtra, setDogExtra] = useState<{ key: string; places: RawMiniMapPlace[] } | null>(null);
+  useEffect(() => {
+    if (!wantDogParks) return;
+    let on = true;
+    fetchSupplementalDogParks(listingId, { lat: origin.lat, lng: origin.lng })
+      .then((extra) => { if (on && extra) setDogExtra({ key: dogKey, places: extra }); })
+      .catch(() => {});
+    return () => { on = false; };
+  }, [wantDogParks, dogKey, listingId, origin.lat, origin.lng]);
+  const places = useMemo(() => {
+    if (!basePlaces || !wantDogParks || !dogExtra || dogExtra.key !== dogKey || !dogExtra.places.length) return basePlaces;
+    return { ...basePlaces, dogparks: mergeDogParks({ lat: origin.lat, lng: origin.lng }, basePlaces.dogparks, dogExtra.places) };
+  }, [basePlaces, wantDogParks, dogExtra, dogKey, origin.lat, origin.lng]);
   const [placesState, setPlacesState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [buses, setBuses] = useState<NearbyBusRoute[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -113,11 +141,11 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
 
   const pins: Pin[] = [];
   transitStations.forEach((s) => pins.push({ kind: 'subway', key: 's' + s.name, lat: s.lat!, lng: s.lng!, lines: s.lines, label: stationName(s.name) + ' · ' + s.walkMin + ' min' }));
-  buses.forEach((b) => pins.push({ kind: 'bus', key: 'b' + b.route, lat: b.lat, lng: b.lng, route: b.route, label: b.route }));
+  buses.forEach((b) => pins.push({ kind: 'bus', key: 'b' + b.route, lat: b.lat, lng: b.lng, route: b.route, label: b.route + ' bus · ' + b.walkMin + ' min' }));
   if (dock) pins.push({ kind: 'bike', key: 'bike', lat: dock.lat, lng: dock.lng, label: 'CitiBike · ' + dock.walkMin + ' min' });
   if (places) {
     for (const k of visible) {
-      places[k].slice(0, 8).forEach((p) => pins.push({ kind: 'place', key: k + ':' + p.name, lat: p.lat, lng: p.lng, category: k, label: p.name + ' · ' + p.walkMin + ' min' }));
+      places[k].slice(0, 8).forEach((p) => pins.push({ kind: 'place', key: k + ':' + p.name + ':' + p.lat + ',' + p.lng, lat: p.lat, lng: p.lng, category: k, label: p.name + ' · ' + p.walkMin + ' min' }));
     }
   }
 
@@ -133,38 +161,58 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   const closest = places ? visible.map((k) => places[k][0]).filter(Boolean) : [];
   const catLabel = (k: PlaceCategory) => MINIMAP_CATEGORIES.find((c) => c.key === k)!.label;
 
+  const subwayLines = (p: Extract<Pin, { kind: 'subway' }>) => [...new Set(p.lines.filter(Boolean))];
+  const pinSize = (p: Pin): { w: number; h: number } => {
+    if (p.kind === 'subway') {
+      const n = Math.max(1, Math.min(3, subwayLines(p).length));
+      return { w: 18 * n, h: 18 };
+    }
+    return { w: PIN, h: PIN };
+  };
+
+  let layout: Record<string, { x: number; y: number }> = {};
+  if (view) {
+    const visiblePins = pins.flatMap((p): LayoutPin[] => {
+      const q = toViewPx(p, view);
+      if (q.x < -20 || q.y < -20 || q.x > view.width + 20 || q.y > view.height + 20) return [];
+      return [{ key: p.key, x: q.x, y: q.y, ...pinSize(p) }];
+    });
+    const hw = mobile ? 31 : 36, hh = mobile ? 39 : 45;
+    layout = separatePins(visiblePins, size.w, mapH, [{ x: size.w / 2 - hw / 2, y: mapH / 2 - hh, w: hw, h: hh }]);
+  }
+  const selectedPin = pins.find((p) => p.key === selected && layout[p.key]) ?? null;
+
+  const round = (p: Pin, bg: string, children: React.ReactNode) => {
+    const d = pinSize(p);
+    return <View style={[st.transitPin, { backgroundColor: bg, width: d.w, height: d.h }, selected === p.key && st.poiPinSel]}>{children}</View>;
+  };
+
   const renderPin = (p: Pin) => {
-    if (!view) return null;
-    const q = toViewPx(p, view);
-    if (q.x < -20 || q.y < -20 || q.x > view.width + 20 || q.y > view.height + 20) return null;
+    if (!view || !layout[p.key]) return null;
+    const q = layout[p.key];
+    const d = pinSize(p);
     const isSel = selected === p.key;
-    const label = isSel || p.kind === 'subway' ? (
-      <View style={[q.y < 34 ? st.below : st.above, { zIndex: 9 }]} pointerEvents="none">
-        <View style={st.label}><Text style={st.labelText} numberOfLines={1}>{p.label}</Text></View>
-      </View>
-    ) : null;
     let body: React.ReactNode = null;
     let tid = '';
     if (p.kind === 'subway') {
       tid = 'minimap-pin-subway';
-      body = <View style={st.subwayAnchor}><MtaBullets lines={p.lines} max={3} /></View>;
+      const lines = subwayLines(p);
+      body = lines.length ? (
+        <View style={st.subwayAnchor}>
+          {lines.slice(0, 3).map((l, i) => {
+            const [bg, ink] = mtaColors(l);
+            const more = i === 2 && lines.length > 3;
+            return <View key={l} style={[st.subwayBullet, { backgroundColor: bg }, isSel && st.poiPinSel]}><Text style={[st.subwayText, { color: ink }]}>{more ? '+' : l}</Text></View>;
+          })}
+        </View>
+      ) : round(p, '#595B5E', <BatchIcon name="transit" size={10} color="#FFFFFF" strokeWidth={2.4} />);
     } else if (p.kind === 'bus') {
       tid = 'minimap-pin-bus';
-      body = (
-        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-          <View style={st.busDot} />
-          <View style={[st.busLabel, { position: 'absolute', bottom: 7 }]}><BatchIcon name="transit" size={10} color="#FFFFFF" strokeWidth={2.2} /><Text style={st.busLabelText}>{p.route}</Text></View>
-        </View>
-      );
+      body = round(p, BUS, <BatchIcon name="transit" size={10} color="#FFFFFF" strokeWidth={2.4} />);
     } else if (p.kind === 'bike') {
       tid = 'minimap-pin-bike';
-      body = (
-        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-          <View style={[st.busDot, { backgroundColor: BIKE }]} />
-          <View style={[st.bikeLabel, { position: 'absolute', top: 7 }]}><BatchIcon name="bike" size={11} color="#075E65" strokeWidth={2.2} /><Text style={st.bikeLabelText}>CitiBike · {dock?.walkMin} min</Text></View>
-        </View>
-      );
-    } else if (p.kind === 'place') {
+      body = round(p, BIKE, <BatchIcon name="bike" size={10} color="#FFFFFF" strokeWidth={2.4} />);
+    } else {
       tid = 'minimap-pin-' + p.category;
       body = (
         <View style={[st.poiPin, { backgroundColor: CATEGORY_COLOR[p.category] }, isSel && st.poiPinSel]}>
@@ -178,11 +226,11 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
         onPress={(e: any) => { e?.stopPropagation?.(); setSelected((s) => (s === p.key ? null : p.key)); }}
         accessibilityRole="button"
         accessibilityLabel={p.label}
-        style={[st.anchor, { left: q.x, top: q.y, zIndex: isSel ? 8 : p.kind === 'place' ? 3 : 4 }]}
+        accessibilityState={{ expanded: isSel }}
+        style={[st.pinButton, { left: q.x - d.w / 2, top: q.y - d.h / 2, width: d.w, height: d.h, zIndex: isSel ? 8 : p.kind === 'place' ? 3 : 4 }]}
         testID={tid}
       >
-        <View style={st.center} pointerEvents="none">{body}</View>
-        {label}
+        <View pointerEvents="none">{body}</View>
       </Pressable>
     );
   };
@@ -209,6 +257,7 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
             <View style={{ position: 'absolute', bottom: 0 }}><HomePin mobile={mobile} /></View>
           </View>
         ) : null}
+        {selectedPin && layout[selectedPin.key] ? <MapLabel key={selectedPin.key} text={selectedPin.label} x={layout[selectedPin.key].x} y={layout[selectedPin.key].y} width={size.w} height={mapH} /> : null}
         {placesState === 'loading' ? (
           <View style={st.loading} pointerEvents="none"><ActivityIndicator size="small" color="#111111" /></View>
         ) : null}
@@ -274,15 +323,11 @@ const st = StyleSheet.create({
   wrap: { marginTop: 12 },
   map: { borderRadius: 12, borderWidth: 1, overflow: 'hidden', backgroundColor: '#F3F1EB', position: 'relative' },
   anchor: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
-  center: { position: 'absolute', alignItems: 'center', justifyContent: 'center', width: 90, height: 44, left: -45, top: -22 },
-  above: { position: 'absolute', bottom: 12, alignItems: 'center', width: 200, left: -100 },
-  below: { position: 'absolute', top: 12, alignItems: 'center', width: 200, left: -100 },
-  subwayAnchor: { backgroundColor: '#FFFFFF', padding: 2, borderRadius: 999, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
-  busDot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: BUS },
-  busLabel: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: BUS, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 5, paddingHorizontal: 4, paddingVertical: 1 },
-  busLabelText: { ...BODY, color: '#FFFFFF', fontSize: 9, lineHeight: 12, fontWeight: '800' },
-  bikeLabel: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#E8F6F5', borderWidth: 1, borderColor: '#B9DEDC', borderRadius: 7, paddingHorizontal: 5, paddingVertical: 1 },
-  bikeLabelText: { ...BODY, color: '#075E65', fontSize: 10, lineHeight: 13, fontWeight: '700' },
+  pinButton: { position: 'absolute', alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
+  subwayAnchor: { flexDirection: 'row', alignItems: 'center' },
+  subwayBullet: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  subwayText: { ...BODY, fontSize: 9, lineHeight: 11, fontWeight: '800' },
+  transitPin: { borderRadius: 999, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   poiPin: { width: PIN, height: PIN, borderRadius: 5, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   poiPinSel: { borderColor: '#111111' },
   label: { backgroundColor: 'rgba(255,255,255,0.97)', borderWidth: 1, borderColor: 'rgba(17,17,17,0.12)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, maxWidth: 200, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },

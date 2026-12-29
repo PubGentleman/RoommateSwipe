@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { APT_D3 } from '../../components/listingDetail/apartmentDetailD3';
 import { HostAreaSpotlightEditor } from '../../components/listingDetail/HostAreaSpotlightEditor';
 import { formatProximity } from '../../utils/areaSpotlight';
+import { showTransitOverride } from '../../utils/locationMiniMap';
 import { depositLabelForProperty } from '../../components/DepositRow';
 import { stripDepositLines } from '../../utils/money';
 import WebHostListingDetailScreen from '../web/WebHostListingDetailScreen';
@@ -164,7 +165,7 @@ export function HostListingDetailScreen() {
   const status = getStatusInfo();
 
   const transitStops = property.transitInfo?.stops || [];
-  const transitOverride = property.transitInfo?.manualOverride;
+  const transitOverride = showTransitOverride(property as any) ? property.transitInfo?.manualOverride : undefined;
 
   return (
     <View style={[styles.container, { backgroundColor: isDark ? theme.background : APT_D3.canvas }]}>
