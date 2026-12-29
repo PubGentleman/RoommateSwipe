@@ -65,4 +65,19 @@ describe('CTO-63 chat cleanup logic', () => {
     expect(s).toContain('reportGroup');
     expect(s).toContain('identity_verified');
   });
+  it('keeps unfinished header and typing UI hidden', () => {
+    const screens = ['screens/web/WebMessagesScreen.tsx', 'screens/web/WebChatScreen.tsx', 'screens/web/agent/WebAgentChatScreen.tsx', 'screens/web/company/WebCompanyMessagesScreen.tsx', 'screens/shared/ChatScreen.tsx'];
+    for (const f of screens) {
+      expect(read(f)).not.toContain('useChatHeader');
+      expect(read(f)).not.toContain('chatHeaderActions');
+      expect(read(f)).not.toContain('typing.otherTyping');
+      expect(read(f)).not.toContain('typing.typingUserIds');
+    }
+  });
+  it('calls the mobile badge hook before the sidebar can return early', () => {
+    const s = read('components/web/SidebarPanel.tsx');
+    const frame = s.slice(s.indexOf('export function SidebarFrame'));
+    expect(frame.indexOf('useUnreadMessageBadge(user?.id)')).toBeGreaterThan(-1);
+    expect(frame.indexOf('useUnreadMessageBadge(user?.id)')).toBeLessThan(frame.indexOf("if (mode === 'hidden'"));
+  });
 });

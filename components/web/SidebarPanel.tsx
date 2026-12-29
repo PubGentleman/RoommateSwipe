@@ -847,6 +847,9 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+  // CTO-63: Messages badge = unread messages, including the mobile bottom bar.
+  const messagesUnread = useUnreadMessageBadge(user?.id);
+
   if (mode === 'hidden' || !user || insideTabSidebar) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
@@ -854,8 +857,6 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
   const canSeeRoommates = canAccessRoute(appRole, 'WebRoommates') && !isWholeOrGroupRenterProfile(user);
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
-  // CTO-63: Messages badge = unread messages, including the mobile bottom bar.
-  const messagesUnread = useUnreadMessageBadge(user?.id);
 
   if (mode === 'wide') {
     return (
