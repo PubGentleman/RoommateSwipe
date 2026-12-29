@@ -56,6 +56,7 @@ import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill'
 import { MarketplaceGridCard } from '../../components/MarketplaceGridCard';
 import { A1ApartmentCard, a1FromProperty } from '../../components/listingDetail/A1ApartmentCard';
 import { AreaSpotlightCard } from '../../components/listingDetail/AreaSpotlightCard';
+import { registerScrollContainer } from '../../utils/scrollNearestAncestor';
 import { LeaseDetailsCard } from '../../components/listingDetail/LeaseDetailsCard';
 import { GettingAround } from '../../components/listingDetail/GettingAround';
 import { AllPhotosModal, DetailThumbnails, ShowAllPhotosBadge } from '../../components/listingDetail/DetailGallery';
@@ -308,6 +309,9 @@ const NativeExploreScreen = () => {
   // Apartment Detail D3 (Dec 27 2026): top-bar overflow menu + hero pager control.
   const [detailMenuOpen, setDetailMenuOpen] = useState(false);
   const detailPhotoRef = useRef<ScrollView>(null);
+  // Lets the Location mini map scroll the detail sheet to the Area Spotlight card.
+  const detailScrollRef = useRef<ScrollView>(null);
+  const detailScrollInner = useRef<any>(null);
   const { width: detailWinWidth } = useWindowDimensions();
   const [interestCountsById, setInterestCountsById] = useState<Record<string, number>>({});
   const [myInterestedIds, setMyInterestedIds] = useState<Set<string>>(() => new Set());
@@ -332,6 +336,8 @@ const NativeExploreScreen = () => {
   const [draftSheetOpen, setDraftSheetOpen] = useState(false);
   const [criticalAgentIds, setCriticalAgentIds] = useState<string[]>([]);
   const [showPropertyDetail, setShowPropertyDetail] = useState(false);
+  // Re-register when the detail sheet opens so the ScrollView ref is mounted.
+  useEffect(() => registerScrollContainer(detailScrollRef.current, () => detailScrollInner.current ?? (detailScrollRef.current as any)?.getInnerViewRef?.() ?? null), [showPropertyDetail]);
   // Pi intelligent starter pills: remember coarse browse context (listing kind + neighborhood only).
   useEffect(() => {
     if (!showPropertyDetail || !selectedProperty) return;
@@ -3339,6 +3345,7 @@ const NativeExploreScreen = () => {
 
             <View style={{ flex: 1 }}>
             <ScrollView
+              ref={detailScrollRef}
               style={{ flex: 1 }}
               contentContainerStyle={[styles.pdScrollContent, { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 32, gap: 12 }]}
               showsVerticalScrollIndicator={false}
