@@ -902,6 +902,8 @@ declare
   v_user uuid;
   v_events_deleted integer := 0;
   v_profiles_deleted integer := 0;
+  v_exports_deleted integer := 0;
+  v_audit_deleted integer := 0;
 begin
   delete from pi_private.pi_profile_events where created_at < now() - interval '14 days';
   get diagnostics v_events_deleted = row_count;
@@ -931,9 +933,25 @@ begin
     end if;
   end loop;
 
+  -- Admin download copies: export records are removed once expired (ZIP objects are removed by
+  -- pi-profile-rollup via pi_profile_exports_to_clean; ZIPs expire 5 minutes after creation, well within 30 days).
+  -- Rows are kept (so the rollup can still find and delete the ZIP object) until the 30-day ceiling.
+  delete from pi_private.pi_profile_exports where created_at < now() - interval '30 days';
+  get diagnostics v_exports_deleted = row_count;
+
+  -- Audit rows for Pi profile access: delete after 3 years.
+  perform set_config('pi_private.audit_retention', 'on', true);
+  delete from public.admin_audit_log
+   where action like 'pi\_profile.%'
+     and created_at < now() - interval '3 years';
+  get diagnostics v_audit_deleted = row_count;
+  perform set_config('pi_private.audit_retention', 'off', true);
+
   return jsonb_build_object(
     'events_deleted', v_events_deleted,
-    'profiles_deleted', v_profiles_deleted
+    'profiles_deleted', v_profiles_deleted,
+    'exports_deleted', v_exports_deleted,
+    'audit_deleted', v_audit_deleted
   );
 end;
 $$;
@@ -947,7 +965,19 @@ language sql stable security invoker set search_path = '' as $$
    limit 100;
 $$;
 
--- 7. Admin-only RPCs (super_admin + MFA via require_admin_role; every view/download audited with reason)
+-- 7. Admin-only RPCs (super_admin + mandatory MFA aal2; every view/download audited with reason)
+-- Legal (Dec 29, 2026): admin Pi profile access requires MFA. Unlike require_admin_role (which only
+-- demands aal2 when the admin has a verified factor), Pi admin access ALWAYS requires aal2.
+create function public._require_pi_admin_aal2() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if coalesce((select auth.jwt()) ->> 'aal', '') <> 'aal2' then
+    raise exception 'mfa_required' using errcode = '42501';
+  end if;
+end;
+$$;
+revoke all on function public._require_pi_admin_aal2() from public, anon, authenticated;
+
 create function public.pi_admin_list_profiles(
   p_query text default null,
   p_limit integer default 25,
@@ -962,6 +992,7 @@ declare
   v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
 begin
   v_role := public.require_admin_role(array['super_admin'], false);
+  perform public._require_pi_admin_aal2();
   with eligible as (
     select u.id,
            u.full_name,
@@ -1016,6 +1047,7 @@ declare
   v_result jsonb;
 begin
   v_role := public.require_admin_role(array['super_admin'], false);
+  perform public._require_pi_admin_aal2();
   if p_reason is null or char_length(btrim(p_reason)) not between 5 and 500 then
     raise exception 'reason required (5-500 chars)';
   end if;
@@ -1071,6 +1103,7 @@ declare
   p pi_private.pi_user_profile;
 begin
   v_role := public.require_admin_role(array['super_admin'], true);
+  perform public._require_pi_admin_aal2();
   if p_format is null or p_format not in ('markdown','json','pdf') then
     raise exception 'invalid format';
   end if;
@@ -1131,6 +1164,7 @@ declare
   v_path text;
 begin
   v_role := public.require_admin_role(array['super_admin'], true);
+  perform public._require_pi_admin_aal2();
   if p_from is null or p_to is null or p_from > p_to then
     raise exception 'invalid date range';
   end if;
@@ -1224,6 +1258,7 @@ declare
   e pi_private.pi_profile_exports;
 begin
   v_role := public.require_admin_role(array['super_admin'], true);
+  perform public._require_pi_admin_aal2();
   perform pi_private.lock_user(m.user_id)
     from pi_private.pi_profile_export_members m
    where m.export_id = p_export
@@ -1342,6 +1377,21 @@ begin
       with check (bucket_id <> 'pi-profile-exports');
     end if;
   end if;
+end $$;
+
+
+-- Audit retention (Legal): Pi profile audit rows are kept 3 years, then deleted by the daily retention job.
+-- The append-only guard stays in force for every other delete/update/truncate.
+create or replace function public._admin_audit_immutable() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'DELETE'
+     and coalesce(current_setting('pi_private.audit_retention', true), '') = 'on'
+     and old.action like 'pi\_profile.%'
+     and old.created_at < now() - interval '3 years' then
+    return old;
+  end if;
+  raise exception 'admin_audit_log is append-only' using errcode = '42501';
 end $$;
 
 -- 10. Retention & nightly rollup pg_cron jobs (uses already-enabled pg_cron & pg_net; never installs new extensions)
@@ -1528,6 +1578,7 @@ declare
   v_name text;
 begin
   v_role := public.require_admin_role(array['super_admin', 'support'], false);
+  perform public._require_pi_admin_aal2();
   if p_request_type is null or p_request_type not in ('copy', 'correction') then
     raise exception 'invalid request type' using errcode = '22023';
   end if;
@@ -1584,6 +1635,7 @@ declare
   v_result jsonb;
 begin
   v_role := public.require_admin_role(array['super_admin'], false);
+  perform public._require_pi_admin_aal2();
   with rows_all as (
     select t.id as ticket_id,
            t.ticket_number,
@@ -1647,6 +1699,7 @@ declare
   v_t record;
 begin
   v_role := public.require_admin_role(array['super_admin'], true);
+  perform public._require_pi_admin_aal2();
   if p_reason is null or char_length(btrim(p_reason)) not between 10 and 500 then
     raise exception 'reason required (10-500 chars)';
   end if;
@@ -1707,6 +1760,7 @@ declare
   v_result jsonb;
 begin
   v_role := public.require_admin_role(array['super_admin'], false);
+  perform public._require_pi_admin_aal2();
   with rows_all as (
     select l.id,
            l.created_at,

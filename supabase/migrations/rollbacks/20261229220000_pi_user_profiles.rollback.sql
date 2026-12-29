@@ -54,4 +54,12 @@ drop function if exists public.pi_admin_create_privacy_ticket(uuid, text, text, 
 drop function if exists public.submit_pi_privacy_request(text, text, uuid);
 
 drop function if exists public.pi_admin_list_audit_log(text, text, date, date, integer, integer);
+drop function if exists public._require_pi_admin_aal2();
+
+-- Restore the original append-only audit guard.
+create or replace function public._admin_audit_immutable() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  raise exception 'admin_audit_log is append-only' using errcode = '42501';
+end $$;
 commit;

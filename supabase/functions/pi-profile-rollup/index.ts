@@ -100,11 +100,11 @@ Deno.serve(async (req: Request) => {
       const resolvedViewedUsers: Record<string, any> = {};
       if (targetUserIds.length) {
         const { data: uRows } = await admin.from('profiles').select('user_id,' + ALLOWED_VIEWED_USER_TRAITS.join(',')).in('user_id', targetUserIds);
-        for (const row of uRows ?? []) resolvedViewedUsers[String(row.user_id)] = row;
+        for (const row of (uRows ?? []) as any[]) resolvedViewedUsers[String(row.user_id)] = row;
       }
 
       const { data: mergedData, piChatExcerpts } = buildRulesBasedProfileData({
-        explicitProfile,
+        explicitProfile: explicitProfile as Record<string, unknown> | null,
         explicitUserPrefs,
         savedSearches: savedSearches ?? [],
         events,
@@ -193,7 +193,7 @@ Deno.serve(async (req: Request) => {
     } catch (err: any) {
       failedCount++;
       console.error(JSON.stringify({ piProfileRollup: true, ok: false, code: err?.code ?? 'worker_error' }));
-      await admin.rpc('pi_profile_fail', { p_user: userId, p_lease: leaseToken }).catch(() => {});
+      try { await admin.rpc('pi_profile_fail', { p_user: userId, p_lease: leaseToken }); } catch { /* best effort */ }
     }
   }
 

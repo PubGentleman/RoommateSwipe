@@ -57,7 +57,7 @@ export type AiRequest = {
    */
   payload?: unknown;
   /** Optional per-request reasoning effort override (xAI only, e.g. 'none' for grok-4.3). */
-  reasoningEffort?: ReasoningEffort;
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
   /** HARD fail-closed ZDR: requires provider xai, disables fallback, and aborts/discards any response lacking x-zero-data-retention. */
   requireZdrHeader?: boolean;
   /** Never fall back to another AI provider for this call. */

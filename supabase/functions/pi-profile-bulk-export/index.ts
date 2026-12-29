@@ -34,11 +34,24 @@ Deno.serve(async (req: Request) => {
   if (!from || !to || !basis) return respond({ error: 'from, to, and basis (signup | last_updated) are required' }, 400);
   if (reason.length < 10 || reason.length > 500) return respond({ error: 'reason must be 10-500 characters' }, 400);
 
-  // Forward verified admin JWT so DB enforces super_admin + MFA + recent reauth.
+  // Forward verified admin JWT so DB enforces super_admin + mandatory MFA (aal2) + recent reauth.
   const caller = createClient(url, anonKey, {
     auth: { persistSession: false },
     global: { headers: { Authorization: authHeader } },
   });
+
+  // Legal (Dec 29, 2026): admin Pi profile access requires MFA. Verify the token with Supabase Auth,
+  // then require aal2 on the verified token before any export work. The DB RPCs enforce the same rule.
+  const token = authHeader.slice(7).trim();
+  const { data: userData, error: userErr } = await caller.auth.getUser(token);
+  if (userErr || !userData?.user) return respond({ error: 'Unauthorized' }, 401);
+  let aal = '';
+  try {
+    const part = token.split('.')[1] || '';
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    aal = String(JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)))?.aal || '');
+  } catch { aal = ''; }
+  if (aal !== 'aal2') return respond({ error: 'mfa_required' }, 403);
   const service = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   const { data: prep, error: prepErr } = await caller.rpc('pi_admin_prepare_bulk_export', {
