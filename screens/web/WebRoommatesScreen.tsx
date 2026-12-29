@@ -1,3 +1,4 @@
+import { supabase } from '../../lib/supabase';
 import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
