@@ -137,7 +137,7 @@ export const TIER_INFO: Record<ProfileTier, {
     label: 'Gold',
     color: '#B8860B',
     icon: 'award',
-    description: 'Message matches, join groups, Super Interest',
+    description: 'Message matches, join groups, Super messages',
   },
   platinum: {
     label: 'Platinum',
