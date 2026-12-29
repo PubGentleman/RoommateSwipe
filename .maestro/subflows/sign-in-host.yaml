@@ -1,0 +1,32 @@
+# Sign in as the host test account (Landlord / Live-in Host) and clear the post-auth gates:
+# Login -> (Birthday Gate) -> "Before you start" Consent Gate -> host onboarding gates -> host app.
+# Credentials come ONLY from environment variables (never hardcode):
+#   RHOME_TEST_HOST_EMAIL, RHOME_TEST_HOST_PASSWORD
+appId: com.rhome.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: dismiss-system-dialogs.yaml
+- runFlow: pass-welcome-hero-if-shown.yaml
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+- tapOn:
+    text: "you@example.com"
+- inputText: ${MAESTRO_RHOME_TEST_HOST_EMAIL}
+- tapOn:
+    text: "Enter your password"
+- inputText: ${MAESTRO_RHOME_TEST_HOST_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign In"
+- runFlow: dismiss-system-dialogs.yaml
+- runFlow: assert-birthday-gate-if-shown.yaml
+- runFlow: dismiss-consent-gate.yaml
+- runFlow: pass-onboarding-gates-if-shown.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Dashboard"
+    timeout: 45000
+- runFlow: dismiss-system-dialogs.yaml

@@ -1,0 +1,15 @@
+# Login footer ("Don't have an account? Sign Up" and the Privacy Policy / Terms / Fair Housing links)
+# sits below the fold on short screens such as the EAS Android emulator (320x640 recording, content
+# clipped at y=640). Scroll down only when the footer is not already visible, so tall iPhones are unchanged.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      notVisible: "Fair Housing"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Fair Housing"
+          direction: DOWN
+          timeout: 15000
+          centerElement: false

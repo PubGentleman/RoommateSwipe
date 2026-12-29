@@ -1,0 +1,266 @@
+# Flow 07 — Top-left Rhome logo slide-out drawer and account screens:
+# Profile, Edit Profile, Saved / Shortlist, Notifications (+ preferences), My Interests, My Reviews,
+# Privacy & Safety (Blocked Users, My Reports, Download My Data), Verify Identity, Invite Friends,
+# About, Contact Support, Settings section (Appearance + opt-in toggles verified OFF by default),
+# Legal screens (Terms of Service, Privacy Policy, Fair Housing), Help / FAQ (support chat), Pi assistant.
+# Native has no separate Settings screen (ProfileStack registers "Settings" only on web); the
+# drawer "Account & Settings" and the Profile gear both land on the native "Settings & Support" section.
+appId: com.rhome.app
+tags:
+  - account
+  - legal
+  - renter
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+
+# ---- Drawer ----
+- runFlow: ../subflows/open-account-drawer.yaml
+- assertVisible:
+    id: "logo-drawer-profile"
+- assertVisible:
+    id: "logo-drawer-saved"
+- assertVisible:
+    id: "logo-drawer-settings"
+- assertVisible:
+    id: "logo-drawer-help"
+- assertVisible:
+    id: "logo-drawer-pi"
+- assertVisible:
+    id: "logo-drawer-sign-out"
+- takeScreenshot: 07-account-drawer
+
+# ---- Profile ----
+- tapOn:
+    id: "logo-drawer-profile"
+- extendedWaitUntil:
+    visible: "Your Profile"
+    timeout: 15000
+- takeScreenshot: 07-profile
+- scrollUntilVisible:
+    element: "Settings & Support"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 07-profile-settings-support
+
+# ---- Settings opt-ins default OFF ----
+- scrollUntilVisible:
+    element:
+      id: "settings-pi-learning"
+    direction: UP
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "settings-pi-learning-toggle"
+    commands:
+      - assertVisible: "Let Pi learn from my chats"
+      - assertVisible:
+          id: "settings-pi-learning-toggle"
+          checked: false
+      - takeScreenshot: 07-settings-pi-learning-off
+- runFlow:
+    when:
+      visible:
+        id: "settings-matching-extras"
+    commands:
+      - assertVisible: "Optional roommate matching extras"
+      - takeScreenshot: 07-settings-matching-extras
+- runFlow:
+    when:
+      visible:
+        id: "settings-roommate-gender"
+    commands:
+      - takeScreenshot: 07-settings-roommate-gender
+- scrollUntilVisible:
+    element: "Appearance"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Appearance"
+- takeScreenshot: 07-settings-appearance
+
+# ---- Notifications ----
+- scrollUntilVisible:
+    element: "Notifications"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Notifications"
+- takeScreenshot: 07-notifications
+- runFlow:
+    when:
+      visible: "Notification Preferences"
+    commands:
+      - tapOn: "Notification Preferences"
+      - takeScreenshot: 07-notification-preferences
+      - runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
+
+# ---- My Interests / My Reviews ----
+- scrollUntilVisible:
+    element: "My Interests"
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: "My Interests"
+    commands:
+      - tapOn: "My Interests"
+      - takeScreenshot: 07-my-interests
+      - runFlow: ../subflows/go-back.yaml
+- runFlow:
+    when:
+      visible: "My Reviews"
+    commands:
+      - tapOn: "My Reviews"
+      - takeScreenshot: 07-my-reviews
+      - runFlow: ../subflows/go-back.yaml
+
+# ---- Privacy & Safety -> Blocked Users, My Reports, Download My Data, Privacy Policy ----
+- scrollUntilVisible:
+    element: "Privacy & Safety"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Privacy & Safety"
+- extendedWaitUntil:
+    visible: "Blocked Users"
+    timeout: 15000
+- takeScreenshot: 07-privacy-safety
+- tapOn: "Blocked Users"
+- takeScreenshot: 07-blocked-users
+- runFlow: ../subflows/go-back.yaml
+- tapOn: "My Reports"
+- takeScreenshot: 07-my-reports
+- runFlow: ../subflows/go-back.yaml
+- scrollUntilVisible:
+    element: "Download My Data"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Download My Data"
+- takeScreenshot: 07-download-data
+- runFlow: ../subflows/go-back.yaml
+- scrollUntilVisible:
+    element: "Privacy Policy"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Privacy Policy"
+- extendedWaitUntil:
+    visible: "Privacy Policy"
+    timeout: 10000
+- takeScreenshot: 07-legal-privacy-policy
+- tapOn:
+    id: "legal-header-back"
+- runFlow: ../subflows/go-back.yaml
+
+# ---- Terms of Service (legal) ----
+- scrollUntilVisible:
+    element: "Terms of Service"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Terms of Service"
+- extendedWaitUntil:
+    visible: "Terms of Service"
+    timeout: 10000
+- takeScreenshot: 07-legal-terms-of-service
+- tapOn:
+    id: "legal-header-back"
+
+# ---- Verify Identity ----
+- scrollUntilVisible:
+    element: "Verify Identity"
+    direction: UP
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: "Verify Identity"
+    commands:
+      - tapOn: "Verify Identity"
+      - extendedWaitUntil:
+          visible: "Identity Verification"
+          timeout: 15000
+      - takeScreenshot: 07-identity-verification
+      - runFlow: ../subflows/go-back.yaml
+
+# ---- Invite Friends / About ----
+- scrollUntilVisible:
+    element: "Invite Friends"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Invite Friends"
+- takeScreenshot: 07-invite-friends
+- runFlow: ../subflows/go-back.yaml
+- scrollUntilVisible:
+    element: "About Rhome"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "About Rhome"
+- extendedWaitUntil:
+    visible: "Our Mission"
+    timeout: 15000
+- takeScreenshot: 07-about-rhome
+- runFlow: ../subflows/go-back.yaml
+
+# ---- Fair Housing (legal) via Apartment Detail footer link ----
+- tapOn:
+    text: "Places"
+- extendedWaitUntil:
+    visible:
+      id: "native-discover-filter-strip"
+    timeout: 20000
+- tapOn:
+    text: ".*per month.*"
+    index: 0
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "apt-detail-native-topbar"
+    commands:
+      - scrollUntilVisible:
+          element: "Fair Housing"
+          direction: DOWN
+          timeout: 30000
+      - tapOn: "Fair Housing"
+      - extendedWaitUntil:
+          visible: "Fair Housing Disclaimer"
+          timeout: 10000
+      - takeScreenshot: 07-legal-fair-housing
+      - tapOn:
+          id: "legal-header-back"
+      - tapOn: "Close listing"
+
+# ---- Saved / Shortlist from the drawer ----
+- runFlow: ../subflows/open-account-drawer.yaml
+- tapOn:
+    id: "logo-drawer-saved"
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 15000
+- takeScreenshot: 07-saved-shortlist
+
+# ---- Help / FAQ (support chat) from the drawer ----
+- runFlow: ../subflows/open-account-drawer.yaml
+- tapOn:
+    id: "logo-drawer-help"
+- takeScreenshot: 07-help-support-chat
+- runFlow:
+    when:
+      visible: "Go back"
+    commands:
+      - tapOn: "Go back"
+
+# ---- Pi assistant from the drawer ----
+- tapOn:
+    text: "Places"
+- runFlow: ../subflows/open-account-drawer.yaml
+- tapOn:
+    id: "logo-drawer-pi"
+- extendedWaitUntil:
+    visible:
+      id: "pi-daily-feed"
+    timeout: 20000
+- takeScreenshot: 07-drawer-pi-assistant
+- tapOn:
+    text: "Places"

@@ -1,0 +1,21 @@
+# Cross-platform back navigation (native iOS + native Android).
+# Maestro's `back` command is Android-only, so this uses platform fallbacks:
+#   Android: hardware back.
+#   iOS: left-edge swipe-back gesture (native-stack screens). Screens presented as modals
+#        may need their own close control; flows assert the destination where it matters.
+# Flows assert the destination screen afterwards where it matters.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: "1%, 50%"
+          end: "95%, 50%"
+          duration: 400

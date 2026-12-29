@@ -1,0 +1,21 @@
+# Dismiss OS permission prompts if they appear (iOS Simulator and Android Emulator).
+# Every step is optional so the flow continues when no prompt is shown.
+appId: com.rhome.app
+---
+# iOS
+- tapOn:
+    text: "Allow While Using App"
+    optional: true
+- tapOn:
+    text: "Ask App Not to Track"
+    optional: true
+- tapOn:
+    text: "Not Now"
+    optional: true
+# Android
+- tapOn:
+    text: "While using the app"
+    optional: true
+- tapOn:
+    text: "Allow"
+    optional: true

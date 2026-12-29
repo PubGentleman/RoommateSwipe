@@ -43,6 +43,15 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "preview-simulator": {
+      "extends": "preview",
+      "distribution": "internal",
+      "channel": "preview",
+      "environment": "preview",
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {

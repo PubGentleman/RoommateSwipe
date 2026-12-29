@@ -1,0 +1,17 @@
+# Post-consent onboarding gates for accounts that have not finished onboarding:
+# renter intent ("What are you looking for?"), profile questionnaire, host role select, plan step.
+# These are only advanced when RHOME_E2E_ADVANCE_ONBOARDING=true is passed, because advancing
+# writes onboarding answers to the test account. Otherwise the flow records the gate and stops there.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      visible: "What are you looking for\\?"
+    commands:
+      - takeScreenshot: onboarding-intent-what-are-you-looking-for
+- runFlow:
+    when:
+      visible:
+        id: "host-role-mobile"
+    commands:
+      - takeScreenshot: onboarding-host-role-select

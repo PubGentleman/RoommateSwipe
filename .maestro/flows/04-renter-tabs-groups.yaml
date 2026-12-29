@@ -1,0 +1,151 @@
+# Flow 04 — Bottom tab 3 "Groups" and JOINING GROUPS:
+#   1. Groups tabs: My Groups / Discover / Create
+#   2. Browse / open groups: Discover + "Find a Group to Join" -> OpenGroupsScreen ("Find a Group")
+#   3. Group detail
+#   4. Request to join: OpenGroups "View & Request to Join" -> GroupRequestScreen ("Request to Join",
+#      optional note, "Send Request") — opened and verified, request is NOT sent (Cancel).
+#   5. Accept group invite: GroupInviteAcceptScreen ("You've been invited!", "Join Group" / "Decline"),
+#      opened by deep link rhome://groups/accept?code=<code> only when RHOME_TEST_GROUP_INVITE_CODE is set;
+#      never taps Join Group.
+#   6. Join requests review: My Group -> "Review Join Requests" -> GroupRequestReviewScreen ("Join Requests").
+#   7. Group creation: Create tab / CreateGroupScreen — opened and verified, never submitted.
+# Whole-apartment renters do not see Groups; recorded and skipped for those accounts.
+appId: com.rhome.app
+tags:
+  - renter
+  - detail
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+- runFlow:
+    when:
+      notVisible:
+        text: "Groups"
+    commands:
+      - takeScreenshot: 04-groups-tab-hidden-for-this-renter
+- runFlow:
+    when:
+      visible:
+        text: "Groups"
+    commands:
+      # ---- 1. Groups tabs ----
+      - tapOn:
+          text: "Groups"
+      - extendedWaitUntil:
+          visible: "My Groups"
+          timeout: 30000
+      - assertVisible: "Discover"
+      - assertVisible: "Create"
+      - takeScreenshot: 04-groups-my-groups
+
+      # ---- 6. Join requests review (only if this renter administers a group with the entry) ----
+      - tapOn: "My Groups"
+      - scrollUntilVisible:
+          element: "Review Join Requests.*"
+          direction: DOWN
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Review Join Requests.*"
+          commands:
+            - tapOn: "Review Join Requests.*"
+            - extendedWaitUntil:
+                visible: "Join Requests"
+                timeout: 15000
+            - takeScreenshot: 04-join-requests-review
+            - runFlow: ../subflows/go-back.yaml
+      - runFlow:
+          when:
+            visible:
+              id: "my-group-overview-panel"
+          commands:
+            - takeScreenshot: 04-my-group-overview
+
+      # ---- 2. Browse / open groups ----
+      - tapOn: "Discover"
+      - takeScreenshot: 04-groups-discover
+      - runFlow:
+          when:
+            visible: "MEMBERS"
+          commands:
+            - tapOn:
+                text: "MEMBERS"
+                index: 0
+            - takeScreenshot: 04b-group-detail
+            - runFlow: ../subflows/go-back.yaml
+      - scrollUntilVisible:
+          element: "Find a Group to Join"
+          direction: DOWN
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Find a Group to Join"
+          commands:
+            - tapOn: "Find a Group to Join"
+            - extendedWaitUntil:
+                visible: "Find a Group|No open groups right now|View & Request to Join"
+                timeout: 20000
+            - takeScreenshot: 04-open-groups-browse
+            # ---- 4. Request to join (opened, not sent) ----
+            - runFlow:
+                when:
+                  visible: "View & Request to Join"
+                commands:
+                  - tapOn:
+                      text: "View & Request to Join"
+                      index: 0
+                  - extendedWaitUntil:
+                      visible: "Request to Join|Request Sent\\!|Group not found"
+                      timeout: 15000
+                  - runFlow:
+                      when:
+                        visible: "Send Request"
+                      commands:
+                        - assertVisible: "Request to Join"
+                        - assertVisible: "Cancel"
+                        - takeScreenshot: 04-request-to-join
+                        - tapOn: "Cancel"
+                  - runFlow:
+                      when:
+                        notVisible: "Find a Group"
+                      commands:
+                        - runFlow: ../subflows/go-back.yaml
+            - runFlow:
+                when:
+                  visible: "No open groups right now"
+                commands:
+                  - takeScreenshot: 04-open-groups-empty
+            - runFlow: ../subflows/go-back.yaml
+            - extendedWaitUntil:
+                visible: "My Groups"
+                timeout: 15000
+
+      # ---- 7. Group creation (opened, not submitted) ----
+      - tapOn: "Create"
+      - takeScreenshot: 04-groups-create-tab
+      - runFlow:
+          when:
+            visible:
+              id: "create-group-basics"
+          commands:
+            - assertVisible:
+                id: "create-group-submit"
+            - takeScreenshot: 04-create-group-form
+
+# ---- 5. Accept group invite (deep link, only when a test invite code is provided) ----
+- runFlow:
+    when:
+      true: ${MAESTRO_RHOME_TEST_GROUP_INVITE_CODE != ''}
+    commands:
+      - openLink: "rhome://groups/accept?code=${MAESTRO_RHOME_TEST_GROUP_INVITE_CODE}"
+      - extendedWaitUntil:
+          visible: "You've been invited\\!|Join Group|invite"
+          timeout: 20000
+      - takeScreenshot: 04-accept-group-invite
+      - runFlow:
+          when:
+            visible: "Decline"
+          commands:
+            - assertVisible: "Join Group"

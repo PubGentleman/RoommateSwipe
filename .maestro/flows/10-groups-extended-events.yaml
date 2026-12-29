@@ -1,0 +1,52 @@
+# Flow 10 — Extended group screens and Events.
+# Groups tab -> My Group / Group Info / Group Setup / Invite Friends / Open Groups / Group Request /
+# Apartment Preferences / Apartment Suggestions / Events. Screens that need an existing group,
+# invite, or Pi match (Group Invite, Promote Admin, Interested Users, Listing Groups, AI / Company /
+# Pi Group Invite, Pi Replacement Vote, Group Invite Accept, Group Request Review, Event Detail,
+# Create Event) are opened only when their entry is present; otherwise the parent screen is recorded.
+appId: com.rhome.app
+tags:
+  - renter
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+- runFlow:
+    when:
+      visible:
+        text: "Groups"
+    commands:
+      - tapOn:
+          text: "Groups"
+      - extendedWaitUntil:
+          visible: "My Groups"
+          timeout: 30000
+      - tapOn: "My Groups"
+      - takeScreenshot: 10-groups-my-groups
+      - runFlow:
+          when:
+            visible:
+              id: "my-group-overview-panel"
+          commands:
+            - takeScreenshot: 10-my-group-overview
+      - runFlow:
+          when:
+            visible: "Enable Pi Auto-Match"
+          commands:
+            - tapOn: "Enable Pi Auto-Match"
+            - takeScreenshot: 10-pi-auto-match-settings
+            - runFlow: ../subflows/go-back.yaml
+      - runFlow:
+          when:
+            visible: "Events"
+          commands:
+            - tapOn: "Events"
+            - takeScreenshot: 10-events
+            - runFlow: ../subflows/go-back.yaml
+      - tapOn: "Discover"
+      - runFlow:
+          when:
+            visible: "Find a Group to Join"
+          commands:
+            - tapOn: "Find a Group to Join"
+            - takeScreenshot: 10-open-groups
+            - runFlow: ../subflows/go-back.yaml

@@ -1,0 +1,46 @@
+# Return to Login from the renter sign-up path without creating an account.
+# On build 68836e08 (1b62d920 / b4ad33d5), choosing "Looking for a Place" opens the renter intent step
+# "What are you looking for?" which has no "Sign In" link. Its back chevron (OnboardingHeader) is white
+# (#FFFFFF) on the light background, so it is invisible, but still tappable. SignUpFlow also supports a
+# swipe-right-to-go-back gesture (PanResponder) when currentStep > 0.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      visible: 'What are you looking for\?'
+    commands:
+      - assertVisible: 'Find roommates[\s\S]*'
+      - assertVisible: 'Find a room[\s\S]*'
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - tapOn:
+                point: "7%, 8%"
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - swipe:
+                start: "5%, 50%"
+                end: "90%, 50%"
+                duration: 400
+            - runFlow:
+                when:
+                  visible: 'What are you looking for\?'
+                commands:
+                  - tapOn:
+                      point: "7%, 10%"
+- runFlow:
+    when:
+      visible: "Already have an account.*"
+    commands:
+      - tapOn: "Already have an account.*"
+- runFlow:
+    when:
+      visible: "Already have an account.*"
+    commands:
+      - tapOn: "Already have an account.*"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 10000

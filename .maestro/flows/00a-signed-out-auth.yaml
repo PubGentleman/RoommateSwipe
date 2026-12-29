@@ -1,0 +1,160 @@
+# Flow 00a — Signed-out launch and auth only (no credentials needed), in the REAL boot order from navigation/RootNavigator.tsx
+# (origin/main 7acac010):
+#   1. Cold launch, signed out  -> LoginScreen ("Welcome back"). Native has no separate welcome
+#      screen today. The upcoming Option H1 WelcomeHeroScreen will be inserted BEFORE Login;
+#      when it lands, this flow asserts the hero first ("Find your NYC room or roommate") and
+#      then taps through to Sign In / Create Account. Until then the hero check is recorded only.
+#   2. Sign In (email + password) or Create Account (Sign Up flow, role choice).
+#   3. Birthday Gate (birthday-gate) if the account is paused or has no verified 18+ birthday.
+#   4. "Before you start" Consent Gate (Terms of Service & Privacy Policy click-through).
+#   5. Onboarding gates (renter intent / profile questionnaire / host role / plan), then the app.
+# Signed-out legal pages (Terms, Privacy Policy, Fair Housing) are reachable from Login.
+appId: com.rhome.app
+tags:
+  - signed-out
+  - auth
+  - legal
+env:
+  RHOME_E2E_RESET_EMAIL: hello+rhome-e2e-reset-check@thesessiondesk.com
+---
+# ---- 1. Cold launch: signed-out entry ----
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../subflows/dismiss-system-dialogs.yaml
+- runFlow: ../subflows/pass-welcome-hero-if-shown.yaml
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+# Upcoming Option H1 entry: record whether the WelcomeHeroScreen is present in this build.
+- runFlow:
+    when:
+      visible: ".*Find your NYC room or roommate.*"
+    commands:
+      - takeScreenshot: 00-welcome-hero-h1
+      - tapOn: "Log in"
+      - extendedWaitUntil:
+          visible: "Welcome back"
+          timeout: 15000
+- assertVisible: "Welcome back"
+- assertVisible: "Sign in to continue"
+- assertVisible:
+    text: "you@example.com"
+- assertVisible:
+    text: "Enter your password"
+- assertVisible:
+    text: "Sign In"
+- assertVisible:
+    text: "Forgot password.*"
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- assertVisible:
+    text: "Sign Up"
+- takeScreenshot: 00-login-welcome-back
+
+# ---- OAuth buttons (shown only for providers enabled in Supabase; Apple is iOS-only) ----
+- runFlow:
+    when:
+      visible: "Continue with Google"
+    commands:
+      - assertVisible: "Continue with Google"
+- runFlow:
+    when:
+      visible: "Continue with Apple"
+    commands:
+      - assertVisible: "Continue with Apple"
+- runFlow:
+    when:
+      visible: "Continue with Facebook"
+    commands:
+      - assertVisible: "Continue with Facebook"
+- takeScreenshot: 00-login-oauth-buttons
+
+# ---- Signed-out legal pages from Login ----
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn: "Terms"
+- extendedWaitUntil:
+    visible: "Terms of Service"
+    timeout: 10000
+- takeScreenshot: 00-legal-terms-signed-out
+- tapOn:
+    id: "legal-header-back"
+- runFlow: ../subflows/scroll-to-login-top.yaml
+- assertVisible: "Welcome back"
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn: "Privacy Policy"
+- extendedWaitUntil:
+    visible: "Privacy Policy"
+    timeout: 10000
+- takeScreenshot: 00-legal-privacy-signed-out
+- tapOn:
+    id: "legal-header-back"
+- runFlow: ../subflows/scroll-to-login-top.yaml
+- assertVisible: "Welcome back"
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn: "Fair Housing"
+- extendedWaitUntil:
+    visible: "Fair Housing Disclaimer"
+    timeout: 10000
+- takeScreenshot: 00-legal-fair-housing-signed-out
+- tapOn:
+    id: "legal-header-back"
+- runFlow: ../subflows/scroll-to-login-top.yaml
+- assertVisible: "Welcome back"
+
+# ---- Forgot Password -> Reset Email Sent -> Back to Login ----
+- tapOn:
+    text: "Forgot password.*"
+- extendedWaitUntil:
+    visible: "Reset Password"
+    timeout: 10000
+- assertVisible: "Email address"
+- takeScreenshot: 00-forgot-password
+# Submitting an unknown address must not reveal whether an account exists.
+- tapOn:
+    text: "you@example.com"
+- inputText: ${RHOME_E2E_RESET_EMAIL}
+# No hideKeyboard here: on iOS Maestro hides the keyboard with a short swipe at (201, 437),
+# which lands on the "Back to Login" link and returns to Login. "Send Reset Link" is visible above the keyboard.
+- tapOn: "Send Reset Link"
+- extendedWaitUntil:
+    visible: "Check Your Email"
+    timeout: 20000
+- assertVisible: "Back to Login"
+- takeScreenshot: 00-reset-email-sent
+- tapOn: "Back to Login"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 10000
+
+# ---- Create Account (Sign Up) — role choice, no account is created ----
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn:
+    text: "Sign Up"
+- extendedWaitUntil:
+    visible: "What brings you to Rhome\\?"
+    timeout: 10000
+- assertVisible: "Pick one to get started"
+- assertVisible: 'Looking for a[\s\S]*'
+- assertVisible: 'Listing a Place[\s\S]*'
+- takeScreenshot: 00-signup-role-choice
+- tapOn: 'Looking for a[\s\S]*'
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- takeScreenshot: 00-signup-renter-form
+- runFlow:
+    when:
+      visible: "Sign up with Google"
+    commands:
+      - assertVisible: "Sign up with Google"
+- runFlow:
+    when:
+      visible: "Sign up with Apple"
+    commands:
+      - assertVisible: "Sign up with Apple"
+- runFlow: ../subflows/return-to-login-from-signup.yaml
+
+# Stops before sign-in: used when no working RHOME_TEST_* credentials are available.
+- takeScreenshot: 00a-signed-out-auth-complete

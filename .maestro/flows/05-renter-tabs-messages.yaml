@@ -1,0 +1,18 @@
+# Flow 05 — Bottom tab 4 "Messages" (renter): inbox list (Direct Messages, Your Groups,
+# New Matches, Conversations, Pi Assistant, Rhome Support), opening a conversation thread,
+# message composer, and conversation media (Shared Media). Nothing is sent.
+appId: com.rhome.app
+tags:
+  - smoke
+  - renter
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+- tapOn:
+    text: "Messages"
+- extendedWaitUntil:
+    visible: "Messages"
+    timeout: 30000
+- takeScreenshot: 05-messages-inbox
+- runFlow: ../subflows/messages-thread-and-media.yaml
+- takeScreenshot: 05-messages-after-thread

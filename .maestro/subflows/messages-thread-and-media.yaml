@@ -1,0 +1,85 @@
+# Shared by Flow 05 (renter Messages) and Flow 08 (host Messages).
+# Opens the first conversation in the inbox when one exists, verifies the thread and the
+# message composer ("Type a message..." / chat-composer-input), opens conversation media
+# ("View shared media" -> Shared Media), then returns to the inbox. Nothing is sent.
+# An empty inbox is a valid state for a fresh test account and is screenshotted, not failed.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      visible: "Browse Listings"
+    commands:
+      - takeScreenshot: messages-empty-inbox
+- runFlow:
+    when:
+      notVisible: "Browse Listings"
+    commands:
+      # Open the first conversation row: try the section headers first, else tap the upper list area.
+      - runFlow:
+          when:
+            visible: "CONVERSATIONS"
+          commands:
+            - tapOn:
+                below: "CONVERSATIONS"
+      - runFlow:
+          when:
+            visible: "DIRECT MESSAGES"
+            notVisible: "CONVERSATIONS"
+          commands:
+            - tapOn:
+                below: "DIRECT MESSAGES"
+      - runFlow:
+          when:
+            visible: "YOUR GROUPS"
+            notVisible: "CONVERSATIONS"
+            notVisible: "DIRECT MESSAGES"
+          commands:
+            - tapOn:
+                below: "YOUR GROUPS"
+      - extendedWaitUntil:
+          visible: "Go back"
+          timeout: 15000
+          optional: true
+      - runFlow:
+          when:
+            visible: "Go back"
+          commands:
+            - takeScreenshot: conversation-thread
+            # Composer
+            - runFlow:
+                when:
+                  visible:
+                    id: "chat-composer-input"
+                commands:
+                  - assertVisible:
+                      id: "chat-composer-input"
+                  - tapOn:
+                      id: "chat-composer-input"
+                  - inputText: "E2E draft, not sent"
+                  - hideKeyboard
+                  - takeScreenshot: conversation-composer
+                  - eraseText
+                  - hideKeyboard
+            - runFlow:
+                when:
+                  visible: "Type a message\\.\\.\\."
+                  notVisible:
+                    id: "chat-composer-input"
+                commands:
+                  - assertVisible: "Type a message\\.\\.\\."
+                  - takeScreenshot: conversation-composer
+            # Conversation media
+            - runFlow:
+                when:
+                  visible: "View shared media"
+                commands:
+                  - tapOn: "View shared media"
+                  - extendedWaitUntil:
+                      visible: ".*Media.*|No shared media yet"
+                      timeout: 15000
+                  - takeScreenshot: conversation-media
+                  - runFlow: go-back.yaml
+            - tapOn: "Go back"
+            - extendedWaitUntil:
+                visible: "Messages"
+                timeout: 10000

@@ -1,0 +1,48 @@
+# Sign in as the renter test account and clear the post-auth gates in the real boot order:
+# Login -> (Birthday Gate) -> "Before you start" Consent Gate -> onboarding gates -> app.
+# Credentials come ONLY from environment variables (never hardcode):
+#   RHOME_TEST_RENTER_EMAIL, RHOME_TEST_RENTER_PASSWORD
+appId: com.rhome.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: dismiss-system-dialogs.yaml
+- runFlow: pass-welcome-hero-if-shown.yaml
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+- tapOn:
+    text: "you@example.com"
+- inputText: ${MAESTRO_RHOME_TEST_RENTER_EMAIL}
+- tapOn:
+    text: "Enter your password"
+- inputText: ${MAESTRO_RHOME_TEST_RENTER_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign In"
+- runFlow: dismiss-system-dialogs.yaml
+- runFlow: assert-birthday-gate-if-shown.yaml
+- runFlow: dismiss-consent-gate.yaml
+- runFlow: pass-onboarding-gates-if-shown.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Places"
+    timeout: 45000
+- runFlow: dismiss-system-dialogs.yaml
+
+# Dismiss the 'Browse & Save' guided-tour CoachMark card if shown so renter tabs are never blocked.
+- runFlow:
+    when:
+      visible: "Browse & Save"
+    commands:
+      - tapOn:
+          text: "Skip"
+          optional: true
+- runFlow:
+    when:
+      visible: "Got it!"
+    commands:
+      - tapOn:
+          text: "Got it!"
+          optional: true

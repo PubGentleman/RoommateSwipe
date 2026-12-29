@@ -1,0 +1,9 @@
+# Open the top-left Rhome logo slide-out account drawer (native renter shell).
+appId: com.rhome.app
+---
+- tapOn:
+    id: "top-bar-logo-button"
+- extendedWaitUntil:
+    visible:
+      id: "logo-account-drawer"
+    timeout: 10000

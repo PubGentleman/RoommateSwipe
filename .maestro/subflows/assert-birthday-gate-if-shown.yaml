@@ -1,0 +1,13 @@
+# Birthday Gate (RootNavigator: shown when the account is paused or has no verified 18+ birthday).
+# It sits between sign-in and the Consent Gate. Test accounts are expected to be past it; if it
+# appears, record it and fail loudly rather than entering a birthday on someone's behalf.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      visible:
+        id: "birthday-gate"
+    commands:
+      - takeScreenshot: birthday-gate-blocking
+      - assertNotVisible:
+          id: "birthday-gate"

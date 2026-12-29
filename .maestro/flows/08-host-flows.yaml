@@ -1,0 +1,160 @@
+# Flow 08 — Host flows.
+# Part A (signed out): Create Account -> "Listing a Place" -> host sign-up form (no account created).
+# Part B (signed in as host): Host Role Select is an onboarding gate (HostTypeSelectScreen) shown only
+#   until the host picks a role; when it appears the flow verifies Live-in Host and Landlord / Owner
+#   are active and Licensed Agent and Management Company show the "Coming soon" legal hold.
+#   Then Host Dashboard, My Listings, Create Listing wizard (opened, not submitted), host listing
+#   detail, Inquiries, host Messages, Subscription / Billing (no "Free forever").
+appId: com.rhome.app
+tags:
+  - smoke
+  - host
+  - full
+---
+# ---- Part A: host sign-up entry ----
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../subflows/dismiss-system-dialogs.yaml
+- runFlow: ../subflows/pass-welcome-hero-if-shown.yaml
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn:
+    text: "Sign Up"
+- extendedWaitUntil:
+    visible: "What brings you to Rhome\\?"
+    timeout: 10000
+- tapOn: 'Listing a Place[\s\S]*'
+- takeScreenshot: 08-signup-host-selected
+
+# ---- Part B: host app ----
+- runFlow: ../subflows/sign-in-host.yaml
+
+# Host Role Select gate (only for hosts that have not chosen a role yet).
+- runFlow:
+    when:
+      visible:
+        id: "host-role-mobile"
+    commands:
+      - assertVisible:
+          id: "host-role-card-live_in_host"
+      - assertVisible:
+          id: "host-role-card-landlord"
+      - assertVisible: "Live-in Host"
+      - assertVisible: "Landlord / Owner"
+      - assertVisible: "Licensed Agent, Coming soon"
+      - assertVisible: "Management Company, Coming soon"
+      - takeScreenshot: 08-host-role-select-coming-soon-hold
+
+# Host tabs: Dashboard, My Listings, Inquiries, Messages, Profile. The app opens on Listings.
+- assertVisible:
+    text: "Dashboard"
+- assertVisible:
+    text: "My Listings"
+- assertVisible:
+    text: "Inquiries"
+- assertVisible:
+    text: "Messages"
+- assertVisible:
+    text: "Profile"
+- takeScreenshot: 08-host-listings-landing
+
+# Dashboard
+- tapOn:
+    text: "Dashboard"
+- extendedWaitUntil:
+    visible: "TOTAL LISTINGS"
+    timeout: 20000
+- waitForAnimationToEnd
+- assertNotVisible: "Welcome to Rhome!"
+- assertNotVisible: "Create Your First Listing"
+- takeScreenshot: 08-host-dashboard
+
+# My Listings
+- tapOn:
+    text: "My Listings"
+- extendedWaitUntil:
+    visible: "My Listings"
+    timeout: 20000
+- takeScreenshot: 08-host-my-listings
+# Host listing detail (first listing), if the host has one.
+- runFlow:
+    when:
+      visible: "Edit"
+    commands:
+      - tapOn:
+          text: "Edit"
+          index: 0
+      - extendedWaitUntil:
+          visible: "Edit Listing"
+          timeout: 20000
+      - takeScreenshot: 08-host-edit-listing-wizard
+      - runFlow: ../subflows/go-back.yaml
+
+# Create Listing wizard (opened and verified, never published)
+- runFlow:
+    when:
+      visible: "Add Listing"
+    commands:
+      - tapOn: "Add Listing"
+      - extendedWaitUntil:
+          visible: "New Listing"
+          timeout: 20000
+      - assertVisible: "Step 1 of .*"
+      - takeScreenshot: 08-host-create-listing-wizard
+      - runFlow: ../subflows/go-back.yaml
+- extendedWaitUntil:
+    visible: "My Listings"
+    timeout: 15000
+
+# Inquiries + Tour Calendar UI
+- tapOn:
+    text: "Inquiries"
+- extendedWaitUntil:
+    visible: "Inquiries"
+    timeout: 20000
+- takeScreenshot: 08-host-inquiries
+- scrollUntilVisible:
+    element:
+      text: "Tour calendar"
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible: "Tour calendar"
+    commands:
+      - assertVisible: "Tour calendar"
+      - takeScreenshot: 08-host-tour-calendar
+
+# Host Messages: inbox, opening a thread, composer, conversation media (nothing is sent).
+- tapOn:
+    text: "Messages"
+- extendedWaitUntil:
+    visible: "Messages"
+    timeout: 20000
+- takeScreenshot: 08-host-messages-inbox
+- runFlow: ../subflows/messages-thread-and-media.yaml
+- takeScreenshot: 08-host-messages-after-thread
+
+# Subscription / Billing from Profile
+- tapOn:
+    text: "Profile"
+- extendedWaitUntil:
+    visible: "Subscription"
+    timeout: 20000
+- takeScreenshot: 08-host-profile
+- tapOn: "Current Plan"
+- extendedWaitUntil:
+    visible: "Host Plans"
+    timeout: 20000
+- assertNotVisible: ".*Free forever.*"
+- runFlow:
+    when:
+      visible: ".*Free during beta.*"
+    commands:
+      - assertVisible: ".*Free during beta.*"
+- takeScreenshot: 08-host-subscription-billing
+- runFlow: ../subflows/go-back.yaml

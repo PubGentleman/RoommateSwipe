@@ -1,0 +1,146 @@
+# Flow 02 — Bottom tab 1 "Places" (Discover): quick filter pills All / Rooms / Whole Apts,
+# Filters sheet, multi-photo carousel, then 02b Apartment Detail (gallery, Save, Pi entry, nearby).
+appId: com.rhome.app
+tags:
+  - smoke
+  - renter
+  - detail
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+- tapOn:
+    text: "Places"
+- extendedWaitUntil:
+    visible:
+      id: "native-discover-filter-strip"
+    timeout: 30000
+- assertVisible:
+    id: "native-renter-topbar"
+- assertVisible:
+    id: "native-discover-search"
+- takeScreenshot: 02-places-feed
+
+# Quick filter pills. Whole-apartment seekers only see "Whole Apts", so Rooms/All are conditional.
+- runFlow:
+    when:
+      visible: "All"
+    commands:
+      - tapOn:
+          id: "native-discover-chip-scope-all"
+- runFlow:
+    when:
+      visible: "Rooms"
+    commands:
+      - tapOn:
+          id: "native-discover-chip-scope-rooms"
+      - takeScreenshot: 02-places-pill-rooms
+- tapOn:
+    id: "native-discover-chip-scope-whole"
+- takeScreenshot: 02-places-pill-whole-apts
+- runFlow:
+    when:
+      visible: "All"
+    commands:
+      - tapOn:
+          id: "native-discover-chip-scope-all"
+
+# Search field and Filters sheet.
+- tapOn:
+    id: "native-discover-search"
+- inputText: "Williamsburg"
+- hideKeyboard
+- takeScreenshot: 02-places-search-williamsburg
+- tapOn:
+    id: "native-discover-search"
+- eraseText
+- hideKeyboard
+- tapOn:
+    id: "native-discover-filters-button"
+- takeScreenshot: 02-places-filters-sheet
+- runFlow:
+    when:
+      visible: "Clear all filters"
+    commands:
+      - assertVisible: "Clear all filters"
+- swipe:
+    direction: DOWN
+    duration: 500
+- extendedWaitUntil:
+    visible:
+      id: "native-discover-filter-strip"
+    timeout: 10000
+
+# Multi-photo carousel on the first listing card (next / previous photo arrows).
+- runFlow:
+    when:
+      visible: "Next photo"
+    commands:
+      - tapOn: "Next photo"
+      - takeScreenshot: 02-places-card-carousel-next
+      - tapOn: "Previous photo"
+
+# ---- 02b Apartment Detail ----
+- tapOn:
+    text: ".*per month.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "apt-detail-native-topbar"
+    timeout: 20000
+- assertVisible:
+    id: "apt-detail-native-gallery"
+- takeScreenshot: 02b-apartment-detail
+- runFlow:
+    when:
+      visible: "Next photo"
+    commands:
+      - tapOn: "Next photo"
+      - takeScreenshot: 02b-apartment-detail-gallery-next
+# Saved / heart action in the docked bar (Save -> Saved -> Save, leaves the account unchanged).
+- assertVisible:
+    id: "apt-detail-native-dock-save"
+- tapOn:
+    id: "apt-detail-native-dock-save"
+- takeScreenshot: 02b-apartment-detail-save-toggled
+- tapOn:
+    id: "apt-detail-native-dock-save"
+- assertVisible:
+    id: "apt-detail-native-dock-interested"
+# Pi entry on Apartment Detail ("How it fits you" card with the Ask Pi breakdown).
+- scrollUntilVisible:
+    element:
+      id: "apt-detail-native-pi"
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "apt-detail-native-pi"
+    commands:
+      - assertVisible: "How it fits you"
+      - takeScreenshot: 02b-apartment-detail-pi-card
+- scrollUntilVisible:
+    element:
+      id: "apt-detail-native-footer-links"
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: "Fair Housing"
+    commands:
+      - takeScreenshot: 02b-apartment-detail-footer-links
+# Close detail and confirm we are back on Places.
+- scrollUntilVisible:
+    element:
+      id: "apt-detail-native-topbar"
+    direction: UP
+    timeout: 20000
+    optional: true
+- tapOn: "Close listing"
+- extendedWaitUntil:
+    visible:
+      id: "native-discover-filter-strip"
+    timeout: 15000
+- takeScreenshot: 02-places-after-detail

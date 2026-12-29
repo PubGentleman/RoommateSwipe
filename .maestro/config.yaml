@@ -1,0 +1,9 @@
+# Rhome native iOS end-to-end suite (Maestro).
+# Run with: maestro test --config .maestro/config.yaml --include-tags full .maestro
+# Tags: smoke, auth, renter, host, detail, account, legal, full
+flows:
+  - "flows/*"
+# Keep going after a failing flow so one run reports every screen; the runner script
+# (scripts/run-ios-sim-e2e.sh) still exits non-zero if any flow failed.
+executionOrder:
+  continueOnFailure: true

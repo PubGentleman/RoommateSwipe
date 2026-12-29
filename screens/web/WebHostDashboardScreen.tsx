@@ -311,9 +311,9 @@ export default function WebHostDashboardScreen() {
       </View>
 
       <View style={s.kpiRow}>
-        <View style={s.kpiCell}><StatBox value={String(activeCount)} label="Active Listings" /></View>
-        <View style={s.kpiCell}><StatBox value={String(totalInquiries)} label="Inquiries (Total)" /></View>
-        <View style={s.kpiCell}><StatBox value={String(totalViews)} label="Views" /></View>
+        <View style={s.kpiCell}><StatBox value={loading ? '—' : String(activeCount)} label="Active Listings" /></View>
+        <View style={s.kpiCell}><StatBox value={loading ? '—' : String(totalInquiries)} label="Inquiries (Total)" /></View>
+        <View style={s.kpiCell}><StatBox value={loading ? '—' : String(totalViews)} label="Views" /></View>
         <View style={s.kpiCell}><StatBox value={monthlyRevenue > 0 ? `$${monthlyRevenue.toLocaleString()}` : '—'} label="Monthly Revenue" /></View>
       </View>
 

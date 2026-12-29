@@ -1,0 +1,14 @@
+# CTO-197: origin/main now opens signed-out native users on the Option H1 WelcomeHeroScreen
+# ("Find your NYC room or roommate - direct.") BEFORE Login. Tap "Log in" to reach LoginScreen
+# ("Welcome back"). No-op on builds without the hero.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      visible: "Start browsing.*"
+    commands:
+      - takeScreenshot: 00-welcome-hero-h1
+      - tapOn: "Log in"
+      - extendedWaitUntil:
+          visible: "Welcome back"
+          timeout: 15000

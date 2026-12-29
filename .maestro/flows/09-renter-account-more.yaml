@@ -1,0 +1,95 @@
+# Flow 09 — Remaining renter account screens reached from Profile:
+# Saved, Matches, Profile Views, Who Liked Me, renter Plans, Payment Methods, Compare Plans,
+# Billing History, Redeem Code, Search Intent, Match Priorities, Lifestyle Questions.
+appId: com.rhome.app
+tags:
+  - account
+  - renter
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+- runFlow: ../subflows/open-account-drawer.yaml
+- tapOn:
+    id: "logo-drawer-profile"
+- extendedWaitUntil:
+    visible: "Your Profile"
+    timeout: 15000
+- takeScreenshot: 09-profile-top
+
+# Profile stats: Saved / Matches / Profile Views / Likes
+- runFlow:
+    when:
+      visible: "Matches"
+    commands:
+      - tapOn: "Matches"
+      - takeScreenshot: 09-matches-list
+      - runFlow: ../subflows/go-back.yaml
+- runFlow:
+    when:
+      visible: "Likes"
+    commands:
+      - tapOn: "Likes"
+      - takeScreenshot: 09-who-liked-me
+      - runFlow: ../subflows/go-back.yaml
+
+# Subscription section
+- scrollUntilVisible:
+    element: "Compare Plans"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Compare Plans"
+- takeScreenshot: 09-plan-comparison
+- runFlow: ../subflows/go-back.yaml
+- tapOn: "Billing History"
+- takeScreenshot: 09-billing-history
+- runFlow: ../subflows/go-back.yaml
+- tapOn: "Redeem Code"
+- takeScreenshot: 09-redeem-promo
+- runFlow: ../subflows/go-back.yaml
+- runFlow:
+    when:
+      visible: "Manage payment methods"
+    commands:
+      - tapOn: "Manage payment methods"
+      - takeScreenshot: 09-payment-methods
+      - runFlow: ../subflows/go-back.yaml
+- tapOn: "Current Plan"
+- extendedWaitUntil:
+    visible: "Renter Plans|Plans|Match smarter\\."
+    timeout: 15000
+- assertNotVisible: ".*Free forever.*"
+- takeScreenshot: 09-renter-plans
+- runFlow: ../subflows/go-back.yaml
+
+# Your Profile section
+- scrollUntilVisible:
+    element: "Match Priorities"
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: "Match Priorities"
+    commands:
+      - tapOn: "Match Priorities"
+      - takeScreenshot: 09-match-priorities
+      - runFlow: ../subflows/go-back.yaml
+- runFlow:
+    when:
+      visible: "Search Intent"
+    commands:
+      - tapOn: "Search Intent"
+      - takeScreenshot: 09-search-intent
+      - runFlow: ../subflows/go-back.yaml
+- scrollUntilVisible:
+    element: "Lifestyle Questions"
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: "Lifestyle Questions"
+    commands:
+      - tapOn: "Lifestyle Questions"
+      - takeScreenshot: 09-lifestyle-questions
+      - runFlow: ../subflows/go-back.yaml

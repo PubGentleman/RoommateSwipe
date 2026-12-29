@@ -1,0 +1,84 @@
+# Flow 03 — Bottom tab 2 "Roommates" swipe deck: filters, Pass / Save / Connect controls,
+# Roommate Detail (D3) with Pass / I'm Interested.
+# Whole-apartment and pre-formed-group renters do not see the Roommates tab (utils/roleAccess
+# renterTabsFor); for those accounts the flow records the hidden tab and ends.
+appId: com.rhome.app
+tags:
+  - smoke
+  - renter
+  - detail
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+- runFlow:
+    when:
+      notVisible:
+        text: "Roommates"
+    commands:
+      - takeScreenshot: 03-roommates-tab-hidden-for-this-renter
+- runFlow:
+    when:
+      visible:
+        text: "Roommates"
+    commands:
+      - tapOn:
+          text: "Roommates"
+      - extendedWaitUntil:
+          visible:
+            id: "native-discover-roommates-chrome"
+          timeout: 30000
+      - takeScreenshot: 03-roommates-deck
+      # Filters sheet
+      - tapOn:
+          id: "native-discover-filters-button"
+      - takeScreenshot: 03-roommates-filters-sheet
+      - swipe:
+          direction: DOWN
+          duration: 500
+      - extendedWaitUntil:
+          visible:
+            id: "native-discover-roommates-chrome"
+          timeout: 10000
+      # Deck controls: Pass / Save / Connect (skipped when the deck is empty)
+      - runFlow:
+          when:
+            visible:
+              id: "native-roommate-pass"
+          commands:
+            - assertVisible:
+                id: "native-roommate-save"
+            - assertVisible:
+                id: "native-roommate-connect"
+            - takeScreenshot: 03-roommates-deck-controls
+            # Open Roommate Detail by tapping the card photo area (above the action row).
+            - tapOn:
+                point: "50%,40%"
+            - runFlow:
+                when:
+                  visible:
+                    id: "native-roommate-detail-topbar"
+                commands:
+                  - assertVisible:
+                      id: "native-roommate-detail-identity"
+                  - takeScreenshot: 03b-roommate-detail
+                  - scrollUntilVisible:
+                      element:
+                        id: "native-roommate-detail-insights"
+                      direction: DOWN
+                      timeout: 15000
+                      optional: true
+                  - takeScreenshot: 03b-roommate-detail-insights
+                  - assertVisible: "Pass"
+                  - assertVisible: "I'm Interested"
+                  - takeScreenshot: 03b-roommate-detail-dock
+                  - tapOn: "Close profile"
+                  - extendedWaitUntil:
+                      visible:
+                        id: "native-roommate-pass"
+                      timeout: 10000
+            # Save toggles on then off so the account is left unchanged.
+            - tapOn:
+                id: "native-roommate-save"
+            - tapOn:
+                id: "native-roommate-save"
+            - takeScreenshot: 03-roommates-after-save-toggle

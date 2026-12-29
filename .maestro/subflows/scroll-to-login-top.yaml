@@ -1,0 +1,14 @@
+# After returning from a legal page on a short screen (EAS Android emulator), Login can stay scrolled
+# down so the "Welcome back" header is above the viewport. Scroll back up only when needed.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      notVisible: "Welcome back"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Welcome back"
+          direction: UP
+          timeout: 15000
+          centerElement: false

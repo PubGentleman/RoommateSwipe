@@ -1,0 +1,22 @@
+# Return from a Profile-stack sub-screen to the Profile screen.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      visible:
+        id: "legal-header-back"
+    commands:
+      - tapOn:
+          id: "legal-header-back"
+- runFlow:
+    when:
+      visible: "Go back"
+    commands:
+      - tapOn: "Go back"
+- runFlow:
+    when:
+      notVisible: "Settings & Support"
+    commands:
+      - swipe:
+          direction: RIGHT
+          duration: 400

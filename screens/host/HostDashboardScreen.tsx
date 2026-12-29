@@ -118,6 +118,7 @@ export const HostDashboardScreen = () => {
   const insets = useSafeAreaInsets();
   const { unreadFeedCount } = useFeedBadge();
   const [listings, setListings] = useState<Property[]>([]);
+  const [listingsLoading, setListingsLoading] = useState(true);
   const [inquiries, setInquiries] = useState<InterestCard[]>([]);
   const [messageCount, setMessageCount] = useState(0);
   const [showAISheet, setShowAISheet] = useState(false);
@@ -195,7 +196,10 @@ export const HostDashboardScreen = () => {
   };
 
   const loadData = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setListingsLoading(false);
+      return;
+    }
 
     let freshListings: Property[] = [];
     try {
@@ -213,6 +217,8 @@ export const HostDashboardScreen = () => {
       const allProperties = await StorageService.getProperties();
       freshListings = allProperties.filter(p => p.hostId === user.id || p.hostProfileId === user.id);
       setListings(freshListings);
+    } finally {
+      setListingsLoading(false);
     }
 
     // CTO-60 listing-first: an individual host with no listings goes straight to "Post your first listing" once (per account).
@@ -764,7 +770,24 @@ export const HostDashboardScreen = () => {
           />
         ) : null}
 
-        {listings.length === 0 ? (
+        {listingsLoading ? (
+          <View
+            testID="host-dashboard-listings-loading"
+            style={{
+              backgroundColor: theme.card,
+              borderRadius: 16,
+              padding: 24,
+              marginBottom: 20,
+              marginHorizontal: 16,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderWidth: 1,
+              borderColor: 'rgba(255,90,74,0.12)',
+            }}
+          >
+            <ActivityIndicator color={palette.coral} />
+          </View>
+        ) : listings.length === 0 ? (
           <View style={{
             backgroundColor: theme.card,
             borderRadius: 16,
@@ -812,7 +835,7 @@ export const HostDashboardScreen = () => {
           <View style={styles.heroGlow} />
           <View>
             <Text style={styles.heroLabel}>TOTAL LISTINGS</Text>
-            <Text style={styles.heroValue}>{listings.length}</Text>
+            <Text style={styles.heroValue}>{listingsLoading ? '—' : listings.length}</Text>
             <Text style={styles.heroSub}>Across all cities</Text>
           </View>
           <View style={styles.heroRight}>
@@ -825,7 +848,7 @@ export const HostDashboardScreen = () => {
               <Feather name="home" size={24} color={theme.text} />
             </LinearGradient>
             <View style={styles.activeBadge}>
-              <Text style={styles.activeBadgeText}>{activeCount} Active</Text>
+              <Text style={styles.activeBadgeText}>{listingsLoading ? '…' : (activeCount + ' Active')}</Text>
             </View>
             <Text style={styles.heroMyListings}>My Listings</Text>
           </View>

@@ -1,0 +1,62 @@
+# Flow 11 — Host tools reached from Dashboard / My Listings / Profile:
+# Analytics, Listing Performance, Inquiry Trends, Revenue, Comparative Insights, Boosts,
+# Browse Renters / Renter Groups, Group Matches, Invite Existing Roommates, Verification,
+# Activity Feed, Host Pricing, Manage Subscription, affiliate "Coming soon" pages.
+# Entries are opened only when visible for this host type; each opened screen is screenshotted.
+appId: com.rhome.app
+tags:
+  - host
+  - full
+---
+- runFlow: ../subflows/sign-in-host.yaml
+- tapOn:
+    text: "Dashboard"
+- extendedWaitUntil:
+    visible:
+      text: "Dashboard"
+    timeout: 20000
+- takeScreenshot: 11-host-dashboard
+- runFlow:
+    when:
+      visible: "Trends"
+    commands:
+      - tapOn: "Trends"
+      - takeScreenshot: 11-host-inquiry-trends
+      - runFlow: ../subflows/go-back.yaml
+- runFlow:
+    when:
+      visible: "View Stats"
+    commands:
+      - tapOn:
+          text: "View Stats"
+          index: 0
+      - takeScreenshot: 11-host-listing-performance
+      - runFlow: ../subflows/go-back.yaml
+- tapOn:
+    text: "My Listings"
+- runFlow:
+    when:
+      visible: "Boost to get noticed"
+    commands:
+      - tapOn:
+          text: "Boost to get noticed"
+          index: 0
+      - takeScreenshot: 11-host-listing-boost
+      - runFlow: ../subflows/go-back.yaml
+- tapOn:
+    text: "Profile"
+- extendedWaitUntil:
+    visible: "Subscription"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Verify Identity"
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: "Verify Identity"
+    commands:
+      - tapOn: "Verify Identity"
+      - takeScreenshot: 11-host-verification
+      - runFlow: ../subflows/go-back.yaml

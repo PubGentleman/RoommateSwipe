@@ -1,0 +1,60 @@
+# Cross-platform Maestro E2E on Expo Cloud (EAS Workflows).
+# Reuses ALREADY-BUILT binaries via build_id, so no new build minutes are spent:
+#   iOS Simulator : 1b62d920-02d3-445d-83e2-7795b3fbd6c5 (preview-simulator, commit 68836e08)
+#   Android APK   : b4ad33d5-d849-4fd9-b1e8-a2513eeba60a (android-preview, commit 68836e08)
+#
+# Default tag is `signed-out` (flow 00a), which needs no test credentials.
+# Once working RHOME_TEST_RENTER_* / RHOME_TEST_HOST_* credentials exist as EAS
+# environment variables (preview environment), dispatch with tag=full to run the
+# signed-in suite. Never commit credentials to this file.
+#
+# Run: npx eas-cli workflow:run .eas/workflows/e2e-maestro-cloud.yml --non-interactive
+#      npx eas-cli workflow:run .eas/workflows/e2e-maestro-cloud.yml -F tag=full
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        type: string
+        required: false
+        default: signed-out
+        description: Maestro tag to run (signed-out, smoke, auth, renter, host, full)
+      ios_build_id:
+        type: string
+        required: false
+        default: 1b62d920-02d3-445d-83e2-7795b3fbd6c5
+      android_build_id:
+        type: string
+        required: false
+        default: b4ad33d5-d849-4fd9-b1e8-a2513eeba60a
+
+jobs:
+  maestro_ios_simulator:
+    name: Maestro E2E on iOS Simulator
+    type: maestro
+    environment: preview
+    env:
+      # Forgot Password check types this unknown address; without it Maestro types the literal "undefined".
+      RHOME_E2E_RESET_EMAIL: hello+rhome-e2e-reset-check@thesessiondesk.com
+      RHOME_TEST_GROUP_INVITE_CODE: ""
+    params:
+      build_id: ${{ inputs.ios_build_id || '1b62d920-02d3-445d-83e2-7795b3fbd6c5' }}
+      flow_path: .maestro
+      include_tags:
+        - ${{ inputs.tag || 'signed-out' }}
+      record_screen: true
+
+  maestro_android_emulator:
+    name: Maestro E2E on Android Emulator
+    type: maestro
+    environment: preview
+    env:
+      # Forgot Password check types this unknown address; without it Maestro types the literal "undefined".
+      RHOME_E2E_RESET_EMAIL: hello+rhome-e2e-reset-check@thesessiondesk.com
+      RHOME_TEST_GROUP_INVITE_CODE: ""
+    params:
+      build_id: ${{ inputs.android_build_id || 'b4ad33d5-d849-4fd9-b1e8-a2513eeba60a' }}
+      flow_path: .maestro
+      include_tags:
+        - ${{ inputs.tag || 'signed-out' }}
+      record_screen: true

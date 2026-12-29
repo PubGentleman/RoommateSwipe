@@ -1,0 +1,8 @@
+# Reusable screenshot checkpoint. Pass CHECKPOINT=<name> from the calling flow:
+#   - runFlow:
+#       file: ../subflows/screenshot-checkpoint.yaml
+#       env:
+#         CHECKPOINT: 02-places
+appId: com.rhome.app
+---
+- takeScreenshot: ${CHECKPOINT}

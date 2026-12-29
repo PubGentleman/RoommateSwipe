@@ -1,0 +1,25 @@
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        type: string
+        required: false
+        default: verify1229
+      ios_build_id:
+        type: string
+        required: true
+
+jobs:
+  maestro_ios_simulator:
+    name: Maestro E2E on iOS Simulator
+    type: maestro
+    environment: preview
+    env:
+      RHOME_E2E_RESET_EMAIL: hello+rhome-e2e-reset-check@thesessiondesk.com
+      RHOME_TEST_GROUP_INVITE_CODE: ""
+    params:
+      build_id: ${{ inputs.ios_build_id }}
+      flow_path: .maestro
+      include_tags:
+        - ${{ inputs.tag || 'verify1229' }}
+      record_screen: true

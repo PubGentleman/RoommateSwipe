@@ -1,0 +1,57 @@
+# "Before you start" Consent Gate (Terms of Service & Privacy Policy click-through).
+# Shown by RootNavigator after sign-in / sign-up (and after the Birthday Gate) until the
+# account has accepted the current terms version. If it is showing: verify the title, open
+# and return from Terms of Service and Privacy Policy, tick the required agreement and Continue.
+# The optional Pi-learning checkbox is never ticked (opt-ins stay OFF by default).
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      visible:
+        id: "consent-gate"
+    commands:
+      - assertVisible: "Before you start"
+      - assertVisible:
+          id: "consent-terms"
+      - assertVisible:
+          id: "consent-pi-learning"
+      - takeScreenshot: consent-gate-before-you-start
+      # Terms of Service click-through, then back to the gate.
+      - tapOn: "Read the Terms"
+      - extendedWaitUntil:
+          visible: "Last Updated:.*"
+          timeout: 10000
+      - takeScreenshot: consent-gate-terms-of-service
+      - tapOn:
+          id: "legal-header-back"
+      - assertVisible:
+          id: "consent-gate"
+      # Privacy Policy click-through, then back to the gate.
+      - tapOn: "Read the Privacy Policy"
+      - extendedWaitUntil:
+          visible: ".*Information We Collect.*"
+          timeout: 10000
+      - takeScreenshot: consent-gate-privacy-policy
+      - tapOn:
+          id: "legal-header-back"
+      - assertVisible:
+          id: "consent-gate"
+      # Fair Housing notice click-through, then back to the gate.
+      - tapOn: "Fair Housing Notice"
+      - extendedWaitUntil:
+          visible: "Fair Housing Disclaimer"
+          timeout: 10000
+      - takeScreenshot: consent-gate-fair-housing
+      - tapOn:
+          id: "legal-header-back"
+      - assertVisible:
+          id: "consent-gate"
+      # Tick the required Terms & Privacy agreement, then Continue. until the agreement box is ticked.
+      - tapOn:
+          id: "consent-terms"
+      - tapOn:
+          id: "consent-continue"
+      - extendedWaitUntil:
+          notVisible:
+            id: "consent-gate"
+          timeout: 20000

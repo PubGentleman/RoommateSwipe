@@ -1,0 +1,62 @@
+# Flow 01 — Renter role selection and onboarding.
+# Signed out: Create Account -> "What brings you to Rhome?" role choice (Looking for a Place / Listing a Place).
+# Signed in as renter: RootNavigator shows the renter intent gate (WhatAreYouLookingForScreen:
+# "What are you looking for?" — Find roommates / Find a room / Find a whole apartment) and then the
+# profile questionnaire (ProfileQuestionnaireScreen) only while onboarding is unfinished. For an
+# onboarded test renter the flow verifies the gates are gone and checks profile basics instead.
+appId: com.rhome.app
+tags:
+  - auth
+  - renter
+  - full
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../subflows/dismiss-system-dialogs.yaml
+- runFlow: ../subflows/pass-welcome-hero-if-shown.yaml
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn:
+    text: "Sign Up"
+- extendedWaitUntil:
+    visible: "What brings you to Rhome\\?"
+    timeout: 10000
+- assertVisible: 'Looking for a[\s\S]*'
+- assertVisible: 'Listing a Place[\s\S]*'
+- takeScreenshot: 01-signup-role-selection
+- tapOn: 'Looking for a[\s\S]*'
+- takeScreenshot: 01-signup-renter-selected
+
+# Sign in as the renter and pass Birthday Gate + Consent Gate.
+- runFlow: ../subflows/sign-in-renter.yaml
+
+# Renter intent gate, only for renters who have not chosen yet.
+- runFlow:
+    when:
+      visible: "What are you looking for\\?"
+    commands:
+      - assertVisible: "Find a room"
+      - takeScreenshot: 01-renter-intent-gate
+
+# Onboarded renter: tabs are visible and profile basics load.
+- assertVisible:
+    text: "Places"
+- assertVisible:
+    text: "Messages"
+- runFlow: ../subflows/open-account-drawer.yaml
+- takeScreenshot: 01-account-drawer
+- tapOn:
+    id: "logo-drawer-profile"
+- extendedWaitUntil:
+    visible: "Your Profile"
+    timeout: 15000
+- assertVisible: "Edit Profile"
+- takeScreenshot: 01-profile-basics
+- tapOn: "Edit Profile"
+- extendedWaitUntil:
+    visible: "Email \\*|Main|Date of Birth \\*"
+    timeout: 15000
+- takeScreenshot: 01-profile-questionnaire-edit

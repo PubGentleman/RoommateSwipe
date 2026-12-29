@@ -1,0 +1,19 @@
+# Flow 12 — Internal Admin console and legal-hold surfaces.
+# Admin tab is registered only for role === 'admin'. With a normal renter/host test account the
+# flow verifies the Admin tab is NOT shown. Set RHOME_TEST_ADMIN_EMAIL / RHOME_TEST_ADMIN_PASSWORD
+# to exercise the admin console itself (not run by default).
+# Agent / Company tools are on legal hold: verified as "Coming soon" on Host Role Select (flow 08).
+# Affiliate pages route to AffiliateComingSoonScreen on native.
+appId: com.rhome.app
+tags:
+  - account
+  - full
+---
+- runFlow: ../subflows/sign-in-renter.yaml
+- assertNotVisible:
+    text: "Admin"
+- takeScreenshot: 12-admin-tab-hidden-for-renter
+- runFlow: ../subflows/sign-in-host.yaml
+- assertNotVisible:
+    text: "Admin"
+- takeScreenshot: 12-admin-tab-hidden-for-host
