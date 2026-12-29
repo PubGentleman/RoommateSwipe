@@ -118,6 +118,30 @@ as $function$
   );
 $function$;
 
+-- True only for the original Super message that respond_super_message seeds when its recipient replies.
+-- A sender cannot bypass cold-outreach rules by labeling their own message 'super_message'.
+create or replace function public.is_accepted_super_message_seed(p_sender uuid, p_type text, p_metadata jsonb)
+ returns boolean
+ language sql
+ stable security definer
+ set search_path to ''
+as $function$
+  select coalesce(p_type = 'super_message', false) and exists (
+    select 1 from public.super_messages sm
+     where sm.id::text = p_metadata ->> 'super_message_id'
+       and sm.sender_id = p_sender
+       and sm.status <> 'replied'
+       and (select auth.uid()) is distinct from p_sender
+       and (sm.recipient_user_id = (select auth.uid())
+            or exists (select 1 from public.group_members gm
+                        where gm.group_id = sm.recipient_group_id
+                          and gm.user_id = (select auth.uid())
+                          and coalesce(gm.status, 'active') in ('active', 'approved', 'accepted')))
+  );
+$function$;
+
+revoke all on function public.is_accepted_super_message_seed(uuid, text, jsonb) from public, anon, authenticated;
+
 revoke all on function public.is_agent_or_company(uuid) from public, anon, authenticated;
 revoke all on function public.agent_company_has_paid_plan(uuid) from public, anon, authenticated;
 revoke all on function public.is_in_renter_mode(uuid) from public, anon, authenticated;
@@ -140,7 +164,11 @@ begin
   if new.sender_id is null then return new; end if;
   if not public.is_agent_or_company(new.sender_id) then return new; end if;
   if public.agent_company_has_paid_plan(new.sender_id) then return new; end if;
-  if public.is_in_renter_mode(new.sender_id) then return new; end if;
+  -- Agent and company accounts are host-only (utils/roleAccess.ts). profiles.active_mode defaults to 'renter',
+  -- so it must not exempt them from the cold-outbound rule.
+  if tg_table_name = 'messages' then
+    if public.is_accepted_super_message_seed(new.sender_id, new.message_type, new.metadata) then return new; end if;
+  end if;
   if tg_table_name = 'messages' then
     if exists (select 1 from public.matches m where m.id = new.match_id
                 and (m.match_type = 'support' or coalesce(m.is_support_thread, false))) then
@@ -197,7 +225,9 @@ begin
   if not public.is_acting_host(new.sender_id) then return new; end if;
   if public.host_live_listing_count(new.sender_id) > 0 then return new; end if;
   -- The Super message seeded into a thread when the recipient replies is written as the original sender.
-  if tg_table_name = 'messages' and new.message_type = 'super_message' then return new; end if;
+  if tg_table_name = 'messages' then
+    if public.is_accepted_super_message_seed(new.sender_id, new.message_type, new.metadata) then return new; end if;
+  end if;
   if tg_table_name = 'messages' then
     if exists (select 1 from public.matches m where m.id = new.match_id
                 and (m.match_type = 'support' or coalesce(m.is_support_thread, false))) then
@@ -252,8 +282,7 @@ begin
     end if;
   end if;
   if public.is_agent_or_company(new.sender_id)
-     and not public.agent_company_has_paid_plan(new.sender_id)
-     and not public.is_in_renter_mode(new.sender_id) then
+     and not public.agent_company_has_paid_plan(new.sender_id) then
     raise exception 'You can reply once they message you. Upgrade your plan to start new conversations.'
       using errcode = 'P0001', hint = 'agent_cold_outbound';
   end if;

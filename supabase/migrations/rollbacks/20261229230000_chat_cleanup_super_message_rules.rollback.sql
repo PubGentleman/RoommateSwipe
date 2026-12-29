@@ -4,6 +4,7 @@ drop trigger if exists trg_agent_cold_outbound on public.group_messages;
 drop trigger if exists trg_super_message_outreach on public.super_messages;
 drop function if exists public.enforce_agent_cold_outbound();
 drop function if exists public.enforce_super_message_outreach();
+drop function if exists public.is_accepted_super_message_seed(uuid, text, jsonb);
 drop function if exists public.leave_inquiry(uuid);
 drop function if exists public.my_unread_message_count();
 drop function if exists public.inquiry_started_by_renter(uuid);
