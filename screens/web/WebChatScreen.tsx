@@ -1,10 +1,12 @@
 import { ThreadContextLines, dayDividerLabel, sameDay } from '../../components/messages/ThreadContextLines';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
+import { useVerificationStatus as useThreadVerification } from '../../hooks/useVerificationStatuses';
+import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
-import { MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, DayDivider, ReceiptLabel, type ThreadMenuItem } from '../../components/messages/MessagesD3';
+import { M3, MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, DayDivider, ReceiptLabel, type ThreadMenuItem } from '../../components/messages/MessagesD3';
 import * as MC from '../../constants/messagesCopy';
 import { getLeaveCapabilities, leaveConversation } from '../../services/chatLeaveService';
 import { leaveInquiry, leaveGroup } from '../../services/groupService';
@@ -358,6 +360,7 @@ export default function WebChatScreen() {
   }, [draft, user?.id, matchId, chatGroupId, sending, isBlocked]);
 
   const otherUserId = conv?.participant?.id;
+  const threadVerification = useThreadVerification(chatGroupId ? null : otherUserId || null);
   const onReport = useCallback(async (reason: string, details?: string) => {
     if (!user?.id || !otherUserId || !matchId) throw new Error('Open a conversation first.');
     await reportUser(user.id, otherUserId, reason, chatReportDetails(matchId, details));
@@ -412,30 +415,51 @@ export default function WebChatScreen() {
   const nameReady = !loading || !!conv?.participant;
   const name = nameReady ? displayNameOf(conv?.participant, 'Chat') : '';
   const grad = pickGradient(matchId);
+  const openThreadProfile = () => {
+    try {
+      if (chatGroupId) { navigation.navigate('WebGroupInfo' as any, { id: chatGroupId, groupId: chatGroupId }); return; }
+      if (!otherUserId) return;
+      const participant = conv?.participant as any;
+      if (conv?.matchType === 'roommate') navigation.navigate('WebRoommateDetail' as any, { userId: otherUserId });
+      else if (participant?.role === 'host' || (effectiveListingId && (user as any)?.role !== 'host')) navigation.navigate('WebHostPublicProfile' as any, { hostId: otherUserId });
+      else navigation.navigate('WebRenterProfileDetail' as any, { userId: otherUserId });
+    } catch { /* no-op */ }
+  };
 
   return (
     <WebPage focusedChat>
-      <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: C.bg }}>
-        <View testID="chat-header" style={{ backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.lineLight }}>
-        <View style={[s.header, { borderBottomWidth: 0 }, isNarrow && { paddingHorizontal: width < 360 ? 6 : 10, paddingVertical: 8, gap: 6 }]}>
+      <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: M3.canvas }}>
+        <View testID="chat-header" style={{ backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
+        <View style={s.header}>
           {isNarrow ? (
             <Pressable
               onPress={() => { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebMessages'); }}
               accessibilityRole="button"
-              accessibilityLabel="Go back"
+              accessibilityLabel="Back"
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
             >
-              <Feather name="arrow-left" size={22} color={C.ink} />
+              <Feather name="chevron-left" size={22} color={M3.ink} />
             </Pressable>
           ) : null}
-          {isNarrow && chatGroupId && width < 480 ? null : nameReady ? (
+          <Pressable
+            onPress={openThreadProfile}
+            disabled={!nameReady || (!chatGroupId && !otherUserId)}
+            accessibilityRole="button"
+            accessibilityLabel={chatGroupId ? 'View group info' : 'View profile of ' + name}
+            testID="chat-view-profile"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, minHeight: 44 }}
+          >
+          {nameReady ? (
             <MessagesAvatar uri={(conv?.participant as any)?.avatar_url || (conv?.participant as any)?.photos?.[0]} name={name} size={36} />
           ) : (
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.bg3 }} accessibilityLabel="Loading conversation" />
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: M3.avatarBg }} accessibilityLabel="Loading conversation" />
           )}
           <View style={{ flex: 1, minWidth: 0, marginRight: 8 }}>
             {nameReady ? (
-              <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }} numberOfLines={1} ellipsizeMode="tail">{name}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+              <Text style={{ fontSize: 17, fontWeight: '700', color: M3.ink, flexShrink: 1, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif' as any }} numberOfLines={1} ellipsizeMode="tail">{name}</Text>
+              {!chatGroupId ? <VerifiedIcon verified={!!otherUserId && isVerifiedStatus(threadVerification)} /> : null}
+              </View>
             ) : (
               <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
             )}
@@ -455,7 +479,8 @@ export default function WebChatScreen() {
                 {chatGroupId ? ('Group chat' + ((conv as any)?.memberCount ? ' · ' + (conv as any).memberCount + ' member' + ((conv as any).memberCount === 1 ? '' : 's') : '')) : (conv?.participant?.city || conv?.matchType || '')}
               </Text>
             ) : null}
-                      </View>
+          </View>
+          </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           <PiPill onPress={() => navigation.navigate('WebAIAssistant', {
             conversationId: matchId,
@@ -472,7 +497,7 @@ export default function WebChatScreen() {
         {isNarrow ? (
           <ThreadContextLines
             mode="stack"
-            indent={(width < 360 ? 6 : 10) + 44 + 6 + 36 + 6}
+            indent={100}
             listingText={effectiveListingId ? 'Listing: ' + (effectiveListingTitle || 'View listing') : null}
             onListingPress={effectiveListingId ? () => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } } : undefined}
             listingTestID="chat-listing-link" /* testID="chat-listing-link" */
@@ -529,7 +554,7 @@ export default function WebChatScreen() {
 
         <ScrollView
           ref={scrollRef}
-          style={{ flex: 1, minHeight: 0, backgroundColor: C.bg2 }}
+          style={{ flex: 1, minHeight: 0, backgroundColor: M3.canvas }}
           contentContainerStyle={{ padding: isNarrow ? 12 : 24, maxWidth: 760, width: '100%', alignSelf: 'center' }}
         >
           {loading ? (
@@ -570,15 +595,21 @@ export default function WebChatScreen() {
             return (
               <View key={m.id}>
               {dayNode}
-              <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12, width: '100%', minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 8, marginBottom: lastInRun ? 12 : 4, width: '100%', minWidth: 0 }}>
+                {!isMe && !(chatGroupId && sharedListingIdOf(m)) ? (
+                  showDay || !prevM || prevM.sender_id !== m.sender_id
+                    ? <MessagesAvatar uri={(m as any).sender_avatar_url || (!chatGroupId ? conv?.participant?.avatar_url : undefined)} name={(m as any).sender_name || name} size={28} />
+                    : <View style={{ width: 28, flexShrink: 0 }} />
+                ) : null}
+                <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', maxWidth: (chatGroupId && sharedListingIdOf(m) ? '100%' : isNarrow ? '76%' : '62%') as any, minWidth: 0, flexShrink: 1 }}>
                 {chatGroupId && sharedListingIdOf(m) ? (
                   <GroupListingMessageBlock message={m} groupId={chatGroupId} viewerId={user.id} isMe={isMe} textColor={C.ink} canShortlist={!route?.params?.inquiryGroup} />
                 ) : (
-                <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
+                <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem, lastInRun ? (isMe ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }) : null]}>
                   {hasListingLink(m.content) ? (
-                    <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? C.onPrimary : C.ink} onOpen={(lid) => { try { navigation.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                    <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? '#FFFFFF' : M3.ink} onOpen={(lid) => { try { navigation.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
                   ) : (
-                  <Text style={{ fontSize: 14, color: isMe ? C.onPrimary : C.ink, lineHeight: 20 }}>{chatLock.display(m.content, isMe)}</Text>
+                  <Text style={{ fontSize: 15, color: isMe ? '#FFFFFF' : M3.ink, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{chatLock.display(m.content, isMe)}</Text>
                   )}
                 </View>
                 )}
@@ -589,6 +620,7 @@ export default function WebChatScreen() {
                 ) : lastInRun ? (
                   <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
                 ) : null}
+                </View>
               </View>
               </View>
             );
@@ -615,12 +647,12 @@ export default function WebChatScreen() {
           listing={effectiveListingId ? { title: effectiveListingTitle } : null}
           onPrefill={(text) => setDraft(text)}
         />
-        <View style={[s.composer, isNarrow && { paddingHorizontal: 8, paddingVertical: 8, gap: 6 }]}>
+        <View testID="chat-composer" style={s.composer}>
           <TextInput
             ref={inputRef}
             value={draft}
             onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
-            placeholder="Type a message..."
+            placeholder="Type a message"
             placeholderTextColor={C.ink4}
             style={s.input}
             onSubmitEditing={send}
@@ -634,7 +666,7 @@ export default function WebChatScreen() {
             <Text style={{ fontSize: 14, color: C.ink3 }} accessibilityLiveRegion="polite">{`${charactersLeft(draft)} left`}</Text>
           ) : null}
           <Pressable
-            style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
+            style={[s.sendBtn, (!draft.trim() || sending) && { backgroundColor: '#E6E8EC' }]}
             onPress={send}
             disabled={!draft.trim() || sending}
             accessibilityRole="button"
@@ -642,7 +674,7 @@ export default function WebChatScreen() {
             {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
             testID="chat-send"
           >
-            <Text style={{ color: C.onPrimary, fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>
+            <Feather name="send" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />
           </Pressable>
         </View>
         </>
@@ -664,13 +696,13 @@ export default function WebChatScreen() {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.lineLight },
-  bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: 480 },
-  bubbleMe: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: C.bg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: C.lineLight },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.lineLight, backgroundColor: C.bg },
-  input: { flex: 1, minWidth: 0, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
-  sendBtn: { flexShrink: 0, paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, backgroundColor: '#FFFFFF' },
+  bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: '100%' as any },
+  bubbleMe: { backgroundColor: M3.ink },
+  bubbleThem: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: M3.hairline, backgroundColor: '#FFFFFF' },
+  input: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: M3.hairlineStrong, backgroundColor: M3.canvas, fontSize: 16, color: M3.ink, fontFamily: 'Inter, system-ui, sans-serif' as any, ...(({ outlineStyle: 'none' } as any)) },
+  sendBtn: { flexShrink: 0, width: 44, height: 44, borderRadius: 999, backgroundColor: M3.coral, alignItems: 'center', justifyContent: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
   emptySub: { fontSize: 14, color: C.ink3, textAlign: 'center' },

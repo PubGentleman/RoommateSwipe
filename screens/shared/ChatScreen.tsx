@@ -1,3 +1,6 @@
+import { NativeThreadHeader } from '../../components/messages/NativeThreadHeader';
+import { reportGroup as reportNativeGroup } from '../../services/moderationService';
+import { NativeInquiryHeader } from '../../components/messages/NativeInquiryHeader';
 import { ThreadContextLines } from '../../components/messages/ThreadContextLines';
 import { dayDividerLabel } from '../../components/messages/ThreadContextLines';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -2435,36 +2438,15 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
     >
       {isInquiryChat ? (
         <>
-          <View style={[styles.header, { backgroundColor: inquiryGroup?.isSuperInterest ? 'rgba(255,215,0,0.06)' : 'rgba(255,107,91,0.06)', paddingTop: insets.top + Spacing.sm }]}>
-            <Pressable onPress={() => navigation.goBack()} style={styles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
-              <Feather name="arrow-left" size={24} color={theme.text} />
-            </Pressable>
-            <View style={[styles.headerCenter, { flex: 1 }]}>
-              <Feather name={inquiryGroup?.isSuperInterest ? 'star' : 'home'} size={18} color={inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral} />
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <ThemedText style={{ fontSize: 14, color: inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral, fontWeight: '600' }}>
-                  {inquiryGroup?.isSuperInterest ? 'Super message' : 'Listing Inquiry'}
-                </ThemedText>
-                <ThemedText style={[Typography.h3]} numberOfLines={1}>
-                  {addressRevealed
-                    ? (inquiryGroup?.listingAddress || 'Listing')
-                    : (inquiryGroup?.listingAddress?.split(',').slice(-2).join(',').trim() || 'Listing')}
-                </ThemedText>
-              </View>
-            </View>
-            <Pressable onPress={() => setShowInquiryOptionsMenu(true)} style={styles.moreButton} accessibilityLabel="More options" accessibilityRole="button">
-              <Feather name="more-vertical" size={24} color={theme.text} />
-            </Pressable>
-          </View>
-          <ThreadContextLines
-            mode="stack"
-            indent={16 + 44 + 12 + 36 + 12}
-            listingText={'Listing: ' + (inquiryGroup?.listingTitle || 'View listing')}
-            onListingPress={inquiryGroup?.listingId ? () => {
-              const tabNav = navigation.getParent();
-              if (tabNav) tabNav.navigate('Explore', { screen: 'ExploreMain', params: { viewListingId: inquiryGroup.listingId } });
-            } : undefined}
-            renterId={otherUser?.id}
+          <NativeInquiryHeader
+            navigation={navigation}
+            inquiry={inquiryGroup}
+            groupId={inquiryGroup?.id || chatGroupId}
+            viewerId={user?.id}
+            otherUser={otherUser}
+            topInset={insets.top}
+            onPi={() => setShowAISheet(true)}
+            onMore={() => setShowInquiryOptionsMenu(true)}
           />
           {isHost && inquiryStatus === 'pending' ? (
             <View style={styles.hostActionBar}>
@@ -2596,6 +2578,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         </>
       ) : (
         <>
+        {isSupportChat ? (
         <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, compactGroupHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
           <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }, compactGroupHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
             <Feather name="arrow-left" size={24} color={theme.text} />
@@ -2778,14 +2761,22 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             </>
           )}
         </View>
-        {!isGroupChat && !isSupportChat ? (
-          <ThreadContextLines
-            mode="stack"
-            indent={(narrowHeader ? 8 : 16) + 44 + (narrowHeader ? 0 : 12) + 36 + 12}
-            listingText={conversationListingId ? 'Listing: ' + (conversationListingTitle || 'View listing') : null}
-            renterId={otherUser?.id}
+        ) : (
+          <NativeThreadHeader
+            navigation={navigation}
+            conversationId={conversationId}
+            otherUser={otherUser}
+            viewer={user}
+            hostInfo={chatHostInfo}
+            groupName={groupName}
+            groupCount={groupMembers.length}
+            listingId={conversationListingId}
+            listingTitle={conversationListingTitle}
+            topInset={insets.top}
+            onPi={() => setShowAISheet(true)}
+            onMore={() => setShowOptionsMenu(true)}
           />
-        ) : null}
+        )}
         </>
       )}
 
@@ -2800,12 +2791,17 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         visible={showOptionsMenu}
         onClose={() => setShowOptionsMenu(false)}
         items={([
-          { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => {
+          { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => {
+            if (conversationId.startsWith('group-')) {
+              const gid = conversationId.replace('group-', '');
+              (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
+              return;
+            }
             const mid = matchIdFromConversation || conversationId;
             (navigation as any).navigate('ConversationMedia', { matchId: mid, title: MC.MSG_SHARED_MEDIA });
           } },
-          { id: 'report', label: MC.MSG_REPORT, icon: 'flag', onPress: () => setShowReportBlockModal(true) },
-          { id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) },
+          { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
+          ...(!conversationId.startsWith('group-') ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) }] : []),
           ...(!conversationId.startsWith('group-') && leaveCaps.leaveConversation && (matchIdFromConversation || conversationId)
             ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('conversation') }]
             : []),
@@ -2823,7 +2819,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             const gid = inquiryGroup?.id || chatGroupId;
             (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
           } },
-          { id: 'report', label: MC.MSG_REPORT, icon: 'flag', onPress: () => setShowReportBlockModal(true) },
+          { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
           { id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) },
           ...(leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('inquiry') }] : []),
         ] as ThreadMenuItem[])}
@@ -2851,6 +2847,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             navigation.goBack();
           } catch (e: any) {
             setLeaveError(MC.MSG_LEAVE_FAILED);
+            Alert.alert(MC.MSG_LEAVE_FAILED);
           } finally {
             setLeaveBusy(false);
           }
@@ -3332,7 +3329,15 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         }}
       />
 
-      {(otherUser || inquiryGroup?.hostId) ? (
+      {conversationId.startsWith('group-') && !isInquiryChat ? (
+        <ReportBlockModal
+          visible={showReportBlockModal}
+          onClose={() => setShowReportBlockModal(false)}
+          userName={groupName || 'Group'}
+          type="group"
+          onReport={async (reason) => { if (user?.id) await reportNativeGroup(user.id, conversationId.replace('group-', ''), reason); }}
+        />
+      ) : (otherUser || inquiryGroup?.hostId) ? (
         <ReportBlockModal
           visible={showReportBlockModal}
           onClose={() => setShowReportBlockModal(false)}
