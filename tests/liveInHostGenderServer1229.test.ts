@@ -10,6 +10,8 @@ const pg = candidates.find((d) => ['initdb', 'pg_ctl', 'psql'].every((b) => fs.e
 const read = (p: string) => fs.readFileSync(path.resolve(p), 'utf8');
 const migration = read('supabase/migrations/20261229190000_shared_living_gender_pref.sql');
 const rollback = read('supabase/migrations/rollbacks/20261229190000_shared_living_gender_pref.rollback.sql');
+const phase2 = read('supabase/migrations/20261229191000_revoke_users_gender_select.sql');
+const phase2Rollback = read('supabase/migrations/rollbacks/20261229191000_revoke_users_gender_select.rollback.sql');
 const section = migration.slice(migration.indexOf('-- 11. Server-enforced renter gender visibility'));
 
 const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -64,14 +66,33 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
     if (dir) fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('blocks direct gender reads for every signed-in user while keeping other columns and own updates', () => {
+  it('phase 1 keeps old-client gender reads working and anonymous users denied', () => {
     for (const viewer of [live, other, renter]) {
-      expect(() => sql(asUser(viewer, 'SELECT gender FROM public.users'))).toThrow();
-      expect(() => sql(asUser(viewer, 'SELECT * FROM public.users'))).toThrow();
-      expect(() => sql(asUser(viewer, "SELECT id FROM public.users WHERE gender = 'woman'"))).toThrow();
+      const out = sql(asUser(viewer, "SELECT gender FROM public.users WHERE id='" + renter + "'"));
+      expect(out.split('\n').pop()).toBe('woman');
       expect(sql(asUser(viewer, "SELECT count(id) FROM public.users"))).toContain('9');
     }
+    expect(() => sql(asUser(null, 'SELECT gender FROM public.users', 'anon'))).toThrow();
     expect(() => sql(asUser(renter, "UPDATE public.users SET gender='woman' WHERE id='" + renter + "'"))).not.toThrow();
+  });
+
+  it('phase 2 blocks direct gender reads for every signed-in user while keeping other columns, own updates and RPCs', () => {
+    try {
+      sql(phase2);
+      for (const viewer of [live, other, renter]) {
+        expect(() => sql(asUser(viewer, 'SELECT gender FROM public.users'))).toThrow();
+        expect(() => sql(asUser(viewer, 'SELECT * FROM public.users'))).toThrow();
+        expect(() => sql(asUser(viewer, "SELECT id FROM public.users WHERE gender = 'woman'"))).toThrow();
+        expect(sql(asUser(viewer, "SELECT count(id) FROM public.users"))).toContain('9');
+      }
+      expect(visible(live)).toHaveLength(2);
+      expect(visible(other)).toEqual([]);
+      expect(() => sql(asUser(renter, "UPDATE public.users SET gender='woman' WHERE id='" + renter + "'"))).not.toThrow();
+    } finally {
+      sql(phase2Rollback);
+    }
+    expect(sql(asUser(renter, "SELECT gender FROM public.users WHERE id='" + renter + "'")).split('\n').pop()).toBe('woman');
+    expect(sql("SELECT has_column_privilege('anon','public.users','gender','SELECT')")).toBe('f');
   });
 
   it('returns only self-reported values by default to a host whose active listings are all attested live-in rooms', () => {
@@ -149,7 +170,7 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
 
   it('contains the matching rollback', () => {
     const start = rollback.indexOf('-- Restore previous renter gender visibility.');
-    const endMarker = 'GRANT SELECT (gender) ON public.users TO authenticated;';
+    const endMarker = '-- Phase 1 did not change permissions on public.users.gender.';
     const end = rollback.indexOf(endMarker, start);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);

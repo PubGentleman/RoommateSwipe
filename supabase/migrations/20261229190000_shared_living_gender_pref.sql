@@ -452,11 +452,11 @@ REVOKE ALL ON FUNCTION public.get_public_feature_flags() FROM public;
 GRANT EXECUTE ON FUNCTION public.get_public_feature_flags() TO anon, authenticated;
 
 -- 11. Server-enforced renter gender visibility (Errol / Legal, Dec 29 2026).
--- Direct table reads no longer return gender. Renters keep seeing self-reported roommate gender.
+-- Phase 1: the new clients read gender only through the RPCs below. Direct reads remain enabled
+-- for older installed native builds until phase 2 (20261229191000_revoke_users_gender_select.sql).
+-- Renters keep seeing self-reported roommate gender.
 -- A host can see it only when the host has at least one active listing and ALL active listings
 -- are attested room_in_host_home listings. Evaluated from current listings on every read.
-REVOKE SELECT (gender) ON public.users FROM PUBLIC, anon, authenticated;
-
 CREATE OR REPLACE FUNCTION private.host_can_see_gender(host_id uuid)
  RETURNS boolean
  LANGUAGE sql

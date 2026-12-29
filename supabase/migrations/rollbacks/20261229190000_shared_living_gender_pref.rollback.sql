@@ -1,4 +1,5 @@
 -- Rollback for 20261229190000_shared_living_gender_pref.sql
+-- If phase 2 has been applied, run 20261229191000_revoke_users_gender_select.rollback.sql first.
 BEGIN;
 
 -- Restore previous renter gender visibility.
@@ -51,7 +52,7 @@ begin
 end;
 $function$;
 DROP FUNCTION IF EXISTS private.host_can_see_gender(uuid);
-GRANT SELECT (gender) ON public.users TO authenticated;
+-- Phase 1 did not change permissions on public.users.gender.
 
 
 -- 1. Drop new RPC and triggers
