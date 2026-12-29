@@ -98,6 +98,9 @@ const COVERED: Record<string, string> = {
 };
 const VIA_SHARED = ['send-push-notification'];   // goes through _shared/pushNotifications.ts (sendPushToUser/notifyUser)
 const EXEMPT: Record<string, string> = {
+  'pi-profile-ingest': 'internal private Pi profile event ingestion; never surfaces users to other users',
+  'pi-profile-rollup': 'internal private Pi profile rollup & retention cleanup; never surfaces users to other users',
+  'pi-profile-bulk-export': 'super-admin-only Pi profile bulk ZIP export with audit reason; never surfaces users to other users',
   'purge-deleted-accounts': 'cron-only (service role / CRON_SECRET); acts on accounts deleted 30+ days ago, never sends anything to a person',
   // payments and provider webhooks: act on the account holder's own billing, never pick other users
   'stripe-webhook': 'provider event for the payer', 'topup-webhook': 'provider event for the payer', 'revenuecat-webhook': 'provider event for the payer',

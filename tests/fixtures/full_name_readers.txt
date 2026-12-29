@@ -42,3 +42,5 @@ services/socialAuthService.ts
 services/supportChatService.ts
 types/models.ts
 utils/displayName.ts
+screens/web/admin/AdminPiProfilesTab.tsx
+services/piProfileService.ts

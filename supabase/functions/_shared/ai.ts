@@ -56,6 +56,12 @@ export type AiRequest = {
    * a hit fails with 'payload_rejected'. Independently of this field, every request's system prompt and messages are scanned for labelled person fields (see findForbiddenPromptField).
    */
   payload?: unknown;
+  /** Optional per-request reasoning effort override (xAI only, e.g. 'none' for grok-4.3). */
+  reasoningEffort?: ReasoningEffort;
+  /** HARD fail-closed ZDR: requires provider xai, disables fallback, and aborts/discards any response lacking x-zero-data-retention. */
+  requireZdrHeader?: boolean;
+  /** Never fall back to another AI provider for this call. */
+  disableFallback?: boolean;
 };
 export type AiUsage = { inputTokens: number; outputTokens: number; reasoningTokens: number; cachedInputTokens: number; totalTokens: number; costUsd: number | null };
 export type AiErrorKind = 'not_configured' | 'config' | 'http' | 'timeout' | 'network' | 'provider';
@@ -63,7 +69,9 @@ export type AiFailure =
   | 'empty' | 'truncated' | 'invalid_json' | 'timeout' | 'rate_limited' | 'provider_4xx' | 'provider_5xx' | 'network'
   | 'config' | 'not_configured' | 'kill_switch' | 'feature_disabled' | 'vendor_gate' | 'payload_rejected'
   /** The daily spend cap is reached (or AI is switched off in ai_runtime_config, or the budget check could not be made): no provider call was made; use the non-AI path. */
-  | 'budget_cap';
+  | 'budget_cap'
+  /** requireZdrHeader was set and the xAI response lacked a valid x-zero-data-retention header (fail-closed abort). */
+  | 'zdr_missing';
 export type AiError = { kind: AiErrorKind; message: string; status?: number };
 export type AiResult = {
   ok: boolean;
@@ -355,7 +363,8 @@ export function buildXaiRequest(cfg: AiConfig, req: AiRequest & { _retry?: boole
   const body: Record<string, unknown> = { model, input, max_output_tokens: req.maxTokens, store: false };
   if (stream) body.stream = true;
   if (req.json && cfg.jsonMode) body.text = { format: { type: 'json_object' } };
-  const wanted = req._retry && cfg.effort[req.tier] !== 'none' ? 'low' : cfg.effort[req.tier]; // retry after an empty/cut-off reply: less reasoning
+  const baseEffort = req.reasoningEffort ?? cfg.effort[req.tier];
+  const wanted = req._retry && baseEffort !== 'none' ? 'low' : baseEffort; // retry after an empty/cut-off reply: less reasoning
   const effort = xaiReasoningEffort(model, wanted);
   if (effort) body.reasoning = { effort };
   return {
@@ -487,7 +496,7 @@ export type AiDeps = {
 
 type SendInternal = AiRequest & { _retry?: boolean };
 const SOFT: ReadonlySet<AiFailure> = new Set<AiFailure>(['empty', 'truncated', 'invalid_json']);
-const STOP: ReadonlySet<AiFailure> = new Set<AiFailure>(['kill_switch', 'feature_disabled', 'vendor_gate', 'payload_rejected', 'budget_cap']);
+const STOP: ReadonlySet<AiFailure> = new Set<AiFailure>(['kill_switch', 'feature_disabled', 'vendor_gate', 'payload_rejected', 'budget_cap', 'zdr_missing']);
 
 function failureOf(kind: AiErrorKind, status?: number): AiFailure {
   if (kind === 'http') return status === 429 ? 'rate_limited' : status && status >= 500 ? 'provider_5xx' : 'provider_4xx';
@@ -555,6 +564,16 @@ export function createAiClient(deps: AiDeps = {}) {
             zdrLast = readZdrHeader(res);
             logLine(JSON.stringify({ ai: true, zdrCheck: true, provider: 'xai', header: zdrLast.header, value: zdrLast.value }));
           }
+          if (req.requireZdrHeader) {
+            const zdr = readZdrHeader(res);
+            const val = (zdr.value ?? '').trim().toLowerCase();
+            if (cfg.provider !== 'xai' || zdr.header !== 'present' || val === 'false' || val === '0') {
+              logLine(JSON.stringify({ ai: true, zdrCheck: true, enforced: true, aborted: true, provider: cfg.provider, header: zdr.header, value: zdr.value }));
+              try { await res.body?.cancel?.(); } catch { /* ignore */ }
+              clearTimeout(timer);
+              return { fail: { kind: 'provider' as const, message: 'x-zero-data-retention response header missing' }, zdrMissing: true as const, attempts, status: res.status };
+            }
+          }
           return { res, timer, controller, attempts, status: res.status };
         }
         const errText = sanitizeMessage(await res.text().catch(() => ''), cfg.apiKey);
@@ -583,6 +602,7 @@ export function createAiClient(deps: AiDeps = {}) {
     if (!featureEnabled(req.feature, env)) return stop('feature_disabled', `${featureFlagName(req.feature)} is off`);
     const gate = aiVendorGateStatus(env);
     if (gate.enforced && !gate.ok) return stop('vendor_gate', `vendor gate not confirmed: ${gate.missing.join(', ')}`);
+    if (req.requireZdrHeader && primary && primary.provider !== 'xai') return stop('zdr_missing', 'requireZdrHeader requires xai provider');
     const guardMode = promptGuardMode(env);
     if (req.payload !== undefined && guardMode !== 'off') {
       const bad = checkPayloadAllowlist(req.payload, 0);
@@ -608,6 +628,7 @@ export function createAiClient(deps: AiDeps = {}) {
     const t0 = now();
     if (!cfg.apiKey) return finish(cfg, req, t0, 0, { ok: false, failure: 'not_configured', error: { kind: 'not_configured', message: `${cfg.keyName} not configured` } });
     const sent = await send(cfg, req, false, req.timeoutMs ?? cfg.timeoutMs);
+    if ('zdrMissing' in sent && sent.zdrMissing) return finish(cfg, req, t0, sent.attempts, { ok: false, error: sent.fail, failure: 'zdr_missing' }, sent.status);
     if ('fail' in sent && sent.fail) return finish(cfg, req, t0, sent.attempts, { ok: false, error: sent.fail, failure: failureOf(sent.fail.kind, sent.fail.status) }, sent.status);
     const { res, timer, attempts, status } = sent as Extract<typeof sent, { res: Response }>;
     try {
@@ -655,7 +676,7 @@ export function createAiClient(deps: AiDeps = {}) {
       const r2 = await attemptOnce(primary, retryReq(req));
       r = { ...r2, attempts: r.attempts + r2.attempts };
     }
-    if (r.ok || (r.failure && STOP.has(r.failure))) return r;
+    if (r.ok || (r.failure && STOP.has(r.failure)) || req.disableFallback || req.requireZdrHeader) return r;
     const fb = fallbackConfig();
     if (!fb) return r;
     let rf = await attemptOnce(fb, req);

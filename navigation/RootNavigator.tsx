@@ -155,6 +155,7 @@ import { useUpdateRequired } from '../hooks/useUpdateRequired';
 import { isAccountPaused, needsBirthday, needsProfileQuestionnaire } from '../utils/onboardingGate';
 import { needsTermsConsent } from '../utils/legalConsent';
 import ConsentGateScreen from '../screens/auth/ConsentGateScreen';
+import PiProfileOverlays from '../components/PiProfileOverlays';
 import PrivacyPolicyScreen from '../screens/shared/PrivacyPolicyScreen';
 import TermsOfServiceScreen from '../screens/shared/TermsOfServiceScreen';
 import FairHousingScreen from '../screens/shared/FairHousingScreen';
@@ -1121,6 +1122,7 @@ const RootNavigatorInner = () => {
         />
       </Stack.Navigator>
       <ProfileReminderOverlay />
+      <PiProfileOverlays />
     </>
   );
 };

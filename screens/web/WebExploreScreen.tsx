@@ -1,3 +1,4 @@
+import { trackPiAreaBrowse, trackPiSearch } from '../../utils/piProfileTracking';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings, unhideListingForSession } from '../../utils/hiddenListingsSession';
 import { listingCardWidth } from '../../utils/listingCardWidth';
@@ -445,7 +446,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     if (activeQuick.includes('Available Now')) f.availableNow = true;
     if (activeType) f.listingTypes = [activeType];
     const trimmed = search.trim();
-    if (trimmed) f.neighborhood = trimmed;
+    if (trimmed) { f.neighborhood = trimmed; trackPiSearch({ query: trimmed, neighborhood: trimmed }); trackPiAreaBrowse({ neighborhood: trimmed }); }
     return f;
   }, [advanced, activeQuick, activeType, search]);
 

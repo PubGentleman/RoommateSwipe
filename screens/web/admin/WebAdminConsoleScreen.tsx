@@ -7,6 +7,7 @@ import AdminOverviewTab from './AdminOverviewTab';
 import AdminInboxTab from './AdminInboxTab';
 import AdminModerationTab from './AdminModerationTab';
 import AdminUsersTab from './AdminUsersTab';
+import AdminPiProfilesTab from './AdminPiProfilesTab';
 import AdminListingsGroupsTab from './AdminListingsGroupsTab';
 import AdminControlsTab from './AdminControlsTab';
 import AdminAuditTab from './AdminAuditTab';
@@ -19,6 +20,7 @@ const ALL_TABS: [AdminTabKey, string][] = [
   ['inbox', 'Inbox & Support'],
   ['moderation', 'Moderation'],
   ['users', 'Users'],
+  ['pi_profiles', 'Pi Profiles'],
   ['listings', 'Listings & Groups'],
   ['controls', 'Controls'],
   ['products', 'Products & Pricing'],
@@ -78,6 +80,7 @@ export default function WebAdminConsoleScreen() {
             {activeTab === 'inbox' ? <AdminInboxTab onJumpToUser={jumpToUser} /> : null}
             {activeTab === 'moderation' ? <AdminModerationTab onJumpToUser={jumpToUser} onJumpToListing={jumpToListing} /> : null}
             {activeTab === 'users' ? <AdminUsersTab initialQuery={userSearchPreset} /> : null}
+            {activeTab === 'pi_profiles' ? <AdminPiProfilesTab /> : null}
             {activeTab === 'listings' ? <AdminListingsGroupsTab initialSearch={listingSearchPreset} /> : null}
             {activeTab === 'controls' ? <AdminControlsTab /> : null}
             {activeTab === 'products' ? <AdminProductsPricingTab /> : null}

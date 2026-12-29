@@ -7,6 +7,8 @@ import {
   PI_LIVE_LISTING_COLUMNS, PI_LIVE_PROFILE_COLUMNS, PI_LIVE_USAGE_FEATURE, listingIsVisible, type ListingBreakdown,
 } from './piLiveCore.ts';
 import type { PiLiveStore } from './piLiveHandler.ts';
+import { isPiProfileCollectionActive } from './piProfileConfig.ts';
+import { scrubFreeTextForPiProfile } from './piProfileFilter.ts';
 
 const memoryCache = new Map<string, ListingBreakdown>();
 const memKey = (id: string, updatedAt: string | null) => `${id}@${updatedAt ?? 'unknown'}`;
@@ -67,15 +69,15 @@ export function createSupabasePiLiveStore(supabase: any): PiLiveStore {
       } catch { /* table not applied yet */ }
     },
     async learningOptIn(userId) {
-      const { data } = await supabase.from('users').select('pi_chat_learning_opt_in').eq('id', userId).maybeSingle();
-      return data?.pi_chat_learning_opt_in === true;
+      if (!isPiProfileCollectionActive()) return false;
+      const { data } = await supabase.from('users').select('pi_learning_enabled,pi_ai_summary_allowed').eq('id', userId).maybeSingle();
+      return data?.pi_learning_enabled === true && data?.pi_ai_summary_allowed === true;
     },
     async storeLearningNote(userId, note) {
-      const { data } = await supabase.from('user_ai_memory').select('memory_notes').eq('user_id', userId).maybeSingle();
-      const prev: string[] = Array.isArray(data?.memory_notes) ? data.memory_notes : [];
-      const next = [...prev, note].slice(-10);
-      if (data) await supabase.from('user_ai_memory').update({ memory_notes: next, last_updated: new Date().toISOString() }).eq('user_id', userId);
-      else await supabase.from('user_ai_memory').insert({ user_id: userId, memory_notes: next });
+      if (!isPiProfileCollectionActive()) return;
+      const scrubbed = scrubFreeTextForPiProfile(note, 400);
+      if (!scrubbed) return;
+      await supabase.rpc('pi_profile_enqueue', { p_user: userId, p_events: [{ type: 'pi_chat', payload: { text: scrubbed } }] });
     },
   };
 }

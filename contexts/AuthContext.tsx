@@ -123,7 +123,7 @@ interface AuthContextType {
   purchaseListingBoost: (propertyId: string) => Promise<{ success: boolean; message: string }>;
   purchaseHostVerification: () => Promise<{ success: boolean; message: string }>;
   /** CTO-60: record Terms/Privacy acceptance on the server (draft 181) and update the signed-in user. Throws on failure. */
-  acceptTerms: (version: string, piChatLearning: boolean) => Promise<void>;
+  acceptTerms: (version: string, piChatLearning: boolean, piAiSummaryAllowed?: boolean | null) => Promise<void>;
   purchaseSuperInterest: () => Promise<{ success: boolean; message: string }>;
   superInterestServerBalance: SuperInterestBalance | null;
   refreshSuperInterestBalance: () => Promise<SuperInterestBalance | null>;
@@ -3035,15 +3035,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Profile audit P0-6 (Wave 1): the paid Host Verification Badge was fake (client flag, no payment, no ID check). Not for sale.
-  const acceptTerms = async (version: string, piChatLearning: boolean): Promise<void> => {
+  const acceptTerms = async (version: string, piChatLearning: boolean, piAiSummaryAllowed?: boolean | null): Promise<void> => {
     if (!user) throw new Error('Not signed in');
-    const { data, error } = await (supabase as any).rpc('record_terms_acceptance', { p_version: version, p_pi_chat_learning: piChatLearning });
+    const aiChoice = typeof piAiSummaryAllowed === 'boolean' ? piAiSummaryAllowed : piChatLearning;
+    const { data, error } = await (supabase as any).rpc('record_terms_acceptance', {
+      p_version: version,
+      p_pi_chat_learning: aiChoice,
+      p_pi_ai_summary_allowed: aiChoice,
+    });
     if (error) throw new Error(error.message || 'Could not save your answer.');
     const at = typeof data === 'string' ? data : new Date().toISOString();
-    setUser((curr) => (curr && curr.id === user.id ? { ...curr, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: piChatLearning } : curr));
+    setUser((curr) => (curr && curr.id === user.id ? { ...curr, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: aiChoice, piAiSummaryAllowed: aiChoice, piLearningEnabled: true } : curr));
     try {
       const stored = await StorageService.getCurrentUser();
-      if (stored && stored.id === user.id) await StorageService.setCurrentUser({ ...stored, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: piChatLearning });
+      if (stored && stored.id === user.id) await StorageService.setCurrentUser({ ...stored, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: aiChoice, piAiSummaryAllowed: aiChoice, piLearningEnabled: true });
     } catch { /* in-memory state is already updated */ }
   };
 
