@@ -354,7 +354,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
     let cancelled = false;
     const isSharedHomeWithPref =
       selectedListing &&
-      selectedListing.listingType === LISTING_TYPE_ROOM_IN_HOST_HOME &&
+      (selectedListing.listingType === LISTING_TYPE_ROOM_IN_HOST_HOME || selectedListing.listingType === 'room') &&
       selectedListing.liveInAttested === true &&
       selectedListing.hostLivesIn === true &&
       selectedListing.liveInPrefSuspended !== true &&

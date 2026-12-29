@@ -349,7 +349,7 @@ describe('draft 192 (proposed, not applied)', () => {
     const gateFix = '20261229233000_host_gender_gate_live_in_fix.sql';
     const gateSql = read('supabase/migrations/' + gateFix);
     const defined = Array.from(gateSql.matchAll(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+([\w.]+)/gi), (m) => m[1]);
-    expect(defined).toEqual(['private.host_can_see_gender']);
+    expect(defined).toEqual(['private.host_can_see_gender', 'public.enforce_listing_fair_housing_gate', 'public.filter_host_deck_candidates']);
     const live = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((f) => /host_renter_search|livein|live_in/.test(f) && f !== gateFix);
     expect(live).toEqual([]);
   });

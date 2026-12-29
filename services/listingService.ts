@@ -394,6 +394,7 @@ export async function createListing(userId: string, listing: ListingData) {
     'host_lives_in', 'existing_roommates_count',
     'requires_background_check', 'not_publicly_assisted_attested_at',
     'not_publicly_assisted_attestation_version',
+    'live_in_attested', 'preferred_tenant_gender',
     // Pets (draft 171). pet_policy was missing here, so a host's choice was dropped and the DB default 'no_pets' won.
     'pet_policy', 'home_pet_kinds',
     // Host listings audit Wave 1 (items 2, 5): listing_type (entire units were stored as 'room') and the professional fields (migration 079).
@@ -481,6 +482,7 @@ export async function updateListing(id: string, updates: Partial<ListingData>, u
     'host_lives_in', 'existing_roommates_count',
     'requires_background_check', 'not_publicly_assisted_attested_at',
     'not_publicly_assisted_attestation_version',
+    'live_in_attested', 'preferred_tenant_gender',
     // Pets (draft 171). pet_policy was missing here, so a host's choice was dropped and the DB default 'no_pets' won.
     'pet_policy', 'home_pet_kinds',
     // Host listings audit Wave 1 (items 2, 5): listing_type (entire units were stored as 'room') and the professional fields (migration 079).

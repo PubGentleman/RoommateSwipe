@@ -150,7 +150,7 @@ export function formatSharedHomePreferenceChip(args: {
   nonbinaryEnabled?: boolean;
 }): string | null {
   if (
-    args.listingType !== LISTING_TYPE_ROOM_IN_HOST_HOME ||
+    (args.listingType !== LISTING_TYPE_ROOM_IN_HOST_HOME && args.listingType !== 'room') ||
     args.liveInAttested !== true ||
     args.hostLivesIn !== true ||
     args.liveInPrefSuspended === true
@@ -162,12 +162,12 @@ export function formatSharedHomePreferenceChip(args: {
   return `Shared home · Host's preference: ${chosen}`;
 }
 
-/** Client-side check matching the server trigger: listing_type = room_in_host_home AND live_in_attested = true. */
+/** Client-side check matching the server trigger: an attested live-in room, stored as room_in_host_home or room. */
 export function isEligibleSharedHomeListing(listing: Record<string, any> | null | undefined): boolean {
   if (!listing) return false;
   const lt = listing.listing_type ?? listing.listingType ?? null;
   const attested = (listing.live_in_attested ?? listing.liveInAttested) === true;
   const livesIn = (listing.host_lives_in ?? listing.hostLivesIn) === true;
   const suspended = (listing.live_in_pref_suspended ?? listing.liveInPrefSuspended) === true;
-  return lt === LISTING_TYPE_ROOM_IN_HOST_HOME && attested && livesIn && !suspended;
+  return (lt === LISTING_TYPE_ROOM_IN_HOST_HOME || lt === 'room') && attested && livesIn && !suspended;
 }
