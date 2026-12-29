@@ -13,7 +13,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, setMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
 import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from '../../utils/cityAreaSearch';
-import { parsePlacesSearchPhrases, removePlacesSearchPhrase } from '../../utils/placesSearchPhrases';
+import { parsePlacesSearchPhrases, removePlacesSearchPhrase, resolvePlacesMaxPrice } from '../../utils/placesSearchPhrases';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery, type BusStopData } from '../../utils/busSearch';
 import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
@@ -503,7 +503,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const searchText = phraseFilters.hasFilters ? phraseFilters.rest : search;
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; remove: () => void }[] = [];
-    const priceLabel = formatExplorePriceChip(advanced.minPrice, advanced.maxPrice, activeQuick);
+    const priceLabel = phraseFilters.maxPrice != null ? null : formatExplorePriceChip(advanced.minPrice, advanced.maxPrice, activeQuick);
     if (priceLabel) {
       chips.push({
         key: 'price',
@@ -532,7 +532,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     });
     // Quick filters and unit type used to be chips above the results; they now show here as removable pills.
     activeQuick.forEach((f) => {
-      if (f === UNDER_2K_LABEL && chips.some((c) => c.key === 'price')) return;
+      if (f === UNDER_2K_LABEL && (phraseFilters.maxPrice != null || chips.some((c) => c.key === 'price'))) return;
       if (chips.some((c) => c.label === f)) return;
       chips.push({ key: 'quick:' + f, label: f, remove: () => toggleQuick(f) });
     });
@@ -639,7 +639,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
     // Effective max is min(userMax, 1999) when "Under $2k" is ON (strictly < $2,000) and userMax when OFF.
     let effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
-    if (phraseFilters.maxPrice != null) effectiveMax = effectiveMax == null ? phraseFilters.maxPrice : Math.min(effectiveMax, phraseFilters.maxPrice);
+    effectiveMax = phraseFilters.maxPrice != null ? resolvePlacesMaxPrice(effectiveMax, phraseFilters.maxPrice) : effectiveMax;
     if (advanced.minPrice != null || effectiveMax != null) {
       list = list.filter((l) => (l.rooms && l.rooms.length
         ? anyRoomInBudget(l.rooms, advanced.minPrice, effectiveMax)
@@ -725,7 +725,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
   const advancedCount = countAdvanced(advanced);
   const mobileFilterCount = advancedCount + activeQuick.length + (activeType ? 1 : 0) + (tab === 'saved' ? 1 : 0);
-  const placesFilterBadge = mobileFilterCount + phraseFilters.pills.length + (!wholeOrGroupOnly && standaloneScope !== 'all' ? 1 : 0);
+  const overriddenPriceCount = phraseFilters.maxPrice != null
+    ? (advanced.maxPrice != null && advanced.minPrice == null ? 1 : 0) + (activeQuick.includes(UNDER_2K_LABEL) ? 1 : 0)
+    : 0;
+  const placesFilterBadge = Math.max(0, mobileFilterCount - overriddenPriceCount) + phraseFilters.pills.length + (!wholeOrGroupOnly && standaloneScope !== 'all' ? 1 : 0);
 
   const mapPins = useMemo(
     () => displayListings.slice(0, PIN_POSITIONS.length).map((l, i) => ({ ...PIN_POSITIONS[i], label: l.price.replace('/mo', '') })),
