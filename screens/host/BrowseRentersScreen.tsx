@@ -57,7 +57,8 @@ import { InvitePreviewSheet } from '../../components/InvitePreviewSheet';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { useTheme } from '@/hooks/useTheme';
 import { reorderWithPiFirst } from '../../utils/piReorder';
-import { fetchLiveProfileBoostUserIds, orderLiveBoostedFirst } from '../../services/profileBoostService';
+import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { placeBoostedFairly } from '../../utils/boostRotation';
 import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
 import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
 import { displayNameOf } from '../../utils/displayName';
@@ -468,7 +469,7 @@ export const BrowseRentersScreen = () => {
       }
 
       liveBoostsRef.current = await fetchLiveProfileBoostUserIds();
-      mapped = orderLiveBoostedFirst(mapped, (r) => r.id, liveBoostsRef.current);
+      mapped = placeBoostedFairly(mapped, (r) => liveBoostsRef.current.has(String(r.id)), user?.id ?? '');
 
       setAllProfiles(profiles);
       setRenters(mapped);
@@ -723,7 +724,8 @@ export const BrowseRentersScreen = () => {
       filtered = reorderWithPiFirst(filtered, piRecommendedOrder);
     }
     // Paid profile boost: live-boosted renters first (live ids from boosts with the expiry in the query).
-    filtered = orderLiveBoostedFirst(filtered, (r) => r.id, liveBoostsRef.current);
+    // CTO-66: after filters and Pi ordering; boosted renters capped at ~1 in 3 slots.
+    filtered = placeBoostedFairly(filtered, (r) => liveBoostsRef.current.has(String(r.id)), user?.id ?? '');
 
     setFilteredRenters(filtered);
   };
