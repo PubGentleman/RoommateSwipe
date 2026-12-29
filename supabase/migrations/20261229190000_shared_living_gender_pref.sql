@@ -455,7 +455,8 @@ GRANT EXECUTE ON FUNCTION public.get_public_feature_flags() TO anon, authenticat
 -- Phase 1: the new clients read gender only through the RPCs below. Direct reads remain enabled
 -- for older installed native builds until phase 2 (20261229191000_revoke_users_gender_select.sql).
 -- Renters keep seeing self-reported roommate gender.
--- A host can see it only when the host has at least one active listing and ALL active listings
+-- A host can see it only when users.host_type is explicitly individual or live_in_host,
+-- the host has at least one active listing, and ALL active listings
 -- are attested room_in_host_home listings. Evaluated from current listings on every read.
 CREATE OR REPLACE FUNCTION private.host_can_see_gender(host_id uuid)
  RETURNS boolean
@@ -472,7 +473,12 @@ AS $function$
        and not coalesce(l.is_rented, false)
        and not coalesce(l.is_archived, false)
   )
-  select exists (select 1 from active_listings)
+  select exists (
+       select 1 from public.users u
+        where u.id = $1
+          and u.host_type in ('individual', 'live_in_host')
+     )
+     and exists (select 1 from active_listings)
      and not exists (
        select 1 from active_listings a
         where not (a.listing_type is not distinct from 'room_in_host_home'
