@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { HOST_FILTERS_ENABLED } from '../utils/placesFilters/hostFilters';
 import {
   View, Text, ScrollView, Pressable, Modal, StyleSheet, Switch,
 } from 'react-native';
@@ -301,6 +302,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
             </View>
           ) : null}
 
+          {HOST_FILTERS_ENABLED ? (
+            <>
           {renderSectionHeader('host', 'Host Preferences', !renterLimits.hasAdvancedFilters)}
           {expanded.has('host') ? (
             !renterLimits.hasAdvancedFilters ? renderLockedMessage('host filters') : (
@@ -326,6 +329,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                 </View>
               </View>
             )
+          ) : null}
+            </>
           ) : null}
 
           {renderSectionHeader('amenities', 'Amenities')}

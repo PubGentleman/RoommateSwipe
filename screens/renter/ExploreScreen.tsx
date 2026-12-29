@@ -54,6 +54,7 @@ import { getDiscoverableGroupsForListing } from '../../services/groupService';
 import { getUserPreformedGroup, addToShortlist } from '../../services/preformedGroupService';
 import { Property, PropertyFilter, AdvancedPropertyFilter, User, RoommateProfile, InterestCard, Conversation, Group } from '../../types/models';
 import AdvancedFilterSheet from '../../components/AdvancedFilterSheet';
+import { HOST_FILTERS_ENABLED } from '../../utils/placesFilters/hostFilters';
 import PlacesFiltersPanel, {
   PlacesAppliedChips,
   PlacesZeroResults,
@@ -1713,7 +1714,7 @@ const NativeExploreScreen = () => {
       filtered = filtered.filter(p => listingPassesLeaseFilter({ leaseTermsOffered: (p as any).leaseTermsOffered, leaseTerm: (p as any).leaseTerm ?? (p as any).lease_term }, filters.leaseLengths));
     }
 
-    if (filters.hostType && filters.hostType !== 'any') {
+    if (HOST_FILTERS_ENABLED && filters.hostType && filters.hostType !== 'any') {
       filtered = filtered.filter(p => {
         const host = p.hostProfileId ? hostProfiles.get(p.hostProfileId) : null;
         const ht = (host as any)?.hostType || p.hostType || 'individual';
@@ -1724,7 +1725,7 @@ const NativeExploreScreen = () => {
     // Legal (Nov 30 2026): no filter on badges. The old "Verified hosts only" filter keyed on host_badge
     // (a rating badge, not a check), so it was removed; filters.verifiedHostOnly is ignored.
 
-    if (filters.minHostRating) {
+    if (HOST_FILTERS_ENABLED && filters.minHostRating) {
       filtered = filtered.filter(p => (p.average_rating || 0) >= filters.minHostRating!);
     }
 
@@ -2041,9 +2042,9 @@ const NativeExploreScreen = () => {
     if (filters.maxWalkToTransitMin) chips.push({ label: `${filters.maxWalkToTransitMin} min walk`, key: 'maxWalkToTransitMin' });
     if (filters.roomType && filters.roomType !== 'any') chips.push({ label: filters.roomType === 'room' ? 'Room' : filters.roomType === 'shared_room' ? 'Shared' : 'Entire', key: 'roomType' });
     if (filters.leaseType && filters.leaseType !== 'any') chips.push({ label: filters.leaseType.charAt(0).toUpperCase() + filters.leaseType.slice(1), key: 'leaseType' });
-    if (filters.hostType && filters.hostType !== 'any') chips.push({ label: filters.hostType.charAt(0).toUpperCase() + filters.hostType.slice(1) + ' host', key: 'hostType' });
+    if (HOST_FILTERS_ENABLED && filters.hostType && filters.hostType !== 'any') chips.push({ label: filters.hostType.charAt(0).toUpperCase() + filters.hostType.slice(1) + ' host', key: 'hostType' });
     if (filters.verifiedHostOnly) chips.push({ label: 'Verified hosts', key: 'verifiedHostOnly' });
-    if (filters.minHostRating) chips.push({ label: `${filters.minHostRating}+ host rating`, key: 'minHostRating' });
+    if (HOST_FILTERS_ENABLED && filters.minHostRating) chips.push({ label: `${filters.minHostRating}+ host rating`, key: 'minHostRating' });
     if (filters.minRating) chips.push({ label: `${filters.minRating}+ rating`, key: 'minRating' });
     if (filters.hostLivesIn === true) chips.push({ label: 'Host lives in', key: 'hostLivesIn' });
     if (filters.petFriendly) chips.push({ label: 'Pet Friendly', key: 'petFriendly' });

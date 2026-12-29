@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { filtersD3, FILTERS_COLORS as K, DISPLAY_FONT } from './filtersStyles';
+import { HOST_FILTERS_ENABLED } from '../../utils/placesFilters/hostFilters';
 import { getNeighborhoodsForCity } from '../../constants/neighborhoods';
 import { DESIGNER_AMENITY_ORDER, getPlacesAmenity, HIDDEN_UNTIL_DATA_AMENITIES } from '../../utils/placesFilters/amenityCatalog';
 import {
@@ -478,7 +479,7 @@ function KeywordSection({ d, patch }: { d: PlacesFilterState; patch: Patch }) {
   );
 }
 
-/** Host type and minimum host rating, kept per parent instruction (Designer lists them as an open question). Not Plus-gated. */
+/** Host type and minimum host rating. Controlled by HOST_FILTERS_ENABLED (utils/placesFilters/hostFilters.ts). Not Plus-gated. */
 function HostSection({ d, patch }: { d: PlacesFilterState; patch: Patch }) {
   return (
     <Section title="Host">
@@ -531,7 +532,7 @@ export function AllSections({ d, patch, setAmenity, compact, hasCommute }: { d: 
       <CommuteWalkSection d={d} patch={patch} hasCommute={hasCommute} />
       <LeaseSection d={d} patch={patch} />
       <KeywordSection d={d} patch={patch} />
-      <HostSection d={d} patch={patch} />
+      {HOST_FILTERS_ENABLED ? <HostSection d={d} patch={patch} /> : null}
       <AmenitiesSection d={d} setAmenity={setAmenity} compact={compact} />
     </>
   );
