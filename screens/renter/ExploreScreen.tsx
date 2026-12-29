@@ -1,3 +1,4 @@
+import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery } from '../../utils/busSearch';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import MoveBasicsNudge from '../../components/MoveBasicsNudge';
@@ -632,6 +633,11 @@ const NativeExploreScreen = () => {
   // Bus route data loads lazily the first time a search looks like a bus route; re-filter once it arrives.
   const [busDataVersion, setBusDataVersion] = useState(0);
   useEffect(() => {
+    if (parseCitiBikeQuery(searchQuery)) {
+      let aliveC = true;
+      loadCitiBikeStationsForSearch().then((d) => { if (aliveC && d) applyFilters(); }).catch(() => undefined);
+      return () => { aliveC = false; };
+    }
     if (!parseBusRouteQuery(searchQuery)) return;
     let alive = true;
     loadBusStops().then((d) => { if (alive && d) { setBusDataVersion((v) => v + 1); applyFilters(); } }).catch(() => undefined);
@@ -1559,9 +1565,13 @@ const NativeExploreScreen = () => {
       );
     }
 
+    const citiQuery = searchQuery.trim().length > 0 ? parseCitiBikeQuery(searchQuery) : null;
     const busQuery = searchQuery.trim().length > 0 ? parseBusRouteQuery(searchQuery) : null;
     const transitQuery = !busQuery && searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
-    if (busQuery) {
+    if (citiQuery) {
+      // Citi Bike search: within a 5-minute walk of a dock, closest first.
+      filtered = applyCitiBikeSearch(filtered);
+    } else if (busQuery) {
       // Bus route search: within a 5-minute walk of a stop on that route, closest first.
       filtered = applyBusSearch(filtered, busQuery);
     } else if (transitQuery) {
@@ -1877,7 +1887,8 @@ const NativeExploreScreen = () => {
     // Transit searches stay sorted by shortest walk instead of the boost interleave.
     const busForOrder = searchQuery.trim().length > 0 ? parseBusRouteQuery(searchQuery) : null;
     const transitForOrder = !busForOrder && searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
-    setFilteredProperties(busForOrder ? applyBusSearch(finalFeed, busForOrder) : transitForOrder ? applyTransitSearch(finalFeed, transitForOrder, () => true) : finalFeed);
+    const citiForOrder = searchQuery.trim().length > 0 ? parseCitiBikeQuery(searchQuery) : null;
+    setFilteredProperties(citiForOrder ? applyCitiBikeSearch(finalFeed) : busForOrder ? applyBusSearch(finalFeed, busForOrder) : transitForOrder ? applyTransitSearch(finalFeed, transitForOrder, () => true) : finalFeed);
     setFilterLoading(false);
   };
 

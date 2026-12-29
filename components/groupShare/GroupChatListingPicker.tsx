@@ -14,6 +14,8 @@ import { getMySavedListings, searchListingsForGroup, sendListingToGroup } from '
 import { bedsLabel, placeLabel, priceLabel, type SharedListing } from '../../utils/groupListingShare';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery, type BusStopData } from '../../utils/busSearch';
+import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
+import type { CitiBikeStation } from '../../services/citiBikeService';
 import { ListingPreviewRow } from './ShareToGroupSheet';
 
 const INK = '#111111';
@@ -38,13 +40,20 @@ export function GroupChatListingPicker({
   const [saved, setSaved] = useState<SharedListing[] | null>(null);
   const [results, setResults] = useState<SharedListing[] | null>(null);
   const [query, setQuery] = useState('');
+  const [citiDocks, setCitiDocks] = useState<CitiBikeStation[] | null>(null);
+  useEffect(() => {
+    if (!parseCitiBikeQuery(query) || citiDocks) return;
+    let alive = true;
+    loadCitiBikeStationsForSearch().then((d) => { if (alive && d) setCitiDocks(d); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [query, citiDocks]);
   const [busData, setBusData] = useState<BusStopData | null>(null);
   useEffect(() => {
     if (!parseBusRouteQuery(query) || busData) return;
     let alive = true;
     loadBusStops().then((d) => { if (alive && d) setBusData(d); }).catch(() => undefined);
     return () => { alive = false; };
-  }, [query, busData]);
+  }, [query, busData, citiDocks]);
   const [picked, setPicked] = useState<SharedListing | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +83,8 @@ export function GroupChatListingPicker({
     const q = query.trim().toLowerCase();
     if (!q) return saved;
     const textMatch = (l: SharedListing) => [l.title, l.neighborhood, l.city].some((x) => (x || '').toLowerCase().includes(q));
+    const cq = parseCitiBikeQuery(query);
+    if (cq) return applyCitiBikeSearch(saved, citiDocks);
     const bq = parseBusRouteQuery(query);
     if (bq) return applyBusSearch(saved, bq, busData);
     const tq = parseTransitSearchQuery(query);

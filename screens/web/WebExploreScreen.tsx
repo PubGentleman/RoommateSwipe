@@ -15,6 +15,8 @@ import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, setMobileDiscoverSe
 import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from '../../utils/cityAreaSearch';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery, type BusStopData } from '../../utils/busSearch';
+import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
+import type { CitiBikeStation } from '../../services/citiBikeService';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
@@ -531,6 +533,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const quickFilters = commuteLabel ? [...QUICK_FILTERS, commuteLabel] : QUICK_FILTERS;
   const transitQuery = useMemo(() => parseTransitSearchQuery(search), [search]);
   const busQuery = useMemo(() => parseBusRouteQuery(search), [search]);
+  const citiQuery = useMemo(() => parseCitiBikeQuery(search), [search]);
+  const [citiDocks, setCitiDocks] = useState<CitiBikeStation[] | null>(null);
+  useEffect(() => {
+    if (!citiQuery || citiDocks) return;
+    let alive = true;
+    loadCitiBikeStationsForSearch().then((d) => { if (alive && d) setCitiDocks(d); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [citiQuery, citiDocks]);
   const [busData, setBusData] = useState<BusStopData | null>(null);
   useEffect(() => {
     if (!busQuery || busData) return;
@@ -566,7 +576,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       list = list.filter((l) => recordInBrowseCity(l.city, searchedCity));
     } else {
       if (browseCity) list = list.filter((l) => recordInBrowseCity(l.city, browseCity));
-      if (q && busQuery) {
+      if (q && citiQuery) {
+        // Citi Bike search: within a 5-minute walk of a dock, closest first.
+        list = citiDocks ? applyCitiBikeSearch(list, citiDocks) : [];
+      } else if (q && busQuery) {
         // Bus route search: within a 5-minute walk of a stop on that route, closest first.
         list = busData ? applyBusSearch(list, busQuery, busData) : [];
       } else if (q && transitQuery) {
@@ -638,9 +651,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       });
     }
     // Transit searches stay sorted by shortest walk.
-    if (q && (transitQuery || busQuery) && !searchedArea && !searchedCity) return list;
+    if (q && (transitQuery || busQuery || citiQuery) && !searchedArea && !searchedCity) return list;
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery, busQuery, busData]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery, busQuery, busData, citiQuery, citiDocks]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);

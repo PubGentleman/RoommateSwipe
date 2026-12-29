@@ -1,3 +1,4 @@
+import { parseCitiBikeQuery } from './citiBikeSearch';
 import { parseBusRouteQuery } from './busSearch';
 import { isTransitLineQuery } from './transitSearch';
 import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from './cityAreaSearch';
@@ -138,6 +139,7 @@ export function matchesMarketplaceSearchQuery(
   // "L" / "L train" is a subway line search, never a substring of "Williamsburg" etc.
   if (isTransitLineQuery(rawQuery)) return false;
   if (parseBusRouteQuery(rawQuery)) return false;
+  if (parseCitiBikeQuery(rawQuery)) return false;
   const area = cityAreaForSearch(rawQuery);
   if (area) return listingInCityArea(area, item as any);
   const hay = [item.title, item.neighborhood, item.city, item.address, item.description]
