@@ -42,3 +42,4 @@ services/socialAuthService.ts
 services/supportChatService.ts
 types/models.ts
 utils/displayName.ts
+services/piProfileService.ts

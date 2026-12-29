@@ -50,6 +50,7 @@ import { Colors, Spacing, BorderRadius, Typography } from '../../constants/theme
 import { StorageService } from '../../utils/storage';
 import { getListing, getListings, mapListingToProperty, recordListingView } from '../../services/listingService';
 import { trackListingView, trackListingSave, trackInterestSent, trackSearchFilter, trackNeighborhoodSearch } from '../../utils/demandTracking';
+import { approximateNycBorough, trackPiMapBrowse, trackPiSearch } from '../../utils/piProfileTracking';
 import { getDiscoverableGroupsForListing } from '../../services/groupService';
 import { getUserPreformedGroup, addToShortlist } from '../../services/preformedGroupService';
 import { Property, PropertyFilter, AdvancedPropertyFilter, User, RoommateProfile, InterestCard, Conversation, Group } from '../../types/models';
@@ -2547,6 +2548,7 @@ const NativeExploreScreen = () => {
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
+                onSubmitEditing={() => { if (searchQuery.trim()) trackPiSearch({ query: searchQuery.trim(), city: activeCity || undefined, neighborhood: selectedNeighborhood || undefined }); }}
                 placeholder="Search NYC rooms"
                 placeholderTextColor={theme.textSecondary}
                 style={{
@@ -2777,6 +2779,7 @@ const NativeExploreScreen = () => {
               setShowPropertyDetail(true);
             }}
             onSaveToggle={toggleSave}
+            onRegionChange={(r) => { const b = approximateNycBorough(r.lat, r.lng); if (b) trackPiMapBrowse({ borough: b, neighborhood: selectedNeighborhood || undefined }); }}
             activeFilters={filters}
             bottomInset={0}
           />
@@ -2929,6 +2932,7 @@ const NativeExploreScreen = () => {
             setShowPropertyDetail(true);
           }}
           onSaveToggle={toggleSave}
+          onRegionChange={(r) => { const b = approximateNycBorough(r.lat, r.lng); if (b) trackPiMapBrowse({ borough: b, neighborhood: selectedNeighborhood || undefined }); }}
           activeFilters={filters}
           bottomInset={insets.bottom}
         />

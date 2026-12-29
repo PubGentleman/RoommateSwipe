@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { trackPiAreaBrowse, trackPiFilter } from './piProfileTracking';
 
 interface TrackingEvent {
   event_type: string;
@@ -66,6 +67,7 @@ export function trackInterestSent(listing: { id: string; city?: string; zip_code
 }
 
 export function trackSearchFilter(filters: { city?: string; neighborhood?: string; bedrooms?: number; priceMin?: number; priceMax?: number; amenities?: string[] }) {
+  trackPiFilter(filters);
   trackDemandEvent({
     event_type: 'search_filter',
     city: filters.city,
@@ -81,6 +83,7 @@ export function trackSearchFilter(filters: { city?: string; neighborhood?: strin
 }
 
 export function trackNeighborhoodSearch(city: string, neighborhood?: string) {
+  trackPiAreaBrowse({ city, neighborhood });
   trackDemandEvent({
     event_type: 'neighborhood_search',
     city,

@@ -495,6 +495,8 @@ export interface User {
   termsVersion?: string | null;
   /** Optional Pi chat-learning choice (stored only; nothing reads chats). */
   piChatLearningOptIn?: boolean;
+  piLearningEnabled?: boolean;
+  piAiSummaryAllowed?: boolean | null;
   zodiacSign?: ZodiacSign;
   role: 'renter' | 'host' | 'admin' | 'support';
   emailVerified?: boolean;
