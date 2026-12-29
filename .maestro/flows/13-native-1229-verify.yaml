@@ -1,4 +1,4 @@
-{"appId":"com.rhome.app","tags":["verify1229","full"],"onFlowStart":[{"runFlow":"../subflows/dismiss-browse-save.yaml"}]}
+{"appId": "com.rhome.app", "tags": ["verify1229", "full", "rerun1229"], "onFlowStart": [{"runFlow": "../subflows/dismiss-browse-save.yaml"}]}
 ---
 - {"runFlow": "../subflows/sign-in-renter.yaml"}
 - {"runFlow": "../subflows/dismiss-browse-save.yaml"}
@@ -38,6 +38,8 @@
 - {"runFlow": "../subflows/dismiss-browse-save.yaml"}
 - {"waitForAnimationToEnd": {"timeout": 5000}}
 - {"takeScreenshot": "13-08-renter-messages"}
+- {"extendedWaitUntil": {"visible": "(?s).*Xplat2 iOS group.*", "timeout": 20000}}
+- {"takeScreenshot": "13-08b-messages-group-chat"}
 - {"runFlow": "../subflows/dismiss-browse-save.yaml"}
 - {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
 - {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
@@ -47,6 +49,90 @@
 - {"runFlow": "../subflows/dismiss-browse-save.yaml"}
 - {"runFlow": "../subflows/open-account-drawer.yaml"}
 - {"takeScreenshot": "13-03-logo-drawer"}
+- {"runFlow": {"when": {"notVisible": {"id": "logo-account-drawer"}}, "commands": [{"runFlow": "../subflows/open-account-drawer.yaml"}]}}
+- {"tapOn": {"id": "logo-drawer-profile"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "(?s).*(Settings & Support|Edit Profile|Profile).*", "timeout": 20000}}
+- {"takeScreenshot": "13-03b-drawer-profile"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "logo-account-drawer"}}, "commands": [{"runFlow": "../subflows/open-account-drawer.yaml"}]}}
+- {"tapOn": {"id": "logo-drawer-saved"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "(?s).*Saved.*", "timeout": 20000}}
+- {"takeScreenshot": "13-03c-drawer-saved"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "logo-account-drawer"}}, "commands": [{"runFlow": "../subflows/open-account-drawer.yaml"}]}}
+- {"tapOn": {"id": "logo-drawer-city-areas"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "(?s).*(Borough|Neighborhood|Area).*", "timeout": 20000}}
+- {"takeScreenshot": "13-03g-drawer-city-areas"}
+- {"runFlow": {"when": {"visible": {"id": "city-areas-back"}}, "commands": [{"tapOn": {"id": "city-areas-back"}}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "logo-account-drawer"}}, "commands": [{"runFlow": "../subflows/open-account-drawer.yaml"}]}}
+- {"tapOn": {"id": "logo-drawer-settings"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "(?s).*(Settings & Support|Edit Profile|Account).*", "timeout": 20000}}
+- {"takeScreenshot": "13-03d-drawer-settings"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "logo-account-drawer"}}, "commands": [{"runFlow": "../subflows/open-account-drawer.yaml"}]}}
+- {"tapOn": {"id": "logo-drawer-help"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-help-faq"}, "timeout": 20000}}
+- {"assertVisible": "(?s).*Frequently Asked Questions.*"}
+- {"assertNotVisible": {"id": "chat-unavailable"}}
+- {"takeScreenshot": "13-03e-drawer-help"}
+- {"tapOn": {"id": "help-faq-back"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "logo-account-drawer"}}, "commands": [{"runFlow": "../subflows/open-account-drawer.yaml"}]}}
+- {"tapOn": {"id": "logo-drawer-pi"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "pi-daily-feed"}, "timeout": 20000}}
+- {"takeScreenshot": "13-03f-drawer-pi"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "logo-account-drawer"}}, "commands": [{"runFlow": "../subflows/open-account-drawer.yaml"}]}}
 - {"tapOn": {"id": "logo-drawer-close"}}
 - {"extendedWaitUntil": {"visible": {"id": "top-bar-pi-button"}, "timeout": 20000}}
 - {"waitForAnimationToEnd": {"timeout": 5000}}
