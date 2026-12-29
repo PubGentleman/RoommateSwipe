@@ -17,6 +17,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { likeHostGroup, loadHostGroupLikes, type StoredHostGroupLike } from '../../services/hostGroupLikeService';
+import { loadHostGroupScores, hostGroupScoreLabel, type HostGroupScore } from '../../services/hostGroupScoreService';
 import { getMyListings } from '../../services/listingService';
 import { getOpenGroupsPublic } from '../../services/groupService';
 import { getGroupCard } from '../../services/groupInviteService';
@@ -100,6 +101,8 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   const [passedGroupIds, setPassedGroupIds] = useState<Set<string>>(new Set());
   const [groupLikedListingPairs, setGroupLikedListingPairs] = useState<Set<string>>(new Set());
   const [likeError, setLikeError] = useState<string | null>(null);
+  // Display-only server scores for the badge. Never used for ordering.
+  const [groupScores, setGroupScores] = useState<Map<string, HostGroupScore>>(new Map());
 
   // Modals
   const [viewGroup, setViewGroup] = useState<HostSwipeGroup | null>(null);
@@ -270,6 +273,25 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   );
 
   const currentGroup = deck[0] || null;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id || activeListings.length === 0) {
+      setGroupScores(new Map());
+      return;
+    }
+    loadHostGroupScores(scopeListingId === 'all' ? null : scopeListingId).then((m) => {
+      if (!cancelled) setGroupScores(m);
+    });
+    return () => { cancelled = true; };
+  }, [user?.id, scopeListingId, activeListings, groups]);
+
+  const currentScore = currentGroup ? groupScores.get(currentGroup.id) || null : null;
+  const currentScoreLabel = hostGroupScoreLabel(
+    currentScore,
+    scopeListingId === 'all' && activeListings.length > 1,
+    currentScore ? activeListings.find((l) => l.id === currentScore.listingId)?.shortName || null : null,
+  );
   const currentFit = useMemo(
     () => (currentGroup ? formatGroupFitLine(currentGroup, activeListings, scopeListingId) : null),
     [currentGroup, activeListings, scopeListingId]
@@ -651,9 +673,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
               <View style={st.whitePill}>
                 <Text style={st.whitePillText}>{currentGroup.groupType}</Text>
               </View>
-              {currentGroup.piMatchScore > 0 ? (
-                <View style={st.coralPill}>
-                  <Text style={st.coralPillText}>{currentGroup.piMatchScore}% Pi Match</Text>
+              {currentScoreLabel ? (
+                <View style={st.coralPill} testID="host-group-score-badge">
+                  <Text style={st.coralPillText} numberOfLines={1}>{currentScoreLabel}</Text>
                 </View>
               ) : null}
             </View>
@@ -1148,7 +1170,7 @@ const st = StyleSheet.create({
   },
   whitePill: { backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   whitePillText: { fontSize: 12, fontWeight: '700', color: HOST_D3.ink },
-  coralPill: { backgroundColor: HOST_D3.coral, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  coralPill: { backgroundColor: HOST_D3.coral, flexShrink: 1, maxWidth: '72%', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   coralPillText: { fontSize: 12, fontWeight: '800', color: HOST_D3.inkOnCoral },
   g1Body: { padding: 16, gap: 10 },
   g1HeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
