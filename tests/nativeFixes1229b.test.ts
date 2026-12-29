@@ -69,8 +69,8 @@ describe('Native Pi button navigation (Dec 29 2026)', () => {
 describe('Native group chat header on narrow screens', () => {
   it('group name area can shrink and the name stays on one line', () => {
     const src = read('screens/shared/ChatScreen.tsx');
-    expect(src).toContain("style={{ flex: 1, minWidth: 0, marginLeft: Spacing.md }}");
-    expect(src).toContain('<ThemedText style={[Typography.h3]} numberOfLines={1} ellipsizeMode="tail">{groupName}</ThemedText>');
+    expect(src).toContain("style={{ flex: 1, minWidth: 0, marginLeft: narrowGroupHeader ? 6 : Spacing.md, overflow: 'hidden' }}");
+    expect(src).toContain('<ThemedText style={[Typography.h3, narrowGroupHeader && { fontSize: 16 }]} numberOfLines={1} ellipsizeMode="tail">{groupName}</ThemedText>');
     expect(src).toContain('headerActionFixed: {');
     expect(src).toContain('flexShrink: 0,');
     expect(src).toContain('styles.headerCenterShrink');
@@ -107,5 +107,18 @@ describe('Native Messages inbox includes group chats', () => {
     expect(native).toContain('getGroupConversations(user.id)');
     expect(native).toContain('mergeGroupConversations(');
     expect(native).toContain('conversationId: conv.id');
+  });
+});
+
+describe('Narrow native group chat header preserves room for the group name', () => {
+  it('compacts fixed controls below 380 while retaining member and Pi actions', () => {
+    const src = read('screens/shared/ChatScreen.tsx');
+    expect(src).toContain("const narrowGroupHeader = chatWindowWidth < 380");
+    expect(src).toContain('narrowGroupHeader && { paddingHorizontal: 8 }');
+    expect(src).toContain('narrowGroupHeader && { width: 32 }');
+    expect(src).toContain("iconOnly={narrowGroupHeader}");
+    expect(src.match(/narrowGroupHeader && \{ width: 34, alignItems: 'center' \}/g)?.length).toBe(2);
+    expect(src).toContain('accessibilityLabel="View group members"');
+    expect(read('components/AIFloatingButton.tsx')).toContain('{iconOnly ? null : <Text style={styles.label}>Pi</Text>}');
   });
 });

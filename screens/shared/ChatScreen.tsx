@@ -532,6 +532,9 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     return () => { show.remove(); hide.remove(); };
   }, []);
   const composerBottomPadding = keyboardVisible ? Spacing.sm : Math.max(insets.bottom, Spacing.sm);
+  const { width: chatWindowWidth } = useWindowDimensions();
+  // Fixed avatar stack and actions consume almost all of a 320dp group chat header.
+  const narrowGroupHeader = chatWindowWidth < 380 && !!conversationId && conversationId.startsWith('group-') && !isInquiryChat && !isSupportChat;
 
   const canSeeOnlineStatus = () => {
     const userPlan = user?.subscription?.plan || 'basic';
@@ -2573,11 +2576,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           ) : null}
         </>
       ) : (
-        <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
-          <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
+        <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, narrowGroupHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
+          <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }, narrowGroupHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
             <Feather name="arrow-left" size={24} color={theme.text} />
           </Pressable>
-          <View style={[styles.headerCenter, styles.headerCenterShrink, narrowHeader && { marginLeft: 0, marginRight: 4 }]}>
+          <View style={[styles.headerCenter, styles.headerCenterShrink, narrowHeader && { marginLeft: 0, marginRight: 4 }, narrowGroupHeader && { marginLeft: 0, marginRight: 4 }]}>
             {isSupportChat ? (
               <>
                 <View style={[styles.headerAvatar, { backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center' }]}>
@@ -2680,7 +2683,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   </View>
                 </Pressable>
                 <Pressable
-                  style={{ flex: 1, minWidth: 0, marginLeft: Spacing.md }}
+                  style={{ flex: 1, minWidth: 0, marginLeft: narrowGroupHeader ? 6 : Spacing.md, overflow: 'hidden' }}
                   onPress={() => {
                     const groupId = conversationId.replace('group-', '');
                     navigation.navigate('GroupInfo' as any, { groupId, groupName });
@@ -2690,7 +2693,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 >
                   {/* Dec 29 2026: one line + tail ellipsis. On a 320dp Android screen the name wrapped one character per
                       line, which stretched the header over the whole chat. */}
-                  <ThemedText style={[Typography.h3]} numberOfLines={1} ellipsizeMode="tail">{groupName}</ThemedText>
+                  <ThemedText style={[Typography.h3, narrowGroupHeader && { fontSize: 16 }]} numberOfLines={1} ellipsizeMode="tail">{groupName}</ThemedText>
                   <ThemedText style={[Typography.caption, { color: theme.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
                     {groupMembers.length > 0
                       ? `${groupMembers.length} member${groupMembers.length > 1 ? 's' : ''}${groupOnlineCount > 0 ? ` · ${groupOnlineCount} online` : ''}`
@@ -2700,7 +2703,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               </View>
             )}
           </View>
-          {!isSupportChat ? <View style={styles.headerActionFixed}><AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" /></View> : null}
+          {!isSupportChat ? <View style={styles.headerActionFixed}><AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" iconOnly={narrowGroupHeader} /></View> : null}
           {isSupportChat ? (
             <Pressable
               onPress={handleEndSupportChat}
@@ -2713,7 +2716,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </Pressable>
           ) : conversationId.startsWith('group-') && !isInquiryChat ? (
             <>
-              <Pressable onPress={handleGroupMuteToggle} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
+              <Pressable onPress={handleGroupMuteToggle} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }, narrowGroupHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
                 <Feather name={isGroupMuted ? 'bell-off' : 'bell'} size={18} color={isGroupMuted ? '#ef4444' : theme.textSecondary} />
               </Pressable>
               <Pressable
@@ -2724,7 +2727,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     groupName: groupName,
                   });
                 }}
-                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]}
+                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }, narrowGroupHeader && { width: 34, alignItems: 'center' }]}
                 accessibilityLabel="Group settings"
                 accessibilityRole="button"
               >
