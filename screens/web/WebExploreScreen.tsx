@@ -14,6 +14,7 @@ import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, setMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
 import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from '../../utils/cityAreaSearch';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
+import { applyBusSearch, loadBusStops, parseBusRouteQuery, type BusStopData } from '../../utils/busSearch';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
@@ -529,6 +530,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const commuteLabel = myTransit.dest && myTransit.maxCommuteMin ? `Under ${myTransit.maxCommuteMin} min commute` : null;
   const quickFilters = commuteLabel ? [...QUICK_FILTERS, commuteLabel] : QUICK_FILTERS;
   const transitQuery = useMemo(() => parseTransitSearchQuery(search), [search]);
+  const busQuery = useMemo(() => parseBusRouteQuery(search), [search]);
+  const [busData, setBusData] = useState<BusStopData | null>(null);
+  useEffect(() => {
+    if (!busQuery || busData) return;
+    let alive = true;
+    loadBusStops().then((d) => { if (alive && d) setBusData(d); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [busQuery, busData]);
   const filteredListings = useMemo(() => {
     let list = wholeOrGroupOnly ? listings.filter((l) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '')) : listings;
     const cardOf = (l: WebListing) => transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
@@ -557,7 +566,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       list = list.filter((l) => recordInBrowseCity(l.city, searchedCity));
     } else {
       if (browseCity) list = list.filter((l) => recordInBrowseCity(l.city, browseCity));
-      if (q && transitQuery) {
+      if (q && busQuery) {
+        // Bus route search: within a 5-minute walk of a stop on that route, closest first.
+        list = busData ? applyBusSearch(list, busQuery, busData) : [];
+      } else if (q && transitQuery) {
         // Subway line / station search: within a 15-minute walk, closest first; station queries also keep text matches.
         list = applyTransitSearch(list, transitQuery, (l) => webListingTextMatches(l, q));
       } else if (q) {
@@ -626,9 +638,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       });
     }
     // Transit searches stay sorted by shortest walk.
-    if (q && transitQuery && !searchedArea && !searchedCity) return list;
+    if (q && (transitQuery || busQuery) && !searchedArea && !searchedCity) return list;
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery, busQuery, busData]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);

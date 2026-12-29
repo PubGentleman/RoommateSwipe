@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getMySavedListings, searchListingsForGroup, sendListingToGroup } from '../../services/groupListingShareService';
 import { bedsLabel, placeLabel, priceLabel, type SharedListing } from '../../utils/groupListingShare';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
+import { applyBusSearch, loadBusStops, parseBusRouteQuery, type BusStopData } from '../../utils/busSearch';
 import { ListingPreviewRow } from './ShareToGroupSheet';
 
 const INK = '#111111';
@@ -37,6 +38,13 @@ export function GroupChatListingPicker({
   const [saved, setSaved] = useState<SharedListing[] | null>(null);
   const [results, setResults] = useState<SharedListing[] | null>(null);
   const [query, setQuery] = useState('');
+  const [busData, setBusData] = useState<BusStopData | null>(null);
+  useEffect(() => {
+    if (!parseBusRouteQuery(query) || busData) return;
+    let alive = true;
+    loadBusStops().then((d) => { if (alive && d) setBusData(d); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [query, busData]);
   const [picked, setPicked] = useState<SharedListing | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,10 +74,12 @@ export function GroupChatListingPicker({
     const q = query.trim().toLowerCase();
     if (!q) return saved;
     const textMatch = (l: SharedListing) => [l.title, l.neighborhood, l.city].some((x) => (x || '').toLowerCase().includes(q));
+    const bq = parseBusRouteQuery(query);
+    if (bq) return applyBusSearch(saved, bq, busData);
     const tq = parseTransitSearchQuery(query);
     if (tq) return applyTransitSearch(saved, tq, textMatch);
     return saved.filter(textMatch);
-  }, [tab, saved, list, query]);
+  }, [tab, saved, list, query, busData]);
   const shown = tab === 'saved' ? savedFiltered : results;
 
   const send = async () => {

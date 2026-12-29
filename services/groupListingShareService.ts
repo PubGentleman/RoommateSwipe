@@ -19,6 +19,7 @@ import {
   LISTING_SHARE_KIND, listingShareFallbackText, listingShareMetadata, mapSharedListing, type SharedListing,
 } from '../utils/groupListingShare';
 import { parseTransitSearchQuery, transitSearchMatch } from '../utils/transitSearch';
+import { busSearchMatch, loadBusStops, parseBusRouteQuery } from '../utils/busSearch';
 
 export interface ShareGroup {
   id: string;
@@ -120,6 +121,20 @@ function rowTextMatches(row: any, q: string): boolean {
 
 /** Search all live listings by title, address, neighborhood or city, or by subway line / station. */
 export async function searchListingsForGroup(query: string, viewerId?: string | null, limit = 40): Promise<SharedListing[]> {
+  const bq = parseBusRouteQuery(query);
+  if (bq) {
+    const data = await loadBusStops();
+    const rows = await fetchAllActiveListings();
+    const blocked = await blockedIdsFor(viewerId);
+    return rows
+      .map((row) => ({ listing: mapSharedListing(row) }))
+      .filter(({ listing }) => listing.availability === 'available' && !(listing.hostId && blocked.has(String(listing.hostId))))
+      .map((v) => ({ ...v, hit: busSearchMatch(v.listing, bq, data) }))
+      .filter((v) => v.hit)
+      .sort((a, b) => a.hit!.meters - b.hit!.meters)
+      .slice(0, limit)
+      .map((v) => v.listing);
+  }
   const tq = parseTransitSearchQuery(query);
   if (tq) {
     const rows = await fetchAllActiveListings();

@@ -1,3 +1,4 @@
+import { applyBusSearch, loadBusStops, parseBusRouteQuery } from '../../utils/busSearch';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import MoveBasicsNudge from '../../components/MoveBasicsNudge';
 import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings } from '../../utils/hiddenListingsSession';
@@ -627,6 +628,15 @@ const NativeExploreScreen = () => {
   useEffect(() => {
     applyFilters();
   }, [properties, filters, viewMode, activeCity, activeSubArea, selectedNeighborhood, searchQuery, activeQuickFilters, listingTypeFilter, leaseTypeFilter]);
+
+  // Bus route data loads lazily the first time a search looks like a bus route; re-filter once it arrives.
+  const [busDataVersion, setBusDataVersion] = useState(0);
+  useEffect(() => {
+    if (!parseBusRouteQuery(searchQuery)) return;
+    let alive = true;
+    loadBusStops().then((d) => { if (alive && d) { setBusDataVersion((v) => v + 1); applyFilters(); } }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [searchQuery]);
 
   useEffect(() => {
     if (viewMode === 'saved') {
@@ -1549,8 +1559,12 @@ const NativeExploreScreen = () => {
       );
     }
 
-    const transitQuery = searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
-    if (transitQuery) {
+    const busQuery = searchQuery.trim().length > 0 ? parseBusRouteQuery(searchQuery) : null;
+    const transitQuery = !busQuery && searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
+    if (busQuery) {
+      // Bus route search: within a 5-minute walk of a stop on that route, closest first.
+      filtered = applyBusSearch(filtered, busQuery);
+    } else if (transitQuery) {
       // Subway line / station search: within a 15-minute walk, closest first; station queries also keep text matches.
       filtered = applyTransitSearch(filtered, transitQuery, (p) => matchesMarketplaceSearchQuery(p, searchQuery));
     } else if (searchQuery.trim().length > 0) {
@@ -1861,8 +1875,9 @@ const NativeExploreScreen = () => {
     });
 
     // Transit searches stay sorted by shortest walk instead of the boost interleave.
-    const transitForOrder = searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
-    setFilteredProperties(transitForOrder ? applyTransitSearch(finalFeed, transitForOrder, () => true) : finalFeed);
+    const busForOrder = searchQuery.trim().length > 0 ? parseBusRouteQuery(searchQuery) : null;
+    const transitForOrder = !busForOrder && searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
+    setFilteredProperties(busForOrder ? applyBusSearch(finalFeed, busForOrder) : transitForOrder ? applyTransitSearch(finalFeed, transitForOrder, () => true) : finalFeed);
     setFilterLoading(false);
   };
 
