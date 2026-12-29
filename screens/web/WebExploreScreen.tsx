@@ -966,11 +966,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         )}
 
         {((!compactMobile && (activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim())) || (compactMobile && activeFilterChips.length > 0)) ? (
-          <View style={s.activeChipsRow}>
+          <View style={[s.activeChipsRow, compactMobile && { flexWrap: 'wrap', paddingHorizontal: 16, columnGap: 8, rowGap: 8 }]}>
             {activeFilterChips.length > 0 ? (
               <>
                 <Text style={s.activeChipsLabel}>Active:</Text>
-                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <View style={[{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }, compactMobile && { flexBasis: '65%', minWidth: 0 }]}>
                   {activeFilterChips.map((c) => (
                     <Pressable
                       key={c.key}
@@ -989,7 +989,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               onPress={onSaveSearch}
               disabled={savingSearch}
               accessibilityLabel="Save this search"
-              style={s.saveSearchBtn}
+              style={[s.saveSearchBtn, { flexShrink: 0 }, compactMobile && activeFilterChips.length > 0 && { marginLeft: 'auto' }]}
             >
               <Feather name="bookmark" size={12} color={C.primaryDark} />
               <Text style={s.saveSearchText}>{savingSearch ? 'Saving…' : 'Save search'}</Text>
