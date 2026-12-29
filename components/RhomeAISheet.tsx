@@ -962,7 +962,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           <View style={styles.upgradeNudge}>
             <Feather name="zap" size={13} color="#FFD700" />
             <Text style={styles.upgradeNudgeText}>
-              You've used {cardsUsed} of {cardLimit} interest cards today. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+              You've used {cardsUsed} of {cardLimit} interest cards today. Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
             </Text>
           </View>
         ) : null}

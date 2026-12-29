@@ -19,7 +19,9 @@ import { WebGroupAddActions } from './_groupInvite';
 import { getUserProfile, recordProfileView } from '../../services/profileService';
 import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
 import { sendLike, sendPass } from '../../services/discoverService';
-import { sendSuperInterest } from '../../services/superInterestService';
+import { SuperMessageComposerModal } from '../../components/superMessage/SuperMessageComposerModal';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { getRoommateBreakdown, CompatibilityBreakdown, BreakdownCategory } from '../../services/compatibilityBreakdownService';
 import { buildRoommateProfile, breakdownToScoreMap } from './_matchMappers';
 import { displayNameOf, safeInitials, firstNameOf } from '../../utils/displayName';
@@ -194,19 +196,12 @@ export default function WebRoommateDetailScreen() {
     } catch (e: any) { notify(e?.message || 'Could not send'); }
     finally { setBusy(false); }
   };
-  const onSuper = async () => {
-    if (!me || !userId || busy) return;
-    // Parity with native RoommatesScreen: Super Interests need the Gold profile tier.
+  const monFlags = useMonetizationFlags();
+  const [superComposerOpen, setSuperComposerOpen] = useState(false);
+  const onSuper = () => {
+    if (!me || !userId || sentAction === 'super_interest' || sentAction === 'matched') return;
     if (!guardProfileGate('super_interest')) return;
-    setBusy(true);
-    try {
-      // The % shown in the badge (only rendered when breakdown exists), stored on the Super Interest card (draft 136).
-      const r = await sendSuperInterest(me.id, userId, breakdown ? breakdown.overallScore : null);
-      setSentAction('super_interest');
-      notify(r.spentFrom === 'already_sent' ? 'You already sent this person a Super Interest.' : 'Super interest sent!');
-    }
-    catch (e: any) { notify(e?.message || 'Could not send Super Interest.'); }
-    finally { setBusy(false); }
+    setSuperComposerOpen(true);
   };
   const openMessages = (params?: Record<string, string>) => { try { navigation.navigate('WebMessages' as any, params); } catch { /* no-op */ } };
   // Message button. Already connected -> open the thread. Otherwise (renters) a message request, paid on the server with a
@@ -362,16 +357,18 @@ export default function WebRoommateDetailScreen() {
     </View>
   );
 
-  const superInterestBtn = (
+  const targetOptedOut = (target?.user as any)?.accept_super_messages === false;
+  const superInterestBtn = (!monFlags.superMessageEnabled || targetOptedOut) ? null : (
     <Pressable
       onPress={onSuper}
       disabled={busy || sentAction === 'super_interest' || sentAction === 'matched'}
       style={[s.superBtn, (sentAction === 'super_interest' || sentAction === 'matched') && { opacity: 0.7 }]}
       accessibilityRole="button"
-      accessibilityLabel={sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}
+      accessibilityLabel={sentAction === 'super_interest' ? 'Super sent' : 'Super'}
+      testID="roommate-detail-super-btn"
     >
-      <Feather name={sentAction === 'super_interest' ? 'check' : 'star'} size={15} color={D3.ink} />
-      <Text style={s.superBtnText}>{sentAction === 'super_interest' ? 'Super Interest sent' : 'Send Super Interest'}</Text>
+      <Feather name={sentAction === 'super_interest' ? 'check' : 'star'} size={15} color={sentAction === 'super_interest' ? '#5F6368' : '#FF5A4A'} />
+      <Text style={s.superBtnText}>{sentAction === 'super_interest' ? 'Super sent' : 'Super'}</Text>
     </Pressable>
   );
 
@@ -877,6 +874,24 @@ export default function WebRoommateDetailScreen() {
         }}
       />
       {gateModal}
+    
+      <SuperMessageComposerModal
+        visible={superComposerOpen}
+        onClose={() => setSuperComposerOpen(false)}
+        recipientUserId={userId ?? null}
+        recipientName={displayNameOf(target?.user, 'Member')}
+        recipientAvatar={photos?.[0] ?? null}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onOpenPlans={() => { try { navigation.navigate('WebPlans' as any); } catch { /* ignore */ } }}
+        onSent={(res) => {
+          if (res.delivered) {
+            setSentAction('super_interest');
+            notify(SUPER_MESSAGE_COPY.sentToast(res.dailyRemaining ?? 0, res.dailyLimit ?? 5));
+          } else {
+            notify(SUPER_MESSAGE_COPY.undeliveredReturned);
+          }
+        }}
+      />
     </WebPage>
   );
 }

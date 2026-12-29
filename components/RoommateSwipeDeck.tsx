@@ -42,6 +42,8 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   canUndo,
   onUndo,
   onSuperLike,
+  superSent,
+  hideSuper,
   desktop,
   position,
   total,
@@ -53,8 +55,10 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   onConnect: (card: T) => void;
   canUndo?: boolean;
   onUndo?: () => void;
-  /** Super Like (star): sends a Super Interest, same as the native Roommates star button. */
+  /** Super message (star): opens the Super message composer. */
   onSuperLike?: (card: T) => void;
+  superSent?: boolean;
+  hideSuper?: boolean;
   /** Desktop web: show click fallback buttons + enable arrow keys. */
   desktop?: boolean;
   position?: number;
@@ -168,7 +172,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
     }),
   ).current;
 
-  // Super Like: fly the card up, then hand it to the parent's real Super Interest handler.
+  // Super message: open the Super message composer for the active card.
   const superLike = useCallback(() => {
     const card = activeRef.current;
     if (!card || flying.current || !onSuperLike) return;
@@ -328,25 +332,27 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
             </>
           )}
         </Pressable>
-        {onSuperLike ? (
+        {onSuperLike && !hideSuper ? (
           <Pressable
-            onPress={() => superLike()}
+            onPress={() => { if (!superSent) superLike(); }}
+            disabled={Boolean(superSent)}
             accessibilityRole="button"
-            accessibilityLabel={'Super Like ' + active.name}
+            accessibilityLabel={superSent ? 'Super sent to ' + active.name : 'Super message ' + active.name}
+            accessibilityState={{ disabled: Boolean(superSent) }}
             testID="roommate-swipe-superlike"
-            style={({ hovered }: any) => (desktop ? [st.btn, st.btnSuper, hovered ? { backgroundColor: '#FFB800' } : null] : st.actionCol)}
+            style={({ hovered }: any) => (desktop ? [st.btn, st.btnSuper, superSent ? { opacity: 0.55 } : null, hovered && !superSent ? { borderColor: '#FF5A4A' } : null] : [st.actionCol, superSent ? { opacity: 0.55 } : null])}
           >
             {desktop ? (
               <>
-                <Feather name="star" size={20} color="#111111" />
-                <Text style={st.btnText}>Super Like</Text>
+                <Feather name={superSent ? 'check' : 'star'} size={20} color={superSent ? '#5F6368' : '#FF5A4A'} />
+                <Text style={st.btnText}>{superSent ? 'Super sent' : 'Super'}</Text>
               </>
             ) : (
               <>
                 <View style={[st.circle, st.circleSuper]}>
-                  <Feather name="star" size={24} color="#111111" />
+                  <Feather name={superSent ? 'check' : 'star'} size={22} color={superSent ? '#5F6368' : '#FF5A4A'} />
                 </View>
-                <Text style={[st.actionLabel, st.actionLabelSuper]}>Super Like</Text>
+                <Text style={[st.actionLabel, st.actionLabelSuper]}>{superSent ? 'Super sent' : 'Super'}</Text>
               </>
             )}
           </Pressable>
@@ -400,17 +406,17 @@ const st = StyleSheet.create({
   btn: { minHeight: 48, paddingHorizontal: 16, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, ...(IS_WEB ? ({ cursor: 'pointer' } as any) : {}) },
   btnUndo: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E8D9A8' },
   btnPass: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E5E7EB' },
-  btnSuper: { backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#F0A500', ...(IS_WEB ? ({ boxShadow: '0 2px 8px rgba(240,165,0,0.35)' } as any) : {}) },
+    btnSuper: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', minWidth: 44, minHeight: 44 },
   btnConnect: { backgroundColor: '#FF5A4A' },
   actionsMobile: { gap: 22, alignItems: 'flex-start', marginTop: 14 },
   actionCol: { alignItems: 'center', gap: 6, minWidth: 64, ...(IS_WEB ? ({ cursor: 'pointer' } as any) : {}) },
   circle: { alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   circleUndo: { width: 48, height: 48, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E8D9A8' },
   circlePass: { width: 58, height: 58, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E5E7EB' },
-  circleSuper: { width: 54, height: 54, backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#F0A500', ...(IS_WEB ? ({ boxShadow: '0 2px 8px rgba(240,165,0,0.35)' } as any) : {}) },
+    circleSuper: { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#FF5A4A' },
   circleConnect: { width: 62, height: 62, backgroundColor: '#FF5A4A' },
   actionLabel: { fontSize: 14, fontWeight: '700', color: '#111111' },
-  actionLabelSuper: { color: '#8A5A00' },
+    actionLabelSuper: { color: '#111111', fontWeight: '600' },
   btnText: { fontSize: 15, fontWeight: '700', color: '#111111' },
   empty: { alignItems: 'center', padding: 32, gap: 10 },
   emptyText: { fontSize: 15, color: '#4A4F55', textAlign: 'center' },

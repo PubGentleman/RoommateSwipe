@@ -226,7 +226,7 @@ export const HostInquiriesScreen = () => {
       const superConvId = `super-conv-${card.id}`;
       await StorageService.updateConversation(superConvId, {
         inquiryStatus: 'accepted',
-        lastMessage: 'Host accepted your Super Interest! Say hello.',
+        lastMessage: 'Host accepted your Super message! Say hello.',
       });
     }
 
@@ -402,7 +402,7 @@ export const HostInquiriesScreen = () => {
       {card.isSuperInterest ? (
         <View style={styles.superBanner}>
           <Feather name="star" size={12} color="#7A4B00" />
-          <Text style={styles.superBannerText}>Super Interest</Text>
+          <Text style={styles.superBannerText}>Super message</Text>
         </View>
       ) : null}
 

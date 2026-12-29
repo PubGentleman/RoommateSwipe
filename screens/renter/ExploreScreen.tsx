@@ -1243,7 +1243,7 @@ const NativeExploreScreen = () => {
       });
       if (!sent.ok) {
         await showAlert({
-          title: sent.outOfCredits ? 'No Super Interests left' : 'Could not send',
+          title: sent.outOfCredits ? 'No Super messages left' : 'Could not send',
           message: sent.message,
           variant: 'warning',
         });
@@ -1254,7 +1254,7 @@ const NativeExploreScreen = () => {
         body: {
           userId: effectiveHostId,
           type: 'interest_received',
-          title: isSuperInterest ? 'Super Interest!' : 'New interest in your listing',
+          title: isSuperInterest ? 'Super message!' : 'New interest in your listing',
           body: 'Open Rhome to see who is interested',
           data: { listingId: selectedProperty.id },
         },
@@ -1290,7 +1290,7 @@ const NativeExploreScreen = () => {
 
       const conversationId = syncedMatchId ? conversationIdForMatch(syncedMatchId) : `conv-interest-${sent.cardId || interestId}`;
       const systemMessageText = isSuperInterest
-        ? 'You sent a Super Interest. The host will see this at the top of their list.'
+        ? 'You sent a Super message. The host will see this at the top of their list.'
         : 'You expressed interest in this listing. Waiting for the host to respond.';
       const initialMessages: Conversation['messages'] = [{
         id: `msg-${Date.now()}`,
@@ -1319,7 +1319,7 @@ const NativeExploreScreen = () => {
           photo: effectiveHostPhoto,
           online: false,
         },
-        lastMessage: sentNoteMsg?.content || (isSuperInterest ? 'Super Interest sent' : 'Interest sent — awaiting response'),
+        lastMessage: sentNoteMsg?.content || (isSuperInterest ? 'Super message sent' : 'Interest sent — awaiting response'),
         timestamp: sentNoteMsg?.created_at || new Date().toISOString(),
         unread: 0,
         messages: initialMessages,
@@ -1356,7 +1356,7 @@ const NativeExploreScreen = () => {
         id: `notif_interest_${Date.now()}`,
         userId: effectiveHostId,
         type: 'interest_received',
-        title: isSuperInterest ? 'Super Interest!' : 'New Interest!',
+        title: isSuperInterest ? 'Super message!' : 'New Interest!',
         body: `${user.name} is interested in ${selectedProperty.title}`,
         isRead: false,
         createdAt: new Date().toISOString(),
@@ -3215,11 +3215,11 @@ const NativeExploreScreen = () => {
             <View style={styles.inquireSheetHandle} />
             {isSuperInterest ? (
               <View style={styles.superInterestSheetBadge}>
-                <Text style={styles.superInterestSheetBadgeText}>Super Interest</Text>
+                <Text style={styles.superInterestSheetBadgeText}>Super message</Text>
               </View>
             ) : null}
             <Text style={styles.inquireSheetTitle}>
-              {isSuperInterest ? 'Send Super Interest' : "I'm Interested"}
+              {isSuperInterest ? 'Send Super message' : "I'm Interested"}
             </Text>
             <Text style={styles.inquireSheetDesc}>
               Your profile info will be shared with the host
@@ -3279,7 +3279,7 @@ const NativeExploreScreen = () => {
               ]}
               onPress={() => handleSendUnifiedInterest(interestNote || '')}
               disabled={sendingInterest}
-              accessibilityLabel={sendingInterest ? 'Sending interest' : isSuperInterest ? 'Send Super Interest' : 'Send Interest'}
+              accessibilityLabel={sendingInterest ? 'Sending interest' : isSuperInterest ? 'Send Super message' : 'Send Interest'}
               accessibilityRole="button"
             >
               <LinearGradient
@@ -3289,7 +3289,7 @@ const NativeExploreScreen = () => {
                 style={styles.inquireSendBtnGrad}
               >
                 <Text style={[styles.inquireSendBtnText, isSuperInterest ? { color: '#000' } : null]}>
-                  {sendingInterest ? 'Sending...' : isSuperInterest ? 'Send Super Interest' : 'Send Interest'}
+                  {sendingInterest ? 'Sending...' : isSuperInterest ? 'Send Super message' : 'Send Interest'}
                 </Text>
               </LinearGradient>
             </Pressable>
@@ -4266,14 +4266,14 @@ const NativeExploreScreen = () => {
                   <Pressable
                     style={[styles.pdActionPrimary, aptD3Styles.dockBtn, { backgroundColor: isSuperInterest ? '#FFD700' : '#FF5A4A', borderColor: isSuperInterest ? '#FFD700' : '#FF5A4A', borderWidth: 1, flex: eligibleGroups.length > 0 ? 1.4 : 1.5 }]}
                     onPress={() => handleInterestPress()}
-                    accessibilityLabel={isSuperInterest ? 'Send Super Interest' : "I'm Interested"}
+                    accessibilityLabel={isSuperInterest ? 'Send Super message' : "I'm Interested"}
                     accessibilityRole="button"
                     android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
                     testID="apt-detail-native-dock-interested"
                   >
                     <Feather name={isSuperInterest ? 'star' : 'heart'} size={18} color="#111111" />
                     <Text style={[styles.pdActionPrimaryText, aptD3Styles.dockBtnText, { color: '#111111' }]}>
-                      {isSuperInterest ? 'Super Interest' : 'Interested'}
+                      {isSuperInterest ? 'Super message' : 'Interested'}
                     </Text>
                     {canSendSuperInterest().canSend ? (
                       <Pressable
@@ -4283,7 +4283,7 @@ const NativeExploreScreen = () => {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         }}
                         style={[styles.pdSuperToggle, isSuperInterest ? { backgroundColor: 'rgba(0,0,0,0.15)' } : { backgroundColor: 'rgba(17,17,17,0.12)' }]}
-                        accessibilityLabel={isSuperInterest ? 'Disable Super Interest' : 'Enable Super Interest'}
+                        accessibilityLabel={isSuperInterest ? 'Disable Super message' : 'Enable Super message'}
                         accessibilityRole="button"
                       >
                         <Feather name="star" size={13} color="#111111" />
@@ -4296,7 +4296,7 @@ const NativeExploreScreen = () => {
                       setIsSuperInterest(true);
                       handleInterestPress();
                     }}
-                    accessibilityLabel="Send Super Interest"
+                    accessibilityLabel="Send Super message"
                     accessibilityRole="button"
                     android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
                     testID="apt-detail-native-dock-super"
@@ -4371,12 +4371,12 @@ const NativeExploreScreen = () => {
                   setPaywallPlan('plus');
                   setShowPaywall(true);
                 }}
-                accessibilityLabel="Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99."
+                accessibilityLabel="Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99."
                 accessibilityRole="button"
               >
                 <Feather name="lock" size={14} color="#fff" />
                 <Text style={styles.pdUpgradeBannerText}>
-                  Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                  Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.textMuted} />
               </Pressable>
@@ -4401,11 +4401,11 @@ const NativeExploreScreen = () => {
             <View style={styles.inquireSheetHandle} />
             {isSuperInterest ? (
               <View style={styles.superInterestSheetBadge}>
-                <Text style={styles.superInterestSheetBadgeText}>Super Interest</Text>
+                <Text style={styles.superInterestSheetBadgeText}>Super message</Text>
               </View>
             ) : null}
             <Text style={styles.inquireSheetTitle}>
-              {isSuperInterest ? 'Send Super Interest' : "I'm Interested"}
+              {isSuperInterest ? 'Send Super message' : "I'm Interested"}
             </Text>
             <Text style={styles.inquireSheetDesc}>
               Your profile info will be shared with the host
@@ -4465,7 +4465,7 @@ const NativeExploreScreen = () => {
               ]}
               onPress={() => handleSendUnifiedInterest(interestNote || '')}
               disabled={sendingInterest}
-              accessibilityLabel={sendingInterest ? 'Sending interest' : isSuperInterest ? 'Send Super Interest' : 'Send Interest'}
+              accessibilityLabel={sendingInterest ? 'Sending interest' : isSuperInterest ? 'Send Super message' : 'Send Interest'}
               accessibilityRole="button"
             >
               <LinearGradient
@@ -4475,7 +4475,7 @@ const NativeExploreScreen = () => {
                 style={styles.inquireSendBtnGrad}
               >
                 <Text style={[styles.inquireSendBtnText, isSuperInterest ? { color: '#000' } : null]}>
-                  {sendingInterest ? 'Sending...' : isSuperInterest ? 'Send Super Interest' : 'Send Interest'}
+                  {sendingInterest ? 'Sending...' : isSuperInterest ? 'Send Super message' : 'Send Interest'}
                 </Text>
               </LinearGradient>
             </Pressable>

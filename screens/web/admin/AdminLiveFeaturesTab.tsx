@@ -71,7 +71,7 @@ function Purchases() {
           {r.item === 'day_pass' ? (
             <Small>
               {r.pass_hours ? `${r.pass_hours} h pass` : ''}{r.pass_expires_at ? ` · expires ${fmt(r.pass_expires_at)}` : ''}
-              {r.super_interests_left !== null ? ` · super interests left ${r.super_interests_left}` : ''}
+              {r.super_interests_left !== null ? ` · Super messages left ${r.super_interests_left}` : ''}
               {r.conversations_left !== null ? ` · conversations left ${r.conversations_left}` : ''}
             </Small>
           ) : null}

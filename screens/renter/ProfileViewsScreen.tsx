@@ -115,7 +115,7 @@ export const ProfileViewsScreen = () => {
           ) : null}
         </View>
         <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
-          {item.isSuperLike ? 'Sent you a Super Interest' : 'Liked you'} {formatTimeAgo(item.likedAt)}
+          {item.isSuperLike ? 'Sent you a Super message' : 'Liked you'} {formatTimeAgo(item.likedAt)}
         </ThemedText>
       </View>
       {item.isSuperLike ? (
@@ -135,7 +135,7 @@ export const ProfileViewsScreen = () => {
         See Who Likes You
       </ThemedText>
       <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
-        Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+        Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
       </ThemedText>
       <View style={styles.featuresList}>
         <View style={styles.featureItem}>
@@ -147,7 +147,7 @@ export const ProfileViewsScreen = () => {
         <View style={styles.featureItem}>
           <Feather name="check-circle" size={20} color="#166534" />
           <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-            Spot Super Interests instantly
+            Spot Super messages instantly
           </ThemedText>
         </View>
         <View style={styles.featureItem}>
@@ -180,7 +180,7 @@ export const ProfileViewsScreen = () => {
         No Likes Yet
       </ThemedText>
       <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary }]}>
-        When other users like your profile or send you a Super Interest, they'll appear here.
+        When other users like your profile or send you a Super message, they'll appear here.
       </ThemedText>
     </View>
   );

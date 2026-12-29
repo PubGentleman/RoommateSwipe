@@ -265,10 +265,10 @@ export default function WebSettingsScreen() {
           </Card>
         ) : null}
 
-        {/* Renter profile boost + Super Interests — fail-closed behind env + live server flags */}
+        {/* Renter profile boost + Super messages — fail-closed behind env + live server flags */}
         {isRenter ? (
           <Card style={{ marginBottom: 18 }}>
-            <H3 style={{ marginBottom: 8 }}>Boosts & Super Interests</H3>
+            <H3 style={{ marginBottom: 8 }}>Boosts & Super messages</H3>
             <Row
               title="Boost your profile"
               subtitle={profileBoostLive ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : BETA_PAID_OFF_COPY}

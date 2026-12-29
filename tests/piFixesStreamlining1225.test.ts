@@ -112,7 +112,7 @@ describe('Pi brand accent is Rhome coral', () => {
 });
 
 describe('P1 streamlining batch', () => {
-  it('hides Super Interests stat, Boost Profile and tier level on Profile during beta', () => {
+  it('hides Super messages stat, Boost Profile and tier level on Profile during beta', () => {
     const p = read('screens/shared/ProfileScreen.tsx');
     expect(p).not.toContain('>Super Likes<');
     expect(p).toContain('{!BETA_MODE ? (');
@@ -120,7 +120,7 @@ describe('P1 streamlining batch', () => {
     expect(p).toContain('{!isHost && !BETA_MODE ? (');
   });
 
-  it('renames remaining Super Likes copy to Super Interests', () => {
+  it('renames remaining Super Likes copy to Super messages', () => {
     for (const f of ['screens/shared/ProfileScreen.tsx', 'screens/shared/NotificationPreferencesScreen.tsx', 'screens/shared/WhoLikedMeScreen.tsx',
       'screens/web/WebNotificationPreferencesScreen.tsx', 'screens/web/WebInterestedUsersScreen.tsx', 'constants/tourSteps.ts']) {
       expect(read(f), f).not.toMatch(/Super Likes?/);
@@ -182,10 +182,10 @@ describe('Simulator run 2 fixes', () => {
     expect(r).toContain("styles.pairListingTitle, { color: '#FFFFFF' }");
   });
 
-  it('Super Interest limit modal uses the approved monthly allowance copy', () => {
+  it('Super message limit modal uses the approved monthly allowance copy', () => {
     const r = read('screens/renter/RoommatesScreen.tsx');
     expect(r).not.toContain('You get a new one next week');
-    expect(r).toContain('Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month.');
+    expect(r).toContain('Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month.');
   });
 
   it('listing photos fall back cleanly and never use via.placeholder.com', () => {

@@ -464,7 +464,7 @@ function isMissingRpc(error: any): boolean {
 /**
  * Record a like or pass through record_swipe (draft 80). The table is unique per (sender, recipient) and senders have no
  * UPDATE/DELETE rights, so a plain INSERT failed with 23505 for every profile that came back after 14 days (D1.9-D1.11).
- * record_swipe replaces an earlier PASS (the AFTER INSERT match trigger still runs) and refuses Super Interests (paid, own RPC).
+ * record_swipe replaces an earlier PASS (the AFTER INSERT match trigger still runs) and refuses Super messages (paid, own RPC).
  */
 /** The score the card showed, as the integer 0-100 that record_swipe (draft 131) stores; anything else is sent as unknown. */
 export function storableDeckScore(score: unknown): number | undefined {
@@ -625,7 +625,7 @@ function triggerWeightRecalculation(userId: string) {
 
 /**
  * Undo the last like/pass through undo_last_swipe (draft 80). interest_cards has no DELETE policy, so the old client delete
- * removed 0 rows while the app said "undone" (D4.1). The RPC deletes the caller's newest like/pass (not a Super Interest,
+ * removed 0 rows while the app said "undone" (D4.1). The RPC deletes the caller's newest like/pass (not a Super message,
  * not one that already made a match, at most UNDO_WINDOW_MINUTES old) and returns it; anything else is an error the app shows.
  */
 export const UNDO_WINDOW_MINUTES = 30;

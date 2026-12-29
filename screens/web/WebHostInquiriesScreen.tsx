@@ -95,7 +95,7 @@ export default function WebHostInquiriesScreen() {
           senderAvatar: row.sender?.avatar_url,
           listingTitle: row.listing_title || 'Your listing',
           listingId: row.listing_id,
-          message: row.personal_note || (row.action === 'super_interest' ? 'Sent super interest on your listing.' : 'Showed interest in your listing.'),
+          message: row.personal_note || (row.action === 'super_interest' ? 'Sent Super message on your listing.' : 'Showed interest in your listing.'),
           createdAt: row.created_at,
           status: row.status || 'pending',
           action: row.action,
@@ -352,7 +352,7 @@ export default function WebHostInquiriesScreen() {
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{i.senderName}</Text>
-                      {i.action === 'super_interest' ? <Badge variant="warning">Super interest</Badge> : null}
+                      {i.action === 'super_interest' ? <Badge variant="warning">Super message</Badge> : null}
                       <VerificationStatusChips status={verificationStatuses[i.senderId]} compact />
                       {accepted ? <Badge variant="success">Accepted</Badge> : null}
                       {passed ? <Badge variant="neutral">Passed</Badge> : null}

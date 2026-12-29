@@ -38,7 +38,10 @@ import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/
 import { roommateTagIcon } from '../../theme/cardDesignA1R1';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
 import { RoommateSwipeDeck } from '../../components/RoommateSwipeDeck';
-import { sendSuperInterest } from '../../services/superInterestService';
+import { SuperMessageComposerModal } from '../../components/superMessage/SuperMessageComposerModal';
+import { listMySentSuperMessages } from '../../services/superMessageService';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { cleanlinessWord, noiseWord, isRedundantLookingFor } from '../../utils/roommateCardLabels';
 import { orderSwipeDeck, piOrderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, type SwipeViewMode } from '../../utils/roommateSwipe';
 import { loadPiSkipSignals, persistPiSwipeSignal, type PiSwipeSignal } from '../../utils/piMatchmaker';
@@ -433,24 +436,25 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     }
   };
 
-  // Super Like from the swipe bar: same server path as the web Roommate Detail "Send Super Interest" button
-  // (send_super_interest, draft 75) and the native Roommates star button.
-  const onSuperLike = async (c: RoommateCard) => {
-    if (!user || likedIds.has(c.id)) return;
+  const monFlags = useMonetizationFlags();
+  const [superTarget, setSuperTarget] = useState<RoommateCard | null>(null);
+  const [sentSuperIds, setSentSuperIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!user?.id) return;
+    listMySentSuperMessages().then((rows) => {
+      const s = new Set<string>();
+      for (const r of rows) {
+        if (r.recipientUserId && (r.status === 'delivered' || r.status === 'ignored')) s.add(r.recipientUserId);
+      }
+      setSentSuperIds(s);
+    }).catch(() => undefined);
+  }, [user?.id]);
+
+  // Super message from the swipe bar: opens the Super message composer modal.
+  const onSuperLike = (c: RoommateCard) => {
+    if (!user) return;
     if (!guardProfileGate('super_interest')) return;
-    recordQuickMatchSwipe();
-    if (user.piChatLearningOptIn === true) { void persistPiSwipeSignal(user.id, c, 'like', true).then(setPiSkipSignals); }
-    setLikedIds((prev) => { const next = new Set(prev); next.add(c.id); return next; });
-    hide(c.id);
-    try {
-      const r = await sendSuperInterest(user.id, c.id, c.matchKnown ? c.match : null);
-      notify(r.spentFrom === 'already_sent' ? 'You already sent ' + c.name + ' a Super Like.' : 'Super Like sent to ' + c.name + '!');
-    } catch (err: any) {
-      setLikedIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
-      setHiddenIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
-      setSwipeDoneIds((prev) => { const next = new Set(prev); next.delete(c.id); return next; });
-      notify(err?.message || 'Could not send Super Like');
-    }
+    setSuperTarget(c);
   };
 
   // Roommate card swipe deck (Dec 27): Swipe view by default, List keeps the full grid.

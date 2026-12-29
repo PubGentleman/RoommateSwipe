@@ -76,7 +76,7 @@ function generateMockFeedEvents(userId: string): FeedEvent[] {
       id: 'feed-5',
       userId,
       eventType: 'super_interest_received',
-      title: 'Someone sent you a Super Interest!',
+      title: 'Someone sent you a Super message!',
       body: 'Upgrade to see who it is',
       metadata: { fromUserId: '5' },
       read: true,

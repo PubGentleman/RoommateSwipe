@@ -89,7 +89,7 @@ const WhoLikedMeScreenInner = () => {
           >
             <Feather name="lock" size={16} color={theme.text} />
             <ThemedText style={styles.upgradeBannerText}>
-              Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+              Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
             </ThemedText>
             <Feather name="chevron-right" size={16} color={theme.text} />
           </LinearGradient>
@@ -103,9 +103,9 @@ const WhoLikedMeScreenInner = () => {
       ) : likers.length === 0 ? (
         <View style={styles.center}>
           <Feather name="star" size={48} color="#7A4B00" style={{ marginBottom: Spacing.md }} />
-          <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.sm }]}>No Super Interests Yet</ThemedText>
+          <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.sm }]}>No Super messages Yet</ThemedText>
           <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center' }]}>
-            When someone sends you a Super Interest, they'll appear here.
+            When someone sends you a Super message, they'll appear here.
           </ThemedText>
         </View>
       ) : (

@@ -24,11 +24,13 @@ const STOP_SHOWING = 'stop showing your profile and listings to other users';
 const KEEP_NOW = 'We keep your information for now.';
 const KEPT = 'We may keep information afterward for safety, fraud-prevention, legal and record-keeping reasons.';
 
+const SUPER_MSG_END = 'Unused Super messages end when you delete your account.';
+
 export const DELETION_COPY = {
   // Native alert / web confirm before deleting.
-  confirmMessage: `Delete your account? We will deactivate it and ${STOP_SHOWING} right away. ${KEEP_NOW} If you sign in within 30 days, your account is restored. ${KEPT}`,
+  confirmMessage: `Delete your account? We will deactivate it and ${STOP_SHOWING} right away. ${SUPER_MSG_END} ${KEEP_NOW} If you sign in within 30 days, your account is restored. ${KEPT}`,
   // Native "Deactivate Account" modal body.
-  modalBody: `Your account will be deactivated and we will ${STOP_SHOWING}. ${KEEP_NOW} If you sign in within 30 days, your account is restored. ${KEPT}`,
+  modalBody: `Your account will be deactivated and we will ${STOP_SHOWING}. ${SUPER_MSG_END} ${KEEP_NOW} If you sign in within 30 days, your account is restored. ${KEPT}`,
   // Web toasts after the request succeeds.
   doneMessage: 'Your account is deactivated and your profile and listings are no longer shown to other users. Sign in within 30 days to restore it.',
   settingsDoneMessage: 'Your account is deactivated and your profile and listings are no longer shown to other users. You can restore it by signing in within 30 days.',
