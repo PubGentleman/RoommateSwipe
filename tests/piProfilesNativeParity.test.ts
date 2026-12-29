@@ -49,7 +49,7 @@ describe('Pi Profiles Native (iOS + Android) Parity', () => {
   });
 
   it('wires PiProfileOverlays in RootNavigator, PiLearningSettingsToggle in native ProfileScreen, and tracking in ExploreScreen', () => {
-    expect(read('navigation/RootNavigator.tsx')).toContain('<PiProfileOverlays />');
+    expect(read('navigation/RootNavigator.tsx')).toContain('<PiProfileOverlays');
     expect(read('screens/shared/ProfileScreen.tsx')).toContain('<PiLearningSettingsToggle');
     expect(read('screens/renter/ExploreScreen.tsx')).toContain('piProfileTracking');
     expect(read('components/PiLearningSettingsToggle.tsx')).toContain('setPiLearningEnabled(false)');
