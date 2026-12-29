@@ -128,7 +128,8 @@ describe('P2 44x44 touch targets', () => {
     expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('width: 44, height: 44, borderRadius: 999');
   });
   it('messages mobile back button is at least 44px', () => {
-    expect(read('screens/web/WebMessagesScreen.tsx')).toContain("minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center'");
+    expect(read('screens/web/WebMessagesScreen.tsx')).toContain('testID="chat-back"');
+    expect(read('components/messages/MessagesD3.tsx')).toContain("iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }");
   });
   it('Pi split inputs/rows and transit badges are 44px', () => {
     const pi = read('components/pi/PiDailyFeedView.tsx');

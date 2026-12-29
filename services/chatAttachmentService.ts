@@ -205,13 +205,22 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export async function getConversationMedia(matchId: string) {
-  const { data, error } = await supabase
-    .from('messages')
-    .select('id, metadata, message_type, created_at, sender_id')
-    .eq('match_id', matchId)
-    .in('message_type', ['image', 'images'])
-    .order('created_at', { ascending: false });
+export async function getConversationMedia(matchId: string, groupId?: string | null) {
+  // CTO-63 Phase B: group and inquiry threads read group_messages.
+  const gid = groupId || (matchId.startsWith('group-') ? matchId.slice('group-'.length) : null);
+  const { data, error } = gid
+    ? await supabase
+        .from('group_messages')
+        .select('id, metadata, message_type, created_at, sender_id')
+        .eq('group_id', gid)
+        .in('message_type', ['image', 'images'])
+        .order('created_at', { ascending: false })
+    : await supabase
+        .from('messages')
+        .select('id, metadata, message_type, created_at, sender_id')
+        .eq('match_id', matchId)
+        .in('message_type', ['image', 'images'])
+        .order('created_at', { ascending: false });
 
   if (error) throw error;
 

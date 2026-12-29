@@ -36,7 +36,7 @@ export default function ConversationMediaScreen({ route, navigation }: any) {
 
   const loadMedia = async () => {
     try {
-      const items = await getConversationMedia(matchId);
+      const items = await getConversationMedia(matchId, route.params?.groupId);
       setMedia(items);
     } catch (e) {
       console.error('Failed to load conversation media:', e);

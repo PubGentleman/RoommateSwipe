@@ -30,7 +30,7 @@ describe('CTO-63 chat cleanup logic', () => {
   it('read receipts are free on web 1:1 chats', () => {
     const src = read('components/renterPaywall/WebReadReceipt.tsx');
     expect(src).toContain('return !isGroup && !loading;');
-    expect(read('screens/web/WebMessagesScreen.tsx')).toContain('<WebReadReceipt');
+    expect(read('screens/web/WebMessagesScreen.tsx')).toContain('<ReceiptLabel');
     expect(read('screens/web/agent/WebAgentChatScreen.tsx')).toContain('<WebReadReceipt');
     expect(read('screens/web/company/WebCompanyMessagesScreen.tsx')).toContain('<WebReadReceipt');
   });
@@ -70,9 +70,9 @@ describe('CTO-63 chat cleanup logic', () => {
     for (const f of screens) {
       expect(read(f)).not.toContain('useChatHeader');
       expect(read(f)).not.toContain('chatHeaderActions');
-      expect(read(f)).not.toContain('typing.otherTyping');
-      expect(read(f)).not.toContain('typing.typingUserIds');
     }
+    // Phase B shows the spec typing row.
+    expect(read('screens/web/WebMessagesScreen.tsx')).toContain('<TypingRow');
   });
   it('calls the mobile badge hook before the sidebar can return early', () => {
     const s = read('components/web/SidebarPanel.tsx');

@@ -149,9 +149,8 @@ describe('CTO-129 Part A: Pass 15 bugs', () => {
 
   it('WebMessages empty state avoids roommate copy for hosts, whole-apt, and group renters', () => {
     const src = read('screens/web/WebMessagesScreen.tsx');
-    expect(src).toContain('Messages from interested renters and applicants will appear here.');
-    expect(src).toContain('isWholeRenterProfile(user)');
-    expect(src).toContain('isGroupSeekerProfile(user)');
+    expect(src).toContain('MC.MSG_EMPTY_TITLE');
+    expect(src).toContain('MC.MSG_EMPTY_SUB');
   });
 });
 
