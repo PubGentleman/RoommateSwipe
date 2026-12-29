@@ -439,13 +439,13 @@ export default function WebChatScreen() {
               <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
             )}
             <VerificationBadgesFor userId={conv?.participant?.id} compact />
-            {!chatGroupId ? <HostRenterGender renterId={conv?.participant?.id} /> : null}
+            {!chatGroupId ? <HostRenterGender renterId={conv?.participant?.id} style={{ flexShrink: 0 }} /> : null}
             {effectiveListingId ? (
               <Pressable
                 accessibilityRole="link"
                 onPress={() => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } }}
                 testID="chat-listing-link"
-                style={{ maxWidth: '100%' }}
+                style={{ maxWidth: '100%', flexShrink: 0 }}
               >
                 <Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                   {`Listing: ${effectiveListingTitle || 'View listing'}${roomLabel ? ` · ${roomLabel}` : ''}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}`}

@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat, groupIdForChat } from '../../utils/chatRoute';
@@ -2614,6 +2615,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
                     <PlanBadge plan={otherUserPlan} size={15} />
                   </View>
                   <VerificationBadgesFor userId={otherUser.id} compact />
+                  <HostRenterGender renterId={otherUser.id} style={{ flexShrink: 0 }} />
                   {chatHostInfo ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
                       {chatHostInfo.hostType === 'agent' && chatHostInfo.isVerifiedAgent ? (

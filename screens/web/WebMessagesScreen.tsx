@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { a11yState } from '../../utils/a11y';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
 import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar';
@@ -927,6 +928,7 @@ export default function WebMessagesScreen() {
                     <Text style={{ fontWeight: '700', color: M3.ink, fontSize: 17, flexShrink: 1 }} numberOfLines={1} ellipsizeMode="tail">{displayNameOf(activeConv?.participant, 'Unknown')}</Text>
                     <VerifiedIcon verified={!!otherUserId && isVerifiedStatus(verifiedMap[otherUserId])} />
                   </View>
+                  {!activeConv?.isGroup ? <HostRenterGender renterId={otherUserId} style={{ flexShrink: 0 }} /> : null}
                   <Text testID="messages-listing-link" style={{ fontSize: 14, color: M3.secondary }} numberOfLines={1} ellipsizeMode="tail">
                     {activeConv?.isGroup
                       ? (activeConv.memberCount ? 'Group chat · ' + activeConv.memberCount + ' members' : 'Group chat')
@@ -944,8 +946,8 @@ export default function WebMessagesScreen() {
                       participantId: activeConv?.isGroup ? undefined : otherUserId,
                       groupId: activeConv?.groupId || undefined,
                       listingId: activeConv?.listingId || undefined,
-                      participantName: activeConv?.isGroup ? undefined : (activeConv?.participant?.name || undefined),
-                      groupName: activeConv?.isGroup ? (activeConv?.participant?.name || undefined) : undefined,
+                      participantName: activeConv?.isGroup ? undefined : (displayNameOf(activeConv?.participant, '') || undefined),
+                      groupName: activeConv?.isGroup ? (displayNameOf(activeConv?.participant, '') || undefined) : undefined,
                       listingTitle: activeConv?.listingTitle || undefined,
                     });
                   } catch { /* no-op */ }
@@ -1141,8 +1143,7 @@ export default function WebMessagesScreen() {
     />
 
     <ReportBlockSheet
-      testID="group-chat-report-block"
-      visible={groupSafetyOpen && !!activeConv?.isGroup && !!activeConv?.groupId}
+      visible={groupSafetyOpen && !!activeConv?.isGroup && !!activeConv?.groupId} // testID="group-chat-report-block"
       onClose={() => setGroupSafetyOpen(false)}
       userName={(activeConv as any)?.groupName || 'this group'}
       type="group"
