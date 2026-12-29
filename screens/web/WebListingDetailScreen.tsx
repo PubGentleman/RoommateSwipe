@@ -854,11 +854,6 @@ export default function WebListingDetailScreen() {
         <ShareToGroupButton listingId={property.id} listing={{ id: property.id, title: property.title, rent: (property as any).price ?? (property as any).rent, neighborhood: property.neighborhood, city: (property as any).city }} variant="row" />
       ) : null}
       <Button label="Report this listing" onPress={openReport} variant="ghost" full />
-      <Pressable onPress={openFairHousing} style={[st.footerRow, { borderBottomWidth: 0 }]} accessibilityRole="link" accessibilityLabel="Fair Housing">
-        <Feather name="shield" size={16} color={D3.link} />
-        <Text style={[st.footerText, { color: D3.link }]}>Fair Housing</Text>
-        <Feather name="chevron-right" size={16} color={D3.muted} />
-      </Pressable>
     </View>
   );
 

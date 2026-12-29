@@ -1,16 +1,17 @@
 /**
- * Map tile sources (CTO-221, Dec 29 2026): Mapbox Static Tiles (raster, 256px, light-v11) with the previous
- * OpenStreetMap / CARTO tiles as automatic fallback.
+ * Map tile sources (CTO-221 / CTO-225, Dec 29 2026): Mapbox Static Tiles (@2x raster, custom Rhome Streets style)
+ * with OpenStreetMap / CARTO tiles as automatic fallback.
  *
  * Mapbox is used only when EXPO_PUBLIC_MAPBOX_TOKEN is set at build time. If a Mapbox tile answers 401, 403 or 429
- * (bad/blocked token or free-tier limit), the whole app switches to the previous tiles for the rest of the session.
+ * (bad/blocked token or free-tier limit), the whole app switches to the fallback tiles for the rest of the session.
  * The token is a public (pk.*) token and is visible in tile URLs by design.
  */
 import { useEffect, useState } from 'react';
+import { mapboxStyle, mapboxTileSuffix } from '../constants/mapTileStyle';
 
 export type TileProvider = 'mapbox' | 'fallback';
 
-export const MAPBOX_STYLE = 'mapbox/light-v11';
+export const MAPBOX_STYLE = mapboxStyle;
 export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const OSM_ATTRIBUTION_HTML = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 export const MAPBOX_ATTRIBUTION_HTML =
@@ -30,11 +31,11 @@ export function isMapboxTileUrl(url: string | undefined | null): boolean {
 }
 
 export function mapboxTileTemplate(token: string = getMapboxToken()): string {
-  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/256/{z}/{x}/{y}?access_token=' + encodeURIComponent(token);
+  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/256/{z}/{x}/{y}' + mapboxTileSuffix + '?access_token=' + encodeURIComponent(token);
 }
 
 export function mapboxTileUrl(z: number, x: number, y: number, token: string = getMapboxToken()): string {
-  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/256/' + z + '/' + x + '/' + y + '?access_token=' + encodeURIComponent(token);
+  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/256/' + z + '/' + x + '/' + y + mapboxTileSuffix + '?access_token=' + encodeURIComponent(token);
 }
 
 export function osmTileUrl(z: number, x: number, y: number): string {
@@ -113,7 +114,7 @@ export function useTileProvider(): TileProvider {
 
 /**
  * JavaScript snippet for Leaflet maps rendered inside HTML strings (WebView / iframe).
- * Adds the Mapbox layer when a token exists, otherwise the fallback layer; swaps to the fallback layer when a
+ * Adds the Mapbox @2x layer when a token exists, otherwise the fallback layer; swaps to the fallback layer when a
  * Mapbox tile fails and its status is 401/403/429.
  */
 export function leafletTileLayerSnippet(opts: { mapVar: string; fallbackUrl: string; fallbackAttribution?: string; token?: string }): string {
@@ -123,7 +124,7 @@ export function leafletTileLayerSnippet(opts: { mapVar: string; fallbackUrl: str
   var map=${opts.mapVar};
   var FB=${JSON.stringify(opts.fallbackUrl)}, FBATTR=${JSON.stringify(fbAttr)};
   var TOK=${JSON.stringify(token)};
-  var MB='https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/256/{z}/{x}/{y}?access_token='+encodeURIComponent(TOK);
+  var MB='https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/256/{z}/{x}/{y}${mapboxTileSuffix}?access_token='+encodeURIComponent(TOK);
   var MBATTR=${JSON.stringify(MAPBOX_ATTRIBUTION_HTML)};
   var layer=null, swapped=false, checked={};
   function addFallback(){ if(layer){try{map.removeLayer(layer)}catch(e){} } try{map.attributionControl&&map.attributionControl.remove()}catch(e){} layer=L.tileLayer(FB,{attribution:FBATTR,maxZoom:19}).addTo(map); if(FBATTR){try{L.control.attribution({prefix:false}).addTo(map)}catch(e){}} }
@@ -132,7 +133,7 @@ export function leafletTileLayerSnippet(opts: { mapVar: string; fallbackUrl: str
   if(!TOK){ addFallback(); return; }
   layer=L.tileLayer(MB,{attribution:MBATTR,maxZoom:19,tileSize:256}).addTo(map);
   try{ map.attributionControl.setPrefix(false); }catch(e){}
-  check('https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/256/0/0/0?access_token='+encodeURIComponent(TOK));
+  check('https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/256/0/0/0${mapboxTileSuffix}?access_token='+encodeURIComponent(TOK));
   layer.on('tileerror', function(ev){ check(ev && ev.tile && ev.tile.src); });
 })();`;
 }

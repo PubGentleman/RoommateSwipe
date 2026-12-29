@@ -15,10 +15,10 @@ describe('CTO-221 Mapbox tiles with OpenStreetMap fallback', () => {
 
   it('uses Mapbox 256px light-v11 tiles when a token is configured', () => {
     expect(currentTileProvider()).toBe('mapbox');
-    expect(mapboxTileTemplate()).toBe('https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/256/{z}/{x}/{y}?access_token=pk.test-token');
+    expect(mapboxTileTemplate()).toBe('https://api.mapbox.com/styles/v1/rhomeapp/cax3sn6l7kjrmndag4od21acm/tiles/256/{z}/{x}/{y}@2x?access_token=pk.test-token');
     const tiles = tilesForView(view, (z, x, y) => mapboxTileTemplate().replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)));
     expect(tiles.length).toBeGreaterThan(0);
-    expect(tiles.every((t) => t.url.startsWith('https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/256/15/'))).toBe(true);
+    expect(tiles.every((t) => t.url.startsWith('https://api.mapbox.com/styles/v1/rhomeapp/cax3sn6l7kjrmndag4od21acm/tiles/256/15/'))).toBe(true);
   });
 
   it('falls back to OpenStreetMap tiles when the token is missing', () => {

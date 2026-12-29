@@ -32,7 +32,9 @@ import {
   type ExploreAdvancedFilters,
 } from './_actions';
 import { useWebListings, isPetFriendly, type WebListing } from './_listings';
-import WebGoogleMap from '../../components/web/WebGoogleMap';
+import WebGoogleMap, { type PlacesPoiPin } from '../../components/web/WebGoogleMap';
+import { PLACES_SEARCH_PLACEHOLDER } from '../../constants/mapPinSpec';
+import { listingStations } from '../../utils/areaSpotlight';
 import { placesMapToggleLabel } from '../../utils/placesMapToggle';
 import { useSavedListings } from './hooks/useSavedListings';
 import {
@@ -205,6 +207,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   }, [topBarSearch, compactMobile]);
   const routeFocusId: string | undefined = (route.params as any)?.focusListingId;
   const [mapOpen, setMapOpen] = useState(!!routeFocusId);
+  const [visitedIds, setVisitedIds] = useState<Set<string>>(() => new Set());
+  const [selectedMapId, setSelectedMapId] = useState<string | null>(routeFocusId ?? null);
   useEffect(() => { if (routeFocusId) setMapOpen(true); }, [routeFocusId]);
   // Wide desktop keeps the list beside the map; narrower screens swap the list for the map.
   const showMap = mapOpen && width >= 1100;
@@ -744,34 +748,75 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     return l && typeof l.lat === 'number' && typeof l.lng === 'number' ? { lat: l.lat, lng: l.lng } : undefined;
   }, [focusListingId, filteredListings, listings]);
 
+  const activeMapPinId = selectedMapId || focusListingId || null;
+
   const realMapPins = useMemo(
     () => {
-      const pins: Array<{ id: string; lat: number; lng: number; label: string; onPress: () => void; focused?: boolean; popup?: string }> = displayListings
+      const handlePinPress = (id: string) => {
+        setVisitedIds((prev) => {
+          if (prev.has(id)) return prev;
+          const next = new Set(prev);
+          next.add(id);
+          return next;
+        });
+        setSelectedMapId(id);
+        onCardPress(id);
+      };
+      const pins: Array<{ id: string; lat: number; lng: number; label: string; onPress: () => void; focused?: boolean; selected?: boolean; visited?: boolean; popup?: string }> = displayListings
         .filter((l) => l.lat != null && l.lng != null && Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng)) && !(Number(l.lat) === 0 && Number(l.lng) === 0))
         .map((l) => ({
           id: l.id,
           lat: Number(l.lat),
           lng: Number(l.lng),
           label: l.price.replace('/mo', ''),
-          onPress: () => onCardPress(l.id),
+          visited: visitedIds.has(l.id),
+          selected: activeMapPinId === l.id,
+          onPress: () => handlePinPress(l.id),
         }));
-      // Pass 19: always show the focused listing ("View on map") with a highlighted pin + label, even if filters hide it.
       if (focusListingId) {
         const f: any = (listings as any[]).find((x: any) => x.id === focusListingId);
         if (f && typeof f.lat === 'number' && typeof f.lng === 'number' && !pins.some((p) => p.id === f.id)) {
-          pins.push({ id: f.id, lat: f.lat, lng: f.lng, label: String(f.price || '').replace('/mo', ''), onPress: () => onCardPress(f.id) });
+          pins.push({ id: f.id, lat: f.lat, lng: f.lng, label: String(f.price || '').replace('/mo', ''), visited: visitedIds.has(f.id), selected: true, onPress: () => handlePinPress(f.id) });
         }
         return pins.map((p) => {
           if (p.id !== focusListingId) return p;
           const l: any = (listings as any[]).find((x: any) => x.id === p.id) ?? {};
           const popup = [l.title || l.neighborhood, l.price].filter(Boolean).join(' · ');
-          return { ...p, focused: true, popup };
+          return { ...p, focused: true, selected: true, popup };
         });
       }
       return pins;
     },
-    [displayListings, focusListingId, listings],
+    [displayListings, focusListingId, activeMapPinId, visitedIds, listings],
   );
+
+  // Designer 04 §6: Places map POI pins show only for the selected listing at z15+.
+  const selectedMapPois: PlacesPoiPin[] = useMemo(() => {
+    if (!activeMapPinId) return [];
+    const target: any = (listings as any[]).find((x: any) => x.id === activeMapPinId);
+    if (!target || typeof target.lat !== 'number' || typeof target.lng !== 'number') return [];
+    const stations = listingStations({
+      id: target.id,
+      title: target.title || '',
+      neighborhood: target.neighborhood || '',
+      lat: target.lat,
+      lng: target.lng,
+      rent: target.rent || 0,
+      transitInfo: target.transitInfo ?? target.transit_info,
+    } as any);
+    return stations
+      .filter((st) => Number.isFinite(st.lat) && Number.isFinite(st.lng) && st.walkMin <= 15)
+      .map((st) => ({
+        id: 'poi-sub-' + st.name,
+        lat: st.lat!,
+        lng: st.lng!,
+        glyph: 'subway' as const,
+        name: st.name.replace(/\s*\([^)]*\)\s*$/, ''),
+        walkMin: st.walkMin,
+        lines: st.lines,
+        listingId: target.id,
+      }));
+  }, [activeMapPinId, listings]);
 
   useEffect(() => {
     if (!authUser?.id) {
@@ -895,7 +940,19 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             {mapToggle}
             <Pressable style={s.iconBtn} onPress={openNotifications}><Feather name="bell" size={18} color={C.ink2} /></Pressable>
-            <Pressable onPress={openProfile}><Avatar initials={initials} size={36} /></Pressable>
+            {authUser ? (
+              <Pressable onPress={openProfile}><Avatar initials={initials} size={36} /></Pressable>
+            ) : (
+              <Pressable
+                onPress={() => nav.navigate('Login' as any)}
+                accessibilityRole="button"
+                accessibilityLabel="Sign in"
+                testID="desktop-header-signin"
+                style={s.signInBtn}
+              >
+                <Text style={s.signInBtnText}>Sign in</Text>
+              </Pressable>
+            )}
           </View>
         </View>
 
@@ -903,6 +960,33 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
         {compactMobile ? (
           <View testID="mobile-discover-chrome" style={{ backgroundColor: MD.canvas }}>
+            {!authUser ? (
+              <View style={s.mobileSignedOutSearchWrap} testID="signed-out-mobile-search">
+                <View style={s.mobileSignedOutSearchBox}>
+                  <Feather name="search" size={18} color="#5F6368" />
+                  <TextInput
+                    placeholder={PLACES_SEARCH_PLACEHOLDER}
+                    placeholderTextColor="#5F6368"
+                    value={search}
+                    onChangeText={(q) => { setMobileDiscoverSearch(q); onSearchChange(q); }}
+                    returnKeyType="search"
+                    accessibilityLabel="Search places"
+                    testID="signed-out-mobile-search-input"
+                    style={s.mobileSignedOutSearchInput}
+                  />
+                  {search.trim().length > 0 ? (
+                    <Pressable
+                      onPress={() => { setMobileDiscoverSearch(''); onSearchChange(''); }}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear search"
+                    >
+                      <Feather name="x" size={16} color="#111111" />
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
             <MobileDiscoverFilterStrip
               count={mobileFilterCount + (mobileHood ? 1 : 0) + (mobileMoveIn !== 'any' ? 1 : 0) + (mobileCommute !== 'any' ? 1 : 0) + (mobileRoomType ? 1 : 0)}
               onOpenFilters={openFilters}
@@ -921,7 +1005,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         <View style={[s.search, isNarrow && { paddingHorizontal: 14, paddingVertical: compactMobile ? 8 : 12 }]}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%' }}>
             <TextInput
-              placeholder={compactMobile ? "Search NYC rooms" : isNarrow ? "Search NYC" : "Search neighborhoods or areas"}
+              placeholder={PLACES_SEARCH_PLACEHOLDER}
               placeholderTextColor={C.ink4}
               value={search}
               onChangeText={onSearchChange}
@@ -975,11 +1059,13 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                     <Pressable
                       key={c.key}
                       onPress={c.remove}
+                      hitSlop={4}
+                      accessibilityRole="button"
                       accessibilityLabel={`Remove ${c.label} filter`}
                       style={s.activeChip}
                     >
                       <Text style={s.activeChipText}>{c.label}</Text>
-                      <Feather name="x" size={12} color={C.primaryDark} />
+                      <Feather name="x" size={14} color="#111111" />
                     </Pressable>
                   ))}
                 </View>
@@ -1006,7 +1092,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             so on mobile /explore it never collapses to a sliver at max scroll. */}
         {fullMap ? (
           <View testID="places-map" style={[s.fullMapPane, flowLayout ? { height: Math.max(380, windowHeight - (compactMobile ? 190 : 260)) } : { flex: 1, minHeight: 380 }]}>
-            <WebGoogleMap pins={realMapPins} zoom={focusCenter ? 15 : 12} center={focusCenter} fitPins />
+            <WebGoogleMap pins={realMapPins} selectedPois={selectedMapPois} zoom={focusCenter ? 15 : 12} center={focusCenter} fitPins isMobile={compactMobile} />
           </View>
         ) : (
         <ListingScroll mobileFlow={flowLayout} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom, compactMobile && { paddingHorizontal: 16, paddingTop: 6, gap: 14 }]}>
@@ -1044,15 +1130,41 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </Pressable>
             </View>
           ) : filteredListings.length === 0 ? (
-            <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
-              <Text style={{ fontSize: 14, color: C.ink3 }}>
-                {tab === 'saved'
-                  ? 'You haven\u2019t saved any listings yet. Tap Save on a listing to keep it here.'
-                  : listings.length === 0
-                    ? 'No listings available yet.'
-                    : 'No listings match those filters.'}
-              </Text>
-            </View>
+            tab === 'saved' ? (
+              <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
+                <Text style={{ fontSize: 14, color: C.ink3 }}>
+                  You haven{'\u2019'}t saved any listings yet. Tap Save on a listing to keep it here.
+                </Text>
+              </View>
+            ) : listings.length === 0 ? (
+              <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
+                <Text style={{ fontSize: 14, color: C.ink3 }}>No listings available yet.</Text>
+              </View>
+            ) : (
+              <View style={s.emptyCard} testID="places-empty-state">
+                <Text style={s.emptyTitle}>No places match</Text>
+                <Text style={s.emptyBody}>Try removing a filter or searching a nearby area.</Text>
+                <Pressable
+                  onPress={() => {
+                    clearAllAdvanced();
+                    setActiveQuick([]);
+                    setActiveType('');
+                    setMobileHood(null);
+                    setMobileRoomType(null);
+                    setMobileMoveIn('any');
+                    setMobileCommute('any');
+                    setMobileDiscoverSearch('');
+                    onSearchChange('');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear filters"
+                  testID="places-clear-filters-btn"
+                  style={s.emptyClearBtn}
+                >
+                  <Text style={s.emptyClearBtnText}>Clear filters</Text>
+                </Pressable>
+              </View>
+            )
           ) : null}
           {lastPassed && tab === 'all' ? (
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10, marginBottom: 12, borderWidth: 1, borderColor: dc.rule, backgroundColor: dc.surface }}>
@@ -1140,7 +1252,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   }
                   setTourListing(l);
                 }}
-                primaryLabel={whole ? 'Request a tour' : interested ? 'Interested' : "I'm interested"}
+                primaryLabel={interested ? 'Interested' : "I'm interested"}
                 primaryDone={!whole && interested}
                 style={[compactMobile ? { width: '100%' } : listingCardWidth(marketCols), { marginBottom: 8 }]}
                 testID={'listing-card-' + l.id}
@@ -1193,7 +1305,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
       {showMap ? (
         <View style={s.mapPane} testID="places-map">
-          <WebGoogleMap pins={realMapPins} zoom={focusCenter ? 15 : 12} center={focusCenter} fitPins />
+          <WebGoogleMap pins={realMapPins} selectedPois={selectedMapPois} zoom={focusCenter ? 15 : 12} center={focusCenter} fitPins isMobile={false} />
         </View>
       ) : showMarketRail ? (
         <View style={s.marketRail} testID="discover-right-rail">
@@ -1669,10 +1781,41 @@ const s = StyleSheet.create({
   activeChipsLabel: { fontSize: 14, fontWeight: '700', color: C.ink3, letterSpacing: 0.4, textTransform: 'uppercase' },
   activeChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
-    backgroundColor: C.primaryLight, borderWidth: 1, borderColor: 'rgba(255,107,91,0.25)',
+    minHeight: 36, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999,
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(17,17,17,0.12)',
   },
-  activeChipText: { fontSize: 14, fontWeight: '700', color: C.primaryDark },
+  activeChipText: { fontSize: 14, fontWeight: '700', color: '#111111' },
+  signInBtn: {
+    minHeight: 40, paddingHorizontal: 14, borderRadius: 999,
+    borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  signInBtnText: { fontSize: 14, fontWeight: '700', color: '#111111' },
+  mobileSignedOutSearchWrap: {
+    paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4, backgroundColor: MD.canvas,
+  },
+  mobileSignedOutSearchBox: {
+    minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFFFFF',
+    borderWidth: 1, borderColor: 'rgba(17,17,17,0.14)',
+  },
+  mobileSignedOutSearchInput: {
+    flex: 1, minHeight: 44, fontSize: 16, color: '#111111',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
+  },
+  emptyCard: {
+    width: '100%', maxWidth: 420, marginHorizontal: 'auto' as any, marginVertical: 20,
+    padding: 24, borderRadius: 16, backgroundColor: '#FFFFFF',
+    borderWidth: 1, borderColor: 'rgba(17,17,17,0.12)', alignItems: 'center', gap: 8,
+  },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#111111', textAlign: 'center' },
+  emptyBody: { fontSize: 14, color: '#5F6368', textAlign: 'center', lineHeight: 20 },
+  emptyClearBtn: {
+    marginTop: 8, minHeight: 44, paddingHorizontal: 18, borderRadius: 999,
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  emptyClearBtnText: { fontSize: 14, fontWeight: '700', color: '#111111' },
   saveSearchBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
