@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 /**
@@ -7,7 +7,7 @@ import { Feather } from '@expo/vector-icons';
  * per-member pills on the host group detail.
  *
  * ALL visual styling lives in HOST_SCORE_PILL below. Values are Designer's spec, applied exactly:
- * /home/box/shared/roommateswipe/host-score-pill-1229/build/score.css (.spill, .spill.onwhite, .spill.empty)
+ * /home/box/shared/roommateswipe/host-score-pill-1229/HOST-SCORE-PILL-SPEC.md (.spill, .spill.onwhite, .spill.empty)
  * Overlay chip: neutral white / #111. Never coral, never amber.
  */
 export const HOST_SCORE_PILL = {
@@ -20,7 +20,7 @@ export const HOST_SCORE_PILL = {
   fontWeight: '600' as const,
   pctWeight: '700' as const,
   borderColor: 'rgba(17,17,17,0.08)',
-  borderWidth: Platform.OS === 'ios' ? 0.5 : 1,
+  borderWidth: Platform.OS === 'ios' ? StyleSheet.hairlineWidth : 1,
   // overlay (on photos / media)
   overlayBg: '#FFFFFF',
   overlayText: '#111111',
@@ -36,10 +36,10 @@ export const HOST_SCORE_PILL = {
   // loading skeleton
   skeletonBg: '#E6E8EC',
   skeletonWidth: 112,
-  /** Below this width the spec swaps to the short label ("fit" / "Pi"). */
-  shortBelowWidth: 360,
 } as const;
 
+// Web: role="img". React Native: accessibilityRole "text" (Designer spec, Accessibility labels).
+const PILL_ROLE = (Platform.OS === 'web' ? 'image' : 'text') as any;
 const FONT = Platform.OS === 'web' ? ({ fontFamily: 'Inter, system-ui, sans-serif' } as any) : null;
 
 export type HostScorePillSurface = 'overlay' | 'onwhite';
@@ -58,7 +58,6 @@ export function HostScorePill({
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { width } = useWindowDimensions();
   const onWhite = surface === 'onwhite';
 
   if (loading) {
@@ -66,7 +65,7 @@ export function HostScorePill({
       <View
         style={[st.base, st.skeleton, onWhite ? st.skeletonOnWhite : null, style]}
         testID={testID ? testID + '-loading' : undefined}
-        accessibilityRole="image"
+        accessible accessibilityRole={PILL_ROLE}
         accessibilityLabel="Loading score"
       />
     );
@@ -75,7 +74,7 @@ export function HostScorePill({
 
   if (label === 'Not enough Pi answers yet') {
     return (
-      <View style={[st.base, st.empty, style]} testID={testID} accessibilityRole="image" accessibilityLabel={label}>
+      <View style={[st.base, st.empty, style]} testID={testID} accessible accessibilityRole={PILL_ROLE} accessibilityLabel={label}>
         <Feather name="info" size={HOST_SCORE_PILL.emptyIconSize} color={HOST_SCORE_PILL.emptyText} />
         <Text style={[st.text, st.emptyText]} numberOfLines={1}>{label}</Text>
       </View>
@@ -83,20 +82,19 @@ export function HostScorePill({
   }
 
   const m = /^(\d+%)\s+(Pi Match|Listing fit)(.*)$/.exec(label);
-  const short = width < HOST_SCORE_PILL.shortBelowWidth;
-  const aria = m ? `${m[1].replace('%', '')} percent ${m[2].toLowerCase()}${m[3] || ''}` : label;
+  const aria = m ? `${m[1].replace('%', '')} percent ${m[2] === 'Pi Match' ? 'Pi Match' : 'listing fit'}${m[3] || ''}` : label;
   return (
     <View
       style={[st.base, onWhite ? st.onWhite : st.overlay, style]}
       testID={testID}
-      accessibilityRole="image"
+      accessible accessibilityRole={PILL_ROLE}
       accessibilityLabel={aria}
     >
       {m ? (
         <>
           <Text style={[st.text, st.pct, onWhite ? st.onWhiteText : st.overlayText]} numberOfLines={1}>{m[1]}</Text>
           <Text style={[st.text, onWhite ? st.onWhiteText : st.overlayText]} numberOfLines={1}>
-            {short ? (m[2] === 'Listing fit' ? 'fit' : 'Pi') : m[2]}{m[3] || ''}
+            {m[2]}{m[3] || ''}
           </Text>
         </>
       ) : (
@@ -110,7 +108,7 @@ const shadow = (css: string): ViewStyle =>
   Platform.OS === 'web'
     ? ({ boxShadow: css } as any)
     : Platform.OS === 'android'
-      ? { elevation: 3 }
+      ? { elevation: 2 }
       : { shadowColor: '#111111', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.18, shadowRadius: 8 };
 
 const st = StyleSheet.create({
@@ -123,7 +121,7 @@ const st = StyleSheet.create({
     borderRadius: HOST_SCORE_PILL.radius,
     borderWidth: HOST_SCORE_PILL.borderWidth,
     borderColor: HOST_SCORE_PILL.borderColor,
-    flexShrink: 1,
+    flexShrink: 0,
     maxWidth: '100%',
     alignSelf: 'flex-start',
   },

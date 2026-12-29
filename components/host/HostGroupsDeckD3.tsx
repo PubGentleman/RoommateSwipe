@@ -687,7 +687,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
             {currentGroup.members.slice(0, 2).map((m) => (
               <View key={m.id} style={st.mosaicTile}>
                 {m.photo ? (
-                  <Image source={{ uri: m.photo }} style={st.mosaicImg} resizeMode="cover" />
+                  <Image source={{ uri: m.photo }} style={[st.mosaicImg, Platform.OS === 'web' ? ({ objectPosition: 'center 20%' } as any) : null]} resizeMode="cover" />
                 ) : (
                   <View style={[st.mosaicImg, st.mosaicFallback]}>
                     <Text style={st.mosaicInitials}>{m.initials}</Text>
@@ -711,9 +711,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
             ) : null}
 
             {/* Top pills: group type + coral Pi Match badge */}
-            <View style={st.mosaicTopBar}>
+            <View style={[st.mosaicTopBar, width < 340 ? st.mosaicTopBarNarrow : null]}>
               <View style={[st.whitePill, st.oChip]}>
-                <Feather name="users" size={15} color={HOST_D3.ink} />
+                {width < 340 ? null : <Feather name="users" size={15} color={HOST_D3.ink} />}
                 <Text style={[st.whitePillText, st.oChipText]}>{currentGroup.groupType}</Text>
               </View>
               {currentScoreLabel ? (
@@ -1211,8 +1211,13 @@ const st = StyleSheet.create({
   mosaicWrap: { width: '100%', height: 240, flexDirection: 'row', backgroundColor: HOST_D3.canvas, position: 'relative' },
   mosaicTile: { flex: 1, height: '100%', position: 'relative', borderRightWidth: 1, borderRightColor: '#FFFFFF' },
   mosaicImg: { width: '100%', height: '100%' },
-  mosaicFallback: { backgroundColor: HOST_D3.tint, alignItems: 'center', justifyContent: 'center' },
-  mosaicInitials: { ...DISPLAY_FONT, fontSize: 28, fontWeight: '800', color: HOST_D3.ink },
+  // Designer host-score-pill-1229: no-photo tile #E6E8EC with a 56px white initials circle.
+  mosaicFallback: { backgroundColor: '#E6E8EC', alignItems: 'center', justifyContent: 'center' },
+  mosaicInitials: {
+    ...DISPLAY_FONT, fontSize: 20, fontWeight: '800', color: '#111111', width: 56, height: 56, borderRadius: 28,
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', textAlign: 'center',
+    lineHeight: 54, overflow: 'hidden',
+  },
   nameplate: {
     position: 'absolute',
     bottom: 8,
@@ -1256,11 +1261,13 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   openSpotTileText: { fontSize: 14, lineHeight: 18, fontWeight: '600', color: HOST_D3.ink, textAlign: 'center' },
+  mosaicTopBarNarrow: { top: 8, left: 8, right: 8 },
   mosaicTopBar: {
     position: 'absolute',
-    top: 10,
-    left: 10,
-    right: 10,
+    top: 12,
+    left: 12,
+    right: 12,
+    zIndex: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
