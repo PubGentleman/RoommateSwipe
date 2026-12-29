@@ -159,7 +159,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                     <View style={styles.lockedCategories}>
                       <Feather name="lock" size={16} color={palette.amber} />
                       <Text style={styles.lockedText}>
-                        Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                        Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.
                       </Text>
                     </View>
                   ) : null}
@@ -195,7 +195,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                 ) : !isPremium ? (
                   <View style={styles.aiLockedSection}>
                     <Feather name="lock" size={18} color={palette.amber} />
-                    <Text style={styles.aiLockedText}>Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
+                    <Text style={styles.aiLockedText}>Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.</Text>
                   </View>
                 ) : null}
               </>

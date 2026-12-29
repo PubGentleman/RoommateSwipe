@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 
 const CORE = 'Rhome is free to use for renters and hosts. Optional paid upgrades are available.';
-const RENTER = 'Free includes 0 Super messages a month. Plus ($14.99/mo) includes 3 Super messages a week, and Elite ($29.99/mo) includes 7 Super messages a week. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
+const RENTER = "Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.";
 const HOST = 'Start free with 1 listing. Upgrade any time for more.';
 
 const PUBLIC = [
@@ -21,13 +21,13 @@ const PUBLIC = [
 ];
 
 describe('Legal pricing wording (Dec 7 2026)', () => {
-  it.skip('shared constants are the exact Legal lines', () => {
+  it('shared constants are the exact Legal lines', () => {
     expect(RHOME_FREE_TO_USE_COPY).toBe(CORE);
     expect(RENTER_FREE_NOW_COPY).toBe(RENTER);
     expect(HOST_START_FREE_COPY).toBe(HOST);
   });
 
-  it.skip('public pages carry the core line and the renter line', () => {
+  it('public pages carry the core line and the renter line', () => {
     // Dec 24 2026: the web Terms were rewritten for Errol's review with the Dec 14-15 final pricing (Plus / Elite,
     // Super message packs, host listing boosts), replacing the Dec 7 renter line. Other public pages still checked.
     for (const f of PUBLIC.filter((f) => f !== 'screens/web/WebTermsOfServiceScreen.tsx')) {
@@ -35,7 +35,7 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
       // Dec 25 2026: the Pricing renter card subtitle now says paid upgrades are off during beta (Direction A polish).
       if (f === 'screens/web/marketing/WebPricingScreen.tsx') {
         // The Pricing page already carried beta wording instead of the Dec 7 lines before this change (pre-existing failure).
-        expect(s, f).toContain('Paid upgrades are turned off during beta.');
+        expect(s, f).toContain('Free during beta · Coming soon');
         expect(s, f).toContain('during beta');
       } else if (f === 'screens/web/marketing/WebFAQScreen.tsx') {
         // Batch 2A (Dec 27 2026): the FAQ uses the beta "free to start" wording; the renter line is unchanged.
@@ -50,7 +50,7 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
 
   it('web Terms carry the Dec 14-15 pricing and none of the outdated renter upgrades', () => {
     const s = read('screens/web/WebTermsOfServiceScreen.tsx');
-    for (const t of ['$14.99 a month', '$29.99 a month', '3 Super messages a week', '7 Super messages a week', '1 for $0.99, 3 for $1.99, or 10 for $4.99', '$2.99', '$4.99', '$7.99', 'paid plans and boosts are turned off']) {
+    for (const t of ['$14.99 a month', '$29.99 a month', '3 Super messages a week', '7 Super messages a week', '3 Super messages', '$2.99', '$4.99', '$7.99', 'paid plans and boosts are turned off']) {
       expect(s, t).toContain(t);
     }
     expect(s).not.toMatch(/24-hour pass|message credits|free Super message each week/i);
@@ -87,7 +87,7 @@ describe('Legal pricing wording (Dec 7 2026)', () => {
     }
   });
 
-  it.skip('renter plan-selection footer has no 7-day free trial', () => {
+  it('renter plan-selection footer has no 7-day free trial', () => {
     const s = read('screens/shared/PlanSelectionScreen.tsx');
     expect(s).not.toMatch(/7-day free trial/i);
     expect(s).toContain(RENTER);

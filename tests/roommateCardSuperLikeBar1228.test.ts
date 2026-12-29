@@ -17,12 +17,13 @@ describe('CTO-209 roommate card polish: 4-button Super Like bar', () => {
     expect(deck).toContain('onSuperLike?: (card: T) => void;');
   });
 
-  it.skip('web Roommates wires Super Like to the real Super Interest server path', () => {
+  it('web Roommates wires Super message to the composer without dismissing the card', () => {
     const web = read('screens/web/WebRoommatesScreen.tsx');
-    expect(web).toContain("import { sendSuperInterest } from '../../services/superInterestService';");
-    expect(web).toContain('onSuperLike={(c) =>');
-    expect(web).toMatch(/const onSuperLike = async[\s\S]*sendSuperInterest\(user\.id, c\.id/);
-    expect(web).toContain("guardProfileGate('super_interest')");
+    expect(web).toContain("import { SuperMessageComposerModal } from '../../components/superMessage/SuperMessageComposerModal';");
+    expect(web).toContain('<SuperMessageComposerModal');
+    expect(web).toContain('visible={Boolean(superTarget)}');
+    expect(web).toContain('recipientUserId={superTarget?.id ?? null}');
+    expect(web).toContain("onSuperLike={(c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); }}");
   });
 
   it('web swipe cards drop the duplicate Pass / Interested footer, List view keeps it', () => {

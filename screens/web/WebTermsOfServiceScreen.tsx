@@ -51,7 +51,7 @@ const SECTIONS = [
       'Renters can use Rhome for free: browse, send "I\'m Interested," message hosts (with anti-spam limits only) and see a blurred preview of Roommates.',
       'Rhome Plus is $14.99 a month and includes 50 swipes a day, unlimited matches and 1:1 roommate chats, 1 group created (joining other groups is unlimited), 25 Pi questions a day, basic filters and 3 Super messages a week.',
       'Rhome Elite is $29.99 a month and includes unlimited swipes and undo, seeing who liked you, unlimited groups, 200 Pi questions a day with full insights, priority placement, 1 free boost a month, advanced filters, read receipts and 7 Super messages a week.',
-      'Super messages included with a plan reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.',
+      'Super messages are free during beta and do not use credits. Weekly Super messages included with a plan reset Monday at midnight ET and do not roll over. Packs cost $2.99 for 3 Super messages or $7.99 for 10 (Free during beta · Coming soon); purchased pack messages do not expire.',
       'Hosts can boost a listing for 24 hours for $2.99, 3 days for $4.99, or 7 days for $7.99.',
       'During the free invite-only beta, paid plans and boosts are turned off. When they are turned on, purchases on the web are billed by Stripe and purchases in the iOS app are billed by Apple through In-App Purchase. Prices are shown before you buy.',
     ],

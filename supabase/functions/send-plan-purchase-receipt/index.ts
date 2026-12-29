@@ -1,5 +1,11 @@
+// @ts-ignore -- Deno runtime dependency resolved by Supabase.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { weeklyAllowanceForPlan } from '../_shared/superMessageCatalog.ts';
+
+declare const Deno: {
+  env: { get(key: string): string | undefined };
+  serve(handler: (req: Request) => Response | Promise<Response>): void;
+};
 
 const admin = createClient(
   Deno.env.get('SUPABASE_URL')!,

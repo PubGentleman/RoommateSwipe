@@ -1029,7 +1029,7 @@ const RoommatesScreenInner = () => {
     if (action === 'superlike') {
       const superLikeCheck = canSuperLike();
       if (!superLikeCheck.canSuperLike) {
-        showAlert({ title: 'Super message', message: "Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
+        showAlert({ title: 'Super message', message: "Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99." });
         return;
       }
       await useSuperLike();
@@ -1241,7 +1241,7 @@ const RoommatesScreenInner = () => {
     }
     const check = canSendSuperInterest();
     if (!check.canSend) {
-      showAlert({ title: 'Super message', message: "Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
+      showAlert({ title: 'Super message', message: "Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99." });
       return;
     }
     // Server-side send (draft 75): spends the free weekly / monthly or a paid credit and inserts the card.
@@ -1250,7 +1250,7 @@ const RoommatesScreenInner = () => {
     const shownSuperScore = (currentProfile as any)?.compatibility;
     const serverResult = await sendSuperInterestServer(currentProfile.id, typeof shownSuperScore === 'number' ? shownSuperScore : null);
     if (!serverResult.ok) {
-      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) showAlert({ title: 'Super message', message: "Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
+      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) showAlert({ title: 'Super message', message: "Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99." });
       else showAlert({ title: 'Super message', message: serverResult.message });
       return;
     }
@@ -2049,7 +2049,7 @@ const RoommatesScreenInner = () => {
         >
           <Feather name="zap" size={14} color={palette.coral} />
           <ThemedText style={styles.lockedBestMatchText}>
-            Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+            Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2930,7 +2930,7 @@ const RoommatesScreenInner = () => {
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.caption, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.md }]}>
-                Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.
               </ThemedText>
               <Pressable
                 style={[styles.vipUpgradeButton, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: palette.coral, marginBottom: Spacing.sm }]}

@@ -23,6 +23,7 @@ import {
   type SuperMessagePack,
   type SuperMessagePackId,
 } from '../../constants/superMessageCopy';
+import { SuperMessagePackPreview } from './SuperMessagePackPreview';
 import {
   getMySuperMessageBalance,
   purchaseSuperMessagePack,
@@ -126,7 +127,10 @@ export function SuperMessageComposerModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [visible, onClose]);
 
-  const charging = chargingProp ?? balance?.chargingEnabled ?? false;
+  // Fail closed: purchases are available only when the server and the caller both allow them.
+  const charging =
+    (chargingProp ?? balance?.chargingEnabled ?? false) === true &&
+    (balance === null || balance.chargingEnabled === true);
   const dailyLimit = balance?.dailyLimit ?? SUPER_MESSAGE_DAILY_LIMIT;
   const dailyRemaining = balance?.dailyRemaining ?? dailyLimit;
   const weeklyRemaining = balance?.weeklyRemaining ?? 0;
@@ -140,7 +144,7 @@ export function SuperMessageComposerModal({
   const isOutOfCredits = charging && balance !== null && !isDailyCapped && totalRemaining <= 0;
 
   const needsListing = isHostSender && !selectedListingId;
-  const sendDisabled = submitting || Boolean(clientError) || needsListing;
+  const sendDisabled = submitting || Boolean(clientError) || needsListing || isDailyCapped || isOutOfCredits;
 
   const handleSend = async () => {
     if (sendDisabled) return;
@@ -172,6 +176,7 @@ export function SuperMessageComposerModal({
   };
 
   const handleBuyPack = async (pack: SuperMessagePack) => {
+    if (!charging) return;
     setBuyingPack(true);
     try {
       const outcome = await purchaseSuperMessagePack(pack.id, charging);
@@ -210,6 +215,11 @@ export function SuperMessageComposerModal({
       </View>
       <Text style={st.plainText}>{SUPER_MESSAGE_COPY.dailyLimitReset}</Text>
       <Text style={[st.plainText, { marginTop: 8 }]}>{SUPER_MESSAGE_COPY.dailyLimitBody}</Text>
+      {!charging ? (
+            <Pressable onPress={() => setSubView('packs')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} testID="super-view-packs-btn">
+              <Text style={[st.plainText, { textDecorationLine: 'underline', color: INK }]}>View Super message packs</Text>
+            </Pressable>
+      ) : null}
       <Pressable onPress={onClose} style={[st.primaryBtn, { marginTop: 20 }]} testID="super-daily-cap-got-it">
         <Text style={st.primaryBtnText}>{SUPER_MESSAGE_COPY.dailyLimitClose}</Text>
       </Pressable>
@@ -247,6 +257,7 @@ export function SuperMessageComposerModal({
   );
 
   const renderPacksSheet = () => {
+    if (!charging) return <SuperMessagePackPreview onClose={() => setSubView('composer')} />;
     const selectedPack = SUPER_MESSAGE_PACKS.find((p) => p.id === selectedPackId) ?? SUPER_MESSAGE_PACKS[0];
     return (
       <View style={st.body} testID="super-message-pack-sheet">
@@ -442,6 +453,9 @@ export function SuperMessageComposerModal({
             <Text style={st.plainText} testID="super-daily-left">
               {SUPER_MESSAGE_COPY.dailyLeftLine(dailyRemaining, dailyLimit)}
             </Text>
+            <Pressable onPress={() => setSubView('packs')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} testID="super-view-packs-btn">
+              <Text style={[st.plainText, { textDecorationLine: 'underline', color: INK }]}>View Super message packs</Text>
+            </Pressable>
           </>
         )}
       </View>
@@ -480,9 +494,9 @@ export function SuperMessageComposerModal({
             </View>
           ) : subView === 'packs' ? (
             renderPacksSheet()
-          ) : subView === 'pack_success' ? (
+          ) : charging && subView === 'pack_success' ? (
             renderPackSuccess()
-          ) : subView === 'pack_failed' ? (
+          ) : charging && subView === 'pack_failed' ? (
             renderPackFailed()
           ) : isDailyCapped ? (
             renderDailyCap()

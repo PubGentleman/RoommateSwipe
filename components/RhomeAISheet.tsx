@@ -962,7 +962,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           <View style={styles.upgradeNudge}>
             <Feather name="zap" size={13} color="#FFD700" />
             <Text style={styles.upgradeNudgeText}>
-              You've used {cardsUsed} of {cardLimit} interest cards today. Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+              You've used {cardsUsed} of {cardLimit} interest cards today. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.
             </Text>
           </View>
         ) : null}

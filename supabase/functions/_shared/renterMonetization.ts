@@ -86,7 +86,7 @@ export const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** Copy for renter upgrade mentions once profile boosts / Super Interests are live. */
 export const RENTER_UPGRADES_LIVE_COPY =
-  'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
+  'Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.';
 export const RENTER_UPGRADES_LIVE_SHORT = 'Profile boosts available';
 
 /** Production switches for the 24-Hour Pass and message credits. Went ON Dec 7 2026 9:02 PM ET.
@@ -147,5 +147,5 @@ export const ONE_TIME_CHARGE_LABEL = 'One-time charge, not a subscription';
 
 /** Legal's full renter line (Dec 7 2026), now that every item in it can be bought. */
 export const RENTER_UPGRADES_FULL_COPY =
-  'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
+  'Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.';
 

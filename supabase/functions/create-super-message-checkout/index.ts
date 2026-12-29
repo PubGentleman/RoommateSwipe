@@ -1,6 +1,13 @@
+// @ts-ignore -- Deno runtime dependency resolved by Supabase.
 import Stripe from 'npm:stripe@17.5.0';
+// @ts-ignore -- Deno runtime dependency resolved by Supabase.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getSuperMessagePack } from '../_shared/superMessageCatalog.ts';
+
+declare const Deno: {
+  env: { get(key: string): string | undefined };
+  serve(handler: (req: Request) => Response | Promise<Response>): void;
+};
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, { apiVersion: '2023-10-16' });
 const ALLOWED_HOSTS = new Set(['rhomeapp.io', 'www.rhomeapp.io', 'localhost', '127.0.0.1']);
