@@ -9,6 +9,8 @@ import { AdminError, AdminErrorCode, adminErrorMessage, canAdminWrite, classifyA
 import type { AdminRole } from '../../../services/adminConsoleService';
 import { AdminActionKey, AdminTabKey, canAccessTab, canMutate, normalizeAdminRole } from '../../../utils/adminPermissions';
 import { A, Btn, Card, H3, Small, Sub } from './_shell';
+import { AdminMfaEnrollScreen } from './AdminMfaScreens';
+import { resolveAdminMfaGate, verifiedTotpFactors, type AdminMfaGateState } from '../../../utils/adminMfaGate';
 
 interface AdminCtx {
   role: AdminRole;
@@ -18,6 +20,10 @@ interface AdminCtx {
   displayName: string | null;
   canAccessTab: (tab: AdminTabKey) => boolean;
   canMutate: (action: AdminActionKey) => boolean;
+  /** MFA gate state for this session (enroll / challenge / ready). */
+  mfaState: AdminMfaGateState;
+  /** Re-reads factors and assurance level after enroll or challenge. */
+  refreshMfa: () => Promise<void>;
   /** Runs a write; if the server says the sign-in is too old, asks for the password once and retries. */
   write: <T>(fn: () => Promise<T>) => Promise<T>;
 }
@@ -121,6 +127,31 @@ export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.Rea
   const { user } = useAuth();
   const { loading, whoami } = useAdminRole();
   const [reauth, setReauth] = useState(false);
+  const [mfaState, setMfaState] = useState<AdminMfaGateState | 'loading'>('loading');
+
+  const refreshMfa = useCallback(async () => {
+    try {
+      const [{ data: factors }, { data: aal }] = await Promise.all([
+        supabase.auth.mfa.listFactors(),
+        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+      ]);
+      setMfaState(resolveAdminMfaGate({
+        verifiedTotpCount: verifiedTotpFactors(factors as any).length,
+        currentLevel: aal?.currentLevel ?? null,
+      }));
+    } catch {
+      setMfaState('enroll');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) { setMfaState('loading'); return; }
+    void refreshMfa();
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'MFA_CHALLENGE_VERIFIED' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') void refreshMfa();
+    });
+    return () => { sub?.subscription?.unsubscribe(); };
+  }, [user?.id, refreshMfa]);
   const waiter = useRef<{ resolve: () => void; reject: (e: Error) => void } | null>(null);
 
   const askReauth = useCallback(() => new Promise<void>((resolve, reject) => {
@@ -142,6 +173,8 @@ export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.Rea
   if (!user) return <Denied signedIn={false} />;
   if (loading) return <Centered><ActivityIndicator size="large" color={A.primary} /></Centered>;
   if (!whoami?.role) return <Denied signedIn />;
+  if (mfaState === 'loading') return <Centered><ActivityIndicator size="large" color={A.primary} /></Centered>;
+  if (mfaState === 'enroll') return <AdminMfaEnrollScreen onEnrolled={() => { void refreshMfa(); }} />;
 
   const normalizedRole = normalizeAdminRole(whoami.role);
   if (!normalizedRole) return <Denied signedIn />;
@@ -156,11 +189,13 @@ export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.Rea
     canAccessTab: (tab) => canAccessTab(normalizedRole, tab),
     canMutate: (action) => canMutate(normalizedRole, action),
     write,
+    mfaState,
+    refreshMfa,
   };
   return (
     <Ctx.Provider value={ctx}>
       <View style={{ flex: 1 }}>
-        {!mfaEnrolled ? (
+        {!mfaEnrolled && mfaState !== 'ready' && mfaState !== 'challenge' ? (
           <View testID="admin-mfa-warning" style={{ backgroundColor: A.warningLight, borderBottomWidth: 1, borderBottomColor: A.warning, paddingHorizontal: 20, paddingVertical: 10 }}>
             <Text style={{ color: '#9C5500', fontSize: 13, fontWeight: '700', textAlign: 'center' }}>
               Two-factor authentication (MFA) is not enrolled on this staff account. Enroll MFA before using live feature switches, pricing, or team role changes.

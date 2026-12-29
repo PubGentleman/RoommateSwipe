@@ -8,6 +8,7 @@ import AdminInboxTab from './AdminInboxTab';
 import AdminModerationTab from './AdminModerationTab';
 import AdminUsersTab from './AdminUsersTab';
 import AdminPiProfilesTab from './AdminPiProfilesTab';
+import { AdminMfaChallengeScreen } from './AdminMfaScreens';
 import AdminListingsGroupsTab from './AdminListingsGroupsTab';
 import AdminControlsTab from './AdminControlsTab';
 import AdminAuditTab from './AdminAuditTab';
@@ -80,7 +81,7 @@ export default function WebAdminConsoleScreen() {
             {activeTab === 'inbox' ? <AdminInboxTab onJumpToUser={jumpToUser} /> : null}
             {activeTab === 'moderation' ? <AdminModerationTab onJumpToUser={jumpToUser} onJumpToListing={jumpToListing} /> : null}
             {activeTab === 'users' ? <AdminUsersTab initialQuery={userSearchPreset} /> : null}
-            {activeTab === 'pi_profiles' ? <AdminPiProfilesTab /> : null}
+            {activeTab === 'pi_profiles' ? (ctx.mfaState === 'ready' ? <AdminPiProfilesTab /> : <AdminMfaChallengeScreen onVerified={() => { void ctx.refreshMfa(); }} />) : null}
             {activeTab === 'listings' ? <AdminListingsGroupsTab initialSearch={listingSearchPreset} /> : null}
             {activeTab === 'controls' ? <AdminControlsTab /> : null}
             {activeTab === 'products' ? <AdminProductsPricingTab /> : null}
