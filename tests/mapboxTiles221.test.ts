@@ -38,12 +38,13 @@ describe('CTO-221 Mapbox tiles with OpenStreetMap fallback', () => {
     });
   }
 
-  it('stays on Mapbox for 200 and for network errors', async () => {
+  it('stays on Mapbox for 200 and falls back on network errors', async () => {
     expect(await probeMapbox(async () => ({ status: 200 }))).toBe(true);
     resetTileProviderForTests();
-    expect(await checkMapboxTile(mapboxTileTemplate().replace('{z}', '3').replace('{x}', '1').replace('{y}', '1'), async () => { throw new Error('offline'); })).toBe(true);
-    expect(currentTileProvider()).toBe('mapbox');
-    expect(shouldFallbackForStatus(404)).toBe(false);
+    const url = (x: number) => mapboxTileTemplate().replace('{z}', '3').replace('{x}', String(x)).replace('{y}', '1');
+    expect(await checkMapboxTile(url(1), async () => { throw new Error('offline'); })).toBe(true);
+    expect(await checkMapboxTile(url(2), async () => { throw new Error('offline'); })).toBe(false);
+    expect(currentTileProvider()).toBe('fallback');
   });
 
   it('probes Mapbox only once per session', async () => {

@@ -6,7 +6,7 @@ import { MAP_PIN_SVGS, WALK_TIME_COLOR, type MapPinGlyphKey } from '../../consta
 import { runMapPinCollision, type RectBox } from '../../utils/mapPinCollision';
 import { formatPinAccessibleLabel, type PinCardPoi } from '../../utils/pinInfoCard';
 import {
-  MAPBOX_ATTRIBUTION_HTML, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, checkMapboxTile, currentTileProvider, mapboxTileTemplate, probeMapbox, subscribeTileProvider,
+  MAPBOX_ATTRIBUTION_HTML, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, monitorLeafletMapboxLayer, currentTileProvider, mapboxTileTemplate, probeMapbox, subscribeTileProvider,
 } from '../../utils/mapTiles';
 
 declare global {
@@ -214,8 +214,9 @@ function addBaseTiles(L: any, map: any) {
     if (layer) { try { map.removeLayer(layer); } catch { /* ignore */ } }
     try { map.attributionControl?.setPrefix(false); } catch { /* ignore */ }
     if (next === 'mapbox') {
-      layer = L.tileLayer(mapboxTileTemplate(), { maxZoom: 19, tileSize: 256, attribution: MAPBOX_ATTRIBUTION_HTML }).addTo(map);
-      layer.on('tileerror', (ev: any) => { checkMapboxTile(ev?.tile?.src); });
+      layer = L.tileLayer(mapboxTileTemplate(), { maxZoom: 19, tileSize: 256, attribution: MAPBOX_ATTRIBUTION_HTML });
+      monitorLeafletMapboxLayer(layer, map);
+      layer.addTo(map);
       probeMapbox();
     } else {
       layer = L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION_HTML }).addTo(map);

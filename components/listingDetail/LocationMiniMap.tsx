@@ -7,7 +7,7 @@
  * Transit and POI chip list under the map is preserved verbatim.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { apartmentDetailD3 } from './apartmentDetailD3';
 import { BatchIcon } from './BatchIcons';
@@ -18,7 +18,8 @@ import { fetchMiniMapPlaces, fetchSupplementalDogParks, loadMiniMapBusStops } fr
 import { hasAreaSpotlightTarget, openAreaSpotlight, subscribeAreaSpotlightTargets } from '../../utils/areaSpotlightFocus';
 import { useAuth } from '../../contexts/AuthContext';
 import { observeMiniMapWidth } from '../../utils/observeMiniMapWidth';
-import { checkMapboxTile, isMapboxTileUrl, mapboxTileUrl, osmTileUrl, useTileProvider } from '../../utils/mapTiles';
+import { mapboxTileUrl, osmTileUrl, useTileProvider } from '../../utils/mapTiles';
+import MapTileImage from '../maps/MapTileImage';
 import { miniMapWebTileFilter } from '../../constants/mapTileStyle';
 import { placeCategoryToGlyph, WALK_TIME_COLOR, type MapPinGlyphKey } from '../../constants/mapPinSpec';
 import { runMapPinCollision, type CollisionPinInput, type PlacedPinResult } from '../../utils/mapPinCollision';
@@ -354,10 +355,9 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
           pointerEvents="none"
         >
           {tiles.map((t) => (
-            <Image
+            <MapTileImage
               key={tileProvider + t.key + t.url.slice(-12)}
-              source={{ uri: t.url }}
-              onError={() => { if (isMapboxTileUrl(t.url)) checkMapboxTile(t.url); }}
+              uri={t.url}
               style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }}
               fadeDuration={0}
               accessibilityIgnoresInvertColors

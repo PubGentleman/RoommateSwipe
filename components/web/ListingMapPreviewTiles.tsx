@@ -4,8 +4,9 @@
  * Mapbox answers 401/403/429, the previous OpenStreetMap embed (passed in as `fallback`).
  */
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
-import { checkMapboxTile, isMapboxTileUrl, mapboxTileUrl, useTileProvider } from '../../utils/mapTiles';
+import { View } from 'react-native';
+import { mapboxTileUrl, useTileProvider } from '../../utils/mapTiles';
+import MapTileImage from '../maps/MapTileImage';
 import { tilesForView } from '../../utils/locationMiniMap';
 
 export default function ListingMapPreviewTiles({ lat, lng, fallback }: { lat: number; lng: number; fallback: React.ReactNode }) {
@@ -24,11 +25,10 @@ export default function ListingMapPreviewTiles({ lat, lng, fallback }: { lat: nu
       testID="listing-map-preview-mapbox"
     >
       {tiles.map((t) => (
-        <Image
+        <MapTileImage
           key={t.key}
-          source={{ uri: t.url }}
+          uri={t.url}
           style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }}
-          onError={() => { if (isMapboxTileUrl(t.url)) checkMapboxTile(t.url); }}
           accessibilityIgnoresInvertColors
         />
       ))}
