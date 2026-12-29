@@ -2437,7 +2437,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
               <Feather name={inquiryGroup?.isSuperInterest ? 'star' : 'home'} size={18} color={inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral} />
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <ThemedText style={{ fontSize: 14, color: inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral, fontWeight: '600' }}>
-                  {inquiryGroup?.isSuperInterest ? 'Super Interest' : 'Listing Inquiry'}
+                  {inquiryGroup?.isSuperInterest ? 'Super message' : 'Listing Inquiry'}
                 </ThemedText>
                 <ThemedText style={[Typography.h3]} numberOfLines={1}>
                   {addressRevealed

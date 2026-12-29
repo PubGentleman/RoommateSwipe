@@ -84,7 +84,7 @@ export function InterestConfirmationModal({
 
           {isSuperInterest ? (
             <Animated.Text style={[styles.superText, textAnimatedStyle]}>
-              Your Super Interest was bumped to the top!
+              Your Super message was bumped to the top!
             </Animated.Text>
           ) : null}
 

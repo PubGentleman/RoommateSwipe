@@ -687,7 +687,7 @@ export const ProfileScreen = () => {
                       onPress={() => navigateToSub('WhoLikedMe')}
                     >
                       <Text style={[styles.statValue, styles.statCoral]}>{likesCount}</Text>
-                      <Text style={styles.statLabel}>Super Interests</Text>
+                      <Text style={styles.statLabel}>Super messages</Text>
                     </Pressable>
                   </>
                 ) : null}
@@ -986,7 +986,7 @@ export const ProfileScreen = () => {
                   return (
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <Text style={styles.superInterestTrackerText}>
-                        Super Interests: {Math.max(0, allowance - used)} / {allowance} this month
+                        Super messages: {Math.max(0, allowance - used)} / {allowance} this month
                       </Text>
                       <View style={styles.superInterestProgressBar}>
                         <View style={[styles.superInterestProgressFill, { width: `${Math.min(100, (used / allowance) * 100)}%` }]} />
@@ -997,7 +997,7 @@ export const ProfileScreen = () => {
               ) : (
                 <View style={{ flex: 1, marginLeft: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={styles.superInterestTrackerText}>
-                    Super Interests: {getSuperInterestCount()} remaining
+                    Super messages: {getSuperInterestCount()} remaining
                   </Text>
                   <Pressable onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
                     <Text style={{ color: '#4A90E2', fontWeight: '600', fontSize: 14 }}>Buy more</Text>

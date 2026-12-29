@@ -13,6 +13,9 @@ import { getListing, mapListingToProperty, recordListingView } from '../../servi
 import { Property } from '../../types/models';
 import { useSavedListings } from './hooks/useSavedListings';
 import { notify } from './_actions';
+import { SuperMessageComposerModal } from '../../components/superMessage/SuperMessageComposerModal';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { safeInitials } from '../../utils/displayName';
 import { startListingInquiry, fetchHostSummary, fetchListingReviews } from '../../services/listingInquiryService';
 import { supabase } from '../../lib/supabase';
@@ -252,6 +255,9 @@ export default function WebListingDetailScreen() {
   const [inquirySent, setInquirySent] = useState(false);
   // CTO-145: renter-side Application Draft Helper (prefill-only).
   const [draftOpen, setDraftOpen] = useState(false);
+  const monFlags = useMonetizationFlags();
+  const [superHostOpen, setSuperHostOpen] = useState(false);
+  const [superHostSent, setSuperHostSent] = useState(false);
 
   const onContact = useCallback(async () => {
     if (!property?.hostId) return;
@@ -420,7 +426,7 @@ export default function WebListingDetailScreen() {
         notify(res.message || 'Could not send interest right now.');
         return;
       }
-      notify(superInterest ? 'Super Interest sent!' : 'Interest sent to host!');
+      notify(superInterest ? 'Super message sent!' : 'Interest sent to host!');
     } finally {
       setInterestBusy(false);
     }
@@ -687,6 +693,19 @@ export default function WebListingDetailScreen() {
           </View>
         ) : null}
       </View>
+      {authUser && property?.hostId && property.hostId !== authUser.id && monFlags.superMessageEnabled ? (
+        <Pressable
+          onPress={() => { if (!superHostSent) setSuperHostOpen(true); }}
+          disabled={superHostSent}
+          style={[st.neutralBtn, { marginTop: 8, opacity: superHostSent ? 0.6 : 1 }]}
+          accessibilityRole="button"
+          accessibilityLabel={superHostSent ? 'Super sent' : 'Super'}
+          testID="listing-detail-super-btn"
+        >
+          <Feather name={superHostSent ? 'check' : 'star'} size={16} color={superHostSent ? '#5F6368' : '#FF5A4A'} />
+          <Text style={st.neutralBtnText}>{superHostSent ? 'Super sent' : 'Super'}</Text>
+        </Pressable>
+      ) : null}
       {showGroupShortlist ? (
         <Button
           label={onGroupShortlist ? "On group shortlist" : "Add to group shortlist"}
@@ -723,9 +742,9 @@ export default function WebListingDetailScreen() {
         ]}
       >
         {showTour && interestedNow ? (
-          <Pressable onPress={() => { void onDetailInterest(true); }} disabled={interestBusy} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Send Super Interest" testID="apt-detail-action-super">
+          <Pressable onPress={() => { void onDetailInterest(true); }} disabled={interestBusy} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Send Super message" testID="apt-detail-action-super">
             <Feather name="star" size={15} color={'#5A3A00'} />
-            <Text style={st.quietExtraText}>Send Super Interest</Text>
+            <Text style={st.quietExtraText}>Send Super message</Text>
           </Pressable>
         ) : null}
         {showDraft ? (
@@ -995,6 +1014,23 @@ export default function WebListingDetailScreen() {
       />
       {gateModal}
       <QuickMatchQuestionPrompt surface="explore" />
+    
+      <SuperMessageComposerModal
+        visible={superHostOpen}
+        onClose={() => setSuperHostOpen(false)}
+        recipientUserId={property?.hostId ?? null}
+        recipientName={property?.hostName || 'Host'}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onOpenPlans={() => { try { nav.navigate('WebPlans' as any); } catch { /* ignore */ } }}
+        onSent={(res) => {
+          if (res.delivered) {
+            setSuperHostSent(true);
+            notify(SUPER_MESSAGE_COPY.sentToast(res.dailyRemaining ?? 0, res.dailyLimit ?? 5));
+          } else {
+            notify(SUPER_MESSAGE_COPY.undeliveredReturned);
+          }
+        }}
+      />
     </WebPage>
   );
 }

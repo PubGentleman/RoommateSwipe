@@ -7,6 +7,8 @@ import { NATIVE_BUY_NOTE } from '../../services/profileBoostService';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { SUPER_INTEREST_FREE } from '../../supabase/functions/_shared/renterMonetization';
 import { sendSuperInterestServer } from '../../services/superInterestCreditsService';
+import { SuperMessageComposerModal } from '../../components/superMessage/SuperMessageComposerModal';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
 import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
@@ -271,6 +273,8 @@ const RoommatesScreenInner = () => {
   const [showSuperLikeUpgradeModal, setShowSuperLikeUpgradeModal] = useState(false);
   const [showSuperInterestUpsell, setShowSuperInterestUpsell] = useState(false);
   const [showSuperInterestConfirm, setShowSuperInterestConfirm] = useState(false);
+  const [superComposerOpen, setSuperComposerOpen] = useState(false);
+  const monFlags = useMonetizationFlags();
   const [superInterestGlow, setSuperInterestGlow] = useState(false);
   const [showSuperInterestFlash, setShowSuperInterestFlash] = useState(false);
   const superInterestScale = useSharedValue(1);
@@ -1016,7 +1020,7 @@ const RoommatesScreenInner = () => {
     recordQuickMatchSwipe();
 
     if (action === 'superlike' && !gateStatus.canSuperLike) {
-      setGateModal({ visible: true, feature: 'Super Interests', requiredTier: 'gold' });
+      setGateModal({ visible: true, feature: 'Super messages', requiredTier: 'gold' });
       return;
     }
 
@@ -1025,7 +1029,7 @@ const RoommatesScreenInner = () => {
     if (action === 'superlike') {
       const superLikeCheck = canSuperLike();
       if (!superLikeCheck.canSuperLike) {
-        showAlert({ title: 'Super Interest', message: "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
+        showAlert({ title: 'Super message', message: "Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
         return;
       }
       await useSuperLike();
@@ -1137,8 +1141,8 @@ const RoommatesScreenInner = () => {
             id: `notification_superlike_${Date.now()}_${Math.random()}`,
             userId: profileId,
             type: 'super_like',
-            title: 'Super Interest!',
-            body: `${user?.name || 'Someone'} sent you a Super Interest!`,
+            title: 'Super message!',
+            body: `${user?.name || 'Someone'} sent you a Super message!`,
             isRead: false,
             createdAt: new Date().toISOString(),
             data: {
@@ -1231,23 +1235,27 @@ const RoommatesScreenInner = () => {
 
   const handleSuperInterest = async () => {
     if (!currentProfile || !user) return;
+    if (monFlags.superMessageEnabled) {
+      setSuperComposerOpen(true);
+      return;
+    }
     const check = canSendSuperInterest();
     if (!check.canSend) {
-      showAlert({ title: 'Super Interest', message: "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
+      showAlert({ title: 'Super message', message: "Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
       return;
     }
     // Server-side send (draft 75): spends the free weekly / monthly or a paid credit and inserts the card.
     // A DB trigger (draft 76) creates the recipient's notification.
-    // The % the card showed (same as likes/passes), stored on the Super Interest card (draft 136).
+    // The % the card showed (same as likes/passes), stored on the Super message card (draft 136).
     const shownSuperScore = (currentProfile as any)?.compatibility;
     const serverResult = await sendSuperInterestServer(currentProfile.id, typeof shownSuperScore === 'number' ? shownSuperScore : null);
     if (!serverResult.ok) {
-      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) showAlert({ title: 'Super Interest', message: "Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
-      else showAlert({ title: 'Super Interest', message: serverResult.message });
+      if (serverResult.outOfCredits || /coming soon/i.test(serverResult.message)) showAlert({ title: 'Super message', message: "Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99." });
+      else showAlert({ title: 'Super message', message: serverResult.message });
       return;
     }
     if (serverResult.spentFrom === 'already_sent') {
-      showAlert({ title: 'Super Interest', message: 'You already sent this person a Super Interest.' });
+      showAlert({ title: 'Super message', message: 'You already sent this person a Super message.' });
       return;
     }
     refreshSuperInterestBalance?.();
@@ -1268,7 +1276,7 @@ const RoommatesScreenInner = () => {
     await StorageService.addLike(user.id, currentProfile.id, true);
     await StorageService.addSuperLike(currentProfile.id, user.id, user.name, user.profilePicture);
 
-    // CTO-65: no fake local Super Interest card, conversation (a local "super conv" id) or match (match_<time>) any more. The server
+    // CTO-65: no fake local Super message card, conversation (a local "super conv" id) or match (match_<time>) any more. The server
     // (send_super_interest, draft 75) stores the card; a real match and its chat come from the server when the other person likes back.
     setTimeout(() => handleSwipeAction('like'), 500);
   };
@@ -2041,7 +2049,7 @@ const RoommatesScreenInner = () => {
         >
           <Feather name="zap" size={14} color={palette.coral} />
           <ThemedText style={styles.lockedBestMatchText}>
-            Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+            Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
           </ThemedText>
         </Pressable>
       ) : null}
@@ -2228,7 +2236,7 @@ const RoommatesScreenInner = () => {
                 <InstagramBadge verified={true} />
               ) : null}
               {user?.receivedSuperLikes?.some((sl: { superLikerId: string }) => sl.superLikerId === currentProfile.id) ? (
-                <ThemedText style={styles.superInterestCardLabel}>Sent you a Super Interest</ThemedText>
+                <ThemedText style={styles.superInterestCardLabel}>Sent you a Super message</ThemedText>
               ) : null}
               <ThemedText style={styles.cardJob} numberOfLines={1}>
                 {(currentProfile as any).whatIDo ? `What I do: ${(currentProfile as any).whatIDo}` : ''}{(currentProfile as any).whatIDo && currentProfile.preferences?.location ? ' \u00B7 ' : ''}{currentProfile.preferences?.location || ''}
@@ -2741,7 +2749,7 @@ const RoommatesScreenInner = () => {
                     <View style={styles.vipFeatureItem}>
                       <Feather name="check-circle" size={20} color={theme.success} />
                       <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                        5 Super Interests and up to 20 new conversations without matching
+                        5 Super messages and up to 20 new conversations without matching
                       </ThemedText>
                     </View>
                   </View>
@@ -2826,19 +2834,19 @@ const RoommatesScreenInner = () => {
                 <View style={styles.vipFeatureItem}>
                   <Feather name="star" size={20} color={theme.info} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    Free: {SUPER_INTEREST_FREE.freePerMonth} Super Interests a month
+                    Free: {SUPER_INTEREST_FREE.freePerMonth} Super messages a month
                   </ThemedText>
                 </View>
                 <View style={styles.vipFeatureItem}>
                   <Feather name="star" size={20} color={theme.info} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    Plus: {SUPER_INTEREST_FREE.plusPerMonth} Super Interests a month
+                    Plus: {SUPER_INTEREST_FREE.plusPerMonth} Super messages a month
                   </ThemedText>
                 </View>
                 <View style={styles.vipFeatureItem}>
                   <Feather name="star" size={20} color={theme.info} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    Elite: {SUPER_INTEREST_FREE.elitePerMonth} Super Interests a month
+                    Elite: {SUPER_INTEREST_FREE.elitePerMonth} Super messages a month
                   </ThemedText>
                 </View>
               </View>
@@ -2858,7 +2866,7 @@ const RoommatesScreenInner = () => {
                 style={[styles.vipUpgradeButton, { backgroundColor: theme.info }]}
                 onPress={() => {
                   setShowSuperLikeUpgradeModal(false);
-                  // CTO-69: 'Subscription' is not a route; Plans is where Super Interest packs are.
+                  // CTO-69: 'Subscription' is not a route; Plans is where Super message packs are.
                   (navigation as any).navigate('Plans');
                 }}
               >
@@ -2881,7 +2889,7 @@ const RoommatesScreenInner = () => {
       {showSuperInterestConfirm ? (
         <View style={{ position: 'absolute', top: 80, alignSelf: 'center', backgroundColor: 'rgba(74,144,226,0.95)', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 20, zIndex: 999, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Feather name="star" size={16} color="#fff" />
-          <ThemedText style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>Super Interest Sent!</ThemedText>
+          <ThemedText style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>Super message Sent!</ThemedText>
         </View>
       ) : null}
 
@@ -2901,7 +2909,7 @@ const RoommatesScreenInner = () => {
             </View>
             <View style={styles.vipModalContent}>
               <ThemedText style={[Typography.h2, { textAlign: 'center', marginBottom: Spacing.sm }]}>
-                You're out of Super Interests
+                You're out of Super messages
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
                 Stand out instantly — your profile gets highlighted on their card and they're notified right away
@@ -2918,11 +2926,11 @@ const RoommatesScreenInner = () => {
                 accessibilityLabel="Not available in the app yet"
               >
                 <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                  Super Interest packs: {NATIVE_BUY_NOTE}
+                  Super message packs: {NATIVE_BUY_NOTE}
                 </ThemedText>
               </Pressable>
               <ThemedText style={[Typography.caption, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.md }]}>
-                Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </ThemedText>
               <Pressable
                 style={[styles.vipUpgradeButton, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: palette.coral, marginBottom: Spacing.sm }]}
@@ -3746,6 +3754,23 @@ const RoommatesScreenInner = () => {
         />
       ) : null}
       <QuickMatchQuestionPrompt surface="roommates" />
+    
+      <SuperMessageComposerModal
+        visible={superComposerOpen && Boolean(currentProfile)}
+        onClose={() => setSuperComposerOpen(false)}
+        recipientUserId={currentProfile?.id ?? null}
+        recipientName={currentProfile?.name ?? ''}
+        recipientAvatar={currentProfile?.photos?.[0] ?? null}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onSent={(res) => {
+          if (res.delivered) {
+            showAlert({ title: 'Super message', message: SUPER_MESSAGE_COPY.sentToast(res.dailyRemaining ?? 0, res.dailyLimit ?? 5) });
+            setCurrentIndex((i) => i + 1);
+          } else {
+            showAlert({ title: 'Super message', message: SUPER_MESSAGE_COPY.undeliveredReturned });
+          }
+        }}
+      />
     </View>
   );
 };

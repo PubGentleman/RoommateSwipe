@@ -257,7 +257,7 @@ export default function WebInquiryTrendsScreen() {
             {trends && trends.superInterestRate > 0 ? (
               <View style={[s.superCallout, { backgroundColor: 'rgba(255,215,0,0.08)', borderColor: 'rgba(255,215,0,0.25)' }]}>
                 <Text style={{ fontSize: 14, color: GOLD }}>⭐</Text>
-                <Text style={s.superText}>{trends.superInterestRate}% of inquiries are Super Interests</Text>
+                <Text style={s.superText}>{trends.superInterestRate}% of inquiries are Super messages</Text>
               </View>
             ) : null}
 

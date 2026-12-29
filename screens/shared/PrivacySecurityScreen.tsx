@@ -15,6 +15,8 @@ import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
 import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
 import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { getMySuperMessageBalance, setAcceptSuperMessages } from '../../services/superMessageService';
 
 import { palette } from '../../constants/tokens';
 type PrivacySecurityScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamList, 'PrivacySecurity'>;
@@ -34,6 +36,18 @@ export const PrivacySecurityScreen = () => {
   
   const [acceptAgentOffers, setAcceptAgentOffers] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [dontAcceptSuper, setDontAcceptSuper] = useState(false);
+  const [superToggleBusy, setSuperToggleBusy] = useState(false);
+  useEffect(() => {
+    getMySuperMessageBalance().then((b) => { if (b) setDontAcceptSuper(!b.acceptSuperMessages); }).catch(() => undefined);
+  }, []);
+  const handleToggleDontAcceptSuper = async (nextVal: boolean) => {
+    setDontAcceptSuper(nextVal);
+    setSuperToggleBusy(true);
+    try { await setAcceptSuperMessages(!nextVal); }
+    catch { setDontAcceptSuper(!nextVal); }
+    finally { setSuperToggleBusy(false); }
+  };
   const [showPasswordSuccessModal, setShowPasswordSuccessModal] = useState(false);
   const [passwordError, setPasswordError] = useState('');
 

@@ -115,9 +115,9 @@ describe('Pass 6 QA fixes (Dec 23 2026)', () => {
       expect(src).toContain('setSentAction');
     });
 
-    it('adds card press, Super Interest badge, and match filtering on WebWhoLikedMeScreen', () => {
+    it('adds card press, Super message badge, and match filtering on WebWhoLikedMeScreen', () => {
       const src = read('screens/web/WebWhoLikedMeScreen.tsx');
-      expect(src).toContain('Super Interest');
+      expect(src).toContain('Super message');
       expect(src).toContain('matchedIds');
       expect(src).toContain('View profile for');
     });

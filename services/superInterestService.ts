@@ -4,15 +4,15 @@ import { RENTER_PAYWALL_ENABLED } from '../constants/renterPaywall';
 import { BETA_MODE } from '../constants/betaConfig';
 
 /**
- * Sends a Super Interest through the server function (draft 75). The server spends a free weekly/monthly or a paid
+ * Sends a Super message through the server function (draft 75). The server spends a free weekly/monthly or a paid
  * credit atomically and inserts the card; a DB trigger (draft 76) creates the recipient's notification.
  * Nothing here writes interest_cards, notifications or usage_tracking from the client.
  */
 export const SUPER_LIKE_OUT_OF_QUOTA_MESSAGE = "You've used your Super Likes for today — check back tomorrow.";
-export const SUPER_INTEREST_BUY_MORE_MESSAGE = 'No Super Interests left. Buy more at Boost your profile.';
+export const SUPER_INTEREST_BUY_MORE_MESSAGE = 'No Super messages left. Buy more at Boost your profile.';
 
 /**
- * Out-of-quota copy for web Super Like / Super Interest. While renters are free (RENTER_PAYWALL_ENABLED OFF or
+ * Out-of-quota copy for web Super Like / Super message. While renters are free (RENTER_PAYWALL_ENABLED OFF or
  * BETA_MODE true) this is plain language and never points to packs, boosts or upgrades. The purchase pointer is
  * only kept when the paid renter paywall is ON and beta is off.
  */

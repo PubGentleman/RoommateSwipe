@@ -14,6 +14,10 @@ import {
 } from 'react-native';
 import { PrivateRNImage as Image } from '../PrivateImage';
 import { Feather } from '@expo/vector-icons';
+import { SuperMessageComposerModal } from '../superMessage/SuperMessageComposerModal';
+import { listMySentSuperMessages } from '../../services/superMessageService';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { likeHostGroup, loadHostGroupLikes, type StoredHostGroupLike } from '../../services/hostGroupLikeService';
@@ -848,6 +852,21 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
               </Pressable>
               <Text style={st.actionLabel}>View group</Text>
             </View>
+            {monFlags.superMessageEnabled ? (
+              <View style={st.actionCol}>
+                <Pressable
+                  onPress={() => { if (!sentSuperGroupIds.has(currentGroup.id)) setSuperGroupTarget(currentGroup); }}
+                  disabled={sentSuperGroupIds.has(currentGroup.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={sentSuperGroupIds.has(currentGroup.id) ? 'Super sent to ' + currentGroup.name : 'Super message ' + currentGroup.name}
+                  testID="host-groups-super-btn"
+                  style={[st.viewCircle, { borderColor: HOST_D3.coral, opacity: sentSuperGroupIds.has(currentGroup.id) ? 0.55 : 1 }]}
+                >
+                  <Feather name={sentSuperGroupIds.has(currentGroup.id) ? 'check' : 'star'} size={20} color={sentSuperGroupIds.has(currentGroup.id) ? '#5F6368' : HOST_D3.coral} />
+                </Pressable>
+                <Text style={st.actionLabel}>{sentSuperGroupIds.has(currentGroup.id) ? 'Super sent' : 'Super'}</Text>
+              </View>
+            ) : null}
             <View style={st.actionCol}>
               <Pressable
                 onPress={() => handleLikeTap(currentGroup)}
@@ -1075,6 +1094,24 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           </Pressable>
         </Pressable>
       </Modal>
+    
+      <SuperMessageComposerModal
+        visible={Boolean(superGroupTarget)}
+        onClose={() => setSuperGroupTarget(null)}
+        recipientGroupId={superGroupTarget?.id ?? null}
+        recipientName={superGroupTarget?.name ?? ''}
+        isHostSender
+        hostListings={listings.map((l: any) => ({ id: l.id, title: l.title, rent: l.rent, neighborhood: l.neighborhood, photo: l.photo }))}
+        initialListingId={selectedListingId}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onSent={(res) => {
+          if (!superGroupTarget) return;
+          if (res.delivered) {
+            setSentSuperGroupIds((prev) => { const n = new Set(prev); n.add(superGroupTarget.id); return n; });
+            handlePassTap(superGroupTarget);
+          }
+        }}
+      />
     </View>
   );
 }

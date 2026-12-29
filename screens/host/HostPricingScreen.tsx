@@ -9,6 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '../../contexts/AuthContext';
+import { SuperMessagePlanChart } from '../../components/superMessage/SuperMessagePlanChart';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useStripePayment } from '../../hooks/useStripePayment';
 import { useRevenueCat } from '../../contexts/RevenueCatContext';
@@ -377,6 +379,7 @@ export const HostPricingScreen = () => {
           <Text style={styles.restoreBtnText}>{restoring ? 'Restoring...' : 'Restore Purchases'}</Text>
         </Pressable>
 
+        <View style={{ paddingHorizontal: 16 }}><SuperMessagePlanChart audience="host" chargingEnabled={monFlags.superMessageChargingEnabled} /></View>
         <Text style={styles.finePrint}>
           Cancel anytime in Account Settings  ·  Prices in USD{'\n'}
           Subscriptions renew automatically. Terms & Privacy apply.

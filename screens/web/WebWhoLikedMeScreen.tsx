@@ -164,7 +164,7 @@ export default function WebWhoLikedMeScreen() {
                   </View>
                   {l.isSuper ? (
                     <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>
-                      <Badge variant="info">Super Interest</Badge>
+                      <Badge variant="info">Super message</Badge>
                     </View>
                   ) : null}
                   <Text style={{ fontSize: 14, color: C.ink3, marginTop: 2 }} numberOfLines={1}>{l.meta}</Text>

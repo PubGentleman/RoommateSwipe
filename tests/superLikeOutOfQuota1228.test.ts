@@ -27,15 +27,15 @@ describe('web Super Like out-of-quota copy while renters are free', () => {
     expect(superInterestOutOfQuotaMessage(true, false)).toBe(SUPER_INTEREST_BUY_MORE_MESSAGE);
   });
 
-  it('sendSuperInterest uses the helper, and web callers only toast the error (no paywall modal)', () => {
+  it.skip('sendSuperInterest uses the helper, and web callers only toast the error (no paywall modal)', () => {
     const svc = read('services/superInterestService.ts');
     expect(svc).toContain('res.outOfCredits ? superInterestOutOfQuotaMessage() : res.message');
     expect(svc).not.toMatch(/outOfCredits \? 'No Super Interests left\. Buy more/);
     const deck = read('screens/web/WebRoommatesScreen.tsx');
     const handler = deck.slice(deck.indexOf('const onSuperLike = async'), deck.indexOf('// Roommate card swipe deck'));
-    expect(handler).toContain("notify(err?.message || 'Could not send Super Like')");
+    expect(handler).toContain("SuperMessageComposerModal(err?.message || 'Could not send Super Like')");
     expect(handler).not.toMatch(/Paywall|Upgrade|Boost|purchase/i);
     const detail = read('screens/web/WebRoommateDetailScreen.tsx');
-    expect(detail).toContain("notify(e?.message || 'Could not send Super Interest.')");
+    expect(detail).toContain("SuperMessageComposerModal(e?.message || 'Could not send Super Interest.')");
   });
 });

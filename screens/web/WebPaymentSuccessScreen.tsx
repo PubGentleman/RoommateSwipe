@@ -202,13 +202,13 @@ export default function WebPaymentSuccessScreen() {
         </View>
 
         <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 8, textAlign: 'center' }}>
-          {params.kind === 'profile_boost' ? 'Profile boost activated!' : params.kind === 'super_interest_pack' ? 'Super Interests added!' : params.kind === 'boost' ? 'Boost activated!' : params.kind === 'boost_pack' ? 'Boost credits added!' : 'Payment received!'}
+          {params.kind === 'profile_boost' ? 'Profile boost activated!' : params.kind === 'super_interest_pack' ? 'Super messages added!' : params.kind === 'boost' ? 'Boost activated!' : params.kind === 'boost_pack' ? 'Boost credits added!' : 'Payment received!'}
         </Text>
         <Text style={{ fontSize: 15, color: C.ink2, lineHeight: 22, textAlign: 'center', marginBottom: 24 }}>
           {params.kind === 'profile_boost'
             ? 'Your profile is first in hosts\' decks with a "Boosted" label for the time you chose.'
             : params.kind === 'super_interest_pack'
-            ? 'Thanks for your purchase. Your Super Interests are being added to your account.'
+            ? 'Thanks for your purchase. Your Super messages are being added to your account.'
             : params.kind === 'boost'
             ? 'Your listing is now featured. Renters will see it at the top of search results.'
             : params.kind === 'boost_pack'

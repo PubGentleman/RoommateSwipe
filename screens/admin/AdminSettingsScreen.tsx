@@ -10,7 +10,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 
 const FLAG_META: Record<string, { label: string; icon: string; description: string; danger?: boolean }> = {
   groups_enabled: { label: 'Groups', icon: 'grid', description: 'Enable group roommate feature' },
-  super_interests_enabled: { label: 'Super Interests', icon: 'star', description: 'Enable super interest feature' },
+  super_interests_enabled: { label: 'Super messages', icon: 'star', description: 'Enable Super message feature' },
   matching_enabled: { label: 'Matching', icon: 'heart', description: 'Enable roommate matching' },
   support_chat_enabled: { label: 'Support Chat', icon: 'headphones', description: 'Enable support chat system' },
   maintenance_mode: { label: 'Maintenance Mode', icon: 'alert-triangle', description: 'Show maintenance screen to all users', danger: true },

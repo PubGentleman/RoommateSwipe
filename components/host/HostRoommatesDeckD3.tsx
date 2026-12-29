@@ -27,6 +27,10 @@ import { getShortlistedRenterIds, addToShortlist, removeFromShortlist } from '..
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
+import { SuperMessageComposerModal } from '../superMessage/SuperMessageComposerModal';
+import { listMySentSuperMessages } from '../../services/superMessageService';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { TextInput } from 'react-native';
 import {
   HOST_D3,
@@ -111,6 +115,37 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
 
   // Preloaded sets to detect mutual likes without waiting for a separate DB roundtrip
   const [incomingLikeSenderIds, setIncomingLikeSenderIds] = useState<Set<string>>(new Set());
+  const monFlags = useMonetizationFlags();
+  const [superTarget, setSuperTarget] = useState<HostSafeRenterCard | null>(null);
+  const [sentSuperIds, setSentSuperIds] = useState<Set<string>>(new Set());
+  const [openToHostIds, setOpenToHostIds] = useState<Set<string>>(new Set());
+  const [optedOutIds, setOptedOutIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!user?.id) return;
+    listMySentSuperMessages().then((rows) => {
+      const s = new Set<string>();
+      for (const r of rows) {
+        if (r.recipientUserId && (r.status === 'delivered' || r.status === 'ignored')) s.add(r.recipientUserId);
+      }
+      setSentSuperIds(s);
+    }).catch(() => undefined);
+  }, [user?.id]);
+  useEffect(() => {
+    if (allCards.length === 0) return;
+    const ids = allCards.map((x) => x.id);
+    (supabase as any).from('users').select('id, open_to_host_messages, accept_super_messages').in('id', ids)
+      .then(({ data }: any) => {
+        if (!Array.isArray(data)) return;
+        const openSet = new Set<string>();
+        const optSet = new Set<string>();
+        for (const row of data) {
+          if (row.open_to_host_messages === true) openSet.add(row.id);
+          if (row.accept_super_messages === false) optSet.add(row.id);
+        }
+        setOpenToHostIds(openSet);
+        setOptedOutIds(optSet);
+      }).catch(() => undefined);
+  }, [allCards.length]);
   const [existingMatchedUserIds, setExistingMatchedUserIds] = useState<Set<string>>(new Set());
 
   // Card photo carousel index
@@ -785,6 +820,11 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 <Text style={st.metaText}>Move-in: {currentCard.moveInLabel}</Text>
               </View>
             </View>
+            {incomingLikeSenderIds.has(currentCard.id) ? (
+              <Text style={{ fontSize: 13, color: '#5F6368', marginBottom: 4 }} testID="host-eligibility-tag">{SUPER_MESSAGE_COPY.hostTagInterested}</Text>
+            ) : openToHostIds.has(currentCard.id) ? (
+              <Text style={{ fontSize: 13, color: '#5F6368', marginBottom: 4 }} testID="host-eligibility-tag">{SUPER_MESSAGE_COPY.hostTagOpenToHost}</Text>
+            ) : null}
             {currentCard.bio ? (
               <Text style={st.cardBio} numberOfLines={3}>{currentCard.bio}</Text>
             ) : null}
@@ -908,6 +948,24 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
               </Pressable>
               <Text style={st.actionLabel}>Profile</Text>
             </View>
+
+            {monFlags.superMessageEnabled &&
+              (incomingLikeSenderIds.has(currentCard.id) || openToHostIds.has(currentCard.id)) &&
+              !optedOutIds.has(currentCard.id) ? (
+              <View style={st.actionCol}>
+                <Pressable
+                  onPress={() => { if (!sentSuperIds.has(currentCard.id)) setSuperTarget(currentCard); }}
+                  disabled={sentSuperIds.has(currentCard.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={sentSuperIds.has(currentCard.id) ? 'Super sent to ' + currentCard.displayName : 'Super message ' + currentCard.displayName}
+                  testID="host-deck-super-btn"
+                  style={[st.profileCircle, { borderColor: HOST_D3.coral, opacity: sentSuperIds.has(currentCard.id) ? 0.55 : 1 }]}
+                >
+                  <Feather name={sentSuperIds.has(currentCard.id) ? 'check' : 'star'} size={20} color={sentSuperIds.has(currentCard.id) ? '#5F6368' : HOST_D3.coral} />
+                </Pressable>
+                <Text style={st.actionLabel}>{sentSuperIds.has(currentCard.id) ? 'Super sent' : 'Super'}</Text>
+              </View>
+            ) : null}
 
             <View style={st.actionCol}>
               <Pressable
@@ -1169,6 +1227,28 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           </Pressable>
         </Pressable>
       </Modal>
+    
+      <SuperMessageComposerModal
+        visible={Boolean(superTarget)}
+        onClose={() => setSuperTarget(null)}
+        recipientUserId={superTarget?.id ?? null}
+        recipientName={superTarget?.displayName ?? ''}
+        recipientAvatar={superTarget?.photos?.[0] ?? null}
+        isHostSender
+        hostListings={listings.map((l) => ({ id: l.id, title: l.title, rent: l.rent, neighborhood: l.neighborhood, photo: l.photo }))}
+        initialListingId={selectedListingId}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onSent={(res) => {
+          if (!superTarget) return;
+          if (res.delivered) {
+            setSentSuperIds((prev) => { const n = new Set(prev); n.add(superTarget.id); return n; });
+            setDeckNotice(SUPER_MESSAGE_COPY.sentToast(res.dailyRemaining ?? 0, res.dailyLimit ?? 5));
+            handlePass(superTarget);
+          } else {
+            setDeckNotice(SUPER_MESSAGE_COPY.undeliveredReturned);
+          }
+        }}
+      />
     </View>
   );
 }

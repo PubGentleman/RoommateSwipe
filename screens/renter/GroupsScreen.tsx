@@ -1576,7 +1576,7 @@ export const GroupsScreen = () => {
                 <View style={styles.vipFeatureItem}>
                   <Feather name="check-circle" size={20} color={theme.success} />
                   <ThemedText style={[Typography.body, { marginLeft: Spacing.md, flex: 1 }]}>
-                    5 Super Interests and up to 20 new conversations without matching
+                    5 Super messages and up to 20 new conversations without matching
                   </ThemedText>
                 </View>
               </View>

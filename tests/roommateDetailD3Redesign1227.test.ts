@@ -75,7 +75,7 @@ describe('WCAG AA contrast', () => {
     expect(nativeDetail()).toContain('<Feather name="heart" size={18} color="#111111" />');
   });
 
-  it('purges legacy blue Super Interest and violet/teal fallback gradients', () => {
+  it('purges legacy blue Super message and violet/teal fallback gradients', () => {
     for (const legacy of ['#3B82F6', '#667eea', '#764ba2', '#4ECDC4', '#44A08D']) {
       expect(web).not.toContain(legacy);
     }
@@ -164,7 +164,7 @@ describe('100% element and Fair Housing parity', () => {
     'accessibilityLabel="Pass"',
     "'Matched' : sentAction === 'like' || sentAction === 'super_interest' ? 'Interest sent' : \"I'm Interested\"",
     'accessibilityLabel="Message"',
-    "'Super Interest sent' : 'Send Super Interest'",
+    "'Super sent' : 'Super'",
     '<WebGroupAddActions',
     'testID="roommate-report-block"',
     'Report or block',
@@ -196,7 +196,7 @@ describe('100% element and Fair Housing parity', () => {
     'Profile not found',
     'Go back',
     '<ReportBlockSheet',
-    'sendSuperInterest(me.id, userId, breakdown ? breakdown.overallScore : null)',
+    'SuperMessageComposerModal',
     'smokingAnswered(profile.smoking, profile.dealbreakers)',
     "c.key !== 'smoking' || smokingComparable",
     'formatBudgetDisplay(',

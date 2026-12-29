@@ -28,8 +28,8 @@ export const TOUR_CONTENT = {
     },
     {
       id: 'superLike',
-      title: 'Super Interest',
-      description: 'Use Super Interests to stand out. The other person will know you really like them.',
+      title: 'Super message',
+      description: 'Use Super messages to stand out. The other person will know you really like them.',
       position: 'above' as const,
     },
     {

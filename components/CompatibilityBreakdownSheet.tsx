@@ -159,7 +159,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                     <View style={styles.lockedCategories}>
                       <Feather name="lock" size={16} color={palette.amber} />
                       <Text style={styles.lockedText}>
-                        Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                        Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
                       </Text>
                     </View>
                   ) : null}
@@ -195,7 +195,7 @@ export default function CompatibilityBreakdownSheet({ visible, onClose, currentU
                 ) : !isPremium ? (
                   <View style={styles.aiLockedSection}>
                     <Feather name="lock" size={18} color={palette.amber} />
-                    <Text style={styles.aiLockedText}>Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
+                    <Text style={styles.aiLockedText}>Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.</Text>
                   </View>
                 ) : null}
               </>
