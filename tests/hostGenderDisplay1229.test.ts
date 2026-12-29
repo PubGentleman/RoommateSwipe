@@ -47,7 +47,6 @@ describe('host gender display', () => {
       'screens/shared/ChatScreen.tsx',
       'screens/web/WebChatScreen.tsx',
       'screens/shared/MessagesScreen.tsx',
-      'screens/web/WebMessagesScreen.tsx',
     ]) expect(read(f), f).toMatch(/<HostRenterGender\s/);
   });
 

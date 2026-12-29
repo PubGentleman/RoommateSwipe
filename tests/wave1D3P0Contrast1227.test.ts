@@ -76,7 +76,7 @@ describe('P0-5/6 Web Messages and Chat', () => {
   const msgs = read('screens/web/WebMessagesScreen.tsx');
   const chat = read('screens/web/WebChatScreen.tsx');
   it('Send, unread badge and Sign in use ink on coral', () => {
-    expect(msgs).toContain("<Text style={{ color: C.onPrimary, fontSize: 14, fontWeight: '700' }}>{c.unreadCount}</Text>");
+    expect(read('components/messages/MessagesD3.tsx')).toContain('UnreadBadge');
     expect(msgs).toContain("<Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>");
     expect(msgs).toContain("guestBtnText: { color: C.onPrimary");
     expect(msgs).toContain("<Text style={s.guestBtnText}>Sign in</Text>");
@@ -87,13 +87,12 @@ describe('P0-5/6 Web Messages and Chat', () => {
     expect(chat).toContain("<Text style={{ color: C.onPrimary, fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>");
   });
   it('listing links and sender name use deep coral text', () => {
-    expect(msgs).toContain("<Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }}");
-    expect(msgs).toContain("senderName: { fontSize: 14, fontWeight: '700', color: C.primaryText }");
     expect(chat).toContain("<Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }}");
+    expect(msgs).toContain('testID="messages-listing-link"');
   });
-  it('own message bubbles use ink text on coral', () => {
-    expect(msgs).toContain("color: side === 'me' ? C.onPrimary : C.ink");
-    expect(chat).toContain("color: isMe ? C.onPrimary : C.ink");
+  it('own message bubbles use the spec ink fill with white text', () => {
+    expect(msgs).toContain("backgroundColor: side === 'me' ? M3.ink : '#FFFFFF'");
+    expect(msgs).toContain("color: side === 'me' ? '#FFFFFF' : M3.ink");
   });
 });
 

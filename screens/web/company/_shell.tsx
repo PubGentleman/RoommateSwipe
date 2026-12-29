@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -144,6 +144,23 @@ export function CompanySidebar({ activeKey }: { activeKey?: string }) {
   );
 }
 
+
+function CompanyNarrowNav({ activeKey }: { activeKey?: string }) {
+  const navigation = useNavigation<any>();
+  const route = useRoute();
+  const active = activeKey || route.name;
+  const items = [...NAV_TOP.filter((it) => navKeyEnabled(it.key)), ...NAV_MANAGE, ...NAV_ACCOUNT];
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: C.bg }} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 8, gap: 4 }}>
+      {items.map((it) => (
+        <Pressable key={it.key} onPress={() => { try { navigation.navigate(it.key as any); } catch {} }} accessibilityRole="button" accessibilityLabel={it.label} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
+          <Text style={{ fontSize: 14, fontWeight: active === it.key ? '700' : '600', color: '#111111' }}>{it.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 export function CompanyShell({
   children, scroll = true, noPadding, bg, activeKey, hideSidebar,
 }: {
@@ -154,7 +171,9 @@ export function CompanyShell({
   activeKey?: string;
   hideSidebar?: boolean;
 }) {
-  const showSidebar = Platform.OS === 'web' && !hideSidebar;
+  const { width } = useWindowDimensions();
+  const narrow = Platform.OS === 'web' && width < 900 && !hideSidebar;
+  const showSidebar = Platform.OS === 'web' && !hideSidebar && !narrow;
   const offset = showSidebar ? SIDEBAR_W : 0;
   const content = (
     <View style={[{ flex: 1, backgroundColor: bg || C.bg2 }, !noPadding && { padding: 32 }]}>
@@ -164,6 +183,7 @@ export function CompanyShell({
   return (
     <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || C.bg2 }}>
       {showSidebar ? <CompanySidebar activeKey={activeKey} /> : null}
+      {narrow ? <CompanyNarrowNav activeKey={activeKey} /> : null}
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
           {content}

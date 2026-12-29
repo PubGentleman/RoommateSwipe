@@ -4,6 +4,10 @@ import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/C
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
+import { MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, type ThreadMenuItem } from '../../components/messages/MessagesD3';
+import * as MC from '../../constants/messagesCopy';
+import { getLeaveCapabilities, leaveConversation } from '../../services/chatLeaveService';
+import { leaveInquiry, leaveGroup } from '../../services/groupService';
 import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -129,6 +133,11 @@ export default function WebChatScreen() {
     return () => { alive = false; };
   }, [effectiveListingId, user?.id, conv?.participant?.id]);
   const [messages, setMessages] = useState<DBMessage[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [leaveCaps, setLeaveCaps] = useState({ leaveInquiry: false, leaveConversation: false });
+  const [leaveKind, setLeaveKind] = useState<null | 'inquiry' | 'conversation' | 'group'>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  useEffect(() => { getLeaveCapabilities().then(setLeaveCaps).catch(() => undefined); }, []);
   const [loadedForMatchId, setLoadedForMatchId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -419,7 +428,7 @@ export default function WebChatScreen() {
             </Pressable>
           ) : null}
           {isNarrow && chatGroupId && width < 480 ? null : nameReady ? (
-            <Avatar initials={initialsOf(name)} size={isNarrow ? 34 : 40} gradient={grad} style={{ flexShrink: 0 }} />
+            <MessagesAvatar uri={(conv?.participant as any)?.avatar_url || (conv?.participant as any)?.photos?.[0]} name={name} size={36} />
           ) : (
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.bg3 }} accessibilityLabel="Loading conversation" />
           )}
@@ -430,13 +439,13 @@ export default function WebChatScreen() {
               <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
             )}
             <VerificationBadgesFor userId={conv?.participant?.id} compact />
-            {!chatGroupId ? <HostRenterGender renterId={conv?.participant?.id} /> : null}
+            {!chatGroupId ? <HostRenterGender renterId={conv?.participant?.id} style={{ flexShrink: 0 }} /> : null}
             {effectiveListingId ? (
               <Pressable
                 accessibilityRole="link"
                 onPress={() => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } }}
                 testID="chat-listing-link"
-                style={{ maxWidth: '100%' }}
+                style={{ maxWidth: '100%', flexShrink: 0 }}
               >
                 <Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
                   {`Listing: ${effectiveListingTitle || 'View listing'}${roomLabel ? ` · ${roomLabel}` : ''}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}`}
@@ -448,46 +457,56 @@ export default function WebChatScreen() {
               </Text>
             )}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: isNarrow ? 2 : 8, flexShrink: 0 }}>
-          {isNarrow ? <AIFloatingButton onPress={() => navigation.navigate('WebAIAssistant')} position="inline" size="sm" /> : null}
-          {!isNarrow && typeof conv?.compatibilityScore === 'number' ? (
-            <Badge variant="primary">{Math.round(conv.compatibilityScore)}% match</Badge>
-          ) : null}
-          {conv?.participant?.id ? (
-            isNarrow ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="View profile" onPress={() => {
-                const target = conv?.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
-                try { navigation.navigate(target as any, { userId: conv.participant?.id }); } catch { /* no-op */ }
-              }} style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-                <Feather name="user" size={19} color={C.ink2} />
-              </Pressable>
-            ) : (
-            <Button
-              label="View profile"
-              variant="outline"
-              onPress={() => {
-                const target = conv?.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
-                try { navigation.navigate(target as any, { userId: conv.participant?.id }); } catch { /* no-op */ }
-              }}
-            />
-            )
-          ) : null}
-          {otherUserId ? (
-            isNarrow ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Report or block" onPress={() => setSafetyOpen(true)} style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-                <Feather name="flag" size={19} color={C.ink2} />
-              </Pressable>
-            ) : (
-            <Button
-              label="Report or block"
-              variant="outline"
-              onPress={() => setSafetyOpen(true)}
-            />
-            )
-          ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          <PiPill onPress={() => navigation.navigate('WebAIAssistant', {
+            conversationId: matchId,
+            participantId: chatGroupId ? undefined : conv?.participant?.id,
+            groupId: chatGroupId || undefined,
+            listingId: effectiveListingId || undefined,
+            participantName: chatGroupId ? undefined : name,
+            groupName: chatGroupId ? name : undefined,
+            listingTitle: effectiveListingTitle || undefined,
+          })} />
+          <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
           </View>
         </View>
 
+
+        <ThreadMenu
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          items={([
+            { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => { try { navigation.navigate('WebSharedMedia' as any, { matchId, groupId: chatGroupId || undefined }); } catch { /* no-op */ } } },
+            { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setSafetyOpen(true) },
+            ...(conv?.participant?.id ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setSafetyOpen(true) }] : []),
+            ...(chatGroupId && route?.params?.inquiryGroup && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('inquiry') }] : []),
+            ...(chatGroupId && !route?.params?.inquiryGroup ? [{ id: 'leave', label: MC.MSG_LEAVE_GROUP, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('group') }] : []),
+            ...(!chatGroupId && matchId && leaveCaps.leaveConversation ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('conversation') }] : []),
+          ] as ThreadMenuItem[])}
+        />
+        <ConfirmDialog
+          visible={leaveKind !== null}
+          title={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_TITLE : leaveKind === 'group' ? 'Leave Group?' : MC.MSG_LEAVE_CONVERSATION}
+          body={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_BODY : leaveKind === 'group' ? 'Are you sure you want to leave this group?' : ''}
+          confirmLabel={leaveBusy ? MC.MSG_LEAVING : MC.MSG_LEAVE}
+          destructive
+          busy={leaveBusy}
+          onCancel={() => { if (!leaveBusy) setLeaveKind(null); }}
+          onConfirm={async () => {
+            setLeaveBusy(true);
+            try {
+              if (leaveKind === 'inquiry' && chatGroupId) await leaveInquiry(chatGroupId);
+              else if (leaveKind === 'group' && chatGroupId && user?.id) await leaveGroup(user.id, chatGroupId);
+              else if (leaveKind === 'conversation' && matchId) await leaveConversation(matchId);
+              setLeaveKind(null);
+              navigation.navigate('WebMessages');
+            } catch {
+              setLeaveKind(null);
+            } finally {
+              setLeaveBusy(false);
+            }
+          }}
+        />
         <WebSafeChatBanner conversationId={matchId} />
 
         {error ? (

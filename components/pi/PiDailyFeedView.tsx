@@ -121,6 +121,19 @@ export default function PiDailyFeedView() {
   }, [routePrefill]);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // CTO-187: opened from ListingDetail's "Ask Pi" -> listing-context chat (nearby places answered for this listing).
+  const chatContextNote = (() => {
+    const p = route?.params || {};
+    const who = typeof p.participantName === 'string' ? p.participantName.trim() : '';
+    const group = typeof p.groupName === 'string' ? p.groupName.trim() : '';
+    const listing = typeof p.listingTitle === 'string' ? p.listingTitle.trim() : '';
+    const bits = [];
+    if (group) bits.push('group chat "' + group + '"');
+    else if (who) bits.push('conversation with ' + who);
+    if (listing) bits.push('listing "' + listing + '"');
+    if (!bits.length && (p.conversationId || p.participantId || p.groupId)) bits.push('the conversation the user opened Pi from');
+    return bits.length ? 'Context: the user is asking from their ' + bits.join(', ') + '. ' : '';
+  })();
+
   const listingContextId = readPiListingId(
     route?.params,
     Platform.OS === 'web' && typeof window !== 'undefined' ? window.location?.search : null,
@@ -362,7 +375,7 @@ export default function PiDailyFeedView() {
     const history: PiChatTurn[] = turns.slice(-6).map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }));
     // Nearby questions outside a listing use today's listing pick, so Pi has a real place to look around.
     const areaContext = !listingContextId && !chip && isPiAreaQuestion(q) && areaListing && /^[0-9a-f-]{36}$/i.test(areaListing.id) ? areaListing.id : undefined;
-    const res = await askPiLive({ question: q, chip, history, listingId: listingContextId ?? areaContext });
+    const res = await askPiLive({ question: chatContextNote ? chatContextNote + q : q, chip, history, listingId: listingContextId ?? areaContext });
     let text = res.answer ?? '';
     if (!text && res.filterDiff?.length) text = res.filterDiff.map((f) => `${f.filter.replace(/_/g, ' ')}: ${f.from ?? '—'} → ${f.to}${f.reason ? ` (${f.reason})` : ''}`).join('\n');
     if (!text && res.whyYouMatch?.length) text = res.whyYouMatch.join('\n');

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { WebReadReceipt, isMessageRead } from '../../../components/renterPaywall/WebReadReceipt';
 import { useConversationTyping } from '../../../hooks/useConversationTyping';
 import { subscribeToMessageReads } from '../../../services/messageService';
-import { View, Text, Pressable, TextInput, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, TextInput, StyleSheet, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, Avatar, Badge, C, R } from './_shell';
@@ -74,6 +74,9 @@ export default function WebCompanyMessagesScreen() {
 
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [active, setActive] = useState<string | null>(initialMatchId || null);
+  const { width: winW } = useWindowDimensions();
+  const narrowChat = winW < 900;
+  const [mobileThread, setMobileThread] = useState(!!initialMatchId);
   // CTO-63: typing state, same presence channel as native. Rendering waits for Designer's Messages spec.
   const typing = useConversationTyping(active, user?.id);
   useEffect(() => {
@@ -206,7 +209,7 @@ export default function WebCompanyMessagesScreen() {
   return (
     <CompanyShell activeKey="WebCompanyMessages" noPadding>
       <View style={s.layout}>
-        <View style={s.list}>
+        <View style={[s.list, narrowChat && { width: '100%' as any, display: mobileThread ? 'none' : 'flex' } as any]}>
           <View style={s.listHeader}>
             <H1 style={{ fontSize: 22 }}>Messages</H1>
             <View style={{ position: 'relative' as any }}>
@@ -249,7 +252,7 @@ export default function WebCompanyMessagesScreen() {
               const name = displayNameOf(c.participant, '') || (k === 'group' ? 'Group chat' : 'Conversation');
               const unread = c.unreadCount || 0;
               return (
-                <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => setActive(c.matchId)}>
+                <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => { setActive(c.matchId); setMobileThread(true); }}>
                   <Avatar initials={initialsOf(name)} size={44} color={colorFor(c.matchId)} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
@@ -272,7 +275,7 @@ export default function WebCompanyMessagesScreen() {
           </ScrollView>
         </View>
 
-        <View style={s.chat}>
+        <View style={[s.chat, narrowChat && { display: mobileThread ? 'flex' : 'none' } as any]}>
           {!activeConv ? (
             <View style={s.empty}>
               <Feather name="message-circle" size={32} color={C.ink3} />
@@ -282,6 +285,11 @@ export default function WebCompanyMessagesScreen() {
           ) : (
             <>
               <View style={s.chatHeader}>
+                {narrowChat ? (
+                  <Pressable onPress={() => setMobileThread(false)} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Feather name="arrow-left" size={22} color="#111111" />
+                  </Pressable>
+                ) : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Avatar initials={initialsOf(displayNameOf(activeConv.participant, 'Chat'))} size={44} color={colorFor(activeConv.matchId)} />
                   <View>

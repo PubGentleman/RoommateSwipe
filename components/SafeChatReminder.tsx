@@ -22,15 +22,15 @@ export const SafeChatReminder: React.FC<Props> = ({ onDismiss }) => {
         <Pressable
           onPress={() => setExpanded((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel={expanded ? 'Show less safety advice' : 'Stay safe: never send money before seeing a place. Show more safety advice'}
+          accessibilityLabel={expanded ? "Show less safety advice" : "Stay safe: never send money before you've seen a place in person. Show more safety advice"}
           {...a11yState({ expanded })}
           testID="safe-chat-banner-toggle"
           style={styles.toggle}
         >
           <Feather name="shield" size={15} color={green} />
-          <ThemedText style={[styles.summary, { color: theme?.text }]} numberOfLines={1} ellipsizeMode="tail">
+          <ThemedText style={[styles.summary, { color: theme?.text }]} numberOfLines={2}>
             <ThemedText style={[styles.title, { color: green }]}>{SAFE_CHAT_TITLE}:</ThemedText>
-            {' never send money before seeing a place.'}
+            {" never send money before you've seen a place in person."}
           </ThemedText>
           <ThemedText style={[styles.more, { color: green }]}>{expanded ? 'Less' : 'More'}</ThemedText>
         </Pressable>
@@ -54,13 +54,13 @@ export const SafeChatReminder: React.FC<Props> = ({ onDismiss }) => {
 const styles = StyleSheet.create({
   box: { paddingLeft: 14, paddingRight: 4, flexShrink: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  toggle: { flex: 1, minWidth: 0, minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  summary: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 18 },
-  title: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
-  more: { fontSize: 13, lineHeight: 18, fontWeight: '700', textDecorationLine: 'underline', flexShrink: 0 },
+  toggle: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  summary: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20 },
+  title: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  more: { fontSize: 14, lineHeight: 20, fontWeight: '700', textDecorationLine: 'underline', flexShrink: 0 },
   details: { maxHeight: 180 },
   detailsContent: { paddingLeft: 22, paddingRight: 10, paddingBottom: 10, gap: 2 },
   line: { fontSize: 14, lineHeight: 20 },
-  dismiss: { width: 40, height: 38, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  dismiss: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
 });
 export default SafeChatReminder;

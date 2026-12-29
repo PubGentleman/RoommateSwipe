@@ -5,7 +5,7 @@ import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, useWindowDimensions, Image } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Avatar, Badge, WebPage } from './_shell';
 import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
@@ -55,6 +55,16 @@ import { palette } from '../../constants/tokens';
 import { GroupListingMessageBlock } from '../../components/groupShare/GroupListingMessageBlock';
 import { GroupChatListingPicker } from '../../components/groupShare/GroupChatListingPicker';
 import { Feather } from '@expo/vector-icons';
+import {
+  M3, MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, NoticeBar, SystemRow,
+  TypingRow, ReceiptLabel, receiptTime, FilterChips, UnreadBadge, type ThreadMenuItem,
+} from '../../components/messages/MessagesD3';
+import { ChatPhoto, imagesOfMessage } from '../../components/messages/ChatPhoto';
+import * as MC from '../../constants/messagesCopy';
+import { getLeaveCapabilities, leaveConversation, myHiddenConversationIds } from '../../services/chatLeaveService';
+import { leaveInquiry, leaveGroup } from '../../services/groupService';
+import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
+import { respondSuperMessage } from '../../services/superMessageService';
 import { sharedListingIdOf, splitListingLinks, hasListingLink } from '../../utils/groupListingShare';
 import { ListingLinkText, openListing } from '../../components/groupShare/GroupListingMessageCard';
 type Conversation = {
@@ -197,6 +207,21 @@ export default function WebMessagesScreen() {
   const [sending, setSending] = useState(false);
   const isHostViewer = isHostSide(resolveAppRole(user));
   const [hostFilter, setHostFilter] = useState<HostMessageFilter>('all');
+  // CTO-63 Phase B
+  const [chip, setChip] = useState<'all' | 'roommate' | 'host' | 'group' | 'super'>('all');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [leaveCaps, setLeaveCaps] = useState({ leaveInquiry: false, leaveConversation: false });
+  const [leaveKind, setLeaveKind] = useState<'inquiry' | 'conversation' | 'group' | null>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const [leftThreads, setLeftThreads] = useState<Record<string, boolean>>({});
+  const [blockConfirm, setBlockConfirm] = useState(false);
+  const [selectedSuperId, setSelectedSuperId] = useState<string | null>(null);
+  const [blockedNow, setBlockedNow] = useState<Record<string, boolean>>({});
+  const [superBusy, setSuperBusy] = useState<string | null>(null);
+  useEffect(() => { getLeaveCapabilities().then(setLeaveCaps).catch(() => undefined); }, [user?.id]);
+  const verifiedMap = useVerificationStatuses(conversations.map((c) => c.participant?.id).filter(Boolean) as string[]);
+
 
   const scrollRef = useRef<ScrollView | null>(null);
   const inputRef = useRef<TextInput | null>(null);
@@ -260,8 +285,10 @@ export default function WebMessagesScreen() {
       // Hide 1:1 DMs with users the viewer has blocked; keep group chats visible.
       const direct = directAll.filter((c) => c.isGroup || !c.participant?.id || !blockedSet.has(String(c.participant.id)));
       const openId = activeMatchRef.current;
+      const hiddenIds = await myHiddenConversationIds();
       const rows: Conversation[] = [...direct, ...((groupConvs || []) as Conversation[])]
-        .sort(byNewest)
+        .filter((r) => r.isGroup || r.groupId || !hiddenIds.has(String(r.matchId)))
+        .sort((a, b) => new Date(b.lastMessageAt || 0).getTime() - new Date(a.lastMessageAt || 0).getTime())
         .map((r) => (openId && r.matchId === openId && r.unreadCount ? { ...r, unreadCount: 0 } : r));
       setConversations(rows);
       syncSidebarUnreadFromRows(rows);
@@ -508,16 +535,19 @@ export default function WebMessagesScreen() {
 
   const visibleConversations = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const base = isHostViewer ? filterHostMessages(conversations, hostFilter) : conversations;
-    return base.filter((c) => {
-      const name = displayNameOf(c.participant, '') || c.participant?.name || '';
-      if (q && !name.toLowerCase().includes(q)) return false;
-      if (isHostViewer || tab === 'all') return true;
-      if (tab === 'hosts') return !!(c.hostId || c.isInquiryThread || c.isSoloInquiry || c.listingTitle);
-      if (tab === 'groups') return !!c.groupId;
-      return !c.hostId && !c.groupId && !c.isInquiryThread && !c.isSoloInquiry;
+    const tagOf = (c: Conversation) => chatRowTag({ id: c.matchId, listingId: c.listingId, participant: c.participant, isInquiryThread: !!(c.isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle || (!isHost && isHostThread(c))), isGroup: !!c.isGroup }, isHost);
+    return conversations.filter((c) => {
+      const name = displayNameOf(c.participant, '') || (c.participant as any)?.name || '';
+      const hay = [name, c.listingTitle || '', c.lastMessage || ''].join(' ').toLowerCase();
+      if (q && !hay.includes(q)) return false;
+      const tag = tagOf(c);
+      if (chip === 'all') return true;
+      if (chip === 'super') return c.matchType === 'super_message';
+      if (chip === 'group') return tag === 'Group';
+      if (chip === 'host') return tag === 'Host' || tag === 'Renter';
+      return tag === 'Roommate';
     });
-  }, [conversations, search, tab, isHostViewer, hostFilter]);
+  }, [conversations, search, chip, isHostViewer, isHost]);
 
   const [hydratedListingTitles, setHydratedListingTitles] = useState<Record<string, string>>({});
   const [activeRoomLabel, setActiveRoomLabel] = useState<string | null>(null);
@@ -620,6 +650,47 @@ export default function WebMessagesScreen() {
     }
   }, [draft, user?.id, activeMatchId, activeGroupId, sending, reloadGroupMessages]);
 
+  const lastOwnMessageId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) if (messages[i].sender_id === user?.id) return messages[i].id;
+    return null;
+  }, [messages, user?.id]);
+  const [replyOnly, setReplyOnly] = useState<'agent' | 'host' | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setReplyOnly(null);
+    (async () => {
+      if (!user?.id || !activeConv || activeConv.isGroup) return;
+      const otherWrote = messages.some((m) => m.sender_id && m.sender_id !== user.id);
+      if (otherWrote) return;
+      const hostType = (user as any).hostType || (user as any).host_type;
+      const { canAccessMessages } = await import('../../utils/messagingAccess');
+      if ((hostType === 'agent' || hostType === 'company') && !canAccessMessages(user as any)) {
+        if (alive) setReplyOnly('agent');
+        return;
+      }
+      if (isHost && hostType !== 'agent' && hostType !== 'company') {
+        const { data } = await supabase.from('listings').select('id, is_active, is_paused, is_rented').or('host_id.eq.' + user.id + ',assigned_agent_id.eq.' + user.id);
+        const live = (data || []).some((l: any) => l.is_active !== false && !l.is_paused && !l.is_rented);
+        if (!live && alive) setReplyOnly('host');
+      }
+    })().catch(() => undefined);
+    return () => { alive = false; };
+  }, [user?.id, activeConv?.matchId, messages.length, isHost]);
+  const runSuper = async (action: 'reply' | 'ignore' | 'block' | 'report') => {
+    if (!selectedSuper) return;
+    setSuperBusy(action);
+    try {
+      const res = await respondSuperMessage({ superMessageId: selectedSuper.id, action });
+      if (res.ok) {
+        setSelectedSuperId(null);
+        await loadSuperRequests();
+        await loadConversations();
+        if (action === 'reply' && res.matchId) { setActiveMatchId(res.matchId); if (isNarrow) setMobileShowChat(true); }
+      }
+    } finally {
+      setSuperBusy(null);
+    }
+  };
   const otherUserId = activeConv?.participant?.id;
   const otherName = displayNameOf(activeConv?.participant, 'this person');
 
@@ -645,7 +716,7 @@ export default function WebMessagesScreen() {
     }
     const blockedMatch = activeMatchId;
     setConversations((curr) => curr.filter((c) => c.matchId !== blockedMatch && c.participant?.id !== otherUserId));
-    setActiveMatchId(null);
+    if (otherUserId) setBlockedNow((curr) => ({ ...curr, [otherUserId]: true }));
   }, [user?.id, otherUserId, activeMatchId]);
 
   if (!user?.id) {
@@ -662,94 +733,32 @@ export default function WebMessagesScreen() {
     );
   }
 
-  const showList = !isNarrow || !mobileShowChat || !activeConv;
-  const showChat = !isNarrow || (mobileShowChat && !!activeConv);
+  const selectedSuper = superRequests.find((r) => r.id === selectedSuperId) || null;
+  const showList = !isNarrow || !mobileShowChat || (!activeConv && !selectedSuper);
+  const showChat = !isNarrow || (mobileShowChat && (!!activeConv || !!selectedSuper));
 
   return (
     <MessagesShell isHost={isHost} focusedChat={isNarrow && showChat}>
     <View style={[s.layout, { height: '100%' as any, minHeight: 0 }]}>
       {showList ? (
       <View style={[s.list, isNarrow && s.listNarrow]}>
-        <View style={s.listHeader}>
-          <Text style={s.listTitle}>Messages</Text>
-          <TextInput
-            placeholder="Search conversations"
-            placeholderTextColor={C.ink4}
-            value={search}
-            onChangeText={setSearch}
-            style={s.search}
-          />
-        </View>
-
-        {isHostViewer ? (
-          <View style={s.hostSegmentRow} accessibilityRole="tablist" accessibilityLabel="Message filters" testID="host-messages-filters">
-            {([
-              { key: 'all', label: 'All' },
-              { key: 'inquiries', label: 'Inquiries' },
-              { key: 'matches', label: 'Matches' },
-              { key: 'groups', label: 'Groups' },
-            ] as const).map((item) => {
-              const on = hostFilter === item.key;
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={() => setHostFilter(item.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  testID={'host-messages-filter-' + item.key}
-                  style={[s.hostSegmentBtn, on && s.hostSegmentBtnOn]}
-                >
-                  <Text style={[s.hostSegmentText, on && s.hostSegmentTextOn]} numberOfLines={1}>{item.label}</Text>
-                </Pressable>
-              );
-            })}
+        <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10 }}>
+          <Text style={{ fontSize: 28, fontWeight: '800', color: M3.ink, marginBottom: 12 }} accessibilityRole="header">Messages</Text>
+          <View style={{ height: 48, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
+            <Feather name="search" size={18} color={M3.secondary} />
+            <TextInput
+              placeholder="Search conversations"
+              placeholderTextColor={M3.secondary}
+              value={search}
+              onChangeText={setSearch}
+              accessibilityLabel="Search conversations"
+              style={{ flex: 1, fontSize: 16, color: M3.ink, height: 46, ...(({ outlineStyle: 'none' } as any)) }}
+            />
           </View>
-        ) : null}
-
-        <RenterInvitesPanel compact />
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingBottom: 10 }} testID="messages-segment-bar">
-          <Pressable
-            onPress={() => setInboxSegment('chats')}
-            style={{
-              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: inboxSegment === 'chats' ? '#FF5A4A' : '#FFFFFF',
-              borderWidth: 1, borderColor: inboxSegment === 'chats' ? '#FF5A4A' : '#E5E7EB',
-            }}
-            testID="messages-tab-chats"
-          >
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Chats</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setInboxSegment('requests')}
-            style={{
-              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
-              backgroundColor: inboxSegment === 'requests' ? '#FF5A4A' : '#FFFFFF',
-              borderWidth: 1, borderColor: inboxSegment === 'requests' ? '#FF5A4A' : '#E5E7EB',
-            }}
-            testID="messages-tab-requests"
-          >
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Requests</Text>
-            {superRequests.length > 0 ? (
-              <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: inboxSegment === 'requests' ? '#111111' : '#FFE9E6', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: inboxSegment === 'requests' ? '#FFFFFF' : '#111111' }}>{superRequests.length}</Text>
-              </View>
-            ) : null}
-          </Pressable>
         </View>
-        {inboxSegment === 'requests' ? (
-          <SuperMessageRequestsPanel
-            requests={superRequests}
-            undeliveredSent={undeliveredSent}
-            loading={superReqLoading}
-            onRefresh={() => { void loadSuperRequests(); void loadConversations(); }}
-            onOpenChat={(matchId) => {
-              setInboxSegment('chats');
-              void loadConversations();
-              setActiveMatchId(matchId);
-              if (isNarrow) setMobileShowChat(true);
-            }}
-          />
-        ) : (<ScrollView style={{ flex: 1 }}>
+        <FilterChips value={chip} onChange={setChip} superCount={superRequests.length} />
+        <RenterInvitesPanel compact />
+        <ScrollView style={{ flex: 1 }}>
           {convLoading ? (
             <View style={{ padding: 32, alignItems: 'center' }}>
               <ActivityIndicator color={C.primary} />
@@ -762,179 +771,196 @@ export default function WebMessagesScreen() {
                 <Text style={s.retryBtnText}>Try again</Text>
               </Pressable>
             </View>
-          ) : visibleConversations.length === 0 ? (
-            <View style={{ padding: 24 }}>
-              <Text style={s.emptyTitle}>
-                {tab === 'hosts'
-                  ? 'No host conversations'
-                  : tab === 'groups'
-                  ? 'No group conversations'
-                  : tab === 'roommates'
-                  ? 'No roommate conversations'
-                  : 'No conversations yet'}
-              </Text>
-              <Text style={s.emptySub}>
-                {isHost
-                  ? 'Messages from interested renters and applicants will appear here.'
-                  : tab === 'hosts' || isWholeRenterProfile(user)
-                  ? 'Reach out to a host from a listing to start a conversation.'
-                  : tab === 'groups' || isGroupSeekerProfile(user)
-                  ? 'Join or create a group to start chatting.'
-                  : 'Match with roommates to start chatting.'}
-              </Text>
+          ) : visibleConversations.length === 0 && !((chip === 'all' || chip === 'super') && superRequests.length) ? (
+            <View style={{ padding: 32, alignItems: 'center', gap: 8 }} testID={search.trim() ? 'messages-no-results' : 'messages-empty'}>
+              {search.trim() ? (
+                <>
+                  <Text style={{ fontSize: 17, fontWeight: '700', color: M3.ink, textAlign: 'center' }}>{MC.msgNoResults(search.trim())}</Text>
+                  <Text style={{ fontSize: 14, color: M3.secondary, textAlign: 'center' }}>{MC.MSG_NO_RESULTS_SUB}</Text>
+                  <Pressable onPress={() => setSearch('')} accessibilityRole="button" accessibilityLabel={MC.MSG_CLEAR_SEARCH} style={{ minHeight: 44, justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: '600', color: M3.link, textDecorationLine: 'underline' }}>{MC.MSG_CLEAR_SEARCH}</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Text style={{ fontSize: 17, fontWeight: '700', color: M3.ink, textAlign: 'center' }}>{MC.MSG_EMPTY_TITLE}</Text>
+                  <Text style={{ fontSize: 14, color: M3.secondary, textAlign: 'center' }}>{MC.MSG_EMPTY_SUB}</Text>
+                  <Pressable onPress={() => { try { nav.navigate('WebRoommates' as any); } catch { /* no-op */ } }} accessibilityRole="button" accessibilityLabel={MC.MSG_BROWSE} style={{ minHeight: 44, borderRadius: 999, backgroundColor: M3.coral, paddingHorizontal: 20, justifyContent: 'center', marginTop: 8 }} testID="messages-browse-roommates">
+                    <Text style={{ fontSize: 15, fontWeight: '700', color: M3.ink }}>{MC.MSG_BROWSE}</Text>
+                  </Pressable>
+                </>
+              )}
             </View>
           ) : (
-            visibleConversations.map((c) => {
-              const isActive = c.matchId === activeMatchId;
-              const name = displayNameOf(c.participant, 'Unknown');
-              const grad = pickGradient(c.participant?.id || c.matchId);
-              return (
-                <Pressable key={c.matchId} style={[s.row, isActive && s.rowActive]} onPress={() => { setActiveMatchId(c.matchId); if (isNarrow) setMobileShowChat(true); }}>
-                  <Avatar initials={initialsFor(name)} size={48} gradient={grad} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                        <Text style={s.rowName} numberOfLines={1}>{name}</Text>
-                        <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink3, borderWidth: 1, borderColor: C.line, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">
-                          {chatRowTag({ id: c.matchId, listingId: c.listingId, participant: c.participant, isInquiryThread: !!(c.isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle || (!isHost && isHostThread(c))), isGroup: !!c.isGroup }, isHost)}
-                        </Text>
-                      </View>
-                      <Text style={[s.rowTime, c.unreadCount ? { color: C.primary, fontWeight: '700' } : null]}>
-                        {formatRelativeTime(c.lastMessageAt)}
-                      </Text>
+            <>
+            {(chip === 'all' || chip === 'super') && !search.trim() ? superRequests.map((req) => (
+              <Pressable key={'super-' + req.id} onPress={() => { setSelectedSuperId(req.id); setActiveMatchId(null); if (isNarrow) setMobileShowChat(true); }} accessibilityRole="button" accessibilityLabel={req.senderName + ', Super message'} testID="super-message-row" style={{ minHeight: 84, flexDirection: 'row', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: selectedSuperId === req.id && !isNarrow ? M3.canvas : '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline, borderLeftWidth: selectedSuperId === req.id && !isNarrow ? 3 : 0, borderLeftColor: M3.ink }}>
+                <MessagesAvatar uri={req.senderAvatar} name={req.senderName} size={52} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink }} numberOfLines={1}>{req.senderName}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: M3.ink, backgroundColor: M3.canvas, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">{req.senderRole === 'host' ? 'Host' : 'Roommate'}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: M3.pillBorder, borderRadius: 999, paddingHorizontal: 8, backgroundColor: '#FFFFFF' }}>
+                      <Text style={{ color: M3.coral, fontSize: 14 }}>★</Text>
+                      <Text style={{ fontSize: 14, color: M3.ink }}>{MC.MSG_SUPER}</Text>
                     </View>
-                    {!(c as any).isGroup && !(c as any).groupId ? <HostRenterGender renterId={c.participant?.id} /> : null}
-                    <Text style={[s.rowLast, c.unreadCount ? { color: C.ink, fontWeight: '600' } : null]} numberOfLines={1}>
-                      {formatGroupInvitePreview(c.lastMessage, c.lastMessageSenderId, user?.id, c.lastMessageType) || 'Say hi to start the conversation'}
-                    </Text>
                   </View>
-                  {c.unreadCount ? (
-                    <View style={s.unreadDot}><Text style={{ color: C.onPrimary, fontSize: 14, fontWeight: '700' }}>{c.unreadCount}</Text></View>
-                  ) : null}
+                  <Text style={{ fontSize: 14, color: M3.secondary, marginTop: 2 }} numberOfLines={1}>{req.note?.trim() ? req.note : MC.MSG_SUPER_NO_NOTE}</Text>
+                </View>
+              </Pressable>
+            )) : null}
+            {chip === 'super' ? null : visibleConversations.map((c) => {
+              const isActive = c.matchId === activeMatchId && !selectedSuperId;
+              const name = displayNameOf(c.participant, 'Unknown');
+              const tag = chatRowTag({ id: c.matchId, listingId: c.listingId, participant: c.participant, isInquiryThread: !!(c.isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle || (!isHost && isHostThread(c))), isGroup: !!c.isGroup }, isHost);
+              const context = c.isGroup
+                ? (c.memberCount ? 'Group chat · ' + c.memberCount + ' member' + (c.memberCount === 1 ? '' : 's') : 'Group chat')
+                : (c.listingTitle ? c.listingTitle + (c.participant?.city ? ' · ' + c.participant.city : '') : (c.participant?.city || ''));
+              const preview = formatGroupInvitePreview(c.lastMessage, c.lastMessageSenderId, user?.id, c.lastMessageType) || 'Say hi to start the conversation';
+              const verified = !!c.participant?.id && isVerifiedStatus(verifiedMap[c.participant.id]);
+              return (
+                <Pressable
+                  key={c.matchId}
+                  style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: isActive && !isNarrow ? M3.canvas : '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline, borderLeftWidth: isActive && !isNarrow ? 3 : 0, borderLeftColor: M3.ink }}
+                  onPress={() => { setSelectedSuperId(null); setActiveMatchId(c.matchId); if (isNarrow) setMobileShowChat(true); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={[name, tag, preview, formatRelativeTime(c.lastMessageAt), c.unreadCount ? c.unreadCount + ' unread' : ''].filter(Boolean).join(', ')}
+                  testID="chat-row"
+                >
+                  <MessagesAvatar uri={c.participant?.avatar_url || (c as any).photoUrl || (c as any).groupPhoto} name={name} size={52} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink, flexShrink: 1 }} numberOfLines={1}>{name}</Text>
+                        <VerifiedIcon verified={verified} />
+                      </View>
+                      <Text style={{ fontSize: 14, color: M3.secondary, marginLeft: 8 }}>{formatRelativeTime(c.lastMessageAt)}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: M3.ink, backgroundColor: M3.canvas, borderRadius: 6, paddingHorizontal: 6, flexShrink: 0 }} testID="chat-row-tag">{tag}</Text>
+                      {context ? <Text style={{ fontSize: 14, color: M3.secondary, flexShrink: 1 }} numberOfLines={1}>{context}</Text> : null}
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                      <Text style={{ flex: 1, fontSize: 14, color: c.unreadCount ? M3.ink : M3.secondary, fontWeight: c.unreadCount ? '600' : '400' }} numberOfLines={1}>{preview}</Text>
+                      <UnreadBadge count={c.unreadCount || 0} />
+                    </View>
+                  </View>
                 </Pressable>
               );
-            })
+            })}
+            </>
+
           )}
         </ScrollView>
-        )}
       </View>
       ) : null}
 
       {showChat ? (
       <View style={[s.chat, isNarrow && s.chatNarrow]}>
-        {activeConv ? (
-          <>
-            <View testID="chat-header" style={[s.chatHeader, isNarrow && { paddingHorizontal: width < 360 ? 6 : 10, paddingVertical: 8, flexWrap: 'nowrap', gap: 4 }]}>
-              <View style={{ flexDirection: 'row', gap: isNarrow ? 6 : 10, alignItems: 'center', flex: 1, minWidth: 0, marginRight: isNarrow ? 2 : 10 }}>
-                {isNarrow ? (
-                  <Pressable
-                    onPress={() => setMobileShowChat(false)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Back to conversations"
-                    style={{ paddingVertical: 6, paddingHorizontal: 2, borderRadius: 8, flexShrink: 0, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>←</Text>
-                  </Pressable>
-                ) : null}
-                {width >= 360 && !(isNarrow && activeConv.isGroup && width < 480) ? (
-                <Avatar
-                  initials={initialsFor(displayNameOf(activeConv.participant, ''))}
-                  size={isNarrow ? 36 : 44}
-                  gradient={pickGradient(activeConv.participant?.id || activeConv.matchId)}
-                  style={{ flexShrink: 0 }}
-                />
-                ) : null}
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1} ellipsizeMode="tail">
-                    {displayNameOf(activeConv.participant, 'Unknown')}
-                  </Text>
-                  {!activeConv.isGroup ? <HostRenterGender renterId={activeConv.participant?.id} /> : null}
-                  {!activeConv.isGroup && activeConv.listingId ? (
-                    <Pressable
-                      accessibilityRole="link"
-                      onPress={() => { try { nav.navigate('WebListingDetail' as any, { listingId: activeConv.listingId }); } catch { /* no-op */ } }}
-                      testID="messages-listing-link"
-                      style={{ maxWidth: '100%' }}
-                    >
-                      <Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
-                        {`Listing: ${activeConv.listingTitle || 'View listing'}${activeRoomLabel ? ` · ${activeRoomLabel}` : ''}${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`}
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <Text style={{ fontSize: 14, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
-                      {activeConv.isGroup
-                        ? (activeConv.memberCount ? `Group chat · ${activeConv.memberCount} member${activeConv.memberCount === 1 ? '' : 's'}` : 'Group chat')
-                        : (activeConv.participant?.city || activeConv.matchType || '')}
-                    </Text>
-                  )}
-                </View>
+        {selectedSuper ? (
+          <View style={{ flex: 1, backgroundColor: M3.canvas }} testID="super-request-thread">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 64, paddingHorizontal: 8, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
+              {isNarrow ? <IconButton icon="chevron-left" label="Back" onPress={() => { setMobileShowChat(false); setSelectedSuperId(null); }} /> : null}
+              <MessagesAvatar uri={selectedSuper.senderAvatar} name={selectedSuper.senderName} size={36} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontWeight: '700', color: M3.ink, fontSize: 17 }} numberOfLines={1}>{selectedSuper.senderName}</Text>
+                <Text style={{ fontSize: 14, color: M3.secondary }} numberOfLines={1}>{(selectedSuper.senderRole === 'host' ? 'Host' : 'Roommate') + (selectedSuper.senderNeighborhood ? ' · ' + selectedSuper.senderNeighborhood : '')}</Text>
               </View>
-              <View style={{ flexDirection: 'row', gap: isNarrow ? 2 : 10, alignItems: 'center', flexShrink: 0 }}>
-                {isNarrow ? <AIFloatingButton onPress={() => nav.navigate('WebAIAssistant')} position="inline" size="sm" /> : null}
-                {activeConv.isGroup && activeConv.groupId ? (
-                  <Pressable
-                    onPress={() => { try { nav.navigate('WebGroupInfo' as any, { id: activeConv.groupId, groupId: activeConv.groupId }); } catch { /* no-op */ } }}
-                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Group info"
-                    testID="chat-group-info"
-                  >
-                    {isNarrow ? <Feather name="settings" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>Group info</Text>}
+              <PiPill onPress={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selectedSuper.senderId, participantName: selectedSuper.senderName }); } catch { /* no-op */ } }} />
+            </View>
+            <WebSafeChatBanner conversationId={selectedSuper.id} />
+            <ScrollView contentContainerStyle={{ padding: 16 }}>
+              <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: M3.hairlineStrong, padding: 16, gap: 8 }} testID="super-message-card">
+                <Text style={{ fontSize: 14, color: M3.secondary }}>{MC.msgSuperLabel(selectedSuper.senderName)}</Text>
+                {selectedSuper.note?.trim() ? (
+                  <Text style={{ fontSize: 15, lineHeight: 21, color: M3.ink }}>{selectedSuper.note}</Text>
+                ) : (
+                  <Text style={{ fontSize: 15, color: M3.ink }}><Text style={{ color: M3.coral }}>★ </Text>{MC.MSG_SUPER_NO_NOTE}</Text>
+                )}
+                {selectedSuper.listingId ? (
+                  <Pressable onPress={() => { try { nav.navigate('WebListingDetail' as any, { listingId: selectedSuper.listingId }); } catch { /* no-op */ } }} accessibilityRole="link" style={{ flexDirection: 'row', gap: 10, borderWidth: 1, borderColor: M3.hairlineStrong, borderRadius: 12, padding: 8, alignItems: 'center' }}>
+                    {selectedSuper.listingPhoto ? <Image source={{ uri: selectedSuper.listingPhoto }} style={{ width: 56, height: 56, borderRadius: 8 }} /> : null}
+                    <View style={{ flex: 1 }}>
+                      {selectedSuper.listingRent ? <Text style={{ fontSize: 15, fontWeight: '700', color: M3.ink }}>{'$' + selectedSuper.listingRent.toLocaleString('en-US') + '/mo'}</Text> : null}
+                      <Text style={{ fontSize: 14, color: M3.ink }}>{selectedSuper.listingTitle}</Text>
+                      {selectedSuper.listingNeighborhood ? <Text style={{ fontSize: 14, color: M3.secondary }}>{selectedSuper.listingNeighborhood}</Text> : null}
+                    </View>
                   </Pressable>
                 ) : null}
-                {typeof activeConv.compatibilityScore === 'number' ? (
-                  <Badge variant="primary">{`${Math.round(activeConv.compatibilityScore)}% match`}</Badge>
-                ) : null}
-                {!activeConv.isGroup && otherUserId ? (
-                  <Pressable
-                    onPress={() => {
-                      const target = activeConv.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
-                      try { nav.navigate(target as any, { userId: otherUserId }); } catch { /* no-op */ }
-                    }}
-                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`View profile of ${otherName}`}
-                    testID="chat-view-profile"
-                  >
-                    {isNarrow ? <Feather name="user" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>View profile</Text>}
-                  </Pressable>
-                ) : null}
-                {activeConv.isGroup && activeConv.groupId ? (
-                  <Pressable
-                    onPress={() => setGroupSafetyOpen(true)}
-                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
-                    accessibilityRole="button"
-                    accessibilityLabel="Report or block"
-                    testID="group-chat-report-block"
-                  >
-                    {isNarrow ? <Feather name="flag" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>Report or block</Text>}
-                  </Pressable>
-                ) : null}
-                {!activeConv.isGroup && otherUserId ? (
-                  <Pressable
-                    onPress={() => setSafetyOpen(true)}
-                    style={[s.safetyBtn, isNarrow && s.headerIconBtn]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Report or block ${otherName}`}
-                    testID="chat-report-block"
-                  >
-                    {isNarrow ? <Feather name="flag" size={19} color={C.ink2} /> : <Text style={s.safetyBtnText}>Report or block</Text>}
-                  </Pressable>
-                ) : null}
+              </View>
+            </ScrollView>
+            <View style={{ backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: M3.hairlineStrong, padding: 12, gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pressable disabled={!!superBusy} onPress={() => runSuper('reply')} accessibilityRole="button" accessibilityLabel="Reply" style={{ flex: 1, minHeight: 44, borderRadius: 999, backgroundColor: M3.coral, alignItems: 'center', justifyContent: 'center' }} testID="super-reply">
+                  <Text style={{ color: M3.ink, fontWeight: '700', fontSize: 15 }}>Reply</Text>
+                </Pressable>
+                <Pressable disabled={!!superBusy} onPress={() => runSuper('ignore')} accessibilityRole="button" accessibilityLabel="Ignore" style={{ flex: 1, minHeight: 44, borderRadius: 999, borderWidth: 1, borderColor: M3.chipBorder, alignItems: 'center', justifyContent: 'center' }} testID="super-ignore">
+                  <Text style={{ color: M3.ink, fontWeight: '700', fontSize: 15 }}>Ignore</Text>
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 24 }}>
+                <Pressable disabled={!!superBusy} onPress={() => runSuper('block')} accessibilityRole="button" accessibilityLabel="Block" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: M3.destructive, fontSize: 15, fontWeight: '600' }}>Block</Text></Pressable>
+                <Pressable disabled={!!superBusy} onPress={() => runSuper('report')} accessibilityRole="button" accessibilityLabel="Report" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: M3.destructive, fontSize: 15, fontWeight: '600' }}>Report</Text></Pressable>
               </View>
             </View>
+          </View>
+        ) : activeConv ? (
+          <>
+            <View testID="chat-header" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
+              {isNarrow ? (
+                <IconButton icon="chevron-left" label="Back" testID="chat-back" onPress={() => { setMobileShowChat(false); setSelectedSuperId(null); }} />
+              ) : null}
+              <Pressable
+                onPress={() => {
+                  if (activeConv?.isGroup && activeConv.groupId) { try { nav.navigate('WebGroupInfo' as any, { id: activeConv.groupId, groupId: activeConv.groupId }); } catch { /* no-op */ } return; }
+                  if (!otherUserId) return;
+                  const target = activeConv?.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
+                  try { nav.navigate(target as any, { userId: otherUserId }); } catch { /* no-op */ }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={activeConv?.isGroup ? 'View group info' : 'View profile of ' + otherName}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, minHeight: 44 }}
+                testID="chat-view-profile"
+              >
+                <MessagesAvatar uri={activeConv?.participant?.avatar_url} name={displayNameOf(activeConv?.participant, 'Unknown')} size={36} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+                    <Text style={{ fontWeight: '700', color: M3.ink, fontSize: 17, flexShrink: 1 }} numberOfLines={1} ellipsizeMode="tail">{displayNameOf(activeConv?.participant, 'Unknown')}</Text>
+                    <VerifiedIcon verified={!!otherUserId && isVerifiedStatus(verifiedMap[otherUserId])} />
+                  </View>
+                  {!activeConv?.isGroup ? <HostRenterGender renterId={otherUserId} style={{ flexShrink: 0 }} /> : null}
+                  <Text testID="messages-listing-link" style={{ fontSize: 14, color: M3.secondary }} numberOfLines={1} ellipsizeMode="tail">
+                    {activeConv?.isGroup
+                      ? (activeConv.memberCount ? 'Group chat · ' + activeConv.memberCount + ' members' : 'Group chat')
+                      : activeConv?.listingId
+                        ? 'Listing: ' + (activeConv.listingTitle || 'View listing') + (activeConv.participant?.city ? ' · ' + activeConv.participant.city : '')
+                        : ((activeConv ? chatRowTag({ id: activeConv.matchId, listingId: activeConv.listingId, participant: activeConv.participant, isInquiryThread: !!(activeConv.isInquiryThread || activeConv.listingTitle), isGroup: !!activeConv.isGroup }, isHost) : 'Roommate') + (activeConv?.participant?.city ? ' · ' + activeConv.participant.city : ''))}
+                  </Text>
+                </View>
+              </Pressable>
+              {!(activeConv as any)?.isSupportThread && !(activeConv as any)?.isSupport ? (
+                <PiPill onPress={() => {
+                  try {
+                    nav.navigate('WebAIAssistant' as any, {
+                      conversationId: activeConv?.matchId,
+                      participantId: activeConv?.isGroup ? undefined : otherUserId,
+                      groupId: activeConv?.groupId || undefined,
+                      listingId: activeConv?.listingId || undefined,
+                      participantName: activeConv?.isGroup ? undefined : (activeConv?.participant?.name || undefined),
+                      groupName: activeConv?.isGroup ? (activeConv?.participant?.name || undefined) : undefined,
+                      listingTitle: activeConv?.listingTitle || undefined,
+                    });
+                  } catch { /* no-op */ }
+                }} />
+              ) : null}
+              <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
+            </View>
 
-            {showGroupActions ? (
-              <View style={{ paddingHorizontal: 20, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                <WebGroupAddActions key={otherUserId} viewerId={user.id} otherUserId={otherUserId!} otherName={otherName} testIDPrefix="chat-group" />
-              </View>
-            ) : null}
-
-            <WebSafeChatBanner conversationId={activeConv.matchId} />
+            <WebSafeChatBanner conversationId={activeConv?.matchId} />
 
             {activeGroupId && !activeConv.isInquiryThread ? <GroupChatShareBar onPress={() => setListingPickerOpen(true)} /> : null}
 
-            <ScrollView ref={scrollRef} style={{ flex: 1, minHeight: 0, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: isNarrow ? 12 : 24 }}>
+            <ScrollView ref={scrollRef} style={{ flex: 1, minHeight: 0, backgroundColor: M3.canvas }} accessibilityRole={"log" as any} accessibilityLiveRegion="polite" contentContainerStyle={{ padding: isNarrow ? 12 : 24 }}>
               {msgLoading ? (
                 <View style={{ alignItems: 'center', padding: 24 }}>
                   <ActivityIndicator color={C.primary} />
@@ -975,7 +1001,7 @@ export default function WebMessagesScreen() {
                   return (
                     <Bubble
                       key={m.id}
-                      footer={isMe && !activeGroupId && !String(m.id).startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}
+                      footer={isMe && !String(m.id).startsWith('temp-') && m.id === lastOwnMessageId ? <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + receiptTime(isMessageRead(m) ? (m.read_at || m.created_at) : m.created_at)} /> : null}
                       side={isMe ? 'me' : 'them'}
                       avatar={!isMe ? (
                         <Avatar
@@ -986,7 +1012,9 @@ export default function WebMessagesScreen() {
                       ) : undefined}
                     >
                       {senderLabel ? <Text style={s.senderName} testID="group-msg-sender">{senderLabel + '\n'}</Text> : null}
-                      {hasListingLink(m.content) ? (
+                      {imagesOfMessage(m).length ? (
+                        <ChatPhoto images={imagesOfMessage(m)} label={isMe ? 'Photo shared by you' : 'Photo shared by ' + otherName} />
+                      ) : hasListingLink(m.content) ? (
                         <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? C.onPrimary : C.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
                       ) : m.content}
                       <Text style={[s.bubbleTime, isMe ? { color: 'rgba(17,17,17,0.72)' } : null]}>
@@ -996,8 +1024,23 @@ export default function WebMessagesScreen() {
                   );
                 })
               )}
+              {typing.otherTyping ? <TypingRow name={otherName} avatarUrl={activeConv.participant?.avatar_url} /> : null}
+              {activeMatchId && leftThreads[activeMatchId] ? <SystemRow text={MC.MSG_LEFT_ROW} /> : null}
             </ScrollView>
 
+            {leaveError ? <Text style={{ color: M3.destructive, fontSize: 14, paddingHorizontal: 16, paddingVertical: 8 }} accessibilityLiveRegion="polite">{leaveError}</Text> : null}
+            {otherUserId && blockedNow[otherUserId] ? (
+              <NoticeBar text={MC.MSG_BLOCKED_COMPOSER} testID="chat-blocked-notice" />
+            ) : activeMatchId && leftThreads[activeMatchId] ? (
+              <NoticeBar text={MC.MSG_LEFT_COMPOSER} testID="chat-left-notice" />
+            ) : replyOnly ? (
+              <NoticeBar
+                text={replyOnly === 'agent' ? MC.MSG_REPLY_AGENT : MC.MSG_REPLY_HOST}
+                linkLabel={replyOnly === 'host' ? MC.MSG_ADD_LISTING : undefined}
+                onLink={replyOnly === 'host' ? () => { try { nav.navigate('WebCreateListing' as any); } catch { /* no-op */ } } : undefined}
+                testID="chat-reply-only"
+              />
+            ) : (
             <View testID="chat-composer" style={[s.composer, isNarrow && { paddingHorizontal: 8, paddingVertical: 8, gap: 6 }]}>
               <TextInput
                 ref={inputRef}
@@ -1032,6 +1075,7 @@ export default function WebMessagesScreen() {
                 )}
               </Pressable>
             </View>
+            )}
             {isHostViewer ? (
               <View style={s.rhomeTipBar} testID="messages-rhome-tip">
                 <Text style={s.rhomeTipText}>Keep messages and applications inside Rhome</Text>
@@ -1047,7 +1091,59 @@ export default function WebMessagesScreen() {
       </View>
       ) : null}
     </View>
+
+    <ThreadMenu
+      visible={menuOpen && !!activeConv}
+      onClose={() => setMenuOpen(false)}
+      items={([
+        { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => { try { nav.navigate('WebSharedMedia' as any, { id: activeConv?.groupId ? 'group-' + activeConv.groupId : activeConv?.matchId, matchId: activeConv?.matchId, groupId: activeConv?.groupId || undefined }); } catch { /* no-op */ } } },
+        { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => { if (activeConv?.isGroup) setGroupSafetyOpen(true); else setSafetyOpen(true); } },
+        ...(!activeConv?.isGroup && otherUserId ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setBlockConfirm(true) }] : []),
+        ...(activeConv?.isInquiryThread && activeConv.groupId && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', onPress: () => setLeaveKind('inquiry') }] : []),
+        ...(activeConv?.isGroup && !activeConv?.isInquiryThread && activeConv.groupId ? [{ id: 'leave', label: MC.MSG_LEAVE_GROUP, icon: 'log-out', onPress: () => setLeaveKind('group') }] : []),
+        ...(!activeConv?.isGroup && activeConv?.matchId && leaveCaps.leaveConversation ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', onPress: () => setLeaveKind('conversation') }] : []),
+      ] as ThreadMenuItem[])}
+    />
+    <ConfirmDialog
+      visible={!!leaveKind}
+      title={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_TITLE : leaveKind === 'group' ? 'Leave Group?' : MC.MSG_LEAVE_CONVERSATION}
+      body={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_BODY : leaveKind === 'group' ? 'Are you sure you want to leave this group?' : ''}
+      confirmLabel={MC.MSG_LEAVE}
+      busy={leaveBusy}
+      onCancel={() => { if (!leaveBusy) setLeaveKind(null); }}
+      onConfirm={async () => {
+        if (!activeConv || !user?.id || !leaveKind) return;
+        setLeaveBusy(true);
+        setLeaveError(null);
+        try {
+          if (leaveKind === 'inquiry' && activeConv.groupId) await leaveInquiry(activeConv.groupId);
+          else if (leaveKind === 'group' && activeConv.groupId) await leaveGroup(user.id, activeConv.groupId);
+          else if (leaveKind === 'conversation') await leaveConversation(activeConv.matchId);
+          const id = activeConv.matchId;
+          setLeftThreads((curr) => ({ ...curr, [id]: true }));
+          setConversations((curr) => curr.filter((c) => c.matchId !== id));
+          setLeaveKind(null);
+          if (!isNarrow) setActiveMatchId(null);
+        } catch {
+          setLeaveError(MC.MSG_LEAVE_FAILED);
+          setLeaveKind(null);
+        } finally {
+          setLeaveBusy(false);
+        }
+      }}
+    />
+    <ConfirmDialog
+      visible={blockConfirm}
+      title={'Block ' + otherName + '?'}
+      body={otherName + " will no longer be able to see your profile or contact you. You won't see them in your feed."}
+      confirmLabel={MC.MSG_BLOCK}
+      destructive
+      onCancel={() => setBlockConfirm(false)}
+      onConfirm={async () => { setBlockConfirm(false); try { await onBlock(); } catch { /* no-op */ } }}
+    />
+
     <ReportBlockSheet
+      testID="group-chat-report-block"
       visible={groupSafetyOpen && !!activeConv?.isGroup && !!activeConv?.groupId}
       onClose={() => setGroupSafetyOpen(false)}
       userName={(activeConv as any)?.groupName || 'this group'}
@@ -1075,13 +1171,17 @@ export default function WebMessagesScreen() {
 const Bubble = ({ side, children, avatar, footer }: { side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode; footer?: React.ReactNode }) => (
   <View style={{ flexDirection: 'row', justifyContent: side === 'me' ? 'flex-end' : 'flex-start', marginBottom: 16, gap: 12 }}>
     {side === 'them' && avatar ? avatar : null}
-    <View style={{ maxWidth: '60%' as any }}>
+    <View style={{ maxWidth: '76%' as any }}>
       <View style={{
-        backgroundColor: side === 'me' ? C.primary : C.bg,
-        paddingHorizontal: 16, paddingVertical: 12,
+        backgroundColor: side === 'me' ? M3.ink : '#FFFFFF',
+        paddingHorizontal: 14, paddingVertical: 10,
         borderRadius: 18,
+        borderWidth: side === 'me' ? 0 : 1,
+        borderColor: M3.hairlineStrong,
+        borderBottomRightRadius: side === 'me' ? 6 : 18,
+        borderBottomLeftRadius: side === 'them' ? 6 : 18,
       }}>
-        <Text style={{ color: side === 'me' ? C.onPrimary : C.ink, fontSize: 14, lineHeight: 20 }}>{children}</Text>
+        <Text style={{ color: side === 'me' ? '#FFFFFF' : M3.ink, fontSize: 15, lineHeight: 21 }}>{children}</Text>
       </View>
       {footer ?? null}
     </View>

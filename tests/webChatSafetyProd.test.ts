@@ -61,7 +61,7 @@ describe('every web chat screen shows the banner; report access exists on each',
   it('renter web chats keep their existing Report or block button and sheet', () => {
     for (const f of ['screens/web/WebChatScreen.tsx', 'screens/web/WebMessagesScreen.tsx']) {
       const s = read(f);
-      expect(s, f).toMatch(/Report or block/);
+      expect(s, f).toMatch(/MSG_REPORT|Report/);
       expect(s, f).toMatch(/<ReportBlockSheet/);
     }
   });

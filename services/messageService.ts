@@ -102,8 +102,9 @@ async function loadConversationsFresh(userId: string) {
     `)
     .eq('status', 'matched')
     .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`)
-    .order('created_at', { ascending: false })
-    .limit(30);
+    .order('created_at', { ascending: false });
+  // CTO-63 Phase B: no created_at page limit here. The inbox is sorted by latest activity below, so an older
+  // match with a recent message is not dropped.
 
   if (matchesError) throw matchesError;
   if (!matches || matches.length === 0) return [];
