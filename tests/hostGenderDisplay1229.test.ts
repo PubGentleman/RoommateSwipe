@@ -45,9 +45,11 @@ describe('host gender display', () => {
       'screens/web/WebHostInquiriesScreen.tsx',
       'screens/web/WebInterestedUsersScreen.tsx',
     ]) expect(read(f), f).toMatch(/<HostRenterGender\s/);
-    for (const f of ['screens/shared/ChatScreen.tsx', 'screens/web/WebChatScreen.tsx', 'screens/web/WebMessagesScreen.tsx']) {
+    for (const f of ['components/messages/NativeThreadHeader.tsx', 'components/messages/NativeInquiryHeader.tsx', 'screens/web/WebChatScreen.tsx', 'screens/web/WebMessagesScreen.tsx']) {
       expect(read(f), f).toMatch(/<ThreadContextLines/);
     }
+    expect(read('screens/shared/ChatScreen.tsx')).toMatch(/<NativeThreadHeader/);
+    expect(read('screens/shared/ChatScreen.tsx')).toMatch(/<NativeInquiryHeader/);
     // Spec 09 addendum: gender never appears in inbox rows.
     expect(read('screens/shared/MessagesScreen.tsx')).not.toMatch(/<HostRenterGender\s/);
     expect(read('components/messages/ThreadContextLines.tsx')).toMatch(/<HostRenterGender\s/);

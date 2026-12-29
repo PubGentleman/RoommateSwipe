@@ -1,3 +1,15 @@
+import { ChatPhoto, imagesOfMessage } from '../../../components/messages/ChatPhoto';
+import { ThreadContextLines } from '../../../components/messages/ThreadContextLines';
+import * as MC from '../../../constants/messagesCopy';
+import { M3, IconButton, VerifiedIcon, UnreadBadge, ThreadMenu, ConfirmDialog, NoticeBar, TypingRow, SystemRow, type ThreadMenuItem } from '../../../components/messages/MessagesD3';
+import { useVerificationStatuses, isVerifiedStatus } from '../../../components/verification/VerificationStatusBadges';
+import { getLeaveCapabilities, leaveConversation, myHiddenConversationIds, type LeaveCapabilities } from '../../../services/chatLeaveService';
+import { leaveGroup, leaveInquiry } from '../../../services/groupService';
+import { reportUser, blockUser, reportGroup } from '../../../services/moderationService';
+import { chatReportDetails, isAlreadyBlockedError } from '../../../utils/chatSafety';
+import { ReportBlockSheet } from '../../../components/ReportBlockSheet';
+const MSG_HEADING = '"Plus Jakarta Sans", Inter, system-ui, sans-serif' as any;
+const MSG_BODY = 'Inter, system-ui, sans-serif' as any;
 import { dayDividerLabel, sameDay } from '../../../components/messages/ThreadContextLines';
 import { MessagesAvatar, DayDivider, ReceiptLabel, PiPill } from '../../../components/messages/MessagesD3';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +21,7 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { CompanyShell, Card, Btn, H1, H3, H4, Sub, Small, Avatar, Badge, C, R } from './_shell';
 import { useAuth } from '../../../contexts/AuthContext';
-import { WebSafeChatBanner, WebChatReportButton, WebChatReportSheet } from '../../../components/WebChatSafety';
+import { WebSafeChatBanner } from '../../../components/WebChatSafety';
 import {
   getConversations,
   getMessages,
@@ -99,6 +111,20 @@ export default function WebCompanyMessagesScreen() {
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
   const [reportOpen, setReportOpen] = useState(false); // scam-report / block sheet for the open chat
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [leaveKind, setLeaveKind] = useState<null | 'conversation' | 'group' | 'inquiry'>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const [leaveCaps, setLeaveCaps] = useState<LeaveCapabilities>({ leaveInquiry: false, leaveConversation: false });
+  const [blockedIds, setBlockedIds] = useState<Record<string, boolean>>({});
+  const [leftThreads, setLeftThreads] = useState<Record<string, 'conversation' | 'group' | 'inquiry'>>({});
+  useEffect(() => {
+    let cancelled = false;
+    getLeaveCapabilities().then((c) => { if (!cancelled) setLeaveCaps(c); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user?.id]);
+  const verifiedMap = useVerificationStatuses(convs.map((c) => c.participant?.id));
   const listReqRef = useRef(0);
   const msgReqRef = useRef(0);
 
@@ -107,7 +133,9 @@ export default function WebCompanyMessagesScreen() {
     const reqId = ++listReqRef.current;
     setListErr(null); setLoadingList(true);
     try {
-      const data = (await getConversations(user.id)) as Conversation[];
+      const loaded = (await getConversations(user.id)) as Conversation[];
+      const hidden = await myHiddenConversationIds();
+      const data = loaded.filter((c) => !hidden.has(String(c.matchId)));
       if (reqId !== listReqRef.current) return;
       setConvs(data);
       if (!active && data.length > 0) setActive(initialMatchId || data[0].matchId);
@@ -213,9 +241,9 @@ export default function WebCompanyMessagesScreen() {
       <View style={s.layout}>
         <View style={[s.list, narrowChat && { width: '100%' as any, display: mobileThread ? 'none' : 'flex' } as any]}>
           <View style={s.listHeader}>
-            <H1 style={{ fontSize: 22 }}>Messages</H1>
+            <Text style={s.listTitle} accessibilityRole="header">Messages</Text>
             <View style={{ position: 'relative' as any }}>
-              <Feather name="search" size={14} color={C.ink4} style={{ position: 'absolute' as any, left: 12, top: 13, zIndex: 1 }} />
+              <Feather name="search" size={18} color={M3.secondary} style={{ position: 'absolute' as any, left: 16, top: 15, zIndex: 1 }} />
               <TextInput
                 placeholder="Search conversations"
                 placeholderTextColor={C.ink4}
@@ -226,7 +254,7 @@ export default function WebCompanyMessagesScreen() {
             </View>
             <View style={s.filterRow}>
               {FILTERS.map(f => (
-                <Pressable key={f.id} style={[s.filterChip, filter === f.id && s.filterChipActive]} onPress={() => setFilter(f.id)}>
+                <Pressable key={f.id} accessibilityRole="tab" accessibilityState={{ selected: filter === f.id }} style={[s.filterChip, filter === f.id && s.filterChipActive]} onPress={() => setFilter(f.id)}>
                   <Text style={[s.filterTxt, filter === f.id && { color: '#fff' }]}>{f.label}</Text>
                 </Pressable>
               ))}
@@ -249,28 +277,39 @@ export default function WebCompanyMessagesScreen() {
                 </Small>
               </View>
             ) : filtered.map((c) => {
-              const isA = c.matchId === active;
+              const isA = c.matchId === active && !narrowChat;
               const k = kindOf(c);
               const name = displayNameOf(c.participant, '') || (k === 'group' ? 'Group chat' : 'Conversation');
               const unread = c.unreadCount || 0;
+              const tag = k === 'group' ? 'Group' : k === 'team' ? 'Team' : 'Renter';
+              const cc = c as any;
+              const context = k === 'group'
+                ? (cc.memberCount ? 'Group chat · ' + cc.memberCount + ' member' + (cc.memberCount === 1 ? '' : 's') : 'Group chat')
+                : (cc.listingTitle ? cc.listingTitle + (c.participant?.city ? ' · ' + c.participant.city : '') : (c.participant?.city || ''));
+              const preview = c.lastMessage || 'Say hi to start the conversation';
               return (
-                <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => { setActive(c.matchId); setMobileThread(true); }}>
+                <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => { setActive(c.matchId); setMobileThread(true); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={[name, tag, preview, relTime(c.lastMessageAt), unread ? unread + ' unread' : ''].filter(Boolean).join(', ')}
+                  testID="chat-row">
                   <MessagesAvatar uri={(c.participant as any)?.avatar_url} name={name} size={52} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-                      <Text style={s.rowName} numberOfLines={1}>{name}</Text>
-                      <Text style={[s.rowTime, unread > 0 ? { color: C.primary, fontWeight: '700' } : null]}>{relTime(c.lastMessageAt)}</Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
+                        <Text style={s.rowName} numberOfLines={1}>{name}</Text>
+                        {k !== 'group' ? <VerifiedIcon verified={!!c.participant?.id && isVerifiedStatus(verifiedMap[c.participant.id])} /> : null}
+                      </View>
+                      <Text style={s.rowTime}>{relTime(c.lastMessageAt)}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      {k === 'group' ? <Badge variant="info">Group</Badge> : k === 'team' ? <Badge variant="warning">Team</Badge> : <Badge variant="neutral">Renter</Badge>}
-                      <Text style={[s.rowLast, unread > 0 ? { color: C.ink, fontWeight: '600' } : null]} numberOfLines={1}>
-                        {c.lastMessage || 'No messages yet'}
-                      </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: M3.ink, backgroundColor: M3.canvas, borderRadius: 6, paddingHorizontal: 6, flexShrink: 0, fontFamily: MSG_BODY }} testID="chat-row-tag">{tag}</Text>
+                      {context ? <Text style={{ fontSize: 14, color: M3.secondary, flexShrink: 1, fontFamily: MSG_BODY }} numberOfLines={1}>{context}</Text> : null}
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                      <Text style={[s.rowLast, unread > 0 ? { color: M3.ink, fontWeight: '600' } : null]} numberOfLines={1}>{preview}</Text>
+                      <UnreadBadge count={unread} />
                     </View>
                   </View>
-                  {unread > 0 ? (
-                    <View style={s.unread}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{unread}</Text></View>
-                  ) : null}
                 </Pressable>
               );
             })}
@@ -286,51 +325,78 @@ export default function WebCompanyMessagesScreen() {
             </View>
           ) : (
             <>
-              <View style={s.chatHeader}>
+              <View testID="chat-header" style={{ backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
+                <View style={s.chatHeader}>
                 {narrowChat ? (
-                  <Pressable onPress={() => setMobileThread(false)} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    <Feather name="arrow-left" size={22} color="#111111" />
-                  </Pressable>
+                  <IconButton icon="chevron-left" label="Back" testID="chat-back" onPress={() => setMobileThread(false)} />
                 ) : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={activeKind === 'group' ? 'View group info' : 'View profile of ' + (displayNameOf(activeConv.participant, '') || 'Conversation')}
+                  disabled={!activeConv.participant?.id && !(activeConv as any).groupId}
+                  onPress={() => {
+                    try {
+                      const ac = activeConv as any;
+                      if (activeKind === 'group') {
+                        if (ac.groupId) nav.navigate('WebGroupInfo' as any, { id: ac.groupId, groupId: ac.groupId });
+                        return;
+                      }
+                      if (activeConv.participant?.id) nav.navigate('WebRenterProfileDetail' as any, { userId: activeConv.participant.id });
+                    } catch { /* no-op */ }
+                  }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, minHeight: 44 }}
+                  testID="chat-view-profile"
+                >
                   <MessagesAvatar uri={(activeConv.participant as any)?.avatar_url} name={displayNameOf(activeConv.participant, 'Chat')} size={36} />
-                  <View>
-                    <H4>{displayNameOf(activeConv.participant, '') || (activeKind === 'group' ? 'Group chat' : 'Conversation')}</H4>
-                    <Small>
-                      {activeKind === 'group' ? 'Group chat'
-                        : activeKind === 'team' ? `Team${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`
-                        : `Renter${activeConv.participant?.city ? ` · ${activeConv.participant.city}` : ''}`}
-                    </Small>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+                    <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontWeight: '700', color: M3.ink, fontSize: 17, fontFamily: MSG_HEADING, flexShrink: 1 }}>
+                      {displayNameOf(activeConv.participant, '') || (activeKind === 'group' ? 'Group chat' : 'Conversation')}
+                    </Text>
+                    {activeKind !== 'group' ? <VerifiedIcon verified={!!activeConv.participant?.id && isVerifiedStatus(verifiedMap[activeConv.participant.id])} /> : null}
+                    </View>
+                    {!(activeConv as any).listingId ? (
+                      <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: 14, color: M3.secondary, fontFamily: MSG_BODY }}>{activeKind === 'group' ? 'Group chat'
+                        : activeKind === 'team' ? ('Team' + (activeConv.participant?.city ? ' · ' + activeConv.participant.city : ''))
+                        : ('Renter' + (activeConv.participant?.city ? ' · ' + activeConv.participant.city : ''))}</Text>
+                    ) : !narrowChat ? (
+                      <ThreadContextLines
+                        mode="desktop"
+                        subRow={false}
+                        listingText={'Listing: ' + ((activeConv as any).listingTitle || 'View listing')}
+                        onListingPress={() => { try { nav.navigate('WebListingDetail' as any, { listingId: (activeConv as any).listingId }); } catch { /* no-op */ } }}
+                        listingTestID="agent-listing-link"
+                      />
+                    ) : null}
                   </View>
+                </Pressable>
+                <PiPill onPress={() => { try { nav.navigate('WebAIAssistant' as any, { conversationId: activeConv.matchId, participantId: activeKind === 'group' ? undefined : activeConv.participant?.id, groupId: (activeConv as any).groupId || undefined, listingId: (activeConv as any).listingId || undefined, participantName: activeKind === 'group' ? undefined : (displayNameOf(activeConv.participant, '') || undefined), listingTitle: (activeConv as any).listingTitle || undefined }); } catch { /* no-op */ } }} />
+                <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
                 </View>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <PiPill onPress={() => { try { nav.navigate('WebAIAssistant' as any, { conversationId: activeConv.matchId, participantId: activeConv.participant?.id, participantName: displayNameOf(activeConv.participant, '') || undefined }); } catch { /* no-op */ } }} />
-                  {activeConv.participant?.id ? <WebChatReportButton onPress={() => setReportOpen(true)} /> : null}
-                  {activeConv.participant?.id ? (
-                    <Btn
-                      label="View profile"
-                      variant="outline"
-                      size="sm"
-                      feather="user"
-                      onPress={() => { try { nav.navigate('WebRenterProfileDetail' as any, { userId: activeConv.participant?.id }); } catch { /* no-op */ } }}
-                    />
-                  ) : null}
-                </View>
+                {narrowChat && (activeConv as any).listingId ? (
+                  <ThreadContextLines
+                    mode="stack"
+                    indent={100}
+                    listingText={'Listing: ' + ((activeConv as any).listingTitle || 'View listing')}
+                    onListingPress={() => { try { nav.navigate('WebListingDetail' as any, { listingId: (activeConv as any).listingId }); } catch { /* no-op */ } }}
+                    listingTestID="agent-listing-link"
+                  />
+                ) : null}
               </View>
 
               <WebSafeChatBanner conversationId={activeConv.matchId} />
 
               {msgErr ? (
                 <View style={{ padding: 10, backgroundColor: 'rgba(239,68,68,0.08)', borderBottomWidth: 1, borderBottomColor: 'rgba(239,68,68,0.3)' }}>
-                  <Text style={{ color: '#b91c1c', fontSize: 12, fontWeight: '600' }}>{msgErr}</Text>
+                  <Text style={{ color: '#b91c1c', fontSize: 14, fontWeight: '600' }}>{msgErr}</Text>
                 </View>
               ) : null}
 
-              <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 24 }}>
+              <ScrollView ref={scrollRef} style={{ flex: 1, minHeight: 0, backgroundColor: M3.canvas }} contentContainerStyle={{ padding: narrowChat ? 12 : 24 }}>
                 {loadingMsgs ? (
-                  <View style={{ alignItems: 'center', padding: 40 }}><ActivityIndicator color={C.primary} /></View>
+                  <View style={{ alignItems: 'center', padding: 40 }}><ActivityIndicator color={M3.ink} /></View>
                 ) : messages.length === 0 ? (
-                  <Text style={{ textAlign: 'center', color: C.ink4, fontSize: 13, marginTop: 32 }}>
+                  <Text style={{ textAlign: 'center', color: M3.secondary, fontSize: 14, marginTop: 32 }}>
                     Say hi to start the conversation.
                   </Text>
                 ) : messages.map((m, mi) => {
@@ -344,23 +410,43 @@ export default function WebCompanyMessagesScreen() {
                   return (
                     <View key={m.id}>
                     {showDay ? <DayDivider label={dayDividerLabel(m.created_at)} /> : null}
-                    <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 14 }}>
-                      <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
-                        <Text style={{ fontSize: 15, lineHeight: 21, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{m.content}</Text>
+                    <View style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 8, marginBottom: lastInRun ? 12 : 4 }}>
+                      {!isMe ? (
+                        showDay || !prevM || prevM.sender_id !== m.sender_id
+                          ? <MessagesAvatar uri={(m as any).sender_avatar_url || (activeKind !== 'group' ? activeConv.participant?.avatar_url : undefined)} name={(m as any).sender_name || displayNameOf(activeConv.participant, 'Member')} size={28} />
+                          : <View style={{ width: 28 }} />
+                      ) : null}
+                      <View style={{ maxWidth: (narrowChat ? '76%' : '62%') as any, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+                      <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem, lastInRun ? (isMe ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }) : null]}>
+                        {imagesOfMessage(m as any).length ? (
+                          <ChatPhoto images={imagesOfMessage(m as any)} label={isMe ? 'Photo shared by you' : 'Photo shared by ' + displayNameOf(activeConv.participant, 'Member')} />
+                        ) : (
+                          <Text style={{ fontSize: 15, lineHeight: 21, color: isMe ? '#fff' : M3.ink, fontFamily: MSG_BODY }}>{m.content}</Text>
+                        )}
                       </View>
-                      {receiptShown ? <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} /> : lastInRun ? <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4 }}>{bubbleTime(m.created_at)}</Text> : null}
+                      {receiptShown ? <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} /> : lastInRun ? <Text style={{ fontSize: 14, color: M3.secondary, marginTop: 4, fontFamily: MSG_BODY }}>{bubbleTime(m.created_at)}</Text> : null}
+                      </View>
                     </View>
                     </View>
                   );
                 })}
+                {typing.otherTyping ? <TypingRow name={displayNameOf(activeConv.participant, 'Someone')} avatarUrl={activeConv.participant?.avatar_url} /> : null}
+                {leftThreads[activeConv.matchId] === 'inquiry' ? <SystemRow text={MC.MSG_LEFT_ROW} /> : null}
               </ScrollView>
 
-              <View style={s.composer}>
+              {leaveError ? <Text accessibilityLiveRegion="polite" style={{ color: M3.destructive, fontSize: 14, paddingHorizontal: 16, paddingVertical: 8 }}>{leaveError}</Text> : null}
+              {activeConv.participant?.id && blockedIds[activeConv.participant.id] ? (
+                <NoticeBar text={MC.MSG_BLOCKED_COMPOSER} testID="chat-blocked-notice" />
+              ) : leftThreads[activeConv.matchId] === 'inquiry' ? (
+                <NoticeBar text={MC.MSG_LEFT_COMPOSER} testID="chat-left-notice" />
+              ) : (
+              <View style={s.composer} testID="chat-composer">
                 <TextInput
                   value={draft}
                   onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
                   placeholder="Type a message"
-                  placeholderTextColor={C.ink4}
+                  accessibilityLabel="Message"
+                  placeholderTextColor={M3.secondary}
                   style={s.input}
                   onSubmitEditing={send}
                   returnKeyType="send"
@@ -368,52 +454,130 @@ export default function WebCompanyMessagesScreen() {
                   editable={!sending}
                 />
                 <Pressable
-                  style={[s.send, (!draft.trim() || sending) && { opacity: 0.5 }]}
+                  style={[s.send, (!draft.trim() || sending) && { backgroundColor: '#E6E8EC' }]}
                   onPress={send}
                   disabled={!draft.trim() || sending}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send"
+                  testID="chat-send"
                 >
-                  <Feather name="send" size={14} color="#fff" />
-                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14, marginLeft: 6 }}>{sending ? 'Sending…' : 'Send'}</Text>
+                  <Feather name="send" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />
                 </Pressable>
               </View>
+              )}
             </>
           )}
         </View>
       </View>
-      <WebChatReportSheet
-        visible={reportOpen}
-        onClose={() => setReportOpen(false)}
-        conversationId={activeConv?.matchId}
-        participantId={activeConv?.participant?.id}
-        name={activeConv?.participant?.full_name}
+      <ThreadMenu
+        visible={menuOpen && !!activeConv}
+        anchorTop={100}
+        onClose={() => setMenuOpen(false)}
+        items={(activeConv ? [
+          { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => { try { const g = (activeConv as any).groupId; nav.navigate('WebSharedMedia' as any, { id: g ? 'group-' + g : activeConv.matchId, matchId: activeConv.matchId, groupId: g || undefined }); } catch { /* no-op */ } } },
+          ...(activeConv.participant?.id || (activeConv as any).groupId ? [{ id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setReportOpen(true) }] : []),
+          ...(activeKind !== 'group' && activeConv.participant?.id ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setBlockOpen(true) }] : []),
+          ...((activeConv as any).groupId && (activeConv as any).isInquiryThread && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', onPress: () => setLeaveKind('inquiry') }] : []),
+          ...(activeKind === 'group' && (activeConv as any).groupId && !(activeConv as any).isInquiryThread ? [{ id: 'leave', label: MC.MSG_LEAVE_GROUP, icon: 'log-out', onPress: () => setLeaveKind('group') }] : []),
+          ...(activeKind !== 'group' && !(activeConv as any).groupId && leaveCaps.leaveConversation ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', onPress: () => setLeaveKind('conversation') }] : []),
+        ] : []) as ThreadMenuItem[]}
       />
+      <ConfirmDialog
+        visible={!!leaveKind && !!activeConv}
+        title={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_TITLE : leaveKind === 'group' ? 'Leave Group?' : MC.MSG_LEAVE_CONVERSATION}
+        body={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_BODY : leaveKind === 'group' ? 'Are you sure you want to leave this group?' : MC.msgLeaveConversationBody(displayNameOf(activeConv?.participant, ''))}
+        confirmLabel={MC.MSG_LEAVE}
+        busy={leaveBusy}
+        onCancel={() => { if (!leaveBusy) setLeaveKind(null); }}
+        onConfirm={async () => {
+          if (!activeConv || !user?.id || !leaveKind) return;
+          setLeaveBusy(true);
+          setLeaveError(null);
+          try {
+            const g = (activeConv as any).groupId;
+            if (leaveKind === 'inquiry' && g) await leaveInquiry(g);
+            else if (leaveKind === 'group' && g) await leaveGroup(user.id, g);
+            else if (leaveKind === 'conversation') await leaveConversation(activeConv.matchId);
+            else return;
+            const id = activeConv.matchId;
+            setLeftThreads((c) => ({ ...c, [id]: leaveKind }));
+            setConvs((c) => c.filter((x) => x.matchId !== id));
+            setLeaveKind(null);
+            setActive(null);
+            setMobileThread(false);
+          } catch {
+            setLeaveError(MC.MSG_LEAVE_FAILED);
+            setLeaveKind(null);
+          } finally {
+            setLeaveBusy(false);
+          }
+        }}
+      />
+      <ConfirmDialog
+        visible={blockOpen && !!activeConv?.participant?.id}
+        title={'Block ' + displayNameOf(activeConv?.participant, '') + '?'}
+        body={displayNameOf(activeConv?.participant, '') + " will no longer be able to see your profile or contact you. You won't see them in your feed."}
+        confirmLabel={MC.MSG_BLOCK}
+        destructive
+        onCancel={() => setBlockOpen(false)}
+        onConfirm={async () => {
+          const pid = activeConv?.participant?.id;
+          setBlockOpen(false);
+          if (!pid || !user?.id) return;
+          try {
+            try { await blockUser(user.id, pid); } catch (e: any) { if (!isAlreadyBlockedError(e)) throw e; }
+            setBlockedIds((c) => ({ ...c, [pid]: true }));
+          } catch (e: any) {
+            setLeaveError(e?.message || "Couldn't block. Try again.");
+          }
+        }}
+      />
+      {activeKind === 'group' && (activeConv as any)?.groupId ? (
+        <ReportBlockSheet
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          userName={displayNameOf(activeConv?.participant, '') || 'this group'}
+          type="group"
+          initialStep="report"
+          onReport={async (reason, details) => { if (user?.id) await reportGroup(user.id, (activeConv as any).groupId, reason, details); }}
+        />
+      ) : user?.id && activeConv?.participant?.id ? (
+        <ReportBlockSheet
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          userName={displayNameOf(activeConv.participant, '') || activeConv.participant.full_name || 'this person'}
+          type="user"
+          initialStep="report"
+          onReport={async (reason, details) => { if (user?.id && activeConv.participant?.id) await reportUser(user.id, activeConv.participant.id, reason, chatReportDetails(activeConv.matchId, details)); }}
+        />
+      ) : null}
     </CompanyShell>
   );
 }
 
 const s = StyleSheet.create({
-  layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg },
-  list: { width: 340, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column' },
-  listHeader: { padding: 20, borderBottomWidth: 1, borderBottomColor: C.line, gap: 12 },
-  search: { paddingHorizontal: 14, paddingLeft: 32, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
-  filterRow: { flexDirection: 'row', gap: 6 },
-  filterChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.bg2, borderWidth: 1, borderColor: C.line },
-  filterChipActive: { backgroundColor: C.primary, borderColor: C.primary },
-  filterTxt: { fontSize: 11, fontWeight: '700', color: C.ink2 },
-  row: { flexDirection: 'row', gap: 12, padding: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight, alignItems: 'center' },
-  rowActive: { backgroundColor: C.warningLight, borderLeftWidth: 3, borderLeftColor: C.primary },
-  rowName: { fontWeight: '700', color: '#111111', fontSize: 16, flex: 1 },
-  rowTime: { fontSize: 11, color: C.ink3, marginLeft: 8 },
-  rowLast: { fontSize: 12, color: C.ink3, flex: 1 },
-  unread: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
-  chat: { flex: 1, flexDirection: 'column' },
-  chatHeader: { padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg },
-  bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: 480 },
-  bubbleMe: { backgroundColor: '#111111', borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: C.bg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: C.line },
-  composer: { padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.bg },
-  input: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
-  send: { backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 10, flexDirection: 'row', alignItems: 'center' },
+  layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: M3.canvas },
+  list: { width: 360, borderRightWidth: 1, borderRightColor: M3.hairline, flexDirection: 'column', backgroundColor: '#FFFFFF' },
+  listHeader: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: M3.hairline, gap: 10, backgroundColor: '#FFFFFF' },
+  listTitle: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: M3.ink, fontFamily: MSG_HEADING },
+  search: { height: 48, paddingLeft: 44, paddingRight: 14, borderRadius: 999, borderWidth: 1, borderColor: M3.chipBorder, backgroundColor: '#FFFFFF', fontSize: 16, color: M3.ink, fontFamily: MSG_BODY, ...(({ outlineStyle: 'none' } as any)) },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filterChip: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.chipBorder },
+  filterChipActive: { backgroundColor: M3.ink, borderColor: M3.ink },
+  filterTxt: { fontSize: 15, fontWeight: '600', color: M3.ink, fontFamily: MSG_BODY },
+  row: { minHeight: 84, flexDirection: 'row', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: M3.hairline, alignItems: 'center', backgroundColor: '#FFFFFF' },
+  rowActive: { backgroundColor: M3.canvas, borderLeftWidth: 3, borderLeftColor: M3.ink },
+  rowName: { fontWeight: '700', color: M3.ink, fontSize: 16, flexShrink: 1, fontFamily: MSG_BODY },
+  rowTime: { fontSize: 14, color: M3.secondary, marginLeft: 8, fontFamily: MSG_BODY },
+  rowLast: { fontSize: 14, color: M3.secondary, flex: 1, fontFamily: MSG_BODY },
+  chat: { flex: 1, flexDirection: 'column', minWidth: 0 },
+  chatHeader: { minHeight: 64, paddingHorizontal: 8, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FFFFFF' },
+  bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: '100%' as any },
+  bubbleMe: { backgroundColor: M3.ink },
+  bubbleThem: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong },
+  composer: { paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: M3.hairline, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#FFFFFF' },
+  input: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: M3.hairlineStrong, backgroundColor: M3.canvas, fontSize: 16, color: M3.ink, fontFamily: MSG_BODY, ...(({ outlineStyle: 'none' } as any)) },
+  send: { width: 44, height: 44, borderRadius: 999, backgroundColor: M3.coral, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
-  emptyTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
+  emptyTitle: { fontSize: 18, fontWeight: '800', color: M3.ink, fontFamily: MSG_HEADING },
 });

@@ -105,7 +105,7 @@ export function ThreadContextLines({
       >
         {lineA}
       </Text>
-      <View style={{ position: 'absolute', opacity: 0, left: 0, top: 0 }} pointerEvents="none">
+      <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', opacity: 0, left: 0, top: 0 }} pointerEvents="none">
         {genderText ? (
           <Text onLayout={(e) => setGenW(e.nativeEvent.layout.width)} style={{ fontSize: 14, lineHeight: 20, fontFamily: INTER }}>
             {sep + genderText}

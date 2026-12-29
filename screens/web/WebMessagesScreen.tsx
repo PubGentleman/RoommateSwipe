@@ -926,7 +926,7 @@ export default function WebMessagesScreen() {
                 <MessagesAvatar uri={activeConv?.participant?.avatar_url} name={displayNameOf(activeConv?.participant, 'Unknown')} size={36} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
-                    <Text style={{ fontWeight: '700', color: M3.ink, fontSize: 17, flexShrink: 1 }} numberOfLines={1} ellipsizeMode="tail">{displayNameOf(activeConv?.participant, 'Unknown')}</Text>
+                    <Text style={{ fontWeight: '700', color: M3.ink, fontSize: 17, flexShrink: 1, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif' as any }} numberOfLines={1} ellipsizeMode="tail">{displayNameOf(activeConv?.participant, 'Unknown')}</Text>
                     <VerifiedIcon verified={!!otherUserId && isVerifiedStatus(verifiedMap[otherUserId])} />
                   </View>
                   {!isNarrow ? (
@@ -1040,19 +1040,23 @@ export default function WebMessagesScreen() {
                     <Bubble
                       footer={receiptShown ? <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + receiptTime(isMessageRead(m) ? (m.read_at || m.created_at) : m.created_at)} /> : (lastInRun ? <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4, textAlign: isMe ? 'right' : 'left' }}>{formatBubbleTime(m.created_at)}</Text> : null)}
                       side={isMe ? 'me' : 'them'}
+                      isNarrow={isNarrow}
+                      lastInRun={lastInRun}
                       avatar={!isMe ? (
-                        <Avatar
-                          initials={initialsFor(senderLabel || displayNameOf(activeConv.participant, ''))}
-                          size={32}
-                          gradient={pickGradient(senderLabel ? m.sender_id : (activeConv.participant?.id || activeConv.matchId))}
-                        />
+                        showDay || !prevM || prevM.sender_id !== m.sender_id ? (
+                          <MessagesAvatar
+                            uri={(m as any).sender_avatar_url || (!senderLabel ? activeConv.participant?.avatar_url : undefined)}
+                            name={senderLabel || displayNameOf(activeConv.participant, '')}
+                            size={28}
+                          />
+                        ) : <View style={{ width: 28 }} />
                       ) : undefined}
                     >
                       {senderLabel ? <Text style={s.senderName} testID="group-msg-sender">{senderLabel + '\n'}</Text> : null}
                       {imagesOfMessage(m).length ? (
                         <ChatPhoto images={imagesOfMessage(m)} label={isMe ? 'Photo shared by you' : 'Photo shared by ' + otherName} />
                       ) : hasListingLink(m.content) ? (
-                        <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? C.onPrimary : C.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                        <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? '#FFFFFF' : M3.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
                       ) : m.content}
                     </Bubble>
                     </View>
@@ -1076,12 +1080,12 @@ export default function WebMessagesScreen() {
                 testID="chat-reply-only"
               />
             ) : (
-            <View testID="chat-composer" style={[s.composer, isNarrow && { paddingHorizontal: 8, paddingVertical: 8, gap: 6 }]}>
+            <View testID="chat-composer" style={s.composer}>
               <TextInput
                 ref={inputRef}
                 value={draft}
                 onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
-                placeholder={isHostViewer ? 'Write a message' : 'Type a message...'}
+                placeholder="Type a message"
                 placeholderTextColor={C.ink4}
                 style={s.composerInput}
                 onSubmitEditing={send}
@@ -1095,7 +1099,7 @@ export default function WebMessagesScreen() {
                 <Text style={s.counter} accessibilityLiveRegion="polite">{`${charactersLeft(draft)} left`}</Text>
               ) : null}
               <Pressable
-                style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.5 }]}
+                style={[s.sendBtn, (!draft.trim() || sending) && { backgroundColor: '#E6E8EC' }]}
                 onPress={send}
                 disabled={!draft.trim() || sending}
                 accessibilityRole="button"
@@ -1103,11 +1107,7 @@ export default function WebMessagesScreen() {
                 {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
                 testID="chat-send"
               >
-                {isHostViewer ? (
-                  <Feather name="send" size={18} color={HOST_D3.inkOnCoral} />
-                ) : (
-                  <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>
-                )}
+                <Feather name="send" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />
               </Pressable>
             </View>
             )}
@@ -1197,20 +1197,20 @@ export default function WebMessagesScreen() {
   );
 }
 
-const Bubble = ({ side, children, avatar, footer }: { side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode; footer?: React.ReactNode }) => (
-  <View style={{ flexDirection: 'row', justifyContent: side === 'me' ? 'flex-end' : 'flex-start', marginBottom: 16, gap: 12 }}>
+const Bubble = ({ side, children, avatar, footer, isNarrow, lastInRun }: { side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode; footer?: React.ReactNode; isNarrow?: boolean; lastInRun?: boolean }) => (
+  <View style={{ flexDirection: 'row', justifyContent: side === 'me' ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: lastInRun ? 12 : 4, gap: 8 }}>
     {side === 'them' && avatar ? avatar : null}
-    <View style={{ maxWidth: '76%' as any }}>
+    <View style={{ maxWidth: (isNarrow ? '76%' : '62%') as any }}>
       <View style={{
         backgroundColor: side === 'me' ? M3.ink : '#FFFFFF',
         paddingHorizontal: 14, paddingVertical: 10,
         borderRadius: 18,
         borderWidth: side === 'me' ? 0 : 1,
         borderColor: M3.hairlineStrong,
-        borderBottomRightRadius: side === 'me' ? 6 : 18,
-        borderBottomLeftRadius: side === 'them' ? 6 : 18,
+        borderBottomRightRadius: side === 'me' && lastInRun ? 6 : 18,
+        borderBottomLeftRadius: side === 'them' && lastInRun ? 6 : 18,
       }}>
-        <Text style={{ color: side === 'me' ? '#FFFFFF' : M3.ink, fontSize: 15, lineHeight: 21 }}>{children}</Text>
+        <Text style={{ color: side === 'me' ? '#FFFFFF' : M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>
       </View>
       {footer ?? null}
     </View>
@@ -1218,7 +1218,7 @@ const Bubble = ({ side, children, avatar, footer }: { side: 'me' | 'them'; child
 );
 
 const s = StyleSheet.create({
-  senderName: { fontSize: 14, fontWeight: '700', color: C.primaryText },
+  senderName: { fontSize: 14, fontWeight: '700', color: M3.secondary },
   layout: { flex: 1, flexDirection: 'row', height: '100vh' as any, backgroundColor: C.bg, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' },
   list: { width: 360, borderRightWidth: 1, borderRightColor: C.line, flexDirection: 'column', minWidth: 0 },
   listNarrow: { flex: 1, width: '100%', maxWidth: '100%', borderRightWidth: 0 },
@@ -1272,17 +1272,17 @@ const s = StyleSheet.create({
   bubbleTime: { fontSize: 14, color: C.ink4, marginTop: 4, display: 'block' as any },
   composer: {
     flexShrink: 0,
-    padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line,
-    flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.bg,
+    paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: M3.hairline,
+    flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#FFFFFF',
   },
   composerInput: {
     flex: 1,
-    minWidth: 0, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999,
-    borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2,
-    fontSize: 16, color: C.ink,
+    minWidth: 0, minHeight: 44, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22,
+    borderWidth: 1, borderColor: M3.hairlineStrong, backgroundColor: M3.canvas,
+    fontSize: 16, color: M3.ink, fontFamily: 'Inter, system-ui, sans-serif' as any,
     ...(({ outlineStyle: 'none' } as any)),
   },
-  sendBtn: { backgroundColor: C.primary, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10, flexShrink: 0 },
+  sendBtn: { width: 44, height: 44, backgroundColor: M3.coral, borderRadius: 999, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   counter: { fontSize: 14, color: C.ink3, minWidth: 56, textAlign: 'right' },
   safetyBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, minHeight: 36, justifyContent: 'center' },
   headerIconBtn: { width: 34, minHeight: 40, paddingHorizontal: 0, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
