@@ -21,6 +21,13 @@ import { acceptsAgentOffers } from '../../utils/agentOffers';
 import { getMyListings } from '../../services/listingService';
 import { getReceivedInterestCards, recordSwipeAction } from '../../services/discoverService';
 import { sendInvite } from '../../services/inviteToApplyService';
+import { getHostRecommendations } from '../../services/piMatchingService';
+import { reorderWithPiFirst } from '../../utils/piReorder';
+import { getShortlistedRenterIds, addToShortlist, removeFromShortlist } from '../../services/agentMatchmakerService';
+import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
+import { isVerifiedStatus } from '../../utils/verificationBadges';
+import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
+import { TextInput } from 'react-native';
 import {
   HOST_D3,
   buildHostSafeRenterCard,
@@ -65,6 +72,8 @@ interface DeckFilters {
   maxBudget: number | null;
   nonSmokerOnly: boolean;
   petFriendlyOnly: boolean;
+  verifiedOnly: boolean;
+  search: string;
 }
 
 function computeHostSafeMatchScore(card: HostSafeRenterCard, listing: HostListingOption | null): number {
@@ -109,7 +118,12 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
 
   // Modals & states
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  const [filters, setFilters] = useState<DeckFilters>({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false });
+  const [filters, setFilters] = useState<DeckFilters>({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false, verifiedOnly: false, search: '' });
+  const [piActive, setPiActive] = useState(false);
+  const [piOrder, setPiOrder] = useState<string[]>([]);
+  const [piLoading, setPiLoading] = useState(false);
+  const [shortlisted, setShortlisted] = useState<Set<string>>(new Set());
+  const [deckNotice, setDeckNotice] = useState<string | null>(null);
   const [profileCard, setProfileCard] = useState<HostSafeRenterCard | null>(null);
   const [mutualMatch, setMutualMatch] = useState<MutualMatchState | null>(null);
 
@@ -243,20 +257,69 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
   }, [loadDeck]);
 
   // Filtered deck of unseen cards
+  const verificationStatuses = useVerificationStatuses(allCards.map((c) => c.id));
+
+  useEffect(() => {
+    if (!user?.id) return;
+    getShortlistedRenterIds(user.id).then((ids) => setShortlisted(new Set(ids || []))).catch(() => undefined);
+  }, [user?.id]);
+
+  const togglePi = async () => {
+    if (piActive) { setPiActive(false); return; }
+    if (!selectedListing || !user?.id) {
+      setDeckNotice('Pick one of your listings first to use Pi order.');
+      return;
+    }
+    setPiLoading(true);
+    try {
+      const recs = await getHostRecommendations(user.id, selectedListing.id);
+      const raw: any[] = Array.isArray(recs) ? recs : ((recs as any)?.recommendations || []);
+      const ids = raw.filter((r: any) => !r.type || r.type === 'renter').map((r: any) => r.target_id || r.renterId || r.renter_id || r.id).filter(Boolean) as string[];
+      setPiOrder(ids);
+      setPiActive(true);
+      setDeckNotice(ids.length ? 'Pi order is on. Suggested renters are first; nobody is removed.' : 'Pi has no suggestions yet. Your full renter list is unchanged.');
+    } catch {
+      setDeckNotice('Pi order is unavailable right now. Your full renter list is unchanged.');
+    } finally {
+      setPiLoading(false);
+    }
+  };
+
+  const toggleShortlist = async (card: HostSafeRenterCard) => {
+    if (!user?.id) return;
+    const on = shortlisted.has(card.id);
+    const next = new Set(shortlisted);
+    if (on) next.delete(card.id); else next.add(card.id);
+    setShortlisted(next);
+    try {
+      if (on) await removeFromShortlist(user.id, card.id);
+      else await addToShortlist(user.id, card.id, selectedListing?.id);
+      setDeckNotice(on ? 'Removed ' + card.displayName + ' from shortlist' : 'Added ' + card.displayName + ' to shortlist');
+    } catch {
+      setShortlisted(shortlisted);
+      setDeckNotice('Could not update shortlist');
+    }
+  };
+
   const visibleDeck = useMemo(() => {
-    return allCards
+    const q = filters.search.trim().toLowerCase();
+    let list = allCards
       .filter((c) => !dismissedIds.has(c.id))
       .filter((c) => {
         if (filters.maxBudget && c.budgetMax && c.budgetMax < filters.maxBudget * 0.7) return false;
         if (filters.nonSmokerOnly && c.smoking && /yes|smoker|regular/i.test(c.smoking) && !/non|no/i.test(c.smoking)) return false;
         if (filters.petFriendlyOnly && c.pets && /no pets/i.test(c.pets)) return false;
+        if (filters.verifiedOnly && !isVerifiedStatus(verificationStatuses[c.id])) return false;
+        if (q && !(c.displayName + ' ' + c.neighborhood + ' ' + (c.lifestyleTags || []).join(' ')).toLowerCase().includes(q)) return false;
         return true;
       })
       .map((c) => ({
         ...c,
         matchScore: computeHostSafeMatchScore(c, selectedListing),
       }));
-  }, [allCards, dismissedIds, filters, selectedListing]);
+    if (piActive && HOST_PI_RANKING_ENABLED) list = reorderWithPiFirst(list, piOrder);
+    return list;
+  }, [allCards, dismissedIds, filters, selectedListing, verificationStatuses, piActive, piOrder]);
 
   const currentCard = visibleDeck[0] || null;
 
@@ -467,7 +530,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
     } catch { /* no-op */ }
   };
 
-  const activeFilterCount = (filters.maxBudget ? 1 : 0) + (filters.nonSmokerOnly ? 1 : 0) + (filters.petFriendlyOnly ? 1 : 0);
+  const activeFilterCount = (filters.maxBudget ? 1 : 0) + (filters.nonSmokerOnly ? 1 : 0) + (filters.petFriendlyOnly ? 1 : 0) + (filters.verifiedOnly ? 1 : 0);
 
   if (loading) {
     return (
@@ -587,6 +650,43 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           ) : null}
         </Pressable>
       </View>
+
+      <View style={st.parityTools} testID="host-roommates-parity-tools">
+        <View style={st.searchBox}>
+          <Feather name="search" size={16} color={HOST_D3.secondary} />
+          <TextInput
+            value={filters.search}
+            onChangeText={(t) => setFilters((f) => ({ ...f, search: t }))}
+            placeholder="Search renters"
+            placeholderTextColor={HOST_D3.secondary}
+            accessibilityLabel="Search renters"
+            testID="host-roommates-search"
+            style={st.searchInput}
+          />
+        </View>
+        {HOST_PI_RANKING_ENABLED ? (
+          <Pressable
+            onPress={() => void togglePi()}
+            accessibilityRole="button"
+            accessibilityLabel={piActive ? 'Pi order on, tap for default order' : 'Pi order'}
+            testID="host-roommates-pi-order"
+            style={[st.parityChip, piActive && st.parityChipOn]}
+          >
+            <Text style={[st.parityChipText, piActive && st.parityChipTextOn]}>{piLoading ? 'Pi…' : piActive ? 'Pi order: ON' : 'Pi order'}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => setFilters((f) => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
+          accessibilityRole="button"
+          accessibilityLabel="Verified renters only"
+          testID="host-roommates-verified-only"
+          style={[st.parityChip, filters.verifiedOnly && st.parityChipOn]}
+        >
+          <Text style={[st.parityChipText, filters.verifiedOnly && st.parityChipTextOn]}>Verified only</Text>
+        </Pressable>
+      </View>
+      {deckNotice ? <Text style={st.deckNotice} testID="host-roommates-notice">{deckNotice}</Text> : null}
+      {piActive ? <Text style={st.deckNotice}>Pi suggestions first, all renters shown</Text> : null}
 
       {/* R1 Swipe Card */}
       {currentCard ? (
@@ -710,7 +810,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           </Text>
           {activeFilterCount > 0 ? (
             <Pressable
-              onPress={() => setFilters({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false })}
+              onPress={() => setFilters({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false, verifiedOnly: false, search: '' })}
               accessibilityRole="button"
               style={st.resetBtn}
             >
@@ -781,6 +881,19 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 <Feather name="x" size={24} color={HOST_D3.ink} />
               </Pressable>
               <Text style={st.actionLabel}>Pass</Text>
+            </View>
+
+            <View style={st.actionCol}>
+              <Pressable
+                onPress={() => void toggleShortlist(currentCard)}
+                accessibilityRole="button"
+                accessibilityLabel={(shortlisted.has(currentCard.id) ? 'Remove ' : 'Shortlist ') + currentCard.displayName}
+                testID="host-deck-shortlist-btn"
+                style={st.profileCircle}
+              >
+                <Feather name="bookmark" size={20} color={shortlisted.has(currentCard.id) ? HOST_D3.coral : HOST_D3.ink} />
+              </Pressable>
+              <Text style={st.actionLabel}>{shortlisted.has(currentCard.id) ? 'Saved' : 'Shortlist'}</Text>
             </View>
 
             <View style={st.actionCol}>
@@ -972,9 +1085,16 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
               <Text style={st.toggleLabel}>Open to pets</Text>
               <Feather name={filters.petFriendlyOnly ? 'check-square' : 'square'} size={20} color={HOST_D3.ink} />
             </Pressable>
+            <Pressable
+              onPress={() => setFilters((f) => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
+              style={st.toggleRow}
+            >
+              <Text style={st.toggleLabel}>Verified renters only</Text>
+              <Feather name={filters.verifiedOnly ? 'check-square' : 'square'} size={20} color={HOST_D3.ink} />
+            </Pressable>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
               <Pressable
-                onPress={() => setFilters({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false })}
+                onPress={() => setFilters({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false, verifiedOnly: false, search: '' })}
                 style={[st.matchOutlineBtn, { flex: 1, marginTop: 0 }]}
               >
                 <Text style={st.matchOutlineBtnText}>Reset</Text>
@@ -1016,12 +1136,31 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                   </View>
                 ) : null}
                 {currentCard?.id === profileCard.id ? (
-                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
                     <Pressable onPress={() => handlePass(profileCard)} style={[st.matchOutlineBtn, { flex: 1, marginTop: 0 }]}>
                       <Text style={st.matchOutlineBtnText}>Pass</Text>
                     </Pressable>
                     <Pressable onPress={() => void handleLike(profileCard)} style={[st.matchPrimaryBtn, { flex: 1, marginTop: 0 }]}>
                       <Text style={st.matchPrimaryBtnText}>Like</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => void toggleShortlist(profileCard)}
+                      testID="host-profile-shortlist-btn"
+                      style={[st.matchOutlineBtn, { flex: 1, marginTop: 0 }]}
+                    >
+                      <Text style={st.matchOutlineBtnText}>{shortlisted.has(profileCard.id) ? 'Shortlisted' : 'Shortlist'}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        if (!selectedListing?.id) { setDeckNotice('Pick one of your listings first to invite this renter.'); return; }
+                        void sendInvite(profileCard.id, selectedListing.id)
+                          .then(() => setDeckNotice('Invite to apply sent to ' + profileCard.displayName + '.'))
+                          .catch(() => setDeckNotice('Could not send invite to apply.'));
+                      }}
+                      testID="host-profile-invite-btn"
+                      style={[st.matchOutlineBtn, { flex: 1, marginTop: 0 }]}
+                    >
+                      <Text style={st.matchOutlineBtnText}>Invite to apply</Text>
                     </Pressable>
                   </View>
                 ) : null}
@@ -1039,6 +1178,15 @@ const CARD_SHADOW = Platform.OS === 'web'
   : { shadowColor: '#111111', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 14, elevation: 3 };
 
 const st = StyleSheet.create({
+  parityTools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 10 },
+  searchBox: { flexGrow: 1, flexBasis: 160, minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: HOST_D3.border, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
+  searchInput: { flex: 1, minHeight: 40, fontSize: 14, color: HOST_D3.ink },
+  parityChip: { minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: HOST_D3.border, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  parityChipOn: { backgroundColor: HOST_D3.ink, borderColor: HOST_D3.ink },
+  parityChipText: { fontSize: 13, fontWeight: '700', color: HOST_D3.ink },
+  parityChipTextOn: { color: '#FFFFFF' },
+  deckNotice: { fontSize: 13, color: HOST_D3.secondary, marginBottom: 8 },
+
   page: { flex: 1, backgroundColor: HOST_D3.canvas },
   pageContent: { padding: 14, paddingBottom: 96 },
   pageContentDesktop: { padding: 0, paddingBottom: 40 },

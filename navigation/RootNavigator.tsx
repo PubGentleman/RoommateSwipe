@@ -170,6 +170,7 @@ import WebOpenGroupsScreen from '../screens/web/WebOpenGroupsScreen';
 import WebGroupSwipeScreen from '../screens/web/WebGroupSwipeScreen';
 import WebHostShowingsScreen from '../screens/web/host/WebHostShowingsScreen';
 import WebHostInviteGroupsScreen from '../screens/web/host/WebHostInviteGroupsScreen';
+import HostGroupInvitesScreen from '../screens/host/HostGroupInvitesScreen';
 import WebPaymentScreen from '../screens/web/WebPaymentScreen';
 import WebPiAutoMatchSettingsScreen from '../screens/web/WebPiAutoMatchSettingsScreen';
 import WebPrivacyPolicyScreen from '../screens/web/WebPrivacyPolicyScreen';
@@ -244,6 +245,7 @@ export type RootStackParamList = {
   WebDiscover: { tab?: 'rooms' | 'roommates' } | undefined;
   WebMessages: undefined;
   WebMyApartments: undefined;
+  WebHostGroupInvites: undefined;
   WebProfileBoost: undefined;
   WebRoommateGroupDetail: { id: string; groupId?: string; listing?: any };
 };
@@ -1019,6 +1021,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebGroupSwipe" component={roleScreen('WebGroupSwipe', WebGroupSwipeScreen)} />
             <Stack.Screen name="WebHostShowings" component={roleScreen('WebHostShowings', WebHostShowingsScreen)} />
             <Stack.Screen name="WebHostInviteGroups" component={roleScreen('WebHostInviteGroups', WebHostInviteGroupsScreen)} />
+            <Stack.Screen name="WebHostGroupInvites" component={roleScreen('WebHostGroupInvites', HostGroupInvitesScreen)} />
             <Stack.Screen name="WebPayment" component={WebPaymentScreen} />
             <Stack.Screen name="WebPiAutoMatchSettings" component={WebPiAutoMatchSettingsScreen} />
             <Stack.Screen name="WebPrivacyPolicy" component={WebPrivacyPolicyScreen} />
