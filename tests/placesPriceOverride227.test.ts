@@ -32,7 +32,9 @@ describe('typed price phrase overrides saved max price', () => {
 
   it('web uses the typed price and hides the saved price pill', () => {
     const w = read('screens/web/WebExploreScreen.tsx');
-    expect(w).toContain('effectiveMax = phraseFilters.maxPrice != null ? resolvePlacesMaxPrice(effectiveMax, phraseFilters.maxPrice) : effectiveMax;');
+    // 08-filters (Dec 29): the typed price phrase caps the feed; panel price comes from the shared model.
+    expect(w).toContain('if (phraseFilters.maxPrice != null) {');
+    expect(w).toContain('const cap = phraseFilters.maxPrice;');
     expect(w).toContain('const priceLabel = phraseFilters.maxPrice != null ? null : formatExplorePriceChip(advanced.minPrice, advanced.maxPrice, activeQuick);');
     expect(w).toContain("if (f === UNDER_2K_LABEL && (phraseFilters.maxPrice != null || chips.some((c) => c.key === 'price'))) return;");
     expect(w).not.toContain('Math.min(effectiveMax, phraseFilters.maxPrice)');
