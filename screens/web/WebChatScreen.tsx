@@ -1,10 +1,10 @@
-import { HostRenterGender } from '../../components/HostRenterGender';
+import { ThreadContextLines, dayDividerLabel, sameDay } from '../../components/messages/ThreadContextLines';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
-import { MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, type ThreadMenuItem } from '../../components/messages/MessagesD3';
+import { MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, DayDivider, ReceiptLabel, type ThreadMenuItem } from '../../components/messages/MessagesD3';
 import * as MC from '../../constants/messagesCopy';
 import { getLeaveCapabilities, leaveConversation } from '../../services/chatLeaveService';
 import { leaveInquiry, leaveGroup } from '../../services/groupService';
@@ -416,7 +416,8 @@ export default function WebChatScreen() {
   return (
     <WebPage focusedChat>
       <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: C.bg }}>
-        <View testID="chat-header" style={[s.header, isNarrow && { paddingHorizontal: width < 360 ? 6 : 10, paddingVertical: 8, gap: 6 }]}>
+        <View testID="chat-header" style={{ backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.lineLight }}>
+        <View style={[s.header, { borderBottomWidth: 0 }, isNarrow && { paddingHorizontal: width < 360 ? 6 : 10, paddingVertical: 8, gap: 6 }]}>
           {isNarrow ? (
             <Pressable
               onPress={() => { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebMessages'); }}
@@ -438,25 +439,23 @@ export default function WebChatScreen() {
             ) : (
               <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
             )}
-            <VerificationBadgesFor userId={conv?.participant?.id} compact />
-            {!chatGroupId ? <HostRenterGender renterId={conv?.participant?.id} style={{ flexShrink: 0 }} /> : null}
-            {effectiveListingId ? (
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } }}
-                testID="chat-listing-link"
-                style={{ maxWidth: '100%', flexShrink: 0 }}
-              >
-                <Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }} numberOfLines={1} ellipsizeMode="tail">
-                  {`Listing: ${effectiveListingTitle || 'View listing'}${roomLabel ? ` · ${roomLabel}` : ''}${conv?.participant?.city ? ` · ${conv.participant.city}` : ''}`}
-                </Text>
-              </Pressable>
-            ) : (
+            {!isNarrow ? (
+              <ThreadContextLines
+                mode="desktop"
+                subRow={false}
+                listingText={effectiveListingId ? 'Listing: ' + (effectiveListingTitle || 'View listing') : null}
+                onListingPress={effectiveListingId ? () => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } } : undefined}
+                listingTestID="chat-listing-link" /* testID="chat-listing-link" */
+                subtitle={effectiveListingId ? null : (chatGroupId ? ('Group chat' + ((conv as any)?.memberCount ? ' · ' + (conv as any).memberCount + ' member' + ((conv as any).memberCount === 1 ? '' : 's') : '')) : (conv?.participant?.city || conv?.matchType || ''))}
+                renterId={!chatGroupId ? conv?.participant?.id : null}
+              />
+            ) : null}
+            {isNarrow && !effectiveListingId ? (
               <Text style={{ fontSize: 14, color: C.ink3 }} numberOfLines={1} ellipsizeMode="tail">
-                {chatGroupId ? `Group chat${(conv as any)?.memberCount ? ` · ${(conv as any).memberCount} member${(conv as any).memberCount === 1 ? '' : 's'}` : ''}` : (conv?.participant?.city || conv?.matchType || '')}
+                {chatGroupId ? ('Group chat' + ((conv as any)?.memberCount ? ' · ' + (conv as any).memberCount + ' member' + ((conv as any).memberCount === 1 ? '' : 's') : '')) : (conv?.participant?.city || conv?.matchType || '')}
               </Text>
-            )}
-          </View>
+            ) : null}
+                      </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           <PiPill onPress={() => navigation.navigate('WebAIAssistant', {
             conversationId: matchId,
@@ -469,6 +468,17 @@ export default function WebChatScreen() {
           })} />
           <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
           </View>
+        </View>
+        {isNarrow ? (
+          <ThreadContextLines
+            mode="stack"
+            indent={(width < 360 ? 6 : 10) + 44 + 6 + 36 + 6}
+            listingText={effectiveListingId ? 'Listing: ' + (effectiveListingTitle || 'View listing') : null}
+            onListingPress={effectiveListingId ? () => { try { navigation.navigate('WebListingDetail' as any, { listingId: effectiveListingId }); } catch { /* no-op */ } } : undefined}
+            listingTestID="chat-listing-link" /* testID="chat-listing-link" */
+            renterId={!chatGroupId ? conv?.participant?.id : null}
+          />
+        ) : null}
         </View>
 
 
@@ -487,7 +497,7 @@ export default function WebChatScreen() {
         <ConfirmDialog
           visible={leaveKind !== null}
           title={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_TITLE : leaveKind === 'group' ? 'Leave Group?' : MC.MSG_LEAVE_CONVERSATION}
-          body={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_BODY : leaveKind === 'group' ? 'Are you sure you want to leave this group?' : ''}
+          body={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_BODY : leaveKind === 'group' ? 'Are you sure you want to leave this group?' : MC.msgLeaveConversationBody(name)}
           confirmLabel={leaveBusy ? MC.MSG_LEAVING : MC.MSG_LEAVE}
           destructive
           busy={leaveBusy}
@@ -528,10 +538,19 @@ export default function WebChatScreen() {
             <Text style={{ textAlign: 'center', color: C.ink4, fontSize: 14, marginTop: 32 }}>
               Say hi to start the conversation.
             </Text>
-          ) : messages.map(m => {
+          ) : messages.map((m, mi) => {
+            const prevM = mi > 0 ? messages[mi - 1] : null;
+            const nextM = mi < messages.length - 1 ? messages[mi + 1] : null;
+            const showDay = !prevM || !sameDay(prevM.created_at, m.created_at);
+            const lastInRun = !nextM || nextM.sender_id !== m.sender_id || !sameDay(nextM.created_at, m.created_at);
+            const lastOwnId = [...messages].reverse().find((x) => x.sender_id === user.id && !String(x.id).startsWith('temp-'))?.id;
+            const receiptShown = showReceipts && m.sender_id === user.id && m.id === lastOwnId;
+            const dayNode = showDay ? <DayDivider label={dayDividerLabel(m.created_at)} /> : null;
             if (m.message_type === 'group_invite' && m.metadata?.inviteId && !chatGroupId) {
               return (
-                <View key={m.id} style={{ alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                <View key={m.id}>
+                {dayNode}
+                <View style={{ alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
                   <WebGroupInviteCard
                     message={m}
                     viewerId={user.id}
@@ -541,6 +560,7 @@ export default function WebChatScreen() {
                     onChanged={() => setInviteTick((t) => t + 1)}
                   />
                 </View>
+                </View>
               );
             }
             const isMe = m.sender_id === user.id;
@@ -548,7 +568,9 @@ export default function WebChatScreen() {
             const showTourCard = aptMeta?.kind === 'apartment_inquiry' && (aptMeta?.event === 'confirm' || aptMeta?.event === 'accept') && aptMeta?.inquiry_id;
             const showVisitCal = m.message_type === 'visit_request' && ['confirmed', 'accepted'].includes(aptMeta?.status);
             return (
-              <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12, width: '100%', minWidth: 0 }}>
+              <View key={m.id}>
+              {dayNode}
+              <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12, width: '100%', minWidth: 0 }}>
                 {chatGroupId && sharedListingIdOf(m) ? (
                   <GroupListingMessageBlock message={m} groupId={chatGroupId} viewerId={user.id} isMe={isMe} textColor={C.ink} canShortlist={!route?.params?.inquiryGroup} />
                 ) : (
@@ -562,10 +584,12 @@ export default function WebChatScreen() {
                 )}
                 {showTourCard ? <ChatTourCard inquiryId={aptMeta.inquiry_id} /> : null}
                 {showVisitCal ? <ChatVisitCalendarActions message={m} /> : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                  <Text style={{ fontSize: 14, color: C.ink4 }}>{bubbleTime(m.created_at)}</Text>
-                  {showReceipts && isMe && !m.id.startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}
-                </View>
+                {receiptShown ? (
+                  <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} />
+                ) : lastInRun ? (
+                  <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
+                ) : null}
+              </View>
               </View>
             );
           })}

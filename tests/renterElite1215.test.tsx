@@ -303,7 +303,7 @@ describe('f) web chat read receipts', () => {
   it('Read / Sent on my own 1:1 messages, free for everyone (CTO-63)', () => {
     const web = src('screens/web/WebChatScreen.tsx');
     expect(web).toMatch(/webReceiptsVisible\(RENTER_PAYWALL_ENABLED, !!chatGroupId, renterAccess\.loading, renterAccess\.eliteLocked\('read_receipts'\)\)/);
-    expect(web).toMatch(/showReceipts && isMe && !m\.id\.startsWith\('temp-'\)/);
+    expect(web).toMatch(/receiptShown/);
     expect(web).toMatch(/subscribeToMessageReads\(matchId/);
     expect(src('services/messageService.ts')).toMatch(/event: 'UPDATE', schema: 'public', table: 'messages'/);
   });

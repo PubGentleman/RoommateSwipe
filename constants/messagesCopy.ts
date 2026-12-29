@@ -41,3 +41,9 @@ export const MSG_VERIFIED_WORD_A11Y = 'ID verified, identity only';
 export const MSG_VERIFIED_A11Y = 'Verified';
 export const MSG_PI_A11Y = 'Open Pi for this conversation';
 export const MSG_MORE_A11Y = 'More options';
+
+/** Legal-approved 1:1 leave body. leave_conversation only hides the thread for the caller; the other person can still message, so the block sentence is appended. */
+export const msgLeaveConversationBody = (name: string) => {
+  const n = (name || '').trim() || 'They';
+  return 'This conversation will be hidden for you, and you\'ll stop getting messages here. Nothing is deleted, and ' + n + ' can still see your past messages. To stop ' + n + ' from contacting you, block them instead.';
+};

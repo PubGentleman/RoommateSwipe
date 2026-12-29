@@ -31,8 +31,8 @@ describe('CTO-63 chat cleanup logic', () => {
     const src = read('components/renterPaywall/WebReadReceipt.tsx');
     expect(src).toContain('return !isGroup && !loading;');
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('<ReceiptLabel');
-    expect(read('screens/web/agent/WebAgentChatScreen.tsx')).toContain('<WebReadReceipt');
-    expect(read('screens/web/company/WebCompanyMessagesScreen.tsx')).toContain('<WebReadReceipt');
+    expect(read('screens/web/agent/WebAgentChatScreen.tsx')).toContain('<ReceiptLabel');
+    expect(read('screens/web/company/WebCompanyMessagesScreen.tsx')).toContain('<ReceiptLabel');
   });
 
   it('web threads track typing with the native presence channel', () => {

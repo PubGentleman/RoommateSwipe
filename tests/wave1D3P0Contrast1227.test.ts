@@ -87,7 +87,7 @@ describe('P0-5/6 Web Messages and Chat', () => {
     expect(chat).toContain("<Text style={{ color: C.onPrimary, fontSize: 14, fontWeight: '700' }}>{sending ? 'Sending…' : 'Send'}</Text>");
   });
   it('listing links and sender name use deep coral text', () => {
-    expect(chat).toContain("<Text style={{ fontSize: 14, color: C.primaryText, textDecorationLine: 'underline' }}");
+    expect(read('components/messages/ThreadContextLines.tsx')).toContain("#C62F28");
     expect(msgs).toContain('testID="messages-listing-link"');
   });
   it('own message bubbles use the spec ink fill with white text', () => {

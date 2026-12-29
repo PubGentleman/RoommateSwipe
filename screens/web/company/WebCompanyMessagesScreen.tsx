@@ -1,3 +1,5 @@
+import { dayDividerLabel, sameDay } from '../../../components/messages/ThreadContextLines';
+import { MessagesAvatar, DayDivider, ReceiptLabel, PiPill } from '../../../components/messages/MessagesD3';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WebReadReceipt, isMessageRead } from '../../../components/renterPaywall/WebReadReceipt';
 import { useConversationTyping } from '../../../hooks/useConversationTyping';
@@ -253,7 +255,7 @@ export default function WebCompanyMessagesScreen() {
               const unread = c.unreadCount || 0;
               return (
                 <Pressable key={c.matchId} style={[s.row, isA && s.rowActive]} onPress={() => { setActive(c.matchId); setMobileThread(true); }}>
-                  <Avatar initials={initialsOf(name)} size={44} color={colorFor(c.matchId)} />
+                  <MessagesAvatar uri={(c.participant as any)?.avatar_url} name={name} size={52} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
                       <Text style={s.rowName} numberOfLines={1}>{name}</Text>
@@ -291,7 +293,7 @@ export default function WebCompanyMessagesScreen() {
                   </Pressable>
                 ) : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Avatar initials={initialsOf(displayNameOf(activeConv.participant, 'Chat'))} size={44} color={colorFor(activeConv.matchId)} />
+                  <MessagesAvatar uri={(activeConv.participant as any)?.avatar_url} name={displayNameOf(activeConv.participant, 'Chat')} size={36} />
                   <View>
                     <H4>{displayNameOf(activeConv.participant, '') || (activeKind === 'group' ? 'Group chat' : 'Conversation')}</H4>
                     <Small>
@@ -302,9 +304,7 @@ export default function WebCompanyMessagesScreen() {
                   </View>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {typeof activeConv.compatibilityScore === 'number' ? (
-                    <Badge variant="success">{Math.round(activeConv.compatibilityScore)}% match</Badge>
-                  ) : null}
+                  <PiPill onPress={() => { try { nav.navigate('WebAIAssistant' as any, { conversationId: activeConv.matchId, participantId: activeConv.participant?.id, participantName: displayNameOf(activeConv.participant, '') || undefined }); } catch { /* no-op */ } }} />
                   {activeConv.participant?.id ? <WebChatReportButton onPress={() => setReportOpen(true)} /> : null}
                   {activeConv.participant?.id ? (
                     <Btn
@@ -333,15 +333,23 @@ export default function WebCompanyMessagesScreen() {
                   <Text style={{ textAlign: 'center', color: C.ink4, fontSize: 13, marginTop: 32 }}>
                     Say hi to start the conversation.
                   </Text>
-                ) : messages.map(m => {
+                ) : messages.map((m, mi) => {
                   const isMe = m.sender_id === user.id;
+                  const prevM = mi > 0 ? messages[mi - 1] : null;
+                  const nextM = mi < messages.length - 1 ? messages[mi + 1] : null;
+                  const showDay = !prevM || !sameDay(prevM.created_at, m.created_at);
+                  const lastInRun = !nextM || nextM.sender_id !== m.sender_id || !sameDay(nextM.created_at, m.created_at);
+                  const lastOwnId = [...messages].reverse().find((x) => x.sender_id === user.id && !String(x.id).startsWith('temp-'))?.id;
+                  const receiptShown = isMe && m.id === lastOwnId;
                   return (
-                    <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 14 }}>
+                    <View key={m.id}>
+                    {showDay ? <DayDivider label={dayDividerLabel(m.created_at)} /> : null}
+                    <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 14 }}>
                       <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
-                        <Text style={{ fontSize: 14, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{m.content}</Text>
+                        <Text style={{ fontSize: 15, lineHeight: 21, color: isMe ? '#fff' : C.ink, lineHeight: 20 }}>{m.content}</Text>
                       </View>
-                      <Text style={{ fontSize: 11, color: C.ink4, marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
-                      {isMe && !String(m.id).startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}
+                      {receiptShown ? <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} /> : lastInRun ? <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4 }}>{bubbleTime(m.created_at)}</Text> : null}
+                    </View>
                     </View>
                   );
                 })}
@@ -351,7 +359,7 @@ export default function WebCompanyMessagesScreen() {
                 <TextInput
                   value={draft}
                   onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
-                  placeholder="Type a message…"
+                  placeholder="Type a message"
                   placeholderTextColor={C.ink4}
                   style={s.input}
                   onSubmitEditing={send}
@@ -394,14 +402,14 @@ const s = StyleSheet.create({
   filterTxt: { fontSize: 11, fontWeight: '700', color: C.ink2 },
   row: { flexDirection: 'row', gap: 12, padding: 14, borderBottomWidth: 1, borderBottomColor: C.lineLight, alignItems: 'center' },
   rowActive: { backgroundColor: C.warningLight, borderLeftWidth: 3, borderLeftColor: C.primary },
-  rowName: { fontWeight: '700', color: C.ink, fontSize: 14, flex: 1 },
+  rowName: { fontWeight: '700', color: '#111111', fontSize: 16, flex: 1 },
   rowTime: { fontSize: 11, color: C.ink3, marginLeft: 8 },
   rowLast: { fontSize: 12, color: C.ink3, flex: 1 },
   unread: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   chat: { flex: 1, flexDirection: 'column' },
   chatHeader: { padding: 16, paddingHorizontal: 24, borderBottomWidth: 1, borderBottomColor: C.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bg },
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: 480 },
-  bubbleMe: { backgroundColor: C.primary, borderBottomRightRadius: 4 },
+  bubbleMe: { backgroundColor: '#111111', borderBottomRightRadius: 4 },
   bubbleThem: { backgroundColor: C.bg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: C.line },
   composer: { padding: 16, paddingHorizontal: 24, borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.bg },
   input: { flex: 1, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg2, fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },

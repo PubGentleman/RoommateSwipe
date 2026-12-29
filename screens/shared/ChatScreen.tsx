@@ -1,4 +1,5 @@
-import { HostRenterGender } from '../../components/HostRenterGender';
+import { ThreadContextLines } from '../../components/messages/ThreadContextLines';
+import { dayDividerLabel } from '../../components/messages/ThreadContextLines';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat, groupIdForChat } from '../../utils/chatRoute';
@@ -157,7 +158,7 @@ function buildChatList(messages: Message[]): ChatListItem[] {
     const ts = new Date(msg.timestamp);
     const dateKey = `${ts.getFullYear()}-${ts.getMonth()}-${ts.getDate()}`;
     if (dateKey !== lastDate) {
-      items.push({ type: 'date_separator', id: `sep-${dateKey}`, date: formatDateLabel(ts) });
+      items.push({ type: 'date_separator', id: `sep-${dateKey}`, date: dayDividerLabel(ts) });
       lastDate = dateKey;
     }
     const prev = i > 0 ? messages[i - 1] : null;
@@ -541,6 +542,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   };
 
   const [conversationListingId, setConversationListingId] = useState<string | null>(null);
+  const [conversationListingTitle, setConversationListingTitle] = useState<string | null>(null);
 
   useEffect(() => {
     if (messagingLocked && canUnlock) {
@@ -1398,6 +1400,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
 
     if (conversation?.propertyId && !conversationListingId) {
       setConversationListingId(conversation.propertyId);
+      if (conversation.listingTitle) setConversationListingTitle(conversation.listingTitle);
     }
     if (conversationId.startsWith('conv-interest-') && conversation?.inquiryId) {
       try {
@@ -2366,18 +2369,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         {isLastInCluster && !isDeleted ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2, paddingHorizontal: 4 }}>
             {showReadReceipt ? (
-              <View style={styles.readReceiptContainer}>
-                <Feather name="check" size={12} color={isRead ? theme.primary : theme.textSecondary} />
-                {isRead ? <Feather name="check" size={12} color={theme.primary} style={{ marginLeft: -6 }} /> : null}
-                <ThemedText style={[Typography.caption, { color: isRead ? theme.primary : theme.textSecondary, marginLeft: 2, fontSize: 14 }]}>
-                  {isRead ? 'Read' : 'Sent'}
-                </ThemedText>
-              </View>
-            ) : null}
-            <Text style={{ color: theme.textSecondary, fontSize: 14 }}>
-              {formatTime(new Date(msg.timestamp))}
-            </Text>
-            {isEdited ? <Text style={{ color: theme.textSecondary, fontSize: 14 }}>(edited)</Text> : null}
+              <Text style={{ color: '#5F6368', fontSize: 14 }}>
+                {(isRead ? 'Seen · ' : 'Sent · ') + formatTime(new Date(msg.timestamp))}
+              </Text>
+            ) : (
+              <Text style={{ color: '#5F6368', fontSize: 14 }}>
+                {formatTime(new Date(msg.timestamp))}
+              </Text>
+            )}
+            {isEdited ? <Text style={{ color: '#5F6368', fontSize: 14 }}>(edited)</Text> : null}
           </View>
         ) : null}
       </Pressable>
@@ -2445,6 +2445,16 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               <Feather name="more-vertical" size={24} color={theme.text} />
             </Pressable>
           </View>
+          <ThreadContextLines
+            mode="stack"
+            indent={16 + 44 + 12 + 36 + 12}
+            listingText={'Listing: ' + (inquiryGroup?.listingTitle || 'View listing')}
+            onListingPress={inquiryGroup?.listingId ? () => {
+              const tabNav = navigation.getParent();
+              if (tabNav) tabNav.navigate('Explore', { screen: 'ExploreMain', params: { viewListingId: inquiryGroup.listingId } });
+            } : undefined}
+            renterId={otherUser?.id}
+          />
           {isHost && inquiryStatus === 'pending' ? (
             <View style={styles.hostActionBar}>
               <View style={{ flex: 1 }}>
@@ -2574,6 +2584,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           ) : null}
         </>
       ) : (
+        <>
         <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
           <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
             <Feather name="arrow-left" size={24} color={theme.text} />
@@ -2605,7 +2616,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     <PlanBadge plan={otherUserPlan} size={15} />
                   </View>
                   <VerificationBadgesFor userId={otherUser.id} compact />
-                  <HostRenterGender renterId={otherUser.id} />
                   {chatHostInfo ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
                       {chatHostInfo.hostType === 'agent' && chatHostInfo.isVerifiedAgent ? (
@@ -2767,6 +2777,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </>
           )}
         </View>
+        {!isGroupChat && !isSupportChat ? (
+          <ThreadContextLines
+            mode="stack"
+            indent={(narrowHeader ? 8 : 16) + 44 + (narrowHeader ? 0 : 12) + 36 + 12}
+            listingText={conversationListingId ? 'Listing: ' + (conversationListingTitle || 'View listing') : null}
+            renterId={otherUser?.id}
+          />
+        ) : null}
+        </>
       )}
 
       {conversationId.startsWith('group-') && !isInquiryChat && pinnedMessages.length > 0 ? (
@@ -4274,15 +4293,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginVertical: 16,
   },
   dateSeparatorPill: {
-    backgroundColor: theme.surface2,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 12,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
   },
   dateSeparatorText: {
-    color: theme.textFaint,
+    color: '#5F6368',
     fontSize: 14,
-    fontWeight: '500' as const,
+    fontWeight: '400' as const,
+    textAlign: 'center' as const,
   },
   reactionContainer: {
     flexDirection: 'row' as const,
