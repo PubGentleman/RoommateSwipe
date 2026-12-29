@@ -1,4 +1,5 @@
 # Open the top-left Rhome logo slide-out account drawer (native renter shell).
+# If the "Quick setup" nudge appears while waiting, dismiss it and tap the logo again.
 appId: com.rhome.app
 ---
 - tapOn:
@@ -7,3 +8,16 @@ appId: com.rhome.app
     visible:
       id: "logo-account-drawer"
     timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "logo-account-drawer"
+    commands:
+      - runFlow: dismiss-browse-save.yaml
+      - tapOn:
+          id: "top-bar-logo-button"
+      - extendedWaitUntil:
+          visible:
+            id: "logo-account-drawer"
+          timeout: 10000

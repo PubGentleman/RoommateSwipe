@@ -291,7 +291,7 @@ function TypeOnboardingNudge() {
   // layer that swallows tab-bar taps. As an overlay it simply appears above the tabs and never fights another Modal.
   if (!visible) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, nudgeStyles.overlay, { zIndex: 1000 }]} accessibilityViewIsModal>
+    <View style={[StyleSheet.absoluteFill, nudgeStyles.overlay, { zIndex: 1000 }]} accessibilityViewIsModal testID="quick-setup-nudge">
         <View style={nudgeStyles.card}>
           <View style={nudgeStyles.iconWrap}>
             <Feather name="zap" size={28} color={palette.coral} />
@@ -307,7 +307,7 @@ function TypeOnboardingNudge() {
           <Pressable style={nudgeStyles.setupBtn} onPress={handleSetup}>
             <Text style={nudgeStyles.setupBtnText}>Set up now</Text>
           </Pressable>
-          <Pressable style={nudgeStyles.laterBtn} onPress={dismiss}>
+          <Pressable style={nudgeStyles.laterBtn} onPress={dismiss} accessibilityRole="button" accessibilityLabel="Later" testID="quick-setup-later">
             <Text style={nudgeStyles.laterBtnText}>Later</Text>
           </Pressable>
         </View>

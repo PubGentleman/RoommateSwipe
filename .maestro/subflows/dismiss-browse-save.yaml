@@ -1,0 +1,9 @@
+{"appId":"com.rhome.app"}
+---
+# "Quick setup" nudge (appears ~2 minutes after the renter tabs mount). Match by testID first, then by its title,
+# because on Android the bare "Later" text was never detected while the dialog was on screen.
+- {"runFlow": {"when": {"visible": {"id": "quick-setup-later"}}, "commands": [{"tapOn": {"id": "quick-setup-later"}}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}
+- {"runFlow": {"when": {"visible": {"text": "(?s).*Quick setup.*"}, "notVisible": {"id": "quick-setup-later"}}, "commands": [{"tapOn": {"text": "(?s)^Later$", "optional": true}}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}
+- {"runFlow": {"when": {"visible": "Later", "notVisible": {"id": "quick-setup-later"}}, "commands": [{"tapOn": {"text": "Later", "optional": true}}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}
+- {"runFlow": {"when": {"platform": "iOS", "visible": {"text": "(?s).*Skip, (Next|Got it!).*"}}, "commands": [{"tapOn": {"point": "50%, 19%"}}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}
+- {"runFlow": {"when": {"platform": "Android", "visible": {"text": "(?s).*(Browse & Save|Swipe to Match|Filter Listings|Map View|Search Messages|Super Interest|Match Insights|Track Performance|Build Your Team|Create Your First Listing).*"}}, "commands": [{"runFlow": {"when": {"visible": "Skip"}, "commands": [{"tapOn": "Skip"}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}]}}

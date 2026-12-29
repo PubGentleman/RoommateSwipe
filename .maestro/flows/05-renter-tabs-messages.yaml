@@ -8,6 +8,7 @@ tags:
   - full
 ---
 - runFlow: ../subflows/sign-in-renter.yaml
+- runFlow: ../subflows/dismiss-browse-save.yaml
 - tapOn:
     text: "Messages"
 - extendedWaitUntil:

@@ -1,0 +1,64 @@
+{"appId":"com.rhome.app","tags":["verify1229","full"],"onFlowStart":[{"runFlow":"../subflows/dismiss-browse-save.yaml"}]}
+---
+- {"runFlow": "../subflows/sign-in-host.yaml"}
+- {"assertVisible": "Dashboard"}
+- {"assertVisible": "My Listings"}
+- {"assertVisible": "Inquiries"}
+- {"assertVisible": "Messages"}
+- {"assertVisible": "Profile"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "10%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "10%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "Host Dashboard", "timeout": 25000}}
+- {"takeScreenshot": "13-09-host-dashboard"}
+- {"assertNotVisible": "Welcome to Rhome!"}
+- {"assertNotVisible": "Create Your First Listing"}
+- {"scrollUntilVisible": {"element": {"text": "(?s).*TOTAL LISTINGS.*"}, "direction": "DOWN", "timeout": 20000, "optional": true, "visibilityPercentage": 50}}
+- {"runFlow": {"when": {"notVisible": {"text": "(?s).*TOTAL LISTINGS.*"}}, "commands": [{"scrollUntilVisible": {"element": {"text": "(?s).*TOTAL LISTINGS.*"}, "direction": "UP", "timeout": 15000, "visibilityPercentage": 50}}]}}
+- {"extendedWaitUntil": {"visible": "(?s).*TOTAL LISTINGS.*", "timeout": 20000}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"assertNotVisible": "Welcome to Rhome!"}
+- {"assertNotVisible": "Create Your First Listing"}
+- {"takeScreenshot": "13-09b-host-dashboard-total-listings"}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"assertNotVisible": "Welcome to Rhome!"}
+- {"assertNotVisible": "Create Your First Listing"}
+- {"takeScreenshot": "13-09-host-dashboard"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "30%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "30%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "My Listings", "timeout": 20000}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "13-10-host-listings"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "50%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "50%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "Inquiries", "timeout": 20000}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "13-11-host-inquiries"}
+- {"scrollUntilVisible": {"element": {"id": "host-tour-calendar"}, "direction": "DOWN", "timeout": 20000, "optional": true, "visibilityPercentage": 50}}
+- {"runFlow": {"when": {"notVisible": {"id": "host-tour-calendar"}}, "commands": [{"scrollUntilVisible": {"element": {"id": "host-tour-calendar"}, "direction": "UP", "timeout": 15000, "visibilityPercentage": 50}}]}}
+- {"assertVisible": {"id": "host-tour-calendar"}}
+- {"takeScreenshot": "13-12-host-tour-calendar"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "70%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "70%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "Messages", "timeout": 20000}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "13-13-host-messages"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "90%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "90%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "Profile", "timeout": 20000}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "13-14-host-profile"}

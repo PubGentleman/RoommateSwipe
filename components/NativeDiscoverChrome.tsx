@@ -94,7 +94,7 @@ export function NativeDiscoverFilterStrip({
   const { isDark, theme } = useTheme();
   return (
     <View style={[ns.stripWrap, pinned ? ns.stripPinnedRow : null]} testID="native-discover-filter-strip">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={pinned ? { flex: 1 } : undefined} contentContainerStyle={[ns.stripRow, pinned ? { paddingRight: 8 } : null]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={pinned ? ns.stripScroll : undefined} contentContainerStyle={[ns.stripRow, pinned ? { paddingRight: 8 } : null]}>
         <Pressable onPress={onOpenFilters} accessibilityRole="button" accessibilityLabel={count ? 'Filters, ' + count + ' active' : 'Filters'} testID="native-discover-filters-button" style={ns.filtersPill}>
           <Feather name="sliders" size={15} color="#FFFFFF" />
           <Text style={ns.filtersText}>{count > 0 ? 'Filters · ' + count : 'Filters'}</Text>
@@ -141,7 +141,9 @@ const ns = StyleSheet.create({
   segmentText: { fontSize: 15, fontWeight: '700' },
   stripWrap: { paddingTop: 6 },
   stripPinnedRow: { flexDirection: 'row', alignItems: 'center' },
-  pinned: { marginRight: 12, marginLeft: 4, gap: 6, borderWidth: 1.5 },
+  // Keep the scrolling chips inside the space left of the pinned Map / List button so they never slide under it.
+  stripScroll: { flex: 1, minWidth: 0, overflow: 'hidden' },
+  pinned: { marginRight: 12, marginLeft: 4, gap: 6, borderWidth: 1.5, flexShrink: 0 },
   stripRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingRight: 28 },
   filtersPill: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#111111', flexDirection: 'row', alignItems: 'center', gap: 6 },
   filtersText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },

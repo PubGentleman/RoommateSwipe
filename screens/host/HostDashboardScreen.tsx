@@ -1508,16 +1508,16 @@ export const HostDashboardScreen = () => {
               style={styles.qaPrimaryInner}
             >
               <Feather name="plus" size={15} color={theme.text} />
-              <Text style={styles.qaPrimaryText}>Add Listing</Text>
+              <Text style={styles.qaPrimaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Add Listing</Text>
             </LinearGradient>
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigateToTab('Listings')}>
             <Feather name="grid" size={15} color={theme.textMuted} />
-            <Text style={styles.qaSecondaryText}>My Listings</Text>
+            <Text style={styles.qaSecondaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>My Listings</Text>
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigation.navigate('Analytics')}>
             <Feather name="bar-chart-2" size={15} color={theme.textMuted} />
-            <Text style={styles.qaSecondaryText}>Analytics</Text>
+            <Text style={styles.qaSecondaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Analytics</Text>
             {(() => {
               const planBase = isAgent ? agentPlanBase : hostPlan.replace(/^(agent_|company_)/, '');
               const needsPro = !planBase || planBase === 'pay_per_use' || planBase === 'free' || planBase === 'none' || planBase === 'starter';
@@ -1526,15 +1526,15 @@ export const HostDashboardScreen = () => {
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigation.navigate('BoostManagement')}>
             <Feather name="zap" size={15} color={AMBER_PI} />
-            <Text style={styles.qaSecondaryText}>Boosts</Text>
+            <Text style={styles.qaSecondaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Boosts</Text>
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => navigation.navigate('HostSubscription')}>
             <Feather name="star" size={15} color={GOLD} />
-            <Text style={styles.qaSecondaryText}>Plans</Text>
+            <Text style={styles.qaSecondaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Plans</Text>
           </Pressable>
           <Pressable style={styles.qaSecondary} onPress={() => setShowHostReviews(true)}>
             <Feather name="message-square" size={15} color={theme.textMuted} />
-            <Text style={styles.qaSecondaryText}>Reviews</Text>
+            <Text style={styles.qaSecondaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Reviews</Text>
           </Pressable>
           {(() => {
             const planBase = isAgent ? agentPlanBase : hostPlan.replace(/^(agent_|company_)/, '');
@@ -1550,7 +1550,7 @@ export const HostDashboardScreen = () => {
               });
             }}>
               <Feather name="headphones" size={15} color="#4B5563" />
-              <Text style={styles.qaSecondaryText}>Support</Text>
+              <Text style={styles.qaSecondaryText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Support</Text>
             </Pressable>
           ) : null}
         </View>

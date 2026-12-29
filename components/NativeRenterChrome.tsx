@@ -3,6 +3,7 @@ import { View, Text, Pressable, TextInput, StyleSheet, Modal, ScrollView, Image,
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { openNativePi, openNativeRenterTab } from '../utils/nativePiNavigation';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { useModeActions } from '../hooks/useModeActions';
@@ -63,10 +64,9 @@ export function NativeRenterShellProvider({ routeName, children }: { routeName: 
 }
 
 export function NativePiButton() {
-  const navigation = useNavigation<any>();
   return (
     <Pressable
-      onPress={() => { try { navigation.navigate('Pi' as any); } catch { /* no-op */ } }}
+      onPress={() => { openNativePi(); }}
       accessibilityRole="button"
       accessibilityLabel="Open Pi"
       testID="top-bar-pi-button"
@@ -158,12 +158,12 @@ function NativeAccountDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const ink = isDark ? theme.text : '#111111';
   const ink2 = isDark ? theme.textSecondary : '#4A4F55';
   const items: Array<{ key: string; label: string; icon: any; onPress: () => void }> = [
-    { key: 'profile', label: 'Profile', icon: 'user', onPress: () => navigation.navigate('Profile', { screen: 'ProfileMain' }) },
-    { key: 'saved', label: 'Saved / Shortlist', icon: 'bookmark', onPress: () => navigation.navigate('Saved') },
+    { key: 'profile', label: 'Profile', icon: 'user', onPress: () => { openNativeRenterTab('Profile', 'ProfileMain'); } },
+    { key: 'saved', label: 'Saved / Shortlist', icon: 'bookmark', onPress: () => { openNativeRenterTab('Saved'); } },
     { key: 'city-areas', label: `${getCityMarket().cityShortName} ${getCityMarket().areaTermPlural}`, icon: 'map', onPress: () => navigation.navigate('CityAreas') },
-    { key: 'settings', label: 'Account & Settings', icon: 'settings', onPress: () => navigation.navigate('Profile', { screen: 'Settings' }) },
-    { key: 'help', label: 'Help / FAQ', icon: 'help-circle', onPress: () => navigation.navigate('Profile', { screen: 'SupportChat' }) },
-    { key: 'pi', label: 'Pi assistant', icon: 'cpu', onPress: () => navigation.navigate('Pi') },
+    { key: 'settings', label: 'Account & Settings', icon: 'settings', onPress: () => { openNativeRenterTab('Profile', 'ProfileMain'); } }, // native Settings hub lives on the Profile screen
+    { key: 'help', label: 'Help / FAQ', icon: 'help-circle', onPress: () => { openNativeRenterTab('Profile', 'SupportChat'); } },
+    { key: 'pi', label: 'Pi assistant', icon: 'cpu', onPress: () => { openNativePi(); } },
   ];
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
@@ -175,7 +175,7 @@ function NativeAccountDrawer({ open, onClose }: { open: boolean; onClose: () => 
               <Feather name="x" size={20} color={ink} />
             </Pressable>
           </View>
-          <Pressable onPress={() => go(() => navigation.navigate('Profile', { screen: 'ProfileMain' }))} style={ns.userRow} accessibilityRole="button" accessibilityLabel="Open profile">
+          <Pressable onPress={() => go(() => { openNativeRenterTab('Profile', 'ProfileMain'); })} style={ns.userRow} accessibilityRole="button" accessibilityLabel="Open profile">
             {avatar ? (
               <Image source={{ uri: avatar }} style={ns.avatar} />
             ) : (

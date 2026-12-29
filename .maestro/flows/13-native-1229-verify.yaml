@@ -1,172 +1,62 @@
-# Flow 13 — Focused Dec 29 native verification across ALL renter & host tabs + new features:
-#   Renter: Places, heart save sheet, Logo drawer, Pi button, Roommates, Groups ([TEST] Xplat2 iOS group
-#           chat listing card with votes), Messages.
-#   Host:   Dashboard (no empty-state flash), My Listings, Inquiries (Tour Calendar UI), Messages, Profile.
-appId: com.rhome.app
-tags:
-  - verify1229
-  - full
+{"appId":"com.rhome.app","tags":["verify1229","full"],"onFlowStart":[{"runFlow":"../subflows/dismiss-browse-save.yaml"}]}
 ---
-# ===== RENTER VERIFICATION =====
-- runFlow: ../subflows/sign-in-renter.yaml
-
-# 1. Places tab
-- tapOn:
-    text: "Places"
-- extendedWaitUntil:
-    visible:
-      id: "native-discover-filter-strip"
-    timeout: 30000
-- takeScreenshot: 13-01-renter-places
-
-# 2. Heart save sheet (renter in a group sees 'My saves' + group option)
-- runFlow:
-    when:
-      visible:
-        text: ".*per month.*"
-    commands:
-      - tapOn:
-          text: ".*per month.*"
-          index: 0
-      - extendedWaitUntil:
-          visible:
-            id: "apt-detail-native-topbar"
-          timeout: 20000
-      - runFlow:
-          when:
-            visible:
-              text: "Save"
-          commands:
-            - tapOn:
-                text: "Save"
-            - waitForAnimationToEnd
-            - takeScreenshot: 13-02-heart-save-sheet
-            - runFlow:
-                when:
-                  visible:
-                    text: "Cancel"
-                commands:
-                  - tapOn:
-                      text: "Cancel"
-      - runFlow: ../subflows/go-back.yaml
-
-# 3. Top-left Logo drawer
-- runFlow: ../subflows/open-account-drawer.yaml
-- takeScreenshot: 13-03-logo-drawer
-- tapOn:
-    point: "92%,50%"
-- waitForAnimationToEnd
-
-# 4. Top-right Pi button
-- tapOn:
-    id: "top-bar-pi-button"
-- extendedWaitUntil:
-    visible:
-      id: "pi-daily-feed"
-    timeout: 30000
-- takeScreenshot: 13-04-pi-assistant
-
-# 5. Roommates tab
-- tapOn:
-    text: "Roommates"
-- waitForAnimationToEnd
-- takeScreenshot: 13-05-renter-roommates
-
-# 6. Groups tab + [TEST] Xplat2 iOS group chat listing card with votes
-- tapOn:
-    text: "Groups"
-- waitForAnimationToEnd
-- takeScreenshot: 13-06-renter-groups
-- runFlow:
-    when:
-      visible:
-        text: ".*Xplat2 iOS group.*"
-    commands:
-      - tapOn:
-          text: ".*Xplat2 iOS group.*"
-      - waitForAnimationToEnd
-      - runFlow:
-          when:
-            visible:
-              text: "Chat"
-          commands:
-            - tapOn:
-                text: "Chat"
-            - waitForAnimationToEnd
-      - runFlow:
-          when:
-            visible:
-              text: "Open Group Chat"
-          commands:
-            - tapOn:
-                text: "Open Group Chat"
-            - waitForAnimationToEnd
-      - takeScreenshot: 13-07-group-chat-card
-      - runFlow: ../subflows/go-back.yaml
-      - runFlow: ../subflows/go-back.yaml
-
-# 7. Messages tab
-- tapOn:
-    text: "Messages"
-- extendedWaitUntil:
-    visible: "Messages"
-    timeout: 20000
-- takeScreenshot: 13-08-renter-messages
-
-# ===== HOST VERIFICATION =====
-- runFlow: ../subflows/sign-in-host.yaml
-
-# 8. Host Dashboard (no empty-state flash)
-- tapOn:
-    text: "Dashboard"
-- extendedWaitUntil:
-    visible: "TOTAL LISTINGS"
-    timeout: 25000
-- waitForAnimationToEnd
-- assertNotVisible: "Welcome to Rhome!"
-- assertNotVisible: "Create Your First Listing"
-- takeScreenshot: 13-09-host-dashboard
-
-# 9. Host Listings tab
-- tapOn:
-    text: "My Listings"
-- extendedWaitUntil:
-    visible: "My Listings"
-    timeout: 20000
-- takeScreenshot: 13-10-host-listings
-
-# 10. Host Inquiries tab + Tour Calendar UI
-- tapOn:
-    text: "Inquiries"
-- extendedWaitUntil:
-    visible: "Inquiries"
-    timeout: 20000
-- takeScreenshot: 13-11-host-inquiries
-- scrollUntilVisible:
-    element:
-      text: "Tour calendar"
-    direction: DOWN
-    timeout: 15000
-    optional: true
-- runFlow:
-    when:
-      visible: "Tour calendar"
-    commands:
-      - assertVisible: "Tour calendar"
-      - takeScreenshot: 13-12-host-tour-calendar
-
-# 11. Host Messages tab
-- tapOn:
-    text: "Messages"
-- extendedWaitUntil:
-    visible: "Messages"
-    timeout: 20000
-- takeScreenshot: 13-13-host-messages
-
-# 12. Host Profile tab
-- tapOn:
-    text: "Profile"
-- extendedWaitUntil:
-    visible: "Subscription"
-    timeout: 20000
-- takeScreenshot: 13-14-host-profile
+- {"runFlow": "../subflows/sign-in-renter.yaml"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"takeScreenshot": "13-01-renter-places"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "38%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "38%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "top-bar-screen-title"}, "timeout": 30000}}
+- {"extendedWaitUntil": {"visible": {"text": "(?s).*(Swipe to Match).*"}, "timeout": 5000, "optional": true}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "13-05-renter-roommates"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "63%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "63%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "My Groups", "timeout": 30000}}
+- {"runFlow": {"when": {"visible": "Discover"}, "commands": [{"tapOn": "My Groups"}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "13-06-renter-groups"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "87%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "87%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": "CONVERSATIONS", "timeout": 30000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "13-08-renter-messages"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"extendedWaitUntil": {"visible": {"id": "top-bar-logo-button"}, "timeout": 20000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": "../subflows/open-account-drawer.yaml"}
+- {"takeScreenshot": "13-03-logo-drawer"}
+- {"tapOn": {"id": "logo-drawer-close"}}
+- {"extendedWaitUntil": {"visible": {"id": "top-bar-pi-button"}, "timeout": 20000}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"tapOn": {"id": "top-bar-pi-button"}}
+- {"extendedWaitUntil": {"visible": {"id": "pi-daily-feed"}, "timeout": 8000, "optional": true}}
+- {"runFlow": {"when": {"notVisible": {"id": "pi-daily-feed"}}, "commands": [{"takeScreenshot": "13-04a-pi-first-tap"}, {"tapOn": {"id": "top-bar-pi-button"}}]}}
+- {"extendedWaitUntil": {"visible": {"id": "pi-daily-feed"}, "timeout": 20000}}
+- {"takeScreenshot": "13-04-pi-assistant"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"platform": "iOS"}, "commands": [{"tapOn": {"point": "13%, 93%"}}]}}
+- {"runFlow": {"when": {"platform": "Android"}, "commands": [{"tapOn": {"point": "13%, 95%"}}]}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}

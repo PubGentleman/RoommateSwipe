@@ -219,6 +219,9 @@ export function filterVisibleConversations<T extends Record<string, any>>(
  * (peer roommate matches) so place-seekers see Supabase listing intros under the Direct filter too.
  */
 export function getConversationCategory(conv: Record<string, any> | null | undefined): 'people' | 'direct' | 'groups' {
+  if (conv?.isGroup || (typeof conv?.id === 'string' && conv.id.startsWith('group-'))) {
+    return 'groups';
+  }
   if (conv?.isInquiryThread || conv?.listingId || conv?.propertyId || conv?.matchType === 'cold') {
     return 'direct';
   }

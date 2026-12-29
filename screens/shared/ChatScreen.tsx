@@ -2551,10 +2551,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         </>
       ) : (
         <View style={[styles.header, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.lg }]}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
+          <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed]} accessibilityLabel="Go back" accessibilityRole="button">
             <Feather name="arrow-left" size={24} color={theme.text} />
           </Pressable>
-          <View style={styles.headerCenter}>
+          <View style={[styles.headerCenter, styles.headerCenterShrink]}>
             {isSupportChat ? (
               <>
                 <View style={[styles.headerAvatar, { backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center' }]}>
@@ -2621,8 +2621,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                 </View>
               </>
             ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <Pressable onPress={() => setShowMembersOverlay(true)} accessibilityLabel="View group members" accessibilityRole="button">
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
+                <Pressable onPress={() => setShowMembersOverlay(true)} accessibilityLabel="View group members" accessibilityRole="button" style={styles.headerActionFixed}>
                   <View style={{ flexDirection: 'row', width: Math.min(groupMembers.length, 3) * 22 + 18, height: 40 }}>
                     {(groupMembers.length > 0 ? groupMembers.slice(0, 3) : [null]).map((member, idx) => (
                       <View key={member?.id || 'fallback'} style={{ position: 'absolute', left: idx * 22, zIndex: 3 - idx }}>
@@ -2657,7 +2657,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   </View>
                 </Pressable>
                 <Pressable
-                  style={{ flex: 1, marginLeft: Spacing.md }}
+                  style={{ flex: 1, minWidth: 0, marginLeft: Spacing.md }}
                   onPress={() => {
                     const groupId = conversationId.replace('group-', '');
                     navigation.navigate('GroupInfo' as any, { groupId, groupName });
@@ -2665,8 +2665,10 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   accessibilityLabel="View group info"
                   accessibilityRole="button"
                 >
-                  <ThemedText style={[Typography.h3]}>{groupName}</ThemedText>
-                  <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
+                  {/* Dec 29 2026: one line + tail ellipsis. On a 320dp Android screen the name wrapped one character per
+                      line, which stretched the header over the whole chat. */}
+                  <ThemedText style={[Typography.h3]} numberOfLines={1} ellipsizeMode="tail">{groupName}</ThemedText>
+                  <ThemedText style={[Typography.caption, { color: theme.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
                     {groupMembers.length > 0
                       ? `${groupMembers.length} member${groupMembers.length > 1 ? 's' : ''}${groupOnlineCount > 0 ? ` · ${groupOnlineCount} online` : ''}`
                       : 'Tap for group info'}
@@ -2675,7 +2677,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               </View>
             )}
           </View>
-          {!isSupportChat ? <AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" /> : null}
+          {!isSupportChat ? <View style={styles.headerActionFixed}><AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" /></View> : null}
           {isSupportChat ? (
             <Pressable
               onPress={handleEndSupportChat}
@@ -2688,7 +2690,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </Pressable>
           ) : conversationId.startsWith('group-') && !isInquiryChat ? (
             <>
-              <Pressable onPress={handleGroupMuteToggle} style={styles.moreButton} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
+              <Pressable onPress={handleGroupMuteToggle} style={[styles.moreButton, styles.headerActionFixed]} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
                 <Feather name={isGroupMuted ? 'bell-off' : 'bell'} size={18} color={isGroupMuted ? '#ef4444' : theme.textSecondary} />
               </Pressable>
               <Pressable
@@ -2699,7 +2701,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     groupName: groupName,
                   });
                 }}
-                style={styles.moreButton}
+                style={[styles.moreButton, styles.headerActionFixed]}
                 accessibilityLabel="Group settings"
                 accessibilityRole="button"
               >
@@ -2715,7 +2717,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   groupName: groupName,
                 });
               }}
-              style={styles.moreButton}
+              style={[styles.moreButton, styles.headerActionFixed]}
               accessibilityLabel="Group settings"
               accessibilityRole="button"
             >
@@ -2728,13 +2730,13 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   const mid = matchIdFromConversation || conversationId;
                   (navigation as any).navigate('ConversationMedia', { matchId: mid, title: otherUser?.name ? `Media with ${otherUser.name}` : 'Shared Media' });
                 }}
-                style={styles.moreButton}
+                style={[styles.moreButton, styles.headerActionFixed]}
                 accessibilityLabel="View shared media"
                 accessibilityRole="button"
               >
                 <Feather name="grid" size={18} color={theme.textSecondary} />
               </Pressable>
-              <Pressable onPress={() => setShowOptionsMenu(true)} style={styles.moreButton} accessibilityLabel="More options" accessibilityRole="button">
+              <Pressable onPress={() => setShowOptionsMenu(true)} style={[styles.moreButton, styles.headerActionFixed]} accessibilityLabel="More options" accessibilityRole="button">
                 <Feather name="more-vertical" size={24} color={theme.text} />
               </Pressable>
             </>
@@ -3781,6 +3783,12 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginLeft: Spacing.md,
+  },
+  headerCenterShrink: {
+    minWidth: 0,
+  },
+  headerActionFixed: {
+    flexShrink: 0,
   },
   avatarWrapper: {
     position: 'relative',

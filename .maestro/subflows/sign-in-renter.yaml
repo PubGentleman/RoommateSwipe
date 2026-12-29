@@ -25,21 +25,9 @@ appId: com.rhome.app
 - runFlow: assert-birthday-gate-if-shown.yaml
 - runFlow: dismiss-consent-gate.yaml
 - runFlow: pass-onboarding-gates-if-shown.yaml
-- extendedWaitUntil:
-    visible: "Places|Browse & Save|Filters"
-    timeout: 45000
-- runFlow:
-    when:
-      visible: "Browse & Save"
-    commands:
-      - tapOn:
-          text: "Got it!"
-          optional: true
-      - tapOn:
-          text: "Skip"
-          optional: true
-- extendedWaitUntil:
-    visible:
-      text: "Places"
-    timeout: 20000
-- runFlow: dismiss-system-dialogs.yaml
+- {"extendedWaitUntil":{"visible":"(?s).*(Places|Browse & Save|Filters).*","timeout":45000}}
+- {"extendedWaitUntil":{"visible":"(?s).*Browse & Save.*","timeout":8000,"optional":true}}
+- {"runFlow":"dismiss-browse-save.yaml"}
+- {"extendedWaitUntil":{"visible":"Places","timeout":20000}}
+- {"runFlow":"dismiss-system-dialogs.yaml"}
+- {"runFlow":"dismiss-browse-save.yaml"}

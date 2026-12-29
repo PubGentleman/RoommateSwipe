@@ -2956,11 +2956,11 @@ const NativeExploreScreen = () => {
                     }}>
                       <Feather name="user-plus" size={20} color={palette.coral} />
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }} textBreakStrategy="simple">
                         Complete your profile
                       </Text>
-                      <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }}>
+                      <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }} textBreakStrategy="simple">
                         Get better matches and more responses
                       </Text>
                     </View>

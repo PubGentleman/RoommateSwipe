@@ -16,7 +16,8 @@ import { PrivateImage as Image } from '../../components/PrivateImage';
 import { calculateCompatibility } from '../../utils/matchingAlgorithm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { User } from '../../types/models';
-import { getConversations as getSupabaseConversations, subscribeToAllMessages, getHostConversations, searchMessages, searchGroupMessages } from '../../services/messageService';
+import { getConversations as getSupabaseConversations, subscribeToAllMessages, getHostConversations, searchMessages, searchGroupMessages, getGroupConversations } from '../../services/messageService';
+import { isNativeGroupConversation, mapGroupConversationForNativeInbox, mergeGroupConversations } from '../../utils/nativeGroupInbox';
 import { getMyInquiryGroups } from '../../services/groupService';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { Group } from '../../types/models';
@@ -188,7 +189,7 @@ export const MessagesScreen = () => {
 
       let supaFailed = false;
       setLoadError(null);
-      const [localConversations, supaConvResult, hostConvResult, matches, profiles, allUsers] = await Promise.all([
+      const [localConversations, supaConvResult, hostConvResult, matches, profiles, allUsers, groupConvResult] = await Promise.all([
         StorageService.getConversations().catch(() => [] as Conversation[]),
         loadConversationsFromSupabase().catch((err) => {
           supaFailed = true;
@@ -199,11 +200,18 @@ export const MessagesScreen = () => {
         isHostMode ? Promise.resolve([]) : StorageService.getMatches().catch(() => []),
         isHostMode ? Promise.resolve([]) : StorageService.getRoommateProfiles().catch(() => []),
         isHostMode ? Promise.resolve([]) : StorageService.getUsers().catch(() => []),
+        // Same source as the web inbox (getGroupConversations): roommate group chats I'm an active member of.
+        getGroupConversations(user.id).catch(() => [] as any[]),
       ]);
 
       const localConvMap = new Map(localConversations.map(c => [c.id, c]));
 
       let existingConversations: Conversation[] = [];
+      // Group rows are loaded fresh each time; never resurrect stale copies saved by an older load.
+      const localNonGroup = localConversations.filter(c => !isNativeGroupConversation(c as any));
+      localConvMap.clear();
+      for (const c of localNonGroup) localConvMap.set(c.id, c);
+
       if (supaConvResult) {
         existingConversations = supaConvResult.map(supaConv => {
           const localConv = localConvMap.get(supaConv.id);
@@ -213,7 +221,7 @@ export const MessagesScreen = () => {
         existingConversations = [...localConversations];
       }
 
-      for (const localConv of localConversations) {
+      for (const localConv of localNonGroup) {
         if (!existingConversations.some(c => c.id === localConv.id)) {
           existingConversations.push(localConv);
         }
@@ -329,13 +337,21 @@ export const MessagesScreen = () => {
         unread: canAccessConversation(user, c.id) ? c.unread : 0,
       }));
 
+      // Dec 29 2026: native inbox lists the user's group chats like web. Added after the 1:1 visibility filter,
+      // which only knows match / inquiry threads and would drop 'group-<id>' rows.
+      const groupRows = (groupConvResult || [])
+        .map((g: any) => mapGroupConversationForNativeInbox(g, safeDate))
+        .filter((g: any) => typeof g.id === 'string' && g.id.startsWith('group-'));
+      const withGroups = mergeGroupConversations(accessibleConversations as any[], groupRows as any[]) as typeof accessibleConversations;
+      accessibleConversations.splice(0, accessibleConversations.length, ...withGroups);
+
       accessibleConversations.sort((a, b) => {
         if (a.isInquiryThread && a.isSuperInterest && !(b.isInquiryThread && b.isSuperInterest)) return -1;
         if (b.isInquiryThread && b.isSuperInterest && !(a.isInquiryThread && a.isSuperInterest)) return 1;
         return safeDate(b.timestamp).getTime() - safeDate(a.timestamp).getTime();
       });
 
-      const safeToSave = existingConversations.map(c => {
+      const safeToSave = existingConversations.filter(c => !isNativeGroupConversation(c as any)).map(c => {
         const local = localConvMap.get(c.id);
         if (local && local.messages && local.messages.length > 0 && (!c.messages || c.messages.length === 0)) {
           return { ...c, messages: local.messages };
@@ -710,7 +726,8 @@ export const MessagesScreen = () => {
 
     const hasUnread = item.unread > 0;
     const isNew = isNewMatch(item);
-    const compatibility = getCompatibilityForConversation(item.participant.id);
+    const isGroupRow = isNativeGroupConversation(item);
+    const compatibility = isGroupRow ? null : getCompatibilityForConversation(item.participant.id);
     const profile = profilesMap.get(item.participant.id);
     const match = matchesMap.get(item.participant.id);
     const convMatchType = item.matchType || match?.matchType || 'mutual';
@@ -734,7 +751,7 @@ export const MessagesScreen = () => {
               </Text>
             </LinearGradient>
           )}
-          {canSeeOnlineStatus() && !isUnmatched ? (
+          {canSeeOnlineStatus() && !isUnmatched && !isGroupRow ? (
             <OnlineDot userId={item.participant.id} size="sm" />
           ) : null}
         </View>
@@ -784,7 +801,7 @@ export const MessagesScreen = () => {
               </View>
             ) : null}
           </View>
-          {canSeeOnlineStatus() && isUserOnline(item.participant.id) && !isUnmatched ? (
+          {canSeeOnlineStatus() && !isGroupRow && isUserOnline(item.participant.id) && !isUnmatched ? (
             <Text style={{ fontSize: 14, color: '#22C55E', marginTop: 2 }}>Online</Text>
           ) : null}
 
