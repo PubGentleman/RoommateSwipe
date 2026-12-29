@@ -355,13 +355,14 @@ begin
     raise exception 'too_many_candidates' using errcode = '22023';
   end if;
 
-  select coalesce(u.host_type, 'individual'), private.norm_self_gender(u.gender)
+  select u.host_type, private.norm_self_gender(u.gender)
     into htype, host_gender
     from public.users u
    where u.id = me;
 
-  -- Non-individual hosts or non-qualifying listings: return all ids unfiltered (no gender filtering)
-  if htype <> 'individual' then
+  -- Only explicit individual or live-in hosts apply gender filtering.
+  -- NULL, empty, agent, company, broker, landlord and unknown values return all ids unfiltered.
+  if htype is null or htype not in ('individual', 'live_in_host') then
     return query select unnest(p_renter_ids);
     return;
   end if;
