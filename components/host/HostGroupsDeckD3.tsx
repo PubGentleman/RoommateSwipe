@@ -22,6 +22,8 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { likeHostGroup, loadHostGroupLikes, type StoredHostGroupLike } from '../../services/hostGroupLikeService';
 import { loadHostGroupScores, hostGroupScoreLabel, type HostGroupScore } from '../../services/hostGroupScoreService';
+import { loadHostGroupMemberScores, hostMemberScoreLabel, type HostMemberScore } from '../../services/hostGroupMemberScoreService';
+import { HostScorePill } from './HostScorePill';
 import { getMyListings } from '../../services/listingService';
 import { getOpenGroupsPublic } from '../../services/groupService';
 import { getGroupCard } from '../../services/groupInviteService';
@@ -107,6 +109,10 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   const [likeError, setLikeError] = useState<string | null>(null);
   // Display-only server scores for the badge. Never used for ordering.
   const [groupScores, setGroupScores] = useState<Map<string, HostGroupScore>>(new Map());
+  const [groupScoresLoading, setGroupScoresLoading] = useState(false);
+  // Display-only per-member scores for the open group detail. Never used for ordering.
+  const [memberScores, setMemberScores] = useState<Map<string, HostMemberScore>>(new Map());
+  const [memberScoresLoading, setMemberScoresLoading] = useState(false);
 
   const monFlags = useMonetizationFlags();
   const [superGroupTarget, setSuperGroupTarget] = useState<HostSwipeGroup | null>(null);
@@ -299,8 +305,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       setGroupScores(new Map());
       return;
     }
+    setGroupScoresLoading(true);
     loadHostGroupScores(scopeListingId === 'all' ? null : scopeListingId).then((m) => {
-      if (!cancelled) setGroupScores(m);
+      if (!cancelled) { setGroupScores(m); setGroupScoresLoading(false); }
     });
     return () => { cancelled = true; };
   }, [user?.id, scopeListingId, activeListings, groups]);
@@ -311,6 +318,21 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     scopeListingId === 'all' && activeListings.length > 1,
     currentScore ? activeListings.find((l) => l.id === currentScore.listingId)?.shortName || null : null,
   );
+  const viewGroupId = viewGroup?.id || null;
+  useEffect(() => {
+    let cancelled = false;
+    if (!viewGroupId || !user?.id || activeListings.length === 0) {
+      setMemberScores(new Map());
+      return;
+    }
+    setMemberScores(new Map());
+    setMemberScoresLoading(true);
+    loadHostGroupMemberScores(viewGroupId, scopeListingId === 'all' ? null : scopeListingId).then((m) => {
+      if (!cancelled) { setMemberScores(m); setMemberScoresLoading(false); }
+    });
+    return () => { cancelled = true; };
+  }, [viewGroupId, user?.id, scopeListingId, activeListings.length]);
+
   const currentFit = useMemo(
     () => (currentGroup ? formatGroupFitLine(currentGroup, activeListings, scopeListingId) : null),
     [currentGroup, activeListings, scopeListingId]
@@ -678,8 +700,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
             ))}
             {currentGroup.openSpots > 0 ? (
               <View style={st.openSpotTile}>
+                <View pointerEvents="none" style={st.openSpotInset} />
                 <View style={st.openSpotDash}>
-                  <Feather name="plus" size={20} color={HOST_D3.inkOnCoral} />
+                  <Feather name="plus" size={18} color={HOST_D3.deepCoral} />
                 </View>
                 <Text style={st.openSpotTileText}>
                   {currentGroup.openSpots === 1 ? '1 spot open' : `${currentGroup.openSpots} spots open`}
@@ -689,13 +712,14 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
 
             {/* Top pills: group type + coral Pi Match badge */}
             <View style={st.mosaicTopBar}>
-              <View style={st.whitePill}>
-                <Text style={st.whitePillText}>{currentGroup.groupType}</Text>
+              <View style={[st.whitePill, st.oChip]}>
+                <Feather name="users" size={15} color={HOST_D3.ink} />
+                <Text style={[st.whitePillText, st.oChipText]}>{currentGroup.groupType}</Text>
               </View>
               {currentScoreLabel ? (
-                <View style={st.coralPill} testID="host-group-score-badge">
-                  <Text style={st.coralPillText} numberOfLines={1}>{currentScoreLabel}</Text>
-                </View>
+                <HostScorePill label={currentScoreLabel} testID="host-group-score-badge" />
+              ) : groupScoresLoading ? (
+                <HostScorePill loading testID="host-group-score-badge" />
               ) : null}
             </View>
           </View>
@@ -703,13 +727,6 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           <View style={st.g1Body}>
             <View style={st.g1HeadRow}>
               <Text style={st.g1Name} numberOfLines={2}>{currentGroup.name}</Text>
-              {currentGroup.openSpots > 0 ? (
-                <View style={st.spotPill}>
-                  <Text style={st.spotPillText}>
-                    {currentGroup.openSpots === 1 ? '1 spot open' : `${currentGroup.openSpots} spots open`}
-                  </Text>
-                </View>
-              ) : null}
             </View>
 
             {/* Fact rows */}
@@ -1089,20 +1106,36 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
                   {viewGroup.combinedBudgetLabel} · Move-in {viewGroup.moveInLabel} · {viewGroup.searchedAreas}
                 </Text>
                 {viewGroup.description ? <Text style={st.detailDesc}>{viewGroup.description}</Text> : null}
+                {viewGroup.id === currentGroup?.id && (currentScoreLabel || groupScoresLoading) ? (
+                  <View style={st.groupAvgRow} testID="host-group-detail-average">
+                    <Text style={st.groupAvgLabel}>Group average</Text>
+                    <HostScorePill label={currentScoreLabel} loading={!currentScoreLabel && groupScoresLoading} surface="onwhite" testID="host-group-detail-average-pill" />
+                  </View>
+                ) : null}
                 <Text style={[st.pickerTitle, { marginTop: 14, marginBottom: 8 }]}>Members</Text>
-                <View style={{ gap: 8 }}>
-                  {viewGroup.members.map((m) => (
-                    <View key={m.id} style={st.railRow}>
+                <View style={{ gap: 8 }} testID="host-group-detail-members">
+                  {viewGroup.members.map((m) => {
+                    const memberLabel = hostMemberScoreLabel(memberScores.get(m.id));
+                    return (
+                    <View key={m.id} style={st.memberCard} testID={'host-group-member-card-' + m.id}>
                       {m.photo ? (
-                        <Image source={{ uri: m.photo }} style={st.detailAvatar} />
+                        <Image source={{ uri: m.photo }} style={st.memberPhoto} />
                       ) : (
-                        <View style={[st.detailAvatar, { backgroundColor: HOST_D3.tint, alignItems: 'center', justifyContent: 'center' }]}>
-                          <Text style={st.railName}>{m.initials}</Text>
+                        <View style={[st.memberPhoto, st.memberPhotoFallback]}>
+                          <Text style={st.memberInitial}>{m.initials}</Text>
                         </View>
                       )}
-                      <Text style={st.pickerTitle}>{m.firstName}</Text>
+                      <View style={st.memberCol}>
+                        <Text style={st.memberName}>{m.firstName}</Text>
+                        {memberLabel ? (
+                          <HostScorePill label={memberLabel} surface="onwhite" testID={'host-group-member-score-' + m.id} />
+                        ) : memberScoresLoading ? (
+                          <HostScorePill loading surface="onwhite" testID={'host-group-member-score-' + m.id} />
+                        ) : null}
+                      </View>
                     </View>
-                  ))}
+                    );
+                  })}
                 </View>
               </ScrollView>
             ) : null}
@@ -1184,32 +1217,45 @@ const st = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     left: 8,
-    backgroundColor: 'rgba(17,17,17,0.78)',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    maxWidth: '90%',
+    height: 24,
+    justifyContent: 'center',
+    backgroundColor: '#111111',
+    borderRadius: 999,
+    paddingHorizontal: 9,
   },
-  nameplateText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+  nameplateText: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#FFFFFF' },
   openSpotTile: {
     width: 112,
     height: '100%',
-    backgroundColor: HOST_D3.coral,
+    backgroundColor: '#FFF1EF',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 10,
     gap: 8,
   },
-  openSpotDash: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  openSpotInset: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    right: 8,
+    bottom: 8,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: HOST_D3.inkOnCoral,
+    borderColor: HOST_D3.coral,
+    borderRadius: 12,
+  },
+  openSpotDash: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: HOST_D3.deepCoral,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  openSpotTileText: { fontSize: 12, fontWeight: '800', color: HOST_D3.inkOnCoral, textAlign: 'center' },
+  openSpotTileText: { fontSize: 14, lineHeight: 18, fontWeight: '600', color: HOST_D3.ink, textAlign: 'center' },
   mosaicTopBar: {
     position: 'absolute',
     top: 10,
@@ -1367,4 +1413,22 @@ const st = StyleSheet.create({
   mismatchText: { fontSize: 14, lineHeight: 20, color: HOST_D3.ink },
   detailDesc: { fontSize: 15, lineHeight: 22, color: HOST_D3.ink, marginTop: 10 },
   detailAvatar: { width: 40, height: 40, borderRadius: 20 },
+  // Designer host-score-pill-1229 (.ochip, .gavg, .mcard)
+  oChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, paddingVertical: 0,
+    backgroundColor: '#FFFFFF', borderWidth: Platform.OS === 'ios' ? 0.5 : 1, borderColor: 'rgba(17,17,17,0.08)',
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 2px 8px rgba(17,17,17,0.18)' } as any) : {}),
+  },
+  oChipText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  groupAvgRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 10 },
+  groupAvgLabel: { fontSize: 14, fontWeight: '600', color: HOST_D3.secondary },
+  memberCard: {
+    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: HOST_D3.border, borderRadius: 16,
+    padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 80,
+  },
+  memberPhoto: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#E6E8EC' },
+  memberPhotoFallback: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
+  memberInitial: { ...DISPLAY_FONT, fontSize: 18, fontWeight: '800', color: HOST_D3.ink },
+  memberCol: { flex: 1, minWidth: 0, flexDirection: 'column', gap: 6, alignItems: 'flex-start' },
+  memberName: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: HOST_D3.ink },
 });
