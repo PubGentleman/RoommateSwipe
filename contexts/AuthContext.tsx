@@ -197,7 +197,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               if (event === 'SIGNED_IN') {
                 if (epochAtEvent !== authEpochRef.current) return;
                 // bugfix-batch-1222: referral links. Claims a stored invite code after email confirmation or social sign-in.
-                import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
+                import('../services/profileBoostGrantsService').then(({ claimPendingReferralBoost }) => claimPendingReferralBoost()).catch(() => {});
               }
             }).catch(() => {});
           });
@@ -1174,7 +1174,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // don't mount the signed-out navigator and then lose their target route on swap.
           await loadUserFromSupabase(session, epoch);
           // Also claim any pending referral code after a fresh email-confirmation / PKCE sign-in.
-          import('../services/referralService').then(({ claimPendingReferral }) => claimPendingReferral()).catch(() => {});
+          import('../services/profileBoostGrantsService').then(({ claimPendingReferralBoost }) => claimPendingReferralBoost()).catch(() => {});
         } else {
           loadUserFromSupabase(session, epoch).catch((err) => {
             console.warn('[Auth] Background Supabase sync failed:', err);
@@ -1296,8 +1296,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const pendingCode = await AsyncStorage.getItem('pending_referral_code');
       if (pendingCode) {
-        const { claimPendingReferral } = await import('../services/referralService');
-        await claimPendingReferral();
+        const { claimPendingReferralBoost } = await import('../services/profileBoostGrantsService');
+        await claimPendingReferralBoost();
       }
     } catch (refErr) {
       console.warn('Failed to process referral code:', refErr);
