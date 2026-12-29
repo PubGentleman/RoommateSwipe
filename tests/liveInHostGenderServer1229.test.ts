@@ -43,7 +43,7 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
       "create schema auth; create schema private; grant usage on schema public, auth, private to anon, authenticated;" +
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;" +
       "create table public.users(id uuid primary key, role text, gender text, is_deleted boolean default false);" +
-      "create table public.listings(id uuid primary key default gen_random_uuid(), host_id uuid, listing_type text, live_in_attested boolean not null default false);" +
+      "create table public.listings(id uuid primary key default gen_random_uuid(), host_id uuid, listing_type text, live_in_attested boolean not null default false, is_active boolean default true, is_paused boolean default false, is_rented boolean default false, is_archived boolean not null default false);" +
       "grant select(id, role, gender, is_deleted) on public.users to authenticated;" +
       "grant select(id, role) on public.users to anon;" +
       "grant update(gender) on public.users to authenticated;" +
@@ -51,7 +51,7 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
       [[live,'host',null],[other,'host',null],[unattested,'host',null],[whole,'host',null],[renter,'renter','woman'],[blank,'renter',null],[skipped,'renter','prefer_not_to_say'],[nb,'renter','nonbinary'],[noListing,'host',null]]
         .map(([i,r,g]) => "('" + i + "','" + r + "'," + (g ? "'" + g + "'" : 'null') + ")").join(',') + ";" +
       "insert into public.listings(host_id,listing_type,live_in_attested) values " +
-      "('" + live + "','room_in_host_home',true),('" + live + "','entire_apartment',false)," +
+      "('" + live + "','room_in_host_home',true)," +
       "('" + unattested + "','room_in_host_home',false),('" + whole + "','entire_apartment',true);"
     );
     sql(section);
@@ -74,7 +74,7 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
     expect(() => sql(asUser(renter, "UPDATE public.users SET gender='woman' WHERE id='" + renter + "'"))).not.toThrow();
   });
 
-  it('returns only self-reported values to an attested live-in host by default, even with mixed listings', () => {
+  it('returns only self-reported values by default to a host whose active listings are all attested live-in rooms', () => {
     const rows = visible(live).sort((a, b) => a.user_id.localeCompare(b.user_id));
     expect(rows).toEqual([{ user_id: renter, gender: 'woman' }, { user_id: nb, gender: 'nonbinary' }]);
     const legacy = sql(asUser(live, 'SELECT gender FROM public.live_in_host_renter_genders(null,' + all() + ') ORDER BY gender'));
@@ -98,6 +98,41 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
     sql("UPDATE public.users SET gender='man' WHERE id='" + other + "'");
     const own = sql(asUser(other, "SELECT public.get_visible_user_genders(ARRAY['" + other + "'::uuid])"));
     expect(JSON.parse(own.split('\n').pop()!)).toEqual([{ user_id: other, gender: 'man' }]);
+  });
+
+  it('hides gender when the same host adds an active whole-unit listing and restores it when that listing is deactivated', () => {
+    sql("insert into public.listings(host_id,listing_type,live_in_attested) values ('" + live + "','room_in_host_home',true)");
+    expect(visible(live)).toHaveLength(2);
+    const mixed = sql("insert into public.listings(host_id,listing_type,live_in_attested,is_active) values ('" + live + "','entire_apartment',false,true) returning id");
+    expect(visible(live)).toEqual([]);
+    expect(sql(asUser(live, 'SELECT gender FROM public.live_in_host_renter_genders(null,' + all() + ')')).split('\n').slice(1)).toEqual([]);
+
+    sql("update public.listings set is_active=false where id='" + mixed + "'");
+    expect(visible(live)).toHaveLength(2);
+    sql("update public.listings set is_active=true where id='" + mixed + "'");
+    expect(visible(live)).toEqual([]);
+
+    // Editing the other listing into an attested live-in room restores visibility; removing attestation hides it again.
+    sql("update public.listings set listing_type='room_in_host_home', live_in_attested=true where id='" + mixed + "'");
+    expect(visible(live)).toHaveLength(2);
+    sql("update public.listings set live_in_attested=false where id='" + mixed + "'");
+    expect(visible(live)).toEqual([]);
+    sql("update public.listings set listing_type='room' where id='" + mixed + "'");
+    expect(visible(live)).toEqual([]);
+
+    for (const col of ['is_paused', 'is_rented', 'is_archived']) {
+      sql("update public.listings set " + col + "=true where id='" + mixed + "'");
+      expect(visible(live), col).toHaveLength(2);
+      sql("update public.listings set " + col + "=false where id='" + mixed + "'");
+      expect(visible(live), col).toEqual([]);
+    }
+    sql("delete from public.listings where id='" + mixed + "'");
+    expect(visible(live)).toHaveLength(2);
+
+    sql("update public.listings set is_active=false where host_id='" + live + "'");
+    expect(visible(live)).toEqual([]);
+    sql("update public.listings set is_active=true where host_id='" + live + "'");
+    expect(visible(live)).toHaveLength(2);
   });
 
   it('stops returning gender when the host clears attestation or changes the listing type, and omits cleared renter gender', () => {

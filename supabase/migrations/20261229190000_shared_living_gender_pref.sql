@@ -453,23 +453,33 @@ GRANT EXECUTE ON FUNCTION public.get_public_feature_flags() TO anon, authenticat
 
 -- 11. Server-enforced renter gender visibility (Errol / Legal, Dec 29 2026).
 -- Direct table reads no longer return gender. Renters keep seeing self-reported roommate gender.
--- A host can see it only when the host owns at least one attested room_in_host_home listing.
+-- A host can see it only when the host has at least one active listing and ALL active listings
+-- are attested room_in_host_home listings. Evaluated from current listings on every read.
 REVOKE SELECT (gender) ON public.users FROM PUBLIC, anon, authenticated;
 
-CREATE OR REPLACE FUNCTION private.host_can_see_renter_gender(p_host uuid)
+CREATE OR REPLACE FUNCTION private.host_can_see_gender(host_id uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select exists (
-    select 1 from public.listings l
-     where l.host_id = p_host
-       and l.listing_type = 'room_in_host_home'
-       and l.live_in_attested is true
-  );
+  with active_listings as (
+    select l.listing_type, l.live_in_attested
+      from public.listings l
+     where l.host_id = $1
+       and coalesce(l.is_active, false)
+       and not coalesce(l.is_paused, false)
+       and not coalesce(l.is_rented, false)
+       and not coalesce(l.is_archived, false)
+  )
+  select exists (select 1 from active_listings)
+     and not exists (
+       select 1 from active_listings a
+        where not (a.listing_type is not distinct from 'room_in_host_home'
+                   and a.live_in_attested is true)
+     );
 $function$;
-REVOKE ALL ON FUNCTION private.host_can_see_renter_gender(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.host_can_see_gender(uuid) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_visible_user_genders(p_user_ids uuid[])
  RETURNS jsonb
@@ -490,7 +500,7 @@ begin
   if viewer_role = 'renter' then
     allowed := true;
   elsif viewer_role = 'host' then
-    allowed := private.host_can_see_renter_gender(me);
+    allowed := private.host_can_see_gender(me);
   end if;
 
   select coalesce(jsonb_agg(jsonb_build_object('user_id', u.id, 'gender', btrim(u.gender))), '[]'::jsonb)
@@ -521,7 +531,7 @@ begin
     raise exception 'too_many_candidates' using errcode = '22023';
   end if;
   if not exists (select 1 from public.users u where u.id = me and u.role = 'host')
-     or not private.host_can_see_renter_gender(me) then
+     or not private.host_can_see_gender(me) then
     return;
   end if;
   return query

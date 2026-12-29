@@ -50,7 +50,7 @@ begin
        and not coalesce(u.account_restricted, false);
 end;
 $function$;
-DROP FUNCTION IF EXISTS private.host_can_see_renter_gender(uuid);
+DROP FUNCTION IF EXISTS private.host_can_see_gender(uuid);
 GRANT SELECT (gender) ON public.users TO authenticated;
 
 
