@@ -43,3 +43,14 @@ export function openNativeRenterTab(screen: string, nested?: string, ref: NavLik
     return false;
   }
 }
+
+/** Opens the native Help / FAQ screen, which is registered on the root stack. */
+export function openNativeHelpFaq(ref: NavLike = navigationRef as unknown as NavLike): boolean {
+  try {
+    if (ref.isReady && !ref.isReady()) return false;
+    ref.dispatch(CommonActions.navigate('HelpFaq'));
+    return true;
+  } catch {
+    return false;
+  }
+}

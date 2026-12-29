@@ -46,6 +46,7 @@ import WebFAQScreen from '../screens/web/marketing/WebFAQScreen';
 import WebContactScreen from '../screens/web/marketing/WebContactScreen';
 import WebCityAreasScreen from '../screens/web/marketing/WebCityAreasScreen';
 import CityAreasScreen from '../screens/shared/CityAreasScreen';
+import HelpFaqScreen from '../screens/shared/HelpFaqScreen';
 import WebAgentGroupsScreen from '../screens/web/agent/WebAgentGroupsScreen';
 import WebAgentBuildGroupScreen from '../screens/web/agent/WebAgentBuildGroupScreen';
 import WebAgentShortlistsScreen from '../screens/web/agent/WebAgentShortlistsScreen';
@@ -218,6 +219,7 @@ export type RootStackParamList = {
   WebCityAreas: undefined;
   WebCityArea: { slug: string };
   CityAreas: undefined;
+  HelpFaq: undefined;
   CityArea: { slug: string };
   Login: { mode?: 'signup' } | undefined;
   WelcomeHero: undefined;
@@ -1054,6 +1056,7 @@ const RootNavigatorInner = () => {
           </>
         ) : (
           <>
+            <Stack.Screen name="HelpFaq" component={HelpFaqScreen} options={{ headerShown: false }} />
             <Stack.Screen name="CityAreas" component={CityAreasScreen} />
             <Stack.Screen name="CityArea" component={CityAreasScreen} />
             {/* Signed-in native legal deep links (rhome://privacy, rhome://terms, rhome://fair-housing). */}

@@ -13,6 +13,7 @@ import { Message, RoommateProfile } from '../../types/models';
 import { StorageService } from '../../utils/storage';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { handleLegalBack } from '../../navigation/legalHeaderOptions';
 import { PrivateImage as Image } from '../../components/PrivateImage';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { PlanBadge } from '../../components/PlanBadge';
@@ -219,7 +220,7 @@ type ChatScreenProps = {
   navigation: any;
 };
 
-export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
+const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
   if (Platform.OS === 'web') return <WebChatScreen />;
   const { conversationId: rawConversationId, otherUser: routeOtherUser, inquiryGroup, matchId: routeMatchId, highlightMessageId, isSupportChat: routeIsSupportChat } = route.params as any;
   const conversationId = rawConversationId || (routeMatchId ? `conv_${routeMatchId}` : '');
@@ -3786,6 +3787,45 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         />
       ) : null}
     </KeyboardAvoidingView>
+  );
+};
+
+/** Prevents a missing or incomplete chat route from crashing the containing navigator. */
+export const ChatScreen = (props: ChatScreenProps) => {
+  if (Platform.OS === 'web') return <WebChatScreen />;
+  const params: any = props.route?.params;
+  const hasConversation = !!params && (
+    (typeof params.conversationId === 'string' && params.conversationId.length > 0) ||
+    (typeof params.matchId === 'string' && params.matchId.length > 0)
+  );
+  if (!hasConversation) return <ChatUnavailable navigation={props.navigation} />;
+  return <ChatScreenContent {...props} />;
+};
+
+const ChatUnavailable = ({ navigation }: { navigation: any }) => {
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      testID="chat-unavailable"
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, paddingTop: insets.top + 24, gap: 12, backgroundColor: theme.backgroundRoot || theme.background }}
+    >
+      <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>
+        This conversation is unavailable
+      </Text>
+      <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center' }} textBreakStrategy="simple">
+        We couldn't open this conversation. Go back and try again.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        testID="chat-unavailable-back"
+        onPress={() => { handleLegalBack(navigation); }}
+        style={{ minHeight: 44, paddingHorizontal: 24, borderRadius: 22, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}
+      >
+        <Text style={{ color: '#111111', fontSize: 16, fontWeight: '700' }}>Go back</Text>
+      </Pressable>
+    </View>
   );
 };
 
