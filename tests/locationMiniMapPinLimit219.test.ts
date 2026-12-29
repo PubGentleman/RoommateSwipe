@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   MAP_PIN_LIMIT_PER_CATEGORY, MAP_PIN_MAX_WALK_MIN, PLACE_MAX_WALK_MIN,
-  isWithinMapPinWalk, miniMapWalkMinutes, rankMiniMapPlaces, selectMiniMapPins,
+  isWithinMapPinWalk, miniMapWalkMinutes, rankMiniMapPlaces,
   selectMiniMapPlacePins, visiblePlaceCategories, encodePlacesCache, decodePlacesCache,
   type MiniMapPlace, type PlaceCategory,
 } from '../utils/locationMiniMap';
@@ -54,18 +54,21 @@ describe('Location mini map pin limits', () => {
     expect(visiblePlaceCategories(null)).not.toContain('vets');
   });
 
-  it('limits transit pins without changing the transit source', () => {
-    const stations = [13, 1, 5, 3, 7, 4].map((walkMin) => ({ walkMin, lat: at('s', walkMin * 80).lat, lng: origin.lng }));
-    expect(selectMiniMapPins(origin, stations).map((s) => s.walkMin)).toEqual([1, 3, 4]);
-    expect(stations.map((s) => s.walkMin)).toEqual([13, 1, 5, 3, 7, 4]);
-    expect(selectMiniMapPins(origin, [{ walkMin: 6, lat: origin.lat, lng: origin.lng }])).toEqual([]);
+  it('keeps subway, bus and Citi Bike pins and their legend unchanged', () => {
+    const src = read('components/listingDetail/LocationMiniMap.tsx');
+    expect(src).toContain('s.walkMin <= 15');
+    expect(src).toContain('transitStations.forEach((s) =>');
+    expect(src).toContain('  buses.forEach((b) =>');
+    expect(src).toContain('  if (dock) pins.push(');
+    expect(src).toContain('Subway ≤ 15 min');
+    expect(src).toContain('Bus ≤ 5 min');
+    expect(src).not.toMatch(/selectMiniMapPins\(/);
   });
 
   it('uses the shared filter for pins and leaves the lists under the map on the original data', () => {
     const src = read('components/listingDetail/LocationMiniMap.tsx');
     expect(src).toContain('selectMiniMapPlacePins(origin, places[k])');
     expect(src).not.toContain('places[k].slice(0, 8)');
-    expect(src).toContain('selectMiniMapPins(origin, buses)');
     expect(src).toContain('const closest = places ? visible.map((k) => places[k][0]).filter(Boolean) : [];');
     expect(src).toContain('{stations.map((s) => (');
     expect(src).toContain('{buses.map((b) => (');
