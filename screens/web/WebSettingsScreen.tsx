@@ -1,3 +1,4 @@
+import { BOOST_COPY } from '../../constants/boostDraftStrings';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { a11yState } from '../../utils/a11y';
 import React from 'react';
@@ -271,8 +272,8 @@ export default function WebSettingsScreen() {
             <H3 style={{ marginBottom: 8 }}>Boosts & Super messages</H3>
             <Row
               title="Boost your profile"
-              subtitle={profileBoostLive ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : BETA_PAID_OFF_COPY}
-              action={<Button label={profileBoostLive ? 'See options' : 'Not available'} variant="outline" size="sm" disabled={!profileBoostLive} onPress={() => go('WebProfileBoost')} />}
+              subtitle={BOOST_COPY.heroFreeSub}
+              action={<Button label="See options" variant="outline" size="sm" onPress={() => go('WebProfileBoost')} />}
               last
             />
           </Card>

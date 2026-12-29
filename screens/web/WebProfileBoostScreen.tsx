@@ -22,6 +22,9 @@ import {
 import { C, R, Card, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { EliteBoostCard } from '../../components/renterPaywall/EliteBoostCard';
+import { BoostScreenBody } from '../../components/boost/BoostScreenBody';
+import { BoostWebFrame } from './BoostWebFrame';
+import { BOOST_COPY } from '../../constants/boostDraftStrings';
 
 /**
  * Renter "Boost your profile" (Errol, Dec 7 2026). Web only buys through Stripe Checkout.
@@ -137,6 +140,16 @@ export default function WebProfileBoostScreen() {
   };
 
   const boostedUntil = mine?.isBoosted && mine.expiresAt ? new Date(mine.expiresAt) : null;
+
+  // CTO-66: renters get the free/earned boost screen from Designer's 10-boost spec. The paid tier picker,
+  // "Boost my profile · $x" checkout and the "Buy on rhomeapp.io" boost button are removed (paid boosts: Coming soon).
+  if (isRenter) {
+    return (
+      <BoostWebFrame title={BOOST_COPY.screenTitle} testID="boost-screen">
+        <BoostScreenBody />
+      </BoostWebFrame>
+    );
+  }
 
   return (
     <WebPage>

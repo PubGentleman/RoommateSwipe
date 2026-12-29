@@ -1,3 +1,4 @@
+import { INVITE_COPY } from '../../constants/boostDraftStrings';
 import React from 'react';
 import { View, Text, ScrollView, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -113,7 +114,7 @@ export default function WebMoveInSuccessScreen() {
           <Row icon="gift" tint="rgba(255,176,0,0.14)" iconColor={palette.amber} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>Invite a friend</Text>
-            <Sub style={{ marginTop: 2 }}>Refer renters or hosts and earn credits.</Sub>
+            <Sub style={{ marginTop: 2 }}>{INVITE_COPY.entryLine}</Sub>
           </View>
           <Button label="Invite" size="sm" variant="outline" onPress={() => nav.navigate('WebInviteFriends')} />
         </Card>

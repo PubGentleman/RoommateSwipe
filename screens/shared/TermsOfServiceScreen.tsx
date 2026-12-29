@@ -1,3 +1,4 @@
+import { TERMS_REFERRAL_BOOSTS } from '../../constants/boostDraftStrings';
 import React from 'react';
 import WebTermsOfServiceScreen from '../web/WebTermsOfServiceScreen';
 import { View, StyleSheet, Text, Platform } from 'react-native';
@@ -179,6 +180,7 @@ export default function TermsOfServiceScreen() {
         <P>A Super message doesn't guarantee a reply.</P>
         <P>Hosts can boost a listing for 24 hours for $2.99, 3 days for $4.99, or 7 days for $7.99.</P>
         <P>During the free invite-only beta, paid plans and boosts are turned off. When they are turned on, purchases on the web are billed by Stripe and purchases in the iOS app are billed by Apple through In-App Purchase. Prices are shown before you buy.</P>
+                  <P>{TERMS_REFERRAL_BOOSTS}</P>
         </Section>
 
         <Section num="07" title="User Content">

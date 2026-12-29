@@ -1,3 +1,4 @@
+import { INVITE_COPY } from '../../constants/boostDraftStrings';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -234,7 +235,7 @@ export default function WebInviteRoommatesScreen() {
           <Text style={s.introText}>
             {groupId
               ? (notGroupAdmin ? "Your group admin manages the invite link for this group." : "Share this link — anyone who joins will land in your group instantly.")
-              : "Share your link. You earn credits when friends sign up and complete their profile."}
+              : INVITE_COPY.entryLine}
           </Text>
         </Card>
 

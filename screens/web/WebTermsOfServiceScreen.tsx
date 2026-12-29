@@ -4,6 +4,7 @@ import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants
 
 /** /terms — terms for Always Rhome Inc. Copy updated for Errol's review (Dec 24 2026). */
 import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { TERMS_REFERRAL_BOOSTS } from '../../constants/boostDraftStrings';
 
 const SECTIONS = [
   {
@@ -53,6 +54,7 @@ const SECTIONS = [
       'Rhome Elite is $29.99 a month and includes unlimited swipes and undo, seeing who liked you, unlimited groups, 200 Pi questions a day with full insights, priority placement, 1 free boost a month, advanced filters, read receipts and 7 Super messages a week.',
       'Super messages are free during beta and do not use credits. Weekly Super messages included with a plan reset Monday at midnight ET and do not roll over. Packs cost $2.99 for 3 Super messages or $7.99 for 10 (Free during beta · Coming soon); purchased pack messages do not expire.',
       'Hosts can boost a listing for 24 hours for $2.99, 3 days for $4.99, or 7 days for $7.99.',
+      TERMS_REFERRAL_BOOSTS,
       'During the free invite-only beta, paid plans and boosts are turned off. When they are turned on, purchases on the web are billed by Stripe and purchases in the iOS app are billed by Apple through In-App Purchase. Prices are shown before you buy.',
     ],
   },
