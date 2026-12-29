@@ -1,3 +1,4 @@
+import { isEligibleSharedHomeListing } from '../../constants/sharedLivingGenderPref';
 import { canonicalRoomType } from '../../utils/listingKinds';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { isListingBoostActive } from '../../supabase/functions/_shared/boosts.ts';
@@ -66,6 +67,9 @@ export type WebListing = {
   roomTypeRaw?: string | null;
   /** The host lives in the unit (listings.host_lives_in): drives the live-in "You & the host" score. */
   hostLivesIn?: boolean | null;
+  liveInAttested?: boolean;
+  liveInPrefSuspended?: boolean;
+  sharedHomeGenderPref?: string | null;
   listingType?: string | null;
   bedroomsNum?: number | null;
   leaseTerm?: string | null;
@@ -222,6 +226,9 @@ export function mapToWebListing(l: any, rooms?: ListingRoom[] | null): WebListin
     leaseTermsOffered: Array.isArray(l.lease_terms_offered) ? l.lease_terms_offered : null,
     idealRenterPrefs: l.ideal_renter_prefs ?? null,
     hostLivesIn: typeof l.host_lives_in === 'boolean' ? l.host_lives_in : null,
+    liveInAttested: l.live_in_attested === true,
+    liveInPrefSuspended: l.live_in_pref_suspended === true,
+    ...(isEligibleSharedHomeListing(l) && l.preferred_tenant_gender && l.preferred_tenant_gender !== 'any' ? { sharedHomeGenderPref: l.preferred_tenant_gender } : {}),
     depositMode: l.deposit_mode ?? null,
     securityDeposit: typeof l.security_deposit === 'number' ? l.security_deposit : null,
     noFee: typeof l.no_fee === 'boolean' ? l.no_fee : null,

@@ -29,6 +29,7 @@ import { transitForCard } from '../../utils/transitFit';
 import { PiAskListingBreakdown } from '../../components/pi/PiAskListingBreakdown';
 import ApartmentFitRow from '../../components/ApartmentFitRow';
 import { FitWithHostRow } from '../../components/HostMatchScore';
+import { SharedHomePreferencePublicBadge } from '../../components/SharedLivingGenderPrefControl';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
 import { isWholeUnit, isGroupSeekerProfile } from '../../utils/wholeApartment';
@@ -530,6 +531,13 @@ export default function WebListingDetailScreen() {
         <Text style={st.locText}>{fmtLoc(property)}</Text>
         <ListingTypeTag label={typeTag} />
         {property.hostLivesIn ? <Text style={st.hostLives}>Host lives here</Text> : null}
+                  <SharedHomePreferencePublicBadge
+                    listingType={property.listing_type ?? (property as any).listingType}
+                    liveInAttested={property.liveInAttested}
+                    hostLivesIn={property.hostLivesIn}
+                    liveInPrefSuspended={property.liveInPrefSuspended}
+                    preferredTenantGender={property.sharedHomeGenderPref}
+                  />
       </View>
       {(upfront || freshness || detailInterestCount > 0) ? (
         <View style={{ marginTop: 10 }}>
@@ -882,6 +890,13 @@ export default function WebListingDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <ListingTypeTag label={typeTag} />
               {property.hostLivesIn ? <Text style={st.hostLives}>Host lives here</Text> : null}
+                  <SharedHomePreferencePublicBadge
+                    listingType={property.listing_type ?? (property as any).listingType}
+                    liveInAttested={property.liveInAttested}
+                    hostLivesIn={property.hostLivesIn}
+                    liveInPrefSuspended={property.liveInPrefSuspended}
+                    preferredTenantGender={property.sharedHomeGenderPref}
+                   showFootnote={false} />
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable onPress={() => { void onShareListing(); }} accessibilityRole="button" accessibilityLabel="Share listing" style={st.iconBtn}>

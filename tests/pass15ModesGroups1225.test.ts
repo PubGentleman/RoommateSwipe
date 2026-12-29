@@ -239,14 +239,14 @@ describe('CTO-129 Marketer & Closer Pass 15 QA fixes', () => {
   it('WebCreateListing hydrates attestation from snake_case or camelCase and preserves original timestamp on re-save', () => {
     const src = read('screens/web/WebCreateListingScreen.tsx');
     expect(src).toContain('loadedAttestedAtRef');
-    expect(src).toContain('attested: !!(l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested)');
+    expect(src).toContain('attested: !!(l.live_in_attested || l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested)');
     expect(src).toContain('loadedAttestedAtRef.current || new Date().toISOString()');
   });
 
   it('WebCreateListing preserves existing neighborhood on address suggestion, exposes aria-checked, and shows title on Review', () => {
     const src = read('screens/web/WebCreateListingScreen.tsx');
     expect(src).toContain("neighborhood: d.neighborhood || prev.neighborhood || '',");
-    expect(src).toContain("'aria-checked': !!form.attested");
+    expect(src).toContain('LiveInHostSharedHomePrefControl');
     expect(src).toContain('testID="web-review-title"');
   });
 

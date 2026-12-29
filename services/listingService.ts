@@ -1,3 +1,4 @@
+import { isEligibleSharedHomeListing, LISTING_TYPE_ROOM_IN_HOST_HOME } from '../constants/sharedLivingGenderPref';
 import { roomKindOf, leaseKindOf, listingTypeForRoomType, canonicalRoomType } from '../utils/listingKinds';
 import { assertLicensedFor } from './licenseService';
 import { supabase } from '../lib/supabase';
@@ -79,6 +80,11 @@ export interface ListingData {
   host_lives_in?: boolean;
   not_publicly_assisted_attested_at?: string | null;
   not_publicly_assisted_attestation_version?: string | null;
+  live_in_attested?: boolean;
+  live_in_attested_at?: string | null;
+  live_in_attestation_version?: string | null;
+  live_in_pref_suspended?: boolean;
+  preferred_tenant_gender?: string | null;
   outreach_unlocked_at?: string;
   assigned_agent_id?: string;
   is_archived?: boolean;
@@ -135,7 +141,7 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     // One set of kinds (utils/listingKinds.ts): web 'private'/'shared' read as 'room'/'shared_room'; web building types read as 'lease'.
     propertyType: leaseKindOf(l.property_type),
     roomType: roomKindOf(l),
-    listing_type: listingTypeForRoomType(l.room_type ?? l.listing_type),
+    listing_type: l.listing_type === LISTING_TYPE_ROOM_IN_HOST_HOME ? LISTING_TYPE_ROOM_IN_HOST_HOME : listingTypeForRoomType(l.room_type ?? l.listing_type),
     city: l.city || '',
     state: l.state || '',
     neighborhood: l.neighborhood || '',
@@ -184,6 +190,9 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     host_badge: l.host_badge ?? null,
     // Gender never filters, ranks or labels a listing: no tenant-gender field is mapped (product rule, see tests/genderGuardrails.test.ts).
     notPubliclyAssistedAttested: !!l.not_publicly_assisted_attested_at,
+    liveInAttested: l.live_in_attested === true,
+    liveInPrefSuspended: l.live_in_pref_suspended === true,
+    ...(isEligibleSharedHomeListing(l) && l.preferred_tenant_gender && l.preferred_tenant_gender !== 'any' ? { sharedHomeGenderPref: l.preferred_tenant_gender } : {}),
     isArchived: l.is_archived ?? false,
     // Security deposit (draft 186 columns, or the legacy description lines). Label: utils/money depositLabel.
     depositMode: resolveListingDeposit(l).mode,

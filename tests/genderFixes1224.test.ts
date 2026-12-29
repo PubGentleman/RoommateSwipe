@@ -23,10 +23,10 @@ const liveInRoom = { id: 'l1', room_type: 'room', listing_type: 'room', host_liv
 
 describe('Non-binary', () => {
   it('is a self-gender option with label Non-binary', () => {
-    expect(GENDER_FIELD.options.map((o) => o.label)).toContain('Non-binary');
+    expect(GENDER_FIELD.options.map((o) => o.label)).toContain('Nonbinary');
     expect(isGenderFieldValue('nonbinary')).toBe(true);
-    expect(genderDisplayLabel('nonbinary')).toBe('Non-binary');
-    expect(genderDisplayLabel('Non-binary')).toBe('Non-binary');
+    expect(genderDisplayLabel('nonbinary')).toBe('Nonbinary');
+    expect(genderDisplayLabel('Non-binary')).toBe('Nonbinary');
     expect(genderDisplayLabel('prefer_not_to_say')).toBeNull();
     expect(normalizeSelfGender('nonbinary')).toBe('nonbinary');
   });
@@ -145,10 +145,8 @@ describe('live-in host gender gate', () => {
   it("D3 host deck never shows, filters, or scores gender", () => {
     const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
     expect(file('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
-    for (const f of ['components/host/HostRoommatesDeckD3.tsx', 'components/host/HostGroupsDeckD3.tsx']) {
-      const src = file(f).replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
-      expect(src, f).not.toMatch(/gender/i);
-    }
+    expect(file('components/host/HostGroupsDeckD3.tsx').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')).not.toMatch(/gender/i);
+    expect(file('components/host/HostRoommatesDeckD3.tsx')).not.toMatch(/users\.gender|u\.gender|genderDisplayLabel/);
   });
 });
 

@@ -16,13 +16,13 @@ const walk = (d: string): string[] => fs.readdirSync(path.resolve(__dirname, '..
 
 describe('Legal edits, Dec 2 3:30 PM: exact texts', () => {
   it('GENDER_PREFERENCE_HELP (exact)', () => {
-    expect(GENDER_PREFERENCE_HELP).toBe("Optional. If you choose a preference, you won't see people who haven't shared a gender, and they won't see you. Your gender also decides whether people with their own preference can see you. Skipping means no preference.");
+    expect(GENDER_PREFERENCE_HELP).toBe("Applies only to roommates and to rooms in a home where the host lives. If you choose a preference, you won't see people who haven't shared a gender, and they won't see you. Gender is self-reported, and we don't verify it. Skipping means no preference.");
   });
   it('GENDER_FIELD.help (exact)', () => {
     expect(GENDER_FIELD.help).toBe("Optional. You can skip it, change it or clear it any time. If you skip it, people who chose a roommate gender preference won't see you.");
   });
   it('Terms: gender line (exact) and the trans/nonbinary harassment sentence are in both Terms screens', () => {
-    expect(GENDER_TERMS_LINE).toBe('Gender is optional and self-reported. Rhome does not verify it. Roommate gender preferences are chosen by users for sharing a home, and Rhome does not endorse or encourage them. We may change or remove this setting at any time.');
+    expect(GENDER_TERMS_LINE).toBe("Gender preferences are allowed only for roommates and for rooms in a home the host lives in and shares. They're chosen by users, and Rhome does not endorse or encourage them. Hosts who don't live in the home can't use them.");
     expect(GENDER_TERMS_HARASSMENT_LINE).toBe('Harassing or discriminating against someone because they are trans or Non-binary breaches these Terms.');
     for (const f of ['screens/web/WebTermsOfServiceScreen.tsx', 'screens/shared/TermsOfServiceScreen.tsx']) {
       expect(read(f), f).toContain('GENDER_TERMS_HARASSMENT_LINE');
@@ -39,7 +39,7 @@ describe('Legal edits, Dec 2 3:30 PM: exact texts', () => {
 
 describe('Privacy: full-disclosure text (Errol via Elon, 4:22 PM ET)', () => {
   it('exact text: other people may be able to see it; roommate-matching use; no listings, no analytics/advertising/AI', () => {
-    expect(PRIVACY_FULL_DISCLOSURE).toBe('Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including a roommate gender preference that you or someone else chooses. A roommate gender preference is off unless you turn it on. An individual host who lives in the unit, is renting a room or shared room there, and has confirmed the unit is not public housing and does not receive a government housing subsidy can turn on a setting in Settings to see and filter renters by gender, including Non-binary; this setting is off unless the host turns it on. Gender is hidden from, and cannot be used to filter renters by, hosts who do not live in the unit, brokers, agents, companies, or hosts renting out a whole unit. We do not use it for listings, and we do not send it to analytics, advertising partners or AI services.');
+    expect(PRIVACY_FULL_DISCLOSURE).toBe('Gender is optional and self-reported, and we do not verify it. If you add it, other people using the app may be able to see it. We use it for roommate matching, including roommate gender preferences, and for rooms in a home where the host lives and chooses a shared home preference. We do not use it for any other listings, and we do not send it to analytics, advertising partners or AI services.');
     expect(GENDER_PRIVACY_LINE).toBe(PRIVACY_FULL_DISCLOSURE);
     expect(GENDER_PRIVACY_LINE).toContain('other people using the app may be able to see it');
     expect(GENDER_PRIVACY_LINE).not.toMatch(/\bnot shown\b|only for roommate/i);

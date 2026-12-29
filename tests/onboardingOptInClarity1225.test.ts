@@ -139,8 +139,8 @@ describe('later-edit homes on web and native', () => {
 
 describe('privacy and fair-housing invariants unchanged', () => {
   it('GENDER_PRIVACY_LINE label behavior text is intact', () => {
-    expect(GENDER_PRIVACY_LINE).toContain('A roommate gender preference is off unless you turn it on.');
-    expect(GENDER_PRIVACY_LINE).toContain('hosts who do not live in the unit, brokers, agents, companies, or hosts renting out a whole unit');
+    expect(GENDER_PRIVACY_LINE).toContain('We use it for roommate matching, including roommate gender preferences');
+    expect(GENDER_PRIVACY_LINE).toContain('We do not use it for any other listings, and we do not send it to analytics, advertising partners or AI services.');
   });
 
   it('host-facing renter payloads still hide age, birthday, occupation, what_i_do and zodiac', () => {

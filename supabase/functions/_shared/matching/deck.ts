@@ -195,7 +195,7 @@ export function recyclablePasses(params: {
 // 'any', never inferred; self-identified gender; nonbinary handled openly;
 // unknown gender hidden only from users who opted in, and disclosed.
 // ---------------------------------------------------------------------------
-export type GenderPreferenceOption = 'any' | 'female_only' | 'male_only' | 'same_gender' | 'women_and_nonbinary' | 'nonbinary_only';
+export type GenderPreferenceOption = 'any' | 'female_only' | 'male_only' | 'same_gender' | 'women_and_nonbinary' | 'nonbinary_only' | 'men_and_nonbinary' | 'women_and_men';
 export type SelfGender = 'woman' | 'man' | 'nonbinary' | 'self_describe' | 'prefer_not_to_say';
 
 export function normalizeSelfGender(v: unknown): SelfGender | undefined {
@@ -212,7 +212,7 @@ export function normalizeSelfGender(v: unknown): SelfGender | undefined {
 
 export function normalizeGenderPreference(v: unknown): GenderPreferenceOption {
   const s = typeof v === 'string' ? v : '';
-  return (['female_only', 'male_only', 'same_gender', 'women_and_nonbinary', 'nonbinary_only'] as const).includes(s as never)
+  return (['female_only', 'male_only', 'same_gender', 'women_and_nonbinary', 'nonbinary_only', 'men_and_nonbinary', 'women_and_men'] as const).includes(s as never)
     ? (s as GenderPreferenceOption)
     : 'any';
 }
@@ -228,6 +228,8 @@ export function genderPreferenceAllows(pref: GenderPreferenceOption, ownGender: 
     case 'female_only': return candidateGender === 'woman';
     case 'male_only': return candidateGender === 'man';
     case 'women_and_nonbinary': return candidateGender === 'woman' || candidateGender === 'nonbinary';
+    case 'men_and_nonbinary': return candidateGender === 'man' || candidateGender === 'nonbinary';
+    case 'women_and_men': return candidateGender === 'woman' || candidateGender === 'man';
     case 'nonbinary_only': return candidateGender === 'nonbinary';
     case 'same_gender': return ownGender ? candidateGender === ownGender : null;
   }

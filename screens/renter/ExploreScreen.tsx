@@ -29,6 +29,7 @@ import { Feather } from '../../components/VectorIcons';
 import { Feather as ExpoFeather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { FitWithHostRow } from '../../components/HostMatchScore';
+import { SharedHomePreferencePublicBadge } from '../../components/SharedLivingGenderPrefControl';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -3592,6 +3593,13 @@ const NativeExploreScreen = () => {
                           <Text style={[aptD3Styles.locText, { color: aptD3.ink2 }]}>{formatLocation(selectedProperty)}</Text>
                           <ListingTypeTag label={aptTag} mode={isDark ? 'dark' : 'light'} />
                           {selectedProperty.hostLivesIn ? <Text style={[aptD3Styles.specs, { color: aptD3.muted, marginTop: 0 }]}>Host lives here</Text> : null}
+                    <SharedHomePreferencePublicBadge
+                      listingType={selectedProperty.listing_type}
+                      liveInAttested={selectedProperty.liveInAttested}
+                      hostLivesIn={selectedProperty.hostLivesIn}
+                      liveInPrefSuspended={selectedProperty.liveInPrefSuspended}
+                      preferredTenantGender={selectedProperty.sharedHomeGenderPref}
+                    />
                         </View>
                         {(aptUpfront || aptFresh || aptInterest > 0) ? (
                           <View style={{ marginTop: 10 }}>

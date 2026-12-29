@@ -127,11 +127,11 @@ describe('what the screens tell people (Legal: say what the setting does)', () =
 describe('Privacy and Terms say what ships', () => {
   it('the Privacy line names the roommate-only use of gender and makes no absolute promise', () => {
     expect(String(GENDER_PRIVACY_LINE)).not.toMatch(/\bnever\b|private by default/i);
-    expect(GENDER_PRIVACY_LINE).toMatch(/We use it for roommate matching, including a roommate gender preference that you or someone else chooses/);
-    expect(GENDER_PRIVACY_LINE).toMatch(/do not use it for listings/);
+    expect(GENDER_PRIVACY_LINE).toMatch(/We use it for roommate matching, including roommate gender preferences/);
+    expect(GENDER_PRIVACY_LINE).toMatch(/do not use it for any other listings/);
   });
   it('the Terms line is Legal\'s Dec 2 3:30 PM wording (exact)', () => {
-    expect(GENDER_TERMS_LINE).toBe('Gender is optional and self-reported. Rhome does not verify it. Roommate gender preferences are chosen by users for sharing a home, and Rhome does not endorse or encourage them. We may change or remove this setting at any time.');
+    expect(GENDER_TERMS_LINE).toBe("Gender preferences are allowed only for roommates and for rooms in a home the host lives in and shares. They're chosen by users, and Rhome does not endorse or encourage them. Hosts who don't live in the home can't use them.");
   });
 });
 
@@ -162,6 +162,7 @@ describe('TypeScript and SQL agree on the matching rules (draft 52 parity)', () 
 
 describe('stored values are only written from the roommate screens', () => {
   const writers = [
+    'screens/web/WebRoommatesScreen.tsx', 'screens/renter/RoommatesScreen.tsx',
     'screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx', 'screens/web/WebRoommateOnboardingScreen.tsx',
     'screens/renter/onboarding/RoommateOnboardingScreen.tsx', 'utils/genderPreferenceOptIn.ts', 'services/piAutoMatchService.ts', 'services/profileService.ts',
   ];

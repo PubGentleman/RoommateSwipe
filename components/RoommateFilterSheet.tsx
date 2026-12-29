@@ -1,3 +1,4 @@
+import { RenterGenderPrefControl } from './SharedLivingGenderPrefControl';
 import React, { useState, useEffect, useCallback } from 'react';
 import { VerifiedOnlyToggle } from './verification/VerifiedOnlyToggle';
 import { verifiedFilterAllowedForRenter } from '../utils/verifiedFilterGate';
@@ -226,9 +227,12 @@ interface Props {
   allProfiles: any[];
   userPlan?: string;
   onUpgradePress?: () => void;
+  genderPref?: string;
+  onGenderPrefChange?: (next: string) => void;
+  userId?: string | null;
 }
 
-export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress }) => {
+export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress, genderPref = 'any', onGenderPrefChange, userId }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   // CTO-65: renters are free; every filter is open. Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): the lifestyle
@@ -375,6 +379,17 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
               </View>
             )}
           </View>
+
+          {onGenderPrefChange ? (
+            <View style={styles.section}>
+              <RenterGenderPrefControl
+                value={genderPref}
+                onChange={onGenderPrefChange}
+                userId={userId}
+                testIDPrefix="native-roommates-gender-pref"
+              />
+            </View>
+          ) : null}
 
           {RENTER_PAYWALL_ENABLED ? (
             <>

@@ -127,7 +127,7 @@ describe('#2 host-facing renter payloads exclude age/birthday/occupation/what_i_
 describe('#3 renter-to-renter gender label follows the shared-gender rule, not the viewer opt-in', () => {
   it('Privacy Policy says other people may see a gender the person added; the preference opt-in is separate', () => {
     expect(GENDER_PRIVACY_LINE).toContain('If you add it, other people using the app may be able to see it.');
-    expect(GENDER_PRIVACY_LINE).toContain('A roommate gender preference is off unless you turn it on.');
+    expect(GENDER_PRIVACY_LINE).toContain('We use it for roommate matching, including roommate gender preferences');
   });
 
   it("roommate deck and detail show the label from the other person's gender only", () => {

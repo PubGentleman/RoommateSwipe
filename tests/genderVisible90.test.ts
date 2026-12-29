@@ -32,7 +32,7 @@ describe('draft 90: users.gender visible to signed-in users; preference columns 
     expect(genderDisplayLabel(null)).toBeNull();
     expect(genderDisplayLabel(undefined)).toBeNull();
     // Dec 24 2026 (Errol): Non-binary is shown as "Non-binary".
-    expect(genderDisplayLabel('nonbinary')).toBe('Non-binary');
+    expect(genderDisplayLabel('nonbinary')).toBe('Nonbinary');
   });
 
   it('gender is shown on the roommate deck card, roommate detail (web) and native deck; host screens get it only via the gated live-in RPC (Dec 24 2026)', () => {
