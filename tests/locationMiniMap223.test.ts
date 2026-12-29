@@ -1,3 +1,6 @@
+import {
+  laundryNominatimUrl, parseLaundryNominatim, parseOsmApiLaundry, separatePins, showTransitOverride,
+} from '../utils/locationMiniMap';
 import { haversineMeters as haversine } from '../utils/areaSpotlight';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -56,7 +59,7 @@ describe('category parsing', () => {
       { lat: 40.721, lon: -73.954, tags: { shop: 'laundry', 'addr:street': 'Driggs Avenue' } },
       { lat: 40.722, lon: -73.954, tags: { shop: 'laundry' } },
     ] });
-    expect(raw.map((p) => p.name)).toEqual(['Self-service laundry', 'Laundry, Driggs Avenue', 'Laundromat']);
+    expect(raw.map((p) => p.name)).toEqual(['Laundromat', 'Laundromat', 'Laundromat']);
   });
 
   it('converts Photon GeoJSON, keeping unnamed laundries and dropping other unnamed places', () => {
@@ -67,7 +70,7 @@ describe('category parsing', () => {
     ]));
     expect(conv?.elements.length).toBe(2);
     const raw = parseMiniMapElements(conv);
-    expect(raw.map((p) => p.category + ':' + p.name)).toEqual(["restaurants:Gus and Marty's", 'laundry:Laundry, Driggs Avenue']);
+    expect(raw.map((p) => p.category + ':' + p.name)).toEqual(["restaurants:Gus and Marty's", 'laundry:Laundromat']);
     expect(miniMapPhotonToOverpass({})).toBeNull();
   });
 
@@ -93,14 +96,14 @@ describe('cache', () => {
   });
 
   it('keys by listing id, else by rounded point', () => {
-    expect(placesCacheKey('abc', HOME)).toBe('rhome.locationMiniMap.v2.id.abc');
-    expect(placesCacheKey(null, HOME)).toBe('rhome.locationMiniMap.v2.pt.40.7200,-73.9542');
+    expect(placesCacheKey('abc', HOME)).toBe('rhome.locationMiniMap.v3.id.abc');
+    expect(placesCacheKey(null, HOME)).toBe('rhome.locationMiniMap.v3.pt.40.7200,-73.9542');
   });
 
   it('serves the second call from cache without refetching', async () => {
     clearMiniMapMemoryCache();
     await AsyncStorage.removeItem(placesCacheKey('cache-test', HOME));
-    const fetchFn = vi.fn(async (url: string) => ({ ok: true, json: async () => photon([feat('The Bean', 'amenity', 'cafe', 40.7201, -73.9542)]) }));
+    const fetchFn = vi.fn(async (url: string) => ({ ok: true, json: async () => url.includes('nominatim') ? [] : photon([feat('The Bean', 'amenity', 'cafe', 40.7201, -73.9542)]) }));
     const a = await fetchMiniMapPlaces('cache-test', HOME, fetchFn as any);
     expect(a.ok).toBe(true);
     expect(a.places?.cafes[0].name).toBe('The Bean');
@@ -231,5 +234,91 @@ describe('pet category visibility', () => {
     expect(visiblePlaceCategories(null)).toEqual(['restaurants', 'cafes', 'bars', 'groceries', 'laundry', 'parks']);
     expect(visiblePlaceCategories(renter({ hasPets: true, petKinds: ['cat'] }))).toEqual(['restaurants', 'cafes', 'bars', 'groceries', 'laundry', 'parks', 'vets']);
     expect(visiblePlaceCategories(renter({ hasPets: true, petKinds: ['dog'] }))).toEqual(['restaurants', 'cafes', 'bars', 'groceries', 'laundry', 'parks', 'dogparks', 'vets']);
+  });
+});
+
+describe('supplemental OpenStreetMap laundry', () => {
+  const laundry = [
+    { name: '', category: 'shop', type: 'laundry', lat: '40.7198664', lon: '-73.9574934' },
+    { name: '', category: 'shop', type: 'laundry', lat: '40.7162887', lon: '-73.9570910' },
+    { name: 'Celsious', category: 'shop', type: 'laundry', lat: '40.7189428', lon: '-73.9592943' },
+    { name: 'Laundry Restaurant', category: 'amenity', type: 'restaurant', lat: '40.720', lon: '-73.954' },
+  ];
+  const ok = (data: any) => ({ ok: true, json: async () => data });
+
+  it('finds the closest unnamed laundromat even when Photon succeeds without it', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.includes('nominatim')) return ok(laundry);
+      if (url.includes('photon')) return ok(photon([feat('Celsious', 'shop', 'laundry', 40.7189428, -73.9592943)]));
+      throw new Error('unexpected source');
+    });
+    const r = await lookupMiniMapPlaces(HOME, fetchFn as any);
+    expect(r.ok).toBe(true);
+    expect(r.incomplete).toBeUndefined();
+    expect(r.places!.laundry.map((p) => p.name)).toEqual(['Laundromat', 'Celsious', 'Laundromat']);
+    expect(r.places!.laundry[0].walkMin).toBe(4);
+    expect(r.places!.restaurants).toEqual([]);
+    const u = new URL(laundryNominatimUrl(HOME));
+    expect(u.searchParams.get('bounded')).toBe('1');
+    expect(u.searchParams.get('q')).toBe('laundry');
+    expect(parseLaundryNominatim({ error: 'bad' })).toBeNull();
+  });
+
+  it('falls back to the official OSM map API and reads unnamed nodes and ways', async () => {
+    const osm = { elements: [
+      { type: 'node', id: 1, lat: 40.7198664, lon: -73.9574934, tags: { shop: 'laundry', self_service: 'yes' } },
+      { type: 'node', id: 2, lat: 40.721, lon: -73.954 },
+      { type: 'node', id: 3, lat: 40.7212, lon: -73.9542 },
+      { type: 'way', id: 4, nodes: [2, 3], tags: { shop: 'laundry', name: 'Wash Way' } },
+      { type: 'node', id: 5, lat: 40.72, lon: -73.954, tags: { amenity: 'cafe', name: 'Cafe' } },
+    ] };
+    expect(parseOsmApiLaundry(osm)!.map((p) => p.name)).toEqual(['Laundromat', 'Wash Way']);
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.includes('photon')) return ok(photon([]));
+      if (url.includes('api.openstreetmap.org')) return ok(osm);
+      return { ok: false, json: async () => null };
+    });
+    const r = await lookupMiniMapPlaces(HOME, fetchFn as any);
+    expect(r.places!.laundry.map((p) => p.name)).toEqual(['Wash Way', 'Laundromat']);
+  });
+
+  it('keeps other places but does not cache when the laundry supplement fails', async () => {
+    clearMiniMapMemoryCache();
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url.includes('photon')) return ok(photon([feat('The Bean', 'amenity', 'cafe', 40.7201, -73.9542)]));
+      throw new Error('down');
+    });
+    const r = await fetchMiniMapPlaces('laundry-down', HOME, fetchFn as any);
+    expect(r.ok).toBe(true);
+    expect(r.incomplete).toBe(true);
+    expect(r.places!.cafes[0].name).toBe('The Bean');
+    expect(await AsyncStorage.getItem(placesCacheKey('laundry-down', HOME))).toBeNull();
+  });
+});
+
+describe('pin spacing and transit override', () => {
+  it('separates stacked transit pins from each other and the home pin', () => {
+    const pins = ['a', 'b', 'c', 'd', 'e'].map((key) => ({ key, x: 170, y: 105, w: key === 'a' ? 36 : 16, h: 18 }));
+    const home = { x: 155, y: 71, w: 31, h: 39 };
+    const out = separatePins(pins, 342, 220, [home]);
+    const boxes = [home, ...pins.map((p) => ({ x: out[p.key].x - p.w / 2, y: out[p.key].y - p.h / 2, w: p.w, h: p.h }))];
+    for (let i = 0; i < boxes.length; i++) {
+      expect(boxes[i].x).toBeGreaterThanOrEqual(0);
+      expect(boxes[i].y).toBeGreaterThanOrEqual(0);
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        expect(overlap).toBe(false);
+      }
+    }
+    expect(separatePins([{ key: 'x', x: 30, y: 30, w: 16, h: 16 }], 342, 220)).toEqual({ x: { x: 30, y: 30 } });
+  });
+
+  it('hides the stale no-transit line only when stations are shown', () => {
+    const stale = 'No major transit stations found nearby';
+    expect(showTransitOverride({ lat: HOME.lat, lng: HOME.lng, transitInfo: { manualOverride: stale } })).toBe(false);
+    expect(showTransitOverride({ lat: 10, lng: 10, transitInfo: { manualOverride: stale } })).toBe(true);
+    expect(showTransitOverride({ lat: HOME.lat, lng: HOME.lng, transitInfo: { manualOverride: 'Walk to the L at Bedford' } })).toBe(true);
+    expect(showTransitOverride({ lat: HOME.lat, lng: HOME.lng, transitInfo: {} })).toBe(false);
   });
 });

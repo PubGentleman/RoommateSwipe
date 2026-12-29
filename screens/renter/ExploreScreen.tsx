@@ -1,3 +1,4 @@
+import { showTransitOverride } from '../../utils/locationMiniMap';
 import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery } from '../../utils/busSearch';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
@@ -3900,7 +3901,7 @@ const NativeExploreScreen = () => {
                           </View>
                           <GettingAround listing={selectedProperty as any} isDark={isDark} fallbackLines={(tc.view?.lines || []).map((l: any) => l.line)} />
                           {tc.commuteMin ? <Text style={[aptD3Styles.specs, { color: aptD3.link, marginTop: 8 }]}>About {Math.round(tc.commuteMin)} min to work{tc.commuteApprox ? ' (area estimate)' : ''}</Text> : null}
-                          {selectedProperty.transitInfo?.manualOverride ? <Text style={[aptD3Styles.specs, { color: aptD3.muted, marginTop: 8 }]}>{enforcePiProximity(String(selectedProperty.transitInfo.manualOverride))}</Text> : null}
+                          {showTransitOverride(selectedProperty as any) ? <Text style={[aptD3Styles.specs, { color: aptD3.muted, marginTop: 8 }]}>{enforcePiProximity(String(selectedProperty.transitInfo?.manualOverride))}</Text> : null}
                           {selectedProperty.walkScore ? (
                             <View style={{ marginTop: 14 }}>
                         {(() => {
