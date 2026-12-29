@@ -15,7 +15,7 @@ describe('Explore Wave 1 (CTO-64)', () => {
     const quick = s.slice(s.indexOf('const QUICK_FILTERS'), s.indexOf('const LISTING_TYPE_CHIPS'));
     expect(quick).not.toContain("key: 'lease'");
     expect(quick).not.toContain("key: 'sublet'");
-    expect(s).toContain('{!isEntireApartmentSeeker ? LISTING_TYPE_CHIPS.map(');
+    expect(s).toContain('{LISTING_TYPE_CHIPS.map((t) => {');
     expect(s).toContain('leaseTypeFilter.includes(leaseKindOf((p as any).propertyType))');
   });
   it('Saved syncs with saved_listings (server) on load and on toggle', () => {

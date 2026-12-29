@@ -2,6 +2,7 @@ import { showTransitOverride } from '../../utils/locationMiniMap';
 import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery } from '../../utils/busSearch';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
+import { parsePlacesSearchPhrases, removePlacesSearchPhrase, placesSearchText } from '../../utils/placesSearchPhrases';
 import MoveBasicsNudge from '../../components/MoveBasicsNudge';
 import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings } from '../../utils/hiddenListingsSession';
 import { getGroupRoomsNeeded } from '../../utils/groupUtils';
@@ -640,12 +641,12 @@ const NativeExploreScreen = () => {
   // Bus route data loads lazily the first time a search looks like a bus route; re-filter once it arrives.
   const [busDataVersion, setBusDataVersion] = useState(0);
   useEffect(() => {
-    if (parseCitiBikeQuery(searchQuery)) {
+    if (parseCitiBikeQuery(placesSearchText(searchQuery))) {
       let aliveC = true;
       loadCitiBikeStationsForSearch().then((d) => { if (aliveC && d) applyFilters(); }).catch(() => undefined);
       return () => { aliveC = false; };
     }
-    if (!parseBusRouteQuery(searchQuery)) return;
+    if (!parseBusRouteQuery(placesSearchText(searchQuery))) return;
     let alive = true;
     loadBusStops().then((d) => { if (alive && d) { setBusDataVersion((v) => v + 1); applyFilters(); } }).catch(() => undefined);
     return () => { alive = false; };
@@ -1572,9 +1573,12 @@ const NativeExploreScreen = () => {
       );
     }
 
-    const citiQuery = searchQuery.trim().length > 0 ? parseCitiBikeQuery(searchQuery) : null;
-    const busQuery = searchQuery.trim().length > 0 ? parseBusRouteQuery(searchQuery) : null;
-    const transitQuery = !busQuery && searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
+    // Dec 29 (Errol): typed filter phrases ("pet friendly under 2k") are filters; the rest is the search text.
+    const phraseFilters = parsePlacesSearchPhrases(searchQuery);
+    const searchText = phraseFilters.hasFilters ? phraseFilters.rest : searchQuery;
+    const citiQuery = searchText.trim().length > 0 ? parseCitiBikeQuery(searchText) : null;
+    const busQuery = searchText.trim().length > 0 ? parseBusRouteQuery(searchText) : null;
+    const transitQuery = !busQuery && searchText.trim().length > 0 ? parseTransitSearchQuery(searchText) : null;
     if (citiQuery) {
       // Citi Bike search: within a 5-minute walk of a dock, closest first.
       filtered = applyCitiBikeSearch(filtered);
@@ -1583,16 +1587,16 @@ const NativeExploreScreen = () => {
       filtered = applyBusSearch(filtered, busQuery);
     } else if (transitQuery) {
       // Subway line / station search: within a 15-minute walk, closest first; station queries also keep text matches.
-      filtered = applyTransitSearch(filtered, transitQuery, (p) => matchesMarketplaceSearchQuery(p, searchQuery));
-    } else if (searchQuery.trim().length > 0) {
-      filtered = filtered.filter((p) => matchesMarketplaceSearchQuery(p, searchQuery));
+      filtered = applyTransitSearch(filtered, transitQuery, (p) => matchesMarketplaceSearchQuery(p, searchText));
+    } else if (searchText.trim().length > 0) {
+      filtered = filtered.filter((p) => matchesMarketplaceSearchQuery(p, searchText));
     }
 
     if (filters.minPrice !== undefined) {
       // Rooms for rent: a listing fits when any open room fits (not the whole-unit total).
       filtered = filtered.filter(p => (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) ? anyRoomInBudget(p.rooms, filters.minPrice, null) : p.price >= filters.minPrice!);
     }
-    if (filters.maxPrice !== undefined) {
+    if (filters.maxPrice !== undefined && phraseFilters.maxPrice == null) {
       filtered = filtered.filter(p => (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) ? anyRoomInBudget(p.rooms, null, filters.maxPrice) : p.price <= filters.maxPrice!);
     }
     if (filters.minBedrooms !== undefined) {
@@ -1622,7 +1626,7 @@ const NativeExploreScreen = () => {
       filtered = filtered.filter(p => leaseTypeFilter.includes(leaseKindOf((p as any).propertyType)));
     }
 
-    if (activeQuickFilters.has('under2k')) {
+    if (activeQuickFilters.has('under2k') && phraseFilters.maxPrice == null) {
       filtered = filtered.filter(p => {
         // Rooms for rent: a listing priced room by room matches when ANY open room is $2,000 or less (not the total).
         if (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) return anyRoomInBudget(p.rooms, null, 2000);
@@ -1630,7 +1634,21 @@ const NativeExploreScreen = () => {
         return price <= 2000;
       });
     }
-    if (activeQuickFilters.has('petFriendly')) {
+    if (phraseFilters.maxPrice != null) {
+      const cap = phraseFilters.maxPrice;
+      filtered = filtered.filter(p => {
+        if (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) return anyRoomInBudget(p.rooms, null, cap);
+        const price = p.price ?? (p as any).rent ?? (p as any).monthly_price ?? 0;
+        return price <= cap;
+      });
+    }
+    if (phraseFilters.unitType) {
+      const want = phraseFilters.unitType === 'Private Room' ? 'room' : phraseFilters.unitType === 'Shared Room' ? 'shared_room' : 'entire';
+      filtered = filtered.filter(p => roomKindOf(p as any) === want);
+    } else if (phraseFilters.scope === 'rooms') {
+      filtered = filtered.filter(p => roomKindOf(p as any) !== 'entire');
+    }
+    if (activeQuickFilters.has('petFriendly') || phraseFilters.petFriendly) {
       filtered = filtered.filter(p =>
         p.amenities?.some(a => a.toLowerCase().includes('pet')) ||
         (p as any).petFriendly === true ||
@@ -1638,13 +1656,13 @@ const NativeExploreScreen = () => {
         (p as any).pets_allowed === true
       );
     }
-    if (activeQuickFilters.has('noFee')) {
+    if (activeQuickFilters.has('noFee') || phraseFilters.noFee) {
       filtered = filtered.filter(p => {
         const amenityIds = (p.amenities || []).map(a => normalizeLegacyAmenity(a));
         return amenityIds.includes('no_fee') || (p as any).noFee === true || (p as any).no_fee === true;
       });
     }
-    if (activeQuickFilters.has('availableNow')) {
+    if (activeQuickFilters.has('availableNow') || phraseFilters.availableNow) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       filtered = filtered.filter(p => {
@@ -1892,9 +1910,9 @@ const NativeExploreScreen = () => {
     });
 
     // Transit searches stay sorted by shortest walk instead of the boost interleave.
-    const busForOrder = searchQuery.trim().length > 0 ? parseBusRouteQuery(searchQuery) : null;
-    const transitForOrder = !busForOrder && searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
-    const citiForOrder = searchQuery.trim().length > 0 ? parseCitiBikeQuery(searchQuery) : null;
+    const busForOrder = searchQuery.trim().length > 0 ? parseBusRouteQuery(placesSearchText(searchQuery)) : null;
+    const transitForOrder = !busForOrder && searchQuery.trim().length > 0 ? parseTransitSearchQuery(placesSearchText(searchQuery)) : null;
+    const citiForOrder = searchQuery.trim().length > 0 ? parseCitiBikeQuery(placesSearchText(searchQuery)) : null;
     setFilteredProperties(citiForOrder ? applyCitiBikeSearch(finalFeed) : busForOrder ? applyBusSearch(finalFeed, busForOrder) : transitForOrder ? applyTransitSearch(finalFeed, transitForOrder, () => true) : finalFeed);
     setFilterLoading(false);
   };
@@ -1990,7 +2008,7 @@ const NativeExploreScreen = () => {
 
   const advancedFilterChips = useMemo(() => {
     const chips: { label: string; key: keyof AdvancedPropertyFilter }[] = [];
-    if (filters.maxPrice) chips.push({ label: `Under $${(filters.maxPrice / 1000).toFixed(1)}k`, key: 'maxPrice' });
+    if (filters.maxPrice && parsePlacesSearchPhrases(searchQuery).maxPrice == null) chips.push({ label: `Under $${(filters.maxPrice / 1000).toFixed(1)}k`, key: 'maxPrice' });
     if (filters.minPrice) chips.push({ label: `$${(filters.minPrice / 1000).toFixed(1)}k+`, key: 'minPrice' });
     if (filters.minBedrooms !== undefined) chips.push({ label: `${filters.minBedrooms === 0 ? 'Studio' : filters.minBedrooms + '+ BR'}`, key: 'minBedrooms' });
     if (filters.transitLines?.length) chips.push({ label: `${filters.transitLines.join(', ')} train`, key: 'transitLines' });
@@ -2010,7 +2028,7 @@ const NativeExploreScreen = () => {
     if (filters.moveInDateStart || filters.moveInDateEnd) chips.push({ label: 'Move-in date', key: 'moveInDateStart' });
     if (filters.sortBy && filters.sortBy !== 'relevance') chips.push({ label: filters.sortBy === 'fit' ? 'Sort: Sorted by Fit' : `Sort: ${filters.sortBy.replace('_', ' ')}`, key: 'sortBy' });
     return chips;
-  }, [filters]);
+  }, [filters, searchQuery]);
 
   const toggleAmenity = (amenity: string) => {
     const current = tempFilters.amenities || [];
@@ -2308,6 +2326,8 @@ const NativeExploreScreen = () => {
     interestCountsById,
   ]);
 
+  const nativePhrasePills = parsePlacesSearchPhrases(searchQuery).pills;
+
   const activeMarketplaceMode: MarketplaceModeKey =
     viewMode === 'saved'
       ? 'saved'
@@ -2478,15 +2498,7 @@ const NativeExploreScreen = () => {
               if (mode === 'map' && viewMode === 'forYou') setViewMode('all');
               setDisplayMode(mode);
             })}
-            chips={[
-              // CTO-168 (Errol): All / Rooms / Whole Apts first, right next to Filters. Whole-apartment seekers only see Whole Apts.
-              ...getVisibleMarketplacePills(isEntireApartmentSeeker)
-                .filter((pill) => pill.key === 'all' || pill.key === 'rooms' || pill.key === 'whole')
-                .map((pill) => ({ key: 'scope-' + pill.key, label: pill.label, active: activeMarketplaceMode === pill.key, plain: true, onPress: () => handleSelectMarketplaceMode(pill.key) })),
-              { key: 'neighborhood', label: selectedNeighborhood || 'Neighborhood', active: !!selectedNeighborhood, onPress: () => setShowLocationSheet(true) },
-              { key: 'budget', label: 'Budget', onPress: handleFilterPress },
-              { key: 'movein', label: 'Move-in', onPress: handleFilterPress },
-            ]}
+            chips={[]}
           />
         </View>
       ) : null}
@@ -2588,7 +2600,7 @@ const NativeExploreScreen = () => {
           contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, gap: 8, alignItems: 'center' }}
           testID="marketplace-mode-pills"
         >
-          {getVisibleMarketplacePills(isEntireApartmentSeeker).map((pill) => {
+          {getVisibleMarketplacePills(isEntireApartmentSeeker).filter((pill) => pill.key === 'pi' || pill.key === 'saved').map((pill) => {
             const active = activeMarketplaceMode === pill.key;
             const isPi = pill.key === 'pi';
             const bg = active
@@ -2642,41 +2654,7 @@ const NativeExploreScreen = () => {
           resultCount={displayProperties.length}
         />
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterScrollView}
-          contentContainerStyle={styles.chipScrollContent}
-        >
-          {/* CTO-64: room-type chips are hidden for whole-apartment renters; Lease/Sublet once, for everyone. */}
-          {!isEntireApartmentSeeker ? LISTING_TYPE_CHIPS.map(t => {
-            const active = listingTypeFilter.includes(t.key);
-            return (
-              <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleListingTypeChip(t.key)} accessibilityLabel={t.label + ' filter' + (active ? ', selected' : '')} accessibilityRole="button">
-                <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
-                <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
-              </Pressable>
-            );
-          }) : null}
-          {LEASE_TYPE_CHIPS.map(t => {
-            const active = leaseTypeFilter.includes(t.key);
-            return (
-              <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleLeaseTypeChip(t.key)} accessibilityLabel={t.label + ' filter' + (active ? ', selected' : '')} accessibilityRole="button">
-                <Feather name={t.icon} size={11} color={active ? '#fff' : theme.textFaint} />
-                <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
-              </Pressable>
-            );
-          })}
-          {QUICK_FILTERS.map(f => {
-            const active = activeQuickFilters.has(f.key);
-            return (
-              <Pressable key={f.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => toggleQuickFilter(f.key)} accessibilityLabel={`${f.label} filter${active ? ', selected' : ''}`} accessibilityRole="button">
-                {f.icon ? <Feather name={f.icon} size={10} color={active ? '#fff' : theme.textFaint} /> : null}
-                <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{f.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        {/* Dec 29 (Errol): room-type, lease and quick-filter chip rows removed; they live in the Filters sheet and can be typed in the search. */}
         </View>
       </Animated.View>)}
       <View style={[{ flex: 1, zIndex: 1 }, isWebDesktop ? { flexDirection: 'row', maxWidth: 1200, width: '100%', alignSelf: 'center' } : null]}>
@@ -2806,7 +2784,7 @@ const NativeExploreScreen = () => {
         </>
       ) : (
       <>
-      {advancedFilterChips.length > 0 ? (
+      {advancedFilterChips.length > 0 || nativePhrasePills.length > 0 || activeQuickFilters.size > 0 || listingTypeFilter.length > 0 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -2817,6 +2795,36 @@ const NativeExploreScreen = () => {
             <View key={chip.key} style={styles.activeChip}>
               <Text style={styles.activeChipText}>{chip.label}</Text>
               <Pressable onPress={() => removeAdvancedFilter(chip.key)} hitSlop={6} accessibilityLabel={`Remove ${chip.label} filter`} accessibilityRole="button">
+                <Feather name="x-circle" size={14} color={palette.amber} />
+              </Pressable>
+            </View>
+          ))}
+                    {Array.from(activeQuickFilters).filter((k) => !(k === 'under2k' && nativePhrasePills.some((pill) => pill.key === 'maxPrice'))).map((k) => {
+            const label = QUICK_FILTERS.find((f) => f.key === k)?.label ?? (k === 'lease' ? 'Lease' : k === 'sublet' ? 'Sublet' : k);
+            return (
+              <View key={'quick-' + k} style={styles.activeChip}>
+                <Text style={styles.activeChipText}>{label}</Text>
+                <Pressable onPress={() => toggleQuickFilter(k)} hitSlop={6} accessibilityLabel={'Remove ' + label + ' filter'} accessibilityRole="button">
+                  <Feather name="x-circle" size={14} color={palette.amber} />
+                </Pressable>
+              </View>
+            );
+          })}
+          {listingTypeFilter.map((k) => {
+            const label = LISTING_TYPE_CHIPS.find((t) => t.key === k)?.label ?? k;
+            return (
+              <View key={'type-' + k} style={styles.activeChip}>
+                <Text style={styles.activeChipText}>{label}</Text>
+                <Pressable onPress={() => handleListingTypeChip(k)} hitSlop={6} accessibilityLabel={'Remove ' + label + ' filter'} accessibilityRole="button">
+                  <Feather name="x-circle" size={14} color={palette.amber} />
+                </Pressable>
+              </View>
+            );
+          })}
+          {nativePhrasePills.map((pill) => (
+            <View key={'phrase-' + pill.key} style={styles.activeChip}>
+              <Text style={styles.activeChipText}>{pill.label}</Text>
+              <Pressable onPress={() => setSearchQuery(removePlacesSearchPhrase(searchQuery, pill.phrase))} hitSlop={6} accessibilityLabel={'Remove ' + pill.label + ' filter'} accessibilityRole="button">
                 <Feather name="x-circle" size={14} color={palette.amber} />
               </Pressable>
             </View>
@@ -3090,6 +3098,51 @@ const NativeExploreScreen = () => {
         onApply={handleApplyAdvancedFilters}
         onClose={() => setShowFilterModal(false)}
         resultCount={filteredProperties.length}
+        extraTop={(
+          <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 14 }} testID="native-filter-quick-extras">
+            <View>
+              <Text style={{ fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Quick filters</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {QUICK_FILTERS.map((f) => {
+                  const active = activeQuickFilters.has(f.key);
+                  return (
+                    <Pressable key={f.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => toggleQuickFilter(f.key)} accessibilityRole="button" accessibilityState={{ selected: active }}>
+                      <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{f.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+            {!isEntireApartmentSeeker ? (
+              <View>
+                <Text style={{ fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Unit type</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {LISTING_TYPE_CHIPS.map((t) => {
+                    const active = listingTypeFilter.includes(t.key);
+                    return (
+                      <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleListingTypeChip(t.key)} accessibilityRole="button" accessibilityState={{ selected: active }}>
+                        <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+            <View>
+              <Text style={{ fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Lease type</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {LEASE_TYPE_CHIPS.map((t) => {
+                  const active = leaseTypeFilter.includes(t.key);
+                  return (
+                    <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleLeaseTypeChip(t.key)} accessibilityRole="button" accessibilityState={{ selected: active }}>
+                      <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        )}
       />
 
       <PaywallSheet

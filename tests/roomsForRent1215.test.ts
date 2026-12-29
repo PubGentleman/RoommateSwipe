@@ -158,11 +158,11 @@ describe('Under $2k quick filter uses per-room prices (flag-rooms-1222)', () => 
   const read = (f: string) => fs.readFileSync(f, 'utf8');
   it('web Explore: a listing priced room by room matches when any open room is under $2k', () => {
     const w = read('screens/web/WebExploreScreen.tsx');
-    expect(w).toMatch(/const effectiveMax = effectiveExploreMaxPrice\(advanced\.maxPrice, activeQuick\);\s*if \(advanced\.minPrice != null \|\| effectiveMax != null\) \{\s*list = list\.filter\(\(l\) => \(l\.rooms && l\.rooms\.length\s*\? anyRoomInBudget\(l\.rooms, advanced\.minPrice, effectiveMax\)/);
+    expect(w).toMatch(/let effectiveMax = effectiveExploreMaxPrice\(advanced\.maxPrice, activeQuick\);\s*(effectiveMax = phraseFilters[^\n]*\n\s*)?(if \(phraseFilters[^\n]*\n\s*)?if \(advanced\.minPrice != null \|\| effectiveMax != null\) \{\s*list = list\.filter\(\(l\) => \(l\.rooms && l\.rooms\.length\s*\? anyRoomInBudget\(l\.rooms, advanced\.minPrice, effectiveMax\)/);
   });
   it('native Explore: same rule, keeping the <= $2,000 comparison', () => {
     const s = read('screens/renter/ExploreScreen.tsx');
-    expect(s).toMatch(/activeQuickFilters\.has\('under2k'\)\) \{\s*filtered = filtered\.filter\(p => \{\s*(\/\/[^\n]*\n\s*)?if \(ROOMS_FOR_RENT_ENABLED && p\.rooms\?\.length\) return anyRoomInBudget\(p\.rooms, null, 2000\);/);
+    expect(s).toMatch(/activeQuickFilters\.has\('under2k'\)( && phraseFilters\.maxPrice == null)?\) \{\s*filtered = filtered\.filter\(p => \{\s*(\/\/[^\n]*\n\s*)?if \(ROOMS_FOR_RENT_ENABLED && p\.rooms\?\.length\) return anyRoomInBudget\(p\.rooms, null, 2000\);/);
   });
   it('anyRoomInBudget ignores rented rooms', () => {
     const rs = [room(1, 1000), room(2, 2500), room(3, 900, { status: 'rented' })];

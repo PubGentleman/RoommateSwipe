@@ -27,6 +27,8 @@ interface Props {
   onApply: (filters: AdvancedPropertyFilter) => void;
   onClose: () => void;
   resultCount: number;
+  /** Dec 29: quick filters / unit type moved here from the chip rows under the search bar. */
+  extraTop?: React.ReactNode;
 }
 
 const BEDROOM_OPTIONS = [
@@ -57,7 +59,7 @@ const SUBWAY_LINES = Object.keys(SUBWAY_LINE_COLORS).filter(
   l => !['PATH', 'LIRR', 'Metro-North'].includes(l)
 );
 
-export default function AdvancedFilterSheet({ visible, filters, onApply, onClose, resultCount }: Props) {
+export default function AdvancedFilterSheet({ visible, filters, onApply, onClose, resultCount, extraTop }: Props) {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();
@@ -163,6 +165,7 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+          {extraTop}
           {renderSectionHeader('price', 'Price Range')}
           {expanded.has('price') ? (
             <View style={styles.sectionContent}>

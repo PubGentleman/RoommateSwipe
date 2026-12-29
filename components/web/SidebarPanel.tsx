@@ -8,7 +8,7 @@
  * Below 768px the fixed sidebar is hidden and a slim top bar with a Menu button opens it as a drawer.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Modal, Image, useWindowDimensions } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, Platform, ScrollView, Modal, Image, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -18,7 +18,6 @@ import { useModeActions } from '../../hooks/useModeActions';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import { navKeyEnabled } from '../../constants/noLicenseFlags';
 import { WebBrandLogo } from '../WebBrandLogo';
-import { TextInput } from 'react-native';
 import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscoverChrome';
 import { getCityMarket } from '../../constants/cityAreas';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
@@ -582,53 +581,39 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   const { user } = useAuth();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [query, setQuery] = useState('');
   if (mode !== 'wide' || !user) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
   const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
-  const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
-  const canSeeRoommates = canAccessRoute(appRole, 'WebRoommates') && !isWholeOrGroupRenterProfile(user);
   const current = marketplaceTabKeyFor(activeKey || route?.name || '');
+  const onPlaces = current === 'WebExplore';
   const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
-  const tabs = isRenter
-    ? [
-        { key: 'WebExplore', label: 'Places', icon: 'home' as FeatherName },
-        { key: 'WebRoommates', label: 'Roommates', icon: 'users' as FeatherName },
-        { key: 'WebGroups', label: 'Groups', icon: 'grid' as FeatherName },
-        { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-      ].filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates))
-    : [
-        { key: 'WebDiscover', label: 'Discover', icon: 'compass' as FeatherName },
-        { key: 'WebExplore', label: 'Whole Apts', icon: 'home' as FeatherName },
-        { key: 'WebGroups', label: 'Groups', icon: 'users' as FeatherName },
-        { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-      ].filter((tab) => tab.key !== 'WebGroups' || canSeeGroups);
+  const submit = () => {
+    const q = query.trim();
+    go('WebExplore', q ? { q } : undefined);
+  };
+  // Dec 29 (Errol): desktop navigation lives in the left sidebar only. The top bar keeps the search (hidden on
+  // Places, which has its own search), Pi and Post a room. The single logo is the sidebar's.
   return (
-    <>
     <View style={ss.marketTop} testID="marketplace-topbar">
-      {isRenter ? (
-        <Pressable onPress={() => setDrawerOpen(true)} accessibilityRole="button" accessibilityLabel="Open profile and account menu" testID="top-bar-logo-button" style={{ minHeight: 44, justifyContent: 'center' }}>
-          <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} linkHome={false} onPress={() => setDrawerOpen(true)} />
-        </Pressable>
-      ) : (
-        <WebBrandLogo height={28} tone={isDark ? 'onDark' : 'onLight'} />
+      {onPlaces ? <View style={{ flex: 1 }} /> : (
+        <View style={[ss.searchPill, { flexDirection: 'row', alignItems: 'center' }]}>
+          <Feather name="search" size={16} color={C.ink3} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={submit}
+            placeholder="Search NYC rooms and apartments"
+            placeholderTextColor={C.ink3}
+            returnKeyType="search"
+            accessibilityLabel="Search NYC rooms and apartments"
+            testID="top-bar-search-input"
+            style={[ss.searchPillText, { flex: 1, marginLeft: 8, color: C.ink, outlineStyle: 'none' } as any]}
+          />
+        </View>
       )}
-      <Pressable onPress={() => go('WebExplore')} style={ss.searchPill} accessibilityRole="search">
-        <Feather name="search" size={16} color={C.ink3} />
-        <Text style={ss.searchPillText}>Search NYC rooms and apartments</Text>
-      </Pressable>
-      <View style={ss.topTabs}>
-        {tabs.map((tab) => {
-          const on = current === tab.key || (!isRenter && activeKey === tab.key);
-          return (
-            <Pressable key={tab.key} onPress={() => go(tab.key, !isRenter && tab.key === 'WebExplore' ? { scope: 'whole', tab: 'rooms' } : undefined)} style={[ss.topTab, on && ss.topTabOn]} accessibilityRole="link" accessibilityLabel={tab.label} accessibilityState={{ selected: on }} testID={'marketplace-toptab-' + tab.label.toLowerCase()}>
-              <Feather name={tab.icon} size={16} color={on ? C.primaryDark : C.ink2} />
-              <Text style={[ss.topTabText, on && { color: C.primaryDark, fontWeight: '700' }]}>{tab.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <View style={{ flex: 1 }} />
       {isRenter ? <WebPiButton onPress={() => go('WebAIAssistant')} /> : null}
       {canPostListing ? (
         <Pressable onPress={() => go('WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
@@ -636,8 +621,6 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
         </Pressable>
       ) : null}
     </View>
-    {isRenter ? <LogoAccountDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} /> : null}
-    </>
   );
 }
 

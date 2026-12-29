@@ -22,8 +22,8 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     // scopePills = All / Rooms / Whole Apts (Whole Apts only for whole-apartment / group seekers), rendered before Neighborhood.
     expect(explore).toContain("{ id: 'all', label: 'All' }, { id: 'rooms', label: 'Rooms' }, { id: 'whole', label: 'Whole Apts' }");
     expect(explore).toContain("pill.id !== 'whole'");
-    expect(strip).toContain('...scopePills');
-    expect(strip.indexOf('...scopePills')).toBeLessThan(strip.indexOf("key: 'neighborhood'"));
+    expect(strip).not.toContain('...scopePills');
+    expect(explore).toContain('testID="explore-filter-scope"');
   });
 
   it('filter strip leads with the black Filters pill and opens the bottom sheet', () => {
