@@ -92,9 +92,52 @@ export function NativeDiscoverFilterStrip({
   pinned?: { key: string; label: string; active?: boolean; onPress: () => void; icon?: string };
 }) {
   const { isDark, theme } = useTheme();
+  // Keep Map / List on a separate row. A shared row cut off the chip immediately beside
+  // that button: Rooms on 320dp Android and Whole Apts on iOS.
+  if (pinned) {
+    return (
+      <View style={[ns.stripWrap, ns.stripStacked]} testID="native-discover-filter-strip">
+        <View style={ns.stripControls} testID="native-discover-filter-controls">
+          <Pressable onPress={onOpenFilters} accessibilityRole="button" accessibilityLabel={count ? 'Filters, ' + count + ' active' : 'Filters'} testID="native-discover-filters-button" style={ns.filtersPill}>
+            <Feather name="sliders" size={15} color="#FFFFFF" />
+            <Text style={ns.filtersText}>{count > 0 ? 'Filters · ' + count : 'Filters'}</Text>
+            {count > 0 ? <View style={ns.badge}><Text style={ns.badgeText}>{count}</Text></View> : null}
+          </Pressable>
+          <Pressable
+            onPress={pinned.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={`Show ${pinned.label.toLowerCase()} view`}
+            accessibilityState={{ selected: !!pinned.active }}
+            testID={'native-discover-chip-' + pinned.key}
+            style={[ns.chip, ns.pinned, ns.pinnedTop, { backgroundColor: pinned.active ? '#FF5A4A' : isDark ? '#1A1A1A' : '#FFFFFF', borderColor: pinned.active ? '#FF5A4A' : isDark ? '#FFFFFF' : '#111111' }]}
+          >
+            {pinned.icon ? <Feather name={pinned.icon as any} size={16} color={pinned.active || !isDark ? '#111111' : theme.text} /> : null}
+            <Text style={[ns.chipText, { fontWeight: '700', color: pinned.active || !isDark ? '#111111' : theme.text }]}>{pinned.label}</Text>
+          </Pressable>
+        </View>
+        {chips.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ns.stripScrollRow} contentContainerStyle={ns.stripRow}>
+            {chips.map((c) => (
+              <Pressable
+                key={c.key}
+                onPress={c.onPress}
+                accessibilityRole="button"
+                testID={'native-discover-chip-' + c.key}
+                style={[ns.chip, { backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF', borderColor: isDark ? '#2E2E2E' : '#E5E7EB' }, c.active && { backgroundColor: '#FFE9E6', borderColor: '#FFE9E6' }]}
+              >
+                {c.icon ? <Feather name={c.icon as any} size={15} color={c.active ? '#C62F28' : isDark ? theme.text : '#111111'} /> : null}
+                <Text style={[ns.chipText, { color: c.active ? '#C62F28' : isDark ? theme.text : '#111111' }]}>{c.label}</Text>
+                {c.plain ? null : <Feather name="chevron-down" size={14} color={c.active ? '#C62F28' : '#4A4F55'} />}
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+      </View>
+    );
+  }
   return (
-    <View style={[ns.stripWrap, pinned ? ns.stripPinnedRow : null]} testID="native-discover-filter-strip">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={pinned ? ns.stripScroll : undefined} contentContainerStyle={[ns.stripRow, pinned ? { paddingRight: 8 } : null]}>
+    <View style={ns.stripWrap} testID="native-discover-filter-strip">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ns.stripRow}>
         <Pressable onPress={onOpenFilters} accessibilityRole="button" accessibilityLabel={count ? 'Filters, ' + count + ' active' : 'Filters'} testID="native-discover-filters-button" style={ns.filtersPill}>
           <Feather name="sliders" size={15} color="#FFFFFF" />
           <Text style={ns.filtersText}>{count > 0 ? 'Filters · ' + count : 'Filters'}</Text>
@@ -114,19 +157,6 @@ export function NativeDiscoverFilterStrip({
           </Pressable>
         ))}
       </ScrollView>
-      {pinned ? (
-        <Pressable
-          onPress={pinned.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`Show ${pinned.label.toLowerCase()} view`}
-          accessibilityState={{ selected: !!pinned.active }}
-          testID={'native-discover-chip-' + pinned.key}
-          style={[ns.chip, ns.pinned, { backgroundColor: pinned.active ? '#FF5A4A' : isDark ? '#1A1A1A' : '#FFFFFF', borderColor: pinned.active ? '#FF5A4A' : isDark ? '#FFFFFF' : '#111111' }]}
-        >
-          {pinned.icon ? <Feather name={pinned.icon as any} size={16} color={pinned.active || !isDark ? '#111111' : theme.text} /> : null}
-          <Text style={[ns.chipText, { fontWeight: '700', color: pinned.active || !isDark ? '#111111' : theme.text }]}>{pinned.label}</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -140,9 +170,10 @@ const ns = StyleSheet.create({
   segment: { flex: 1, minHeight: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   segmentText: { fontSize: 15, fontWeight: '700' },
   stripWrap: { paddingTop: 6 },
-  stripPinnedRow: { flexDirection: 'row', alignItems: 'center' },
-  // Keep the scrolling chips inside the space left of the pinned Map / List button so they never slide under it.
-  stripScroll: { flex: 1, minWidth: 0, overflow: 'hidden' },
+  stripStacked: { flexDirection: 'column', gap: 8 },
+  stripControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, gap: 8 },
+  stripScrollRow: { flexGrow: 0, width: '100%', overflow: 'hidden' },
+  pinnedTop: { marginLeft: 8 },
   pinned: { marginRight: 12, marginLeft: 4, gap: 6, borderWidth: 1.5, flexShrink: 0 },
   stripRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingRight: 28 },
   filtersPill: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#111111', flexDirection: 'row', alignItems: 'center', gap: 6 },
