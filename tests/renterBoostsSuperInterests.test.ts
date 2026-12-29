@@ -223,7 +223,7 @@ describe('Super Interest spend path is server-side', () => {
     await createSuperInterestPackCheckout('si_10', 'https://rhomeapp.io/payment/success', 'https://rhomeapp.io/profile/boost');
     expect(invokeCalls[0]).toEqual({ fn: 'create-checkout-session', body: { purchaseType: 'super_interest_pack', packId: 'si_10',
       successUrl: 'https://rhomeapp.io/payment/success', cancelUrl: 'https://rhomeapp.io/profile/boost' } });
-    await expect(createSuperInterestPackCheckout('si_99', 'a', 'b')).rejects.toThrow('Unknown Super Interest pack');
+    await expect(createSuperInterestPackCheckout('si_99', 'a', 'b')).rejects.toThrow('Unknown Super message pack');
   });
   it('balance label', () => {
     expect(superInterestBalanceLabel({ plan: 'basic', freeRemaining: 1, freeAllowance: 1, freePeriod: 'week', resetsAt: null, paidCredits: 3, unlimited: false }))
@@ -231,7 +231,7 @@ describe('Super Interest spend path is server-side', () => {
     expect(superInterestBalanceLabel({ plan: 'plus', freeRemaining: 4, freeAllowance: 5, freePeriod: 'month', resetsAt: null, paidCredits: 0, unlimited: false }))
       .toBe('4 free this month');
     expect(superInterestBalanceLabel({ plan: 'elite', freeRemaining: null, freeAllowance: null, freePeriod: 'unlimited', resetsAt: null, paidCredits: 0, unlimited: true }))
-      .toBe('Unlimited Super Interests');
+      .toBe('Unlimited Super messages');
   });
 });
 

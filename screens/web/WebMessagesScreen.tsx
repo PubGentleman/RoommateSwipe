@@ -27,6 +27,13 @@ import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { HOST_D3, filterHostMessages, type HostMessageFilter } from '../../utils/hostTabsD3';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
+import { SuperMessageRequestsPanel } from '../../components/superMessage/SuperMessageRequestsPanel';
+import {
+  listMySuperMessageRequests,
+  listMySentSuperMessages,
+  type SuperMessageRequestItem,
+  type SentSuperMessageItem,
+} from '../../services/superMessageService';
 import { reportUser, blockUser, getBlockedUserIds, reportGroup } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { notifySidebarRefresh, notifySidebarUnread } from '../../utils/sidebarRefresh';
@@ -152,6 +159,29 @@ export default function WebMessagesScreen() {
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
   const tab = 'all' as 'all' | 'roommates' | 'hosts' | 'groups';
   const [search, setSearch] = useState('');
+  const [inboxSegment, setInboxSegment] = useState<'chats' | 'requests'>('chats');
+  const [superRequests, setSuperRequests] = useState<SuperMessageRequestItem[]>([]);
+  const [undeliveredSent, setUndeliveredSent] = useState<SentSuperMessageItem[]>([]);
+  const [superReqLoading, setSuperReqLoading] = useState(false);
+
+  const loadSuperRequests = useCallback(async () => {
+    if (!user?.id) return;
+    setSuperReqLoading(true);
+    try {
+      const [reqs, sent] = await Promise.all([
+        listMySuperMessageRequests(),
+        listMySentSuperMessages(),
+      ]);
+      setSuperRequests(reqs);
+      setUndeliveredSent(sent.filter((s) => s.status === 'undelivered' && s.creditReturned));
+    } finally {
+      setSuperReqLoading(false);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    void loadSuperRequests();
+  }, [loadSuperRequests]);
 
   const [messages, setMessages] = useState<DBMessage[]>([]);
   const [msgLoading, setMsgLoading] = useState(false);
@@ -661,7 +691,49 @@ export default function WebMessagesScreen() {
         ) : null}
 
         <RenterInvitesPanel compact />
-        <ScrollView style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingBottom: 10 }} testID="messages-segment-bar">
+          <Pressable
+            onPress={() => setInboxSegment('chats')}
+            style={{
+              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: inboxSegment === 'chats' ? '#FF5A4A' : '#FFFFFF',
+              borderWidth: 1, borderColor: inboxSegment === 'chats' ? '#FF5A4A' : '#E5E7EB',
+            }}
+            testID="messages-tab-chats"
+          >
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Chats</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setInboxSegment('requests')}
+            style={{
+              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
+              backgroundColor: inboxSegment === 'requests' ? '#FF5A4A' : '#FFFFFF',
+              borderWidth: 1, borderColor: inboxSegment === 'requests' ? '#FF5A4A' : '#E5E7EB',
+            }}
+            testID="messages-tab-requests"
+          >
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Requests</Text>
+            {superRequests.length > 0 ? (
+              <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: inboxSegment === 'requests' ? '#111111' : '#FFE9E6', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: inboxSegment === 'requests' ? '#FFFFFF' : '#111111' }}>{superRequests.length}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
+        {inboxSegment === 'requests' ? (
+          <SuperMessageRequestsPanel
+            requests={superRequests}
+            undeliveredSent={undeliveredSent}
+            loading={superReqLoading}
+            onRefresh={() => { void loadSuperRequests(); void loadConversations(); }}
+            onOpenChat={(matchId) => {
+              setInboxSegment('chats');
+              void loadConversations();
+              setActiveMatchId(matchId);
+              if (isNarrow) setMobileShowChat(true);
+            }}
+          />
+        ) : (<ScrollView style={{ flex: 1 }}>
           {convLoading ? (
             <View style={{ padding: 32, alignItems: 'center' }}>
               <ActivityIndicator color={C.primary} />
@@ -727,6 +799,7 @@ export default function WebMessagesScreen() {
             })
           )}
         </ScrollView>
+        )}
       </View>
       ) : null}
 

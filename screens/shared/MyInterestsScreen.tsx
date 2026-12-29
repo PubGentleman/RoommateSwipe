@@ -346,7 +346,7 @@ export const MyInterestsScreen = () => {
         {item.isSuperInterest ? (
           <View style={[styles.superBadge, { marginTop: 8, alignSelf: 'flex-start' }]}>
             <Feather name="star" size={10} color="#7A4B00" />
-            <Text style={styles.superBadgeText}>Super Interest</Text>
+            <Text style={styles.superBadgeText}>Super message</Text>
           </View>
         ) : null}
 
@@ -504,7 +504,7 @@ export const MyInterestsScreen = () => {
               <Text style={styles.upgradeSubtitle}>
                 {receivedInterests.length > 0
                   ? `${receivedInterests.length} ${receivedInterests.length === 1 ? 'person has' : 'people have'} sent you interest cards`
-                  : 'Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'}
+                  : 'Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'}
               </Text>
               <Pressable style={styles.upgradeBtn} onPress={handleUpgradePress}>
                 <Feather name="zap" size={16} color={theme.text} />

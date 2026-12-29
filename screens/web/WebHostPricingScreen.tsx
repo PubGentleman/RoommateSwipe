@@ -6,6 +6,8 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, H2, Sub, WebPage, Button } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { SuperMessagePlanChart } from '../../components/superMessage/SuperMessagePlanChart';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { getSubscription, BillingCycle } from '../../services/subscriptionService';
 import {
@@ -43,6 +45,7 @@ function planOrder(id: string) {
 export default function WebHostPricingScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const monFlags = useMonetizationFlags();
   const { subscriptionSource, renterTier } = useEntitlements();
   const hostType = (user?.hostType as HostType) ?? 'individual';
   const plans = useMemo(() => getHostPlans(hostType), [hostType]);
@@ -217,6 +220,7 @@ export default function WebHostPricingScreen() {
           </View>
         )}
 
+        <SuperMessagePlanChart audience="host" chargingEnabled={monFlags.superMessageChargingEnabled} />
         <View style={{ alignItems: 'center', marginTop: 32 }}>
           <Text style={{ fontSize: 14, color: C.ink3 }}>Secure payment via Stripe · Cancel anytime in Settings</Text>
         </View>

@@ -34,8 +34,8 @@ const PREFERENCE_SECTIONS: { title: string; items: PreferenceItem[] }[] = [
       },
       {
         key: 'superLikes',
-        label: 'Super Interests',
-        description: 'When someone sends you a Super Interest',
+        label: 'Super messages',
+        description: 'When someone sends you a Super message',
         icon: 'star',
       },
     ],

@@ -1,5 +1,5 @@
 /**
- * Client-side monetization gating (QA Pass 14 Bug #2).
+ * Client-side monetization gating (QA Pass 14 Bug #2) + Super message feature flags.
  * Paid CTAs are enabled ONLY when BOTH the build-time env flag AND the live server flag are explicitly true.
  * Default is strictly OFF (fail-closed) while loading, on error, or when public.app_feature_flags is not exposed to clients.
  */
@@ -18,11 +18,21 @@ export type MonetizationFlags = {
   loaded: boolean;
 };
 
+export type SuperMessageFlags = {
+  superMessageEnabled: boolean;
+  superMessageChargingEnabled: boolean;
+};
+
 export const DEFAULT_MONETIZATION_FLAGS: MonetizationFlags = {
   paywallEnabled: false,
   paidBoostsEnabled: false,
   paidAddonsEnabled: false,
   loaded: false,
+};
+
+export const DEFAULT_SUPER_MESSAGE_FLAGS: SuperMessageFlags = {
+  superMessageEnabled: true,
+  superMessageChargingEnabled: false,
 };
 
 export function resolveMonetizationGate(input: {
@@ -87,20 +97,46 @@ export async function fetchServerMonetizationFlags(): Promise<Omit<MonetizationF
   return { paywallEnabled, paidBoostsEnabled, paidAddonsEnabled };
 }
 
+export async function fetchSuperMessageFlags(): Promise<SuperMessageFlags> {
+  let superMessageEnabled = true;
+  let superMessageChargingEnabled = false;
+  try {
+    const { data, error } = await (supabase as any).rpc('get_public_feature_flags');
+    if (!error && data) {
+      const map: Record<string, unknown> = Array.isArray(data)
+        ? Object.fromEntries(data.map((r: any) => [String(r.key), r.value]))
+        : typeof data === 'object' ? (data as Record<string, unknown>) : {};
+      const sm = asBool(map.super_message_enabled);
+      if (sm !== null) superMessageEnabled = sm;
+      superMessageChargingEnabled = asBool(map.super_message_charging_enabled) === true;
+    }
+  } catch { /* keep safe defaults */ }
+  return { superMessageEnabled, superMessageChargingEnabled };
+}
+
 export function useMonetizationFlags() {
   const [server, setServer] = useState<MonetizationFlags>(DEFAULT_MONETIZATION_FLAGS);
+  const [smFlags, setSmFlags] = useState<SuperMessageFlags>(DEFAULT_SUPER_MESSAGE_FLAGS);
   const env = envMonetizationDefaults();
 
   useEffect(() => {
     let cancelled = false;
-    fetchServerMonetizationFlags()
-      .then((f) => { if (!cancelled) setServer({ ...f, loaded: true }); })
-      .catch(() => { if (!cancelled) setServer({ ...DEFAULT_MONETIZATION_FLAGS, loaded: true }); });
+    Promise.all([fetchServerMonetizationFlags(), fetchSuperMessageFlags()])
+      .then(([f, sm]) => {
+        if (!cancelled) {
+          setServer({ ...f, loaded: true });
+          setSmFlags(sm);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setServer({ ...DEFAULT_MONETIZATION_FLAGS, loaded: true });
+      });
     return () => { cancelled = true; };
   }, []);
 
   return {
     ...server,
+    ...smFlags,
     profileBoostLive: !BETA_MODE && server.loaded && resolveMonetizationGate({ envEnabled: env.profileBoostEnv, serverEnabled: server.paidBoostsEnabled }),
     superInterestLive: !BETA_MODE && server.loaded && resolveMonetizationGate({ envEnabled: env.superInterestEnv, serverEnabled: server.paidAddonsEnabled }),
     listingBoostLive: !BETA_MODE && server.loaded && resolveMonetizationGate({ envEnabled: env.topUpsEnv, serverEnabled: server.paidBoostsEnabled }),

@@ -9,6 +9,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile } from '../../services/profileService';
 import { DELETION_COPY } from '../../constants/deletionCopy';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { getMySuperMessageBalance, setAcceptSuperMessages } from '../../services/superMessageService';
 import { storeAccountDeletedNotice, finishAccountDeletion } from '../../utils/postDeleteNotice';
 
 // Profile audit (Wave 1): every toggle on this page was saved only in this browser and nothing enforced it (incl. a fake 2FA). Removed.
@@ -17,6 +19,24 @@ export default function WebPrivacySecurityScreen() {
   const navigation = useNavigation<any>();
   const { user, softDeleteAccount } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [dontAcceptSuper, setDontAcceptSuper] = useState(false);
+  const [superToggleBusy, setSuperToggleBusy] = useState(false);
+  React.useEffect(() => {
+    getMySuperMessageBalance().then((b) => { if (b) setDontAcceptSuper(!b.acceptSuperMessages); }).catch(() => undefined);
+  }, []);
+  const onToggleDontAcceptSuper = async (nextVal: boolean) => {
+    setDontAcceptSuper(nextVal);
+    setSuperToggleBusy(true);
+    try {
+      await setAcceptSuperMessages(!nextVal);
+      notify(nextVal ? "You won't receive new Super messages." : 'You can now receive Super messages.');
+    } catch (e: any) {
+      setDontAcceptSuper(!nextVal);
+      notify(e?.message || 'Could not update Super message preference.');
+    } finally {
+      setSuperToggleBusy(false);
+    }
+  };
   const [actionError, setActionError] = useState<string | null>(null);
 
   const go = (route: string) => {
@@ -93,6 +113,25 @@ export default function WebPrivacySecurityScreen() {
           </View>
         </View>
 
+        <SectionHeader icon="star" label="MESSAGING PRIVACY" />
+        <Card style={{ padding: 14, marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }} testID="privacy-super-optout-row">
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: '#111111' }}>{SUPER_MESSAGE_COPY.optOutLabel}</Text>
+              <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 2 }}>{SUPER_MESSAGE_COPY.optOutDescription}</Text>
+            </View>
+            <Switch
+              value={dontAcceptSuper}
+              onValueChange={onToggleDontAcceptSuper}
+              disabled={superToggleBusy}
+              trackColor={{ false: '#E5E7EB', true: '#FF5A4A' }}
+              thumbColor="#FFFFFF"
+              accessibilityLabel={SUPER_MESSAGE_COPY.optOutLabel}
+              testID="privacy-super-optout-switch"
+            />
+          </View>
+        </Card>
+
         <SectionHeader icon="shield" label="SECURITY" />
         <Card style={{ padding: 0 }}>
           <LinkRow icon="key" title="Change password" sub="Email reset link" onPress={onChangePassword} />
@@ -129,7 +168,7 @@ export default function WebPrivacySecurityScreen() {
           <DangerRow
             icon="trash-2"
             title="Delete my account"
-            sub="Hides your profile now; sign in within 30 days to restore it"
+            sub="Hides your profile now; sign in within 30 days to restore it. Unused Super messages end when you delete your account."
             cta={busy ? '…' : 'Delete'}
             tone="danger"
             onPress={onDeleteAccount}

@@ -7,6 +7,8 @@ import { C, R, H2, Sub, WebPage, Button } from './_shell';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { SuperMessagePlanChart } from '../../components/superMessage/SuperMessagePlanChart';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { BADGE_DISCLAIMER } from '../../constants/verification';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { RenterPlansPanel } from '../../components/renterPaywall/RenterPlansPanel';
@@ -40,6 +42,7 @@ export default function WebPlansScreen() {
   })();
   const inOnboarding = user?.onboardingStep === 'plan';
   const [busy, setBusy] = useState(false);
+  const monFlags = useMonetizationFlags();
 
   useEffect(() => {
     if (isHost && !inOnboarding) {
@@ -65,6 +68,7 @@ export default function WebPlansScreen() {
       <WebPage bg={WAVE2_D3.canvas}>
         <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ paddingBottom: 32 }}>
           <RenterPlansPanel />
+          <SuperMessagePlanChart audience="renter" chargingEnabled={monFlags.superMessageChargingEnabled} />
           <View style={{ alignItems: 'center', marginTop: 8 }}>
             <Button label={busy ? 'Loading…' : inOnboarding ? 'Continue with the free plan' : 'Browse apartments for free'}
               onPress={inOnboarding ? onContinue : () => { try { navigation.navigate('WebExplore' as never); } catch { /* no-op */ } }} />
@@ -83,7 +87,7 @@ export default function WebPlansScreen() {
           <Sub style={{ textAlign: 'center', marginTop: 6 }}>
             {isHost
               ? 'Host, agent and company plans are flat monthly subscriptions. Nothing is priced per match, per lease or per placement.'
-              : 'During the free invite-only beta, paid plans and boosts are turned off. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'}
+              : 'During the free invite-only beta, paid plans and boosts are turned off. Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'}
           </Sub>
         </View>
 
@@ -124,6 +128,7 @@ export default function WebPlansScreen() {
         ) : null}
 
         <View style={{ alignItems: 'center', marginTop: 28 }}>
+          <SuperMessagePlanChart audience={isHost ? 'host' : 'renter'} chargingEnabled={monFlags.superMessageChargingEnabled} />
           <Button
             label={busy ? 'Loading…' : inOnboarding ? 'Continue' : isHost ? 'See host plans' : 'Find roommates'}
             onPress={onContinue}

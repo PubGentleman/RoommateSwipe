@@ -988,7 +988,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
                     <PlanBadgeInline plan="Elite" locked />
                   </View>
                   <ThemedText style={{ color: theme.textFaint, fontSize: 14, marginTop: 4 }}>
-                    Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                    Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
                   </ThemedText>
                 </Pressable>
               )
@@ -1519,7 +1519,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
             <View style={[styles.lockedSuggestions, { borderColor: theme.border }]}>
               <Feather name="lock" size={18} color={palette.coral} />
               <ThemedText style={styles.lockedText}>
-                Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </ThemedText>
               <Pressable onPress={() => navigation.navigate('Plans' as never)} accessibilityLabel="Upgrade plan" accessibilityRole="button">
                 <ThemedText style={styles.lockedUpgradeText}>Upgrade</ThemedText>

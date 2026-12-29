@@ -3,7 +3,7 @@
  * with columns that don't exist (renter_id / host_id / property_id / is_super_interest), swallowed the error and kept the
  * card only in the phone's local storage, so the host never received it. This sends it to the server in the shape the
  * host Inquiries screens read (sender_id = renter, recipient_id = host, listing_id), and reports a real error otherwise.
- * Super Interests go through send_super_interest (draft 75), which charges the weekly free one or a paid credit.
+ * Super messages go through send_super_interest (draft 75), which charges the weekly free one or a paid credit.
  */
 import { supabase } from '../lib/supabase';
 import { sendSuperInterestServer } from './superInterestCreditsService';

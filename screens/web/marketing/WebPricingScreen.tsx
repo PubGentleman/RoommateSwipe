@@ -50,14 +50,14 @@ const usd = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cen
 const plural = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
 
 // Renter cards (Errol, Dec 27 2026 5:27 AM ET). Paid-plan values come from RENTER_PAID_PLANS and the
-// Super Interest allowances/packs from renterMonetization.ts so the cards can't drift from the source of truth.
+// Super message allowances/packs from renterMonetization.ts so the cards can't drift from the source of truth.
 const RENTER_FREE_FEATURES: PlanFeat[] = [
   { txt: 'Browse listings', ok: true },
   { txt: '"I\'m Interested" and host messaging included', ok: true },
   { txt: 'Blurred Roommates preview', ok: true },
   { txt: 'Join unlimited roommate groups', ok: true },
   { txt: `${PLANS.renter_free.aiChatPerDay} Pi AI messages/day`, ok: true },
-  { txt: `${plural(SUPER_INTEREST_FREE.freePerMonth, 'Super Interest', 'Super Interests')}/mo`, ok: true },
+  { txt: `${plural(SUPER_INTEREST_FREE.freePerMonth, 'Super message', 'Super messages')}/mo`, ok: true },
 ];
 
 function paidRenterFeatures(d: RenterPaidPlanDef, superInterests: number): PlanFeat[] {
@@ -78,7 +78,7 @@ function paidRenterFeatures(d: RenterPaidPlanDef, superInterests: number): PlanF
   if (d.priority) out.push({ txt: 'Priority deck placement', ok: true });
   if (d.freeBoostsPerMonth > 0) out.push({ txt: `${d.freeBoostsPerMonth} free ${d.freeBoostHours}h profile boost/mo`, ok: true });
   out.push({ txt: d.filters === 'advanced' ? (d.readReceipts ? 'Advanced filters & read receipts' : 'Advanced filters') : (d.readReceipts ? 'Basic filters & read receipts' : 'Basic filters'), ok: true });
-  out.push({ txt: `${plural(superInterests, 'Super Interest', 'Super Interests')}/mo`, ok: true });
+  out.push({ txt: `${plural(superInterests, 'Super message', 'Super messages')}/mo`, ok: true });
   return out;
 }
 
@@ -168,7 +168,7 @@ export default function WebPricingScreen() {
           </View>
           <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Paid subscriptions, boosts, and Super Interest packs are turned off during beta. When enabled, plans are flat monthly fees. Nothing is priced per match, per renter, per lease, or per placement.
+            Paid subscriptions, boosts, and Super message packs are turned off during beta. When enabled, plans are flat monthly fees. Nothing is priced per match, per renter, per lease, or per placement.
           </Lead>
           <View style={{ flexDirection: 'row', backgroundColor: M.bg, borderWidth: 1, borderColor: M.line, borderRadius: 999, padding: 4, gap: 4, marginTop: 28 }}>
             <CycleOption label="Monthly" selected={!annual} onPress={() => setAnnual(false)} />
@@ -195,7 +195,7 @@ export default function WebPricingScreen() {
             ctaLabel="Join free beta" ctaVariant="outline" onCta={() => go('WebSignUp')} />
         </Grid>
         <Text style={[{ fontSize: 14, lineHeight: 20, color: M.ink3, textAlign: 'center', marginTop: 20 }, FONT_BODY]}>
-          Paid upgrades are turned off during beta. Optional Super Interest packs ({Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity} for ${usd(p.cents)}`).join(', ')}) never expire.
+          Paid upgrades are turned off during beta. Optional Super message packs ({Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity} for ${usd(p.cents)}`).join(', ')}) never expire.
         </Text>
       </Section>
 

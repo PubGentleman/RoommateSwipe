@@ -82,7 +82,7 @@ export default function WebProfileBoostScreen() {
 
   const buySi = async (packId: string) => {
     if (!user?.id || busy) return;
-    if (!siLive) { notify('Super Interests are coming soon.'); return; }
+    if (!siLive) { notify('Super messages are coming soon.'); return; }
     if (native) { notify(NATIVE_BUY_NOTE); return; }
     const pack = SUPER_INTEREST_PACKS[packId];
     const ok = await confirmAction(`Buy ${pack.stripeName} for ${formatUsd(pack.cents)}? ${ONE_TIME_CHARGE_LABEL}. You'll be redirected to Stripe.`);
@@ -193,9 +193,9 @@ export default function WebProfileBoostScreen() {
             )}
 
             <Card style={{ marginTop: 28 }}>
-              <H3>Super Interests</H3>
+              <H3>Super messages</H3>
               <Sub style={{ marginTop: 6 }}>
-                Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
+                Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.
               </Sub>
               {si ? <Sub style={{ marginTop: 6 }}>You have: {superInterestBalanceLabel(si)}{addons?.passActive && addons.passSuperInterestsLeft > 0 ? ` + ${addons.passSuperInterestsLeft} from your 24-Hour Pass` : ''}</Sub> : null}
               {siLive ? (
@@ -234,7 +234,7 @@ export default function WebProfileBoostScreen() {
               <Sub style={{ marginTop: 6, fontSize: 12 }}>Block and report rules still apply. A pass bought while one is active adds another {RENTER_DAY_PASS.hours} hours.</Sub>
               {addons?.passActive ? (
                 <Sub style={{ marginTop: 10, color: C.ink }} testID="day-pass-status">
-                  Your pass: {passTimeLeftLabel(addons.passSecondsLeft)} · {addons.passSuperInterestsLeft} Super Interests · {addons.passConversationsLeft} new conversations left
+                  Your pass: {passTimeLeftLabel(addons.passSecondsLeft)} · {addons.passSuperInterestsLeft} Super messages · {addons.passConversationsLeft} new conversations left
                 </Sub>
               ) : null}
               {passLive && !native ? (

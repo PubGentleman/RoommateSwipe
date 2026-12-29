@@ -2,7 +2,7 @@
  * 3-action bottom bar for apartment/property cards across mobile web, desktop web, native iOS, and native Android:
  *   - Save (heart toggle)
  *   - Interested (or "Interested ✓" when the signed-in renter has already expressed interest)
- *   - Super (Super Interest)
+ *   - Super (Super message)
  * Roommate cards keep their own action bars untouched.
  */
 import React from 'react';
@@ -124,7 +124,7 @@ export function ApartmentCardActionBar({
         onPress={stop(onSuper)}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel="Send Super Interest"
+        accessibilityLabel="Send Super message"
         testID={superTestID}
         style={({ pressed }) => [
           styles.btn,

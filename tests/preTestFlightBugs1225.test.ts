@@ -8,7 +8,7 @@ import { handleLegalBack } from '../navigation/legalHeaderOptions';
 
 const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
-describe('native Super Interest beta gating + monthly counts', () => {
+describe('native Super message beta gating + monthly counts', () => {
   it('current free monthly allowances are 0 / 2 / 5', () => {
     expect(SUPER_INTEREST_FREE.freePerMonth).toBe(0);
     expect(SUPER_INTEREST_FREE.plusPerMonth).toBe(2);
@@ -20,7 +20,7 @@ describe('native Super Interest beta gating + monthly counts', () => {
     expect(s).toContain('monetization.superInterestLive ? (');
     expect(s).toContain('SUPER_INTEREST_FREE.elitePerMonth');
     expect(s).toContain('SUPER_INTEREST_FREE.plusPerMonth');
-    expect(s).not.toContain('Super Interests: Unlimited');
+    expect(s).not.toContain('Super messages: Unlimited');
     expect(s).not.toContain('5 - (user?.superInterestData?.usedThisMonth');
   });
 
@@ -29,9 +29,9 @@ describe('native Super Interest beta gating + monthly counts', () => {
     for (const stale of ['Basic: 1 Super Like per day', 'Plus: 3 Super Likes per day', 'Elite: Unlimited Super Likes']) {
       expect(s).not.toContain(stale);
     }
-    expect(s).toContain('Free: {SUPER_INTEREST_FREE.freePerMonth} Super Interests a month');
-    expect(s).toContain('Plus: {SUPER_INTEREST_FREE.plusPerMonth} Super Interests a month');
-    expect(s).toContain('Elite: {SUPER_INTEREST_FREE.elitePerMonth} Super Interests a month');
+    expect(s).toContain('Free: {SUPER_INTEREST_FREE.freePerMonth} Super messages a month');
+    expect(s).toContain('Plus: {SUPER_INTEREST_FREE.plusPerMonth} Super messages a month');
+    expect(s).toContain('Elite: {SUPER_INTEREST_FREE.elitePerMonth} Super messages a month');
     expect((s.match(/monetization\.superInterestLive \? \(/g) || []).length).toBeGreaterThanOrEqual(2);
   });
 });

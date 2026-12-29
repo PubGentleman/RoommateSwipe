@@ -16,7 +16,7 @@ describe('legal copy 1224', () => {
       const s = read(f);
       expect(s, f).not.toMatch(/\bTBD\b/);
       expect(s, f).not.toContain('March 24, 2026');
-      expect(s, f).not.toMatch(/24-hour pass|message credits|free Super Interest each week/i);
+      expect(s, f).not.toMatch(/24-hour pass|message credits|free Super message each week/i);
       expect(s, f).not.toMatch(/attorney[- ]approved|reviewed by an attorney/i);
       expect(s, f).not.toContain('Prepared for review');
       expect(s, f).not.toContain('pending attorney review');
@@ -45,7 +45,7 @@ describe('legal copy 1224', () => {
   it('terms carry the Dec 14-15 pricing', () => {
     for (const f of TERMS) {
       const s = read(f);
-      for (const t of ['$14.99 a month', '$29.99 a month', '2 Super Interests a month', '5 Super Interests a month', '$2.99', '$7.99']) expect(s, f + ' ' + t).toContain(t);
+      for (const t of ['$14.99 a month', '$29.99 a month', '3 Super messages a week', '7 Super messages a week', '$2.99', '$7.99']) expect(s, f + ' ' + t).toContain(t);
     }
   });
 

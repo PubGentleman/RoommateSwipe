@@ -242,7 +242,7 @@ export const InquiryTrendsScreen = () => {
                   <View style={styles.superCallout}>
                     <Feather name="star" size={16} color="#ffd700" />
                     <Text style={styles.superCalloutText}>
-                      {trends.superInterestRate}% of inquiries are Super Interests
+                      {trends.superInterestRate}% of inquiries are Super messages
                     </Text>
                   </View>
                 ) : null}

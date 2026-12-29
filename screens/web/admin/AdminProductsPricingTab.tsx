@@ -217,7 +217,7 @@ export default function AdminProductsPricingTab() {
               <Text style={{ fontSize: 13, color: D.ink2, fontWeight: '600' }}>
                 Price: {summarizePrices(p)}
                 {p.included_super_interests !== null && p.included_super_interests !== undefined
-                  ? '  ·  Includes ' + p.included_super_interests + ' Super Interests/mo'
+                  ? '  ·  Includes ' + p.included_super_interests + ' Super messages/mo'
                   : ''}
               </Text>
             </View>

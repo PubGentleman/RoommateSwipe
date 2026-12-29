@@ -792,7 +792,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const handleCardInterest = async (l: WebListing, superInterest: boolean) => {
     if (!authUser?.id) {
       // Option H1 browse-before-signup: high-intent actions prompt a free account instead of silently doing nothing.
-      notify(superInterest ? 'Create a free account to send a Super Interest to this host.' : 'Create a free account to tell this host you are interested.');
+      notify(superInterest ? 'Create a free account to send a Super message to this host.' : 'Create a free account to tell this host you are interested.');
       try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ }
       return;
     }
@@ -842,7 +842,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       notify(res.message || 'Could not send interest right now.');
       return;
     }
-    notify(superInterest ? 'Super Interest sent!' : 'Interest sent to host!');
+    notify(superInterest ? 'Super message sent!' : 'Interest sent to host!');
   };
   const openFilters = () => setFiltersOpen(true);
   const openAi = () => nav.navigate('WebAIAssistant' as any);

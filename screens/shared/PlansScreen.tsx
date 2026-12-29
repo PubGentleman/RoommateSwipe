@@ -9,6 +9,8 @@ import type { ProfileStackParamList } from '../../navigation/ProfileStackNavigat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
+import { SuperMessagePlanChart } from '../../components/superMessage/SuperMessagePlanChart';
+import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { StorageService } from '../../utils/storage';
 import * as Haptics from 'expo-haptics';
@@ -860,6 +862,7 @@ const RenterFreePlansScreen = () => {
             <Text style={{ marginLeft: 10, fontSize: 15, color: theme.text, flex: 1 }}>{line}</Text>
           </View>
         ))}
+        <SuperMessagePlanChart audience="renter" chargingEnabled={false} />
         <Text style={{ fontSize: 14, lineHeight: 19, color: theme.textFaint, marginTop: 12 }}>{RENTER_FREE_NOW_COPY}</Text>
       </ScrollView>
     </View>

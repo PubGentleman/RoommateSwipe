@@ -9,6 +9,7 @@ import { livePlanFor, mapStripeStatus, cycleFromStripeSubscription, periodEndFro
 import { BOOST_TIERS, BOOST_PACK_CATALOG, isBoostType } from './boosts.ts';
 import { PROFILE_BOOST_TIERS, SUPER_INTEREST_PACKS, RENTER_DAY_PASS, MESSAGE_CREDIT_PACKS } from './renterMonetization.ts';
 import { handleIdentityEvent, type IdentityStripeApi } from './identityChecks.ts';
+import { getSuperMessagePack } from './superMessageCatalog.ts';
 
 export type EventResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): EventResult => ({ status: 200, body: { received: true, ...extra } });
@@ -140,6 +141,22 @@ async function onCheckoutCompleted(event: any, admin: any): Promise<EventResult>
   const session = event.data.object;
   const meta = session.metadata || {};
   if (isRenterOneOffPurchaseType(meta.type)) return ok({ skipped: 'renter_one_off_not_sold' });
+
+  if (meta.purchase_type === 'super_message_pack') {
+    const pack = getSuperMessagePack(String(meta.pack_id || ''));
+    const userId = String(meta.user_id || meta.supabase_user_id || session.client_reference_id || '');
+    if (!pack || !UUID.test(userId)) return ok({ skipped: 'invalid_super_message_pack_metadata' });
+    const { data, error } = await admin.rpc('grant_super_message_pack_credits', {
+      p_user_id: userId,
+      p_pack_id: pack.id,
+      p_quantity: pack.credits,
+      p_amount_cents: pack.priceCents,
+      p_provider: 'stripe',
+      p_idempotency_key: `stripe:${session.id}`,
+    });
+    if (error) throw error;
+    return ok({ applied: { super_message_pack: pack.id, result: data } });
+  }
 
   if (session.mode === 'subscription') {
     // Plan state arrives with customer.subscription.created/updated; here we only make sure the

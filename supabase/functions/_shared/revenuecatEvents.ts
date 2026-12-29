@@ -6,6 +6,7 @@
  */
 import { livePlanFor, type LivePlan } from './billing.ts';
 import { RENTER_PAID_PLANS } from './pricing.ts';
+import { getSuperMessagePack } from './superMessageCatalog.ts';
 
 export type RcResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): RcResult => ({ status: 200, body: { ok: true, ...extra } });
@@ -76,6 +77,22 @@ async function process(type: string, event: any, admin: any): Promise<RcResult> 
     if (m && (!best || rank(m.plan) > rank(best.plan))) best = m;
   }
   const productId = String((type === 'PRODUCT_CHANGE' && event.new_product_id) ? event.new_product_id : (event.product_id ?? ''));
+  const superPack = getSuperMessagePack(productId);
+  if (superPack && (type === 'NON_RENEWING_PURCHASE' || type === 'INITIAL_PURCHASE')) {
+    const provider = String(event.store || '').toUpperCase() === 'PLAY_STORE' ? 'google' : 'apple';
+    const idem = `rc:${String(event.transaction_id || event.id || Date.now())}`;
+    const { data, error } = await admin.rpc('grant_super_message_pack_credits', {
+      p_user_id: userId,
+      p_pack_id: superPack.id,
+      p_quantity: superPack.credits,
+      p_amount_cents: superPack.priceCents,
+      p_provider: provider,
+      p_idempotency_key: idem,
+    });
+    if (error) throw error;
+    return ok({ event: type, applied: { super_message_pack: superPack.id, result: data } });
+  }
+
   const productRenter = RENTER_PRODUCTS[productId] ?? null;
 
   // Renter plan events (Plus / Elite) never touch subscriptions / host plans.

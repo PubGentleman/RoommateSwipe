@@ -37,6 +37,8 @@ import { reconcileInquiryConversations, isLocalInterestConvId , filterVisibleCon
 import { HOST_D3, filterHostMessages, type HostMessageFilter } from '../../utils/hostTabsD3';
 import { startListingInquiry } from '../../services/listingInquiryService';
 import { chatParamsForMatch } from '../../utils/chatRoute';
+import { SuperMessageRequestsPanel } from '../../components/superMessage/SuperMessageRequestsPanel';
+import { listMySuperMessageRequests, listMySentSuperMessages, type SuperMessageRequestItem, type SentSuperMessageItem } from '../../services/superMessageService';
 
 import { palette } from '../../constants/tokens';
 function safeDate(value: any): Date {
@@ -106,6 +108,23 @@ export const MessagesScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [inboxSegment, setInboxSegment] = useState<'chats' | 'requests'>('chats');
+  const [superRequests, setSuperRequests] = useState<SuperMessageRequestItem[]>([]);
+  const [undeliveredSent, setUndeliveredSent] = useState<SentSuperMessageItem[]>([]);
+  const [superReqLoading, setSuperReqLoading] = useState(false);
+
+  const loadSuperRequests = async () => {
+    if (!user?.id) return;
+    setSuperReqLoading(true);
+    try {
+      const [reqs, sent] = await Promise.all([listMySuperMessageRequests(), listMySentSuperMessages()]);
+      setSuperRequests(reqs);
+      setUndeliveredSent(sent.filter((s) => s.status === 'undelivered' && s.creditReturned));
+    } finally {
+      setSuperReqLoading(false);
+    }
+  };
+  useEffect(() => { void loadSuperRequests(); }, [user?.id]);
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [messageResults, setMessageResults] = useState<any[]>([]);
   const [groupMessageResults, setGroupMessageResults] = useState<any[]>([]);
@@ -680,11 +699,11 @@ export const MessagesScreen = () => {
         <View style={styles.inquiryConvInfo}>
           <View style={styles.inquiryConvTop}>
             <Text style={styles.inquiryConvTitle} numberOfLines={1}>
-              {item.listingTitle || 'Super Interest'}
+              {item.listingTitle || 'Super message'}
             </Text>
             <View style={styles.superInterestConvBadge}>
               <Feather name="star" size={10} color="#FFD700" />
-              <Text style={styles.superInterestConvBadgeText}>Super Interest</Text>
+              <Text style={styles.superInterestConvBadgeText}>Super message</Text>
             </View>
           </View>
           <Text style={styles.inquiryConvPrice}>
@@ -825,7 +844,7 @@ export const MessagesScreen = () => {
               {convMatchType === 'super_interest' ? (
                 <View style={[styles.matchTag, { backgroundColor: 'rgba(255,215,0,0.12)' }]}>
                   <Feather name="zap" size={9} color="#FFD700" />
-                  <Text style={[styles.matchTagText, { color: '#FFD700' }]}>Super Interest</Text>
+                  <Text style={[styles.matchTagText, { color: '#FFD700' }]}>Super message</Text>
                 </View>
               ) : null}
             </View>
@@ -925,7 +944,48 @@ export const MessagesScreen = () => {
 
     return (
       <View>
-        {showAI ? (
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }} testID="messages-segment-bar">
+          <Pressable
+            onPress={() => setInboxSegment('chats')}
+            style={{
+              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: inboxSegment === 'chats' ? '#FF5A4A' : '#FFFFFF',
+              borderWidth: 1, borderColor: inboxSegment === 'chats' ? '#FF5A4A' : '#E5E7EB',
+            }}
+            testID="messages-tab-chats"
+          >
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Chats</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setInboxSegment('requests')}
+            style={{
+              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
+              backgroundColor: inboxSegment === 'requests' ? '#FF5A4A' : '#FFFFFF',
+              borderWidth: 1, borderColor: inboxSegment === 'requests' ? '#FF5A4A' : '#E5E7EB',
+            }}
+            testID="messages-tab-requests"
+          >
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Requests</Text>
+            {superRequests.length > 0 ? (
+              <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: inboxSegment === 'requests' ? '#111111' : '#FFE9E6', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: inboxSegment === 'requests' ? '#FFFFFF' : '#111111' }}>{superRequests.length}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
+        {inboxSegment === 'requests' ? (
+          <SuperMessageRequestsPanel
+            requests={superRequests}
+            undeliveredSent={undeliveredSent}
+            loading={superReqLoading}
+            onRefresh={() => { void loadSuperRequests(); }}
+            onOpenChat={(matchId, senderName) => {
+              setInboxSegment('chats');
+              try { (navigation as any).navigate('Chat', { matchId, participantName: senderName }); } catch { /* ignore */ }
+            }}
+          />
+        ) : null}
+        {inboxSegment === 'chats' && showAI ? (
           <Pressable
             style={styles.aiConvRow}
             onPress={handleAIAssistantPress}
