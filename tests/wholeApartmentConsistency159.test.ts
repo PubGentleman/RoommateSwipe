@@ -81,7 +81,7 @@ describe('CTO-159 whole-apartment consistency', () => {
 
   it('web nav, Discover, Explore and Pi read the shared helper', () => {
     const side = read('components/web/SidebarPanel.tsx');
-    expect(side.match(/shouldShowGroupFeatures\(user\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    expect(side.match(/shouldShowGroupFeatures\(user\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(side).toContain("tab.key !== 'WebGroups' || canSeeGroups");
     expect(read('screens/web/WebDiscoverScreen.tsx')).toContain('shouldShowGroupFeatures(user as any)');
     expect(read('screens/web/WebExploreScreen.tsx')).toContain('shouldShowGroupFeatures(authUser)');

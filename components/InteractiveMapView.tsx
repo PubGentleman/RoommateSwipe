@@ -112,7 +112,7 @@ html,body,#map{width:100%;height:100%;background:${mapBg}}
 .draw-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:rgba(108,92,231,0.9);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;font-weight:600;pointer-events:none;white-space:nowrap}
 .draw-result{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:999;background:${drawResultBg};color:${drawResultText};padding:8px 16px;border-radius:20px;font-size:13px;font-family:-apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 2px 8px ${markerShadow}}
 .draw-result button{background:none;border:none;color:${accentColor};font-weight:700;cursor:pointer;font-size:13px;font-family:-apple-system,system-ui,sans-serif}
-.cluster-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:${purpleColor};color:#fff;font-weight:800;font-size:14px;font-family:-apple-system,system-ui,sans-serif;border:3px solid rgba(108,92,231,0.3);cursor:pointer;transition:transform 0.15s ease}
+.cluster-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:${accentColor};color:#111111;border:3px solid #fff;box-shadow:0 0 0 4px rgba(255,90,74,.28);font-weight:800;font-size:14px;font-family:-apple-system,system-ui,sans-serif;border:3px solid rgba(108,92,231,0.3);cursor:pointer;transition:transform 0.15s ease}
 .cluster-icon:hover{transform:scale(1.1)}
 </style>
 </head><body>
@@ -216,7 +216,9 @@ function initMap(){
   window._clusterGroup=clusterGroup;
   if(markers.length>1){
     var bounds=L.latLngBounds(markers.map(function(m){return[m.lat,m.lng]}));
-    _map.fitBounds(bounds,{padding:[40,40]});
+    _map.fitBounds(bounds,{padding:[48,48],maxZoom:15});
+  } else if(markers.length===1){
+    _map.setView([markers[0].lat,markers[0].lng],15);
   }
   _map.on('click',function(e){
     if(_drawMode){
