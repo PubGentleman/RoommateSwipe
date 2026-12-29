@@ -57,7 +57,7 @@ export interface GateDecision {
 
 const ACTION_RULES: Record<GatedAction, { feature: string; requiredTier: ProfileTier; allowed: (s: ReturnType<typeof getProfileGateStatus>) => boolean }> = {
   swipe: { feature: 'Swiping', requiredTier: 'silver', allowed: (s) => s.canSwipe },
-  super_interest: { feature: 'Super Interests', requiredTier: 'gold', allowed: (s) => s.canSuperLike },
+  super_interest: { feature: 'Super messages', requiredTier: 'gold', allowed: (s) => s.canSuperLike },
   save_listing: { feature: 'Saving Listings', requiredTier: 'silver', allowed: (s) => s.canSave },
 };
 
