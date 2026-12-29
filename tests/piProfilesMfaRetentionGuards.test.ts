@@ -70,7 +70,7 @@ describe('Pi profiles — Legal backups line and no copies of pi_private outside
   it('no code path pg_dumps, CSV-exports, or copies the pi_private schema (only the admin bulk ZIP)', () => {
     const files = execSync("git ls-files", { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
       .filter((f) => /\.(ts|tsx|js|mjs|cjs|py|sh|sql|yml|yaml|toml)$/.test(f))
-      .filter((f) => !f.startsWith('supabase/migrations/rollbacks/'));
+      .filter((f) => !f.startsWith('supabase/migrations/rollbacks/') && f !== 'tests/piProfilesMfaRetentionGuards.test.ts');
     const offenders: string[] = [];
     for (const f of files) {
       const s = fs.readFileSync(path.join(root, f), 'utf8');
