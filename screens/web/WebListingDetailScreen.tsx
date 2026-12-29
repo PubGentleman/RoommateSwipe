@@ -536,9 +536,14 @@ export default function WebListingDetailScreen() {
                     liveInAttested={property.liveInAttested}
                     hostLivesIn={property.hostLivesIn}
                     liveInPrefSuspended={property.liveInPrefSuspended}
-                    preferredTenantGender={property.sharedHomeGenderPref}
-                  />
+                    preferredTenantGender={property.sharedHomeGenderPref} showFootnote={false} />
       </View>
+      <SharedHomePreferencePublicBadge
+                    listingType={property.listing_type ?? (property as any).listingType}
+                    liveInAttested={property.liveInAttested}
+                    hostLivesIn={property.hostLivesIn}
+                    liveInPrefSuspended={property.liveInPrefSuspended}
+                    preferredTenantGender={property.sharedHomeGenderPref} footnoteOnly />
       {(upfront || freshness || detailInterestCount > 0) ? (
         <View style={{ marginTop: 10 }}>
           <ApartmentCardMetaBadges upfrontCostTag={upfront} freshnessBadge={freshness} interestCount={detailInterestCount} testIDPrefix="apt-detail-meta" />
@@ -890,13 +895,7 @@ export default function WebListingDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <ListingTypeTag label={typeTag} />
               {property.hostLivesIn ? <Text style={st.hostLives}>Host lives here</Text> : null}
-                  <SharedHomePreferencePublicBadge
-                    listingType={property.listing_type ?? (property as any).listingType}
-                    liveInAttested={property.liveInAttested}
-                    hostLivesIn={property.hostLivesIn}
-                    liveInPrefSuspended={property.liveInPrefSuspended}
-                    preferredTenantGender={property.sharedHomeGenderPref}
-                   showFootnote={false} />
+
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable onPress={() => { void onShareListing(); }} accessibilityRole="button" accessibilityLabel="Share listing" style={st.iconBtn}>

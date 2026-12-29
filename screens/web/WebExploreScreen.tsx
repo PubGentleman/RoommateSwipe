@@ -1238,6 +1238,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   roomType: l.type, roomTypeRaw: l.roomTypeRaw, listingType: l.listingType,
                   address: l.address, neighborhood: l.transitNeighborhood ?? l.neighborhood, city: l.city, lat: l.lat, lng: l.lng, transitInfo: l.transitInfo,
                   amenities: l.amenityIds, description: l.description, noFee: l.noFee, brokerFee: l.brokerFee, boosted: l.boosted,
+                  hostLivesIn: l.hostLivesIn, liveInAttested: l.liveInAttested, liveInPrefSuspended: l.liveInPrefSuspended, sharedHomeGenderPref: l.sharedHomeGenderPref,
                 }}
                 desktop={!compactMobile}
                 saved={saved.includes(l.id)}

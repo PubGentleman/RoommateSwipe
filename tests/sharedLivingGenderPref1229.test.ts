@@ -260,7 +260,7 @@ describe('CTO-223: Fair Housing proof — NEVER on non-live-in listings, whole u
 
   it('report reason host_does_not_live_here is wired and migration clears preference pending staff review', () => {
     expect(LISTING_REPORT_REASONS.map((r) => r.id)).toContain(REPORT_REASON_HOST_NOT_LIVE_IN);
-    const mig = read('supabase/migrations/20261229180000_shared_living_gender_pref.sql');
+    const mig = read('supabase/migrations/20261229190000_shared_living_gender_pref.sql');
     expect(mig).toContain("listing_type = 'room_in_host_home'");
     expect(mig).toContain('live_in_attested is true');
     expect(mig).toContain('live_in_attestation_logs');
@@ -268,7 +268,7 @@ describe('CTO-223: Fair Housing proof — NEVER on non-live-in listings, whole u
     expect(mig).toContain("'host_does_not_live_here'");
     expect(mig).toContain("'gender_nonbinary_enabled'");
     expect(LIVE_IN_ATTESTATION_VERSION).toBe('2026-12-29.v1');
-    const rb = read('supabase/migrations/rollbacks/20261229180000_shared_living_gender_pref.rollback.sql');
+    const rb = read('supabase/migrations/rollbacks/20261229190000_shared_living_gender_pref.rollback.sql');
     expect(rb).toContain('DROP TABLE IF EXISTS public.live_in_attestation_logs');
     expect(rb).toContain('DROP FUNCTION IF EXISTS public.filter_host_deck_candidates');
   });

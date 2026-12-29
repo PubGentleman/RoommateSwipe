@@ -230,9 +230,10 @@ interface Props {
   genderPref?: string;
   onGenderPrefChange?: (next: string) => void;
   userId?: string | null;
+  onSelfGenderSaved?: (gender: string | null) => void | Promise<void>;
 }
 
-export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress, genderPref = 'any', onGenderPrefChange, userId }) => {
+export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress, genderPref = 'any', onGenderPrefChange, userId, onSelfGenderSaved }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   // CTO-65: renters are free; every filter is open. Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): the lifestyle
@@ -386,6 +387,7 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
                 value={genderPref}
                 onChange={onGenderPrefChange}
                 userId={userId}
+                onSelfGenderSaved={onSelfGenderSaved}
                 testIDPrefix="native-roommates-gender-pref"
               />
             </View>

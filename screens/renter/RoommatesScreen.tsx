@@ -244,7 +244,7 @@ const RoommatesScreenInner = () => {
   const renterAccess = useRenterAccess();   // paid renter plans (Elite extras); inert while RENTER_PAYWALL_ENABLED is OFF
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
-  const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
+  const { user, applyLocalProfileData, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { refreshUnreadCount } = useNotificationContext();
@@ -1768,6 +1768,7 @@ const RoommatesScreenInner = () => {
         genderPref={genderPref}
         onGenderPrefChange={handleGenderPrefChange}
         userId={user?.id}
+        onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
           visible={showFilterSheet}
           onClose={() => setShowFilterSheet(false)}
           onApply={handleApplyFilters}

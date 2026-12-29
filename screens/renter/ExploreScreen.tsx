@@ -3598,9 +3598,14 @@ const NativeExploreScreen = () => {
                       liveInAttested={selectedProperty.liveInAttested}
                       hostLivesIn={selectedProperty.hostLivesIn}
                       liveInPrefSuspended={selectedProperty.liveInPrefSuspended}
-                      preferredTenantGender={selectedProperty.sharedHomeGenderPref}
-                    />
+                      preferredTenantGender={selectedProperty.sharedHomeGenderPref} showFootnote={false} />
                         </View>
+      <SharedHomePreferencePublicBadge
+                      listingType={selectedProperty.listing_type}
+                      liveInAttested={selectedProperty.liveInAttested}
+                      hostLivesIn={selectedProperty.hostLivesIn}
+                      liveInPrefSuspended={selectedProperty.liveInPrefSuspended}
+                      preferredTenantGender={selectedProperty.sharedHomeGenderPref} footnoteOnly />
                         {(aptUpfront || aptFresh || aptInterest > 0) ? (
                           <View style={{ marginTop: 10 }}>
                             <ApartmentCardMetaBadges upfrontCostTag={aptUpfront} freshnessBadge={aptFresh} interestCount={aptInterest} isDark={isDark} testIDPrefix="apt-detail-native-meta" />

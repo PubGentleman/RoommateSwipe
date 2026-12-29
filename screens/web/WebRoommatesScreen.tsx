@@ -228,7 +228,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const [piCard, setPiCard] = useState<RoommateCard | null>(null);
   const Wrap: React.ComponentType<any> = embedded ? React.Fragment : WebPage;
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
+  const { user, applyLocalProfileData } = useAuth();
   const { guard: guardProfileGate, gateModal } = useWebProfileGate();
   const { width } = useWindowDimensions();
   const cols = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
@@ -822,6 +822,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   value={genderPref}
                   onChange={handleGenderPrefChange}
                   userId={user?.id}
+                  onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
                   compact
                   testIDPrefix='mobile-roommates-gender-pref'
                 />
@@ -943,6 +944,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   value={genderPref}
                   onChange={handleGenderPrefChange}
                   userId={user?.id}
+                  onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
                   testIDPrefix="web-roommates-gender-pref"
                 />
               </View>

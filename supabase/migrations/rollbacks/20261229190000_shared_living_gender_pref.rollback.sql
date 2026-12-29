@@ -1,4 +1,4 @@
--- Rollback for 20261229180000_shared_living_gender_pref.sql
+-- Rollback for 20261229190000_shared_living_gender_pref.sql
 BEGIN;
 
 -- 1. Drop new RPC and triggers
