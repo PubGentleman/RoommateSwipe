@@ -46,6 +46,17 @@ if [ ! -f 'functions/_expo/static/[[path]].js' ]; then
   exit 1
 fi
 
+# CTO-221: Mapbox public token for map tiles. Read from the environment only (never committed).
+# If unset, the build still succeeds and every map uses the previous OpenStreetMap tiles.
+if [ -z "${EXPO_PUBLIC_MAPBOX_TOKEN:-}" ]; then
+  echo "WARN: EXPO_PUBLIC_MAPBOX_TOKEN is unset; maps will use OpenStreetMap tiles." >&2
+else
+  case "$EXPO_PUBLIC_MAPBOX_TOKEN" in
+    pk.*) echo "build-web: Mapbox public token present (maps use Mapbox tiles with OpenStreetMap fallback)." ;;
+    *) echo "ERROR: EXPO_PUBLIC_MAPBOX_TOKEN must be a public pk.* token." >&2; exit 1 ;;
+  esac
+fi
+
 npx expo export --clear --platform web --output-dir dist
 node scripts/postexport-fix-assets.js dist
 node scripts/apply-site-config.js dist

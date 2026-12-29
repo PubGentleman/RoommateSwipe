@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View, Text, Pressable, StyleProp, ViewStyle } from 'react-native';
 
 import { palette } from '../../constants/tokens';
+import {
+  MAPBOX_ATTRIBUTION_HTML, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, checkMapboxTile, currentTileProvider, mapboxTileTemplate, probeMapbox, subscribeTileProvider,
+} from '../../utils/mapTiles';
 declare global {
   interface Window {
     google?: any;
@@ -136,6 +139,34 @@ export function clusterBubbleHtml(count: number, coral: string = palette.coral):
   return '<div class="rhome-osm-cluster" data-count="' + count + '" style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:' + coral + ';border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,90,74,.28),0 2px 6px rgba(0,0,0,.3);color:#111111;font:800 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">' + count + '</div>';
 }
 
+/**
+ * CTO-221: base tiles are Mapbox light-v11 raster tiles (256px) when EXPO_PUBLIC_MAPBOX_TOKEN is set; otherwise, or when
+ * Mapbox answers 401/403/429, the previous OpenStreetMap tiles. Pins, clusters and fit-to-results are unchanged.
+ */
+function addBaseTiles(L: any, map: any) {
+  let layer: any = null;
+  let provider: string | null = null;
+  let unsub: (() => void) | null = null;
+  const apply = () => {
+    const next = currentTileProvider();
+    if (next === provider) return;
+    provider = next;
+    if (layer) { try { map.removeLayer(layer); } catch { /* ignore */ } }
+    try { map.attributionControl?.setPrefix(false); } catch { /* ignore */ }
+    if (next === 'mapbox') {
+      layer = L.tileLayer(mapboxTileTemplate(), { maxZoom: 19, tileSize: 256, attribution: MAPBOX_ATTRIBUTION_HTML }).addTo(map);
+      layer.on('tileerror', (ev: any) => { checkMapboxTile(ev?.tile?.src); });
+      probeMapbox();
+    } else {
+      layer = L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION_HTML }).addTo(map);
+    }
+    try { map.attributionControl?.setPrefix(false); } catch { /* ignore */ }
+  };
+  apply();
+  unsub = subscribeTileProvider(() => { try { if (map._loaded || map._container) apply(); } catch { /* ignore */ } });
+  map.on('unload', () => { try { unsub?.(); } catch { /* ignore */ } });
+}
+
 export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitPins = false }: Props) {
   const containerRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
@@ -157,10 +188,7 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
         if (isCancelled() || !containerRef.current || osmMapRef.current) return;
         const c = center || DEFAULT_CENTER;
         osmMapRef.current = L.map(containerRef.current, { zoomControl: true }).setView([c.lat, c.lng], zoom);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        }).addTo(osmMapRef.current);
+        addBaseTiles(L, osmMapRef.current);
         setEngine('osm');
         setMapOpenTick((v) => v + 1);
       })
