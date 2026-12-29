@@ -14,6 +14,7 @@ import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../component
 import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
+import HostGroupInvitesScreen from '../screens/host/HostGroupInvitesScreen';
 import { HostMobileShellProvider } from '../components/host/HostChrome';
 import { HostRoommatesDeckD3 } from '../components/host/HostRoommatesDeckD3';
 import { HostGroupsDeckD3 } from '../components/host/HostGroupsDeckD3';
@@ -98,6 +99,8 @@ export type HostDashboardStackParamList = {
   ListingBoost: { listingId: string };
   GroupMatches: { listingId?: string; listing?: any } | undefined;
   CompanyFillPipeline: undefined;
+  TeamManagement: undefined;
+  HostGroupInvites: undefined;
   CompanyListingAI: { listingId: string; autoRunPairing?: boolean };
   BrowseRenters: { targetListingId?: string; listingId?: string } | undefined;
   RenterProfileDetail: { renter: any };
@@ -185,6 +188,7 @@ function DashboardStackNavigator({ initialRouteName = 'DashboardMain' }: { initi
       <DashboardStack.Screen name="ListingBoost" component={ListingBoostScreen} />
       <DashboardStack.Screen name="GroupMatches" component={HostGroupMatchesScreen} />
       <DashboardStack.Screen name="CompanyFillPipeline" component={CompanyFillPipelineScreen} />
+      <DashboardStack.Screen name="TeamManagement" component={TeamManagementScreen} />
       <DashboardStack.Screen name="CompanyListingAI" component={CompanyListingAIScreen} />
       <DashboardStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
       <DashboardStack.Screen name="RenterProfileDetail" component={RenterProfileDetailScreen} />
@@ -203,6 +207,7 @@ function DashboardStackNavigator({ initialRouteName = 'DashboardMain' }: { initi
       <DashboardStack.Screen name="Verification" component={VerificationScreen} />
       <DashboardStack.Screen name="RenterCompatibility" component={RenterCompatibilityScreen} />
       <DashboardStack.Screen name="BrowseRenterGroups" component={BrowseRenterGroupsScreen} />
+      <DashboardStack.Screen name="HostGroupInvites" component={HostGroupInvitesScreen} />
       <DashboardStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />
     </DashboardStack.Navigator>
   );

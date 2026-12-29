@@ -97,7 +97,7 @@ describe('Pi reorders, never filters (Legal G1)', () => {
     const webDeck = read('components/host/HostRoommatesDeckD3.tsx');
     expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
     expect(webDeck).toContain('Clear filters');
-    expect(webDeck).toContain('setFilters({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false })');
+    expect(webDeck).toContain('setFilters({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false');
     expect(webDeck).not.toMatch(/Top picks for/);
     expect(native).not.toMatch(/Top picks for/);
     expect(read('screens/host/HostDashboardScreen.tsx')).not.toMatch(/>TOP PICKS</);

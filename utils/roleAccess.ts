@@ -158,7 +158,7 @@ const HOST_SIDE_ROUTES = names(`
   WebHostDashboard WebHostAnalytics WebHostInquiries WebHostListingDetail WebHostReviews WebMyListings WebApplications
   WebCreateListing WebBoostManagement WebBoostPacks WebListingBoost WebListingPerformance WebComparativeInsights
   WebInquiryTrends WebRevenueOverview WebInterestedUsers WebHostBrowseRenters WebGroupMatches WebGroupOutreach
-  WebBrowseRenterGroups WebPiGroups WebPiGroupDetail WebHostShowings WebHostInviteGroups WebTeamManagement
+  WebBrowseRenterGroups WebPiGroups WebPiGroupDetail WebHostShowings WebHostInviteGroups WebHostGroupInvites WebTeamManagement
   WebRenterGroupDetail
 `);
 
