@@ -44,11 +44,12 @@ describe('host gender display', () => {
       'screens/host/HostInquiriesScreen.tsx',
       'screens/web/WebHostInquiriesScreen.tsx',
       'screens/web/WebInterestedUsersScreen.tsx',
-      'screens/shared/ChatScreen.tsx',
-      'screens/web/WebChatScreen.tsx',
-      'screens/shared/MessagesScreen.tsx',
-      'screens/web/WebMessagesScreen.tsx',
     ]) expect(read(f), f).toMatch(/<HostRenterGender\s/);
+    for (const f of ['screens/shared/ChatScreen.tsx', 'screens/web/WebChatScreen.tsx', 'screens/web/WebMessagesScreen.tsx']) {
+      expect(read(f), f).toMatch(/<ThreadContextLines/);
+    }
+    // Spec 09 addendum: gender never appears in inbox rows.
+    expect(read('screens/shared/MessagesScreen.tsx')).not.toMatch(/<HostRenterGender\s/);
   });
 
   it('stays out of host ranking and AI components', () => {

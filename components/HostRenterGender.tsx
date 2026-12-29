@@ -51,7 +51,8 @@ function requestGender(id: string): Promise<string | null> {
   });
 }
 
-export function HostRenterGender({ renterId, style, prefix, testID = 'host-renter-gender' }: {
+export function HostRenterGender({ renterId, style, prefix, testID = 'host-renter-gender', onText }: {
+  onText?: (text: string | null) => void;
   prefix?: string;
   renterId?: string | null;
   style?: StyleProp<TextStyle>;
@@ -74,8 +75,13 @@ export function HostRenterGender({ renterId, style, prefix, testID = 'host-rente
     return () => { cancelled = true; };
   }, [viewerId, renterId, isHost, key]);
 
-  if (!isHost || !loaded || loaded.key !== key || !loaded.text) return null;
-  return <Text testID={testID} style={[{ fontSize: 14, lineHeight: 20, color: '#5F6368' }, style]}>{(prefix ?? '') + loaded.text}</Text>;
+  const shown = isHost && loaded && loaded.key === key ? loaded.text : null;
+  const onTextRef = React.useRef(onText);
+  onTextRef.current = onText;
+  useEffect(() => { onTextRef.current?.(shown); }, [shown]);
+
+  if (!shown) return null;
+  return <Text testID={testID} style={[{ fontSize: 14, lineHeight: 20, color: '#5F6368' }, style]}>{(prefix ?? '') + shown}</Text>;
 }
 
 /** Display-only gender lines for the group deck. The server omits gender for other hosts. */
