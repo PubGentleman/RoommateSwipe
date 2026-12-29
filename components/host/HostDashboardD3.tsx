@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Linking, Modal } from 'react-native';
 import {
   View,
   Text,
@@ -25,6 +26,9 @@ import { getFeedEvents, type FeedEvent } from '../../services/activityFeedServic
 import { applyActiveListingsToSidebarCache } from '../../services/sidebarService';
 import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
 import { firstNameOf } from '../../utils/displayName';
+import { ReviewPromptBanner } from '../ReviewPromptBanner';
+import { HostReviewsScreen } from '../../screens/shared/HostReviewsScreen';
+import type { ReviewPrompt } from '../../services/reviewPromptService';
 import {
   HOST_D3,
   computeHostSetupChecklist,
@@ -104,6 +108,8 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [showHostReviews, setShowHostReviews] = useState(false);
+  const [firstListingHintDismissed, setFirstListingHintDismissed] = useState(false);
   const [listings, setListings] = useState<DashListing[]>([]);
   const [inquiries, setInquiries] = useState<DashInquiry[]>([]);
   const [claimsUsed, setClaimsUsed] = useState<number>(0);
@@ -262,6 +268,9 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
     [user, listings]
   );
 
+
+  const hostHasListing = listings.length > 0;
+
   const firstName = firstNameOf((user as any)?.firstName || (user as any)?.name || (user as any)?.display_name) || 'there';
 
   const navToCreateListing = (listingId?: string) => {
@@ -285,6 +294,12 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
     try {
       if (useWebRoutes) navigation.navigate('WebHostPricing' as any);
       else navigation.navigate('HostSubscription' as any);
+    } catch { /* no-op */ }
+  };
+
+  const go = (web: string, native: string, params?: any) => {
+    try {
+      navigation.navigate((useWebRoutes ? web : native) as any, params);
     } catch { /* no-op */ }
   };
 
@@ -376,6 +391,53 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
       setBusyInquiryId(null);
     }
   };
+
+
+  const hostType = String((user as any)?.hostType || (user as any)?.host_type || 'individual');
+  const identityVerified = !!(user as any)?.identity_verified || !!(user as any)?.verification?.government_id?.verified;
+  const tool = (id: string, label: string, icon: keyof typeof Feather.glyphMap, onPress: () => void) => (
+    <Pressable
+      key={id}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={'host-tool-' + id}
+      style={st.quickBtn}
+    >
+      <Feather name={icon} size={16} color={HOST_D3.ink} />
+      <Text style={st.quickBtnText}>{label}</Text>
+    </Pressable>
+  );
+  const toolsCard = (
+    <View style={st.card} testID="host-dashboard-tools">
+      <Text style={st.sectionTitle}>Host tools</Text>
+      <View style={[st.quickGrid, { marginTop: 12 }]}>
+        {tool('listings', 'My listings', 'grid', () => go('WebMyListings', 'MyListings'))}
+        {tool('inquiries', 'Inquiries', 'inbox', navToInquiries)}
+        {tool('tours', 'Tour availability', 'calendar', navToInquiries)}
+        {tool('analytics', 'Analytics', 'bar-chart-2', () => go('WebHostAnalytics', 'Analytics'))}
+        {tool('trends', 'Inquiry trends', 'trending-up', () => go('WebInquiryTrends', 'InquiryTrends'))}
+        {tool('boosts', 'Boosts', 'zap', () => go('WebBoostManagement', 'BoostManagement'))}
+        {tool('plans', 'Plans', 'star', navToPlan)}
+        {tool('reviews', 'Reviews', 'message-square', () => {
+          if (useWebRoutes) go('WebHostReviews', 'WebHostReviews');
+          else setShowHostReviews(true);
+        })}
+        {tool('notifications', 'Notifications', 'bell', () => go('WebNotifications', 'Notifications'))}
+        {tool('verification', 'Verification', 'shield', () => go('WebVerification', 'Verification'))}
+        {tool('invite-groups', 'Invite groups', 'users', () => go('WebHostGroupInvites', 'HostGroupInvites'))}
+        {tool('activity', 'Activity', 'activity', () => go('WebActivityFeed', 'ActivityFeed'))}
+        {tool('support', 'Support', 'headphones', () => {
+          Linking.openURL('mailto:support@rhomeapp.io?subject=' + encodeURIComponent('Support Request')).catch(() => {
+            if (Platform.OS !== 'web') Alert.alert('Support', 'Email support@rhomeapp.io');
+          });
+        })}
+        {hostType === 'agent' || hostType === 'company' ? tool('pi-groups', 'Pi matched groups', 'users', () => go('WebGroupMatches', 'PiMatchedGroups')) : null}
+        {hostType === 'company' ? tool('team', 'Team', 'briefcase', () => go('WebTeamManagement', 'TeamManagement')) : null}
+        {hostType === 'company' ? tool('pipeline', 'AI fill pipeline', 'layers', () => go('WebCompanyPipeline', 'CompanyFillPipeline')) : null}
+      </View>
+    </View>
+  );
 
   const listingsCard = (
     <View style={st.card} testID="host-dashboard-listings-card">
@@ -696,6 +758,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
   }
 
   return (
+    <>
     <ScrollView
       style={st.page}
       contentContainerStyle={[
@@ -712,6 +775,49 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
         <Text style={st.pageSub}>Welcome back, {firstName}</Text>
       </View>
 
+
+      <ReviewPromptBanner
+        onNavigateToReview={(prompt: ReviewPrompt) => {
+          if (prompt.type === 'renter') {
+            if (useWebRoutes) go('WebHostReviews', 'WebHostReviews');
+            else setShowHostReviews(true);
+          }
+        }}
+      />
+
+      {!identityVerified ? (
+        <Pressable
+          onPress={() => go('WebVerification', 'Verification')}
+          accessibilityRole="button"
+          accessibilityLabel="Verify your identity"
+          testID="host-dashboard-verify"
+          style={st.verifyBanner}
+        >
+          <Feather name="shield" size={18} color={HOST_D3.ink} />
+          <View style={{ flex: 1 }}>
+            <Text style={st.verifyTitle}>Verify your identity</Text>
+            <Text style={st.verifySub}>Optional ID check (identity only). Renters see an ID-checked badge.</Text>
+          </View>
+          <Feather name="chevron-right" size={16} color={HOST_D3.secondary} />
+        </Pressable>
+      ) : null}
+
+
+      {!loading && !hostHasListing && !firstListingHintDismissed ? (
+        <View style={st.firstListingHint} testID="host-first-listing-coach">
+          <View style={{ flex: 1 }}>
+            <Text style={st.verifyTitle}>Create Your First Listing</Text>
+            <Text style={st.verifySub}>Add photos, set your price, and start receiving inquiries from renters.</Text>
+          </View>
+          <Pressable onPress={() => navToCreateListing()} accessibilityRole="button" testID="host-first-listing-coach-cta" style={st.hintCta}>
+            <Text style={st.hintCtaText}>Add listing</Text>
+          </Pressable>
+          <Pressable onPress={() => setFirstListingHintDismissed(true)} accessibilityRole="button" accessibilityLabel="Dismiss first listing tip" testID="host-first-listing-coach-dismiss">
+            <Feather name="x" size={18} color={HOST_D3.secondary} />
+          </Pressable>
+        </View>
+      ) : null}
+
       {bannerMsg ? (
         <View style={st.feedbackBanner} testID="host-dashboard-feedback">
           <Text style={st.feedbackText}>{bannerMsg}</Text>
@@ -726,6 +832,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
           </View>
           {statsStrip}
           {planRow}
+          {toolsCard}
           <View style={st.twoCol}>
             <View style={{ flex: 1.2, minWidth: 0 }}>{setupCard}</View>
             <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
@@ -772,9 +879,20 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
           {statsStrip}
           {planRow}
           {setupCard}
+          {toolsCard}
         </View>
       )}
     </ScrollView>
+      {showHostReviews ? (
+        <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowHostReviews(false)}>
+          <HostReviewsScreen
+            hostId={user?.id || ''}
+            hostName={(user as any)?.name || 'Host'}
+            onClose={() => setShowHostReviews(false)}
+          />
+        </Modal>
+      ) : null}
+    </>
   );
 }
 
@@ -1286,11 +1404,27 @@ const st = StyleSheet.create({
   },
   quickGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     marginTop: 12,
   },
+  verifyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: HOST_D3.tint,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+  },
+  verifyTitle: { fontSize: 14, fontWeight: '700', color: HOST_D3.ink },
+  firstListingHint: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: HOST_D3.border, padding: 14, marginBottom: 12 },
+  hintCta: { minHeight: 40, borderRadius: 10, backgroundColor: HOST_D3.coral, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  hintCtaText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  verifySub: { fontSize: 13, color: HOST_D3.secondary, marginTop: 2 },
   quickBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '46%',
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,

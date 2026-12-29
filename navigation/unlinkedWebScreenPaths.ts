@@ -15,6 +15,7 @@ export const UNLINKED_WEB_SCREEN_PATHS = {
   WebForgotPassword: 'WebForgotPassword',
   WebGroupSetup: 'WebGroupSetup',
   WebHostAnalytics: 'WebHostAnalytics',
+  WebHostGroupInvites: 'WebHostGroupInvites',
   WebHostDashboard: 'WebHostDashboard',
   WebHostInquiries: 'WebHostInquiries',
   WebHostPublicProfile: 'WebHostPublicProfile',
