@@ -13,6 +13,9 @@
  * "Wheelchair access" is a building accessibility feature, not a trait of a person.
  */
 import { PLACES_AMENITY_IDS } from './amenityCatalog';
+import { HOST_FILTERS_ENABLED } from './hostFilters';
+
+export { HOST_FILTERS_ENABLED };
 
 export type PlacesPriceMode = 'total' | 'per_person';
 /** 0 = Studio, 1..3 = exactly that many, 4 = 4 or more. Multi-select (StreetEasy style). */
@@ -208,6 +211,10 @@ export function sanitizePlacesFilters(raw: unknown): PlacesFilterState {
     })(),
     sort: r.sort === 'price_low' || r.sort === 'price_high' ? r.sort : d.sort,
   };
+  if (!HOST_FILTERS_ENABLED) {
+    out.hostType = 'any';
+    out.minHostRating = null;
+  }
   if (keywordHasProtectedTrait(out.keyword)) out.keyword = '';
   if (r.amenities && typeof r.amenities === 'object' && !Array.isArray(r.amenities)) {
     for (const [id, imp] of Object.entries(r.amenities as Record<string, unknown>)) {
@@ -276,8 +283,8 @@ export function countActivePlacesFilters(state: PlacesFilterState): number {
   if (s.leaseLengths.length) n += 1;
   if (s.commuteMaxMin != null) n += 1;
   if (s.roomTypes.length) n += 1;
-  if (s.hostType !== 'any') n += 1;
-  if (s.minHostRating != null) n += 1;
+  if (HOST_FILTERS_ENABLED && s.hostType !== 'any') n += 1;
+  if (HOST_FILTERS_ENABLED && s.minHostRating != null) n += 1;
   n += mustHaveAmenities(s).length + niceToHaveAmenities(s).length;
   return n;
 }

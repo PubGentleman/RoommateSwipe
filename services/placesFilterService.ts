@@ -7,6 +7,7 @@
  * The fallback keeps the UI working before the migration is approved and applied.
  */
 import { supabase } from '../lib/supabase';
+import { HOST_FILTERS_ENABLED } from '../utils/placesFilters/hostFilters';
 import { LISTING_ANON_COLUMNS } from './listingService';
 import {
   COUNT_PLACES_RPC,
@@ -83,7 +84,7 @@ export async function searchPlaces(filters: PlacesFilterState, opts: PlacesQuery
     rpcKnownMissing = true;
   }
   let rows = await fetchVisibleListings(opts.excludeHostId);
-  if (filters.hostType !== 'any') rows = await attachHostTypes(rows);
+  if (HOST_FILTERS_ENABLED && filters.hostType !== 'any') rows = await attachHostTypes(rows);
   const matched = applyPlacesFiltersClient(rows, filters);
   const offset = Math.max(0, opts.offset ?? 0);
   const limit = Math.max(1, Math.min(opts.limit ?? 50, 200));
@@ -100,7 +101,7 @@ export async function countPlaces(filters: PlacesFilterState, opts: PlacesQueryO
     rpcKnownMissing = true;
   }
   let rows = await fetchVisibleListings(opts.excludeHostId);
-  if (filters.hostType !== 'any') rows = await attachHostTypes(rows);
+  if (HOST_FILTERS_ENABLED && filters.hostType !== 'any') rows = await attachHostTypes(rows);
   return { count: countPlacesClient(rows, filters), source: 'client_fallback' };
 }
 
