@@ -1,5 +1,6 @@
 import React from 'react';
 import { LegalDraftPage, LEGAL_LAST_UPDATED } from './_legalDraft';
+import { PiUpcomingPrivacySection } from '../../components/legal/PiUpcomingLegalSection';
 import { deletionPolicyParagraph } from '../../constants/deletionCopy';
 import { GENDER_PRIVACY_LINE } from '../../constants/genderFieldCopy';
 
@@ -73,6 +74,7 @@ export default function WebPrivacyPolicyScreen() {
       sections={SECTIONS}
       otherLabel="Read the Terms of Service"
       otherRoute="WebTermsOfService"
+      afterSections={<PiUpcomingPrivacySection />}
     />
   );
 }
