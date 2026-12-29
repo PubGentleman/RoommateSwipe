@@ -946,8 +946,8 @@ export default function WebMessagesScreen() {
                       participantId: activeConv?.isGroup ? undefined : otherUserId,
                       groupId: activeConv?.groupId || undefined,
                       listingId: activeConv?.listingId || undefined,
-                      participantName: activeConv?.isGroup ? undefined : (activeConv?.participant?.name || undefined),
-                      groupName: activeConv?.isGroup ? (activeConv?.participant?.name || undefined) : undefined,
+                      participantName: activeConv?.isGroup ? undefined : (displayNameOf(activeConv?.participant, '') || undefined),
+                      groupName: activeConv?.isGroup ? (displayNameOf(activeConv?.participant, '') || undefined) : undefined,
                       listingTitle: activeConv?.listingTitle || undefined,
                     });
                   } catch { /* no-op */ }
@@ -1143,8 +1143,7 @@ export default function WebMessagesScreen() {
     />
 
     <ReportBlockSheet
-      testID="group-chat-report-block"
-      visible={groupSafetyOpen && !!activeConv?.isGroup && !!activeConv?.groupId}
+      visible={groupSafetyOpen && !!activeConv?.isGroup && !!activeConv?.groupId} // testID="group-chat-report-block"
       onClose={() => setGroupSafetyOpen(false)}
       userName={(activeConv as any)?.groupName || 'this group'}
       type="group"
