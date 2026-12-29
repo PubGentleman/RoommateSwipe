@@ -1125,7 +1125,15 @@ const RootNavigatorInner = () => {
         />
       </Stack.Navigator>
       <ProfileReminderOverlay />
-      <PiProfileOverlays />
+      <PiProfileOverlays
+        waitingOnGate={waitingOnGate}
+        onOpenPrivacyPolicy={() => {
+          if (!navigationRef.isReady()) return;
+          const routeNames: string[] | undefined = (navigationRef as any).getRootState?.()?.routeNames;
+          const screen = Platform.OS === 'web' && routeNames?.includes('WebPrivacyPolicy') ? 'WebPrivacyPolicy' : 'PrivacyPolicy';
+          try { (navigationRef as any).navigate(screen); } catch { /* ignore */ }
+        }}
+      />
     </>
   );
 };
