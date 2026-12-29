@@ -1078,6 +1078,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </Text>
               )}
               {tab !== 'saved' && listings.length > 0 && countActivePlacesFilters(pf) > 0 ? (
+                <View style={{ width: '100%' }}>
                 <PlacesZeroResults
                   filters={pf}
                   onRemoveMustHaves={() => {
@@ -1087,6 +1088,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   }}
                   onClearAll={() => { places.resetAll(); if (phraseFilters.pills.length) setSearch(phraseFilters.rest); }}
                 />
+                </View>
               ) : null}
             </View>
           ) : null}
