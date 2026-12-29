@@ -1,3 +1,4 @@
+import { leafletTileLayerSnippet, OSM_TILE_URL, OSM_ATTRIBUTION_HTML } from '../utils/mapTiles';
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet, Dimensions, Animated, Platform, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from './PrivateImage';
@@ -86,9 +87,6 @@ function buildInteractiveLeafletHtml(
   isDark: boolean = true,
 ): string {
   const safeJson = JSON.stringify(markers).replace(/<\//g, '<\\/');
-  const tileUrl = isDark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
   const mapBg = '#F2F3F5';
   const loadingColor = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)';
   const drawResultBg = isDark ? 'rgba(26,26,26,0.95)' : 'rgba(255,255,255,0.97)';
@@ -151,7 +149,7 @@ function initMap(){
   if(typeof L==='undefined')return;
   var el=document.getElementById('loading');if(el)el.remove();
   _map=L.map('map',{zoomControl:false}).setView([${center.lat},${center.lng}],${zoom});
-  ${leafletTileLayerSnippet({ mapVar: '_map', fallbackUrl: tileUrl })}
+  ${leafletTileLayerSnippet({ mapVar: '_map', fallbackUrl: OSM_TILE_URL, fallbackAttribution: OSM_ATTRIBUTION_HTML })}
   L.control.zoom({position:'bottomright'}).addTo(_map);
   var markers=${safeJson};
   var clusterGroup=L.markerClusterGroup({

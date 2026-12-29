@@ -1,3 +1,4 @@
+import { leafletTileLayerSnippet, OSM_TILE_URL, OSM_ATTRIBUTION_HTML } from '../utils/mapTiles';
 import React, { useMemo, useRef, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from './PrivateImage';
@@ -57,7 +58,6 @@ function buildLeafletHtml(
   isDark: boolean
 ): string {
   const markersJson = JSON.stringify(properties);
-  const tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
 
   const chipBg = isDark ? '#1a1a1a' : '#FFFFFF';
   const chipColor = isDark ? '#fff' : '#1a1a1a';
@@ -92,7 +92,7 @@ loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',function(){
     if(typeof L==='undefined')return;
     var el=document.getElementById('loading');if(el)el.remove();
     var map=L.map('map',{zoomControl:false}).setView([${center.lat},${center.lng}],${zoom});
-    L.tileLayer('${tileUrl}',{attribution:'',maxZoom:19}).addTo(map);
+    ${leafletTileLayerSnippet({ mapVar: 'map', fallbackUrl: OSM_TILE_URL, fallbackAttribution: OSM_ATTRIBUTION_HTML })}
     L.control.zoom({position:'bottomright'}).addTo(map);
     var markers=${markersJson};
     markers.forEach(function(m){
