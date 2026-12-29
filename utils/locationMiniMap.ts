@@ -5,6 +5,7 @@
  */
 import { parseOverpass, type NearbyCategory, type NearbyPlace } from '../supabase/functions/_shared/piNearbyPlaces';
 import { haversineMeters, listingStations, walkMinutesFor, type GeoPoint, type SpotlightListing } from './areaSpotlight';
+import { osmTileUrl } from './mapTiles';
 
 export type MiniMapCategory = 'transit' | 'restaurants' | 'cafes' | 'bars' | 'groceries' | 'laundry' | 'parks' | 'dogparks' | 'vets';
 export type PlaceCategory = Exclude<MiniMapCategory, 'transit'>;
@@ -387,7 +388,7 @@ export function toViewPx(p: GeoPoint, view: MapView): { x: number; y: number } {
 export interface TileRef { key: string; url: string; left: number; top: number; size: number }
 
 /** OpenStreetMap tiles covering the view (fractional zoom = scaled tiles). */
-export function tilesForView(view: MapView): TileRef[] {
+export function tilesForView(view: MapView, tileUrl: (z: number, x: number, y: number) => string = osmTileUrl): TileRef[] {
   const z = Math.max(0, Math.min(19, Math.round(view.zoom)));
   const scale = Math.pow(2, view.zoom - z);
   const size = TILE_SIZE * scale;
@@ -401,7 +402,7 @@ export function tilesForView(view: MapView): TileRef[] {
       const wx = ((tx % n) + n) % n;
       out.push({
         key: z + '/' + wx + '/' + ty,
-        url: 'https://tile.openstreetmap.org/' + z + '/' + wx + '/' + ty + '.png',
+        url: tileUrl(z, wx, ty),
         left: (tx * TILE_SIZE - originX) * scale,
         top: (ty * TILE_SIZE - originY) * scale,
         size,

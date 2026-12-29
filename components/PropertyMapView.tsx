@@ -11,6 +11,7 @@ import { Feather } from './VectorIcons';
 import { formatLocation, getMatchQualityColor, calculateCompatibility } from '../utils/matchingAlgorithm';
 
 import { palette } from '../constants/tokens';
+import { leafletTileLayerSnippet } from '../utils/mapTiles';
 interface PropertyMapViewProps {
   properties: Property[];
   saved: Set<string>;
@@ -93,7 +94,7 @@ loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',function(){
     if(typeof L==='undefined')return;
     var el=document.getElementById('loading');if(el)el.remove();
     var map=L.map('map',{zoomControl:false}).setView([${center.lat},${center.lng}],${zoom});
-    L.tileLayer('${tileUrl}',{attribution:'',maxZoom:19}).addTo(map);
+    ${leafletTileLayerSnippet({ mapVar: 'map', fallbackUrl: tileUrl })}
     L.control.zoom({position:'bottomright'}).addTo(map);
     var markers=${markersJson};
     markers.forEach(function(m){

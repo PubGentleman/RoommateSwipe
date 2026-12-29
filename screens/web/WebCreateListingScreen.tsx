@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import ListingMapPreviewTiles from '../../components/web/ListingMapPreviewTiles';
 import { useWindowDimensions } from 'react-native';
 import { EditListingAreaSpotlight } from '../../components/listingDetail/EditListingAreaSpotlight';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Linking } from 'react-native';
@@ -1321,6 +1322,7 @@ export default function WebCreateListingScreen() {
                   // No browser key: free OpenStreetMap embed, once the address pick (or geocoding) gave us coordinates.
                   if (Platform.OS === 'web' && mapCoords) {
                     const d = 0.004;
+                    const osmEmbed = (() => {
                     const bbox = [mapCoords.lng - d, mapCoords.lat - d / 2, mapCoords.lng + d, mapCoords.lat + d / 2].join(',');
                     const src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${mapCoords.lat},${mapCoords.lng}`;
                     return (
@@ -1331,6 +1333,12 @@ export default function WebCreateListingScreen() {
                           style: { width: '100%', height: '100%', border: 0 },
                           loading: 'lazy',
                         })}
+                      </View>
+                    );
+                    })();
+                    return (
+                      <View style={[s.mapPreview, { padding: 0, overflow: 'hidden' }]}>
+                        <ListingMapPreviewTiles lat={mapCoords.lat} lng={mapCoords.lng} fallback={osmEmbed} />
                       </View>
                     );
                   }

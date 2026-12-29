@@ -19,6 +19,7 @@ import { fetchMiniMapPlaces, fetchSupplementalDogParks, loadMiniMapBusStops } fr
 import { hasAreaSpotlightTarget, openAreaSpotlight, subscribeAreaSpotlightTargets } from '../../utils/areaSpotlightFocus';
 import { useAuth } from '../../contexts/AuthContext';
 import { observeMiniMapWidth } from '../../utils/observeMiniMapWidth';
+import { checkMapboxTile, isMapboxTileUrl, mapboxTileUrl, osmTileUrl, useTileProvider } from '../../utils/mapTiles';
 import {
   CATEGORY_COLOR, MINIMAP_CATEGORIES, selectMiniMapPlacePins, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, separatePins, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
   type LayoutPin, type MiniMapCategory, type RawMiniMapPlace, type NearbyBusRoute, type PlaceCategory, type PlacesByCategory,
@@ -165,7 +166,9 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
     const zoom = pts.length ? fitZoom(origin, pts, size.w, mapH, { top: 30, bottom: 26, side: mobile ? 44 : 70 }) : 15.5;
     return { zoom, center: origin, width: size.w, height: mapH };
   })() : null;
-  const tiles = view ? tilesForView(view) : [];
+  // CTO-221: Mapbox light-v11 tiles when configured; OpenStreetMap tiles when no token or Mapbox returns 401/403/429.
+  const tileProvider = useTileProvider();
+  const tiles = view ? tilesForView(view, tileProvider === 'mapbox' ? mapboxTileUrl : osmTileUrl) : [];
   const open = () => { openAreaSpotlight(); };
 
   const closest = places ? visible.map((k) => places[k][0]).filter(Boolean) : [];
@@ -271,7 +274,7 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
       >
         <View style={[StyleSheet.absoluteFill, Platform.OS === 'web' ? ({ filter: 'grayscale(.78) sepia(.12) brightness(1.12) contrast(.80)' } as any) : null]} pointerEvents="none">
           {tiles.map((t) => (
-            <Image key={t.key} source={{ uri: t.url }} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }} fadeDuration={0} accessibilityIgnoresInvertColors />
+            <Image key={tileProvider + t.key + t.url.slice(-12)} source={{ uri: t.url }} onError={() => { if (isMapboxTileUrl(t.url)) checkMapboxTile(t.url); }} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }} fadeDuration={0} accessibilityIgnoresInvertColors />
           ))}
         </View>
         {view ? pins.map(renderPin) : null}
@@ -285,7 +288,15 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
           <View style={st.loading} pointerEvents="none"><ActivityIndicator size="small" color="#111111" /></View>
         ) : null}
       </Pressable>
-      <Text style={st.attr} onPress={() => { Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => {}); }} accessibilityRole="link">© OpenStreetMap contributors</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap' }} testID="minimap-attribution">
+        {tileProvider === 'mapbox' ? (
+          <Text style={st.attr} onPress={() => { Linking.openURL('https://www.mapbox.com/about/maps/').catch(() => {}); }} accessibilityRole="link">© Mapbox </Text>
+        ) : null}
+        <Text style={st.attr} onPress={() => { Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => {}); }} accessibilityRole="link">© OpenStreetMap contributors</Text>
+        {tileProvider === 'mapbox' ? (
+          <Text style={st.attr} onPress={() => { Linking.openURL('https://www.mapbox.com/map-feedback/').catch(() => {}); }} accessibilityRole="link"> Improve this map</Text>
+        ) : null}
+      </View>
 
       <View style={st.chips} testID="minimap-transit-chips">
         {stations.map((s) => (

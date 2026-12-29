@@ -10,7 +10,9 @@ describe('map fallback', () => {
   it('falls back to a free OpenStreetMap map without a key, on load failure and on key rejection (Dec 7 2026 maps task)', () => {
     expect(src).toContain('startOsmFallback');
     expect(src).toContain('gm_authFailure');
-    expect(src).toContain('tile.openstreetmap.org');
+    // CTO-221: the OpenStreetMap fallback URL now lives in utils/mapTiles (OSM_TILE_URL), used when Mapbox is unavailable.
+    expect(src).toContain('OSM_TILE_URL');
+    expect(read('utils/mapTiles.ts')).toContain('tile.openstreetmap.org');
     // Only if the OpenStreetMap fallback itself cannot load does the old message appear.
     expect(src).toContain("setEngine('none')");
     expect(src).toContain('The map is not available right now');

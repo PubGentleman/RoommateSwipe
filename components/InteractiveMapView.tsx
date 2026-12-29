@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { SaveHeartIcon } from './ui/SaveHeartIcon';
+import { leafletTileLayerSnippet } from '../utils/mapTiles';
 import { View, Text, Pressable, StyleSheet, Dimensions, Animated, Platform, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from './PrivateImage';
 import { WebView } from 'react-native-webview';
@@ -151,7 +152,7 @@ function initMap(){
   if(typeof L==='undefined')return;
   var el=document.getElementById('loading');if(el)el.remove();
   _map=L.map('map',{zoomControl:false}).setView([${center.lat},${center.lng}],${zoom});
-  L.tileLayer('${tileUrl}',{attribution:'',maxZoom:19}).addTo(_map);
+  ${leafletTileLayerSnippet({ mapVar: '_map', fallbackUrl: tileUrl })}
   L.control.zoom({position:'bottomright'}).addTo(_map);
   var markers=${safeJson};
   var clusterGroup=L.markerClusterGroup({
