@@ -1,6 +1,6 @@
 -- 203_renter_profile_boosts.rollback.sql  (DRAFT rollback for 203; NOT APPLIED)
 -- Restores the production bodies of claim_referral(text) and advance_my_referral(text) (as read from prod Dec 29 2026),
--- re-activates the referral_rewards rows, drops the new RPCs/helpers and public.profile_boost_grants,
+-- drops the new RPCs/helpers and public.profile_boost_grants,
 -- and removes the added referrals columns and constraints.
 begin;
 

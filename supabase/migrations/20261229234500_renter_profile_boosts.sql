@@ -69,8 +69,9 @@ alter table public.referrals drop constraint if exists referrals_no_self;
 alter table public.referrals add constraint referrals_no_self check (referred_id is null or referred_id <> referrer_id) not valid;
 alter table public.referrals validate constraint referrals_no_self;
 
--- Old dollar / Plus / Elite referral ladder is retired (rows kept).
-update public.referral_rewards set active = false where active;
+-- Old dollar / Plus / Elite referral ladder: public.referral_rewards is left untouched (all rows stay as they are,
+-- active flag included). Nothing already earned is voided or reduced: users.referral_credits and
+-- credit_transactions are not modified by this migration.
 
 -- ───────────────────────────── helpers (not callable by clients) ─────────────────────────────
 create or replace function public._pb_is_renter(p_user uuid) returns boolean
@@ -471,17 +472,66 @@ begin
 end $$;
 
 -- Public preview for /invite/:code: first name + avatar only.
+-- Per-caller throttle for the public preview (no add-ons needed). Key = sha256 of the caller IP from the
+-- request headers (cf-connecting-ip, else first x-forwarded-for), or the user id when signed in.
+create table if not exists private.referral_preview_throttle (
+  caller_key text primary key,
+  window_start timestamptz not null default now(),
+  hits integer not null default 0
+);
+alter table private.referral_preview_throttle enable row level security;
+revoke all on table private.referral_preview_throttle from public, anon, authenticated;
+
+-- Public preview for /invite/:code. Returns ONLY the inviter's first name and a photo URL, and only when the photo
+-- URL does not contain the inviter's user id (storage paths like profile-photos/<uid>/... are withheld; the client
+-- then shows initials). Invalid format, unknown code and throttled callers all return no rows, so a miss never
+-- reveals whether a code exists. Limit: 30 lookups per caller per 10 minutes.
 create or replace function public.get_referrer_preview(p_code text)
 returns table (first_name text, avatar_url text)
-language sql stable security definer set search_path = '' as $$
-  select nullif(split_part(coalesce(nullif(btrim(u.first_name), ''), nullif(btrim(u.display_name), ''), ''), ' ', 1), ''),
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_code text := public._pb_norm_code(p_code);
+  v_headers json;
+  v_ip text;
+  v_key text;
+  v_hits integer;
+  v_first text;
+  v_avatar text;
+  v_uid uuid;
+begin
+  begin
+    v_headers := nullif(current_setting('request.headers', true), '')::json;
+  exception when others then
+    v_headers := null;
+  end;
+  v_ip := coalesce(nullif(v_headers->>'cf-connecting-ip', ''), nullif(split_part(coalesce(v_headers->>'x-forwarded-for', ''), ',', 1), ''));
+  v_key := encode(extensions.digest(coalesce('ip:' || btrim(v_ip), 'uid:' || (select auth.uid())::text, 'anon'), 'sha256'), 'hex');
+
+  insert into private.referral_preview_throttle as t (caller_key, window_start, hits)
+  values (v_key, now(), 1)
+  on conflict (caller_key) do update
+    set hits = case when t.window_start < now() - interval '10 minutes' then 1 else t.hits + 1 end,
+        window_start = case when t.window_start < now() - interval '10 minutes' then now() else t.window_start end
+  returning t.hits into v_hits;
+
+  -- Always run the same lookup (constant shape), then blank the result for bad format, unknown code or throttle.
+  select u.id,
+         nullif(split_part(coalesce(nullif(btrim(u.first_name), ''), nullif(btrim(u.display_name), ''), ''), ' ', 1), ''),
          u.avatar_url
+    into v_uid, v_first, v_avatar
     from public.users u
-   where public._pb_norm_code(p_code) is not null
-     and upper(u.referral_code) = public._pb_norm_code(p_code)
+   where v_code is not null
+     and upper(u.referral_code) = v_code
      and not coalesce(u.is_deleted, false)
-   limit 1
-$$;
+   limit 1;
+
+  if v_uid is null or v_hits > 30 then
+    return; -- no rows: identical for invalid format, unknown code and throttled caller
+  end if;
+  if v_first like '%@%' then v_first := null; end if;
+  if v_avatar is not null and position(v_uid::text in lower(v_avatar)) > 0 then v_avatar := null; end if;
+  return query select v_first, v_avatar;
+end $$;
 
 create or replace function public.get_my_referrals_overview() returns jsonb
 language plpgsql security definer set search_path = '' as $$

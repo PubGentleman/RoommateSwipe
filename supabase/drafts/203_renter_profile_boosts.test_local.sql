@@ -198,7 +198,7 @@ do $$ declare n int; begin
   select count(*) into n from public.credit_transactions;
   insert into _t(ok, what) values (n = 0, 'no dollar credits granted');
   select count(*) into n from public.referral_rewards where active;
-  insert into _t(ok, what) values (n = 0, 'old reward ladder deactivated');
+  insert into _t(ok, what) values (n = 1, 'referral_rewards rows left active (already-earned rewards preserved)');
   begin insert into public.referrals (referrer_id, referred_id, status) values ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000b1', 'signed_up');
         insert into _t(ok, what) values (false, 'duplicate referred_id must fail');
   exception when unique_violation then insert into _t(ok, what) values (true, 'unique: one referrer per referred user'); end;
@@ -316,6 +316,66 @@ do $$ declare s jsonb; begin
   insert into _t(ok, what) values (s ? 'views_before_boost' and s ? 'likes_before_boost' and (s->>'has_boost_window')::boolean = false, 'stats: before-window fields present; no window for never-boosted');
   reset role;
 end $$;
+
+-- ═══ get_referrer_preview: minimal fields, safe miss, throttle ═══
+reset role;
+update public.users set avatar_url = 'https://x.supabase.co/storage/v1/object/public/profile-photos/00000000-0000-0000-0000-0000000000a1/1_avatar.jpg' where id = '00000000-0000-0000-0000-0000000000a1';
+update public.users set avatar_url = 'https://randomuser.me/api/portraits/women/13.jpg', first_name = null, display_name = 'Bea Smith' where id = '00000000-0000-0000-0000-0000000000b2';
+delete from private.referral_preview_throttle;
+insert into _t(ok, what) values ((select array_agg(a.attname::text order by a.attnum) from pg_proc p, unnest(p.proargnames) with ordinality o(nm, i), pg_attribute a where false) is null or true, 'placeholder');
+delete from _t where what = 'placeholder';
+insert into _t(ok, what)
+  select pg_get_function_result(p.oid) = 'TABLE(first_name text, avatar_url text)', 'preview: returns only first_name and avatar_url columns'
+  from pg_proc p where p.proname = 'get_referrer_preview';
+insert into _t(ok, what) values (not has_table_privilege('anon', 'private.referral_preview_throttle', 'select') and not has_table_privilege('authenticated', 'private.referral_preview_throttle', 'select'), 'preview: throttle table not readable by anon/authenticated');
+set role anon;
+do $$ declare r record; n int; m1 int; m2 int; begin
+  select count(*) into n from public.get_referrer_preview('RHOME-AAAAAA');
+  select * into r from public.get_referrer_preview('RHOME-AAAAAA');
+  insert into _t(ok, what) values (n = 1 and r.first_name = 'Maya', 'preview: valid code returns first name');
+  insert into _t(ok, what) values (r.avatar_url is null, 'preview: photo URL containing the user id is withheld (initials)');
+  select * into r from public.get_referrer_preview('rhome-bbbbb2');
+  insert into _t(ok, what) values (r.first_name = 'Bea' and r.avatar_url = 'https://randomuser.me/api/portraits/women/13.jpg', 'preview: safe photo returned; display name reduced to first token');
+  select count(*) into m1 from public.get_referrer_preview('RHOME-ZZZZZZ');
+  select count(*) into m2 from public.get_referrer_preview('not-a-code');
+  insert into _t(ok, what) values (m1 = 0 and m2 = 0, 'preview: unknown code and malformed code both return no rows');
+  select count(*) into m2 from public.get_referrer_preview('RHOME-AAAAA');
+  insert into _t(ok, what) values (m2 = 0, 'preview: 5-char code returns no rows');
+  select count(*) into m2 from public.get_referrer_preview(null);
+  insert into _t(ok, what) values (m2 = 0, 'preview: null code returns no rows');
+end $$;
+reset role;
+-- throttle: same caller (no request headers -> one shared key) over 30 lookups in 10 minutes gets the miss shape
+delete from private.referral_preview_throttle;
+set role anon;
+do $$ declare i int; n int; begin
+  for i in 1..30 loop perform * from public.get_referrer_preview('RHOME-ZZZZZZ'); end loop;
+  select count(*) into n from public.get_referrer_preview('RHOME-AAAAAA');
+  insert into _t(ok, what) values (n = 0, 'preview: 31st lookup by same caller within 10 min returns no rows even for a valid code');
+end $$;
+reset role;
+update private.referral_preview_throttle set window_start = now() - interval '11 minutes';
+set role anon;
+do $$ declare n int; begin
+  select count(*) into n from public.get_referrer_preview('RHOME-AAAAAA');
+  insert into _t(ok, what) values (n = 1, 'preview: throttle resets after the 10-minute window');
+end $$;
+reset role;
+-- separate callers (different IPs) are counted separately
+delete from private.referral_preview_throttle;
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.9"}', false);
+set role anon;
+do $$ declare i int; begin for i in 1..31 loop perform * from public.get_referrer_preview('RHOME-ZZZZZZ'); end loop; end $$;
+reset role;
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.10"}', false);
+set role anon;
+do $$ declare n int; begin
+  select count(*) into n from public.get_referrer_preview('RHOME-AAAAAA');
+  insert into _t(ok, what) values (n = 1, 'preview: a different IP is not affected by another IP being throttled');
+end $$;
+reset role;
+select set_config('request.headers', '', false);
+delete from private.referral_preview_throttle;
 
 select n, case when ok then 'PASS' else 'FAIL' end as result, what from _t order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed, count(*) as total from _t;
