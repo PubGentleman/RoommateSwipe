@@ -32,9 +32,10 @@ export function LegalDraftPage({ title, intro, sections, otherLabel, otherRoute,
   const activeDoc: LegalDoc = doc ?? (title === 'Privacy Policy' ? 'privacy' : 'terms');
   const toc = sections.map((sec) => ({ id: slugifyLegal(sec.title), label: sec.title }));
   // An upcoming update sits just before the closing Contact section, matching the static HTML pages.
-  const splitBeforeContact = !!afterSections && sections.length > 0 && sections[sections.length - 1].title === 'Contact';
-  const mainSections = splitBeforeContact ? sections.slice(0, -1) : sections;
-  const tailSections = splitBeforeContact ? sections.slice(-1) : [];
+  const contactIdx = afterSections ? sections.findIndex((sec) => sec.title === 'Contact') : -1;
+  const splitBeforeContact = contactIdx >= 0;
+  const mainSections = splitBeforeContact ? sections.slice(0, contactIdx) : sections;
+  const tailSections = splitBeforeContact ? sections.slice(contactIdx) : [];
   const renderSection = (sec: { title: string; body: string | string[] }, isLast: boolean) => (
     <LegalAnchor
       key={sec.title}
@@ -52,7 +53,7 @@ export function LegalDraftPage({ title, intro, sections, otherLabel, otherRoute,
       {LEGAL_REVIEW_NOTE ? <LegalRichText text={LEGAL_REVIEW_NOTE} /> : null}
       {mainSections.map((sec) => renderSection(sec, !splitBeforeContact && sec === sections[sections.length - 1]))}
       {afterSections ?? null}
-      {tailSections.map((sec) => renderSection(sec, true))}
+      {tailSections.map((sec) => renderSection(sec, sec === sections[sections.length - 1]))}
       <LegalDocLinks>
         <LegalDocLink label={otherLabel} onPress={() => go(otherRoute)} />
         {extraLinks.map((l) => (
