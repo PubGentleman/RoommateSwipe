@@ -54,7 +54,8 @@ describe('Pi lifestyle reference (existing scoreHousehold logic)', () => {
     expect(isLiveInHostListing({ host_lives_in: true, room_type: 'room', host_type: 'individual' })).toBe(true);
     expect(isLiveInHostListing({ host_lives_in: true, room_type: 'room', host_type: 'landlord' })).toBe(false);
     expect(isLiveInHostListing({ host_lives_in: false, room_type: 'room', host_type: 'individual' })).toBe(false);
-    expect(migration).toContain("not in ('agent', 'company', 'broker', 'landlord')");
+    expect(migration).toContain("lower(btrim(p_host_type)) in ('individual', 'live_in_host')");
+    expect(migration).not.toContain("coalesce(p_host_type, 'individual')");
   });
 });
 

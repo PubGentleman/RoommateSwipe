@@ -1,8 +1,8 @@
 -- Host group score badge (host Groups swipe deck). Additive only: new private helpers + one public RPC.
 -- Nothing existing is altered. Scores are display-only and never feed ranking.
 --
--- kind 'pi'          : listing is a live-in host listing (same rule as isLiveInHostListing:
---                      host_lives_in, room/shared room, individual host). "Pi Match" = the Pi lifestyle
+-- kind 'pi'          : listing is a live-in host listing (fails closed:
+--                      host_lives_in, room/shared room, host_type explicitly 'individual' or 'live_in_host'). "Pi Match" = the Pi lifestyle
 --                      match (scoreHousehold: scoreMatch over the household categories, logistics removed)
 --                      between the host's own profile and each active renter member, averaged over members
 --                      that qualify. Requires >= 12 of the 24 Pi Matchmaker questions answered on BOTH sides.
@@ -26,9 +26,11 @@ $$;
 
 create or replace function private.hgs_is_live_in(p_lives boolean, p_room_type text, p_host_type text)
 returns boolean language sql immutable set search_path = '' as $$
-  select coalesce(p_lives, false)
-     and lower(btrim(coalesce(p_room_type, ''))) in ('room', 'private', 'private_room', 'shared', 'shared_room')
-     and lower(coalesce(p_host_type, 'individual')) not in ('agent', 'company', 'broker', 'landlord');
+  select coalesce(
+       p_lives is true
+   and lower(btrim(p_room_type)) in ('room', 'private', 'private_room', 'shared', 'shared_room')
+   and lower(btrim(p_host_type)) in ('individual', 'live_in_host'),
+   false);
 $$;
 
 -- Answered count over the 24 Pi Matchmaker questions (mirrors utils/quickMatchQuestions.isQuickMatchAnswered).
