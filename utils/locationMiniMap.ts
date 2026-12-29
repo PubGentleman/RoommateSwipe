@@ -275,6 +275,32 @@ export function rankMiniMapPlaces(origin: GeoPoint, raw: RawMiniMapPlace[], limi
   return out;
 }
 
+/** Display limit for map pins only. The closest-place list and transit section keep their full data. */
+export const MAP_PIN_MAX_WALK_MIN = 5;
+export const MAP_PIN_LIMIT_PER_CATEGORY = 3;
+
+export function isWithinMapPinWalk(meters: number): boolean {
+  return Number.isFinite(meters) && meters >= 0 && Math.max(1, Math.round(meters / 80)) <= MAP_PIN_MAX_WALK_MIN;
+}
+
+/** Three closest pins in one category within a 5-minute walk. Never mutates the source list. */
+export function selectMiniMapPins<T extends { walkMin: number; lat?: number; lng?: number }>(origin: GeoPoint, items: readonly T[]): T[] {
+  return items
+    .filter((p) => Number.isFinite(p.walkMin) && p.walkMin <= MAP_PIN_MAX_WALK_MIN)
+    .map((p, i) => {
+      const d = Number.isFinite(p.lat) && Number.isFinite(p.lng) ? haversineMeters(origin, { lat: p.lat!, lng: p.lng! }) : 0;
+      return { p, i, d };
+    })
+    .sort((a, b) => a.p.walkMin - b.p.walkMin || a.d - b.d || a.i - b.i)
+    .slice(0, MAP_PIN_LIMIT_PER_CATEGORY)
+    .map((x) => x.p);
+}
+
+/** Places: apply the coordinate-based walking formula at render time, including cached places and merged dog parks. */
+export function selectMiniMapPlacePins(origin: GeoPoint, items: readonly MiniMapPlace[]): MiniMapPlace[] {
+  return selectMiniMapPins(origin, items.filter((p) => isWithinMapPinWalk(haversineMeters(origin, p))));
+}
+
 // ---- cache records ----
 export const PLACES_CACHE_TTL_MS = 7 * 24 * 3600 * 1000;
 export const PLACES_CACHE_PREFIX = 'rhome.locationMiniMap.v3.';
