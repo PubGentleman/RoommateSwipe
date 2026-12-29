@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../../components/boost/BoostKit';
 'use no memo';
 import { fetchVerificationStatuses } from '../../services/verificationBadgeService';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
@@ -2217,9 +2218,8 @@ const RoommatesScreenInner = () => {
             ) : null}
 
             {isBoosted ? (
-              <View style={styles.boostedBadge} accessibilityLabel="Boosted profile">
-                <Feather name="zap" size={12} color="#fff" />
-                <Text style={styles.boostedBadgeText}>Boosted</Text>
+              <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 10 }} pointerEvents="none">
+                <BoostedBadge />
               </View>
             ) : null}
 

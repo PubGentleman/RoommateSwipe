@@ -44,7 +44,7 @@ do $$ declare s jsonb; r jsonb; n int; begin
   insert into _t(ok, what) values ((r->>'ok')::boolean and r->>'source' = 'weekly_free', 'activate: uses weekly free first');
   insert into _t(ok, what) values (abs(extract(epoch from ((r->>'expires_at')::timestamptz - now())) - 86400) < 60, 'activation lasts 24h (server clock)');
   r := public.activate_free_profile_boost();
-  insert into _t(ok, what) values (not (r->>'ok')::boolean and r->>'status' = 'none_available', 'second activation same week refused');
+  insert into _t(ok, what) values (not (r->>'ok')::boolean and r->>'status' = 'already_active', 'second activation while a boost runs refused (one boost at a time)');
   s := public.get_my_profile_boost_status();
   insert into _t(ok, what) values ((s->>'is_boosted')::boolean and not (s->>'weekly_available')::boolean and (s->>'seconds_remaining')::int > 86000, 'status: boosted, weekly used, server countdown');
   select count(*) into n from public.boosts where user_id = '00000000-0000-0000-0000-0000000000a1' and is_active;
@@ -82,8 +82,17 @@ do $$ declare s jsonb; r jsonb; begin
   r := public.activate_free_profile_boost();
   insert into _t(ok, what) values (r->>'source' = 'weekly_free', 'weekly spent before banked earned');
   r := public.activate_free_profile_boost();
-  insert into _t(ok, what) values ((r->>'ok')::boolean and r->>'source' = 'profile_complete' and (r->>'extended')::boolean, 'banked completion boost spent; extends live boost');
-  insert into _t(ok, what) values (abs(extract(epoch from ((r->>'expires_at')::timestamptz - now())) - 172800) < 120, 'extension adds 24h to the end');
+  insert into _t(ok, what) values (not (r->>'ok')::boolean and r->>'status' = 'already_active', 'earned boost refused while a boost runs (no stacking)');
+  s := public.get_my_profile_boost_status();
+  insert into _t(ok, what) values ((s->>'banked_earned')::int = 1 and jsonb_array_length(s->'banked_list') = 1 and s->'banked_list'->0->>'source' = 'profile_complete', 'earned boost stays banked; banked_list lists it');
+  perform set_config('request.jwt.claims', '{}', false);
+  reset role;
+  update public.boosts set expires_at = now() - interval '1 minute', is_active = false where user_id = '00000000-0000-0000-0000-0000000000d1';
+  set role authenticated;
+  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+  r := public.activate_free_profile_boost();
+  insert into _t(ok, what) values ((r->>'ok')::boolean and r->>'source' = 'profile_complete' and not (r->>'extended')::boolean, 'after the boost ends, banked earned boost starts');
+  insert into _t(ok, what) values (abs(extract(epoch from ((r->>'expires_at')::timestamptz - now())) - 86400) < 60, 'earned boost lasts 24h from now (not added on top)');
   r := public.activate_free_profile_boost('profile_complete');
   insert into _t(ok, what) values (not (r->>'ok')::boolean, 'completion boost cannot be spent twice');
 end $$;
@@ -294,6 +303,19 @@ do $$ declare s jsonb; begin
   insert into _t(ok, what) values ((s->>'views_during_boost')::int = 2 and (s->>'likes_during_boost')::int = 1, 'stats: real distinct views (2) and likes (1), passes excluded');
 end $$;
 reset role;
+
+-- ═══ code format: exactly RHOME- + 6 ═══
+reset role;
+insert into _t(ok, what) values (public._pb_norm_code('RHOME-7K2Q9A') = 'RHOME-7K2Q9A' and public._pb_norm_code(' rhome-7k2q9a ') = 'RHOME-7K2Q9A' and public._pb_norm_code('7k2q9a') = 'RHOME-7K2Q9A', 'code: RHOME- + 6 accepted (case/space tolerant)');
+insert into _t(ok, what) values (public._pb_norm_code('RHOME-7K2Q') is null and public._pb_norm_code('RHOME-7K2Q9AB') is null and public._pb_norm_code('RHOME-7K2Q9') is null, 'code: 4, 5 or 7 chars after RHOME- rejected');
+-- ═══ stats comparison windows ═══
+do $$ declare s jsonb; begin
+  perform pg_temp.as_user('00000000-0000-0000-0000-0000000000d2');
+  set role authenticated;
+  s := public.get_my_profile_boost_stats();
+  insert into _t(ok, what) values (s ? 'views_before_boost' and s ? 'likes_before_boost' and (s->>'has_boost_window')::boolean = false, 'stats: before-window fields present; no window for never-boosted');
+  reset role;
+end $$;
 
 select n, case when ok then 'PASS' else 'FAIL' end as result, what from _t order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed, count(*) as total from _t;

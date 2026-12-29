@@ -64,6 +64,8 @@ const LINKED: Record<string, string> = {
   WebListingBoost: 'host/listings/:listingId/boost',
   WebBoostPacks: 'host/boosts/packs',
   WebProfileBoost: 'profile/boost',
+  BoostInviteCode: 'profile/invite-code',
+  WebInviteFriends: 'invite-friends',
   WebDownloadData: 'account/download-data',
   WebHostOnboarding: 'host/onboarding',
   WebComparativeInsights: 'host/insights/compare',
