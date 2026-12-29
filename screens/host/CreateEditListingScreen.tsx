@@ -686,6 +686,7 @@ export const CreateEditListingScreen = () => {
     if (prop.existingRoommatesCount !== undefined) setExistingRoommatesCount(prop.existingRoommatesCount);
     if (prop.requires_background_check !== undefined) setRequiresBackgroundCheck(!!prop.requires_background_check);
     if ((prop as any).notPubliclyAssistedAttested !== undefined) setNotPubliclyAssistedAttested(!!(prop as any).notPubliclyAssistedAttested);
+    setSharedHomePref(typeof (prop as any).sharedHomeGenderPref === 'string' && (prop as any).sharedHomeGenderPref ? (prop as any).sharedHomeGenderPref : 'any');
     if (prop.transitInfo?.stops && prop.transitInfo.stops.length > 0) {
       const stops: TransitStopDisplay[] = prop.transitInfo.stops.map((s: any, i: number) => ({
         id: `${i}-${s.name}`,

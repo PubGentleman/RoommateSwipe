@@ -488,7 +488,7 @@ export default function WebCreateListingScreen() {
           hostLivesIn: l.host_lives_in === true ? 'yes' : '',
           hostLivesInAnswered: l.host_lives_in === true,
           attested: !!(l.live_in_attested || l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested),
-          sharedHomePref: l.listing_type === LISTING_TYPE_ROOM_IN_HOST_HOME && l.live_in_attested === true && l.preferred_tenant_gender ? String(l.preferred_tenant_gender) : 'any',
+          sharedHomePref: (l.listing_type === LISTING_TYPE_ROOM_IN_HOST_HOME || (l.listing_type === 'room' && l.host_lives_in === true)) && l.live_in_attested === true && l.preferred_tenant_gender ? String(l.preferred_tenant_gender) : 'any',
           existingRoommates: l.existing_roommates_count != null ? String(l.existing_roommates_count) : (Array.isArray(l.existing_roommates) && l.existing_roommates.length ? String(l.existing_roommates.length) : ''),
           address: l.address || '',
           neighborhood: l.neighborhood || '',
