@@ -136,8 +136,8 @@ export function StatBox({ value, label, color }: { value: string; label: string;
   );
 }
 
-export const H1 = ({ children, style }: any) => (
-  <Text style={[{ fontSize: 26, fontWeight: '800', color: A.ink, letterSpacing: -0.5 }, style]}>{children}</Text>
+export const H1 = ({ children, style, testID }: any) => (
+  <Text testID={testID} style={[{ fontSize: 26, fontWeight: '800', color: A.ink, letterSpacing: -0.5 }, style]}>{children}</Text>
 );
 export const H3 = ({ children, style }: any) => (
   <Text style={[{ fontSize: 16, fontWeight: '700', color: A.ink }, style]}>{children}</Text>

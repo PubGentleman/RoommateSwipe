@@ -10,6 +10,7 @@ import type { AdminRole } from '../../../services/adminConsoleService';
 import { AdminActionKey, AdminTabKey, canAccessTab, canMutate, normalizeAdminRole } from '../../../utils/adminPermissions';
 import { A, Btn, Card, H3, Small, Sub } from './_shell';
 import { AdminMfaEnrollScreen } from './AdminMfaScreens';
+import { isAdminMfaTransitionHeld, onAdminMfaTransitionRelease } from '../../../utils/adminMfaUi';
 import { resolveAdminMfaGate, verifiedTotpFactors, type AdminMfaGateState } from '../../../utils/adminMfaGate';
 
 interface AdminCtx {
@@ -128,6 +129,23 @@ export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.Rea
   const { loading, whoami } = useAdminRole();
   const [reauth, setReauth] = useState(false);
   const [mfaState, setMfaState] = useState<AdminMfaGateState | 'loading'>('loading');
+  // Keeps the MFA screen mounted while it shows the brief "Verified" state.
+  const deferredMfa = useRef<AdminMfaGateState | null>(null);
+
+  useEffect(() => onAdminMfaTransitionRelease(() => {
+    if (deferredMfa.current) {
+      setMfaState(deferredMfa.current);
+      deferredMfa.current = null;
+    }
+  }), []);
+
+  const applyMfaState = (next: AdminMfaGateState) => {
+    if (isAdminMfaTransitionHeld()) deferredMfa.current = next;
+    else {
+      deferredMfa.current = null;
+      setMfaState(next);
+    }
+  };
 
   const refreshMfa = useCallback(async () => {
     try {
@@ -135,12 +153,12 @@ export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.Rea
         supabase.auth.mfa.listFactors(),
         supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
       ]);
-      setMfaState(resolveAdminMfaGate({
+      applyMfaState(resolveAdminMfaGate({
         verifiedTotpCount: verifiedTotpFactors(factors as any).length,
         currentLevel: aal?.currentLevel ?? null,
       }));
     } catch {
-      setMfaState('enroll');
+      applyMfaState('enroll');
     }
   }, []);
 

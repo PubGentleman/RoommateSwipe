@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { PI_PROFILE_LEGAL_STRINGS as S } from '../constants/piProfileStrings';
 import { shouldShowPiNoticeBanner } from '../utils/piProfileTracking';
+import { useAdminMfaScreenVisible } from '../utils/adminMfaUi';
 
 const STORAGE_KEY_AT = 'rhome_pi_notice_dismissed_at';
 const STORAGE_KEY_VER = 'rhome_pi_notice_dismissed_ver';
@@ -16,6 +17,7 @@ export interface PiNoticeBannerProps {
 
 export default function PiNoticeBanner({ signedIn, onReviewChanges }: PiNoticeBannerProps) {
   const [visible, setVisible] = useState(false);
+  const adminMfaVisible = useAdminMfaScreenVisible();
   const appVersion = String(Constants.expoConfig?.version ?? '1.0.0');
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export default function PiNoticeBanner({ signedIn, onReviewChanges }: PiNoticeBa
     } catch { /* ignore */ }
   };
 
-  if (!visible) return null;
+  if (!visible || adminMfaVisible) return null;
 
   return (
     <View style={st.banner} testID="pi-notice-banner" accessibilityRole="summary">
