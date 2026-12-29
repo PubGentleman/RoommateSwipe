@@ -29,6 +29,7 @@ import { Feather } from '../../components/VectorIcons';
 import { Feather as ExpoFeather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { FitWithHostRow } from '../../components/HostMatchScore';
+import { SharedHomePreferencePublicBadge } from '../../components/SharedLivingGenderPrefControl';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -187,6 +188,7 @@ import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { fetchRoomsForListings, fetchMyRoomInterests } from '../../services/listingRoomsService';
 import { roomsCardPrice, anyRoomInBudget, openRooms } from '../../utils/roomsForRent';
 import { isWholeRenterProfile, isWholeUnit, shouldShowGroupFeatures, listingEligibleForGroup } from '../../utils/wholeApartment';
+import { PLACES_SEARCH_PLACEHOLDER } from '../../constants/mapPinSpec';
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
@@ -2232,7 +2234,7 @@ const NativeExploreScreen = () => {
             setIsSuperInterest(false);
             handleInterestPress(item);
           }}
-          primaryLabel={data.whole ? 'Request a tour' : interested ? 'Interested' : "I'm interested"}
+          primaryLabel={interested ? 'Interested' : "I'm interested"}
           primaryDone={!data.whole && interested}
           testID={`explore-card-${item.id}`}
           saveTestID={`explore-card-save-${item.id}`}
@@ -2547,7 +2549,7 @@ const NativeExploreScreen = () => {
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="Search NYC rooms"
+                placeholder={PLACES_SEARCH_PLACEHOLDER}
                 placeholderTextColor={theme.textSecondary}
                 style={{
                   flex: 1,
@@ -2672,7 +2674,7 @@ const NativeExploreScreen = () => {
                 <View key={chip.key} style={styles.activeChip}>
                   <Text style={styles.activeChipText}>{chip.label}</Text>
                   <Pressable onPress={() => removeAdvancedFilter(chip.key)} hitSlop={6} accessibilityLabel={`Remove ${chip.label} filter`} accessibilityRole="button">
-                    <Feather name="x-circle" size={14} color={palette.amber} />
+                    <Feather name="x" size={14} color="#111111" />
                   </Pressable>
                 </View>
               ))}
@@ -2749,8 +2751,11 @@ const NativeExploreScreen = () => {
                 ) : (
                   <View style={styles.emptyStateInline}>
                     <Feather name="search" size={64} color={theme.textSecondary} />
-                    <ThemedText style={[Typography.h2, { marginTop: Spacing.xl, textAlign: 'center' }]}>No listings found</ThemedText>
-                    <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>Try adjusting your filters</ThemedText>
+                    <ThemedText style={[Typography.h2, { marginTop: Spacing.xl, textAlign: 'center', color: '#111111' }]}>No places match</ThemedText>
+                    <ThemedText style={[Typography.body, { color: '#5F6368', marginTop: Spacing.sm, textAlign: 'center' }]}>Try removing a filter or searching a nearby area.</ThemedText>
+                    <Pressable onPress={handleClearFilters} accessibilityRole="button" accessibilityLabel="Clear filters" style={{ marginTop: 14, minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Clear filters</Text>
+                    </Pressable>
                   </View>
                 )
               }
@@ -2795,7 +2800,37 @@ const NativeExploreScreen = () => {
             <View key={chip.key} style={styles.activeChip}>
               <Text style={styles.activeChipText}>{chip.label}</Text>
               <Pressable onPress={() => removeAdvancedFilter(chip.key)} hitSlop={6} accessibilityLabel={`Remove ${chip.label} filter`} accessibilityRole="button">
-                <Feather name="x-circle" size={14} color={palette.amber} />
+                <Feather name="x" size={14} color="#111111" />
+              </Pressable>
+            </View>
+          ))}
+                    {Array.from(activeQuickFilters).filter((k) => !(k === 'under2k' && nativePhrasePills.some((pill) => pill.key === 'maxPrice'))).map((k) => {
+            const label = QUICK_FILTERS.find((f) => f.key === k)?.label ?? (k === 'lease' ? 'Lease' : k === 'sublet' ? 'Sublet' : k);
+            return (
+              <View key={'quick-' + k} style={styles.activeChip}>
+                <Text style={styles.activeChipText}>{label}</Text>
+                <Pressable onPress={() => toggleQuickFilter(k)} hitSlop={6} accessibilityLabel={'Remove ' + label + ' filter'} accessibilityRole="button">
+                  <Feather name="x" size={14} color="#111111" />
+                </Pressable>
+              </View>
+            );
+          })}
+          {listingTypeFilter.map((k) => {
+            const label = LISTING_TYPE_CHIPS.find((t) => t.key === k)?.label ?? k;
+            return (
+              <View key={'type-' + k} style={styles.activeChip}>
+                <Text style={styles.activeChipText}>{label}</Text>
+                <Pressable onPress={() => handleListingTypeChip(k)} hitSlop={6} accessibilityLabel={'Remove ' + label + ' filter'} accessibilityRole="button">
+                  <Feather name="x" size={14} color="#111111" />
+                </Pressable>
+              </View>
+            );
+          })}
+          {nativePhrasePills.map((pill) => (
+            <View key={'phrase-' + pill.key} style={styles.activeChip}>
+              <Text style={styles.activeChipText}>{pill.label}</Text>
+              <Pressable onPress={() => setSearchQuery(removePlacesSearchPhrase(searchQuery, pill.phrase))} hitSlop={6} accessibilityLabel={'Remove ' + pill.label + ' filter'} accessibilityRole="button">
+                <Feather name="x" size={14} color="#111111" />
               </Pressable>
             </View>
           ))}
@@ -3080,7 +3115,7 @@ const NativeExploreScreen = () => {
               <View style={styles.emptyStateInline}>
                 <Feather name={viewMode === 'saved' ? 'heart' : 'search'} size={64} color={theme.textSecondary} />
                 <ThemedText style={[Typography.h2, { marginTop: Spacing.xl, textAlign: 'center' }]}>
-                  {viewMode === 'saved' ? 'No Saved Properties' : 'No listings found'}
+                  {viewMode === 'saved' ? 'No Saved Properties' : 'No places match'}
                 </ThemedText>
                 <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
                   {viewMode === 'saved'
@@ -3592,7 +3627,19 @@ const NativeExploreScreen = () => {
                           <Text style={[aptD3Styles.locText, { color: aptD3.ink2 }]}>{formatLocation(selectedProperty)}</Text>
                           <ListingTypeTag label={aptTag} mode={isDark ? 'dark' : 'light'} />
                           {selectedProperty.hostLivesIn ? <Text style={[aptD3Styles.specs, { color: aptD3.muted, marginTop: 0 }]}>Host lives here</Text> : null}
+                    <SharedHomePreferencePublicBadge
+                      listingType={selectedProperty.listing_type}
+                      liveInAttested={selectedProperty.liveInAttested}
+                      hostLivesIn={selectedProperty.hostLivesIn}
+                      liveInPrefSuspended={selectedProperty.liveInPrefSuspended}
+                      preferredTenantGender={selectedProperty.sharedHomeGenderPref} showFootnote={false} />
                         </View>
+      <SharedHomePreferencePublicBadge
+                      listingType={selectedProperty.listing_type}
+                      liveInAttested={selectedProperty.liveInAttested}
+                      hostLivesIn={selectedProperty.hostLivesIn}
+                      liveInPrefSuspended={selectedProperty.liveInPrefSuspended}
+                      preferredTenantGender={selectedProperty.sharedHomeGenderPref} footnoteOnly />
                         {(aptUpfront || aptFresh || aptInterest > 0) ? (
                           <View style={{ marginTop: 10 }}>
                             <ApartmentCardMetaBadges upfrontCostTag={aptUpfront} freshnessBadge={aptFresh} interestCount={aptInterest} isDark={isDark} testIDPrefix="apt-detail-native-meta" />
@@ -5479,17 +5526,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
+    minHeight: 36,
+    backgroundColor: '#FFE9E6',
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: 'rgba(108,92,231,0.15)',
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(108,92,231,0.3)',
+    borderColor: 'rgba(17,17,17,0.12)',
   },
   activeChipText: {
-    color: palette.amber,
+    color: '#111111',
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   clearAllChip: {
     paddingHorizontal: 10,

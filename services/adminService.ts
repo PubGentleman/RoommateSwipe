@@ -1,3 +1,4 @@
+import { USER_PUBLIC_SELECT } from '../lib/publicColumns';
 import { fetchAdminNames } from './adminNames';
 import { supabase } from '../lib/supabase';
 import { withTimeout } from '../utils/asyncHelpers';
@@ -53,7 +54,7 @@ export async function getUserDetail(userId: string) {
   const { data } = await withTimeout(
     supabase
       .from('users')
-      .select('*')
+      .select(USER_PUBLIC_SELECT)
       .eq('id', userId)
       .single()
   );

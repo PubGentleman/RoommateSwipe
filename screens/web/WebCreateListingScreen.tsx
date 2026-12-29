@@ -24,6 +24,8 @@ import { transitInfoFromPoint } from '../../utils/transitFit';
 import { applyActiveListingsToSidebarCache } from '../../services/sidebarService';
 import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
 import { createListing, getListing, updateListing, ListingData, uploadListingPhoto, countActiveListings, countActiveListingsWithRetry } from '../../services/listingService';
+import { LiveInHostSharedHomePrefControl } from '../../components/SharedLivingGenderPrefControl';
+import { LISTING_TYPE_ROOM_IN_HOST_HOME, LISTING_TYPE_ROOM_IN_HOST_HOME_LABEL, LIVE_IN_ATTESTATION_VERSION } from '../../constants/sharedLivingGenderPref';
 import { FAIR_HOUSING_NOTICE, TENANT_HOST_235F_NOTICE, NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT, NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION } from '../../utils/matchingCore';
 import { roomKindOf, leaseKindOf, listingTypeForRoomType } from '../../utils/listingKinds';
 import { findDiscriminatoryListingPhrases } from '../../utils/matchingCore';
@@ -77,7 +79,7 @@ type Form = {
   description: string;
   /** Lease kind (listings.property_type): same values as the phone form, so the Sublet filter works and edits don't overwrite it. */
   propType: 'lease' | 'sublet';
-  roomType: 'entire' | 'private' | 'shared';
+  roomType: 'entire' | 'private' | 'shared' | 'room_in_host_home';
   rent: string;
   /** Security deposit choice (price picker rework). */
   depositMode: DepositValue['mode'];
@@ -92,6 +94,7 @@ type Form = {
   hostLivesInAnswered?: boolean;
   /** R1: not-publicly-assisted attestation (live-in host renting a room). */
   attested: boolean;
+  sharedHomePref: string;
   address: string;
   neighborhood: string;
   city: string;
@@ -121,6 +124,7 @@ const INITIAL: Form = {
   title: '', description: '',
   propType: 'lease', roomType: 'entire',
   rent: '', depositMode: null, depositAmount: null, sqft: '', bedrooms: '', bathrooms: '', existingRoommates: '', hostLivesIn: '', attested: false,
+  sharedHomePref: 'any',
   address: '', neighborhood: '', city: '', state: '', zip: '',
   amenities: [],
   photos: [],
@@ -459,7 +463,7 @@ export default function WebCreateListingScreen() {
         if (cancelled || !l) return;
         // Phone listings use 'room' / 'shared_room': they used to load (and save) as 'Entire unit'.
         const kind = roomKindOf(l);
-        const rt: Form['roomType'] = kind === 'room' ? 'private' : kind === 'shared_room' ? 'shared' : 'entire';
+        const rt: Form['roomType'] = l.listing_type === LISTING_TYPE_ROOM_IN_HOST_HOME ? 'room_in_host_home' : kind === 'room' ? 'private' : kind === 'shared_room' ? 'shared' : 'entire';
         const pt: Form['propType'] = leaseKindOf(l.property_type);
         setLoadedLive({ active: l.is_active !== false, paused: !!l.is_paused });
         loadedStateRef.current = l.state ?? null;
@@ -483,7 +487,8 @@ export default function WebCreateListingScreen() {
           // Edit: hydrate saved true (explicitly answered Yes) + attestation; keep false/null unanswered (legacy rows may hold old false default).
           hostLivesIn: l.host_lives_in === true ? 'yes' : '',
           hostLivesInAnswered: l.host_lives_in === true,
-          attested: !!(l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested),
+          attested: !!(l.live_in_attested || l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested),
+          sharedHomePref: (l.listing_type === LISTING_TYPE_ROOM_IN_HOST_HOME || (l.listing_type === 'room' && l.host_lives_in === true)) && l.live_in_attested === true && l.preferred_tenant_gender ? String(l.preferred_tenant_gender) : 'any',
           existingRoommates: l.existing_roommates_count != null ? String(l.existing_roommates_count) : (Array.isArray(l.existing_roommates) && l.existing_roommates.length ? String(l.existing_roommates.length) : ''),
           address: l.address || '',
           neighborhood: l.neighborhood || '',
@@ -738,15 +743,19 @@ export default function WebCreateListingScreen() {
     sqft: form.sqft ? num(form.sqft) : undefined,
     property_type: form.propType,
     // Canonical values shared with the phone (utils/listingKinds.ts); listing_type follows room_type.
-    room_type: form.roomType === 'private' ? 'room' : form.roomType === 'shared' ? 'shared_room' : 'entire',
-    listing_type: listingTypeForRoomType(form.roomType),
+    room_type: form.roomType === 'room_in_host_home' ? 'room' : form.roomType === 'private' ? 'room' : form.roomType === 'shared' ? 'shared_room' : 'entire',
+    listing_type: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')) ? LISTING_TYPE_ROOM_IN_HOST_HOME : listingTypeForRoomType(form.roomType),
     // Always one of the listings_lease_term_check values (the old free-text "12 months" failed with 23514).
     lease_term: leaseTermForSave(form.leaseTerm),
     existing_roommates_count: form.roomType === 'entire' ? 0 : Math.max(0, Math.round(num(form.existingRoommates) || 0)),
     // R1 fields (the web form had none, so web live-in rooms could never meet the R1 conditions). listingService re-checks them.
-    host_lives_in: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes',
-    not_publicly_assisted_attested_at: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? (loadedAttestedAtRef.current || new Date().toISOString()) : null,
-    not_publicly_assisted_attestation_version: !isProfessional && form.roomType !== 'entire' && form.hostLivesIn === 'yes' && form.attested ? (loadedAttestedVerRef.current || NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION) : null,
+    host_lives_in: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')),
+    live_in_attested: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')) && form.attested,
+    live_in_attested_at: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')) && form.attested ? (loadedAttestedAtRef.current || new Date().toISOString()) : null,
+    live_in_attestation_version: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')) && form.attested ? (loadedAttestedVerRef.current || LIVE_IN_ATTESTATION_VERSION) : null,
+    not_publicly_assisted_attested_at: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')) && form.attested ? (loadedAttestedAtRef.current || new Date().toISOString()) : null,
+    not_publicly_assisted_attestation_version: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')) && form.attested ? (loadedAttestedVerRef.current || LIVE_IN_ATTESTATION_VERSION) : null,
+    preferred_tenant_gender: !isProfessional && (form.roomType === 'room_in_host_home' || (form.roomType !== 'entire' && form.hostLivesIn === 'yes')) && form.attested ? (form.sharedHomePref || 'any') : 'any',
     address: form.address.trim() || undefined,
     neighborhood: form.neighborhood.trim() || undefined,
     city: form.city.trim() || 'TBD',
@@ -1044,8 +1053,31 @@ export default function WebCreateListingScreen() {
                 </Field>
                 <Field label="Room type">
                   <View style={s.optionRow}>
-                    {([['entire', 'Entire unit'], ['private', 'Private room'], ['shared', 'Shared room']] as const).map(([k, l]) => (
-                      <Pressable key={k} onPress={() => set('roomType', k)} style={[s.optBtn, form.roomType === k && s.optBtnActive]}>
+                    {([
+                      ['entire', 'Entire unit'],
+                      ['private', 'Private room'],
+                      ['shared', 'Shared room'],
+                      ...(!isProfessional ? [['room_in_host_home', LISTING_TYPE_ROOM_IN_HOST_HOME_LABEL] as const] : []),
+                    ] as const).map(([k, l]) => (
+                      <Pressable
+                        key={k}
+                        testID={'room-type-' + k}
+                        onPress={() => {
+                          set('roomType', k as Form['roomType']);
+                          if (k === 'room_in_host_home') {
+                            set('hostLivesIn', 'yes');
+                            set('hostLivesInAnswered', true);
+                          } else {
+                            if (k === 'entire') {
+                              set('hostLivesIn', '');
+                              set('hostLivesInAnswered', false);
+                            }
+                            set('attested', false);
+                            set('sharedHomePref', 'any');
+                          }
+                        }}
+                        style={[s.optBtn, form.roomType === k && s.optBtnActive]}
+                      >
                         <Text style={[s.optBtnText, form.roomType === k && s.optBtnTextActive]}>{l}</Text>
                       </Pressable>
                     ))}
@@ -1101,27 +1133,17 @@ export default function WebCreateListingScreen() {
                         accessibilityLabel={othersLiveHereLabel(effHostLivesIn, isProfessional)}
                       />
                     </Field>
-                    {askHostLives && form.hostLivesIn === 'yes' ? (
-                      <Pressable
-                        testID="not-publicly-assisted-attestation"
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: !!form.attested }}
-                        {...(Platform.OS === 'web' ? ({ 'aria-checked': !!form.attested } as any) : {})}
-                        onPress={() => set('attested', !form.attested)}
-                        style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}
-                      >
-                        <View
-                          style={{
-                            width: 20, height: 20, borderRadius: 4, marginTop: 1, flexShrink: 0,
-                            alignItems: 'center', justifyContent: 'center',
-                            borderWidth: 2, borderColor: form.attested ? '#111111' : C.ink4,
-                            backgroundColor: form.attested ? palette.coral : '#FFFFFF',
-                          }}
-                        >
-                          {form.attested ? <Feather name="check" size={14} color="#111111" /> : null}
-                        </View>
-                        <Text style={{ flex: 1, color: C.ink2, fontSize: 14, lineHeight: 19 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
-                      </Pressable>
+                    {!isProfessional && (form.roomType === 'room_in_host_home' || (askHostLives && form.hostLivesIn === 'yes')) ? (
+                      <LiveInHostSharedHomePrefControl
+                        attested={!!form.attested}
+                        onToggleAttested={(next) => {
+                          set('attested', next);
+                          if (!next) set('sharedHomePref', 'any');
+                        }}
+                        value={form.sharedHomePref}
+                        onChange={(next) => set('sharedHomePref', next)}
+                        userId={user?.id}
+                      />
                     ) : null}
                     {effHostLivesIn && aboutYou.enabled ? (
                       <LiveInHostAboutYou value={aboutYou.answers} onChange={aboutYou.setAnswers} userId={user?.id ?? null} colors={{ ink: C.ink, muted: C.ink3, line: C.line, accent: C.primaryText }} />

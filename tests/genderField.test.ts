@@ -12,7 +12,7 @@ describe('optional gender field: the field itself', () => {
   it('label, options and no default (Legal design rules 1)', () => {
     expect(GENDER_FIELD.label).toBe('Gender (optional)');
     // Dec 24 2026 (Errol): Non-binary added.
-    expect(GENDER_FIELD.options.map((o) => o.label)).toEqual(['Female', 'Male', 'Non-binary', 'Prefer not to say']);
+    expect(GENDER_FIELD.options.map((o) => o.label)).toEqual(['Female', 'Male', 'Nonbinary', 'Prefer not to say']);
     expect(GENDER_FIELD.options.map((o) => o.value)).toEqual(['woman', 'man', 'nonbinary', 'prefer_not_to_say']);
     for (const o of GENDER_FIELD.options) expect(normalizeSelfGender(o.value)).toBe(o.value);
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/web/WebProfileQuestionnaireScreen.tsx']) {
@@ -57,8 +57,8 @@ describe('optional gender field: private, never sent out', () => {
     for (const f of fs.readdirSync(path.resolve(__dirname, '..', 'lib')).filter((x) => /analytic|track|pixel|ads/i.test(x))) expect(read(`lib/${f}`)).not.toMatch(/gender/i);
   });
   it('Terms and Privacy carry the lines (web and native)', () => {
-    expect(GENDER_TERMS_LINE).toMatch(/optional and self-reported/);
-    expect(GENDER_TERMS_LINE).toMatch(/does not verify/);
+    expect(GENDER_TERMS_LINE).toMatch(/Gender preferences are allowed only for roommates/);
+    expect(GENDER_TERMS_LINE).toMatch(/Rhome does not endorse or encourage them/);
     expect(PRIVACY_FULL_DISCLOSURE).toMatch(/optional and self-reported/);
     expect(PRIVACY_FULL_DISCLOSURE).toMatch(/not verify/);
     expect(PRIVACY_FULL_DISCLOSURE).toMatch(/analytics, advertising partners or AI services/);

@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState, useCallback } from 'react';
 import WebInterestedUsersScreen from '../web/WebInterestedUsersScreen';
@@ -122,6 +123,7 @@ export const InterestedUsersScreen = ({ route }: any) => {
             </View>
           ) : null}
         </View>
+        <HostRenterGender renterId={item.userId} />
         {item.bio ? (
           <ThemedText
             style={{ color: theme.textSecondary, fontSize: 14, marginTop: 3 }}

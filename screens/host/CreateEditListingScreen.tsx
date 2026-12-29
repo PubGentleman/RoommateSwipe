@@ -1,3 +1,5 @@
+import { LiveInHostSharedHomePrefControl } from '../../components/SharedLivingGenderPrefControl';
+import { LISTING_TYPE_ROOM_IN_HOST_HOME, LIVE_IN_ATTESTATION_VERSION } from '../../constants/sharedLivingGenderPref';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, FlatList, ActivityIndicator, Animated, Dimensions, Platform, KeyboardAvoidingView } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -457,6 +459,7 @@ export const CreateEditListingScreen = () => {
   const [requiresBackgroundCheck, setRequiresBackgroundCheck] = useState(false);
   // R1: stored attestation that the unit is not publicly assisted.
   const [notPubliclyAssistedAttested, setNotPubliclyAssistedAttested] = useState(false);
+  const [sharedHomePref, setSharedHomePref] = useState<string>('any');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [pendingPhotoUri, setPendingPhotoUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -683,6 +686,7 @@ export const CreateEditListingScreen = () => {
     if (prop.existingRoommatesCount !== undefined) setExistingRoommatesCount(prop.existingRoommatesCount);
     if (prop.requires_background_check !== undefined) setRequiresBackgroundCheck(!!prop.requires_background_check);
     if ((prop as any).notPubliclyAssistedAttested !== undefined) setNotPubliclyAssistedAttested(!!(prop as any).notPubliclyAssistedAttested);
+    setSharedHomePref(typeof (prop as any).sharedHomeGenderPref === 'string' && (prop as any).sharedHomeGenderPref ? (prop as any).sharedHomeGenderPref : 'any');
     if (prop.transitInfo?.stops && prop.transitInfo.stops.length > 0) {
       const stops: TransitStopDisplay[] = prop.transitInfo.stops.map((s: any, i: number) => ({
         id: `${i}-${s.name}`,
@@ -954,10 +958,13 @@ export const CreateEditListingScreen = () => {
         zip_code: zipCode.trim() || undefined,
         room_type: roomType,
         // The DB CHECK allows only 'room' | 'entire_apartment' ('shared_room' failed the save). listingService also derives it from room_type.
-        listing_type: roomType === 'entire' ? 'entire_apartment' : 'room',
-        // R1 gate: room/shared room + host lives in + individual host + attestation.
-        not_publicly_assisted_attested_at: notPubliclyAssistedAttested ? new Date().toISOString() : null,
-        not_publicly_assisted_attestation_version: notPubliclyAssistedAttested ? NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION : null,
+        listing_type: !isProfessionalHost && roomType !== 'entire' && hostLivesIn === true ? LISTING_TYPE_ROOM_IN_HOST_HOME : (roomType === 'entire' ? 'entire_apartment' : 'room'),
+        live_in_attested: !isProfessionalHost && roomType !== 'entire' && hostLivesIn === true && notPubliclyAssistedAttested,
+        live_in_attested_at: !isProfessionalHost && roomType !== 'entire' && hostLivesIn === true && notPubliclyAssistedAttested ? new Date().toISOString() : null,
+        live_in_attestation_version: !isProfessionalHost && roomType !== 'entire' && hostLivesIn === true && notPubliclyAssistedAttested ? LIVE_IN_ATTESTATION_VERSION : null,
+        not_publicly_assisted_attested_at: !isProfessionalHost && roomType !== 'entire' && hostLivesIn === true && notPubliclyAssistedAttested ? new Date().toISOString() : null,
+        not_publicly_assisted_attestation_version: !isProfessionalHost && roomType !== 'entire' && hostLivesIn === true && notPubliclyAssistedAttested ? LIVE_IN_ATTESTATION_VERSION : null,
+        preferred_tenant_gender: !isProfessionalHost && roomType !== 'entire' && hostLivesIn === true && notPubliclyAssistedAttested ? (sharedHomePref || 'any') : 'any',
         amenities: selectedAmenities,
         photos: photos,
         available_date: resolvedAvailableDate,
@@ -1970,16 +1977,19 @@ export const CreateEditListingScreen = () => {
         </View>
       ) : null}
 
-      {(roomType === 'room' || roomType === 'shared_room') && hostLivesIn && !isCompanyHost && user?.hostType !== 'agent' ? (
-        <Pressable
-          testID="not-publicly-assisted-attestation"
-          onPress={() => setNotPubliclyAssistedAttested(v => !v)}
-          accessibilityRole="checkbox" accessibilityLabel={NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT} {...a11yState({ checked: notPubliclyAssistedAttested })}
-          style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 20 }}
-        >
-          <Feather name={notPubliclyAssistedAttested ? 'check-square' : 'square'} size={18} color={notPubliclyAssistedAttested ? palette.coral : theme.textFaint} />
-          <Text style={{ flex: 1, color: theme.textMuted, fontSize: 14, lineHeight: 18 }}>{NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT}</Text>
-        </Pressable>
+      {(roomType === 'room' || roomType === 'shared_room') && hostLivesIn && !isProfessionalHost ? (
+        <View style={{ marginTop: 20 }}>
+          <LiveInHostSharedHomePrefControl
+            attested={notPubliclyAssistedAttested}
+            onToggleAttested={(next) => {
+              setNotPubliclyAssistedAttested(next);
+              if (!next) setSharedHomePref('any');
+            }}
+            value={sharedHomePref}
+            onChange={setSharedHomePref}
+            userId={user?.id}
+          />
+        </View>
       ) : null}
 
       {liveInHost && aboutYou.enabled ? (

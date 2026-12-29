@@ -1,3 +1,4 @@
+import { HostRenterGender, HostGroupGenderList } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -729,6 +730,8 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
               <Text style={st.g1Name} numberOfLines={2}>{currentGroup.name}</Text>
             </View>
 
+            <HostGroupGenderList members={currentGroup.members} />
+
             {/* Fact rows */}
             <View style={st.factList}>
               <View style={st.factRow}>
@@ -1127,6 +1130,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
                       )}
                       <View style={st.memberCol}>
                         <Text style={st.memberName}>{m.firstName}</Text>
+                        <HostRenterGender renterId={m.id} />
                         {memberLabel ? (
                           <HostScorePill label={memberLabel} surface="onwhite" testID={'host-group-member-score-' + m.id} />
                         ) : memberScoresLoading ? (

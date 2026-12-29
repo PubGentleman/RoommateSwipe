@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal } from 'react-native';
 import {
@@ -573,6 +574,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
                       <Text style={st.inquiryName} numberOfLines={1}>{inq.senderName}</Text>
                       <Text style={st.inquiryTime}>{relativeTime(inq.createdAt)}</Text>
                     </View>
+                    <HostRenterGender renterId={inq.senderId} />
                     <Text style={st.inquiryListing} numberOfLines={1}>{inq.listingTitle}</Text>
                   </View>
                 </View>

@@ -22,6 +22,7 @@ import { WebBrandLogo } from '../WebBrandLogo';
 import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscoverChrome';
 import { getCityMarket } from '../../constants/cityAreas';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
+import { PLACES_SEARCH_PLACEHOLDER } from '../../constants/mapPinSpec';
 import { isWholeRenterProfile, isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
@@ -576,9 +577,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const [query, setQuery] = useState('');
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [hostSearch, setHostSearch] = useState('');
-
   if (mode !== 'wide' || !user) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
@@ -646,7 +645,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={submit}
-            placeholder="Search NYC rooms and apartments"
+            placeholder={PLACES_SEARCH_PLACEHOLDER}
             placeholderTextColor={C.ink3}
             returnKeyType="search"
             accessibilityLabel="Search NYC rooms and apartments"

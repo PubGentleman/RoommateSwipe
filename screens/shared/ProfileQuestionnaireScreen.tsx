@@ -82,8 +82,9 @@ import { RhomeLogo } from '../../components/RhomeLogo';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { tokens } from '../../constants/tokens';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
-import { GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, nextGenderValue, type GenderFieldValue, isGenderFieldValue } from '../../constants/genderFieldCopy';
+import { getGenderFieldOptions, GENDER_FIELD, GENDER_PREFERENCE_HELP, GENDER_PREFERENCE_CONFIRM, nextGenderValue, type GenderFieldValue, isGenderFieldValue } from '../../constants/genderFieldCopy';
 import { normalizeSelfGender } from '../../utils/matchingCore';
+import { useGenderNonbinaryFlag } from '../../hooks/useGenderNonbinaryFlag';
 // Matching gaps (Dec 15 2026): required "Your move" step for renters (move-in date + budget, lease length + flexible).
 import MoveBasicsFields from '../../components/MoveBasicsFields';
 import { EMPTY_MOVE_BASICS, MOVE_BUDGET_NO_LIMIT_VALUE, moveBasicsFromRow, moveBasicsMissing, moveBasicsProblem, moveBasicsToSave, type MoveBasicsForm } from '../../supabase/functions/_shared/matching/moveBasics';
@@ -551,6 +552,7 @@ export const ProfileQuestionnaireScreen = () => {
   const [occupation, setOccupation] = useState(user?.profileData?.occupation || '');
   // Optional field (constants/genderFieldCopy.ts): no default, nothing is inferred; a legacy value is normalized, anything else shows as skipped.
   const [gender, setGender] = useState<GenderFieldValue | undefined>(() => { const g = normalizeSelfGender(user?.profileData?.gender); return isGenderFieldValue(g) ? g : undefined; });
+  const nonbinaryEnabled = useGenderNonbinaryFlag();
   const [sleepSchedule, setSleepSchedule] = useState<'early_sleeper' | 'late_sleeper' | 'flexible' | 'irregular' | undefined>(user?.profileData?.preferences?.sleepSchedule);
   const [cleanliness, setCleanliness] = useState<'very_tidy' | 'moderately_tidy' | 'relaxed' | undefined>(user?.profileData?.preferences?.cleanliness);
   const [guestPolicy, setGuestPolicy] = useState<'rarely' | 'occasionally' | 'frequently' | 'prefer_no_guests' | undefined>(user?.profileData?.preferences?.guestPolicy);
@@ -1164,7 +1166,7 @@ export const ProfileQuestionnaireScreen = () => {
                 </View>
                 {renderSectionLabel(GENDER_FIELD.label)}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                  {GENDER_FIELD.options.map((o) => (
+                  {getGenderFieldOptions(nonbinaryEnabled).map((o) => (
                     <Pressable
                       key={o.value}
                       testID={`gender-${o.value}`}

@@ -29,6 +29,7 @@ import { transitForCard } from '../../utils/transitFit';
 import { PiAskListingBreakdown } from '../../components/pi/PiAskListingBreakdown';
 import ApartmentFitRow from '../../components/ApartmentFitRow';
 import { FitWithHostRow } from '../../components/HostMatchScore';
+import { SharedHomePreferencePublicBadge } from '../../components/SharedLivingGenderPrefControl';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
 import { isWholeUnit, isGroupSeekerProfile } from '../../utils/wholeApartment';
@@ -530,7 +531,19 @@ export default function WebListingDetailScreen() {
         <Text style={st.locText}>{fmtLoc(property)}</Text>
         <ListingTypeTag label={typeTag} />
         {property.hostLivesIn ? <Text style={st.hostLives}>Host lives here</Text> : null}
+                  <SharedHomePreferencePublicBadge
+                    listingType={property.listing_type ?? (property as any).listingType}
+                    liveInAttested={property.liveInAttested}
+                    hostLivesIn={property.hostLivesIn}
+                    liveInPrefSuspended={property.liveInPrefSuspended}
+                    preferredTenantGender={property.sharedHomeGenderPref} showFootnote={false} />
       </View>
+      <SharedHomePreferencePublicBadge
+                    listingType={property.listing_type ?? (property as any).listingType}
+                    liveInAttested={property.liveInAttested}
+                    hostLivesIn={property.hostLivesIn}
+                    liveInPrefSuspended={property.liveInPrefSuspended}
+                    preferredTenantGender={property.sharedHomeGenderPref} footnoteOnly />
       {(upfront || freshness || detailInterestCount > 0) ? (
         <View style={{ marginTop: 10 }}>
           <ApartmentCardMetaBadges upfrontCostTag={upfront} freshnessBadge={freshness} interestCount={detailInterestCount} testIDPrefix="apt-detail-meta" />
@@ -854,11 +867,6 @@ export default function WebListingDetailScreen() {
         <ShareToGroupButton listingId={property.id} listing={{ id: property.id, title: property.title, rent: (property as any).price ?? (property as any).rent, neighborhood: property.neighborhood, city: (property as any).city }} variant="row" />
       ) : null}
       <Button label="Report this listing" onPress={openReport} variant="ghost" full />
-      <Pressable onPress={openFairHousing} style={[st.footerRow, { borderBottomWidth: 0 }]} accessibilityRole="link" accessibilityLabel="Fair Housing">
-        <Feather name="shield" size={16} color={D3.link} />
-        <Text style={[st.footerText, { color: D3.link }]}>Fair Housing</Text>
-        <Feather name="chevron-right" size={16} color={D3.muted} />
-      </Pressable>
     </View>
   );
 
@@ -887,6 +895,7 @@ export default function WebListingDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <ListingTypeTag label={typeTag} />
               {property.hostLivesIn ? <Text style={st.hostLives}>Host lives here</Text> : null}
+
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable onPress={() => { void onShareListing(); }} accessibilityRole="button" accessibilityLabel="Share listing" style={st.iconBtn}>

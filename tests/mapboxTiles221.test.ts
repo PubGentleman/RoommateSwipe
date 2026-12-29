@@ -15,10 +15,10 @@ describe('CTO-221 Mapbox tiles with OpenStreetMap fallback', () => {
 
   it('uses Mapbox 256px light-v11 tiles when a token is configured', () => {
     expect(currentTileProvider()).toBe('mapbox');
-    expect(mapboxTileTemplate()).toBe('https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/256/{z}/{x}/{y}?access_token=pk.test-token');
+    expect(mapboxTileTemplate()).toBe('https://api.mapbox.com/styles/v1/rhomeapp/cax3sn6l7kjrmndag4od21acm/tiles/256/{z}/{x}/{y}@2x?access_token=pk.test-token');
     const tiles = tilesForView(view, (z, x, y) => mapboxTileTemplate().replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)));
     expect(tiles.length).toBeGreaterThan(0);
-    expect(tiles.every((t) => t.url.startsWith('https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/256/15/'))).toBe(true);
+    expect(tiles.every((t) => t.url.startsWith('https://api.mapbox.com/styles/v1/rhomeapp/cax3sn6l7kjrmndag4od21acm/tiles/256/15/'))).toBe(true);
   });
 
   it('falls back to OpenStreetMap tiles when the token is missing', () => {
@@ -38,12 +38,13 @@ describe('CTO-221 Mapbox tiles with OpenStreetMap fallback', () => {
     });
   }
 
-  it('stays on Mapbox for 200 and for network errors', async () => {
+  it('stays on Mapbox for 200 and falls back on network errors', async () => {
     expect(await probeMapbox(async () => ({ status: 200 }))).toBe(true);
     resetTileProviderForTests();
-    expect(await checkMapboxTile(mapboxTileTemplate().replace('{z}', '3').replace('{x}', '1').replace('{y}', '1'), async () => { throw new Error('offline'); })).toBe(true);
-    expect(currentTileProvider()).toBe('mapbox');
-    expect(shouldFallbackForStatus(404)).toBe(false);
+    const url = (x: number) => mapboxTileTemplate().replace('{z}', '3').replace('{x}', String(x)).replace('{y}', '1');
+    expect(await checkMapboxTile(url(1), async () => { throw new Error('offline'); })).toBe(true);
+    expect(await checkMapboxTile(url(2), async () => { throw new Error('offline'); })).toBe(false);
+    expect(currentTileProvider()).toBe('fallback');
   });
 
   it('probes Mapbox only once per session', async () => {

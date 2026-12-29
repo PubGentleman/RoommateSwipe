@@ -4,9 +4,9 @@
  * Mapbox answers 401/403/429, the previous OpenStreetMap embed (passed in as `fallback`).
  */
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
-import { palette } from '../../constants/tokens';
-import { checkMapboxTile, isMapboxTileUrl, mapboxTileUrl, useTileProvider } from '../../utils/mapTiles';
+import { View } from 'react-native';
+import { mapboxTileUrl, useTileProvider } from '../../utils/mapTiles';
+import MapTileImage from '../maps/MapTileImage';
 import { tilesForView } from '../../utils/locationMiniMap';
 
 export default function ListingMapPreviewTiles({ lat, lng, fallback }: { lat: number; lng: number; fallback: React.ReactNode }) {
@@ -25,16 +25,15 @@ export default function ListingMapPreviewTiles({ lat, lng, fallback }: { lat: nu
       testID="listing-map-preview-mapbox"
     >
       {tiles.map((t) => (
-        <Image
+        <MapTileImage
           key={t.key}
-          source={{ uri: t.url }}
+          uri={t.url}
           style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }}
-          onError={() => { if (isMapboxTileUrl(t.url)) checkMapboxTile(t.url); }}
           accessibilityIgnoresInvertColors
         />
       ))}
       {view ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: view.width / 2 - 9, top: view.height / 2 - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: palette.coral, borderWidth: 3, borderColor: '#fff' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: view.width / 2 - 9, top: view.height / 2 - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FF5A4A', borderWidth: 3, borderColor: '#fff' }} />
       ) : null}
       <View pointerEvents="none" style={{ position: 'absolute', right: 4, bottom: 2, backgroundColor: 'rgba(255,255,255,.8)', paddingHorizontal: 4, borderRadius: 3 }}>
         {React.createElement('span' as any, { style: { fontSize: 10, color: '#333' } }, '© Mapbox © OpenStreetMap')}

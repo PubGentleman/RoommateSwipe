@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState, useCallback } from 'react';
@@ -168,6 +169,7 @@ export const ApplicationsScreen = () => {
                 <Image source={{ uri: app.applicantPhoto }} style={styles.avatar} />
                 <View style={styles.applicantInfo}>
                   <ThemedText style={[Typography.body, { fontWeight: '600' }]}>{app.applicantName}</ThemedText>
+                  <HostRenterGender renterId={app.applicantId} />
                   <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
                     {app.propertyTitle}
                   </ThemedText>

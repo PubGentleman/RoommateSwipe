@@ -19,7 +19,7 @@ describe('privacy gender wording (Dec 24 2026)', () => {
   });
   it('states the live-in host Settings opt-in, Non-binary, the attestation, and who never sees gender', () => {
     const s = GENDER_PRIVACY_LINE as string;
-    for (const t of ['individual host who lives in the unit', 'room or shared room', 'not public housing', 'government housing subsidy', 'in Settings', 'including Non-binary', 'off unless the host turns it on', 'hosts who do not live in the unit', 'brokers, agents, companies', 'whole unit', 'we do not send it to analytics, advertising partners or AI services']) {
+    for (const t of ['roommate matching, including roommate gender preferences', 'rooms in a home where the host lives and chooses a shared home preference', 'do not use it for any other listings', 'we do not send it to analytics, advertising partners or AI services']) {
       expect(s, t).toContain(t);
     }
     expect(s).not.toMatch(/\bnever\b|not shown/i);

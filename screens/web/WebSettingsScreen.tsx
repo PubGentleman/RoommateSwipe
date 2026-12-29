@@ -13,7 +13,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { resolveAppRole, isHostSide } from '../../utils/roleAccess';
-import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
 import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
 import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
 import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
@@ -313,7 +312,6 @@ export default function WebSettingsScreen() {
               action={<Toggle label="Invites to apply from hosts" on={invitePref.available && invitePref.allow} onPress={flipInvitePref} />}
             />
           ) : null}
-          <LiveInHostGenderSettingsToggle ink={C.ink} muted={C.ink3} />
           <RoommateGenderSettingsToggle />
           <MatchingExtrasSettingsCard />
           <PiLearningSettingsToggle ink={C.ink} muted={C.ink3} />

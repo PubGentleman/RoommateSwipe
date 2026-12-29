@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { View, Text, FlatList, StyleSheet, Pressable, ActivityIndicator, Modal, TextInput, ScrollView, RefreshControl } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -980,6 +981,7 @@ export const BrowseRentersScreen = () => {
             <Text style={{ fontWeight: '600', fontSize: 14, color: theme.text }}>{item.name?.split(' ')[0]}</Text>
             {item.adultVerified ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>18+ verified</Text> : null}
           </View>
+          <HostRenterGender renterId={item.id} />
           <VerificationStatusChips status={verificationStatuses[item.id]} compact />
           <Text style={{ fontSize: MIN_TEXT, color: GREEN, fontWeight: '600' }}>
             {item.budgetMin != null && item.budgetMax != null
@@ -1046,6 +1048,7 @@ export const BrowseRentersScreen = () => {
                 </View>
               </View>
             </View>
+            <HostRenterGender renterId={item.id} />
             {item.workHours || item.wfhDays != null ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                 <Feather name="clock" size={12} color={theme.textFaint} />
@@ -1292,6 +1295,7 @@ export const BrowseRentersScreen = () => {
               {s.renter.photos?.[0] ? <Image source={{ uri: s.renter.photos[0] }} style={{ width: 40, height: 40, borderRadius: 20 }} /> : null}
               <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{s.renter.name}</Text>
+                <HostRenterGender renterId={s.renter.id} />
                 <Text style={{ color: theme.textSecondary, fontSize: MIN_TEXT, marginTop: 2 }}>{s.reason}</Text>
               </View>
               <View style={{ borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: s.listingFitScore >= 80 ? GREEN : ACCENT }}>

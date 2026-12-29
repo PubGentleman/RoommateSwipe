@@ -1,34 +1,39 @@
 /**
- * Location mini map (Option A, approved by Errol Dec 29 2026; final layout per Errol's later notes the same morning):
- * a small OpenStreetMap centered on the listing with a coral home pin, transit pins, and many small icon pins for
- * restaurants, cafes, bars, groceries, laundromats and parks (plus dog parks and veterinarians for pet owners).
- * Pins carry no labels; tapping one shows "Name · X min". Under the map: the transit rows, then one compact line with
- * the single closest place per category. Nothing above the map. Tapping the map opens Area Spotlight.
- * Shared by mobile web, desktop web, native iOS and native Android. No Google Maps, no API keys.
+ * Location mini map (Designer 04-map-pins/MAP-PINS-SPEC.md, Dec 29 2026):
+ * Mapbox Rhome Streets @2x raster tiles (OSM fallback), 40x50 coral π hero pin always on top,
+ * 28x28 round category mini pins (16px pixel-snapped #111111 SVG glyphs), "Name · N min walk"
+ * labels with 2px white halo and right/left collision flip, priority/zoom collision tiers,
+ * default zoom = computed zoom + 1 (capped at 17; z14 -> z15), and no CSS tile filter.
+ * Transit and POI chip list under the map is preserved verbatim.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Text as SvgText } from 'react-native-svg';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { apartmentDetailD3 } from './apartmentDetailD3';
 import { BatchIcon } from './BatchIcons';
-import { BODY, MtaBullets, mtaColors } from './BatchPrimitives';
+import { BODY, MtaBullets } from './BatchPrimitives';
 import { stationLabel, stationName, type GeoPoint, type SpotlightStation } from '../../utils/areaSpotlight';
 import type { CitiBikeDock } from '../../services/citiBikeService';
 import { fetchMiniMapPlaces, fetchSupplementalDogParks, loadMiniMapBusStops } from '../../services/locationMiniMapService';
 import { hasAreaSpotlightTarget, openAreaSpotlight, subscribeAreaSpotlightTargets } from '../../utils/areaSpotlightFocus';
 import { useAuth } from '../../contexts/AuthContext';
 import { observeMiniMapWidth } from '../../utils/observeMiniMapWidth';
-import { MAP_TILE_STYLE } from '../../constants/mapTileStyle';
-import { checkMapboxTile, isMapboxTileUrl, mapboxTileUrl, osmTileUrl, useTileProvider } from '../../utils/mapTiles';
+import { mapboxTileUrl, osmTileUrl, useTileProvider } from '../../utils/mapTiles';
+import MapTileImage from '../maps/MapTileImage';
+import { miniMapWebTileFilter } from '../../constants/mapTileStyle';
+import { placeCategoryToGlyph, WALK_TIME_COLOR, type MapPinGlyphKey } from '../../constants/mapPinSpec';
+import { runMapPinCollision, type CollisionPinInput, type PlacedPinResult } from '../../utils/mapPinCollision';
+import { RhomePinSvg } from '../maps/RhomePinSvg';
+import { PinInfoCard } from '../maps/PinInfoCard';
+import { formatPinAccessibleLabel, type PinCardPoi } from '../../utils/pinInfoCard';
 import {
-  CATEGORY_COLOR, MINIMAP_CATEGORIES, selectMiniMapPlacePins, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, separatePins, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
-  type LayoutPin, type MiniMapCategory, type RawMiniMapPlace, type NearbyBusRoute, type PlaceCategory, type PlacesByCategory,
+  CATEGORY_COLOR, MINIMAP_CATEGORIES, selectMiniMapPlacePins, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
+  type MiniMapCategory, type RawMiniMapPlace, type NearbyBusRoute, type PlaceCategory, type PlacesByCategory,
 } from '../../utils/locationMiniMap';
 
 const BUS = '#245A91';
 const BIKE = '#007A87';
-const PIN = 16;
+const TAP_SIZE = 44;
 
 export function CategoryIcon({ category, size = 14, color }: { category: MiniMapCategory; size?: number; color: string }) {
   switch (category) {
@@ -44,33 +49,51 @@ export function CategoryIcon({ category, size = 14, color }: { category: MiniMap
   }
 }
 
-function HomePin({ mobile }: { mobile: boolean }) {
-  const w = mobile ? 31 : 36, h = mobile ? 39 : 45;
-  return (
-    <View style={{ width: w, height: h }} pointerEvents="none" testID="minimap-home-pin">
-      <Svg width={w} height={h} viewBox="0 0 36 45">
-        <Path d="M18 44C18 44 34 27.5 34 17.5 34 8.4 26.8 1.5 18 1.5S2 8.4 2 17.5C2 27.5 18 44 18 44Z" fill="#FF5A4A" stroke="#FFFFFF" strokeWidth={2.5} />
-        <SvgText x={18} y={24} textAnchor="middle" fontSize={17} fontWeight="700" fill="#111111">π</SvgText>
-      </Svg>
-    </View>
-  );
-}
-
 type Pin =
-  | { kind: 'subway'; key: string; lat: number; lng: number; lines: string[]; label: string }
-  | { kind: 'bus'; key: string; lat: number; lng: number; route: string; label: string }
-  | { kind: 'bike'; key: string; lat: number; lng: number; label: string }
-  | { kind: 'place'; key: string; lat: number; lng: number; category: PlaceCategory; label: string };
+  | { kind: 'subway'; key: string; lat: number; lng: number; lines: string[]; name: string; walkMin: number; glyph: MapPinGlyphKey; tid: string }
+  | { kind: 'bus'; key: string; lat: number; lng: number; route: string; name: string; walkMin: number; glyph: MapPinGlyphKey; tid: string }
+  | { kind: 'bike'; key: string; lat: number; lng: number; name: string; walkMin: number; glyph: MapPinGlyphKey; tid: string }
+  | { kind: 'place'; key: string; lat: number; lng: number; category: PlaceCategory; name: string; walkMin: number; glyph: MapPinGlyphKey; tid: string };
 
-function MapLabel({ text, x, y, width, height }: { text: string; x: number; y: number; width: number; height: number }) {
-  const maxWidth = Math.min(220, width - 8);
-  const [measured, setMeasured] = useState(0);
-  const w = measured || Math.min(maxWidth, text.length * 6.5 + 16);
-  const left = Math.max(4, Math.min(width - w - 4, x - w / 2));
+const WEB_HALO_STYLE =
+  Platform.OS === 'web'
+    ? ({
+        textShadow:
+          '2px 0 0 #FFFFFF, -2px 0 0 #FFFFFF, 0 2px 0 #FFFFFF, 0 -2px 0 #FFFFFF, 1.5px 1.5px 0 #FFFFFF, -1.5px 1.5px 0 #FFFFFF, 1.5px -1.5px 0 #FFFFFF, -1.5px -1.5px 0 #FFFFFF',
+      } as any)
+    : {
+        textShadowColor: '#FFFFFF',
+        textShadowOffset: { width: 0, height: 0 },
+        textShadowRadius: 3,
+      };
+
+function HaloPinLabel({ placed }: { placed: PlacedPinResult }) {
+  if (!placed.label) return null;
+  const { x, y, w, side } = placed.label;
   return (
-    <View pointerEvents="none" testID="minimap-label" onLayout={(e) => setMeasured(Math.ceil(e.nativeEvent.layout.width))}
-      style={[st.label, { position: 'absolute', left, maxWidth, zIndex: 10 }, y < 42 ? { top: y + 12 } : { bottom: height - y + 12 }]}>
-      <Text style={st.labelText} numberOfLines={1}>{text}</Text>
+    <View
+      pointerEvents="none"
+      testID="minimap-pin-label"
+      style={[
+        st.pinLabelWrap,
+        {
+          left: x,
+          top: y,
+          maxWidth: w + 8,
+          alignItems: side === 'left' ? 'flex-end' : 'flex-start',
+          zIndex: placed.selected ? 90 : 30,
+        },
+      ]}
+    >
+      <Text
+        numberOfLines={1}
+        style={[st.pinLabelName, { color: placed.labelColor }, WEB_HALO_STYLE]}
+      >
+        {placed.name}
+        {placed.walkTail ? (
+          <Text style={[st.pinLabelWalk, WEB_HALO_STYLE]}>{placed.walkTail}</Text>
+        ) : null}
+      </Text>
     </View>
   );
 }
@@ -109,8 +132,6 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   const [buses, setBuses] = useState<NearbyBusRoute[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const mapRoot = useRef<View>(null);
-  // The web map switches between a div and a button when Area Spotlight registers.
-  // Measure the stable wrapper so that switch cannot leave the map without a size.
   useEffect(() => {
     if (Platform.OS !== 'web' || !mapRoot.current) return;
     return observeMiniMapWidth(mapRoot.current as unknown as HTMLElement, (w) => {
@@ -119,6 +140,19 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   }, []);
   const [canOpen, setCanOpen] = useState(hasAreaSpotlightTarget());
   const [selected, setSelected] = useState<string | null>(null);
+  const pinBtnRefs = useRef<Record<string, any>>({});
+  const lastSelectedRef = useRef<string | null>(null);
+  const [anchorTick, setAnchorTick] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !selected || !desktop || typeof window === 'undefined') return;
+    const bump = () => setAnchorTick((t) => t + 1);
+    window.addEventListener('scroll', bump, true);
+    window.addEventListener('resize', bump);
+    return () => {
+      window.removeEventListener('scroll', bump, true);
+      window.removeEventListener('resize', bump);
+    };
+  }, [selected, desktop]);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   useEffect(() => subscribeAreaSpotlightTargets(() => setCanOpen(hasAreaSpotlightTarget())), []);
@@ -152,22 +186,63 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   const transitStations = useMemo(() => stations.filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.walkMin <= 15), [stations]);
 
   const pins: Pin[] = [];
-  transitStations.forEach((s) => pins.push({ kind: 'subway', key: 's' + s.name, lat: s.lat!, lng: s.lng!, lines: s.lines, label: stationName(s.name) + ' · ' + s.walkMin + ' min' }));
-  buses.forEach((b) => pins.push({ kind: 'bus', key: 'b' + b.route, lat: b.lat, lng: b.lng, route: b.route, label: b.route + ' bus · ' + b.walkMin + ' min' }));
-  if (dock) pins.push({ kind: 'bike', key: 'bike', lat: dock.lat, lng: dock.lng, label: 'CitiBike · ' + dock.walkMin + ' min' });
+  transitStations.forEach((s) => pins.push({
+    kind: 'subway',
+    key: 's' + s.name,
+    lat: s.lat!,
+    lng: s.lng!,
+    lines: s.lines,
+    name: stationName(s.name),
+    walkMin: s.walkMin,
+    glyph: 'subway',
+    tid: 'minimap-pin-subway',
+  }));
+  buses.forEach((b) => pins.push({
+    kind: 'bus',
+    key: 'b' + b.route,
+    lat: b.lat,
+    lng: b.lng,
+    route: b.route,
+    name: b.route + ' bus stop',
+    walkMin: b.walkMin,
+    glyph: 'bus',
+    tid: 'minimap-pin-bus',
+  }));
+  if (dock) pins.push({
+    kind: 'bike',
+    key: 'bike',
+    lat: dock.lat,
+    lng: dock.lng,
+    name: (dock.name && dock.name.trim()) ? dock.name.trim() : 'Citi Bike',
+    walkMin: dock.walkMin,
+    glyph: 'citibike',
+    tid: 'minimap-pin-bike',
+  });
   if (places) {
     for (const k of visible) {
-      selectMiniMapPlacePins(origin, places[k]).forEach((p) => pins.push({ kind: 'place', key: k + ':' + p.name + ':' + p.lat + ',' + p.lng, lat: p.lat, lng: p.lng, category: k, label: p.name + ' · ' + p.walkMin + ' min' }));
+      selectMiniMapPlacePins(origin, places[k]).forEach((p) => pins.push({
+        kind: 'place',
+        key: k + ':' + p.name + ':' + p.lat + ',' + p.lng,
+        lat: p.lat,
+        lng: p.lng,
+        category: k,
+        name: p.name,
+        walkMin: p.walkMin,
+        glyph: placeCategoryToGlyph(k),
+        tid: 'minimap-pin-' + k,
+      }));
     }
   }
 
   const mapH = desktop ? 300 : 220;
+  // Designer §8: default zoom = computed zoom + 1, capped at 17 (fallback 15.5 -> 16.5; z14 -> z15).
   const view = size.w > 0 ? (() => {
     const pts = pins.filter((p) => p.kind !== 'place').map((p) => ({ lat: p.lat, lng: p.lng }));
-    const zoom = pts.length ? fitZoom(origin, pts, size.w, mapH, { top: 30, bottom: 26, side: mobile ? 44 : 70 }) : 15.5;
+    const baseZoom = pts.length ? fitZoom(origin, pts, size.w, mapH, { top: 30, bottom: 26, side: mobile ? 44 : 70 }) : 15.5;
+    const zoom = Math.min(17, baseZoom + 1);
     return { zoom, center: origin, width: size.w, height: mapH };
   })() : null;
-  // CTO-221: Mapbox light-v11 tiles when configured; OpenStreetMap tiles when no token or Mapbox returns 401/403/429.
+
   const tileProvider = useTileProvider();
   const tiles = view ? tilesForView(view, tileProvider === 'mapbox' ? mapboxTileUrl : osmTileUrl) : [];
   const open = () => { openAreaSpotlight(); };
@@ -175,78 +250,80 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   const closest = places ? visible.map((k) => places[k][0]).filter(Boolean) : [];
   const catLabel = (k: PlaceCategory) => MINIMAP_CATEGORIES.find((c) => c.key === k)!.label;
 
-  const subwayLines = (p: Extract<Pin, { kind: 'subway' }>) => [...new Set(p.lines.filter(Boolean))];
-  const pinSize = (p: Pin): { w: number; h: number } => {
-    if (p.kind === 'subway') {
-      const n = Math.max(1, Math.min(3, subwayLines(p).length));
-      return { w: 18 * n, h: 18 };
-    }
-    return { w: PIN, h: PIN };
-  };
+  const pinByKey = useMemo(() => {
+    const m = new Map<string, Pin>();
+    pins.forEach((p) => m.set(p.key, p));
+    return m;
+  }, [pins]);
 
-  let layout: Record<string, { x: number; y: number }> = {};
-  if (view) {
-    const visiblePins = pins.flatMap((p): LayoutPin[] => {
+  // Designer §5 collision & label placement (hero 40x50 is reserved first and always on top).
+  const placedPins: PlacedPinResult[] = useMemo(() => {
+    if (!view) return [];
+    const inputs: CollisionPinInput[] = pins.map((p) => {
       const q = toViewPx(p, view);
-      if (q.x < -20 || q.y < -20 || q.x > view.width + 20 || q.y > view.height + 20) return [];
-      return [{ key: p.key, x: q.x, y: q.y, ...pinSize(p) }];
+      return {
+        id: p.key,
+        glyph: p.glyph,
+        x: Math.round(q.x),
+        y: Math.round(q.y),
+        name: p.name,
+        walkMin: p.walkMin,
+        selected: selected === p.key,
+      };
     });
-    const hw = mobile ? 31 : 36, hh = mobile ? 39 : 45;
-    layout = separatePins(visiblePins, size.w, mapH, [{ x: size.w / 2 - hw / 2, y: mapH / 2 - hh, w: hw, h: hh }]);
+    const heroBox = { x: Math.round(view.width / 2 - 20), y: Math.round(view.height / 2 - 50), w: 40, h: 50 };
+    return runMapPinCollision({
+      pins: inputs,
+      zoom: view.zoom,
+      width: view.width,
+      height: view.height,
+      reservedBoxes: [heroBox],
+    });
+  }, [view, pins, selected]);
+
+  const selectedPlaced = selected ? placedPins.find((x) => x.id === selected) ?? null : null;
+  const selectedRawPin = selected ? pinByKey.get(selected) ?? null : null;
+  const selectedPinCardPoi: PinCardPoi | null = selectedRawPin
+    ? {
+        id: selectedRawPin.key,
+        name: selectedRawPin.name,
+        glyph: selectedRawPin.glyph,
+        lat: selectedRawPin.lat,
+        lng: selectedRawPin.lng,
+        walkMin: selectedRawPin.walkMin,
+        lines:
+          selectedRawPin.kind === 'subway'
+            ? selectedRawPin.lines
+            : selectedRawPin.kind === 'bus'
+              ? [selectedRawPin.route]
+              : undefined,
+        listingId,
+      }
+    : null;
+
+  let popoverAnchor: { x: number; y: number } | null = null;
+  let heroViewportRect: { x: number; y: number; w: number; h: number } | null = null;
+  if (Platform.OS === 'web' && desktop && selectedPlaced && mapRoot.current && view) {
+    void anchorTick;
+    try {
+      const rect = (mapRoot.current as unknown as HTMLElement).getBoundingClientRect();
+      popoverAnchor = { x: rect.left + selectedPlaced.x, y: rect.top + selectedPlaced.y };
+      heroViewportRect = { x: rect.left + view.width / 2 - 20, y: rect.top + view.height / 2 - 50, w: 40, h: 50 };
+    } catch { /* ignore */ }
   }
-  const selectedPin = pins.find((p) => p.key === selected && layout[p.key]) ?? null;
 
-  const round = (p: Pin, bg: string, children: React.ReactNode) => {
-    const d = pinSize(p);
-    return <View style={[st.transitPin, { backgroundColor: bg, width: d.w, height: d.h }, selected === p.key && st.poiPinSel]}>{children}</View>;
-  };
-
-  const renderPin = (p: Pin) => {
-    if (!view || !layout[p.key]) return null;
-    const q = layout[p.key];
-    const d = pinSize(p);
-    const isSel = selected === p.key;
-    let body: React.ReactNode = null;
-    let tid = '';
-    if (p.kind === 'subway') {
-      tid = 'minimap-pin-subway';
-      const lines = subwayLines(p);
-      body = lines.length ? (
-        <View style={st.subwayAnchor}>
-          {lines.slice(0, 3).map((l, i) => {
-            const [bg, ink] = mtaColors(l);
-            const more = i === 2 && lines.length > 3;
-            return <View key={l} style={[st.subwayBullet, { backgroundColor: bg }, isSel && st.poiPinSel]}><Text style={[st.subwayText, { color: ink }]}>{more ? '+' : l}</Text></View>;
-          })}
-        </View>
-      ) : round(p, '#595B5E', <BatchIcon name="transit" size={10} color="#FFFFFF" strokeWidth={2.4} />);
-    } else if (p.kind === 'bus') {
-      tid = 'minimap-pin-bus';
-      body = round(p, BUS, <BatchIcon name="transit" size={10} color="#FFFFFF" strokeWidth={2.4} />);
-    } else if (p.kind === 'bike') {
-      tid = 'minimap-pin-bike';
-      body = round(p, BIKE, <BatchIcon name="bike" size={10} color="#FFFFFF" strokeWidth={2.4} />);
-    } else {
-      tid = 'minimap-pin-' + p.category;
-      body = (
-        <View style={[st.poiPin, { backgroundColor: CATEGORY_COLOR[p.category] }, isSel && st.poiPinSel]}>
-          <CategoryIcon category={p.category} size={10} color="#FFFFFF" />
-        </View>
-      );
-    }
-    return (
-      <Pressable
-        key={p.key}
-        onPress={(e: any) => { e?.stopPropagation?.(); setSelected((s) => (s === p.key ? null : p.key)); }}
-        accessibilityRole="button"
-        accessibilityLabel={p.label}
-        accessibilityState={{ expanded: isSel }}
-        style={[st.pinButton, { left: q.x - d.w / 2, top: q.y - d.h / 2, width: d.w, height: d.h, zIndex: isSel ? 8 : p.kind === 'place' ? 3 : 4 }]}
-        testID={tid}
-      >
-        <View pointerEvents="none">{body}</View>
-      </Pressable>
-    );
+  // PIN-CARD-SPEC.md §5: Mini map stays locked; on mobile web, scroll the page so the whole mini map stays above the sheet.
+  const handleMiniMapSheetHeight = (sheetH: number) => {
+    if (Platform.OS !== 'web' || desktop || !mapRoot.current || typeof window === 'undefined') return;
+    try {
+      const rect = (mapRoot.current as unknown as HTMLElement).getBoundingClientRect();
+      const targetBottom = window.innerHeight - sheetH - 16;
+      if (rect.bottom > targetBottom) {
+        const delta = Math.ceil(rect.bottom - targetBottom);
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        window.scrollBy({ top: delta, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    } catch { /* ignore */ }
   };
 
   return (
@@ -261,8 +338,8 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
       }}
     >
       <Pressable
-        onPress={canOpen ? open : undefined}
-        disabled={!canOpen}
+        onPress={selected ? () => setSelected(null) : (canOpen ? open : undefined)}
+        disabled={!selected && !canOpen}
         accessibilityRole={canOpen ? 'button' : undefined}
         accessibilityLabel={canOpen ? 'Open Area Spotlight' : 'Map of nearby places'}
         style={[st.map, { height: mapH, borderColor: P.border }]}
@@ -273,18 +350,62 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
         }}
         testID="minimap-map"
       >
-        <View style={[StyleSheet.absoluteFill, Platform.OS === 'web' ? (MAP_TILE_STYLE.miniMapWebTileFilter ? { filter: MAP_TILE_STYLE.miniMapWebTileFilter } : {}) as any : null]} pointerEvents="none">
+        <View
+          style={[StyleSheet.absoluteFill, miniMapWebTileFilter && Platform.OS === 'web' ? ({ filter: miniMapWebTileFilter } as any) : null]}
+          pointerEvents="none"
+        >
           {tiles.map((t) => (
-            <Image key={tileProvider + t.key + t.url.slice(-12)} source={{ uri: t.url }} onError={() => { if (isMapboxTileUrl(t.url)) checkMapboxTile(t.url); }} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }} fadeDuration={0} accessibilityIgnoresInvertColors />
+            <MapTileImage
+              key={tileProvider + t.key + t.url.slice(-12)}
+              uri={t.url}
+              style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }}
+              fadeDuration={0}
+              accessibilityIgnoresInvertColors
+            />
           ))}
         </View>
-        {view ? pins.map(renderPin) : null}
+        {placedPins.map((placed) => {
+          const src = pinByKey.get(placed.id);
+          return (
+            <Pressable
+              key={placed.id}
+              ref={(node: any) => { if (node) pinBtnRefs.current[placed.id] = node; }}
+              onPress={(e: any) => {
+                e?.stopPropagation?.();
+                lastSelectedRef.current = placed.id;
+                setSelected((s) => (s === placed.id ? null : placed.id));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={src ? formatPinAccessibleLabel({ id: src.key, name: src.name, glyph: src.glyph, lat: src.lat, lng: src.lng, walkMin: src.walkMin, lines: src.kind === 'subway' ? src.lines : src.kind === 'bus' ? [src.route] : undefined }) : (placed.name + placed.walkTail)}
+              accessibilityHint="Shows place details"
+              accessibilityState={{ expanded: placed.selected }}
+              {...(Platform.OS === 'web' ? ({ 'data-pin-card-trigger': 'true', 'aria-haspopup': 'dialog', 'aria-expanded': placed.selected } as any) : {})}
+              style={[
+                st.pinButton,
+                {
+                  left: placed.x - TAP_SIZE / 2,
+                  top: placed.y - TAP_SIZE / 2,
+                  width: TAP_SIZE,
+                  height: TAP_SIZE,
+                  zIndex: placed.selected ? 80 : 20 - placed.priority,
+                },
+              ]}
+              testID={src?.tid}
+            >
+              <RhomePinSvg glyph={placed.glyph} selected={placed.selected} />
+            </Pressable>
+          );
+        })}
+        {placedPins.map((placed) => (
+          placed.label ? <HaloPinLabel key={'lbl-' + placed.id} placed={placed} /> : null
+        ))}
         {view ? (
-          <View pointerEvents="none" style={[st.anchor, { left: view.width / 2, top: view.height / 2, zIndex: 6 }]}>
-            <View style={{ position: 'absolute', bottom: 0 }}><HomePin mobile={mobile} /></View>
+          <View pointerEvents="none" style={[st.anchor, { left: Math.round(view.width / 2), top: Math.round(view.height / 2), zIndex: 100 }]}>
+            <View style={{ position: 'absolute', bottom: 0 }}>
+              <RhomePinSvg glyph="hero-pi" testID="minimap-home-pin" />
+            </View>
           </View>
         ) : null}
-        {selectedPin && layout[selectedPin.key] ? <MapLabel key={selectedPin.key} text={selectedPin.label} x={layout[selectedPin.key].x} y={layout[selectedPin.key].y} width={size.w} height={mapH} /> : null}
         {placesState === 'loading' ? (
           <View style={st.loading} pointerEvents="none"><ActivityIndicator size="small" color="#111111" /></View>
         ) : null}
@@ -350,25 +471,35 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
           </Pressable>
         ) : null}
       </View>
+      <PinInfoCard
+        poi={selectedPinCardPoi}
+        map="mini"
+        desktop={!!desktop}
+        anchor={popoverAnchor}
+        heroRect={heroViewportRect}
+        onSheetHeight={handleMiniMapSheetHeight}
+        onClose={() => setSelected(null)}
+        onRestoreFocus={() => {
+          const id = lastSelectedRef.current;
+          if (id && Platform.OS === 'web') {
+            try { pinBtnRefs.current[id]?.focus?.({ preventScroll: true }); } catch { /* ignore */ }
+          }
+        }}
+      />
     </View>
   );
 }
 
 const st = StyleSheet.create({
   wrap: { marginTop: 12 },
-  map: { borderRadius: 12, borderWidth: 1, overflow: 'hidden', backgroundColor: '#F3F1EB', position: 'relative' },
+  map: { borderRadius: 12, borderWidth: 1, overflow: 'hidden', backgroundColor: '#F2F3F5', position: 'relative' },
   anchor: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   pinButton: { position: 'absolute', alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
-  subwayAnchor: { flexDirection: 'row', alignItems: 'center' },
-  subwayBullet: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  subwayText: { ...BODY, fontSize: 9, lineHeight: 11, fontWeight: '800' },
-  transitPin: { borderRadius: 999, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  poiPin: { width: PIN, height: PIN, borderRadius: 5, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  poiPinSel: { borderColor: '#111111' },
-  label: { backgroundColor: 'rgba(255,255,255,0.97)', borderWidth: 1, borderColor: 'rgba(17,17,17,0.12)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, maxWidth: 200, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
-  labelText: { ...BODY, fontSize: 11, lineHeight: 14, fontWeight: '700', color: '#111111' },
-  loading: { position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 999, padding: 6 },
-  attr: { ...BODY, alignSelf: 'flex-end', fontSize: 9, lineHeight: 12, color: '#4A4F55', paddingTop: 4 },
+  pinLabelWrap: { position: 'absolute', height: 20, justifyContent: 'center' },
+  pinLabelName: { ...BODY, fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  pinLabelWalk: { ...BODY, fontSize: 14, lineHeight: 18, fontWeight: '400', color: WALK_TIME_COLOR },
+  loading: { position: 'absolute', right: 8, top: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center', zIndex: 110 },
+  attr: { ...BODY, fontSize: 10, lineHeight: 14, color: '#596068', textAlign: 'right', marginTop: 3 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, maxWidth: '100%' },
   chipText: { ...BODY, fontSize: 12, lineHeight: 16, fontWeight: '600', flexShrink: 1 },
