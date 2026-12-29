@@ -10,6 +10,7 @@
  * Protected-trait params are never read or written.
  * Dropped filters (No fee, By owner) and hidden ones (building age) are ignored if present in a URL.
  */
+import { HOST_FILTERS_ENABLED } from './hostFilters';
 import {
   DEFAULT_PLACES_FILTERS,
   isProtectedFilterKey,
@@ -108,7 +109,8 @@ export function writePlacesFiltersToSearch(currentSearch: string, filters: Place
 
 export function hasPlacesFilterParams(search: string | null | undefined): boolean {
   const p = new URLSearchParams(String(search ?? '').replace(/^\?/, ''));
-  return PLACES_FILTER_URL_KEYS.some((k) => p.has(k) && k !== 'noFee' && k !== 'byOwner' && k !== 'buildingAge');
+  return PLACES_FILTER_URL_KEYS.some((k) => p.has(k) && k !== 'noFee' && k !== 'byOwner' && k !== 'buildingAge'
+    && (HOST_FILTERS_ENABLED || (k !== 'hostType' && k !== 'minHostRating')));
 }
 
 /**
