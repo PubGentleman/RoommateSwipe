@@ -203,9 +203,10 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
             </View>
           ) : null}
 
-          {renderSectionHeader('transit', 'Transit Lines', !renterLimits.hasTransitFiltering)}
+          {/* Transit filters are free for everyone (Errol, Dec 29 2026: renter paywall off in beta). */}
+          {renderSectionHeader('transit', 'Transit Lines', false)}
           {expanded.has('transit') ? (
-            !renterLimits.hasTransitFiltering ? renderLockedMessage('transit filters') : (
+            false ? renderLockedMessage('transit filters') : (
               <View style={styles.sectionContent}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.transitRow}>
