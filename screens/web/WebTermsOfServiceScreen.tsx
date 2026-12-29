@@ -1,5 +1,6 @@
 import React from 'react';
 import { LegalDraftPage, LEGAL_LAST_UPDATED } from './_legalDraft';
+import { PiUpcomingTermsSection } from '../../components/legal/PiUpcomingLegalSection';
 import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
 
 /** /terms — terms for Always Rhome Inc. Copy updated for Errol's review (Dec 24 2026). */
@@ -82,6 +83,7 @@ export default function WebTermsOfServiceScreen() {
       sections={SECTIONS}
       otherLabel="Read the Privacy Policy"
       otherRoute="WebPrivacyPolicy"
+      afterSections={<PiUpcomingTermsSection />}
     />
   );
 }

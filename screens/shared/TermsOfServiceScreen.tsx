@@ -3,6 +3,7 @@ import WebTermsOfServiceScreen from '../web/WebTermsOfServiceScreen';
 import { View, StyleSheet, Text, Platform } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { GENDER_TERMS_LINE, GENDER_TERMS_HARASSMENT_LINE } from '../../constants/genderFieldCopy';
+import { PiUpcomingTermsSection } from '../../components/legal/PiUpcomingLegalSection';
 import {
   LEGAL_D3, LegalD3Page, LegalAnchor, LegalCard, LegalH2, LegalP, LegalBullet, LegalCallout, LegalSubLabel,
   LegalContactCard, LegalFooter, legalD3Styles,
@@ -267,6 +268,7 @@ export default function TermsOfServiceScreen() {
           <P>Continued use of Rhome means you accept the updated Terms.</P>
         </Section>
 
+        <PiUpcomingTermsSection />
         <Section num="16" title="Contact Us">
           <P>For questions about these Terms, contact:</P>
           <LegalContactCard name="Rhome Support" email="hello@rhomeapp.io" />
