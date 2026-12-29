@@ -13,6 +13,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, setMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
 import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from '../../utils/cityAreaSearch';
+import { parsePlacesSearchPhrases, removePlacesSearchPhrase } from '../../utils/placesSearchPhrases';
 import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import { applyBusSearch, loadBusStops, parseBusRouteQuery, type BusStopData } from '../../utils/busSearch';
 import { applyCitiBikeSearch, loadCitiBikeStationsForSearch, parseCitiBikeQuery } from '../../utils/citiBikeSearch';
@@ -496,6 +497,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     }
   }, [user?.id, buildSavedFilters, nav]);
 
+  // Dec 29 (Errol): filter phrases typed in the search ("pet friendly under 2k near L train") act as filters;
+  // the remaining text goes to the text / subway / bus / Citi Bike search.
+  const phraseFilters = useMemo(() => parsePlacesSearchPhrases(search), [search]);
+  const searchText = phraseFilters.hasFilters ? phraseFilters.rest : search;
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; remove: () => void }[] = [];
     const priceLabel = formatExplorePriceChip(advanced.minPrice, advanced.maxPrice, activeQuick);
@@ -525,15 +530,37 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         remove: () => setAdvanced((cur) => ({ ...cur, amenities: cur.amenities.filter((x) => x !== a) })),
       });
     });
+    // Quick filters and unit type used to be chips above the results; they now show here as removable pills.
+    activeQuick.forEach((f) => {
+      if (f === UNDER_2K_LABEL && chips.some((c) => c.key === 'price')) return;
+      if (chips.some((c) => c.label === f)) return;
+      chips.push({ key: 'quick:' + f, label: f, remove: () => toggleQuick(f) });
+    });
+    if (activeType) chips.push({ key: 'type', label: activeType, remove: () => setActiveType(null) });
+    if (!wholeOrGroupOnly && standaloneScope !== 'all' && !(embedded && hubScope !== 'all')) {
+      chips.push({ key: 'scope', label: standaloneScope === 'rooms' ? 'Rooms' : 'Whole Apts', remove: () => setStandaloneScope('all') });
+    }
+    phraseFilters.pills.forEach((pill) => {
+      if (chips.some((c) => c.label === pill.label)) return;
+      chips.push({
+        key: 'phrase:' + pill.key,
+        label: pill.label,
+        remove: () => {
+          const next = removePlacesSearchPhrase(search, pill.phrase);
+          onSearchChange(next);
+          if (compactMobile) setMobileDiscoverSearch(next);
+        },
+      });
+    });
     return chips;
-  }, [advanced, activeQuick]);
+  }, [advanced, activeQuick, activeType, standaloneScope, embedded, hubScope, wholeOrGroupOnly, phraseFilters, search, compactMobile]);
 
   // "Under N min commute" only appears for renters who told us where they work/study (private; the destination never leaves their device).
   const commuteLabel = myTransit.dest && myTransit.maxCommuteMin ? `Under ${myTransit.maxCommuteMin} min commute` : null;
   const quickFilters = commuteLabel ? [...QUICK_FILTERS, commuteLabel] : QUICK_FILTERS;
-  const transitQuery = useMemo(() => parseTransitSearchQuery(search), [search]);
-  const busQuery = useMemo(() => parseBusRouteQuery(search), [search]);
-  const citiQuery = useMemo(() => parseCitiBikeQuery(search), [search]);
+  const transitQuery = useMemo(() => parseTransitSearchQuery(searchText), [searchText]);
+  const busQuery = useMemo(() => parseBusRouteQuery(searchText), [searchText]);
+  const citiQuery = useMemo(() => parseCitiBikeQuery(searchText), [searchText]);
   const [citiDocks, setCitiDocks] = useState<CitiBikeStation[] | null>(null);
   useEffect(() => {
     if (!citiQuery || citiDocks) return;
@@ -566,9 +593,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     }
     if (tab === 'saved') list = list.filter((l) => saved.includes(l.id));
     // For You shows every listing with live boosts first (was: only is_featured, a column that doesn't exist).
-    const q = search.trim().toLowerCase();
-    const searchedCity = cityNamedInSearch(search);
-    const searchedArea = cityAreaForSearch(search);
+    const q = searchText.trim().toLowerCase();
+    const searchedCity = cityNamedInSearch(searchText);
+    const searchedArea = cityAreaForSearch(searchText);
     if (searchedArea) {
       list = list.filter((l) => recordInBrowseCity(l.city, searchedArea.market.listingCity) && listingInCityArea(searchedArea, l));
     } else if (searchedCity) {
@@ -589,13 +616,13 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         list = list.filter((l) => webListingTextMatches(l, q));
       }
     }
-    if (activeQuick.includes('Pet Friendly')) {
+    if (activeQuick.includes('Pet Friendly') || phraseFilters.petFriendly) {
       list = list.filter((l) => isPetFriendly(l.amenityIds, l.petPolicy));
     }
-    if (activeQuick.includes('No Fee')) {
+    if (activeQuick.includes('No Fee') || phraseFilters.noFee) {
       list = list.filter((l) => l.amenityIds.includes('no_fee'));
     }
-    if (activeQuick.includes('Available Now')) {
+    if (activeQuick.includes('Available Now') || phraseFilters.availableNow) {
       list = list.filter((l) => {
         if (!l.availableDate) return true;
         const t = new Date(l.availableDate).setHours(0, 0, 0, 0);
@@ -603,13 +630,16 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       });
     }
     if (activeType) list = list.filter((l) => l.type === activeType);
+    if (phraseFilters.unitType) list = list.filter((l) => l.type === phraseFilters.unitType);
     // D3 review fix: Discover hub pills "Rooms" / "Whole Apts" scope the grid without touching the saved type filter.
     const isWholeListing = (l: WebListing) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '');
-    if (effectiveHubScope === 'whole') list = list.filter(isWholeListing);
-    else if (effectiveHubScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
+    const phraseScope = effectiveHubScope === 'all' && !phraseFilters.unitType ? phraseFilters.scope : null;
+    if (effectiveHubScope === 'whole' || phraseScope === 'whole') list = list.filter(isWholeListing);
+    else if (effectiveHubScope === 'rooms' || phraseScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
     // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
     // Effective max is min(userMax, 1999) when "Under $2k" is ON (strictly < $2,000) and userMax when OFF.
-    const effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
+    let effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
+    if (phraseFilters.maxPrice != null) effectiveMax = effectiveMax == null ? phraseFilters.maxPrice : Math.min(effectiveMax, phraseFilters.maxPrice);
     if (advanced.minPrice != null || effectiveMax != null) {
       list = list.filter((l) => (l.rooms && l.rooms.length
         ? anyRoomInBudget(l.rooms, advanced.minPrice, effectiveMax)
@@ -653,7 +683,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     // Transit searches stay sorted by shortest walk.
     if (q && (transitQuery || busQuery || citiQuery) && !searchedArea && !searchedCity) return list;
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery, busQuery, busData, citiQuery, citiDocks]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery, busQuery, busData, citiQuery, citiDocks, searchText, phraseFilters]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);
@@ -695,6 +725,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
 
   const advancedCount = countAdvanced(advanced);
   const mobileFilterCount = advancedCount + activeQuick.length + (activeType ? 1 : 0) + (tab === 'saved' ? 1 : 0);
+  const placesFilterBadge = mobileFilterCount + phraseFilters.pills.length + (!wholeOrGroupOnly && standaloneScope !== 'all' ? 1 : 0);
 
   const mapPins = useMemo(
     () => displayListings.slice(0, PIN_POSITIONS.length).map((l, i) => ({ ...PIN_POSITIONS[i], label: l.price.replace('/mo', '') })),
@@ -878,12 +909,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                 ...(!authUser && search.trim()
                   ? [{ key: 'active-search', label: search.trim() + ' ×', active: true, plain: true, onPress: () => { setMobileDiscoverSearch(''); onSearchChange(''); } }]
                   : []),
-                // CTO-168 (Errol): All / Rooms / Whole Apts first, right next to Filters. Whole-apartment / group seekers only see Whole Apts.
-                ...scopePills
-                  .map((pill) => ({ key: 'scope-' + pill.id, label: pill.label, active: effectiveHubScope === pill.id, plain: true, onPress: () => setStandaloneScope(pill.id) })),
-                { key: 'neighborhood', label: mobileHood || 'Neighborhood', active: !!mobileHood, onPress: openFilters },
-                { key: 'budget', label: 'Budget', active: advanced.minPrice != null || (advanced.maxPrice != null && advanced.maxPrice < BUDGET_NO_LIMIT), onPress: openFilters },
-                { key: 'movein', label: mobileMoveIn === 'any' ? 'Move-in' : mobileMoveIn === 'jan' ? 'Jan 1' : mobileMoveIn === 'feb' ? 'Feb 1' : 'Flexible', active: mobileMoveIn !== 'any', onPress: openFilters },
+                // Dec 29 (Errol): All / Rooms / Whole Apts, Neighborhood, Budget and Move-in chips removed; Filters opens them.
               ]}
             />
           </View>
@@ -899,14 +925,14 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               style={[s.input, isNarrow && s.inputNarrow, compactMobile && s.inputCompact]}
             />
             <Pressable
-              style={[s.outlineBtn, (compactMobile ? mobileFilterCount : advancedCount) > 0 && s.outlineBtnActive]}
+              style={[s.outlineBtn, placesFilterBadge > 0 && s.outlineBtnActive]}
               onPress={openFilters}
               accessibilityLabel="Open filters"
             >
-              <Feather name="sliders" size={14} color={(compactMobile ? mobileFilterCount : advancedCount) > 0 ? C.primaryText : C.ink2} />
-              <Text style={[s.outlineBtnText, (compactMobile ? mobileFilterCount : advancedCount) > 0 && { color: C.primaryText }]}>Filters</Text>
-              {(compactMobile ? mobileFilterCount : advancedCount) > 0 ? (
-                <View style={s.filterCountPill}><Text style={s.filterCountPillText}>{compactMobile ? mobileFilterCount : advancedCount}</Text></View>
+              <Feather name="sliders" size={14} color={placesFilterBadge > 0 ? C.primaryText : C.ink2} />
+              <Text style={[s.outlineBtnText, placesFilterBadge > 0 && { color: C.primaryText }]}>Filters</Text>
+              {placesFilterBadge > 0 ? (
+                <View style={s.filterCountPill}><Text style={s.filterCountPillText}>{placesFilterBadge}</Text></View>
               ) : null}
             </Pressable>
             {compactMobile ? null : (
@@ -916,51 +942,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             </Pressable>
             )}
           </View>
-          {compactMobile ? null : (
-          <>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-            {scopePills.map((pill) => (
-              <Chip key={pill.id} active={effectiveHubScope === pill.id} onPress={() => setStandaloneScope(pill.id)}>{pill.label}</Chip>
-            ))}
-            {quickFilters.map((f) => (
-              <Chip key={f} active={activeQuick.includes(f)} onPress={() => toggleQuick(f)}>{f}</Chip>
-            ))}
-            <Chip dashed onPress={openFilters}>+ Add</Chip>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-            {(wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS).map((f) => (
-              <Chip key={f} active={activeType === f} onPress={() => setActiveType((cur) => (cur === f ? null : f))}>{f}</Chip>
-            ))}
-          </View>
-          </>
-          )}
-          {!embedded && compactMobile ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.scopePills} testID="explore-mobile-scope-pills">
-            {([
-              { id: 'all', label: 'All' },
-              { id: 'rooms', label: 'Rooms' },
-              { id: 'whole', label: 'Whole Apts' },
-            ] as const).filter((pill) => !(wholeOrGroupOnly && pill.id === 'rooms')).map((pill) => {
-              const on = standaloneScope === pill.id;
-              return (
-                <Pressable key={pill.id} onPress={() => setStandaloneScope(pill.id)} accessibilityRole="button" accessibilityState={{ selected: on }} testID={'explore-scope-' + pill.id} style={[s.scopePill, on && s.scopePillOn]}>
-                  <Text style={[s.scopePillText, on && s.scopePillTextOn]}>{pill.label}</Text>
-                </Pressable>
-              );
-            })}
-            {canUseGroups ? (
-              <Pressable onPress={() => { try { nav.navigate('WebGroups'); } catch { /* no-op */ } }} accessibilityRole="button" testID="explore-scope-groups" style={s.scopePill}>
-                <Text style={s.scopePillText}>Groups</Text>
-              </Pressable>
-            ) : null}
-            {/* Solo whole-apartment / group renters and non-renters never see Roommates (same gate as Discover hub). */}
-            {!wholeOrGroupOnly && canAccessRoute(viewerRole, 'WebRoommates') ? (
-            <Pressable onPress={() => { try { nav.navigate('Discover', { tab: 'roommates' }); } catch { try { nav.navigate('Roommates'); } catch { /* no-op */ } } }} accessibilityRole="button" testID="explore-scope-roommates" style={s.scopePill}>
-              <Text style={s.scopePillText}>Roommates</Text>
-            </Pressable>
-            ) : null}
-          </ScrollView>
-          ) : null}
+          {/* Dec 29 (Errol): the quick-filter and unit-type chip rows were removed; those filters live in the Filters sheet and can be typed in the search. */}
+          {/* Dec 29 (Errol): standalone mobile scope pills (All / Rooms / Whole Apts) removed; scope is in the Filters sheet. */}
         </View>
 
         )}
@@ -979,7 +962,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         </View>
         )}
 
-        {!compactMobile && (activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim()) ? (
+        {((!compactMobile && (activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim())) || (compactMobile && activeFilterChips.length > 0)) ? (
           <View style={s.activeChipsRow}>
             {activeFilterChips.length > 0 ? (
               <>
@@ -1248,6 +1231,16 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       onMobileReset={() => { setMobileHood(null); setMobileMoveIn('any'); setMobileCommute('any'); setMobileRoomType(null); }}
       mobileExtras={(
         <View style={{ gap: 18 }} testID="mobile-discover-sheet-sections">
+          <View testID="explore-filter-scope">
+            <Text style={fs.sectionLabel}>Looking for</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {scopePills.map((pill) => (
+                <Pressable key={pill.id} style={[fs.choice, effectiveHubScope === pill.id && fs.choiceActive]} onPress={() => setStandaloneScope(pill.id)} accessibilityRole="button" accessibilityState={{ selected: effectiveHubScope === pill.id }}>
+                  <Text style={[fs.choiceText, effectiveHubScope === pill.id && fs.choiceTextActive]}>{pill.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
           <View>
             <Text style={fs.sectionLabel}>Move-in</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -1298,8 +1291,18 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       )}
       initial={advanced}
       onClose={() => setFiltersOpen(false)}
-      extraTop={compactMobile ? (
+      extraTop={(
         <View style={{ gap: 18 }} testID="explore-mobile-filter-extras">
+          <View testID="explore-filter-scope">
+            <Text style={fs.sectionLabel}>Looking for</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {scopePills.map((pill) => (
+                <Pressable key={pill.id} style={[fs.choice, effectiveHubScope === pill.id && fs.choiceActive]} onPress={() => setStandaloneScope(pill.id)} accessibilityRole="button" accessibilityState={{ selected: effectiveHubScope === pill.id }}>
+                  <Text style={[fs.choiceText, effectiveHubScope === pill.id && fs.choiceTextActive]}>{pill.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
           <View>
             <Text style={fs.sectionLabel}>Show</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -1363,7 +1366,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             </Pressable>
           ) : null}
         </View>
-      ) : undefined}
+      )}
       onApply={(next) => {
         setAdvanced(next);
         setActiveQuick((arr) => {

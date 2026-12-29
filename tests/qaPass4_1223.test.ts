@@ -47,8 +47,8 @@ describe('QA Pass 4 real bug fixes (Dec 23 2026)', () => {
     expect(explore).toContain('toggleUnder2kChip(arr)');
     expect(explore).not.toContain('priorMaxBeforeUnder2k');
     expect(explore).toContain('f.maxPrice < 2000');
-    expect(explore).toContain('}, [advanced, activeQuick]);');
-    expect(explore).toContain('const effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);');
+    expect(explore).toContain('}, [advanced, activeQuick, activeType, standaloneScope, embedded, hubScope, wholeOrGroupOnly, phraseFilters, search, compactMobile]);');
+    expect(explore).toContain('let effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);');
     // Saved search uses effMax only (does not get overwritten by raw advanced.maxPrice)
     const buildSaved = explore.slice(explore.indexOf('const buildSavedFilters'), explore.indexOf('if (effMax != null)'));
     expect(buildSaved).not.toContain('f.maxPrice = advanced.maxPrice');
