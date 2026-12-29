@@ -2974,9 +2974,11 @@ const NativeExploreScreen = () => {
                       borderWidth: 1,
                       borderColor: 'rgba(255,107,91,0.2)',
                       flexDirection: 'row',
+                      flexWrap: 'wrap',
                       alignItems: 'center',
-                      gap: 12,
+                      gap: 8,
                     }}
+                    testID="complete-profile-nudge"
                     accessibilityLabel={`Complete your profile, ${profileCompletion}% done`}
                     accessibilityRole="button"
                   >
@@ -2990,14 +2992,15 @@ const NativeExploreScreen = () => {
                     }}>
                       <Feather name="user-plus" size={20} color={palette.coral} />
                     </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }} textBreakStrategy="simple">
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 }}>
+                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }} textBreakStrategy="simple" numberOfLines={2} ellipsizeMode="tail">
                         Complete your profile
                       </Text>
-                      <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }} textBreakStrategy="simple">
+                      <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }} textBreakStrategy="simple" numberOfLines={3} ellipsizeMode="tail">
                         Get better matches and more responses
                       </Text>
                     </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginLeft: 'auto', flexShrink: 0 }}>
                     <View style={{
                       backgroundColor: palette.coral,
                       borderRadius: 8,
@@ -3026,6 +3029,7 @@ const NativeExploreScreen = () => {
                     >
                       <Feather name="x" size={16} color={palette.coral} />
                     </Pressable>
+                    </View>
                   </Pressable>
                 ) : null}
                 {showRecommendations ? (

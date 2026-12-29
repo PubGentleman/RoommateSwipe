@@ -164,10 +164,10 @@ export function G1GroupDetail(p: G1GroupDetailProps) {
     <Wave2D3Shadow>
       <View style={s.heroCard}>
         <G1Mosaic group={g} variant={host ? 'host' : 'swipe'} height={wide ? 340 : 290} />
-        <View style={[s.section, { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start' }]}>
-          <View style={{ flex: 1, minWidth: 160 }}>
-            <Text style={s.title} accessibilityRole="header">{g.name}</Text>
-            <Text style={s.muted}>{sub}</Text>
+        <View style={[s.section, { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }]}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 230, minWidth: 0, maxWidth: '100%' }}>
+            <Text style={s.title} accessibilityRole="header" accessibilityLabel={g.name} textBreakStrategy="simple" numberOfLines={3} ellipsizeMode="tail">{g.name}</Text>
+            <Text style={s.muted} textBreakStrategy="simple">{sub}</Text>
           </View>
           <G1SpotsPill group={g} />
         </View>

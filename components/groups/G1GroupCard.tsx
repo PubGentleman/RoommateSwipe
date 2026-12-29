@@ -220,9 +220,9 @@ export function G1GroupCard({ group: raw, variant, actions = [], statuses = [], 
       <G1Mosaic group={group} variant={variant} height={heroHeight} heroLabel={heroLabel} />
       <View style={s.body}>
         <View style={s.identity}>
-          <View style={{ flex: 1, minWidth: 140 }}>
-            <Text style={s.title} accessibilityRole="header">{group.name}</Text>
-            <Text style={s.sub}>{identityLine(group, variant)}</Text>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 230, minWidth: 0, maxWidth: '100%' }}>
+            <Text style={s.title} accessibilityRole="header" accessibilityLabel={group.name} textBreakStrategy="simple" numberOfLines={3} ellipsizeMode="tail">{group.name}</Text>
+            <Text style={s.sub} textBreakStrategy="simple">{identityLine(group, variant)}</Text>
           </View>
           <G1SpotsPill group={group} />
         </View>
