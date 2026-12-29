@@ -24,6 +24,8 @@ import { getReceivedInterestCards, recordSwipeAction } from '../../services/disc
 import { sendInvite } from '../../services/inviteToApplyService';
 import { getHostRecommendations } from '../../services/piMatchingService';
 import { reorderWithPiFirst } from '../../utils/piReorder';
+import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { placeBoostedFairly } from '../../utils/boostRotation';
 import { getShortlistedRenterIds, addToShortlist, removeFromShortlist } from '../../services/agentMatchmakerService';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
@@ -369,6 +371,13 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
     });
     return () => { cancelled = true; };
   }, [selectedListing?.id, selectedListing?.listingType, selectedListing?.liveInAttested, selectedListing?.hostLivesIn, selectedListing?.liveInPrefSuspended, selectedListing?.sharedHomeGenderPref, allCards]);
+  // CTO-66: live renter profile boosts (server-filtered: is_active AND expires_at > now()).
+  const [liveBoostIds, setLiveBoostIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let alive = true;
+    fetchLiveProfileBoostUserIds().then((ids) => { if (alive) setLiveBoostIds(ids); }).catch(() => {});
+    return () => { alive = false; };
+  }, [allCards]);
 
   const visibleDeck = useMemo(() => {
     const q = filters.search.trim().toLowerCase();
@@ -388,8 +397,10 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         matchScore: computeHostSafeMatchScore(c, selectedListing),
       }));
     if (piActive && HOST_PI_RANKING_ENABLED) list = reorderWithPiFirst(list, piOrder);
+    // CTO-66: after filters and Pi order; boosted renters capped at ~1 in 3 slots. Scores unchanged.
+    list = placeBoostedFairly(list, (c) => liveBoostIds.has(String(c.id)), user?.id ?? '');
     return list;
-  }, [allCards, dismissedIds, hostDeckAllowedIds, filters, selectedListing, verificationStatuses, piActive, piOrder]);
+  }, [allCards, dismissedIds, hostDeckAllowedIds, filters, selectedListing, verificationStatuses, piActive, piOrder, liveBoostIds, user?.id]);
 
   const currentCard = visibleDeck[0] || null;
 

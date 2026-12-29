@@ -54,6 +54,9 @@ import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompl
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
 import { recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved, qmHabitFromTags } from '../../utils/quickMatchQuestions';
+import { placeBoostedFairly } from '../../utils/boostRotation';
+import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { recordProfileCardView } from '../../services/profileBoostGrantsService';
 
 type RoommateCard = {
   id: string;
@@ -196,7 +199,7 @@ function mapToCard(p: any): RoommateCard {
     tags,
     verified,
     // Same predicate discoverService uses to rotate boosted profiles to the front of the deck.
-    boosted: Array.isArray(p.boost) && p.boost.some((b: any) => b?.is_active && new Date(b.expires_at) > new Date()),
+    boosted: p.profileBoostLive === true || (Array.isArray(p.boost) && p.boost.some((b: any) => b?.is_active && new Date(b.expires_at) > new Date())),
     alsoHosting: p.also_hosting === true,
     moveInDate: profile.move_in_date || p.move_in_date || profile.moveInDate || p.moveInDate || undefined,
     profileRow: profile,
@@ -235,6 +238,14 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const cols = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
 
   const [cards, setCards] = useState<RoommateCard[]>([]);
+  // CTO-66: live profile boosts from the server, for placement and the Boosted badge.
+  const [liveBoosts, setLiveBoosts] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    fetchLiveProfileBoostUserIds().then((ids) => { if (alive) setLiveBoosts(ids); }).catch(() => {});
+    return () => { alive = false; };
+  }, [user?.id, cards]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -393,14 +404,15 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       return true;
     });
     if (sort === 'match') {
-      list = [...list].sort((a, b) => b.match - a.match);
-      // Elite priority placement survives the Best Match sort (moves up a few places; nobody new is added).
+      // CTO-66: keep the smart deck order from getSwipeDeck (Pi rerank included) instead of re-sorting by score,
+      // then place boosted profiles after it, capped at ~1 in 3 slots. Scores are not changed.
       list = promotePriority(list, (c) => !!c.priority && !c.boosted);
+      list = placeBoostedFairly(list, (c) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '');
     }
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters, browseCity, genderAllowedIds]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters, browseCity, genderAllowedIds, liveBoosts, user?.id]);
 
   const advancedActiveCount =
     (verifiedOnly ? 1 : 0) +
@@ -409,6 +421,14 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     petFilters.length + scheduleFilters.length + (genderPref !== 'any' ? 1 : 0);
 
   const visible = filtered.filter((c) => !hiddenIds.has(c.id)).slice(0, visibleCount);
+  // CTO-66: record profile-card views for the cards on screen (server keeps one per viewer per person per ET day).
+  const visibleIdsKey = visible.map((c) => c.id).join(',');
+  useEffect(() => {
+    if (!user?.id || !visibleIdsKey) return;
+    for (const id of visibleIdsKey.split(',')) {
+      if (id && id !== user.id) recordProfileCardView(id).catch(() => {});
+    }
+  }, [user?.id, visibleIdsKey]);
   const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
@@ -541,8 +561,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const renderRoommateCard = (c: RoommateCard, cardWidth: string, inSwipeDeck = false) => {
                 const chips = [
                   c.work || '',
-                  c.boosted ? 'BOOSTED' : '',
-                  c.boosted ? 'BOOSTED' : '',
+                  (c.boosted || liveBoosts.has(String(c.id))) ? 'BOOSTED' : '',
+                  (c.boosted || liveBoosts.has(String(c.id))) ? 'BOOSTED' : '',
                   c.genderLabel || '',
                 ].filter(Boolean);
                 const isLiked = likedIds.has(c.id);
@@ -1104,7 +1124,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 moveInFlex: qmHabitFromTags(viewerDb, 'moveInFlex') ?? null,
                 piChatLearningOptIn: user?.piChatLearningOptIn === true,
               };
-              const deck = piOrderSwipeDeck(filtered, {
+              const piDeck = piOrderSwipeDeck(filtered, {
                 viewer: piViewer,
                 excludeIds: exclude,
                 keepUserSort: sort !== 'match',
@@ -1112,6 +1132,10 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 skipSignals: piSkipSignals,
                 sessionSeed: piSessionSeedRef.current,
               });
+              // CTO-66: boost placement after the Pi ordering, ~1 in 3 slots, only in the default (Best Match) order.
+              const deck = sort === 'match'
+                ? placeBoostedFairly(piDeck, (c: any) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '')
+                : piDeck;
               const totalInDeck = piOrderSwipeDeck(filtered, {
                 viewer: piViewer,
                 excludeIds: hiddenIds,
