@@ -42,7 +42,8 @@ export const R = { sm: 12, md: 16, lg: 16, xl: 16, full: 999 };
 // Host menu is exactly: My Listings, Inquiries, Messages, Profile (utils/roleAccess HOST_WEB_NAV). Analytics, boosts,
 // pricing etc. stay reachable from those pages and by route; they are not top-level menu items.
 const NAV_ICONS: Record<string, IconName> = {
-  WebMyListings: 'home', WebHostInquiries: 'inbox', WebMessages: 'message-circle', WebProfile: 'user',
+  WebHostDashboard: 'grid', WebHostBrowseRenters: 'heart', WebHostInviteGroups: 'users', WebMessages: 'message-circle',
+  WebMyListings: 'home', WebHostInquiries: 'inbox', WebProfile: 'user',
 };
 const NAV: { key: string; icon: IconName; label: string }[] =
   HOST_WEB_NAV.map((it) => ({ key: it.key, icon: NAV_ICONS[it.key], label: it.label }));
@@ -87,7 +88,7 @@ export function HostShell({
     </View>
   );
   return (
-    <View style={[{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, backgroundColor: bg || H.bg2 }, fullChat && { minHeight: 0, maxHeight: '100dvh' as any, paddingTop: safe.top, paddingBottom: keyboard || safe.bottom, overflow: 'hidden' }]}>
+    <View style={[{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, paddingBottom: showSidebar && winW < 768 && !fullChat ? 68 : 0, backgroundColor: bg || H.bg2 }, fullChat && { minHeight: 0, maxHeight: '100dvh' as any, paddingTop: safe.top, paddingBottom: keyboard || safe.bottom, overflow: 'hidden' }]}>
       {showSidebar ? <HostSidebar activeKey={activeKey} /> : null}
       <WebToastHost />
       {scroll ? (

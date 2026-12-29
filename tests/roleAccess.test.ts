@@ -51,10 +51,10 @@ describe('exact navigation per role', () => {
     expect(RENTER_WEB_NAV.map((i) => i.label)).toEqual(['Places', 'Roommates', 'Groups', 'Messages']);
   });
   it('host bottom bar is exactly Dashboard, My Listings, Inquiries, Messages, Profile (web nav: Inquiries instead of Applications)', () => {
-    expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile']);
-    expect(HOST_TABS.map((t) => HOST_TAB_LABELS[t])).toEqual(['Dashboard', 'My Listings', 'Inquiries', 'Messages', 'Profile']);
-    expect(HOST_WEB_NAV.map((i) => i.label)).toEqual(['My Listings', 'Inquiries', 'Messages', 'Profile']);
-    expect(HOST_WEB_NAV.map((i) => i.key)).toContain('WebHostInquiries');
+    expect([...HOST_TABS]).toEqual(['Dashboard', 'Roommates', 'Groups', 'Messages']);
+    expect(HOST_TABS.map((t) => HOST_TAB_LABELS[t])).toEqual(['Dashboard', 'Roommates', 'Groups', 'Messages']);
+    expect(HOST_WEB_NAV.map((i) => i.label)).toEqual(['Dashboard', 'Roommates', 'Groups', 'Messages']);
+    expect(HOST_WEB_NAV.map((i) => i.key)).toContain('WebHostDashboard');
   });
   it('each role lands on a page that is in its own nav and that it may open', () => {
     // CTO-168: the renter home stays WebDiscover (/discover), which is the Rooms feed (WebExplore is its /explore alias).
@@ -74,7 +74,7 @@ describe('exact navigation per role', () => {
   it('visibleTabs keeps only the role tabs, in the role order, and drops hidden-but-registered ones', () => {
     const routes = ['Pi', 'Messages', 'Events', 'Profile', 'Discover', 'Explore', 'Saved', 'Groups', 'Roommates', 'Admin', 'MyGroup'].map((name) => ({ name }));
     expect(visibleTabs(routes, RENTER_TABS).map((r) => r.name)).toEqual([...RENTER_TABS]);
-    expect(visibleTabs([{ name: 'Groups' }, { name: 'Listings' }, { name: 'Messages' }, { name: 'Dashboard' }], HOST_TABS).map((r) => r.name)).toEqual(['Dashboard', 'Listings', 'Messages']);
+    expect(visibleTabs([{ name: 'Groups' }, { name: 'Listings' }, { name: 'Messages' }, { name: 'Dashboard' }], HOST_TABS).map((r) => r.name)).toEqual(['Dashboard', 'Groups', 'Messages']);
   });
 });
 
@@ -145,7 +145,7 @@ describe('navigators use the single role module', () => {
     expect(src).toContain('<Tab.Screen name="Inquiries" component={HostInquiriesTab} />');
     expect(src).not.toContain('name="Applications"');
     // Dec 14 2026: Dashboard visible for individual hosts, app still opens on Listings; agent/company unchanged.
-    expect(src).toContain('      initialRouteName="Listings"');
+    expect(src).toContain('initialRouteName="Dashboard"');
     expect(src).toContain('<Tab.Screen name="Dashboard" component={HostDashboardTab} />\n      <Tab.Screen name="Listings" component={HostListingsTab} />');
   });
   it('web host sidebar shows only HOST_WEB_NAV; getInitialRoute and the web shells use resolveAppRole', () => {
