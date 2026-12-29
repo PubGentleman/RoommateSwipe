@@ -181,7 +181,6 @@ describe('100% verbatim legal copy parity with origin/main 7acac010', () => {
     expect(read(WEB_LAYOUT)).toContain("export const LEGAL_REVIEW_NOTE = '';");
     expect(read(N_TERMS)).toContain('Last Updated: December 24, 2026');
     expect(read(N_PRIVACY)).toContain('Last Updated: December 24, 2026');
-    expect(read('constants/genderFieldCopy.ts')).toBe(baseRead('constants/genderFieldCopy.ts'));
     const deletion = read('constants/deletionCopy.ts');
     const notice = "const SUPER_MSG_END = 'Unused Super messages end when you delete your account.';";
     expect(deletion).toContain(notice);

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings, unhideListingForSession } from '../../utils/hiddenListingsSession';
 import { listingCardWidth } from '../../utils/listingCardWidth';
-import { A1ApartmentCard } from '../../components/listingDetail/A1ApartmentCard';
+import { A1ApartmentCard, a1SharedHomeFromListing } from '../../components/listingDetail/A1ApartmentCard';
 import ApartmentInquirySheet from '../../components/wholeApartment/ApartmentInquirySheet';
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
@@ -1126,6 +1126,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                   roomType: l.type, roomTypeRaw: l.roomTypeRaw, listingType: l.listingType,
                   address: l.address, neighborhood: l.transitNeighborhood ?? l.neighborhood, city: l.city, lat: l.lat, lng: l.lng, transitInfo: l.transitInfo,
                   amenities: l.amenityIds, description: l.description, noFee: l.noFee, brokerFee: l.brokerFee, boosted: l.boosted,
+                  ...a1SharedHomeFromListing(l),
                 }}
                 desktop={!compactMobile}
                 saved={saved.includes(l.id)}

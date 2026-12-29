@@ -26,7 +26,7 @@ describe('draft 89 (+ draft 90: users.gender readable by signed-in users again):
       expect(s).not.toMatch(/\bgender_self_description\b/);
       expect(s).not.toMatch(PREF);
     }
-    expect(USER_PUBLIC_SELECT).toMatch(/\bgender\b/);
+    expect(USER_PUBLIC_SELECT).not.toMatch(/\bgender\b/);
     expect(PROFILE_PRIVATE_COLUMNS as readonly string[]).toEqual(expect.arrayContaining(['household_gender_preference', 'gender_filter_opt_in']));
   });
 

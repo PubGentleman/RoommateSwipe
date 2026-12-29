@@ -5,36 +5,48 @@
 import { mentionsProtectedCharacteristic } from './fairHousing.ts';
 
 export interface ListingGateInput {
+  listingType?: string | null;     // room_in_host_home | room | entire_apartment
   roomType?: string | null;        // room | shared_room | entire
   hostLivesIn?: boolean | null;
-  hostType?: string | null;        // individual | company | agent
+  hostType?: string | null;        // individual | landlord | company | agent
   notPubliclyAssistedAttested?: boolean | null;
+  liveInAttested?: boolean | null;
+  liveInPrefSuspended?: boolean | null;
 }
 
 /** Item 1: a gender preference is allowed only for occupant room rentals by individual hosts, not publicly assisted. */
 export function hostGenderPreferenceAllowed(l: ListingGateInput): boolean {
+  const isSharedHome = l.listingType === 'room_in_host_home' || (!l.listingType && (l.roomType === 'room' || l.roomType === 'shared_room'));
+  const attested = l.liveInAttested === true || l.notPubliclyAssistedAttested === true;
   return (
-    (l.roomType === 'room' || l.roomType === 'shared_room') &&
+    isSharedHome &&
+    l.roomType !== 'entire' &&
+    l.listingType !== 'entire_apartment' &&
     l.hostLivesIn === true &&
     (l.hostType ?? 'individual') === 'individual' &&
-    l.notPubliclyAssistedAttested === true
+    attested &&
+    l.liveInPrefSuspended !== true
   );
 }
 
 /** Returns the preference to store: anything failing the gate is forced to 'any' (also used for backfill). */
-export function gatedTenantGenderPreference(l: ListingGateInput, requested?: string | null): 'any' | 'female_only' | 'male_only' {
+const VALID_HOST_GENDER_PREFS = new Set(['female_only', 'male_only', 'nonbinary_only', 'women_and_nonbinary', 'men_and_nonbinary', 'women_and_men']);
+export function gatedTenantGenderPreference(l: ListingGateInput, requested?: string | null): 'any' | 'female_only' | 'male_only' | 'nonbinary_only' | 'women_and_nonbinary' | 'men_and_nonbinary' | 'women_and_men' {
   if (!hostGenderPreferenceAllowed(l)) return 'any';
-  return requested === 'female_only' || requested === 'male_only' ? requested : 'any';
+  return requested && VALID_HOST_GENDER_PREFS.has(requested) ? (requested as any) : 'any';
 }
 
 /** Map a `listings` row (snake_case) to the gate input. */
 export function listingGateFromRow(row: Record<string, any> | null | undefined, hostType?: string | null): ListingGateInput {
   const r = row || {};
   return {
+    listingType: r.listing_type ?? r.listingType ?? null,
     roomType: r.room_type ?? r.roomType ?? null,
     hostLivesIn: r.host_lives_in ?? r.hostLivesIn ?? null,
     hostType: hostType ?? r.host_type ?? r.hostType ?? r.host?.host_type ?? null,
     notPubliclyAssistedAttested: !!(r.not_publicly_assisted_attested_at ?? r.notPubliclyAssistedAttested),
+    liveInAttested: (r.live_in_attested ?? r.liveInAttested) === true,
+    liveInPrefSuspended: (r.live_in_pref_suspended ?? r.liveInPrefSuspended) === true,
   };
 }
 
@@ -44,10 +56,10 @@ export function effectiveTenantGenderPreference(row: Record<string, any> | null 
 }
 
 /** Version string stored with the not-publicly-assisted attestation. */
-export const NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION = '2026-11-30.v1';
+export const NOT_PUBLICLY_ASSISTED_ATTESTATION_VERSION = '2026-12-29.v1';
 export const NOT_PUBLICLY_ASSISTED_ATTESTATION_TEXT =
-  'I confirm this unit is not public housing and does not receive a government housing subsidy ' +
-  '(for example NYCHA, Section 8 project-based, Mitchell-Lama, HDFC or LIHTC).';
+  "I live in this home, and the room shares a kitchen, bathroom or other living space with me. " +
+  "This isn't publicly assisted housing, such as NYCHA, Mitchell-Lama or a building with a tax exemption like 421-a.";
 
 export const HOST_GENDER_PREFERENCE_DISCLAIMER =
   'You can state a gender preference only if you live in this unit and are renting a room or shared room in it ' +

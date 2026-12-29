@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { a11yState } from '../../utils/a11y';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
 import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar';
@@ -787,6 +788,7 @@ export default function WebMessagesScreen() {
                         {formatRelativeTime(c.lastMessageAt)}
                       </Text>
                     </View>
+                    {!(c as any).isGroup && !(c as any).groupId ? <HostRenterGender renterId={c.participant?.id} /> : null}
                     <Text style={[s.rowLast, c.unreadCount ? { color: C.ink, fontWeight: '600' } : null]} numberOfLines={1}>
                       {formatGroupInvitePreview(c.lastMessage, c.lastMessageSenderId, user?.id, c.lastMessageType) || 'Say hi to start the conversation'}
                     </Text>
@@ -831,6 +833,7 @@ export default function WebMessagesScreen() {
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1} ellipsizeMode="tail">
                     {displayNameOf(activeConv.participant, 'Unknown')}
                   </Text>
+                  {!activeConv.isGroup ? <HostRenterGender renterId={activeConv.participant?.id} /> : null}
                   {!activeConv.isGroup && activeConv.listingId ? (
                     <Pressable
                       accessibilityRole="link"

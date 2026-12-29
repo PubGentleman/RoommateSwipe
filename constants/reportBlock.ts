@@ -18,6 +18,7 @@ export const LISTING_REPORT_REASONS: ReportReason[] = [
   { id: 'wrong_info', label: 'Incorrect price, address, or details', icon: 'info' },
   { id: 'already_rented', label: 'Already rented / not available', icon: 'x-circle' },
   { id: 'discriminatory', label: 'Discriminatory content', icon: 'slash' },
+  { id: 'host_does_not_live_here', label: "Host doesn't live in this home", icon: 'home' },
   { id: 'inappropriate_photos', label: 'Inappropriate photos', icon: 'eye-off' },
   { id: 'other', label: 'Other', icon: 'more-horizontal' },
 ];

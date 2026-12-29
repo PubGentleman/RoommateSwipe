@@ -23,10 +23,10 @@ const liveInRoom = { id: 'l1', room_type: 'room', listing_type: 'room', host_liv
 
 describe('Non-binary', () => {
   it('is a self-gender option with label Non-binary', () => {
-    expect(GENDER_FIELD.options.map((o) => o.label)).toContain('Non-binary');
+    expect(GENDER_FIELD.options.map((o) => o.label)).toContain('Nonbinary');
     expect(isGenderFieldValue('nonbinary')).toBe(true);
-    expect(genderDisplayLabel('nonbinary')).toBe('Non-binary');
-    expect(genderDisplayLabel('Non-binary')).toBe('Non-binary');
+    expect(genderDisplayLabel('nonbinary')).toBe('Nonbinary');
+    expect(genderDisplayLabel('Non-binary')).toBe('Nonbinary');
     expect(genderDisplayLabel('prefer_not_to_say')).toBeNull();
     expect(normalizeSelfGender('nonbinary')).toBe('nonbinary');
   });
@@ -133,22 +133,20 @@ describe('live-in host gender gate', () => {
     expect(applyHostGenderFilter(rows, 'any', true)).toHaveLength(5);
     expect(applyHostGenderFilter(rows, 'woman', false)).toHaveLength(5);
   });
-  it('the host switch lives only in Settings; Browse renters and the listing forms have none', () => {
-    expect(read('screens/web/WebSettingsScreen.tsx')).toContain('<LiveInHostGenderSettingsToggle');
-    expect(read('screens/shared/ProfileScreen.tsx')).toContain('<LiveInHostGenderSettingsToggle');
+  it('the host gender switch is removed from Settings and every host screen', () => {
+    expect(read('screens/web/WebSettingsScreen.tsx')).not.toContain('<LiveInHostGenderSettingsToggle');
+    expect(read('screens/shared/ProfileScreen.tsx')).not.toContain('<LiveInHostGenderSettingsToggle');
     for (const f of ['screens/web/host/WebHostBrowseRentersScreen.tsx', 'screens/web/WebRenterProfileDetailScreen.tsx', 'screens/web/WebCreateListingScreen.tsx', 'screens/host/CreateEditListingScreen.tsx', 'components/LiveInHostAboutYou.tsx']) {
       expect(read(f), f).not.toContain('LiveInHostGenderSettingsToggle');
       expect(read(f), f).not.toContain('saveMyLiveInHostGenderOptIn');
     }
     expect(read('components/LiveInHostGenderSettingsToggle.tsx')).toContain('useState(false)');
   });
-  it("D3 host deck never shows, filters, or scores gender", () => {
+  it("D3 host deck only displays server-gated gender and never filters or scores it", () => {
     const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
     expect(file('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
-    for (const f of ['components/host/HostRoommatesDeckD3.tsx', 'components/host/HostGroupsDeckD3.tsx']) {
-      const src = file(f).replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
-      expect(src, f).not.toMatch(/gender/i);
-    }
+    expect(file('components/host/HostGroupsDeckD3.tsx').replace(/import \{ HostRenterGender(, HostGroupGenderList)? \} from '[^']+';/, '').replace(/<HostRenterGender renterId=\{[^}]+\} \/>/g, '').replace(/<HostGroupGenderList members=\{[^}]+\} \/>/g, '').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')).not.toMatch(/gender/i);
+    expect(file('components/host/HostRoommatesDeckD3.tsx')).not.toMatch(/users\.gender|u\.gender|genderDisplayLabel/);
   });
 });
 
@@ -171,7 +169,8 @@ describe('(d) host screens never query or show age / occupation / gender by defa
   it('WebRenterProfileDetailScreen shows gender only from the gated RPC and strips sensitive fields for hosts', () => {
     const src = noComments(read('screens/web/WebRenterProfileDetailScreen.tsx'));
     expect(src).not.toContain('genderDisplayLabel');
-    expect(src).toContain('fetchLiveInHostRenterGenders');
+    expect(src).toContain('<HostRenterGender renterId={user.id ?? userId}');
+    expect(read('components/HostRenterGender.tsx')).toContain("rpc('get_visible_user_genders'");
     expect(src).toContain("'age', 'occupation', 'birthday', 'birthdate', 'zodiac_sign', 'what_i_do', 'gender'");
   });
   it('pi-host-matchmaker no longer selects gender', () => {

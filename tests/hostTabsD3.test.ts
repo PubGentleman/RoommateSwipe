@@ -57,10 +57,12 @@ describe('D3 Host Tabs Chrome & Navigation (Dec 29, 2026)', () => {
     const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const deckSrc = stripComments(readFile('components/host/HostRoommatesDeckD3.tsx'));
     const grpSrc = stripComments(readFile('components/host/HostGroupsDeckD3.tsx'));
-    for (const field of ['zodiac_sign', 'occupation', 'birthday', 'gender']) {
+    for (const field of ['zodiac_sign', 'occupation', 'birthday']) {
       expect(deckSrc).not.toContain(field);
       expect(grpSrc).not.toContain(field);
     }
+    expect(grpSrc).not.toContain('gender');
+    expect(deckSrc).not.toMatch(/users\.gender|u\.gender|genderDisplayLabel/);
   });
 });
 

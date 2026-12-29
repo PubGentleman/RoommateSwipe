@@ -1,9 +1,10 @@
+import { useGenderNonbinaryFlag } from '../../../hooks/useGenderNonbinaryFlag';
 import { WAVE2_D3 } from '../../../theme/wave2D3';
 import React from 'react';
 import { View, Text, Pressable, TextInput, ScrollView, ActivityIndicator, StyleSheet, Image as RNImage } from 'react-native';
 import { C, R } from '../_shell';
 import { a11yState } from '../../../utils/a11y';
-import { GENDER_FIELD, nextGenderValue, type GenderFieldValue } from '../../../constants/genderFieldCopy';
+import { GENDER_FIELD, getGenderFieldOptions, nextGenderValue, type GenderFieldValue } from '../../../constants/genderFieldCopy';
 import { ProfilePreviewCard } from '../../../components/web/ProfilePreviewCard';
 import { WebBrandLogo } from '../../../components/WebBrandLogo';
 import { TransitInputs, useCommuteDraft } from '../../../components/TransitInputs';
@@ -237,9 +238,10 @@ function NameStep(p: FirstProfileWizardViewProps) {
 }
 
 function GenderStep(p: FirstProfileWizardViewProps) {
+  const nonbinaryEnabled = useGenderNonbinaryFlag();
   return (
     <View style={{ gap: 10 }}>
-      {GENDER_FIELD.options.map((o) => {
+      {getGenderFieldOptions(nonbinaryEnabled).map((o) => {
         const on = p.draft.gender === o.value;
         return (
           <Pressable key={o.value} testID={`gender-${o.value}`} accessibilityRole="radio" {...a11yState({ checked: on, selected: on })}

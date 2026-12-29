@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
@@ -271,6 +272,7 @@ function RenterCard({ c, idx, navigation }: { c: any; idx: number; navigation: a
 
         <View style={{ flex: 1, minWidth: 140 }}>
           <Text style={s.renterName} numberOfLines={1}>{name}</Text>
+          <HostRenterGender renterId={r.id ?? c.recipient_id} />
           <View style={s.renterMeta}>
             {r.city ? (
               <View style={s.metaItem}>

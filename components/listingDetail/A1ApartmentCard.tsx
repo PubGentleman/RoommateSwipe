@@ -11,6 +11,8 @@ import { isWholeUnit } from '../../utils/wholeApartment';
 import { APT_D3_CARD_SHADOW, apartmentDetailD3 } from './apartmentDetailD3';
 import { BatchIcon } from './BatchIcons';
 import { BODY, DISPLAY, MtaBullets, ripple } from './BatchPrimitives';
+import { SharedHomeHostLivesHereChip, SharedHomePreferencePublicBadge } from '../SharedLivingGenderPrefControl';
+import { formatSharedHomePreferenceChip } from '../../constants/sharedLivingGenderPref';
 
 export interface A1CardData extends SpotlightListing {
   id: string;
@@ -34,6 +36,29 @@ export interface A1CardData extends SpotlightListing {
   noFee?: boolean | null;
   brokerFee?: number | null;
   boosted?: boolean;
+  hostLivesIn?: boolean | null;
+  liveInAttested?: boolean;
+  liveInPrefSuspended?: boolean;
+  sharedHomeGenderPref?: string | null;
+}
+
+// Only the sanitized preference mapped for an attested shared-home listing reaches the card.
+export function a1SharedHomeFromListing(p: any): Pick<A1CardData, 'hostLivesIn' | 'liveInAttested' | 'liveInPrefSuspended' | 'sharedHomeGenderPref'> {
+  if (!p || isWholeUnit(p) || !p.sharedHomeGenderPref) return {};
+  const listingType = p.listing_type ?? p.listingType;
+  if (!formatSharedHomePreferenceChip({
+    listingType,
+    liveInAttested: p.liveInAttested,
+    hostLivesIn: p.hostLivesIn,
+    liveInPrefSuspended: p.liveInPrefSuspended,
+    preferredTenantGender: p.sharedHomeGenderPref,
+  })) return {};
+  return {
+    hostLivesIn: true,
+    liveInAttested: true,
+    liveInPrefSuspended: false,
+    sharedHomeGenderPref: p.sharedHomeGenderPref,
+  };
 }
 
 export function a1FromProperty(p: any, roomsPrice?: string | null): A1CardData {
@@ -47,6 +72,7 @@ export function a1FromProperty(p: any, roomsPrice?: string | null): A1CardData {
     address: p.address, neighborhood: p.neighborhood, city: p.city, coordinates: p.coordinates, transitInfo: p.transitInfo,
     amenities: p.amenities, description: p.description, noFee: p.noFee ?? p.no_fee, brokerFee: p.brokerFee ?? p.broker_fee,
     boosted: !!(p.listingBoost?.isActive && new Date(p.listingBoost.expiresAt) > new Date()),
+    ...a1SharedHomeFromListing(p),
   };
 }
 
@@ -179,6 +205,22 @@ export function A1ApartmentCard({ data: d, desktop = false, isDark = false, save
               <BatchIcon name="pin" size={15} color={P.muted} />
               <Text style={[st.addr, { color: P.muted }]} numberOfLines={1}>{addr}</Text>
               {d.boosted ? <Text style={[st.boost, { color: isDark ? '#FCD34D' : '#5A3A00' }]} numberOfLines={1} testID="card-boosted">BOOSTED</Text> : null}
+            </View>
+          ) : null}
+          {!d.whole && formatSharedHomePreferenceChip({
+            listingType: d.listingType, liveInAttested: d.liveInAttested, hostLivesIn: d.hostLivesIn,
+            liveInPrefSuspended: d.liveInPrefSuspended, preferredTenantGender: d.sharedHomeGenderPref,
+          }) ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }} testID="card-shared-home-preference">
+              <SharedHomePreferencePublicBadge
+                listingType={d.listingType}
+                liveInAttested={d.liveInAttested}
+                hostLivesIn={d.hostLivesIn}
+                liveInPrefSuspended={d.liveInPrefSuspended}
+                preferredTenantGender={d.sharedHomeGenderPref}
+                showFootnote={false}
+              />
+              <SharedHomeHostLivesHereChip />
             </View>
           ) : null}
         </Pressable>

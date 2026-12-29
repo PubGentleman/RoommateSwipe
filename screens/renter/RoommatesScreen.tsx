@@ -108,6 +108,9 @@ import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionMod
 import { isQuickMatchPromptActive, recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved, qmHabitFromTags } from '../../utils/quickMatchQuestions';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
+import { filterRoommateCandidateIds } from '../../services/roommateGenderFilter';
+import { withGenderOptIn } from '../../utils/genderPreferenceOptIn';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
@@ -241,7 +244,7 @@ const RoommatesScreenInner = () => {
   const renterAccess = useRenterAccess();   // paid renter plans (Elite extras); inert while RENTER_PAYWALL_ENABLED is OFF
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
-  const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
+  const { user, applyLocalProfileData, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { refreshUnreadCount } = useNotificationContext();
@@ -301,6 +304,7 @@ const RoommatesScreenInner = () => {
   const [showCityPrompt, setShowCityPrompt] = useState(false);
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [matchFilters, setMatchFilters] = useState<MatchFilters>({ ...DEFAULT_FILTERS });
+  const [genderPref, setGenderPref] = useState<string>('any');
   const [unfilteredCount, setUnfilteredCount] = useState(0);
   const [unfilteredProfiles, setUnfilteredProfiles] = useState<RoommateProfile[]>([]);
   const [showAISheet, setShowAISheet] = useState(false);
@@ -661,6 +665,10 @@ const RoommatesScreenInner = () => {
       setUnfilteredProfiles(profilesWithCompatibility);
 
       let filteredProfiles = applyFiltersToProfiles(profilesWithCompatibility, matchFilters);
+      if (user?.id && filteredProfiles.length > 0) {
+        const gRes = await filterRoommateCandidateIds(filteredProfiles.map((p: any) => p.id), { viewerPref: genderPref });
+        if (gRes.ok) filteredProfiles = filteredProfiles.filter((p: any) => gRes.allowed.has(p.id));
+      }
       // Elite "verified" filter: server-trusted phone/ID status only (services/verificationBadgeService).
       if (matchFilters.verifiedOnly && verifiedFilterAllowedForRenter()) {
         const vstat = await fetchVerificationStatuses(filteredProfiles.map((p: any) => p.id));
@@ -1317,6 +1325,23 @@ const RoommatesScreenInner = () => {
 
   const composedGesture = Gesture.Exclusive(pan, tap);
 
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    fetchMyProfileRow().then(({ data }) => {
+      if (cancelled || !data) return;
+      const pref = (data as any).gender_filter_opt_in === true && (data as any).household_gender_preference ? String((data as any).household_gender_preference) : 'any';
+      setGenderPref(pref);
+    });
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  const handleGenderPrefChange = useCallback(async (next: string) => {
+    setGenderPref(next);
+    if (!user?.id) return;
+    await supabase.from('profiles').update(withGenderOptIn({ household_gender_preference: next }) as any).eq('user_id', user.id);
+  }, [user?.id]);
+
   const handleApplyFilters = async (newFilters: MatchFilters) => {
     setMatchFilters(newFilters);
     setShowFilterSheet(false);
@@ -1740,6 +1765,10 @@ const RoommatesScreenInner = () => {
           onClose={() => setShowCityPicker(false)}
         />
         <RoommateFilterSheet
+        genderPref={genderPref}
+        onGenderPrefChange={handleGenderPrefChange}
+        userId={user?.id}
+        onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
           visible={showFilterSheet}
           onClose={() => setShowFilterSheet(false)}
           onApply={handleApplyFilters}

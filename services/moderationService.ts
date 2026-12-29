@@ -114,7 +114,7 @@ export async function submitDetailedReport(params: {
 
 function calculateSeverity(reason: string): 'low' | 'medium' | 'high' | 'critical' {
   const critical = ['scam_fraud', 'scam', 'underage', 'Scam or fraud'];
-  const high = ['harassment', 'discriminatory', 'impersonation', 'fake_listing', 'Harassment', 'Fake or misleading listing'];
+  const high = ['harassment', 'discriminatory', 'host_does_not_live_here', 'impersonation', 'fake_listing', 'Harassment', 'Fake or misleading listing'];
   const medium = ['fake_profile', 'fake_photos', 'stolen_photos', 'inappropriate', 'Fake profile', 'Inappropriate content'];
 
   if (critical.includes(reason)) return 'critical';

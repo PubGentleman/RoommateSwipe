@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { SubwayBullets } from '../../components/ui/DirectionACard';
@@ -531,7 +532,7 @@ export default function WebRoommateDetailScreen() {
             <Text style={s.idItemText}>What I do: {whatIDoLine(user)}</Text>
           </View>
         ) : null}
-        {genderDisplayLabel(user?.gender) ? <Text style={s.idItemText} testID="detail-gender">{genderDisplayLabel(user?.gender)}</Text> : null}
+        {(me as any)?.role === 'host' && me?.id !== user?.id ? <HostRenterGender renterId={user?.id} testID="detail-gender" /> : genderDisplayLabel(user?.gender) ? <Text style={s.idItemText} testID="detail-gender">{genderDisplayLabel(user?.gender)}</Text> : null}
         <View style={s.idItem}>
           <Feather name="calendar" size={14} color={D3.ink2} />
           <Text style={s.idItemText}>Move-in {String(moveIn)}</Text>

@@ -151,7 +151,7 @@ export interface Property {
   featured?: boolean;
   propertyType: 'lease' | 'sublet';
   roomType: 'room' | 'shared_room' | 'entire';
-  listing_type?: 'room' | 'shared_room' | 'entire_apartment';
+  listing_type?: 'room' | 'room_in_host_home' | 'shared_room' | 'entire_apartment';
   existingRoommates?: Array<{
     gender: 'male' | 'female' | 'other';
     onApp: boolean;
@@ -203,6 +203,9 @@ export interface Property {
   host_badge?: 'rhome_select' | 'top_agent' | 'top_company' | null;
   /** R1: host attested the unit is not publicly assisted. */
   notPubliclyAssistedAttested?: boolean;
+  liveInAttested?: boolean;
+  liveInPrefSuspended?: boolean;
+  sharedHomeGenderPref?: string | null;
   isArchived?: boolean;
   /** Saved but never published (not active, paused, rented or archived). */
   isDraft?: boolean;

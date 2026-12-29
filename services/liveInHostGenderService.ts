@@ -67,3 +67,34 @@ export async function fetchMyListingsForGenderGate(hostId: string): Promise<any[
   if (error || !Array.isArray(data)) return [];
   return data;
 }
+
+/**
+ * Filters candidate renter IDs for a live-in host's Roommates deck for ONE specific listing.
+ * Server-enforced via public.filter_host_deck_candidates: returns all IDs unfiltered when the listing
+ * is not an attested room_in_host_home listing or has preference = 'any'. Never exposes raw gender values.
+ */
+export async function filterHostDeckCandidateIds(
+  listingId: string | null | undefined,
+  renterIds: string[],
+): Promise<Set<string>> {
+  if (!listingId || renterIds.length === 0) return new Set(renterIds);
+  const unique = [...new Set(renterIds)];
+  const allowed = new Set<string>();
+  try {
+    for (let i = 0; i < unique.length; i += 200) {
+      const chunk = unique.slice(i, i + 200);
+      const { data, error } = await supabase.rpc('filter_host_deck_candidates', {
+        p_listing_id: listingId,
+        p_renter_ids: chunk,
+      } as any);
+      if (error || !Array.isArray(data)) return new Set(renterIds);
+      for (const row of data as unknown[]) {
+        const id = typeof row === 'string' ? row : (row as { filter_host_deck_candidates?: string } | null)?.filter_host_deck_candidates;
+        if (id) allowed.add(id);
+      }
+    }
+    return allowed;
+  } catch {
+    return new Set(renterIds);
+  }
+}

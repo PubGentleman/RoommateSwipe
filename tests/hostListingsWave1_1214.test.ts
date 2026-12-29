@@ -26,7 +26,7 @@ describe('item 1: one set of room_type values', () => {
     expect(read('screens/web/_listings.ts')).toMatch(/canonicalRoomType\(roomType\)/);
     const form = read('screens/web/WebCreateListingScreen.tsx');
     expect(form).toMatch(/const kind = roomKindOf\(l\)/);
-    expect(form).toMatch(/room_type: form\.roomType === 'private' \? 'room' : form\.roomType === 'shared' \? 'shared_room' : 'entire'/);
+    expect(form).toMatch(/room_type: form\.roomType === 'room_in_host_home' \? 'room' : form\.roomType === 'private' \? 'room' : form\.roomType === 'shared' \? 'shared_room' : 'entire'/);
   });
 });
 
@@ -141,7 +141,7 @@ describe('item 11: web listing form has Fair Housing + R1 fields', () => {
     const form = read('screens/web/WebCreateListingScreen.tsx');
     expect(form).toMatch(/testID="fair-housing-notice"/);
     expect(form).toMatch(/testID="tenant-host-235f-notice"/);
-    expect(form).toMatch(/testID="not-publicly-assisted-attestation"/);
+    expect(form).toContain('LiveInHostSharedHomePrefControl');
     expect(form).toMatch(/host_lives_in: !isProfessional/);
     expect(form).toMatch(/not_publicly_assisted_attestation_version:/);
   });

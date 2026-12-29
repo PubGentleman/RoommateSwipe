@@ -15,8 +15,8 @@ describe('draft 90: users.gender visible to signed-in users; preference columns 
     expect(fs.existsSync(path.join(root, 'supabase/drafts/fixes/90_gender_visible_preference_private.test_always_aborts.sql'))).toBe(true);
   });
 
-  it('client lists gender as public; preference columns and gender_self_description stay private', () => {
-    expect(USER_PUBLIC_COLUMNS as readonly string[]).toContain('gender');
+  it('client does not read gender directly; preference columns and gender_self_description stay private', () => {
+    expect(USER_PUBLIC_COLUMNS as readonly string[]).not.toContain('gender');
     for (const c of ['gender_self_description']) expect(USER_PRIVATE_COLUMNS as readonly string[]).toContain(c);
     for (const c of ['household_gender_preference', 'gender_filter_opt_in']) {
       expect(PROFILE_PUBLIC_COLUMNS as readonly string[]).not.toContain(c);
@@ -32,7 +32,7 @@ describe('draft 90: users.gender visible to signed-in users; preference columns 
     expect(genderDisplayLabel(null)).toBeNull();
     expect(genderDisplayLabel(undefined)).toBeNull();
     // Dec 24 2026 (Errol): Non-binary is shown as "Non-binary".
-    expect(genderDisplayLabel('nonbinary')).toBe('Non-binary');
+    expect(genderDisplayLabel('nonbinary')).toBe('Nonbinary');
   });
 
   it('gender is shown on the roommate deck card, roommate detail (web) and native deck; host screens get it only via the gated live-in RPC (Dec 24 2026)', () => {
