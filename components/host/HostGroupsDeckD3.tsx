@@ -108,6 +108,21 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   // Display-only server scores for the badge. Never used for ordering.
   const [groupScores, setGroupScores] = useState<Map<string, HostGroupScore>>(new Map());
 
+  const monFlags = useMonetizationFlags();
+  const [superGroupTarget, setSuperGroupTarget] = useState<HostSwipeGroup | null>(null);
+  const [sentSuperGroupIds, setSentSuperGroupIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    listMySentSuperMessages().then((rows) => {
+      if (cancelled) return;
+      setSentSuperGroupIds(new Set(rows
+        .filter((r) => r.recipientGroupId && (r.status === 'delivered' || r.status === 'ignored'))
+        .map((r) => r.recipientGroupId as string)));
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
   // Modals
   const [viewGroup, setViewGroup] = useState<HostSwipeGroup | null>(null);
   const [chooseModal, setChooseModal] = useState<{
@@ -1101,8 +1116,8 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         recipientGroupId={superGroupTarget?.id ?? null}
         recipientName={superGroupTarget?.name ?? ''}
         isHostSender
-        hostListings={listings.map((l: any) => ({ id: l.id, title: l.title, rent: l.rent, neighborhood: l.neighborhood, photo: l.photo }))}
-        initialListingId={selectedListingId}
+        hostListings={activeListings.map((l: any) => ({ id: l.id, title: l.title, rent: l.rent, neighborhood: l.neighborhood, photo: l.photo }))}
+        initialListingId={scopeListingId === 'all' ? null : scopeListingId}
         chargingEnabled={monFlags.superMessageChargingEnabled}
         onSent={(res) => {
           if (!superGroupTarget) return;

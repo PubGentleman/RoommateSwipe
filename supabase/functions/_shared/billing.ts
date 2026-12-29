@@ -123,7 +123,7 @@ export async function resolvePurchase(admin: any, userId: string, body: any): Pr
   const rawPlan = String(body?.plan ?? '').trim().toLowerCase();
   const def = (PLANS as Record<string, PlanDef>)[rawPlan] ?? (rawPlan in LEGACY_PLAN_MAP ? PLANS[resolvePlanId(rawPlan)] : undefined);
   if (!rawPlan || !def) throw new PurchaseError('Unsupported plan');
-  if (def.accountType === 'renter') throw new PurchaseError('Rhome is free to use for renters. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.');
+  if (def.accountType === 'renter') throw new PurchaseError('Rhome is free to use for renters. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.');
   if (def.contractOnly) throw new PurchaseError('This plan is a custom contract. Please contact us.');
   const cycle = String(body?.billingCycle ?? 'monthly') as BillingCycle;
   if (!(BILLING_CYCLES as string[]).includes(cycle)) throw new PurchaseError(`Unsupported billing cycle: ${cycle}`);
@@ -190,7 +190,7 @@ export const RENTER_PLAN_CHECKOUT_IDS: readonly string[] = ['renter_plus', 'rent
 export function isRenterPlanCheckout(body: any): boolean {
   return RENTER_PLAN_CHECKOUT_IDS.includes(String(body?.plan ?? '').trim().toLowerCase());
 }
-export const RENTERS_FREE_REFUSAL = 'Rhome is free to use for renters. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.';
+export const RENTERS_FREE_REFUSAL = 'Rhome is free to use for renters. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.';
 
 export async function resolveRenterPurchase(admin: any, userId: string, body: any, paywallOn: boolean): Promise<{ def: RenterPaidPlanDef; plan: 'plus' | 'elite'; cycle: 'monthly' }> {
   const def = renterPaidPlanFor(String(body?.plan ?? ''));

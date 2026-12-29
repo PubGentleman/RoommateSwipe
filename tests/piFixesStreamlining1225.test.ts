@@ -185,7 +185,7 @@ describe('Simulator run 2 fixes', () => {
   it('Super message limit modal uses the approved monthly allowance copy', () => {
     const r = read('screens/renter/RoommatesScreen.tsx');
     expect(r).not.toContain('You get a new one next week');
-    expect(r).toContain('Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month.');
+    expect(r).toContain('Super messages are free during beta: every renter and host can send up to 5 a day');
   });
 
   it('listing photos fall back cleanly and never use via.placeholder.com', () => {

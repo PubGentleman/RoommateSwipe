@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SuperMessagePackPreviewLink } from './SuperMessagePackPreview';
 import { Linking, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import {
   cancelLocationForPlatform,
@@ -48,7 +49,10 @@ export function SuperMessagePlanChart({
       <Text style={st.heading}>Super messages by plan</Text>
       <Text style={st.subtitle}>{SUPER_MESSAGE_COPY.planChartSubtitle}</Text>
       {!chargingEnabled ? (
-        <Text style={[st.muted, { marginTop: 4 }]}>{SUPER_MESSAGE_COPY.betaLabel}</Text>
+        <View style={{ marginTop: 4 }}>
+          <Text style={st.muted} testID="super-plan-coming-soon">{SUPER_MESSAGE_COPY.comingSoonLabel}</Text>
+          <Text style={st.muted}>{SUPER_MESSAGE_COPY.betaLabel} {SUPER_MESSAGE_COPY.betaAllowance}</Text>
+        </View>
       ) : null}
 
       {isDesktop ? (
@@ -79,8 +83,11 @@ export function SuperMessagePlanChart({
                     </Text>
                   ) : null}
                 </View>
-                <Text style={[st.cell, { flex: 0.9, fontWeight: '600' }]}>{p.price}</Text>
-                <Text style={[st.cell, { flex: 1.2 }]}>{p.weekly} per week</Text>
+                <View style={{ flex: 0.9, gap: 4 }}>
+                  <Text style={[st.cell, { fontWeight: '600' }]}>{p.price}</Text>
+                  {!chargingEnabled ? <Text style={st.muted}>{SUPER_MESSAGE_COPY.comingSoonLabel}</Text> : null}
+                </View>
+                <Text style={[st.cell, { flex: 1.2 }]}>{p.weekly} per week{!chargingEnabled ? ' (planned)' : ''}</Text>
                 <View style={{ flex: 1.6, gap: 2 }}>
                   {p.features.map((f) => (
                     <Text key={f} style={st.muted}>
@@ -127,7 +134,8 @@ export function SuperMessagePlanChart({
                   </View>
                   <Text style={st.planPrice}>{p.price}</Text>
                 </View>
-                <Text style={st.weeklyLine}>{p.weekly} Super messages per week</Text>
+                {!chargingEnabled ? <Text style={st.muted}>{SUPER_MESSAGE_COPY.comingSoonLabel}</Text> : null}
+                <Text style={st.weeklyLine}>{p.weekly} Super messages per week{!chargingEnabled ? ' (planned)' : ''}</Text>
                 <View style={{ gap: 2, marginTop: 6 }}>
                   {p.features.map((f) => (
                     <Text key={f} style={st.muted}>
@@ -188,7 +196,22 @@ export function SuperMessagePlanChart({
         </View>
       ) : null}
 
-      {/* Credit packs section (only when charging is enabled; never next to "Free during beta" on host screens) */}
+      {!chargingEnabled ? (
+        <View style={st.packsRow} testID="super-plan-packs-preview">
+          <Text style={st.sectionSub}>One-time Super message packs</Text>
+          <View style={{ flexDirection: isDesktop ? 'row' : 'column', gap: 10, marginTop: 8 }}>
+            {SUPER_MESSAGE_PACKS.map((pk) => (
+              <View key={pk.id} style={[st.packPill, isDesktop && { flex: 1 }]}>
+                <Text style={st.planName}>{pk.title} · {pk.priceLabel}</Text>
+                <Text style={st.muted}>{SUPER_MESSAGE_COPY.comingSoonLabel}</Text>
+              </View>
+            ))}
+          </View>
+          <SuperMessagePackPreviewLink />
+        </View>
+      ) : null}
+
+      {/* Purchasable credit packs are never shown next to the beta preview. */}
       {chargingEnabled ? (
         <View style={st.packsRow}>
           <Text style={st.sectionSub}>One-time Super message packs</Text>
@@ -221,6 +244,7 @@ const st = StyleSheet.create({
     borderColor: BORDER,
     backgroundColor: '#FFFFFF',
     marginVertical: 12,
+    width: '100%',
   },
   heading: { fontSize: 18, fontWeight: '700', color: INK },
   subtitle: { fontSize: 14, color: MUTED, marginTop: 2 },
@@ -247,7 +271,7 @@ const st = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   cardRecommended: { borderColor: CORAL, backgroundColor: '#FFF7F6' },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   planName: { fontSize: 16, fontWeight: '700', color: INK },
   planPrice: { fontSize: 16, fontWeight: '700', color: INK },
   weeklyLine: { fontSize: 14, fontWeight: '600', color: INK, marginTop: 6 },

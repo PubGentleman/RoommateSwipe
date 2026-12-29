@@ -42,6 +42,8 @@ export const SUPER_MESSAGE_COPY = {
     "Your message will include your listing. You can't choose who to message based on protected traits.",
   sendButton: 'Send Super message',
   betaLabel: "Free during beta. You won't be charged.",
+  comingSoonLabel: 'Free during beta · Coming soon',
+  betaAllowance: 'During beta, every renter and host can send up to 5 Super messages a day (2 a day in the first 24 hours of a new account). Resets at midnight ET.',
   noGuaranteeLine: "A Super message doesn't guarantee a reply.",
   returnLine: (name: string) =>
     `If ${(name || 'this member').trim()} can't receive it, your credit is returned.`,

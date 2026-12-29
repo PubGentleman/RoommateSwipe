@@ -90,7 +90,7 @@ export default function WebPaymentScreen() {
   const onPay = async () => {
     if (!user) { notify('Please log in to continue'); return; }
     const def = canonicalPlan(plan);
-    if (!def || def.accountType === 'renter') { notify('Rhome is free to use for renters. Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'); return; }
+    if (!def || def.accountType === 'renter') { notify('Rhome is free to use for renters. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.'); return; }
     if (def.monthlyCents == null) { notify('This plan is a custom contract. Please contact us.'); return; }
     if (!def.monthlyCents) { notify('This plan is free. There is nothing to pay.'); return; }
     if (Platform.OS !== 'web') { notify('Web checkout is web-only.'); return; }

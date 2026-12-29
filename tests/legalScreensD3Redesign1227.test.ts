@@ -176,12 +176,18 @@ describe('100% verbatim legal copy parity with origin/main 7acac010', () => {
       expect(s).toContain(t);
     }
   });
-  it.skip('web date line and native date lines stay verbatim, and shared copy constants are unchanged', () => {
+  it('web date line and native date lines stay verbatim, and shared copy constants only add the approved Super message notice', () => {
     expect(read(WEB_LAYOUT)).toContain("export const LEGAL_LAST_UPDATED = 'Last updated: December 24, 2026';");
     expect(read(WEB_LAYOUT)).toContain("export const LEGAL_REVIEW_NOTE = '';");
     expect(read(N_TERMS)).toContain('Last Updated: December 24, 2026');
     expect(read(N_PRIVACY)).toContain('Last Updated: December 24, 2026');
-    for (const f of ['constants/genderFieldCopy.ts', 'constants/deletionCopy.ts']) expect(read(f), f).toBe(baseRead(f));
+    expect(read('constants/genderFieldCopy.ts')).toBe(baseRead('constants/genderFieldCopy.ts'));
+    const deletion = read('constants/deletionCopy.ts');
+    const notice = "const SUPER_MSG_END = 'Unused Super messages end when you delete your account.';";
+    expect(deletion).toContain(notice);
+    const original = deletion.split(notice + String.fromCharCode(10, 10)).join('')
+      .split(' ' + String.fromCharCode(36) + '{SUPER_MSG_END}').join('');
+    expect(original).toBe(baseRead('constants/deletionCopy.ts'));
   });
   it('does not merge web and native copy: web Terms keeps web sections, native Terms keeps its numbered sections', () => {
     expect(read(WEB_TERMS)).toContain("title: 'Who we are'");

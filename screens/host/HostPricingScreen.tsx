@@ -59,6 +59,7 @@ const ONE_TIME_PURCHASES = [
 
 export const HostPricingScreen = () => {
   const { theme } = useTheme();
+  const monFlags = useMonetizationFlags();
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();

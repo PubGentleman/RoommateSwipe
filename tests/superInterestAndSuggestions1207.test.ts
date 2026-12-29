@@ -46,8 +46,12 @@ describe('(a) Super Interest passes the shown score', () => {
     expect(r.ok).toBe(true);
     expect(rpcCalls.map((c) => Object.keys(c.args).length)).toEqual([2, 1]);
   });
-  it.skip('web detail and phone deck pass the shown %', () => {
-    expect(fs.readFileSync('screens/web/WebRoommateDetailScreen.tsx', 'utf8')).toContain('sendSuperInterest(me.id, userId, breakdown ? breakdown.overallScore : null)');
+  it('web detail and phone deck open the shared Super message composer', () => {
+    for (const f of ['screens/web/WebRoommateDetailScreen.tsx', 'screens/renter/RoommatesScreen.tsx']) {
+      const s = fs.readFileSync(f, 'utf8');
+      expect(s).toContain('<SuperMessageComposerModal');
+      expect(s).toContain('chargingEnabled={monFlags.superMessageChargingEnabled}');
+    }
   });
 });
 

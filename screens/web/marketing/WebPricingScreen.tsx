@@ -6,7 +6,7 @@ import { CheckIcon, XIcon } from '../../../components/ui/LucideIcons';
 import { PhotoBanner } from './_photos';
 import { BADGE_DISCLAIMER } from '../../../constants/verification';
 import { PLANS, RENTER_PAID_PLANS, plansFor, priceLabel, type AccountType, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
-import { SUPER_INTEREST_FREE, SUPER_INTEREST_PACKS } from '../../../supabase/functions/_shared/renterMonetization.ts';
+import { SUPER_MESSAGE_PACKS } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
 
 type PlanFeat = { txt: string; ok: boolean };
 
@@ -57,7 +57,7 @@ const RENTER_FREE_FEATURES: PlanFeat[] = [
   { txt: 'Blurred Roommates preview', ok: true },
   { txt: 'Join unlimited roommate groups', ok: true },
   { txt: `${PLANS.renter_free.aiChatPerDay} Pi AI messages/day`, ok: true },
-  { txt: `${plural(SUPER_INTEREST_FREE.freePerMonth, 'Super message', 'Super messages')}/mo`, ok: true },
+  { txt: 'Up to 5 free Super messages/day during beta', ok: true },
 ];
 
 function paidRenterFeatures(d: RenterPaidPlanDef, superInterests: number): PlanFeat[] {
@@ -78,7 +78,7 @@ function paidRenterFeatures(d: RenterPaidPlanDef, superInterests: number): PlanF
   if (d.priority) out.push({ txt: 'Priority deck placement', ok: true });
   if (d.freeBoostsPerMonth > 0) out.push({ txt: `${d.freeBoostsPerMonth} free ${d.freeBoostHours}h profile boost/mo`, ok: true });
   out.push({ txt: d.filters === 'advanced' ? (d.readReceipts ? 'Advanced filters & read receipts' : 'Advanced filters') : (d.readReceipts ? 'Basic filters & read receipts' : 'Basic filters'), ok: true });
-  out.push({ txt: `${plural(superInterests, 'Super message', 'Super messages')}/mo`, ok: true });
+  out.push({ txt: `${plural(superInterests, 'Super message', 'Super messages')}/week (planned)`, ok: true });
   return out;
 }
 
@@ -187,15 +187,15 @@ export default function WebPricingScreen() {
             features={RENTER_FREE_FEATURES} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
           <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Free during beta · Coming soon"
             price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.ink}
-            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, SUPER_INTEREST_FREE.plusPerMonth)}
+            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, 3)}
             ctaLabel="Join free beta" ctaVariant="primary" popular onCta={() => go('WebSignUp')} />
           <PlanCard title={RENTER_PAID_PLANS.renter_elite.label} sub="Free during beta · Coming soon"
             price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)} period="/mo" accent={M.ink}
-            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, SUPER_INTEREST_FREE.elitePerMonth)}
+            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, 7)}
             ctaLabel="Join free beta" ctaVariant="outline" onCta={() => go('WebSignUp')} />
         </Grid>
         <Text style={[{ fontSize: 14, lineHeight: 20, color: M.ink3, textAlign: 'center', marginTop: 20 }, FONT_BODY]}>
-          Paid upgrades are turned off during beta. Optional Super message packs ({Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity} for ${usd(p.cents)}`).join(', ')}) never expire.
+          Paid upgrades are turned off during beta. Super message packs: {SUPER_MESSAGE_PACKS.map((p) => p.credits + ' for ' + p.priceLabel).join(' or ')} · Free during beta · Coming soon
         </Text>
       </Section>
 

@@ -660,6 +660,18 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                       >
                         <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>Pass</Text>
                       </Pressable>
+                      {monFlags.superMessageEnabled ? (
+                        <Pressable
+                          onPress={() => onSuperLike(c)}
+                          disabled={sentSuperIds.has(c.id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={sentSuperIds.has(c.id) ? 'Super sent to ' + c.name : 'Super message ' + c.name}
+                          testID={`super-${c.id}`}
+                          style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', opacity: sentSuperIds.has(c.id) ? 0.55 : 1 }}
+                        >
+                          <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>{sentSuperIds.has(c.id) ? 'Super sent' : 'Super'}</Text>
+                        </Pressable>
+                      ) : null}
                       <Pressable
                         onPress={() => { if (!isLiked) onLike(c); }}
                         disabled={isLiked}
@@ -1062,7 +1074,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   onPass={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); void onPass(c); }}
                   onConnect={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
                   renderCard={(c) => renderRoommateCard(c, '100%', true)}
-                  onSuperLike={(c) => { if (!guardProfileGate('super_interest')) return; markDone(c.id); void onSuperLike(c); }}
+                  onSuperLike={(c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); }}
                 />
               );
             })()
@@ -1112,6 +1124,27 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       />
       <WebToastHost bottom={width < 720 ? 148 : undefined} />
       {gateModal}
+      <SuperMessageComposerModal
+        visible={Boolean(superTarget)}
+        onClose={() => setSuperTarget(null)}
+        recipientUserId={superTarget?.id ?? null}
+        recipientName={superTarget?.name ?? ''}
+        recipientAvatar={superTarget?.photos?.[0] ?? superTarget?.photo ?? null}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onOpenPlans={() => { try { navigation.navigate('WebPlans'); } catch { /* ignore */ } }}
+        onSent={(res) => {
+          if (superTarget && res.ok) {
+            const id = superTarget.id;
+            setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; });
+            if (res.delivered) {
+              setSentSuperIds((prev) => { const next = new Set(prev); next.add(id); return next; });
+              notify(SUPER_MESSAGE_COPY.sentToast(res.dailyRemaining ?? 0, res.dailyLimit ?? 5));
+            } else {
+              notify('Super message not delivered. No credit was used.');
+            }
+          }
+        }}
+      />
           </RenterGateArea>
     </Wrap>
   );

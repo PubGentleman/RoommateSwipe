@@ -216,6 +216,20 @@ export async function purchaseSuperMessagePack(
     return { status: 'failed_no_charge', message: 'Super message packs are not live during beta.' };
   }
 
+  // Re-check the live server flag immediately before opening any payment flow.
+  try {
+    const { data, error } = await (supabase as any).rpc('get_public_feature_flags');
+    const map: Record<string, unknown> | null = Array.isArray(data)
+      ? Object.fromEntries(data.map((r: any) => [String(r.key), r.value]))
+      : data && typeof data === 'object' ? data : null;
+    const flag = map?.super_message_charging_enabled;
+    if (error || (flag !== true && flag !== 'true')) {
+      return { status: 'failed_no_charge', message: 'Super message packs are not live during beta.' };
+    }
+  } catch {
+    return { status: 'failed_no_charge', message: 'Super message packs are not live during beta.' };
+  }
+
   if (Platform.OS === 'web') {
     try {
       const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://rhomeapp.io';

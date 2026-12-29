@@ -47,7 +47,7 @@ describe('Marketing pages: D3 Facebook Marketplace cleanup (Dec 27 2026)', () =>
     expect(pricing).toContain('price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)}');
     expect(RENTER_PAID_PLANS.renter_plus.monthlyCents).toBe(1499);
     expect(RENTER_PAID_PLANS.renter_elite.monthlyCents).toBe(2999);
-    expect(pricing).toContain('Object.values(SUPER_INTEREST_PACKS)');
+    expect(pricing).toContain('SUPER_MESSAGE_PACKS.map');
     expect(Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity}:${p.cents}`)).toEqual(['1:99', '3:199', '10:499']);
   });
 });
