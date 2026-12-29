@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import { getAuthUser } from '../../lib/authUser';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
 import { DepositLine } from '../../components/DepositRow';
@@ -713,7 +714,7 @@ export default function WebListingDetailScreen() {
         primaryLabel={showTour ? (inquirySent ? 'Inquiry sent · View chat' : 'Request a tour') : (interestedNow ? 'Interested' : "I'm interested")}
         onPrimary={showTour ? tourPress : () => { void onDetailInterest(false); }}
         actions={[
-          { key: 'save', label: saved ? 'Saved' : 'Save', icon: 'bookmark', onPress: onSave, active: saved, testID: 'apt-detail-action-save' },
+          { key: 'save', label: saved ? 'Saved' : 'Save', icon: 'heart', onPress: onSave, active: saved, testID: 'apt-detail-action-save' },
           { key: 'message', label: 'Message host', icon: 'message', onPress: messageHost, testID: 'apt-detail-action-message' },
           showTour
             ? { key: 'interested', label: 'Interested', icon: 'heart', onPress: () => { void onDetailInterest(false); }, active: interestedNow, disabled: interestBusy, testID: 'apt-detail-action-interested' }
@@ -871,8 +872,8 @@ export default function WebListingDetailScreen() {
               <Pressable onPress={() => { void onShareListing(); }} accessibilityRole="button" accessibilityLabel="Share listing" style={st.iconBtn}>
                 <Feather name="share-2" size={16} color={D3.ink} />
               </Pressable>
-              <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel={saved ? 'Saved' : 'Save'} style={[st.iconBtn, saved ? { backgroundColor: D3.coral } : null]}>
-                <Feather name="bookmark" size={16} color={D3.ink} />
+              <Pressable onPress={onSave} accessibilityRole="button" accessibilityLabel={saved ? 'Saved' : 'Save'} style={[st.iconBtn, saved ? { backgroundColor: D3.softCoral, borderColor: D3.coral } : null]}>
+                <SaveHeartIcon saved={saved} size={16} color={D3.ink} />
               </Pressable>
             </View>
           </View>

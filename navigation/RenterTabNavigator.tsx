@@ -61,7 +61,7 @@ const TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Events: { icon: 'calendar', label: 'Events' },
   Messages: { icon: 'message-circle', label: RENTER_TAB_LABELS.Messages },
   Profile: { icon: 'user', label: 'Profile' },
-  Saved: { icon: 'bookmark', label: 'Saved' },
+  Saved: { icon: 'heart', label: 'Saved' },
   MyGroup: { icon: 'users', label: 'My Group' },
   Admin: { icon: 'shield', label: 'Admin' },
 };

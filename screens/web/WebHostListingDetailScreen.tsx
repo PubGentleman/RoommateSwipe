@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import { APT_D3 } from '../../components/listingDetail/apartmentDetailD3';
 import { HostAreaSpotlightEditor } from '../../components/listingDetail/HostAreaSpotlightEditor';
 import { formatProximity, walkMinutesFor } from '../../utils/areaSpotlight';
@@ -447,9 +448,11 @@ export default function WebHostListingDetailScreen() {
           />
           <Button
             label={isSaved ? '❤️ Saved to shortlist' : '🤍 Add to shortlist'}
+            displayLabel={isSaved ? 'Saved to shortlist' : 'Add to shortlist'}
+            iconElement={<SaveHeartIcon saved={isSaved} size={15} color={isSaved ? C.ink : C.onPrimary} />}
             full
             onPress={toggleSaved}
-            style={{ flex: 1 }}
+            style={isSaved ? { flex: 1, backgroundColor: C.bg, borderWidth: 1, borderColor: '#FF5A4A' } : { flex: 1 }}
           />
         </View>
         ) : null}

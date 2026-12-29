@@ -1,11 +1,12 @@
 /**
  * 3-action bottom bar for apartment/property cards across mobile web, desktop web, native iOS, and native Android:
- *   - Save (bookmark toggle)
+ *   - Save (heart toggle)
  *   - Interested (or "Interested ✓" when the signed-in renter has already expressed interest)
  *   - Super (Super Interest)
  * Roommate cards keep their own action bars untouched.
  */
 import React from 'react';
+import { SaveHeartIcon } from './ui/SaveHeartIcon';
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
@@ -78,7 +79,7 @@ export function ApartmentCardActionBar({
           },
         ]}
       >
-        <Feather name="bookmark" size={compact ? 14 : 16} color={saved ? coralText : neutralInk} />
+        <SaveHeartIcon saved={saved} size={compact ? 14 : 16} color={neutralInk} />
         <Text
           style={[styles.btnText, compact && styles.btnTextCompact, { color: saved ? coralText : neutralInk }]}
           numberOfLines={1}

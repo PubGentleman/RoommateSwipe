@@ -106,10 +106,12 @@ interface ButtonProps {
   size?: 'sm' | 'md' | 'lg';
   full?: boolean;
   icon?: string;
+  iconElement?: React.ReactNode;
+  displayLabel?: string;
   style?: any;
   disabled?: boolean;
 }
-export function Button({ label, onPress, variant = 'primary', size = 'md', full, icon, style, disabled }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', size = 'md', full, icon, iconElement, displayLabel, style, disabled }: ButtonProps) {
   const sizeStyle = size === 'sm' ? btn.sm : size === 'lg' ? btn.lg : btn.md;
   const variantBg =
     variant === 'primary' ? { backgroundColor: C.primary, borderColor: 'transparent' } :
@@ -131,8 +133,9 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', full,
       testID={`btn-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
       style={[btn.base, sizeStyle, variantBg, full ? { width: '100%' } : null, disabled ? { opacity: 0.5 } : null, style]}
     >
+      {iconElement}
       {icon ? (/^[a-z0-9-]+$/.test(icon) ? <Feather name={icon as any} size={15} color={variantTxt} /> : <Text style={{ fontSize: 14 }}>{icon}</Text>) : null}
-      <Text style={[btn.text, { color: variantTxt, fontSize: MIN_TEXT }]}>{label}</Text>
+      <Text style={[btn.text, { color: variantTxt, fontSize: MIN_TEXT }]}>{displayLabel ?? label}</Text>
     </Pressable>
   );
 }

@@ -159,7 +159,7 @@ function NativeAccountDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const ink2 = isDark ? theme.textSecondary : '#4A4F55';
   const items: Array<{ key: string; label: string; icon: any; onPress: () => void }> = [
     { key: 'profile', label: 'Profile', icon: 'user', onPress: () => navigation.navigate('Profile', { screen: 'ProfileMain' }) },
-    { key: 'saved', label: 'Saved / Shortlist', icon: 'bookmark', onPress: () => navigation.navigate('Saved') },
+    { key: 'saved', label: 'Saved / Shortlist', icon: 'heart', onPress: () => navigation.navigate('Saved') },
     { key: 'city-areas', label: `${getCityMarket().cityShortName} ${getCityMarket().areaTermPlural}`, icon: 'map', onPress: () => navigation.navigate('CityAreas') },
     { key: 'settings', label: 'Account & Settings', icon: 'settings', onPress: () => navigation.navigate('Profile', { screen: 'Settings' }) },
     { key: 'help', label: 'Help / FAQ', icon: 'help-circle', onPress: () => navigation.navigate('Profile', { screen: 'SupportChat' }) },

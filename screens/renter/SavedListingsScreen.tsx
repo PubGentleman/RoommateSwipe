@@ -1,5 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useCallback } from 'react';
+import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import WebSavedListingsScreen from '../web/WebSavedListingsScreen';
 import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -105,7 +106,7 @@ export default function SavedListingsScreen() {
           onPress={() => handleUnsave(item.id)}
           hitSlop={8}
         >
-          <Feather name="heart" size={18} color="#B91C1C" />
+          <SaveHeartIcon saved size={18} />
         </Pressable>
       </View>
     );
@@ -123,7 +124,7 @@ export default function SavedListingsScreen() {
         </View>
       ) : listings.length === 0 ? (
         <View style={styles.centered}>
-          <Feather name="bookmark" size={48} color={theme.textSecondary} />
+          <SaveHeartIcon size={48} color={theme.textSecondary} />
           <Text style={[styles.emptyTitle, { color: theme.text }]}>
             No saved listings yet
           </Text>
