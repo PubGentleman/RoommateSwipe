@@ -2,7 +2,7 @@
  * In-place Roommate Picker for Create Group (Dec 28 2026). Opens as a modal/sheet ON TOP of Create Group on web and
  * native, so the renter never navigates away and never loses what they typed.
  * Lists matches & chats first (instant in-app invite), then other discoverable Rhome renters (share the invite link).
- * Fair Housing: occupation is display-only; no protected-class filters.
+ * Fair Housing: no protected traits shown (occupation hidden) and no protected-class filters.
  */
 import React, { useMemo, useState } from 'react';
 import { View, Text, Modal, Pressable, TextInput, ScrollView, Image, ActivityIndicator, StyleSheet, Platform, useWindowDimensions } from 'react-native';
@@ -38,7 +38,7 @@ export function GroupRenterPickerModal({ visible, connected, discoverable, loadi
 
   const row = (c: RenterCandidate) => {
     const on = selected.includes(c.id);
-    const meta = [candidateBudget(c), candidateNeighborhoods(c), c.occupation || ''].filter((x) => x && x !== 'Budget not set').join(' · ');
+    const meta = [candidateBudget(c), candidateNeighborhoods(c)].filter((x) => x && x !== 'Budget not set').join(' · ');
     return (
       <Pressable
         key={c.id}

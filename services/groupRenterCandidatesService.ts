@@ -8,6 +8,8 @@
 import { supabase } from '../lib/supabase';
 import { displayNameOf } from '../utils/displayName';
 import { neighborhoodsOf, type RenterCandidate } from '../utils/streamlinedCreateGroup';
+import { rowPassesBasics } from '../utils/deckBasics';
+import { isWithinActivityCutoff } from '../utils/activityDecay';
 
 export async function getGroupRenterCandidates(userId: string): Promise<RenterCandidate[]> {
   if (!userId) return [];
@@ -96,9 +98,11 @@ export async function getDiscoverableGroupRenters(userId: string, limit = 60): P
     ...((reports.data || []) as any[]).map((r) => r.reported_id),
   ].filter((id) => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)));
 
+  // Same discoverability rules as the /Roommates deck (services/discoverService): renters who finished onboarding,
+  // not paused, with a photo, looking for roommates, active within the deck's cutoff, not restricted, and not hidden.
   let q = supabase
     .from('users')
-    .select('id, display_name, avatar_url, role, occupation, neighborhood, preferred_neighborhoods, city, profile:profiles(budget_min, budget_max, preferred_neighborhoods)')
+    .select('id, display_name, avatar_url, role, occupation, neighborhood, preferred_neighborhoods, city, last_active_at, account_restricted, profile:profiles(budget_min, budget_max, preferred_neighborhoods, photos, search_paused, apartment_search_type)')
     .eq('role', 'renter')
     .eq('onboarding_step', 'complete');
   const ex = [...exclude];
@@ -108,6 +112,10 @@ export async function getDiscoverableGroupRenters(userId: string, limit = 60): P
 
   return ((data || []) as any[])
     .filter((u) => u && u.id && !exclude.has(u.id) && (u.role || 'renter') === 'renter')
+    .map((u) => ({ ...u, profile: Array.isArray(u.profile) ? u.profile[0] : u.profile }))
+    .filter((u) => rowPassesBasics(u))
+    .filter((u) => isWithinActivityCutoff(u.last_active_at))
+    .filter((u) => u.account_restricted !== true)
     .map((u) => {
       const p = (Array.isArray(u.profile) ? u.profile[0] : u.profile) || {};
       let neighborhoods = neighborhoodsOf(p.preferred_neighborhoods);

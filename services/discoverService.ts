@@ -1,3 +1,4 @@
+import { rowPassesBasics } from '../utils/deckBasics';
 import { supabase } from '../lib/supabase';
 import { RECEIVED_INTEREST_ACTIONS } from '../utils/sidebarStats';
 import { storedCityValuesFor } from '../constants/launchCities';
@@ -120,14 +121,6 @@ export function markSeenThisSession(id: string) { sessionSeen.add(id); }
 export function resetDeckSession() { sessionSeen.clear(); }
 export function getSessionSeen(): ReadonlySet<string> { return sessionSeen; }
 
-function rowPassesBasics(p: any): boolean {
-  if (p.profile?.search_paused === true) return false;
-  const photos = p.profile?.photos || p.photos || [];
-  if (!Array.isArray(photos) || photos.length < 1) return false;
-  const pSearchType = p.profile?.apartment_search_type;
-  if (pSearchType === 'solo' || pSearchType === 'with_partner') return false;
-  return true;
-}
 
 function rowOptedIntoGenderFilter(profile: any): boolean {
   if (!GENDER_PREFERENCES_ENABLED) return false; // switched off: no one is filtered; stored values stay as they are
