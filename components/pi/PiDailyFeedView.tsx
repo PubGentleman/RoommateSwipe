@@ -7,6 +7,7 @@
  * all text >= 14px, composer input 16px (prevents iOS Safari zoom).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SaveHeartIcon } from '../ui/SaveHeartIcon';
 import {
   View, Text, Pressable, ScrollView, TextInput, StyleSheet, ActivityIndicator, Platform, KeyboardAvoidingView,
   useWindowDimensions, Modal, Image, type ViewStyle,
@@ -29,7 +30,7 @@ import { PiBadge, PI_POWERED_LABEL } from '../ui/PiBadge';
 import { ListingPhoto } from '../ListingPhoto';
 import { formatRoommateMoveIn } from '../../utils/formatMoveInDate';
 import {
-  BookmarkIcon, XIcon, CheckIcon, MessageIcon, UsersIcon, SettingsIcon,
+  XIcon, CheckIcon, MessageIcon, UsersIcon, SettingsIcon,
   SplitIcon, SlidersHorizontalIcon, PencilIcon, SendIcon, ArrowUpIcon, BellIcon, TrainFrontIcon, LoaderCircleIcon,
 } from '../ui/LucideIcons';
 import { loadPiDailyFeed, type PiDailyFeedData } from '../../services/piDailyFeedService';
@@ -812,7 +813,7 @@ function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave 
           <View style={{ flex: 1 }} />
           {onSave ? (
             <Pressable onPress={onSave} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save listing'} accessibilityState={{ selected: saved }} testID="pi-pick-save">
-              <BookmarkIcon size={20} color={PI.text} filled={saved} />
+              <SaveHeartIcon saved={saved} size={20} color={PI.text} />
             </Pressable>
           ) : <View style={{ width: 44 }} />}
         </View>
@@ -872,7 +873,7 @@ function PickCard({ pick, desktop, saved, interested, onOpen, onPrimary, onSave 
         </Pressable>
         {!desktop && onSave ? (
           <Pressable onPress={onSave} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save listing'} accessibilityState={{ selected: saved }} testID="pi-pick-save">
-            <BookmarkIcon size={20} color={PI.text} filled={saved} />
+            <SaveHeartIcon saved={saved} size={20} color={PI.text} />
           </Pressable>
         ) : null}
       </View>

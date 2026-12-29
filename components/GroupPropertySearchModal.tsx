@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SaveHeartIcon } from './ui/SaveHeartIcon';
 import {
   View, StyleSheet, Modal, Pressable, TextInput, FlatList,
   ActivityIndicator, ScrollView,
@@ -480,7 +481,7 @@ export function GroupPropertySearchModal({ visible, currentListingId, memberCoun
                 <>
                   {showSavedHeader ? (
                     <View style={styles.sectionHeader}>
-                      <Feather name="heart" size={13} color={theme.primary} />
+                      <SaveHeartIcon saved size={13} />
                       <ThemedText style={[Typography.small, { color: theme.primary, fontWeight: '700', marginLeft: 6 }]}>
                         YOUR SAVED PROPERTIES
                       </ThemedText>
@@ -512,7 +513,7 @@ export function GroupPropertySearchModal({ visible, currentListingId, memberCoun
                       )}
                       {isSaved ? (
                         <View style={styles.savedBadge}>
-                          <Feather name="heart" size={10} color="#fff" />
+                          <SaveHeartIcon saved size={12} />
                         </View>
                       ) : null}
                     </View>
@@ -640,7 +641,7 @@ const styles = StyleSheet.create({
   },
   savedBadge: {
     position: 'absolute', top: 4, right: 4,
-    backgroundColor: palette.coral, borderRadius: 10,
+    backgroundColor: '#FFFFFF', borderRadius: 10,
     width: 20, height: 20, alignItems: 'center', justifyContent: 'center',
   },
 });

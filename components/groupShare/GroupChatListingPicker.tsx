@@ -112,7 +112,7 @@ export function GroupChatListingPicker({
             <>
               <View style={s.tabs}>
                 <Pressable style={[s.tab, tab === 'saved' && s.tabOn]} onPress={() => { setTab('saved'); setQuery(''); }} accessibilityRole="tab" accessibilityState={{ selected: tab === 'saved' }} testID="group-chat-picker-tab-saved">
-                  <Feather name="bookmark" size={14} color={INK} />
+                  <Feather name="heart" size={14} color={INK} />
                   <Text style={s.tabText}>My saved apartments</Text>
                 </Pressable>
                 <Pressable style={[s.tab, tab === 'search' && s.tabOn]} onPress={() => { setTab('search'); setQuery(''); }} accessibilityRole="tab" accessibilityState={{ selected: tab === 'search' }} testID="group-chat-picker-tab-search">
@@ -137,7 +137,7 @@ export function GroupChatListingPicker({
                 <ActivityIndicator color={palette.coral} style={{ marginVertical: 24 }} />
               ) : shown.length === 0 ? (
                 <View style={s.empty} testID="group-chat-picker-empty">
-                  <Feather name={tab === 'saved' ? 'bookmark' : 'search'} size={22} color={MUTED} />
+                  <Feather name={tab === 'saved' ? 'heart' : 'search'} size={22} color={MUTED} />
                   <Text style={s.emptyTitle}>{tab === 'saved' ? (query ? 'No saved apartments match' : 'No saved apartments yet') : 'No listings match'}</Text>
                   <Text style={s.body}>{tab === 'saved' ? 'Tap Save on any apartment to keep it here, or use Search all.' : 'Try another name or neighborhood.'}</Text>
                   {tab === 'saved' && !query ? (

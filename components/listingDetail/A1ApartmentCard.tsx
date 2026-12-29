@@ -185,7 +185,7 @@ export function A1ApartmentCard({ data: d, desktop = false, isDark = false, save
         {extra ? <View style={st.extra}>{extra}</View> : null}
         <View style={[st.strip, { borderTopColor: P.border }]} testID="card-action-strip">
           <Pressable onPress={onSave} style={[st.act, { flexGrow: 0.85 }]} android_ripple={ripple} accessibilityRole="button" accessibilityLabel={saved ? 'Saved' : 'Save'} accessibilityState={{ selected: saved }} testID={saveTestID || 'card-save'}>
-            <BatchIcon name="bookmark" size={16} color={saved ? P.link : P.ink} fill={saved ? P.link : 'none'} />
+            <BatchIcon name="heart" size={16} color={saved ? '#FF5A4A' : P.ink} fill={saved ? '#FF5A4A' : 'none'} />
             {mini ? null : <Text style={[st.actText, { color: saved ? P.link : P.ink }]} numberOfLines={1}>{saved ? 'Saved' : 'Save'}</Text>}
           </Pressable>
           <Pressable onPress={copy} style={[st.act, st.div, { borderLeftColor: P.border, flexGrow: 1.2 }]} android_ripple={ripple} accessibilityRole="button" accessibilityLabel={copied === 'ok' ? 'Link copied' : 'Copy link'} testID="card-copy-link">

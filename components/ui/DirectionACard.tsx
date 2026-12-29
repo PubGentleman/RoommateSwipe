@@ -1,7 +1,8 @@
 import React from 'react';
+import { SaveHeartIcon } from './SaveHeartIcon';
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { getRhomeColors, getSubwayColor, type RhomeThemeMode } from '../../theme/rhomeTokens';
-import { BookmarkIcon, XIcon } from './LucideIcons';
+import { XIcon } from './LucideIcons';
 
 const FONT_BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
 const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
@@ -67,7 +68,7 @@ export function SaveBookmarkButton({
         { backgroundColor: c.surface },
       ]}
     >
-      <BookmarkIcon size={19} color={c.ink} filled={saved} fillColor={c.coral} />
+      <SaveHeartIcon saved={saved} size={19} color={c.ink} />
     </Pressable>
   );
 }

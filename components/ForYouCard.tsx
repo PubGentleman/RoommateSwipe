@@ -1,4 +1,5 @@
 import React from 'react';
+import { SaveHeartIcon } from './ui/SaveHeartIcon';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { PrivateImage as Image } from './PrivateImage';
 import { Feather } from './VectorIcons';
@@ -47,7 +48,7 @@ export default function ForYouCard({ item, onPress, onSave, isSaved }: Props) {
 
       {onSave ? (
         <Pressable style={styles.saveButton} onPress={onSave} hitSlop={8}>
-          <Feather name="heart" size={20} color={isSaved ? palette.coral : '#fff'} />
+          <SaveHeartIcon saved={!!isSaved} size={20} color="#fff" />
         </Pressable>
       ) : null}
 

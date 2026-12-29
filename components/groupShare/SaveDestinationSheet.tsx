@@ -146,7 +146,7 @@ export function SaveDestinationHost() {
             const on = choiceState === o.id;
             return (
               <Pressable key={o.id} style={[s.row, on && s.rowOn]} onPress={() => { setChoice(o.id); void confirm(o.id); }} accessibilityRole="radio" accessibilityState={{ selected: on }} testID={'save-destination-' + (o.id === MY_SAVES ? 'my-saves' : o.id)}>
-                <Feather name={o.id === MY_SAVES ? 'bookmark' : 'users'} size={18} color={INK} />
+                <Feather name={o.id === MY_SAVES ? 'heart' : 'users'} size={18} color={INK} />
                 <View style={{ flex: 1 }}>
                   <Text style={s.rowTitle} numberOfLines={1}>{o.name}</Text>
                   <Text style={s.rowSub}>{o.sub}</Text>

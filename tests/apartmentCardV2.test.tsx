@@ -6,6 +6,7 @@ import path from 'node:path';
 
 vi.mock('expo-image', () => ({ Image: (props: any) => React.createElement('img', { src: props.source?.uri ?? '' }) }));
 vi.mock('@expo/vector-icons', () => import('./mocks/vectorIcons'));
+vi.mock('react-native-svg', () => import('./mocks/svg'));
 
 import {
   formatUpfrontCostTag,

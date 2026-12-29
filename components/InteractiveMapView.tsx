@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { SaveHeartIcon } from './ui/SaveHeartIcon';
 import { View, Text, Pressable, StyleSheet, Dimensions, Animated, Platform, ActivityIndicator } from 'react-native';
 import { PrivateRNImage as Image } from './PrivateImage';
 import { WebView } from 'react-native-webview';
@@ -512,11 +513,7 @@ export default function InteractiveMapView({
               onPress={() => onSaveToggle(selectedProperty.id)}
               hitSlop={8}
             >
-              <Feather
-                name="heart"
-                size={20}
-                color={savedPropertyIds.has(selectedProperty.id) ? '#EF4444' : 'rgba(255,255,255,0.3)'}
-              />
+              <SaveHeartIcon saved={savedPropertyIds.has(selectedProperty.id)} size={20} color="rgba(255,255,255,0.3)" />
             </Pressable>
           </View>
           <Text style={styles.previewTitle} numberOfLines={1}>{selectedProperty.title}</Text>

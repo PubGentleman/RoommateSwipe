@@ -1,5 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useMemo } from 'react';
+import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import { View, Text, ScrollView, Pressable, StyleSheet, Image, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -85,7 +86,7 @@ export default function WebSavedListingsScreen() {
                   onPress={(e) => { e.stopPropagation(); onUnsave(l.id); }}
                   accessibilityLabel="Remove from saved"
                 >
-                  <Feather name="heart" size={16} color="#C62F28" />
+                  <SaveHeartIcon saved size={16} />
                 </Pressable>
               </View>
               <View style={{ padding: 12 }}>

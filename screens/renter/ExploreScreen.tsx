@@ -14,6 +14,7 @@ import { RENTER_INTEREST_CARDS_SELECT, mapRemoteInterestCard, formatRenterBudget
 import { roomKindOf, leaseKindOf } from '../../utils/listingKinds';
 import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import { View, Text, StyleSheet, Pressable, FlatList, Modal, TextInput, ScrollView, Switch, ActivityIndicator, KeyboardAvoidingView, Platform, Dimensions, useWindowDimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { ListingPhoto, firstListingPhoto } from '../../components/ListingPhoto';
@@ -3417,13 +3418,13 @@ const NativeExploreScreen = () => {
                       <Feather name="flag" size={16} color="#fff" />
                     </Pressable>
                     <Pressable
-                      style={[styles.pdFlagBtn, saved.has(selectedProperty.id) && { backgroundColor: 'rgba(255,107,91,0.85)' }]}
+                      style={[styles.pdFlagBtn, saved.has(selectedProperty.id) && { backgroundColor: '#FFFFFF' }]}
                       onPress={() => { if (selectedProperty) toggleSave(selectedProperty.id); }}
                       hitSlop={8}
                       accessibilityLabel={saved.has(selectedProperty.id) ? 'Unsave listing' : 'Save listing'}
                       accessibilityRole="button"
                     >
-                      <Feather name="bookmark" size={16} color={saved.has(selectedProperty.id) ? '#fff' : '#fff'} />
+                      <SaveHeartIcon saved={saved.has(selectedProperty.id)} size={16} color="#fff" />
                     </Pressable>
                   </View>
                 </View>
@@ -4165,7 +4166,7 @@ const NativeExploreScreen = () => {
                     android_ripple={{ color: 'rgba(17,17,17,0.08)' }}
                     testID="apt-detail-native-dock-save"
                   >
-                    <Feather name="bookmark" size={16} color={apartmentDetailD3(isDark).ink} />
+                    <SaveHeartIcon saved={saved.has(selectedProperty.id)} size={16} color={apartmentDetailD3(isDark).ink} />
                     <Text style={[aptD3Styles.dockBtnText, { color: apartmentDetailD3(isDark).ink }]}>{saved.has(selectedProperty.id) ? 'Saved' : 'Save'}</Text>
                   </Pressable>
                   <Pressable

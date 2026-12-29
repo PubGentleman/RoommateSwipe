@@ -54,7 +54,7 @@ export interface SidebarNavItem { key: string; label: string; icon?: string }
 const ICONS: Record<string, FeatherName> = {
   Discover: 'compass', WebDiscover: 'compass', Explore: 'home', WebExplore: 'home', Roommates: 'users', WebRoommates: 'users', Groups: 'grid', WebGroups: 'grid',
   MyGroup: 'grid', Messages: 'message-circle', WebMessages: 'message-circle', Profile: 'user', WebProfile: 'user',
-  Saved: 'bookmark', WebSavedListings: 'bookmark', WebMyApartments: 'home', Dashboard: 'bar-chart-2',
+  Saved: 'heart', WebSavedListings: 'heart', WebMyApartments: 'home', Dashboard: 'bar-chart-2',
   Listings: 'home', WebMyListings: 'home', Applications: 'inbox', WebApplications: 'inbox', Inquiries: 'inbox', WebHostInquiries: 'inbox',
 };
 
@@ -423,7 +423,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
             <>
               <Row icon="home" label="Whole Apartments" active={activeKey === 'WebExplore'} onPress={() => go('WebExplore', { scope: 'whole', tab: 'rooms' })} testID="sidebar-whole-apts" />
               {!items.some((it) => it.key === 'WebSavedListings') ? (
-                <Row icon="bookmark" label="Saved" active={activeKey === 'WebSavedListings'} onPress={() => go('WebSavedListings')} testID="sidebar-saved" />
+                <Row icon="heart" label="Saved" active={activeKey === 'WebSavedListings'} onPress={() => go('WebSavedListings')} testID="sidebar-saved" />
               ) : null}
               {shouldShowGroupFeatures(user) ? (
               <Row icon="users" label="Place-With-My-Group" active={activeKey === 'WebMyGroup' || activeKey === 'WebGroups'} onPress={() => go('WebMyGroup')} testID="sidebar-place-with-group" />
@@ -758,7 +758,7 @@ export function LogoAccountDrawer({ open, onClose }: { open: boolean; onClose: (
   };
   const items: Array<{ key: string; label: string; icon: FeatherName; route: string }> = [
     { key: 'profile', label: 'Profile', icon: 'user', route: 'WebProfile' },
-    { key: 'saved', label: 'Saved / Shortlist', icon: 'bookmark', route: 'WebSavedListings' },
+    { key: 'saved', label: 'Saved / Shortlist', icon: 'heart', route: 'WebSavedListings' },
     { key: 'settings', label: 'Account & Settings', icon: 'settings', route: 'WebSettings' },
     { key: 'help', label: 'Help / FAQ', icon: 'help-circle', route: 'WebFAQ' },
   ];
