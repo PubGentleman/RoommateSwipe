@@ -14,6 +14,24 @@
 
 begin;
 
+-- Mutual matches always create an invite to apply, whether the host or the group
+-- acts first. These invites never consume the host's invite quota, during beta
+-- or afterwards. Manual invites keep their existing quota rules.
+alter table public.host_group_invites
+  add column is_mutual_match boolean not null default false;
+
+create or replace function private.host_invites_used_month(p_host uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  SELECT (SELECT count(*) FROM public.host_invites i WHERE i.host_id = p_host AND i.created_at >= private.invite_month_start())::int
+       + (SELECT count(*) FROM public.host_group_invites i WHERE i.host_id = p_host AND i.created_at >= private.invite_month_start()
+            AND NOT i.is_mutual_match)::int;
+$$;
+
 create table public.host_group_likes (
   host_id uuid not null references public.users(id) on delete cascade,
   group_id uuid not null references public.groups(id) on delete cascade,
@@ -92,6 +110,54 @@ as $$
           where m.group_id = g.id and m.user_id = p_host_id and m.status = 'active'
        )
   );
+$$;
+
+-- Internal sender shared by the host RPC and the renter vote trigger.
+-- The existing host_group_invites notification trigger delivers the invite.
+create function private.send_mutual_host_group_invite(p_host_id uuid, p_group_id uuid, p_listing_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_existing public.host_group_invites;
+begin
+  if not exists (
+    select 1
+      from public.host_group_likes h
+      join public.listings l on l.id = h.listing_id and l.host_id = h.host_id
+      join public.users u on u.id = h.host_id
+     where h.host_id = p_host_id and h.group_id = p_group_id and h.listing_id = p_listing_id
+       and u.role = 'host' and not coalesce(u.is_deleted, false)
+       and not private.is_restricted(p_host_id)
+       and coalesce(l.is_active, false) and not coalesce(l.is_paused, false)
+       and not coalesce(l.is_rented, false) and not coalesce(l.is_archived, false)
+  ) or not private.host_group_is_available(p_group_id, p_host_id)
+    or not private.host_group_liked_listing(p_group_id, p_listing_id, p_host_id) then
+    raise exception 'A mutual like is required to send this invite.' using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('invite:' || p_host_id::text));
+  perform private.expire_host_group_invites();
+
+  select * into v_existing
+    from public.host_group_invites i
+   where i.group_id = p_group_id and i.listing_id = p_listing_id
+     and i.status in ('pending', 'accepted')
+   order by i.created_at desc
+   limit 1;
+  if found then
+    if v_existing.host_id <> p_host_id then
+      raise exception 'Another host already has an invite for this group and listing.' using errcode = '23505';
+    end if;
+    return true;
+  end if;
+
+  insert into public.host_group_invites (host_id, group_id, listing_id, note, is_mutual_match)
+  values (p_host_id, p_group_id, p_listing_id, null, true);
+  return true;
+end;
 $$;
 
 create function private.complete_host_group_match(p_host_id uuid, p_group_id uuid, p_listing_id uuid)
@@ -203,24 +269,8 @@ begin
   update public.host_group_likes h set mutual_at = now()
    where h.host_id = p_host_id and h.group_id = p_group_id and h.listing_id = p_listing_id;
 
-  -- Reuse the existing group invite flow when the host is the caller.
-  -- Free hosts still get the match, as in the individual renter-host flow.
-  if auth.uid() = p_host_id then
-    if exists (
-      select 1 from public.host_group_invites i
-       where i.host_id = p_host_id and i.group_id = p_group_id and i.listing_id = p_listing_id
-         and i.status in ('pending', 'accepted')
-    ) then
-      v_invited := true;
-    else
-      begin
-        perform public.send_host_group_invite(p_group_id, p_listing_id, null);
-        v_invited := true;
-      exception when others then
-        v_invited := false;
-      end;
-    end if;
-  end if;
+  -- Always send the invite on a mutual match. Any failure rolls back this match.
+  v_invited := private.send_mutual_host_group_invite(p_host_id, p_group_id, p_listing_id);
 
   return jsonb_build_object('mutual', true, 'invite_sent', v_invited);
 end;
@@ -351,14 +401,10 @@ begin
        and coalesce(l.is_active, false) and not coalesce(l.is_paused, false)
        and not coalesce(l.is_rented, false) and not coalesce(l.is_archived, false)
   loop
-    begin
-      if private.host_group_is_available(new.group_id, r.host_id) then
-        perform private.complete_host_group_match(r.host_id, new.group_id, new.listing_id);
-      end if;
-    exception when others then
-      -- Never prevent a renter from saving a vote; the host's next Groups load retries.
-      raise warning 'Could not complete host group match: %', SQLERRM;
-    end;
+    -- Save the vote, match, and invite atomically.
+    if private.host_group_is_available(new.group_id, r.host_id) then
+      perform private.complete_host_group_match(r.host_id, new.group_id, new.listing_id);
+    end if;
   end loop;
   return new;
 end;
@@ -404,6 +450,7 @@ $$;
 revoke all on function private.host_group_liked_listing(uuid, uuid, uuid) from public, anon, authenticated, service_role;
 revoke all on function private.host_group_is_available(uuid, uuid) from public, anon, authenticated, service_role;
 revoke all on function private.complete_host_group_match(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+revoke all on function private.send_mutual_host_group_invite(uuid, uuid, uuid) from public, anon, authenticated, service_role;
 revoke all on function private.host_group_likes_on_vote() from public, anon, authenticated, service_role;
 
 revoke all on function public.host_like_group(uuid, uuid) from public, anon, authenticated, service_role;
@@ -425,6 +472,17 @@ commit;
 -- drop function if exists private.host_group_is_available(uuid, uuid);
 -- drop function if exists private.host_group_liked_listing(uuid, uuid, uuid);
 -- drop table if exists public.host_group_likes;
+-- drop function if exists private.send_mutual_host_group_invite(uuid, uuid, uuid);
+-- CREATE OR REPLACE FUNCTION private.host_invites_used_month(p_host uuid)
+--  RETURNS integer
+--  LANGUAGE sql
+--  STABLE SECURITY DEFINER
+--  SET search_path TO ''
+-- AS $function$
+--   SELECT (SELECT count(*) FROM public.host_invites i WHERE i.host_id = p_host AND i.created_at >= private.invite_month_start())::int
+--        + (SELECT count(*) FROM public.host_group_invites i WHERE i.host_id = p_host AND i.created_at >= private.invite_month_start())::int;
+-- $function$;
+-- alter table public.host_group_invites drop column if exists is_mutual_match;
 -- create or replace function public.get_public_feature_flags()
 -- returns table(key text, value boolean)
 -- language sql stable security definer set search_path = ''

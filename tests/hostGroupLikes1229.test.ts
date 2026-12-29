@@ -155,3 +155,41 @@ describe('host group likes client', () => {
     expect(local()).toEqual([entry, second]);
   });
 });
+
+
+describe('mutual-like invites to apply', () => {
+  const sql = fs.readFileSync('supabase/migrations/20261229160000_host_group_likes.sql', 'utf8').split('-- ROLLBACK')[0];
+  const fn = (name: string) => {
+    const start = sql.indexOf('function ' + name + '(');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const end = sql.indexOf('$$;', start);
+    return sql.slice(start, end);
+  };
+
+  it('sends an invite for every mutual match without checking invite quota', () => {
+    const sender = fn('private.send_mutual_host_group_invite');
+    expect(sender).toContain('insert into public.host_group_invites');
+    expect(sender).toContain('is_mutual_match');
+    expect(sender).toContain('private.host_group_liked_listing');
+    expect(sender).toContain('l.host_id = h.host_id');
+    expect(sender).not.toMatch(/host_invite_quota|host_invites_used_month/);
+    const complete = fn('private.complete_host_group_match');
+    expect(complete).toContain('v_invited := private.send_mutual_host_group_invite(p_host_id, p_group_id, p_listing_id)');
+    expect(complete).not.toContain('auth.uid() = p_host_id');
+    expect(complete).not.toMatch(/exception\s+when/);
+  });
+
+  it('uses the same completion path from the host RPC and the later renter vote', () => {
+    expect(fn('public.host_like_group')).toContain('private.complete_host_group_match');
+    const trigger = fn('private.host_group_likes_on_vote');
+    expect(trigger).toContain('private.complete_host_group_match');
+    expect(trigger).not.toMatch(/exception\s+when/);
+  });
+
+  it('excludes mutual invites from quota and does not change manual invites or renter contact', () => {
+    expect(fn('private.host_invites_used_month')).toContain('AND NOT i.is_mutual_match');
+    expect(sql).not.toMatch(/create or replace function public\.send_host_group_invite/i);
+    expect(sql).not.toMatch(/(alter|create)\s+(table|policy|trigger)\s+(if exists\s+)?(public\.)?(messages|conversations|interest_cards)\b/i);
+    expect(sql).toContain('revoke all on function private.send_mutual_host_group_invite(uuid, uuid, uuid) from public, anon, authenticated, service_role');
+  });
+});
