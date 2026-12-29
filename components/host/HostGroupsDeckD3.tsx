@@ -12,12 +12,11 @@ import {
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PrivateRNImage as Image } from '../PrivateImage';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { likeHostGroup, loadHostGroupLikes, type StoredHostGroupLike } from '../../services/hostGroupLikeService';
 import { getMyListings } from '../../services/listingService';
 import { getOpenGroupsPublic } from '../../services/groupService';
 import { getGroupCard } from '../../services/groupInviteService';
@@ -27,7 +26,6 @@ import {
   filterAndOrderGroupsForDeck,
   formatGroupFitLine,
   hostGroupLikeKey,
-  isHostGroupMutualLike,
   pluralRooms,
   resolveGroupLikeTarget,
   type HostActiveListing,
@@ -42,17 +40,6 @@ const BODY_FONT = Platform.OS === 'web'
   ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any)
   : {};
 
-const LOCAL_LIKES_KEY = (hostId: string) => `@rhome/host_group_likes:${hostId}`;
-let hostGroupLikesTableMissing = false;
-
-interface StoredHostGroupLike {
-  groupId: string;
-  listingId: string;
-  listingShortName: string;
-  groupName: string;
-  createdAt: string;
-}
-
 interface PendingGroupAction {
   kind: 'like' | 'pass';
   group: HostSwipeGroup;
@@ -62,6 +49,7 @@ interface PendingGroupAction {
 interface MutualGroupMatchState {
   group: HostSwipeGroup;
   listing: HostActiveListing;
+  inviteSent: boolean;
 }
 
 function shortListingName(title: string, neighborhood: string): string {
@@ -111,6 +99,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   const [matchedEntries, setMatchedEntries] = useState<Array<{ group: HostSwipeGroup; listing: HostActiveListing }>>([]);
   const [passedGroupIds, setPassedGroupIds] = useState<Set<string>>(new Set());
   const [groupLikedListingPairs, setGroupLikedListingPairs] = useState<Set<string>>(new Set());
+  const [likeError, setLikeError] = useState<string | null>(null);
 
   // Modals
   const [viewGroup, setViewGroup] = useState<HostSwipeGroup | null>(null);
@@ -142,11 +131,10 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     setLoading(true);
     setLoadError(false);
     try {
-      const [rawListings, rawGroupsRes, localLikesRaw] = await Promise.all([
+      const [rawListings, rawGroupsRes] = await Promise.all([
         getMyListings(user.id).catch(() => []),
         // Hosts cannot read other people's groups or member rows directly; use the same public RPCs as the existing group browser.
         getOpenGroupsPublic().then((rows) => ({ data: rows.filter((g: any) => ((g.type as string) || 'roommate') === 'roommate') })),
-        AsyncStorage.getItem(LOCAL_LIKES_KEY(user.id)).catch(() => null),
       ]);
 
       const actives: HostActiveListing[] = (Array.isArray(rawListings) ? rawListings : [])
@@ -176,35 +164,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         return 'all';
       });
 
-      // Load saved likes (try host_group_likes if present, else AsyncStorage)
-      let savedLikes: StoredHostGroupLike[] = [];
-      if (localLikesRaw) {
-        try {
-          const parsed = JSON.parse(localLikesRaw);
-          if (Array.isArray(parsed)) savedLikes = parsed;
-        } catch { /* ignore */ }
-      }
-      if (!hostGroupLikesTableMissing) {
-        try {
-          const { data: dbLikes, error } = await supabase
-            .from('host_group_likes')
-            .select('group_id, listing_id, created_at')
-            .eq('host_id', user.id)
-            .eq('action', 'like');
-          if (error) {
-            if (error.code === 'PGRST205' || error.code === '42P01') hostGroupLikesTableMissing = true;
-          } else if (Array.isArray(dbLikes) && dbLikes.length > 0) {
-            const lMap = new Map(actives.map((a) => [a.id, a]));
-            savedLikes = dbLikes.map((r: any) => ({
-              groupId: String(r.group_id),
-              listingId: String(r.listing_id),
-              listingShortName: lMap.get(String(r.listing_id))?.shortName || 'Your listing',
-              groupName: 'Group',
-              createdAt: String(r.created_at || new Date().toISOString()),
-            }));
-          }
-        } catch { hostGroupLikesTableMissing = true; }
-      }
+      const likeState = await loadHostGroupLikes(user.id, actives);
+      const savedLikes = likeState.likes;
+      setGroupLikedListingPairs(likeState.groupLikedPairs);
 
       const rawGroups: any[] = (rawGroupsRes.data || []) as any[];
       const groupIds = rawGroups.map((g) => String(g.id)).filter(Boolean);
@@ -226,25 +188,6 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           }));
         }
       }));
-
-      // Check which listings groups have already liked/saved (for exact-listing mutual detection)
-      const pairSet = new Set<string>();
-      const myListingIds = actives.map((a) => a.id);
-      if (groupIds.length > 0 && myListingIds.length > 0) {
-        try {
-          const { data: sugRows } = await supabase
-            .from('group_apartment_suggestions')
-            .select('group_id, listing_id')
-            .in('group_id', groupIds)
-            .in('listing_id', myListingIds);
-          for (const s of sugRows || []) {
-            if ((s as any).group_id && (s as any).listing_id) {
-              pairSet.add(hostGroupLikeKey(String((s as any).group_id), String((s as any).listing_id)));
-            }
-          }
-        } catch { /* table may not have rows */ }
-      }
-      setGroupLikedListingPairs(pairSet);
 
       const mappedGroups: HostSwipeGroup[] = rawGroups
         .filter((g) => g.is_active !== false)
@@ -294,6 +237,14 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       const gNameMap = new Map(mappedGroups.map((g) => [g.id, g.name]));
       setLikedEntries(savedLikes.map((s) => ({ ...s, groupName: gNameMap.get(s.groupId) || s.groupName })));
       setGroups(mappedGroups);
+      const restoredMatches: Array<{ group: HostSwipeGroup; listing: HostActiveListing }> = [];
+      for (const liked of savedLikes) {
+        if (!likeState.mutualPairs.has(hostGroupLikeKey(liked.groupId, liked.listingId))) continue;
+        const group = mappedGroups.find((g) => g.id === liked.groupId);
+        const listing = actives.find((l) => l.id === liked.listingId);
+        if (group && listing) restoredMatches.push({ group, listing });
+      }
+      setMatchedEntries(restoredMatches);
     } catch {
       setLoadError(true);
     } finally {
@@ -329,6 +280,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     panX.setValue(0);
   }, [currentGroup?.id, scopeListingId, panX]);
 
+  const groupLikedRef = useRef(groupLikedListingPairs);
+  groupLikedRef.current = groupLikedListingPairs;
+
   const persistLike = useCallback(async (group: HostSwipeGroup, listing: HostActiveListing) => {
     if (!user?.id) return;
     const entry: StoredHostGroupLike = {
@@ -338,35 +292,27 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       groupName: group.name,
       createdAt: new Date().toISOString(),
     };
-    setLikedEntries((prev) => {
-      const next = prev.some((e) => e.groupId === group.id && e.listingId === listing.id) ? prev : [entry, ...prev];
-      AsyncStorage.setItem(LOCAL_LIKES_KEY(user.id), JSON.stringify(next)).catch(() => undefined);
-      return next;
-    });
-    if (!hostGroupLikesTableMissing) {
-      try {
-        const { error } = await supabase
-          .from('host_group_likes')
-          .upsert(
-            { host_id: user.id, group_id: group.id, listing_id: listing.id, action: 'like' },
-            { onConflict: 'host_id,group_id,listing_id' }
-          );
-        if (error && (error.code === 'PGRST205' || error.code === '42P01')) {
-          hostGroupLikesTableMissing = true;
-        }
-      } catch { hostGroupLikesTableMissing = true; }
-    }
-
-    // Mutual match ONLY when the group has also liked this exact chosen listing!
-    if (isHostGroupMutualLike(group.id, listing.id, groupLikedListingPairs)) {
-      setMatchedEntries((prev) =>
-        prev.some((m) => m.group.id === group.id && m.listing.id === listing.id)
-          ? prev
-          : [{ group, listing }, ...prev]
+    setLikeError(null);
+    try {
+      const result = await likeHostGroup(user.id, entry, groupLikedRef.current);
+      setLikedEntries((prev) =>
+        prev.some((e) => e.groupId === group.id && e.listingId === listing.id) ? prev : [entry, ...prev]
       );
-      setMutualMatch({ group, listing });
+      // Server response is authoritative; before migration the same rule can only
+      // be evaluated from data already available on this device.
+      if (result.mutual) {
+        setMatchedEntries((prev) =>
+          prev.some((m) => m.group.id === group.id && m.listing.id === listing.id)
+            ? prev
+            : [{ group, listing }, ...prev]
+        );
+        setMutualMatch({ group, listing, inviteSent: result.inviteSent });
+      }
+    } catch (e: any) {
+      setLikedEntries((prev) => prev.filter((x) => !(x.groupId === group.id && x.listingId === listing.id)));
+      setLikeError(String(e?.message || 'Could not save your like. Please try again.'));
     }
-  }, [user?.id, groupLikedListingPairs]);
+  }, [user?.id]);
 
   const flushPending = useCallback(() => {
     if (undoTimerRef.current) {
@@ -610,7 +556,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           </View>
 
           <Text style={st.matchHeadline}>It's a match</Text>
-          <Text style={st.matchSubline}>Invite to apply sent to {mg.name}.</Text>
+          <Text style={st.matchSubline}>{mutualMatch.inviteSent ? 'Invite to apply sent to ' + mg.name + '.' : 'You and ' + mg.name + ' can now message each other.'}</Text>
           <Text style={st.matchExplainer}>
             You liked {mg.name} for {ml.shortName}, and they liked {ml.shortName} too.
           </Text>
@@ -955,6 +901,11 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   return (
     <View style={st.page}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}>
+          {likeError ? (
+            <View accessibilityRole="alert" testID="host-groups-like-error" style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+              <Text style={{ fontSize: 14, color: '#B83229' }}>{likeError}</Text>
+            </View>
+          ) : null}
         {isDesktop ? <Text style={st.desktopTitle} accessibilityRole="header">Groups</Text> : null}
         <View style={isDesktop ? st.desktopSplit : undefined}>
           <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>
