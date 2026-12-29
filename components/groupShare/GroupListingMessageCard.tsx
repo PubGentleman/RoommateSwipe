@@ -12,7 +12,7 @@ import { PrivateImage as Image } from '../PrivateImage';
 import { useNavigation } from '@react-navigation/native';
 import { palette } from '../../constants/tokens';
 import { getGroupVotes, setGroupVote, type VoteTally, type VoteValue } from '../../services/groupFeaturesService';
-import { fetchSharedListings } from '../../services/groupListingShareService';
+import { fetchSharedListings, isActiveGroupMember } from '../../services/groupListingShareService';
 import { bedsLabel, placeLabel, priceLabel, type SharedListing } from '../../utils/groupListingShare';
 import { listingPoint } from '../../utils/transitFit';
 import { nearestStations, stationLines } from '../../utils/subwayCommute';
@@ -67,7 +67,7 @@ export function GroupListingMessageCard({
 }) {
   const navigation = useNavigation<any>();
   const [listing, setListing] = useState<SharedListing | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error' | 'forbidden'>('loading');
   const [tally, setTally] = useState<VoteTally | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -82,19 +82,34 @@ export function GroupListingMessageCard({
 
   useEffect(() => {
     let alive = true;
+    if (!groupId || !viewerId) {
+      setListing(null);
+      setState('forbidden');
+      return () => { alive = false; };
+    }
     setState('loading');
-    fetchSharedListings([listingId], viewerId)
-      .then((m) => {
+    isActiveGroupMember(groupId, viewerId)
+      .then((isMember) => {
         if (!alive) return;
-        const l = m[listingId.toLowerCase()];
-        if (!l) { setListing(null); setState('missing'); return; }
-        setListing(l);
-        setState('ready');
+        if (!isMember) {
+          setListing(null);
+          setState('forbidden');
+          return;
+        }
+        return fetchSharedListings([listingId], viewerId)
+          .then((m) => {
+            if (!alive) return;
+            const l = m[listingId.toLowerCase()];
+            if (!l) { setListing(null); setState('missing'); return; }
+            setListing(l);
+            setState('ready');
+          })
+          .catch(() => { if (alive) setState('error'); });
       })
-      .catch(() => { if (alive) setState('error'); });
+      .catch(() => { if (alive) setState('forbidden'); });
     void loadVotes();
     return () => { alive = false; };
-  }, [listingId, viewerId, loadVotes]);
+  }, [listingId, groupId, viewerId, loadVotes]);
 
   const vote = async (v: VoteValue) => {
     if (!groupId || !viewerId || busy) return;
@@ -111,6 +126,10 @@ export function GroupListingMessageCard({
       setBusy(false);
     }
   };
+
+  if (state === 'forbidden' || !groupId || !viewerId) {
+    return null;
+  }
 
   if (state === 'loading') {
     return (

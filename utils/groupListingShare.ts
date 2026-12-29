@@ -111,7 +111,21 @@ export interface SharedListing {
 export function availabilityOf(row: any): ListingAvailability {
   if (!row) return 'missing';
   const active = row.is_active ?? true;
-  if (!active || row.is_paused || row.is_rented || row.is_archived) return 'unavailable';
+  const status = typeof row.status === 'string' ? row.status.toLowerCase() : '';
+  if (
+    !active ||
+    row.is_paused ||
+    row.is_rented ||
+    row.is_archived ||
+    row.deleted_at ||
+    row.is_visible === false ||
+    status === 'deleted' ||
+    status === 'paused' ||
+    status === 'inactive' ||
+    status === 'archived'
+  ) {
+    return 'unavailable';
+  }
   return 'available';
 }
 

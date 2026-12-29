@@ -131,8 +131,28 @@ function asSettings(v: unknown): Settings {
   return v && typeof v === 'object' && !Array.isArray(v) ? { ...(v as Settings) } : {};
 }
 
+/** Active membership check for group chat listing cards. */
+export async function isActiveGroupMember(groupId: string | null | undefined, viewerId: string | null | undefined): Promise<boolean> {
+  if (!groupId || !viewerId) return false;
+  try {
+    const { data, error } = await supabase
+      .from('group_members')
+      .select('id, status')
+      .eq('group_id', groupId)
+      .eq('user_id', viewerId)
+      .eq('status', 'active')
+      .limit(1);
+    if (error) return false;
+    return Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 async function readServerSettings(): Promise<Settings> {
-  const { data } = await fetchMyUserRow();
+  const { data, error } = await fetchMyUserRow();
+  if (error) throw new Error(error.message || 'Could not load privacy settings.');
+  if (!data) throw new Error('Could not load privacy settings.');
   return asSettings((data as any)?.privacy_settings);
 }
 
