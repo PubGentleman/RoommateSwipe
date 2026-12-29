@@ -44,7 +44,7 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
       "create role anon; create role authenticated; create role service_role;" +
       "create schema auth; create schema private; grant usage on schema public, auth, private to anon, authenticated;" +
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;" +
-      "create table public.users(id uuid primary key, role text, gender text, is_deleted boolean default false);" +
+      "create table public.users(id uuid primary key, role text, host_type text default 'individual', gender text, is_deleted boolean default false);" +
       "create table public.listings(id uuid primary key default gen_random_uuid(), host_id uuid, listing_type text, live_in_attested boolean not null default false, is_active boolean default true, is_paused boolean default false, is_rented boolean default false, is_archived boolean not null default false);" +
       "grant select(id, role, gender, is_deleted) on public.users to authenticated;" +
       "grant select(id, role) on public.users to anon;" +
@@ -166,6 +166,46 @@ describe.skipIf(!pg)('live-in host renter gender visibility (local PostgreSQL)',
     sql("UPDATE public.listings SET listing_type='room_in_host_home' WHERE host_id='" + live + "' AND listing_type='room'");
     sql("UPDATE public.users SET gender='   ' WHERE id='" + nb + "'");
     expect(visible(live)).toEqual([{ user_id: renter, gender: 'woman' }]);
+  });
+
+  it.each([
+    ['individual', true],
+    ['live_in_host', true],
+    ['agent', false],
+    ['company', false],
+    ['broker', false],
+    ['landlord', false],
+    [null, false],
+    ['', false],
+    ['unknown', false],
+    ['Individual', false],
+    ['property_manager', false],
+  ] as [string | null, boolean][])('host_type %j with attested live-in listings returns gender visibility %s', (hostType, allowed) => {
+    const value = hostType === null ? 'NULL' : "'" + hostType.replace(/'/g, "''") + "'";
+    const listing = sql("SELECT id FROM public.listings WHERE host_id='" + live + "' AND live_in_attested LIMIT 1");
+    try {
+      sql("UPDATE public.users SET host_type=" + value + " WHERE id='" + live + "'");
+      expect(sql("SELECT private.host_can_see_gender('" + live + "')")).toBe(allowed ? 't' : 'f');
+      const expected = allowed ? [renter] : [];
+      expect(visible(live).map((x: any) => x.user_id)).toEqual(expected);
+      const legacy = sql(asUser(live, "SELECT renter_id FROM public.live_in_host_renter_genders('" + listing + "'," + all() + ")"));
+      expect(legacy.split('\n').filter(Boolean).slice(1)).toEqual(expected);
+
+      if (allowed) {
+        sql("INSERT INTO public.listings(id,host_id,listing_type,live_in_attested) VALUES ('" + id(99) + "','" + live + "','entire_apartment',false)");
+        expect(sql("SELECT private.host_can_see_gender('" + live + "')")).toBe('f');
+        expect(visible(live)).toEqual([]);
+        sql("UPDATE public.listings SET is_active=false WHERE id='" + id(99) + "'");
+        expect(sql("SELECT private.host_can_see_gender('" + live + "')")).toBe('t');
+      }
+    } finally {
+      sql("DELETE FROM public.listings WHERE id='" + id(99) + "'; UPDATE public.users SET host_type='individual' WHERE id='" + live + "'");
+    }
+  });
+
+  it('fails closed for missing or NULL host ids', () => {
+    expect(sql("SELECT private.host_can_see_gender(NULL)")).toBe('f');
+    expect(sql("SELECT private.host_can_see_gender('" + id(999) + "')")).toBe('f');
   });
 
   it('contains the matching rollback', () => {
