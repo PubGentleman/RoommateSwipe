@@ -5,6 +5,7 @@
  */
 import React, { useState } from 'react';
 import { Image, View } from 'react-native';
+import { palette } from '../../constants/tokens';
 import { checkMapboxTile, isMapboxTileUrl, mapboxTileUrl, useTileProvider } from '../../utils/mapTiles';
 import { tilesForView } from '../../utils/locationMiniMap';
 
@@ -33,7 +34,7 @@ export default function ListingMapPreviewTiles({ lat, lng, fallback }: { lat: nu
         />
       ))}
       {view ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: view.width / 2 - 9, top: view.height / 2 - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FF5A4A', borderWidth: 3, borderColor: '#fff' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: view.width / 2 - 9, top: view.height / 2 - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: palette.coral, borderWidth: 3, borderColor: '#fff' }} />
       ) : null}
       <View pointerEvents="none" style={{ position: 'absolute', right: 4, bottom: 2, backgroundColor: 'rgba(255,255,255,.8)', paddingHorizontal: 4, borderRadius: 3 }}>
         {React.createElement('span' as any, { style: { fontSize: 10, color: '#333' } }, '© Mapbox © OpenStreetMap')}

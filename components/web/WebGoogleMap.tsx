@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View, Text, Pressable, StyleProp, ViewStyle } from 'react-native';
 
 import { palette } from '../../constants/tokens';
+import { MAP_TILE_STYLE } from '../../constants/mapTileStyle';
 import {
   MAPBOX_ATTRIBUTION_HTML, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, checkMapboxTile, currentTileProvider, mapboxTileTemplate, probeMapbox, subscribeTileProvider,
 } from '../../utils/mapTiles';
@@ -154,7 +155,7 @@ function addBaseTiles(L: any, map: any) {
     if (layer) { try { map.removeLayer(layer); } catch { /* ignore */ } }
     try { map.attributionControl?.setPrefix(false); } catch { /* ignore */ }
     if (next === 'mapbox') {
-      layer = L.tileLayer(mapboxTileTemplate(), { maxZoom: 19, tileSize: 256, attribution: MAPBOX_ATTRIBUTION_HTML }).addTo(map);
+      layer = L.tileLayer(mapboxTileTemplate(), { maxZoom: 19, tileSize: MAP_TILE_STYLE.tileSize, attribution: MAPBOX_ATTRIBUTION_HTML }).addTo(map);
       layer.on('tileerror', (ev: any) => { checkMapboxTile(ev?.tile?.src); });
       probeMapbox();
     } else {

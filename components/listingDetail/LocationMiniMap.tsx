@@ -19,6 +19,7 @@ import { fetchMiniMapPlaces, fetchSupplementalDogParks, loadMiniMapBusStops } fr
 import { hasAreaSpotlightTarget, openAreaSpotlight, subscribeAreaSpotlightTargets } from '../../utils/areaSpotlightFocus';
 import { useAuth } from '../../contexts/AuthContext';
 import { observeMiniMapWidth } from '../../utils/observeMiniMapWidth';
+import { MAP_TILE_STYLE } from '../../constants/mapTileStyle';
 import { checkMapboxTile, isMapboxTileUrl, mapboxTileUrl, osmTileUrl, useTileProvider } from '../../utils/mapTiles';
 import {
   CATEGORY_COLOR, MINIMAP_CATEGORIES, selectMiniMapPlacePins, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, separatePins, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
@@ -272,7 +273,7 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
         }}
         testID="minimap-map"
       >
-        <View style={[StyleSheet.absoluteFill, Platform.OS === 'web' ? ({ filter: 'grayscale(.78) sepia(.12) brightness(1.12) contrast(.80)' } as any) : null]} pointerEvents="none">
+        <View style={[StyleSheet.absoluteFill, Platform.OS === 'web' ? (MAP_TILE_STYLE.miniMapWebTileFilter ? { filter: MAP_TILE_STYLE.miniMapWebTileFilter } : {}) as any : null]} pointerEvents="none">
           {tiles.map((t) => (
             <Image key={tileProvider + t.key + t.url.slice(-12)} source={{ uri: t.url }} onError={() => { if (isMapboxTileUrl(t.url)) checkMapboxTile(t.url); }} style={{ position: 'absolute', left: t.left, top: t.top, width: t.size + 0.5, height: t.size + 0.5 }} fadeDuration={0} accessibilityIgnoresInvertColors />
           ))}

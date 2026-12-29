@@ -7,10 +7,12 @@
  * The token is a public (pk.*) token and is visible in tile URLs by design.
  */
 import { useEffect, useState } from 'react';
+import { MAP_TILE_STYLE } from '../constants/mapTileStyle';
 
 export type TileProvider = 'mapbox' | 'fallback';
 
-export const MAPBOX_STYLE = 'mapbox/light-v11';
+export const MAPBOX_STYLE = MAP_TILE_STYLE.mapboxStyle;
+const TILE_SIZE = MAP_TILE_STYLE.tileSize;
 export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const OSM_ATTRIBUTION_HTML = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 export const MAPBOX_ATTRIBUTION_HTML =
@@ -30,11 +32,11 @@ export function isMapboxTileUrl(url: string | undefined | null): boolean {
 }
 
 export function mapboxTileTemplate(token: string = getMapboxToken()): string {
-  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/256/{z}/{x}/{y}?access_token=' + encodeURIComponent(token);
+  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/' + TILE_SIZE + '/{z}/{x}/{y}?access_token=' + encodeURIComponent(token);
 }
 
 export function mapboxTileUrl(z: number, x: number, y: number, token: string = getMapboxToken()): string {
-  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/256/' + z + '/' + x + '/' + y + '?access_token=' + encodeURIComponent(token);
+  return 'https://api.mapbox.com/styles/v1/' + MAPBOX_STYLE + '/tiles/' + TILE_SIZE + '/' + z + '/' + x + '/' + y + '?access_token=' + encodeURIComponent(token);
 }
 
 export function osmTileUrl(z: number, x: number, y: number): string {
@@ -123,16 +125,16 @@ export function leafletTileLayerSnippet(opts: { mapVar: string; fallbackUrl: str
   var map=${opts.mapVar};
   var FB=${JSON.stringify(opts.fallbackUrl)}, FBATTR=${JSON.stringify(fbAttr)};
   var TOK=${JSON.stringify(token)};
-  var MB='https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/256/{z}/{x}/{y}?access_token='+encodeURIComponent(TOK);
+  var MB='https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/${TILE_SIZE}/{z}/{x}/{y}?access_token='+encodeURIComponent(TOK);
   var MBATTR=${JSON.stringify(MAPBOX_ATTRIBUTION_HTML)};
   var layer=null, swapped=false, checked={};
   function addFallback(){ if(layer){try{map.removeLayer(layer)}catch(e){} } try{map.attributionControl&&map.attributionControl.remove()}catch(e){} layer=L.tileLayer(FB,{attribution:FBATTR,maxZoom:19}).addTo(map); if(FBATTR){try{L.control.attribution({prefix:false}).addTo(map)}catch(e){}} }
   function swap(){ if(swapped) return; swapped=true; addFallback(); }
   function check(u){ if(swapped||!u||checked[u]) return; checked[u]=1; if(typeof fetch!=='function') return; fetch(u).then(function(r){ if(r.status===401||r.status===403||r.status===429) swap(); }).catch(function(){}); }
   if(!TOK){ addFallback(); return; }
-  layer=L.tileLayer(MB,{attribution:MBATTR,maxZoom:19,tileSize:256}).addTo(map);
+  layer=L.tileLayer(MB,{attribution:MBATTR,maxZoom:19,tileSize:${TILE_SIZE}}).addTo(map);
   try{ map.attributionControl.setPrefix(false); }catch(e){}
-  check('https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/256/0/0/0?access_token='+encodeURIComponent(TOK));
+  check('https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/${TILE_SIZE}/0/0/0?access_token='+encodeURIComponent(TOK));
   layer.on('tileerror', function(ev){ check(ev && ev.tile && ev.tile.src); });
 })();`;
 }
