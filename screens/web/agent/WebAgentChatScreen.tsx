@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { WebReadReceipt, isMessageRead } from '../../../components/renterPaywall/WebReadReceipt';
+import { useConversationTyping } from '../../../hooks/useConversationTyping';
+import { subscribeToMessageReads } from '../../../services/messageService';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -26,6 +29,8 @@ type Conversation = {
 };
 
 type DBMessage = {
+  read?: boolean | null;
+  read_at?: string | null;
   id: string;
   match_id: string;
   sender_id: string;
@@ -83,6 +88,15 @@ export default function WebAgentChatScreen() {
 
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [active, setActive] = useState<string | null>(initialMatchId || null);
+  // CTO-63: typing state, same presence channel as native. Rendering waits for Designer's Messages spec.
+  const typing = useConversationTyping(active, user?.id);
+  useEffect(() => {
+    if (!active) return;
+    const cleanup = subscribeToMessageReads(active, (row) => {
+      setMessages((curr) => curr.map((m) => (m.id === row.id ? { ...m, read: row.read ?? m.read, read_at: row.read_at ?? m.read_at } : m)));
+    });
+    return () => { try { cleanup(); } catch { /* no-op */ } };
+  }, [active]);
   const [filter, setFilter] = useState<'all' | 'group' | 'host' | 'renter'>('all');
   const [search, setSearch] = useState('');
 
@@ -358,6 +372,7 @@ export default function WebAgentChatScreen() {
                         <Text style={{ fontSize: 14, color: isMe ? '#fff' : A.ink, lineHeight: 20 }}>{m.content}</Text>
                       </View>
                       <Text style={{ fontSize: 11, color: A.ink4, marginTop: 4 }}>{bubbleTime(m.created_at)}</Text>
+                      {isMe && !String(m.id).startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}
                     </View>
                   );
                 })}
@@ -366,7 +381,7 @@ export default function WebAgentChatScreen() {
               <View style={s.composer}>
                 <TextInput
                   value={draft}
-                  onChangeText={setDraft}
+                  onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
                   placeholder="Type a message…"
                   placeholderTextColor={A.ink4}
                   style={s.input}

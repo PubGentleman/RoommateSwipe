@@ -18,6 +18,7 @@ import {
   getMessages,
   sendMessage,
   subscribeToMessages,
+  subscribeToMessageReads,
   markMessagesAsRead,
   getGroupConversations,
 } from '../../services/messageService';
@@ -27,6 +28,8 @@ import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { HOST_D3, filterHostMessages, type HostMessageFilter } from '../../utils/hostTabsD3';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
+import { WebReadReceipt, isMessageRead } from '../../components/renterPaywall/WebReadReceipt';
+import { useConversationTyping } from '../../hooks/useConversationTyping';
 import { SuperMessageRequestsPanel } from '../../components/superMessage/SuperMessageRequestsPanel';
 import {
   listMySuperMessageRequests,
@@ -80,6 +83,7 @@ type DBMessage = {
   content: string;
   created_at: string;
   read?: boolean;
+  read_at?: string | null;
   message_type?: string;
   /** Group threads only: who sent it ("First L."). */
   sender_name?: string;
@@ -344,6 +348,8 @@ export default function WebMessagesScreen() {
     () => conversations.find((c) => c.matchId === activeMatchId)?.groupId || null,
     [conversations, activeMatchId],
   );
+  // CTO-63: typing state, same presence channel as native. Rendering waits for Designer's Messages spec.
+  const typing = useConversationTyping(activeGroupId ? null : (activeMatchId || null), user?.id);
 
   const reloadGroupMessages = useCallback(async (groupId: string, threadId: string) => {
     const rows = await getGroupMessages(groupId, { limit: 200 });
@@ -399,6 +405,15 @@ export default function WebMessagesScreen() {
       try { sub.unsubscribe(); } catch { /* no-op */ }
     };
   }, [activeMatchId, activeGroupId, user?.id, reloadGroupMessages]);
+
+  // CTO-63: live read receipts (free for everyone).
+  useEffect(() => {
+    if (!activeMatchId || activeGroupId || !user?.id) return;
+    const cleanup = subscribeToMessageReads(activeMatchId, (row) => {
+      setMessages((curr) => curr.map((m) => (m.id === row.id ? { ...m, read: row.read ?? m.read, read_at: row.read_at ?? m.read_at } : m)));
+    });
+    return () => { try { cleanup(); } catch { /* no-op */ } };
+  }, [activeMatchId, activeGroupId, user?.id]);
 
   useEffect(() => {
     if (!activeMatchId || !user?.id) {
@@ -957,6 +972,7 @@ export default function WebMessagesScreen() {
                   return (
                     <Bubble
                       key={m.id}
+                      footer={isMe && !activeGroupId && !String(m.id).startsWith('temp-') ? <WebReadReceipt read={isMessageRead(m)} /> : null}
                       side={isMe ? 'me' : 'them'}
                       avatar={!isMe ? (
                         <Avatar
@@ -983,7 +999,7 @@ export default function WebMessagesScreen() {
               <TextInput
                 ref={inputRef}
                 value={draft}
-                onChangeText={setDraft}
+                onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
                 placeholder={isHostViewer ? 'Write a message' : 'Type a message...'}
                 placeholderTextColor={C.ink4}
                 style={s.composerInput}
@@ -1053,7 +1069,7 @@ export default function WebMessagesScreen() {
   );
 }
 
-const Bubble = ({ side, children, avatar }: { side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode }) => (
+const Bubble = ({ side, children, avatar, footer }: { side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode; footer?: React.ReactNode }) => (
   <View style={{ flexDirection: 'row', justifyContent: side === 'me' ? 'flex-end' : 'flex-start', marginBottom: 16, gap: 12 }}>
     {side === 'them' && avatar ? avatar : null}
     <View style={{ maxWidth: '60%' as any }}>
@@ -1064,6 +1080,7 @@ const Bubble = ({ side, children, avatar }: { side: 'me' | 'them'; children: Rea
       }}>
         <Text style={{ color: side === 'me' ? C.onPrimary : C.ink, fontSize: 14, lineHeight: 20 }}>{children}</Text>
       </View>
+      {footer ?? null}
     </View>
   </View>
 );

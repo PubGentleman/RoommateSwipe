@@ -10,6 +10,29 @@ import { displayNameOf } from '../utils/displayName';
 import { assertRoommateChatAllowed } from './renterPaywallService';
 import { fetchDirectUnreadCounts, sumCounts } from './renterEliteService';
 import { formatGroupInvitePreview } from '../utils/groupInvite';
+/** CTO-63 (Dec 11): a free agent/company may reply once the other side has written in this chat. */
+async function otherSideHasWritten(userId: string, conversationId: string): Promise<boolean> {
+  try {
+    const direct = await supabase
+      .from('messages')
+      .select('id')
+      .eq('match_id', conversationId)
+      .neq('sender_id', userId)
+      .limit(1);
+    if (!direct.error && (direct.data || []).length > 0) return true;
+    const group = await supabase
+      .from('group_messages')
+      .select('id')
+      .eq('group_id', conversationId)
+      .neq('sender_id', userId)
+      .limit(1);
+    return !group.error && (group.data || []).length > 0;
+  } catch {
+    // Let the server rule decide if the check itself fails.
+    return true;
+  }
+}
+
 async function checkMessagingPaywall(userId: string, conversationId?: string) {
   if (!userId) return;
 
@@ -33,6 +56,10 @@ async function checkMessagingPaywall(userId: string, conversationId?: string) {
 
   if (!canAccessMessages(fakeUser)) {
     if (conversationId && canAccessConversation(fakeUser, conversationId)) {
+      return;
+    }
+    // Only cold outbound is blocked. A reply to someone who wrote first is allowed (server enforces the same rule).
+    if (conversationId && await otherSideHasWritten(userId, conversationId)) {
       return;
     }
     throw new Error('Messaging is locked. Upgrade your plan to send messages.');
@@ -841,6 +868,14 @@ export async function sendVoiceMessage(
  */
 export async function getUnreadMessageCount(userId: string): Promise<number> {
   if (!userId) return 0;
+  // CTO-63: one server count for the Messages badge (my_unread_message_count). Falls back to the older client count
+  // until that draft migration is applied.
+  try {
+    const { data, error } = await supabase.rpc('my_unread_message_count');
+    if (!error && typeof data === 'number') return data;
+  } catch {
+    // fall through
+  }
   try {
     const [{ data: matches }, { data: memberships }] = await Promise.all([
       supabase.from('matches').select('id').or('user_id_1.eq.' + userId + ',user_id_2.eq.' + userId).limit(500),

@@ -10,8 +10,9 @@ import { palette } from '../../constants/tokens';
 const READ = palette.coral;
 const SENT = '#9CA3AF';
 
-export function webReceiptsVisible(enabled: boolean, isGroup: boolean, loading: boolean, eliteLocked: boolean): boolean {
-  return enabled && !isGroup && !loading && !eliteLocked;
+/** CTO-63 (Dec 11): read receipts are free for everyone. Shown on 1:1 messages once loaded. */
+export function webReceiptsVisible(_enabled: boolean, isGroup: boolean, loading: boolean, _eliteLocked: boolean): boolean {
+  return !isGroup && !loading;
 }
 
 export function isMessageRead(m: { read?: boolean | null; read_at?: string | null }): boolean {

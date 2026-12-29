@@ -21,6 +21,7 @@ import {
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
 import { WebReadReceipt, webReceiptsVisible, isMessageRead } from '../../components/renterPaywall/WebReadReceipt';
+import { useConversationTyping } from '../../hooks/useConversationTyping';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser, isUserBlocked } from '../../services/moderationService';
@@ -156,8 +157,10 @@ export default function WebChatScreen() {
   const inputRef = useRef<TextInput | null>(null);
   // Paid renter plans: roommate chats need Plus/Elite while RENTER_PAYWALL_ENABLED is ON (host / inquiry chats never locked).
   const chatLock = useRoommateChatLock(user?.id, chatGroupId ? { groupId: chatGroupId } : matchId ? { matchId } : null);
-  // Paid renter plans: read receipts are an Elite extra. Web shows them only while the switch is ON (web had no receipts before).
+  // CTO-63 (Dec 11): read receipts are free for everyone.
   const renterAccess = useRenterAccess();
+  // CTO-63: typing state (same presence channel as native). Rendering waits for Designer's Messages spec.
+  const typing = useConversationTyping(chatGroupId ? null : matchId, user?.id);
   const showReceipts = webReceiptsVisible(RENTER_PAYWALL_ENABLED, !!chatGroupId, renterAccess.loading, renterAccess.eliteLocked('read_receipts'));
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
@@ -571,7 +574,7 @@ export default function WebChatScreen() {
           <TextInput
             ref={inputRef}
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
             placeholder="Type a message..."
             placeholderTextColor={C.ink4}
             style={s.input}
