@@ -8,6 +8,18 @@ on:
       ios_build_id:
         type: string
         required: true
+      renter_email:
+        type: string
+        required: true
+      renter_password:
+        type: string
+        required: true
+      host_email:
+        type: string
+        required: true
+      host_password:
+        type: string
+        required: true
 
 jobs:
   maestro_ios_simulator:
@@ -15,6 +27,10 @@ jobs:
     type: maestro
     environment: preview
     env:
+      MAESTRO_RHOME_TEST_RENTER_EMAIL: ${{ inputs.renter_email }}
+      MAESTRO_RHOME_TEST_RENTER_PASSWORD: ${{ inputs.renter_password }}
+      MAESTRO_RHOME_TEST_HOST_EMAIL: ${{ inputs.host_email }}
+      MAESTRO_RHOME_TEST_HOST_PASSWORD: ${{ inputs.host_password }}
       RHOME_E2E_RESET_EMAIL: hello+rhome-e2e-reset-check@thesessiondesk.com
       RHOME_TEST_GROUP_INVITE_CODE: ""
     params:

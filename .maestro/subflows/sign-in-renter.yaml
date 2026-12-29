@@ -1,5 +1,5 @@
 # Sign in as the renter test account and clear the post-auth gates in the real boot order:
-# Login -> (Birthday Gate) -> "Before you start" Consent Gate -> onboarding gates -> app.
+# Login -> (Birthday Gate) -> "Before you start" Consent Gate -> onboarding gates -> Browse & Save tour -> app.
 # Credentials come ONLY from environment variables (never hardcode):
 #   RHOME_TEST_RENTER_EMAIL, RHOME_TEST_RENTER_PASSWORD
 appId: com.rhome.app
@@ -26,23 +26,20 @@ appId: com.rhome.app
 - runFlow: dismiss-consent-gate.yaml
 - runFlow: pass-onboarding-gates-if-shown.yaml
 - extendedWaitUntil:
-    visible:
-      text: "Places"
+    visible: "Places|Browse & Save|Filters"
     timeout: 45000
-- runFlow: dismiss-system-dialogs.yaml
-
-# Dismiss the 'Browse & Save' guided-tour CoachMark card if shown so renter tabs are never blocked.
 - runFlow:
     when:
       visible: "Browse & Save"
     commands:
       - tapOn:
-          text: "Skip"
-          optional: true
-- runFlow:
-    when:
-      visible: "Got it!"
-    commands:
-      - tapOn:
           text: "Got it!"
           optional: true
+      - tapOn:
+          text: "Skip"
+          optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Places"
+    timeout: 20000
+- runFlow: dismiss-system-dialogs.yaml
