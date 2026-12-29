@@ -5,7 +5,7 @@ import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat
 import { isUuid, isLocalInterestConvId } from '../../utils/inquiryChatSync';
 import { startListingInquiry } from '../../services/listingInquiryService';
 import WebChatScreen from '../web/WebChatScreen';
-import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Keyboard, useWindowDimensions, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Keyboard, Alert, useWindowDimensions, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -28,7 +28,7 @@ import { joinConversationTyping, leaveConversationTyping, sendTypingIndicator, i
 import { OnlineDot } from '../../components/OnlineDot';
 import { recordMessageActivity } from '../../utils/aiMemory';
 import { requireVerification } from '../../utils/verificationGating';
-import { acceptInquiry, declineInquiry, linkListingToGroup, leaveGroup, removeMember, getGroupMessages, sendGroupMessage, subscribeToGroupMessages, sendGroupMessageWithMentions, pinMessage, unpinMessage, getPinnedMessages, deleteGroupMessage, editGroupMessage, adminDeleteGroupMessage, muteGroup, unmuteGroup, updateLastRead, markMentionsRead, getGroupMemberMuteStatus, getGroupSettings } from '../../services/groupService';
+import { acceptInquiry, declineInquiry, linkListingToGroup, leaveGroup, leaveInquiry, removeMember, getGroupMessages, sendGroupMessage, subscribeToGroupMessages, sendGroupMessageWithMentions, pinMessage, unpinMessage, getPinnedMessages, deleteGroupMessage, editGroupMessage, adminDeleteGroupMessage, muteGroup, unmuteGroup, updateLastRead, markMentionsRead, getGroupMemberMuteStatus, getGroupSettings } from '../../services/groupService';
 import { MentionInput } from '../../components/MentionInput';
 import { PinnedMessageBar } from '../../components/PinnedMessageBar';
 import { PinnedMessagesSheet } from '../../components/PinnedMessagesSheet';
@@ -2878,7 +2878,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   variant: 'danger',
                 });
                 if (leaveConfirmed) {
-                  navigation.goBack();
+                  const inquiryId = inquiryGroup?.id || chatGroupId;
+                  if (!inquiryId) {
+                    navigation.goBack();
+                    return;
+                  }
+                  try {
+                    await leaveInquiry(inquiryId);
+                    navigation.goBack();
+                  } catch (e: any) {
+                    Alert.alert('Could not leave inquiry', e?.message || 'Please try again.');
+                  }
                 }
               }}
             >
