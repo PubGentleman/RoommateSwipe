@@ -20,7 +20,7 @@ import { hasAreaSpotlightTarget, openAreaSpotlight, subscribeAreaSpotlightTarget
 import { useAuth } from '../../contexts/AuthContext';
 import { observeMiniMapWidth } from '../../utils/observeMiniMapWidth';
 import {
-  CATEGORY_COLOR, MINIMAP_CATEGORIES, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, separatePins, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
+  CATEGORY_COLOR, MINIMAP_CATEGORIES, selectMiniMapPins, selectMiniMapPlacePins, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, separatePins, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
   type LayoutPin, type MiniMapCategory, type RawMiniMapPlace, type NearbyBusRoute, type PlaceCategory, type PlacesByCategory,
 } from '../../utils/locationMiniMap';
 
@@ -147,15 +147,15 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
     return () => { on = false; };
   }, [origin.lat, origin.lng]);
 
-  const transitStations = useMemo(() => stations.filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.walkMin <= 15), [stations]);
+  const transitStations = useMemo(() => selectMiniMapPins({ lat: origin.lat, lng: origin.lng }, stations.filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng))), [stations, origin.lat, origin.lng]);
 
   const pins: Pin[] = [];
   transitStations.forEach((s) => pins.push({ kind: 'subway', key: 's' + s.name, lat: s.lat!, lng: s.lng!, lines: s.lines, label: stationName(s.name) + ' · ' + s.walkMin + ' min' }));
-  buses.forEach((b) => pins.push({ kind: 'bus', key: 'b' + b.route, lat: b.lat, lng: b.lng, route: b.route, label: b.route + ' bus · ' + b.walkMin + ' min' }));
-  if (dock) pins.push({ kind: 'bike', key: 'bike', lat: dock.lat, lng: dock.lng, label: 'CitiBike · ' + dock.walkMin + ' min' });
+  selectMiniMapPins(origin, buses).forEach((b) => pins.push({ kind: 'bus', key: 'b' + b.route, lat: b.lat, lng: b.lng, route: b.route, label: b.route + ' bus · ' + b.walkMin + ' min' }));
+  if (dock && selectMiniMapPins(origin, [dock]).length) pins.push({ kind: 'bike', key: 'bike', lat: dock.lat, lng: dock.lng, label: 'CitiBike · ' + dock.walkMin + ' min' });
   if (places) {
     for (const k of visible) {
-      places[k].slice(0, 8).forEach((p) => pins.push({ kind: 'place', key: k + ':' + p.name + ':' + p.lat + ',' + p.lng, lat: p.lat, lng: p.lng, category: k, label: p.name + ' · ' + p.walkMin + ' min' }));
+      selectMiniMapPlacePins(origin, places[k]).forEach((p) => pins.push({ kind: 'place', key: k + ':' + p.name + ':' + p.lat + ',' + p.lng, lat: p.lat, lng: p.lng, category: k, label: p.name + ' · ' + p.walkMin + ' min' }));
     }
   }
 
@@ -327,7 +327,7 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
       <View style={st.foot}>
         <View style={st.legend}>
           <View style={st.legendItem}><View style={[st.legendDot, { backgroundColor: '#FF5A4A' }]} /><Text style={[st.legendText, { color: P.muted }]}>This apartment</Text></View>
-          <Text style={[st.legendText, { color: P.muted }]}>Subway ≤ 15 min</Text>
+          <Text style={[st.legendText, { color: P.muted }]}>Subway ≤ 5 min</Text>
           <View style={st.legendItem}><View style={[st.legendDot, { backgroundColor: BUS }]} /><Text style={[st.legendText, { color: P.muted }]}>Bus ≤ 5 min</Text></View>
           {dock ? <View style={st.legendItem}><View style={[st.legendDot, { backgroundColor: BIKE }]} /><Text style={[st.legendText, { color: P.muted }]}>Citi Bike</Text></View> : null}
         </View>
