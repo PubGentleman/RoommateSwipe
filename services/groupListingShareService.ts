@@ -18,6 +18,7 @@ import { StorageService } from '../utils/storage';
 import {
   LISTING_SHARE_KIND, listingShareFallbackText, listingShareMetadata, mapSharedListing, type SharedListing,
 } from '../utils/groupListingShare';
+import { parseTransitSearchQuery, transitSearchMatch } from '../utils/transitSearch';
 
 export interface ShareGroup {
   id: string;
@@ -90,8 +91,52 @@ export async function getMySavedListings(userId: string): Promise<SharedListing[
   return ids.map((id) => map[id]).filter(Boolean) as SharedListing[];
 }
 
-/** Search all live listings by title, address, neighborhood or city. */
+const TRANSIT_PAGE = 500;
+const TRANSIT_MAX_ROWS = 5000;
+
+/** Every active, not-rented listing, read in pages (transit search filters by distance on the client). Read-only. */
+async function fetchAllActiveListings(): Promise<any[]> {
+  const rows: any[] = [];
+  for (let from = 0; from < TRANSIT_MAX_ROWS; from += TRANSIT_PAGE) {
+    const { data, error } = await supabase
+      .from('listings')
+      .select(LISTING_COLS + ', address, description')
+      .eq('is_active', true)
+      .eq('is_rented', false)
+      .order('created_at', { ascending: false })
+      .range(from, from + TRANSIT_PAGE - 1);
+    if (error) throw new Error(error.message);
+    const page = (data || []) as any[];
+    rows.push(...page);
+    if (page.length < TRANSIT_PAGE) break;
+  }
+  return rows;
+}
+
+function rowTextMatches(row: any, q: string): boolean {
+  const needle = q.toLowerCase();
+  return [row?.title, row?.address, row?.city, row?.neighborhood].some((x) => String(x ?? '').toLowerCase().includes(needle));
+}
+
+/** Search all live listings by title, address, neighborhood or city, or by subway line / station. */
 export async function searchListingsForGroup(query: string, viewerId?: string | null, limit = 40): Promise<SharedListing[]> {
+  const tq = parseTransitSearchQuery(query);
+  if (tq) {
+    const rows = await fetchAllActiveListings();
+    const blocked = await blockedIdsFor(viewerId);
+    const visible = rows
+      .map((row) => ({ row, listing: mapSharedListing(row) }))
+      .filter(({ listing }) => listing.availability === 'available' && !(listing.hostId && blocked.has(String(listing.hostId))));
+    const q = query.trim();
+    const hits: Array<{ row: any; listing: SharedListing }> = [];
+    const rest: Array<{ row: any; listing: SharedListing }> = [];
+    const scored = visible
+      .map((v) => ({ ...v, hit: transitSearchMatch(v.listing, tq) }))
+      .filter((v) => v.hit || (tq.kind === 'station' && rowTextMatches(v.row, q)));
+    const near = scored.filter((v) => v.hit).sort((a, b) => a.hit!.meters - b.hit!.meters);
+    const textOnly = scored.filter((v) => !v.hit);
+    return [...near, ...textOnly].slice(0, limit).map((v) => v.listing);
+  }
   let req = supabase
     .from('listings')
     .select(LISTING_COLS)

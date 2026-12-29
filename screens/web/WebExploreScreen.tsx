@@ -13,6 +13,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { C, R, Badge, Avatar, WebPage } from './_shell';
 import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, setMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
 import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from '../../utils/cityAreaSearch';
+import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import { orderBoostedFirst } from '../../supabase/functions/_shared/boosts.ts';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
@@ -154,6 +155,12 @@ function applySavedFilters(
   }
   const search = f.neighborhood || f.city || '';
   return { advanced, quick, type, search };
+}
+
+/** Places text search: neighborhood, card meta, price, aliases, plus title, street address and description. */
+function webListingTextMatches(l: WebListing, q: string): boolean {
+  const has = (v: unknown) => String(v ?? '').toLowerCase().includes(q);
+  return has(l.neighborhood) || has(l.meta) || has(l.price) || has(l.title) || has(l.address) || has(l.description) || matchesNeighborhoodAlias(q, l.neighborhood);
 }
 
 export default function WebExploreScreen({ embedded = false, hubScope = 'all', initialSearch }: { embedded?: boolean; hubScope?: 'all' | 'rooms' | 'whole'; initialSearch?: string } = {}) {
@@ -521,6 +528,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   // "Under N min commute" only appears for renters who told us where they work/study (private; the destination never leaves their device).
   const commuteLabel = myTransit.dest && myTransit.maxCommuteMin ? `Under ${myTransit.maxCommuteMin} min commute` : null;
   const quickFilters = commuteLabel ? [...QUICK_FILTERS, commuteLabel] : QUICK_FILTERS;
+  const transitQuery = useMemo(() => parseTransitSearchQuery(search), [search]);
   const filteredListings = useMemo(() => {
     let list = wholeOrGroupOnly ? listings.filter((l) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '')) : listings;
     const cardOf = (l: WebListing) => transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit);
@@ -549,7 +557,12 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       list = list.filter((l) => recordInBrowseCity(l.city, searchedCity));
     } else {
       if (browseCity) list = list.filter((l) => recordInBrowseCity(l.city, browseCity));
-      if (q) list = list.filter((l) => l.neighborhood.toLowerCase().includes(q) || l.meta.toLowerCase().includes(q) || l.price.toLowerCase().includes(q) || matchesNeighborhoodAlias(q, l.neighborhood));
+      if (q && transitQuery) {
+        // Subway line / station search: within a 15-minute walk, closest first; station queries also keep text matches.
+        list = applyTransitSearch(list, transitQuery, (l) => webListingTextMatches(l, q));
+      } else if (q) {
+        list = list.filter((l) => webListingTextMatches(l, q));
+      }
     }
     if (activeQuick.includes('Pet Friendly')) {
       list = list.filter((l) => isPetFriendly(l.amenityIds, l.petPolicy));
@@ -612,8 +625,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         return m == null || m <= cap;
       });
     }
+    // Transit searches stay sorted by shortest walk.
+    if (q && transitQuery && !searchedArea && !searchedCity) return list;
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);

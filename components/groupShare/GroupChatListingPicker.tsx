@@ -12,6 +12,7 @@ import { palette } from '../../constants/tokens';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMySavedListings, searchListingsForGroup, sendListingToGroup } from '../../services/groupListingShareService';
 import { bedsLabel, placeLabel, priceLabel, type SharedListing } from '../../utils/groupListingShare';
+import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import { ListingPreviewRow } from './ShareToGroupSheet';
 
 const INK = '#111111';
@@ -64,7 +65,10 @@ export function GroupChatListingPicker({
     if (tab !== 'saved' || !saved) return list;
     const q = query.trim().toLowerCase();
     if (!q) return saved;
-    return saved.filter((l) => [l.title, l.neighborhood, l.city].some((x) => (x || '').toLowerCase().includes(q)));
+    const textMatch = (l: SharedListing) => [l.title, l.neighborhood, l.city].some((x) => (x || '').toLowerCase().includes(q));
+    const tq = parseTransitSearchQuery(query);
+    if (tq) return applyTransitSearch(saved, tq, textMatch);
+    return saved.filter(textMatch);
   }, [tab, saved, list, query]);
   const shown = tab === 'saved' ? savedFiltered : results;
 

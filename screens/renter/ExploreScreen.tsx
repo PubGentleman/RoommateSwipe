@@ -1,3 +1,4 @@
+import { applyTransitSearch, parseTransitSearchQuery } from '../../utils/transitSearch';
 import MoveBasicsNudge from '../../components/MoveBasicsNudge';
 import { getSessionHiddenListingIds, hideListingForSession, subscribeSessionHiddenListings } from '../../utils/hiddenListingsSession';
 import { getGroupRoomsNeeded } from '../../utils/groupUtils';
@@ -1548,7 +1549,11 @@ const NativeExploreScreen = () => {
       );
     }
 
-    if (searchQuery.trim().length > 0) {
+    const transitQuery = searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
+    if (transitQuery) {
+      // Subway line / station search: within a 15-minute walk, closest first; station queries also keep text matches.
+      filtered = applyTransitSearch(filtered, transitQuery, (p) => matchesMarketplaceSearchQuery(p, searchQuery));
+    } else if (searchQuery.trim().length > 0) {
       filtered = filtered.filter((p) => matchesMarketplaceSearchQuery(p, searchQuery));
     }
 
@@ -1855,7 +1860,9 @@ const NativeExploreScreen = () => {
       return true;
     });
 
-    setFilteredProperties(finalFeed);
+    // Transit searches stay sorted by shortest walk instead of the boost interleave.
+    const transitForOrder = searchQuery.trim().length > 0 ? parseTransitSearchQuery(searchQuery) : null;
+    setFilteredProperties(transitForOrder ? applyTransitSearch(finalFeed, transitForOrder, () => true) : finalFeed);
     setFilterLoading(false);
   };
 
