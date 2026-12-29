@@ -14,6 +14,8 @@ import HostRoommateProfileSwitch from '../../components/HostRoommateProfileSwitc
 import { HostRenterSearchSetting } from '../../components/HostRenterSearchPrompt';
 import { WebHostAccountPage } from './_hostAccount';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
+import { ProfileBoostCard } from '../../components/boost/ProfileBoostCard';
+import { LateInviteRow } from '../../components/boost/LateInviteRow';
 import { isWholeRenterProfile } from '../../utils/wholeApartment';
 import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
 import { ownNameParts, formatProfileLocation } from '../../utils/displayName';
@@ -163,6 +165,8 @@ function WebRenterProfile() {
               </View>
             </View>
 
+            {!showRail ? (<><ProfileBoostCard /><LateInviteRow /></>) : null}
+
             {completion ? (
               <Card>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -267,12 +271,8 @@ function WebRenterProfile() {
                 </View>
                 <Button label="Update preferences" full size="sm" onPress={() => go('WebProfileQuestionnaire')} style={{ marginTop: 14 }} />
               </Card>
-              <View style={s.boostCard}>
-                <Feather name="zap" size={26} color={C.primaryDark} style={{ marginBottom: 6 }} />
-                <Text style={{ fontWeight: '800', color: C.primaryDark, marginBottom: 4 }}>Boost your profile</Text>
-                <Sub style={{ marginBottom: 12 }}>{profileBoostLive ? 'Go first in hosts\' decks with a "Boosted" label. From $1.99 for 24 hours.' : BETA_PAID_OFF_COPY}</Sub>
-                <Button label={profileBoostLive ? 'Boost your profile' : 'Off during beta'} size="sm" full disabled={!profileBoostLive} onPress={() => go('WebProfileBoost')} />
-              </View>
+              <ProfileBoostCard />
+              <LateInviteRow />
             </View>
           ) : null}
         </View>

@@ -1,5 +1,5 @@
--- 203_renter_profile_boosts_DRAFT_NOT_APPLIED.sql
--- CTO-66 (Dec 29 2026). DRAFT ONLY. NOT APPLIED. Do not apply without Elon's migration GO.
+-- 20261229234500_renter_profile_boosts.sql (was draft 203)
+-- CTO-66 (Dec 29 2026). NOT APPLIED to prod. Do not apply without Elon's migration GO.
 -- Free and earned renter profile boosts + two-sided referral boosts.
 -- Additive: new table public.profile_boost_grants, new columns on public.referrals, new RPCs.
 -- Replaces the bodies of claim_referral(text) and advance_my_referral(text) (same signatures) so the
@@ -14,7 +14,7 @@
 --  * Referral, repeatable: +1 for the inviter per unique friend (source 'referral'), +1 once for the friend
 --    (source 'referral_welcome'), when the friend is linked, finished onboarding and verified email or phone.
 --  * Earned boosts are banked; activate_free_profile_boost spends one (weekly first, then oldest earned).
---    Each activation = 24h. If a boost is already live the new 24h is added to its end.
+--    Each activation = 24h. Only one boost runs at a time: activation while a boost is live returns 'already_active' and spends nothing.
 --  * Hosts/agents/companies get no renter profile boost (same role rule as apply_paid_profile_boost), except
 --    hosts who opted into a roommate profile (users.roommate_profile_visible).
 
@@ -238,7 +238,21 @@ begin
     'banked_by_source', v_by,
     'referral_boosts_earned', v_ref_earned,
     'available_total', case when v_renter then (case when v_weekly then 1 else 0 end) + v_banked else 0 end,
-    'paid_boosts', 'coming_soon'
+    'paid_boosts', 'coming_soon',
+    'profile_complete', public._pb_profile_complete(v_uid),
+    'banked_list', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', g.id, 'source', g.source, 'granted_at', g.granted_at,
+               'friend_first_name', case when g.source = 'referral' then (
+                  select nullif(split_part(coalesce(nullif(btrim(u.first_name), ''), nullif(btrim(u.display_name), ''), ''), ' ', 1), '')
+                    from public.referrals r join public.users u on u.id = r.referred_id where r.id = g.referral_id) end)
+             order by g.granted_at, g.id)
+        from public.profile_boost_grants g
+       where g.user_id = v_uid and g.consumed_at is null and g.source <> 'weekly_free'), '[]'::jsonb),
+    'last_boost_started_at', (select g.boost_started_at from public.profile_boost_grants g
+                               where g.user_id = v_uid and g.boost_started_at is not null order by g.consumed_at desc limit 1),
+    'last_boost_ended_at', (select g.boost_expires_at from public.profile_boost_grants g
+                             where g.user_id = v_uid and g.boost_started_at is not null order by g.consumed_at desc limit 1)
   );
 end $$;
 
@@ -263,6 +277,13 @@ begin
   perform pg_advisory_xact_lock(hashtext('profileboost:user:' || v_uid::text));
   perform public._pb_try_qualify(v_uid);
   perform public._pb_sync_earned(v_uid);
+
+  -- One boost runs at a time: never extend or stack. Earned boosts stay banked until the current boost ends.
+  if exists (select 1 from public.boosts b where b.user_id = v_uid and b.is_active and b.expires_at > now()) then
+    return jsonb_build_object('ok', false, 'status', 'already_active',
+      'expires_at', (select max(b.expires_at) from public.boosts b where b.user_id = v_uid and b.is_active and b.expires_at > now()),
+      'server_now', now());
+  end if;
 
   if (p_source is null or p_source = 'weekly_free') and not exists (
        select 1 from public.profile_boost_grants where user_id = v_uid and source = 'weekly_free' and week_start = v_week) then
@@ -291,7 +312,8 @@ begin
   select b.id, case when b.is_active and b.expires_at > now() then b.expires_at end
     into v_boost, v_until from public.boosts b where b.user_id = v_uid
    order by (b.is_active and b.expires_at > now()) desc, b.expires_at desc limit 1 for update;
-  v_exp := coalesce(v_until, now()) + interval '24 hours';
+  v_until := null; -- one at a time: a new boost always starts now
+  v_exp := now() + interval '24 hours';
   if v_boost is null then
     insert into public.boosts (user_id, is_active, expires_at, duration_hours) values (v_uid, true, v_exp, 24) returning id into v_boost;
   else
@@ -302,7 +324,7 @@ begin
 
   return jsonb_build_object('ok', true, 'status', 'activated', 'source', v_src, 'expires_at', v_exp,
     'server_now', now(), 'seconds_remaining', floor(extract(epoch from (v_exp - now())))::int,
-    'extended', v_until is not null);
+    'extended', false);
 end $$;
 
 -- Real stats only: distinct viewers and likes received, during the current boost or the most recent one.
@@ -310,6 +332,7 @@ create or replace function public.get_my_profile_boost_stats() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v_uid uuid := (select auth.uid()); g public.profile_boost_grants; v_views int := 0; v_likes int := 0;
         v_all_views int := 0; b public.boosts; v_start timestamptz; v_end timestamptz;
+        v_finished boolean := false; v_cmp_len interval; v_bstart timestamptz; v_views_before int := 0; v_likes_before int := 0;
 begin
   if v_uid is null then raise exception 'Not authenticated' using errcode = '28000'; end if;
   select * into g from public.profile_boost_grants
@@ -329,8 +352,24 @@ begin
   end if;
   select count(distinct viewer_id) into v_all_views from public.profile_views
    where viewed_id = v_uid and viewer_id <> v_uid and created_at >= now() - interval '7 days';
+  -- Comparison window: in progress -> the same number of elapsed hours right before the boost started;
+  -- finished -> the 24 hours before the boost started.
+  v_finished := v_start is not null and v_end <= now();
+  if v_start is not null then
+    v_cmp_len := case when v_finished then v_end - v_start else least(now(), v_end) - v_start end;
+    v_bstart := v_start - v_cmp_len;
+    select count(distinct viewer_id) into v_views_before from public.profile_views
+     where viewed_id = v_uid and viewer_id <> v_uid and created_at >= v_bstart and created_at < v_start;
+    select count(*) into v_likes_before from public.interest_cards
+     where recipient_id = v_uid and action in ('like', 'super_interest') and created_at >= v_bstart and created_at < v_start;
+  end if;
   return jsonb_build_object('has_boost_window', v_start is not null, 'window_start', v_start, 'window_end', v_end,
-    'views_during_boost', v_views, 'likes_during_boost', v_likes, 'views_last_7_days', v_all_views, 'server_now', now());
+    'finished', coalesce(v_finished, false),
+    'views_during_boost', v_views, 'likes_during_boost', v_likes, 'views_last_7_days', v_all_views,
+    'before_start', v_bstart, 'views_before_boost', v_views_before, 'likes_before_boost', v_likes_before,
+    'views_multiplier', case when v_views_before > 0 then round(v_views::numeric / v_views_before, 1) end,
+    'likes_multiplier', case when v_likes_before > 0 then round(v_likes::numeric / v_likes_before, 1) end,
+    'server_now', now());
 end $$;
 
 -- Record that the caller saw someone's roommate card / profile. One row per viewer per viewed person per ET day.
@@ -356,7 +395,7 @@ language plpgsql immutable set search_path = '' as $$
 declare s text := upper(regexp_replace(coalesce(p_code, ''), '\s', '', 'g'));
 begin
   if s ~ '^[A-Z0-9]{6}$' then s := 'RHOME-' || s; end if;
-  if s !~ '^RHOME-[A-Z0-9]{4,12}$' then return null; end if;
+  if s !~ '^RHOME-[A-Z0-9]{6}$' then return null; end if; -- exactly RHOME- + 6
   return s;
 end $$;
 

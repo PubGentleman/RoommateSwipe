@@ -28,6 +28,10 @@ export type ProfileBoostStatus = {
   referralBoostsEarned: number;
   availableTotal: number;
   paidBoosts: 'coming_soon';
+  profileComplete: boolean;
+  bankedList: { id: string; source: BoostGrantSource; grantedAt: string; friendFirstName: string | null }[];
+  lastBoostStartedAt: string | null;
+  lastBoostEndedAt: string | null;
   /** Local clock when the status arrived, to tick the countdown without trusting the device clock. */
   receivedAtMs: number;
 };
@@ -35,7 +39,8 @@ export type ProfileBoostStatus = {
 const UNAVAILABLE: ProfileBoostStatus = {
   available: false, eligible: false, isBoosted: false, expiresAt: null, serverNow: null, secondsRemaining: 0,
   weeklyAvailable: false, weeklyResetsAt: null, bankedEarned: 0, bankedBySource: {}, referralBoostsEarned: 0,
-  availableTotal: 0, paidBoosts: 'coming_soon', receivedAtMs: 0,
+  availableTotal: 0, paidBoosts: 'coming_soon', profileComplete: false, bankedList: [],
+  lastBoostStartedAt: null, lastBoostEndedAt: null, receivedAtMs: 0,
 };
 
 const isMissingRpc = (error: any) => /could not find|does not exist|PGRST202/i.test(String(error?.message || '') + String(error?.code || ''));
@@ -58,13 +63,19 @@ export async function getMyProfileBoostStatus(): Promise<ProfileBoostStatus> {
     referralBoostsEarned: Number(d.referral_boosts_earned ?? 0),
     availableTotal: Number(d.available_total ?? 0),
     paidBoosts: 'coming_soon',
+    profileComplete: !!d.profile_complete,
+    bankedList: (Array.isArray(d.banked_list) ? d.banked_list : []).map((g: any) => ({
+      id: String(g.id), source: g.source, grantedAt: g.granted_at, friendFirstName: g.friend_first_name ?? null,
+    })),
+    lastBoostStartedAt: d.last_boost_started_at ?? null,
+    lastBoostEndedAt: d.last_boost_ended_at ?? null,
     receivedAtMs: Date.now(),
   };
 }
 
 export type ActivateBoostResult = {
   ok: boolean;
-  status: 'activated' | 'none_available' | 'not_renter' | 'restricted' | 'unavailable' | 'error';
+  status: 'activated' | 'already_active' | 'none_available' | 'not_renter' | 'restricted' | 'unavailable' | 'error';
   source?: BoostGrantSource;
   expiresAt?: string | null;
   secondsRemaining?: number;
@@ -91,6 +102,11 @@ export type ProfileBoostStats = {
   viewsDuringBoost: number;
   likesDuringBoost: number;
   viewsLast7Days: number;
+  finished: boolean;
+  viewsBeforeBoost: number;
+  likesBeforeBoost: number;
+  viewsMultiplier: number | null;
+  likesMultiplier: number | null;
 };
 
 /** Real counts only (distinct viewers, likes received). Zero means zero. */
@@ -105,6 +121,11 @@ export async function getMyProfileBoostStats(): Promise<ProfileBoostStats> {
     viewsDuringBoost: Number(d.views_during_boost ?? 0),
     likesDuringBoost: Number(d.likes_during_boost ?? 0),
     viewsLast7Days: Number(d.views_last_7_days ?? 0),
+    finished: !!d.finished,
+    viewsBeforeBoost: Number(d.views_before_boost ?? 0),
+    likesBeforeBoost: Number(d.likes_before_boost ?? 0),
+    viewsMultiplier: d.views_multiplier == null ? null : Number(d.views_multiplier),
+    likesMultiplier: d.likes_multiplier == null ? null : Number(d.likes_multiplier),
   };
 }
 
@@ -129,6 +150,66 @@ export function formatBoostCountdown(totalSeconds: number): string {
   if (h > 0) return `${h}h ${m}m`;
   if (m > 0) return `${m}m ${sec}s`;
   return `${sec}s`;
+}
+
+/** Spec countdown: HH:MM:SS at or above 1 hour, MM:SS under 1 hour (00:SS under 1 minute). */
+export function formatBoostClock(totalSeconds: number): string {
+  const t = Math.max(0, Math.floor(totalSeconds));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = t % 60;
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+}
+
+const ET_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ET_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function etTime(at: Date): string {
+  const p = etParts(at);
+  const h12 = p.h % 12 === 0 ? 12 : p.h % 12;
+  return `${h12}:${String(p.mi).padStart(2, '0')} ${p.h < 12 ? 'AM' : 'PM'} ET`;
+}
+/** "tomorrow, 9:42 AM ET" / "today, 3:11 PM ET" / "Thursday, 6:10 PM ET" (ET calendar days). */
+export function formatEtDayTime(iso: string | null | undefined, now = new Date()): string {
+  if (!iso) return '';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  const a = etParts(at); const n = etParts(now);
+  const dayDiff = Math.round((Date.UTC(a.y, a.mo - 1, a.d) - Date.UTC(n.y, n.mo - 1, n.d)) / 86400000);
+  const day = dayDiff === 0 ? 'today' : dayDiff === 1 ? 'tomorrow' : ET_DAYS[a.dow];
+  return `${day}, ${etTime(at)}`;
+}
+/** "Monday, Jan 4, at 12:00 AM ET" */
+export function formatEtWeekdayDateTime(iso: string | Date | null | undefined): string {
+  if (!iso) return '';
+  const at = typeof iso === 'string' ? new Date(iso) : iso;
+  if (Number.isNaN(at.getTime())) return '';
+  const p = etParts(at);
+  return `${ET_DAYS[p.dow]}, ${ET_MON[p.mo - 1]} ${p.d}, at ${etTime(at)}`;
+}
+/** "Thursday, 6:10 PM ET" (always the weekday name) */
+export function formatEtWeekdayTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  return `${ET_DAYS[etParts(at).dow]}, ${etTime(at)}`;
+}
+
+/** "Monday, Jan 4" */
+export function formatEtWeekdayDate(iso: string | Date | null | undefined): string {
+  if (!iso) return '';
+  const at = typeof iso === 'string' ? new Date(iso) : iso;
+  if (Number.isNaN(at.getTime())) return '';
+  const p = etParts(at);
+  return `${ET_DAYS[p.dow]}, ${ET_MON[p.mo - 1]} ${p.d}`;
+}
+/** "Dec 20" */
+export function formatEtMonthDay(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  const p = etParts(at);
+  return `${ET_MON[p.mo - 1]} ${p.d}`;
 }
 
 type EtParts = { y: number; mo: number; d: number; h: number; mi: number; s: number; dow: number };
@@ -286,6 +367,17 @@ export async function getMyReferralsOverview(): Promise<ReferralsOverview> {
     canEnterCodeLate: !!d.can_enter_code_late,
     lateEntryUntil: d.late_entry_until ?? null,
   };
+}
+
+export type ReferrerLookup = { status: 'found'; firstName: string | null; avatarUrl: string | null } | { status: 'not_found' } | { status: 'unavailable' };
+
+/** Like getReferrerPreview, but tells a missing/failed RPC apart from an unknown code. */
+export async function lookupReferrer(code: string): Promise<ReferrerLookup> {
+  const { data, error } = await supabase.rpc('get_referrer_preview', { p_code: code });
+  if (error) return { status: 'unavailable' };
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return { status: 'not_found' };
+  return { status: 'found', firstName: row.first_name ?? null, avatarUrl: row.avatar_url ?? null };
 }
 
 /** Public preview for /invite/:code: first name and avatar only. */

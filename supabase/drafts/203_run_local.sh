@@ -9,10 +9,10 @@ PORT=55466
 "$PG_BIN/pg_ctl" -D "$D" -o "-p $PORT -k $D -h ''" -l "$D/pg.log" start >/dev/null
 P="psql -h $D -p $PORT -U postgres -d postgres -X"
 $P -v ON_ERROR_STOP=1 -q -f "$HERE/203_local_stub_schema.sql" && echo STUB_OK
-$P -v ON_ERROR_STOP=1 -q -f "$HERE/203_renter_profile_boosts_DRAFT_NOT_APPLIED.sql" && echo DRAFT_OK
+$P -v ON_ERROR_STOP=1 -q -f "$HERE/../migrations/20261229234500_renter_profile_boosts.sql" && echo DRAFT_OK
 $P -f "$HERE/203_renter_profile_boosts.test_local.sql"
-$P -v ON_ERROR_STOP=1 -q -f "$HERE/203_renter_profile_boosts.rollback.sql" && echo ROLLBACK_OK
+$P -v ON_ERROR_STOP=1 -q -f "$HERE/../migrations/rollbacks/20261229234500_renter_profile_boosts.rollback.sql" && echo ROLLBACK_OK
 $P -tAc "select count(*) from pg_tables where tablename='profile_boost_grants'"
-$P -v ON_ERROR_STOP=1 -q -f "$HERE/203_renter_profile_boosts_DRAFT_NOT_APPLIED.sql" && echo REAPPLY_OK
+$P -v ON_ERROR_STOP=1 -q -f "$HERE/../migrations/20261229234500_renter_profile_boosts.sql" && echo REAPPLY_OK
 "$PG_BIN/pg_ctl" -D "$D" -m immediate stop >/dev/null
 rm -rf "$D"

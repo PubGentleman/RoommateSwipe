@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -561,8 +562,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const renderRoommateCard = (c: RoommateCard, cardWidth: string, inSwipeDeck = false) => {
                 const chips = [
                   c.work || '',
-                  (c.boosted || liveBoosts.has(String(c.id))) ? 'BOOSTED' : '',
-                  (c.boosted || liveBoosts.has(String(c.id))) ? 'BOOSTED' : '',
                   c.genderLabel || '',
                 ].filter(Boolean);
                 const isLiked = likedIds.has(c.id);
@@ -608,6 +607,12 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                     <View style={s.cardPhotoTopLeft} pointerEvents="none">
                       <ListingTypeTag label="ROOMMATE" variant="photoDark" />
                     </View>
+                    {/* CTO-66: Boosted badge, second row top-left (spec 4), rendered once on the photo. */}
+                    {(c.boosted || liveBoosts.has(String(c.id))) ? (
+                      <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 4 }} pointerEvents="none">
+                        <BoostedBadge />
+                      </View>
+                    ) : null}
                     <View style={s.cardPhotoTopRight} pointerEvents="box-none">
                       {c.neighborhood ? (
                         <View style={s.cardHoodPill} pointerEvents="none">

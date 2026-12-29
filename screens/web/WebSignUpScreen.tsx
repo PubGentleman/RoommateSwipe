@@ -1,3 +1,4 @@
+import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -217,6 +218,8 @@ export default function WebSignUpScreen() {
                 </View>
                 <Text style={[s.sub, { marginTop: 6 }]} testID="signup-password-rules">Use at least 8 characters. A mix of letters and numbers is stronger.</Text>
               </View>
+              {/* CTO-66: optional invite code, prefilled from ?ref= or the invite link. Never blocks Create account. */}
+              <InviteCodeField initial={typeof route?.params?.ref === 'string' ? route.params.ref : null} />
             </WebSignupForm>
 
             <Text role="heading" aria-level={2} style={s.h3}>What are you looking for?</Text>

@@ -1,4 +1,5 @@
 import { HostRenterGender } from '../../components/HostRenterGender';
+import { BoostedBadge } from '../boost/BoostKit';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -811,9 +812,12 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 <View style={st.tagPillWhite}>
                   <Text style={st.tagPillWhiteText}>ROOMMATE</Text>
                 </View>
+                {/* Spec 4: under 340px hide the neighborhood chip on the photo (it is repeated in the card body). */}
+                {width < 340 ? null : (
                 <View style={st.tagPillWhite}>
                   <Text style={st.tagPillWhiteText} numberOfLines={1}>{currentCard.neighborhood}</Text>
                 </View>
+                )}
               </View>
               {currentCard.matchScore !== null ? (
                 <View style={st.matchPillCoral}>
@@ -821,6 +825,13 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 </View>
               ) : null}
             </View>
+
+            {/* CTO-66: Boosted badge, bottom-left on host cards (spec 4). */}
+            {liveBoostIds.has(String(currentCard.id)) ? (
+              <View style={{ position: 'absolute', bottom: 12, left: 12, zIndex: 3 }} pointerEvents="none">
+                <BoostedBadge />
+              </View>
+            ) : null}
 
             {/* Carousel controls */}
             {currentCard.photos.length > 1 ? (
@@ -1412,7 +1423,7 @@ const st = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  matchPillCoralText: { fontSize: 12, fontWeight: '800', color: HOST_D3.inkOnCoral },
+  matchPillCoralText: { fontSize: 14, fontWeight: '800', color: HOST_D3.inkOnCoral },
   carouselArrow: {
     position: 'absolute',
     top: '50%',

@@ -1,3 +1,4 @@
+import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { getAuthUser } from '../../lib/authUser';
 import { saveSignupChoices, saveSignupPhoto } from '../../services/signupPhotoService';
@@ -793,6 +794,8 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               </View>
             </View>
             ) : null}
+            {/* CTO-66: user invite code (separate from the affiliate field above, which stays independent). */}
+            <InviteCodeField />
           </View>
           {error ? (
             <View style={styles.errorBox}>
