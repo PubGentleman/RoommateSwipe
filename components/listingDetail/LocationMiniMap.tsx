@@ -18,6 +18,7 @@ import type { CitiBikeDock } from '../../services/citiBikeService';
 import { fetchMiniMapPlaces, fetchSupplementalDogParks, loadMiniMapBusStops } from '../../services/locationMiniMapService';
 import { hasAreaSpotlightTarget, openAreaSpotlight, subscribeAreaSpotlightTargets } from '../../utils/areaSpotlightFocus';
 import { useAuth } from '../../contexts/AuthContext';
+import { observeMiniMapWidth } from '../../utils/observeMiniMapWidth';
 import {
   CATEGORY_COLOR, MINIMAP_CATEGORIES, PLACES_LOAD_ERROR, fitZoom, mergeDogParks, separatePins, nearbyBusRoutes, tilesForView, toViewPx, visiblePlaceCategories,
   type LayoutPin, type MiniMapCategory, type RawMiniMapPlace, type NearbyBusRoute, type PlaceCategory, type PlacesByCategory,
@@ -105,6 +106,15 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   const [placesState, setPlacesState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [buses, setBuses] = useState<NearbyBusRoute[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const mapRoot = useRef<View>(null);
+  // The web map switches between a div and a button when Area Spotlight registers.
+  // Measure the stable wrapper so that switch cannot leave the map without a size.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !mapRoot.current) return;
+    return observeMiniMapWidth(mapRoot.current as unknown as HTMLElement, (w) => {
+      setSize((prev) => (prev.w === w ? prev : { w, h: prev.h }));
+    });
+  }, []);
   const [canOpen, setCanOpen] = useState(hasAreaSpotlightTarget());
   const [selected, setSelected] = useState<string | null>(null);
   const alive = useRef(true);
@@ -236,14 +246,27 @@ export function LocationMiniMap({ listingId, origin, stations, dock, desktop, is
   };
 
   return (
-    <View style={st.wrap} testID="location-minimap">
+    <View
+      ref={mapRoot}
+      style={st.wrap}
+      testID="location-minimap"
+      collapsable={false}
+      onLayout={(e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        if (w > 0) setSize((prev) => (prev.w === w ? prev : { w, h: prev.h }));
+      }}
+    >
       <Pressable
         onPress={canOpen ? open : undefined}
         disabled={!canOpen}
         accessibilityRole={canOpen ? 'button' : undefined}
         accessibilityLabel={canOpen ? 'Open Area Spotlight' : 'Map of nearby places'}
         style={[st.map, { height: mapH, borderColor: P.border }]}
-        onLayout={(e) => setSize({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}
+        onLayout={(e) => {
+          const w = Math.round(e.nativeEvent.layout.width);
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (w > 0) setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+        }}
         testID="minimap-map"
       >
         <View style={[StyleSheet.absoluteFill, Platform.OS === 'web' ? ({ filter: 'grayscale(.78) sepia(.12) brightness(1.12) contrast(.80)' } as any) : null]} pointerEvents="none">
