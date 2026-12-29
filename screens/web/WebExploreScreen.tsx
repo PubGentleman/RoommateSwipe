@@ -66,6 +66,8 @@ import { ListingTypeTag } from '../../components/ui/DirectionACard';
 import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
 import { CardHostRow } from '../../components/CardHostRow';
 import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
+import { useCardCopyLinkMenu } from '../../components/groupShare/CardShareMenu';
+import { saveWithGroupChoice } from '../../components/groupShare/SaveDestinationSheet';
 import { ApartmentCardActionBar } from '../../components/ApartmentCardActionBar';
 import { ApartmentCardMetaBadges } from '../../components/ApartmentCardMetaBadges';
 import { formatAvailableMoveIn } from '../../utils/formatMoveInDate';
@@ -155,6 +157,7 @@ function applySavedFilters(
 }
 
 export default function WebExploreScreen({ embedded = false, hubScope = 'all', initialSearch }: { embedded?: boolean; hubScope?: 'all' | 'rooms' | 'whole'; initialSearch?: string } = {}) {
+  const cardCopyLinkMenu = useCardCopyLinkMenu();
   const dc = getRhomeColors('light');
   // Apartment Detail D3: listings hidden from the detail screen stay hidden in this feed for the session.
   const [passedIds, setPassedIds] = useState<string[]>(() => getSessionHiddenListingIds());
@@ -400,8 +403,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     }
     // Parity with native ExploreScreen.toggleSave: saving needs the Silver profile tier.
     if (!guardProfileGate('save_listing')) return;
-    if (!isSaved(id)) recordQuickMatchListing(id);
-    toggleSavedAsync(id);
+    const wasSaved = isSaved(id);
+    if (!wasSaved) recordQuickMatchListing(id);
+    void saveWithGroupChoice({ userId: user.id, listingId: id, isSaved: wasSaved, toggle: () => toggleSavedAsync(id) });
   };
 
   const clearAllAdvanced = () => {
@@ -1087,6 +1091,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             const shortlist = groupSeeker && !!myGroupId && listingEligibleForGroup(l as any);
             return (
               <A1ApartmentCard
+                onCopyLink={cardCopyLinkMenu}
                 key={l.id}
                 data={{
                   id: l.id, title: l.title, photos: l.photos, photo: l.photo, rent: l.rent, priceLabel: l.price, perRoomPrice: l.perRoomPrice,

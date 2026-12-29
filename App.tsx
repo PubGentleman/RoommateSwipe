@@ -29,6 +29,8 @@ import { getLegalLinkingScreens, getLegalPathAliases } from "./utils/legalRoutes
 import { parseNativeDeepLink, savePendingNativeDeepLink } from "./utils/nativeDeepLink";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./contexts/AuthContext";
+import { SaveDestinationHost } from "./components/groupShare/SaveDestinationSheet";
+import { CardShareMenuHost } from "./components/groupShare/CardShareMenu";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { FeedBadgeProvider } from "./contexts/FeedBadgeContext";
 import { EventsBadgeProvider } from "./contexts/EventsBadgeContext";
@@ -582,6 +584,8 @@ function App() {
                         <RevenueCatProvider>
                           <TourProvider>
                           <ThemedNavigation />
+                          <SaveDestinationHost />
+                          <CardShareMenuHost />
                           <ThemedStatusBar />
                           </TourProvider>
                         </RevenueCatProvider>

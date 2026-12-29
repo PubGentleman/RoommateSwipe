@@ -57,6 +57,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { displayNameOf } from '../../utils/displayName';
 
 import { palette } from '../../constants/tokens';
+import { ShareAllLikesSwitch } from '../../components/groupShare/ShareAllLikesSwitch';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface Props {
@@ -1375,6 +1376,7 @@ export function GroupInfoScreen({ route, navigation }: Props) {
         </Section>
 
         <Section label="SETTINGS" theme={theme}>
+          {groupId ? <ShareAllLikesSwitch groupId={groupId} /> : null}
           {isAdmin ? (
             <SettingRow
               icon="compass"

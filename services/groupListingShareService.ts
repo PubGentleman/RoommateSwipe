@@ -1,0 +1,208 @@
+/**
+ * Group apartment sharing service (Dec 28 2026). Shared by mobile web, desktop web, native iOS and native Android.
+ *
+ * - Sends a listing into a roommate group's chat as a text message with metadata { kind, listing_id } (no schema change).
+ * - Loads listing cards, the viewer's saved apartments (saved_listings table, merged with device-local saves),
+ *   and the viewer's active roommate groups.
+ * - Per-member preferences live in the member's own users.privacy_settings JSON (owner-only, merged on write):
+ *   the last save destination and "Share all my likes with this group" per group (off unless explicitly true).
+ */
+import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../lib/supabase';
+import { fetchMyUserRow } from '../lib/publicColumns';
+import { getMyGroups, sendGroupMessage } from './groupService';
+import { getSavedListingIds } from './savedListingService';
+import { getBlockedUserIds } from './moderationService';
+import { StorageService } from '../utils/storage';
+import {
+  LISTING_SHARE_KIND, listingShareFallbackText, listingShareMetadata, mapSharedListing, type SharedListing,
+} from '../utils/groupListingShare';
+
+export interface ShareGroup {
+  id: string;
+  name: string;
+  memberCount: number;
+}
+
+const LISTING_COLS = 'id, title, rent, bedrooms, neighborhood, city, photos, host_id, coordinates, transit_info, is_active, is_paused, is_rented, is_archived';
+
+async function blockedIdsFor(userId: string | null | undefined): Promise<Set<string>> {
+  if (!userId) return new Set();
+  try {
+    const a = await getBlockedUserIds(userId);
+    let b: string[] = [];
+    try {
+      const { data } = await supabase.from('blocked_users').select('blocker_id').eq('blocked_id', userId);
+      b = (data || []).map((r: any) => String(r.blocker_id));
+    } catch { /* reverse lookup is best effort */ }
+    return new Set([...(a || []), ...b].map(String));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Listings by id, keyed by lowercase id. Missing rows are simply absent (callers show "no longer available"). */
+export async function fetchSharedListings(ids: string[], viewerId?: string | null): Promise<Record<string, SharedListing>> {
+  const uniq = [...new Set(ids.filter(Boolean).map((x) => String(x).toLowerCase()))];
+  if (!uniq.length) return {};
+  const out: Record<string, SharedListing> = {};
+  const blocked = await blockedIdsFor(viewerId);
+  for (let i = 0; i < uniq.length; i += 100) {
+    const chunk = uniq.slice(i, i + 100);
+    const { data, error } = await supabase.from('listings').select(LISTING_COLS).in('id', chunk);
+    if (error) throw new Error(error.message);
+    for (const row of (data || []) as any[]) {
+      const l = mapSharedListing(row);
+      if (l.hostId && blocked.has(String(l.hostId))) l.availability = 'blocked';
+      out[l.id.toLowerCase()] = l;
+    }
+  }
+  return out;
+}
+
+/** Active roommate groups the user belongs to (not inquiry groups, not archived). */
+export async function getMyShareGroups(userId: string): Promise<ShareGroup[]> {
+  if (!userId) return [];
+  const rows: any[] = await getMyGroups(userId);
+  return (rows || [])
+    .filter((g) => g && !g.is_archived && (g.type ?? 'roommate') === 'roommate' && (!g.status || g.status !== 'archived'))
+    .map((g) => ({
+      id: String(g.id),
+      name: g.name || 'Roommate group',
+      memberCount: Array.isArray(g.members) ? g.members.filter((m: any) => !m?.status || m.status === 'active').length : Number(g.member_count || 0),
+    }));
+}
+
+/** The viewer's saved apartments: saved_listings table plus device-local saves, no result cap and no bedroom filter. */
+export async function getMySavedListingIds(userId: string): Promise<string[]> {
+  const ids: string[] = [];
+  const add = (list: any[]) => { for (const x of list || []) { const s = String(x).toLowerCase(); if (s && !ids.includes(s)) ids.push(s); } };
+  try { add(await getSavedListingIds(userId)); } catch { /* fall back to local */ }
+  try { add(await StorageService.getSavedProperties(userId)); } catch { /* ignore */ }
+  return ids;
+}
+
+export async function getMySavedListings(userId: string): Promise<SharedListing[]> {
+  const ids = await getMySavedListingIds(userId);
+  if (!ids.length) return [];
+  const map = await fetchSharedListings(ids, userId);
+  return ids.map((id) => map[id]).filter(Boolean) as SharedListing[];
+}
+
+/** Search all live listings by title, address, neighborhood or city. */
+export async function searchListingsForGroup(query: string, viewerId?: string | null, limit = 40): Promise<SharedListing[]> {
+  let req = supabase
+    .from('listings')
+    .select(LISTING_COLS)
+    .eq('is_active', true)
+    .eq('is_rented', false)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  const q = query.trim().replace(/[%,()]/g, ' ').trim();
+  if (q) req = req.or('title.ilike.%' + q + '%,address.ilike.%' + q + '%,city.ilike.%' + q + '%,neighborhood.ilike.%' + q + '%');
+  const { data, error } = await req;
+  if (error) throw new Error(error.message);
+  const blocked = await blockedIdsFor(viewerId);
+  return ((data || []) as any[])
+    .map(mapSharedListing)
+    .filter((l) => l.availability === 'available' && !(l.hostId && blocked.has(String(l.hostId))));
+}
+
+/** Post a listing card into a group's chat. */
+export async function sendListingToGroup(userId: string, groupId: string, listing: { id: string; title?: string | null; rent?: number | null; neighborhood?: string | null; city?: string | null }) {
+  if (!userId) throw new Error('Please sign in to share a listing.');
+  if (!groupId) throw new Error('Pick a group first.');
+  const text = listingShareFallbackText(listing);
+  const saved = await sendGroupMessage(userId, groupId, text, 'text', listingShareMetadata(listing.id));
+  if (!saved) throw new Error('Could not share this listing. Please try again.');
+  return saved;
+}
+
+// ---- per-member preferences in users.privacy_settings -------------------------------------------
+
+export const LAST_SAVE_TARGET_KEY = 'group_save_last_target';
+export const SHARE_LIKES_KEY = 'group_share_all_likes';
+export const MY_SAVES = 'my_saves';
+
+type Settings = Record<string, any>;
+
+function asSettings(v: unknown): Settings {
+  return v && typeof v === 'object' && !Array.isArray(v) ? { ...(v as Settings) } : {};
+}
+
+async function readServerSettings(): Promise<Settings> {
+  const { data } = await fetchMyUserRow();
+  return asSettings((data as any)?.privacy_settings);
+}
+
+function cacheKey(userId: string) { return '@rhome/group_share_prefs_' + userId; }
+
+async function readCached(userId: string): Promise<Settings | null> {
+  try {
+    const raw = await AsyncStorage.getItem(cacheKey(userId));
+    return raw ? asSettings(JSON.parse(raw)) : null;
+  } catch { return null; }
+}
+
+async function writeCached(userId: string, s: Settings) {
+  try { await AsyncStorage.setItem(cacheKey(userId), JSON.stringify(s)); } catch { /* cache only */ }
+}
+
+/** Preferences, from the server when reachable, else the last cached copy. */
+export async function loadGroupSharePrefs(userId: string): Promise<Settings> {
+  try {
+    const s = await readServerSettings();
+    await writeCached(userId, s);
+    return s;
+  } catch {
+    return (await readCached(userId)) || {};
+  }
+}
+
+async function mergeSettings(userId: string, patch: (s: Settings) => Settings): Promise<Settings> {
+  const current = await readServerSettings();
+  const next = patch(current);
+  const { error } = await supabase.from('users').update({ privacy_settings: next }).eq('id', userId);
+  if (error) throw new Error(error.message);
+  await writeCached(userId, next);
+  return next;
+}
+
+export function lastSaveTargetFrom(settings: Settings): string {
+  const v = settings?.[LAST_SAVE_TARGET_KEY];
+  return typeof v === 'string' && v ? v : MY_SAVES;
+}
+
+export async function getLastSaveTarget(userId: string): Promise<string> {
+  return lastSaveTargetFrom(await loadGroupSharePrefs(userId));
+}
+
+export async function setLastSaveTarget(userId: string, target: string): Promise<void> {
+  await mergeSettings(userId, (s) => ({ ...s, [LAST_SAVE_TARGET_KEY]: target || MY_SAVES }));
+}
+
+/** Off by default: only an explicit true counts. */
+export function shareAllLikesFrom(settings: Settings, groupId: string): boolean {
+  const m = settings?.[SHARE_LIKES_KEY];
+  return !!(m && typeof m === 'object' && m[groupId] === true);
+}
+
+export async function getShareAllLikes(userId: string, groupId: string): Promise<boolean> {
+  return shareAllLikesFrom(await loadGroupSharePrefs(userId), groupId);
+}
+
+export async function setShareAllLikes(userId: string, groupId: string, on: boolean): Promise<void> {
+  await mergeSettings(userId, (s) => ({
+    ...s,
+    [SHARE_LIKES_KEY]: { ...asSettings(s[SHARE_LIKES_KEY]), [groupId]: !!on },
+  }));
+}
+
+/** Groups (among the given ones) this member chose to auto-share saves with. */
+export function autoShareGroupIdsFrom(settings: Settings, groupIds: string[]): string[] {
+  return groupIds.filter((g) => shareAllLikesFrom(settings, g));
+}
+
+export const IS_WEB = Platform.OS === 'web';
+export { LISTING_SHARE_KIND };

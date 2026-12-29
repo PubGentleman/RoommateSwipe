@@ -123,9 +123,11 @@ export interface A1ApartmentCardProps {
   /** Contextual extras only (fit-sort reason, group shortlist). */
   extra?: React.ReactNode;
   photoHeight?: number;
+  /** When set (signed-in renter), the Copy link action opens share options (Copy link / Share to group). Layout unchanged. */
+  onCopyLink?: (listing: { id: string; title?: string | null; rent?: number | null; neighborhood?: string | null; city?: string | null }) => void;
 }
 
-export function A1ApartmentCard({ data: d, desktop = false, isDark = false, saved, onOpen, onSave, onPrimary, primaryLabel, primaryDone, style, testID, saveTestID, primaryTestID, extra, photoHeight }: A1ApartmentCardProps) {
+export function A1ApartmentCard({ data: d, desktop = false, isDark = false, saved, onOpen, onSave, onPrimary, primaryLabel, primaryDone, style, testID, saveTestID, primaryTestID, extra, photoHeight, onCopyLink }: A1ApartmentCardProps) {
   const P = apartmentDetailD3(isDark);
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
   const [w, setW] = useState(0);
@@ -142,6 +144,7 @@ export function A1ApartmentCard({ data: d, desktop = false, isDark = false, save
   const label = 'Open ' + (d.title || d.neighborhood || 'listing');
   const primary = primaryLabel || 'Request a tour';
   const copy = async () => {
+    if (onCopyLink) { onCopyLink({ id: d.id, title: d.title, rent: d.rent, neighborhood: (d as any).neighborhood, city: (d as any).city }); return; }
     const ok = await copyListingLink(d.id);
     setCopied(ok ? 'ok' : 'fail');
     clearTimeout(timer.current);

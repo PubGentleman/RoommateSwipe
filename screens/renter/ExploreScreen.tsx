@@ -63,6 +63,9 @@ import { formatProximity, walkMinutesFor } from '../../utils/areaSpotlight';
 import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
 import { CardHostRow } from '../../components/CardHostRow';
 import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
+import { useCardCopyLinkMenu } from '../../components/groupShare/CardShareMenu';
+import { ShareToGroupButton } from '../../components/groupShare/ShareToGroupButton';
+import { saveWithGroupChoice, requestSaveWithGroups, autoShareSaveToGroups } from '../../components/groupShare/SaveDestinationSheet';
 import { ApartmentCardActionBar } from '../../components/ApartmentCardActionBar';
 import { ApartmentCardMetaBadges } from '../../components/ApartmentCardMetaBadges';
 import { fetchListingHostPreviews, hostKeyOf } from '../../services/listingHostPreviewService';
@@ -240,6 +243,7 @@ export const ExploreScreen = () => {
 };
 
 const NativeExploreScreen = () => {
+  const cardCopyLinkMenu = useCardCopyLinkMenu();
   const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const webStyles = createWebStyles(theme);
@@ -1983,6 +1987,7 @@ const NativeExploreScreen = () => {
   };
 
 
+  const saveChoiceBypass = useRef<Set<string>>(new Set());
   const toggleSave = useCallback(async (id: string) => {
     if (!user?.id) return;
 
@@ -1992,6 +1997,16 @@ const NativeExploreScreen = () => {
     }
     
     const wasSaved = saved.has(id);
+
+    if (!wasSaved && !saveChoiceBypass.current.has(id)) {
+      const gate = await requestSaveWithGroups({
+        userId: user.id,
+        listingId: id,
+        wasSaved: false,
+        performSave: async () => { saveChoiceBypass.current.add(id); try { await toggleSave(id); } finally { saveChoiceBypass.current.delete(id); } },
+      });
+      if (gate.handled) return;
+    }
     
     const newSaved = new Set(saved);
     if (wasSaved) {
@@ -2033,6 +2048,7 @@ const NativeExploreScreen = () => {
       } else {
         await saveListing(user.id, id);
         await StorageService.saveProperty(user.id, id);
+        void autoShareSaveToGroups(user.id, id);
         const searchType = user.profileData?.apartment_search_type;
         if (searchType === 'have_group') {
           try {
@@ -2146,6 +2162,7 @@ const NativeExploreScreen = () => {
         style={{ marginBottom: 16 }}
       >
         <A1ApartmentCard
+                onCopyLink={cardCopyLinkMenu}
           data={data}
           isDark={isDark}
           saved={saved.has(item.id)}
@@ -2204,6 +2221,7 @@ const NativeExploreScreen = () => {
 
     return (
       <MarketplaceGridCard
+        onCopyLink={cardCopyLinkMenu}
         item={hostCardById[item.id] ? ({ ...item, hostCard: hostCardById[item.id] } as Property) : item}
         cardWidth={gridLayout.cardWidth}
         photoHeight={gridLayout.photoHeight}
@@ -4023,6 +4041,7 @@ const NativeExploreScreen = () => {
                         <View style={aptD3Styles.cardShadow}>
                         <View style={[aptD3Styles.card, { backgroundColor: aptD3.card, borderColor: aptD3.border, paddingVertical: 4, paddingHorizontal: 16 }]} testID="apt-detail-native-footer-links">
                           {row('share-2', 'Share listing', () => { shareListing({ id: selectedProperty.id, title: selectedProperty.title, neighborhood: selectedProperty.neighborhood, priceLabel: `$${selectedProperty.price?.toLocaleString()}/mo` }).catch(() => {}); })}
+                          {user?.id ? <ShareToGroupButton listingId={selectedProperty.id} listing={{ id: selectedProperty.id, title: selectedProperty.title, rent: selectedProperty.price, neighborhood: selectedProperty.neighborhood, city: (selectedProperty as any).city }} variant="row" /> : null}
                           {row('flag', 'Report this listing', () => setShowListingReport(true))}
                           {selectedProperty.hostProfileId ? row('user-x', 'Report this host', () => setShowHostReport(true)) : null}
                           {row('eye-off', 'Hide listing', () => { hideListingForSession(selectedProperty.id); hideListing(selectedProperty.id); setShowPropertyDetail(false); })}

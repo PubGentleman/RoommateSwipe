@@ -95,6 +95,10 @@ import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/Draf
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 
 import { palette } from '../../constants/tokens';
+import { GroupListingMessageBlock } from '../../components/groupShare/GroupListingMessageBlock';
+import { GroupChatListingPicker } from '../../components/groupShare/GroupChatListingPicker';
+import { sharedListingIdOf, splitListingLinks, hasListingLink, isListingShareText, LISTING_SHARE_KIND } from '../../utils/groupListingShare';
+import { ListingLinkText, openListing } from '../../components/groupShare/GroupListingMessageCard';
 const QUICK_REACTIONS = ['\uD83D\uDC4D', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25'];
 const EXTENDED_EMOJIS = [
   '\uD83D\uDC4D', '\uD83D\uDC4E', '\u2764\uFE0F', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25',
@@ -285,6 +289,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const [upgradePromptData, setUpgradePromptData] = useState<UpgradePromptData | null>(null);
   const [linkedListing, setLinkedListing] = useState<any>(null);
   const [showPropertySearch, setShowPropertySearch] = useState(false);
+  const [listingPickerOpen, setListingPickerOpen] = useState(false);
   const [myGroupRole, setMyGroupRole] = useState<'admin' | 'member' | null>(null);
   const [groupName, setGroupName] = useState<string>('Group Chat');
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
@@ -2243,6 +2248,15 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             durationMs={(msg as any).metadata.durationMs || 0}
             isOwnMessage={isOwnMessage}
           />
+        ) : !isDeleted && !!chatGroupId && !!sharedListingIdOf({ content: msg.text || msg.content || '', metadata: (msg as any).metadata }) && ((msg as any).metadata?.kind === LISTING_SHARE_KIND || hasListingLink(msg.text || msg.content || '')) ? (
+          <GroupListingMessageBlock
+            message={{ content: msg.text || msg.content || '', metadata: (msg as any).metadata }}
+            groupId={chatGroupId}
+            viewerId={user?.id}
+            isMe={isOwnMessage}
+            textColor={isOwnMessage ? onPrimaryFill : theme.text}
+            canShortlist={!isInquiryChat}
+          />
         ) : (
           <View
             style={[
@@ -2267,12 +2281,16 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               } : null,
             ]}
           >
+            {hasListingLink(messageText) ? (
+              <ListingLinkText segments={splitListingLinks(messageText)} color={isOwnMessage ? onPrimaryFill : theme.text} onOpen={(lid) => openListing(navigation, lid)} />
+            ) : (
             <SafeMessageText
               text={messageText}
               safetyMode={!contactInfoVisible && !isOwnMessage}
               style={[Typography.body, { color: isOwnMessage ? onPrimaryFill : theme.text }]}
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
+            )}
             {urls.length > 0 ? <LinkPreviewCard url={urls[0]} /> : null}
           </View>
         )}
@@ -2901,6 +2919,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       ) : null}
 
       {conversationId.startsWith('group-') && !isInquiryChat ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Pressable
           style={[styles.addPropertyBtn, { borderColor: theme.border }]}
           onPress={() => setShowPropertySearch(true)}
@@ -2916,6 +2935,29 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             {linkedListing ? 'Change property' : 'Link a property'}
           </ThemedText>
         </Pressable>
+        <Pressable
+          style={[styles.addPropertyBtn, { borderColor: palette.coral, backgroundColor: '#FFF1EF' }]}
+          onPress={() => setListingPickerOpen(true)}
+          accessibilityLabel="Share an apartment"
+          accessibilityRole="button"
+          testID="group-chat-share-apartment"
+        >
+          <Feather name="send" size={14} color="#111111" />
+          <ThemedText style={[Typography.caption, { color: '#111111', marginLeft: 6, fontWeight: '700' }]}>
+            Share an apartment
+          </ThemedText>
+        </Pressable>
+        </View>
+      ) : null}
+
+      {listingPickerOpen && chatGroupId && !isInquiryChat ? (
+        <GroupChatListingPicker
+          visible={listingPickerOpen}
+          groupId={chatGroupId}
+          groupName={null}
+          onClose={() => setListingPickerOpen(false)}
+          onSent={() => { void loadMessages(); }}
+        />
       ) : null}
 
       {linkedListing && !isInquiryChat ? (

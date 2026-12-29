@@ -12,6 +12,7 @@ import { Property } from '../../types/models';
 import { Image } from 'expo-image';
 import { Spacing } from '../../constants/theme';
 import ApartmentFitRow from '../../components/ApartmentFitRow';
+import { ShareToGroupButton } from '../../components/groupShare/ShareToGroupButton';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
 
 export default function SavedListingsScreen() {
@@ -94,6 +95,9 @@ export default function SavedListingsScreen() {
                 {item.bathrooms} BA
               </Text>
             ) : null}
+          </View>
+          <View style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+            <ShareToGroupButton listingId={item.id} listing={{ id: item.id, title: item.title, rent: (item as any).rent, neighborhood: item.neighborhood, city: item.city }} variant="pill" />
           </View>
         </View>
         <Pressable

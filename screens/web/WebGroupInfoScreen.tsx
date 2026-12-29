@@ -20,6 +20,7 @@ import { spotsFilledLabel } from '../../utils/groupCardMembers';
 import { goToGroupsAfterLeave } from '../../utils/groupLeaveNavigation';
 
 import { palette } from '../../constants/tokens';
+import { ShareAllLikesSwitch } from '../../components/groupShare/ShareAllLikesSwitch';
 const RED = '#B91C1C';
 const GREEN = '#166534';
 
@@ -444,6 +445,7 @@ export default function WebGroupInfoScreen() {
 
         {/* Settings */}
         <Text style={s.sectionLabel}>SETTINGS</Text>
+        {details.isMember !== false && groupId ? <ShareAllLikesSwitch groupId={groupId} /> : null}
         <View style={s.settingRow}>
           <View style={[s.settingIcon, { backgroundColor: 'rgba(255,90,74,0.10)' }]}>
             <Feather name="search" size={16} color={C.primary} />

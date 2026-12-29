@@ -47,6 +47,8 @@ import ApplicationDraftSheet from '../../components/ApplicationDraftSheet';
 import { canShowApplicationDraft } from '../../utils/applicationDraft';
 import { LIGHT as WA_LIGHT } from '../../components/wholeApartment/ui';
 import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
+import { ShareToGroupButton } from '../../components/groupShare/ShareToGroupButton';
+import { saveWithGroupChoice } from '../../components/groupShare/SaveDestinationSheet';
 import { ApartmentCardActionBar } from '../../components/ApartmentCardActionBar';
 import { ApartmentCardMetaBadges } from '../../components/ApartmentCardMetaBadges';
 import { PiBadge, PI_POWERED_LABEL } from '../../components/ui/PiBadge';
@@ -236,10 +238,11 @@ export default function WebListingDetailScreen() {
     }
     // Parity with native ExploreScreen.toggleSave: saving needs the Silver profile tier.
     if (!guardProfileGate('save_listing')) return;
-    if (!isSaved(property.id)) recordQuickMatchListing(property.id);
-    await toggle(property.id);
-    notify(isSaved(property.id) ? 'Removed from saved' : 'Saved to your list');
-  }, [property, isSaved, toggle]);
+    const wasSaved = isSaved(property.id);
+    if (!wasSaved) recordQuickMatchListing(property.id);
+    const done = await saveWithGroupChoice({ userId: authUser.id, listingId: property.id, isSaved: wasSaved, toggle: () => toggle(property.id) });
+    if (done !== false) notify(wasSaved ? 'Removed from saved' : 'Saved to your list');
+  }, [property, isSaved, toggle, authUser?.id]);
 
   // CTO-55: whole-unit listings use the tour request / message sheet (draft 161).
   const [aptSheet, setAptSheet] = useState<null | 'tour' | 'message'>(null);
@@ -826,6 +829,9 @@ export default function WebListingDetailScreen() {
         <Text style={st.footerText}>Share listing</Text>
         <Feather name="chevron-right" size={16} color={D3.muted} />
       </Pressable>
+      {authUser?.id && !isOwnListing ? (
+        <ShareToGroupButton listingId={property.id} listing={{ id: property.id, title: property.title, rent: (property as any).price ?? (property as any).rent, neighborhood: property.neighborhood, city: (property as any).city }} variant="row" />
+      ) : null}
       <Button label="Report this listing" onPress={openReport} variant="ghost" full />
       <Pressable onPress={openFairHousing} style={[st.footerRow, { borderBottomWidth: 0 }]} accessibilityRole="link" accessibilityLabel="Fair Housing">
         <Feather name="shield" size={16} color={D3.link} />
@@ -874,6 +880,11 @@ export default function WebListingDetailScreen() {
       )}
       {narrow && moreMenuOpen ? (
         <View style={st.moreMenu} testID="apt-detail-more-menu">
+          {authUser?.id && !isOwnListing ? (
+            <View style={[st.moreMenuItem, { paddingVertical: 0 }]}>
+              <ShareToGroupButton listingId={property.id} variant="row" />
+            </View>
+          ) : null}
           <Pressable onPress={() => { setMoreMenuOpen(false); onHideListing(); }} style={st.moreMenuItem} accessibilityRole="button" accessibilityLabel="Hide listing">
             <Feather name="eye-off" size={16} color={D3.ink} /><Text style={st.moreMenuText}>Hide listing</Text>
           </Pressable>

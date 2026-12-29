@@ -1,0 +1,51 @@
+/**
+ * Renders the listing part of a group chat message: a listing card for shared listings and for pasted
+ * rhomeapp.io listing links, plus the message text with any listing links made tappable.
+ * Returns null when the message has nothing to do with a listing, so callers render their normal bubble.
+ */
+import React from 'react';
+import { View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { GroupListingMessageCard, ListingLinkText, openListing } from './GroupListingMessageCard';
+import { isListingShareText, listingIdsInText, sharedListingIdOf, splitListingLinks, LISTING_SHARE_KIND } from '../../utils/groupListingShare';
+
+export function useListingMessageParts(message: { content?: string | null; metadata?: any } | null | undefined) {
+  const listingId = sharedListingIdOf(message);
+  const linked = listingIdsInText(message?.content);
+  const isShare = message?.metadata?.kind === LISTING_SHARE_KIND;
+  return { listingId, linked, isShare };
+}
+
+export function GroupListingMessageBlock({
+  message, groupId, viewerId, isMe, textColor, canShortlist = true,
+}: {
+  message: { content?: string | null; metadata?: any };
+  groupId: string | null;
+  viewerId: string | null | undefined;
+  isMe: boolean;
+  textColor: string;
+  canShortlist?: boolean;
+}) {
+  const navigation = useNavigation<any>();
+  const { listingId, linked, isShare } = useListingMessageParts(message);
+  if (!listingId) return null;
+  const content = String(message.content ?? '');
+  const onlyLink = linked.length === 1 && content.trim().replace(/[.,!]$/, '') === splitListingLinks(content).find((x) => x.type === 'link')?.text;
+  const hideText = isShare ? isListingShareText(content) || !content.trim() : onlyLink;
+  const extraIds = linked.filter((id) => id !== listingId).slice(0, 2);
+  return (
+    <View style={{ gap: 6, alignItems: isMe ? 'flex-end' : 'flex-start', maxWidth: '100%' }} testID="group-listing-message">
+      {!hideText ? (
+        <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: isMe ? '#FF5A4A' : '#FFFFFF', maxWidth: 300 }}>
+          <ListingLinkText segments={splitListingLinks(content)} color={textColor} onOpen={(id) => openListing(navigation, id)} />
+        </View>
+      ) : null}
+      <GroupListingMessageCard listingId={listingId} groupId={groupId} viewerId={viewerId} canShortlist={canShortlist} />
+      {extraIds.map((id) => (
+        <GroupListingMessageCard key={id} listingId={id} groupId={groupId} viewerId={viewerId} canShortlist={canShortlist} />
+      ))}
+    </View>
+  );
+}
+
+export default GroupListingMessageBlock;

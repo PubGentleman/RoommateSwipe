@@ -6,6 +6,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { C, R, Badge, WebPage } from './_shell';
 import { useWebListings } from './_listings';
 import { useSavedListings } from './hooks/useSavedListings';
+import { ShareToGroupButton } from '../../components/groupShare/ShareToGroupButton';
 import WebTransitRow from '../../components/web/WebTransitRow';
 import WebWalkScoreRow from '../../components/web/WebWalkScoreRow';
 import { useMyTransit } from '../../hooks/useMyTransit';
@@ -98,6 +99,9 @@ export default function WebSavedListingsScreen() {
                 <ApartmentFitRow result={myFit.fitFor(l)} compact ink={C.ink2} muted={C.ink3} onPressPrompt={() => { try { nav.navigate('WebApartmentPreferences' as any); } catch { /* no-op */ } }} />
                 {(() => { const t = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit); return <WebTransitRow view={t.view} myLines={myTransit.preferredLines} commuteMin={t.commuteMin} commuteApprox={t.commuteApprox} accent={C.primary} ink={C.ink2} muted={C.ink3} />; })()}
                 <WebWalkScoreRow walkScore={l.walkScore} transitScore={l.transitScore} meta={l.walkScoreMeta} ink={C.ink2} muted={C.ink3} />
+                <View style={{ marginTop: 8 }}>
+                  <ShareToGroupButton listingId={l.id} listing={{ id: l.id, title: l.title, rent: (l as any).rent ?? null, neighborhood: l.neighborhood }} variant="pill" />
+                </View>
               </View>
             </Pressable>
           ))}

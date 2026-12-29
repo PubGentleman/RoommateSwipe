@@ -38,6 +38,11 @@ import { formatGroupInvitePreview, hasUnresolvedPendingInvite, supersededInviteC
 import { fetchRoomLabelForListingUsers } from '../../services/listingRoomsService';
 
 import { palette } from '../../constants/tokens';
+import { GroupListingMessageBlock } from '../../components/groupShare/GroupListingMessageBlock';
+import { GroupChatListingPicker } from '../../components/groupShare/GroupChatListingPicker';
+import { Feather } from '@expo/vector-icons';
+import { sharedListingIdOf, splitListingLinks, hasListingLink } from '../../utils/groupListingShare';
+import { ListingLinkText, openListing } from '../../components/groupShare/GroupListingMessageCard';
 type Conversation = {
   matchId: string;
   matchType?: string | null;
@@ -72,8 +77,8 @@ type DBMessage = {
   metadata?: any;
 };
 
-function groupRowToDB(m: { id: string; groupId: string; senderId: string; senderName?: string; content: string; createdAt: string; messageType?: string }): DBMessage {
-  return { id: m.id, match_id: 'group-' + m.groupId, sender_id: m.senderId, sender_name: m.senderName, content: m.content, created_at: m.createdAt, message_type: m.messageType || 'text' };
+function groupRowToDB(m: { id: string; groupId: string; senderId: string; senderName?: string; content: string; createdAt: string; messageType?: string; metadata?: any }): DBMessage {
+  return { id: m.id, match_id: 'group-' + m.groupId, sender_id: m.senderId, sender_name: m.senderName, content: m.content, created_at: m.createdAt, message_type: m.messageType || 'text', metadata: m.metadata || undefined };
 }
 
 const byNewest = (a: { lastMessageAt?: string | null }, b: { lastMessageAt?: string | null }) =>
@@ -150,6 +155,7 @@ export default function WebMessagesScreen() {
   const [msgError, setMsgError] = useState<string | null>(null);
 
   const [draft, setDraft] = useState('');
+  const [listingPickerOpen, setListingPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
 
   const scrollRef = useRef<ScrollView | null>(null);
@@ -829,6 +835,20 @@ export default function WebMessagesScreen() {
                   }
                   const isMe = m.sender_id === user.id;
                   const senderLabel = activeGroupId && !isMe ? (m.sender_name || 'Member') : null;
+                  if (activeGroupId && sharedListingIdOf(m)) {
+                    return (
+                      <View key={m.id} style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', marginBottom: 16, gap: 12 }}>
+                        {!isMe ? (
+                          <Avatar initials={initialsFor(senderLabel || 'Member')} size={32} gradient={pickGradient(m.sender_id)} />
+                        ) : null}
+                        <View style={{ maxWidth: '82%' as any, width: 300, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+                          {senderLabel ? <Text style={s.senderName} testID="group-msg-sender">{senderLabel}</Text> : null}
+                          <GroupListingMessageBlock message={m} groupId={activeGroupId} viewerId={user.id} isMe={isMe} textColor={C.ink} canShortlist={!activeConv.isInquiryThread} />
+                          <Text style={[s.bubbleTime, { marginTop: 4 }]}>{formatBubbleTime(m.created_at)}</Text>
+                        </View>
+                      </View>
+                    );
+                  }
                   return (
                     <Bubble
                       key={m.id}
@@ -842,7 +862,9 @@ export default function WebMessagesScreen() {
                       ) : undefined}
                     >
                       {senderLabel ? <Text style={s.senderName} testID="group-msg-sender">{senderLabel + '\n'}</Text> : null}
-                      {m.content}
+                      {hasListingLink(m.content) ? (
+                        <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? C.onPrimary : C.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                      ) : m.content}
                       <Text style={[s.bubbleTime, isMe ? { color: 'rgba(17,17,17,0.72)' } : null]}>
                         {formatBubbleTime(m.created_at)}
                       </Text>
@@ -853,6 +875,11 @@ export default function WebMessagesScreen() {
             </ScrollView>
 
             <View style={s.composer}>
+              {activeGroupId && !activeConv.isInquiryThread ? (
+                <Pressable onPress={() => setListingPickerOpen(true)} accessibilityRole="button" accessibilityLabel="Share an apartment" testID="group-chat-share-apartment" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF1EF' }}>
+                  <Feather name="home" size={20} color="#111111" />
+                </Pressable>
+              ) : null}
               <TextInput
                 ref={inputRef}
                 value={draft}
@@ -910,6 +937,9 @@ export default function WebMessagesScreen() {
       onReport={onReport}
       onBlock={onBlock}
     />
+      {listingPickerOpen && activeGroupId ? (
+        <GroupChatListingPicker visible={listingPickerOpen} groupId={activeGroupId} groupName={(activeConv as any)?.groupName || null} onClose={() => setListingPickerOpen(false)} onSent={() => { if (activeGroupId && activeMatchId) void reloadGroupMessages(activeGroupId, activeMatchId); }} />
+      ) : null}
     </MessagesShell>
   );
 }
@@ -989,4 +1019,5 @@ const s = StyleSheet.create({
   counter: { fontSize: 14, color: C.ink3, minWidth: 56, textAlign: 'right' },
   safetyBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, minHeight: 36, justifyContent: 'center' },
   safetyBtnText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
+
 });

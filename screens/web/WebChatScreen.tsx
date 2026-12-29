@@ -28,6 +28,10 @@ import { hasUnresolvedPendingInvite, supersededInviteCardIds, type InviteStatus 
 import { fetchRoomLabelForListingUsers } from '../../services/listingRoomsService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
 import { chatReportDetails, isAlreadyBlockedError } from '../../utils/chatSafety';
+import { GroupListingMessageBlock } from '../../components/groupShare/GroupListingMessageBlock';
+import { GroupChatListingPicker } from '../../components/groupShare/GroupChatListingPicker';
+import { sharedListingIdOf, splitListingLinks, hasListingLink } from '../../utils/groupListingShare';
+import { ListingLinkText } from '../../components/groupShare/GroupListingMessageCard';
 import { WebSafeChatBanner } from '../../components/WebChatSafety';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages } from '../../services/groupService';
 import { groupIdForChat } from '../../utils/chatRoute';
@@ -84,8 +88,8 @@ function bubbleTime(iso: string) {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-function groupRowToDB(m: { id: string; groupId: string; senderId: string; content: string; createdAt: string; messageType?: string }): DBMessage {
-  return { id: m.id, match_id: m.groupId, sender_id: m.senderId, content: m.content, created_at: m.createdAt, message_type: m.messageType || 'text' };
+function groupRowToDB(m: { id: string; groupId: string; senderId: string; content: string; createdAt: string; messageType?: string; metadata?: any }): DBMessage {
+  return { id: m.id, match_id: m.groupId, sender_id: m.senderId, content: m.content, created_at: m.createdAt, message_type: m.messageType || 'text', metadata: m.metadata || undefined };
 }
 
 export default function WebChatScreen() {
@@ -143,6 +147,7 @@ export default function WebChatScreen() {
     fetchMyProfileRow().then(({ data }) => setMyPiProfile(data ?? null)).catch(() => undefined);
   }, [user?.id]);
   const [sending, setSending] = useState(false);
+  const [listingPickerOpen, setListingPickerOpen] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
   const inputRef = useRef<TextInput | null>(null);
   // Paid renter plans: roommate chats need Plus/Elite while RENTER_PAYWALL_ENABLED is ON (host / inquiry chats never locked).
@@ -488,9 +493,17 @@ export default function WebChatScreen() {
             const showVisitCal = m.message_type === 'visit_request' && ['confirmed', 'accepted'].includes(aptMeta?.status);
             return (
               <View key={m.id} style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                {chatGroupId && sharedListingIdOf(m) ? (
+                  <GroupListingMessageBlock message={m} groupId={chatGroupId} viewerId={user.id} isMe={isMe} textColor={C.ink} canShortlist={!route?.params?.inquiryGroup} />
+                ) : (
                 <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem]}>
+                  {hasListingLink(m.content) ? (
+                    <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? C.onPrimary : C.ink} onOpen={(lid) => { try { navigation.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                  ) : (
                   <Text style={{ fontSize: 14, color: isMe ? C.onPrimary : C.ink, lineHeight: 20 }}>{chatLock.display(m.content, isMe)}</Text>
+                  )}
                 </View>
+                )}
                 {showTourCard ? <ChatTourCard inquiryId={aptMeta.inquiry_id} /> : null}
                 {showVisitCal ? <ChatVisitCalendarActions message={m} /> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
@@ -523,6 +536,11 @@ export default function WebChatScreen() {
           onPrefill={(text) => setDraft(text)}
         />
         <View style={s.composer}>
+          {chatGroupId && !route?.params?.inquiryGroup ? (
+            <Pressable onPress={() => setListingPickerOpen(true)} accessibilityRole="button" accessibilityLabel="Share an apartment" testID="group-chat-share-apartment" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF1EF' }}>
+              <Feather name="home" size={20} color="#111111" />
+            </Pressable>
+          ) : null}
           <TextInput
             ref={inputRef}
             value={draft}
@@ -555,6 +573,9 @@ export default function WebChatScreen() {
         </>
         )}
       </View>
+      {listingPickerOpen && chatGroupId ? (
+        <GroupChatListingPicker visible={listingPickerOpen} groupId={chatGroupId} groupName={null} onClose={() => setListingPickerOpen(false)} onSent={() => { if (chatGroupId) getGroupMessages(chatGroupId, { limit: 100 }).then(rows => setMessages(rows.map(groupRowToDB))).catch(() => {}); }} />
+      ) : null}
       <ReportBlockSheet
         visible={safetyOpen && !!otherUserId}
         onClose={closeSafety}

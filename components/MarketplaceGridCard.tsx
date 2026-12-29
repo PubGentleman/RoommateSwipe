@@ -28,6 +28,7 @@ export interface MarketplaceGridCardProps {
   onPiPress?: () => void;
   onShortlistPress?: () => void;
   isDark?: boolean;
+  onCopyLink?: (listing: any) => void;
   /** When set, overrides the card's own check of whether this listing can be shared with a group. */
   groupEligible?: boolean;
 }
@@ -35,7 +36,7 @@ export interface MarketplaceGridCardProps {
 /** Native grid card: the shared A1 apartment card (Design Batch 1). */
 export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
   item, cardWidth, photoHeight, isSaved, isShortlisted = false, canShortlist = false, shortlistBusy = false,
-  onPress, onSavePress, onInterestedPress, onTourPress, isInterested = false, onShortlistPress, isDark = false, groupEligible,
+  onPress, onSavePress, onInterestedPress, onTourPress, isInterested = false, onShortlistPress, isDark = false, groupEligible, onCopyLink,
 }) => {
   const P = apartmentDetailD3(isDark);
   const data = a1FromProperty(item, ROOMS_FOR_RENT_ENABLED ? roomsCardPrice(item) : null);
@@ -43,6 +44,7 @@ export const MarketplaceGridCard: React.FC<MarketplaceGridCardProps> = ({
   const showShortlist = !!canShortlist && !!onShortlistPress && (groupEligible ?? listingEligibleForGroup(item as any));
   return (
     <A1ApartmentCard
+      onCopyLink={onCopyLink}
       data={data}
       isDark={isDark}
       saved={isSaved}
