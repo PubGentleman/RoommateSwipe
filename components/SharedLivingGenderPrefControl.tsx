@@ -10,6 +10,7 @@ import {
   LIVE_IN_ATTESTATION_TEXT,
   RENTER_GENDER_PREF_HELPER,
   RENTER_GENDER_PREF_LABEL,
+  SHARED_LIVING_CORAL,
   decodeGenderPrefToChips,
   formatSharedHomePreferenceChip,
   getGenderPrefChips,
