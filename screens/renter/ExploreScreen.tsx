@@ -1589,7 +1589,7 @@ const NativeExploreScreen = () => {
       // Rooms for rent: a listing fits when any open room fits (not the whole-unit total).
       filtered = filtered.filter(p => (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) ? anyRoomInBudget(p.rooms, filters.minPrice, null) : p.price >= filters.minPrice!);
     }
-    if (filters.maxPrice !== undefined) {
+    if (filters.maxPrice !== undefined && phraseFilters.maxPrice == null) {
       filtered = filtered.filter(p => (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) ? anyRoomInBudget(p.rooms, null, filters.maxPrice) : p.price <= filters.maxPrice!);
     }
     if (filters.minBedrooms !== undefined) {
@@ -1619,7 +1619,7 @@ const NativeExploreScreen = () => {
       filtered = filtered.filter(p => leaseTypeFilter.includes(leaseKindOf((p as any).propertyType)));
     }
 
-    if (activeQuickFilters.has('under2k')) {
+    if (activeQuickFilters.has('under2k') && phraseFilters.maxPrice == null) {
       filtered = filtered.filter(p => {
         // Rooms for rent: a listing priced room by room matches when ANY open room is $2,000 or less (not the total).
         if (ROOMS_FOR_RENT_ENABLED && p.rooms?.length) return anyRoomInBudget(p.rooms, null, 2000);
@@ -2001,7 +2001,7 @@ const NativeExploreScreen = () => {
 
   const advancedFilterChips = useMemo(() => {
     const chips: { label: string; key: keyof AdvancedPropertyFilter }[] = [];
-    if (filters.maxPrice) chips.push({ label: `Under $${(filters.maxPrice / 1000).toFixed(1)}k`, key: 'maxPrice' });
+    if (filters.maxPrice && parsePlacesSearchPhrases(searchQuery).maxPrice == null) chips.push({ label: `Under $${(filters.maxPrice / 1000).toFixed(1)}k`, key: 'maxPrice' });
     if (filters.minPrice) chips.push({ label: `$${(filters.minPrice / 1000).toFixed(1)}k+`, key: 'minPrice' });
     if (filters.minBedrooms !== undefined) chips.push({ label: `${filters.minBedrooms === 0 ? 'Studio' : filters.minBedrooms + '+ BR'}`, key: 'minBedrooms' });
     if (filters.transitLines?.length) chips.push({ label: `${filters.transitLines.join(', ')} train`, key: 'transitLines' });
@@ -2021,7 +2021,7 @@ const NativeExploreScreen = () => {
     if (filters.moveInDateStart || filters.moveInDateEnd) chips.push({ label: 'Move-in date', key: 'moveInDateStart' });
     if (filters.sortBy && filters.sortBy !== 'relevance') chips.push({ label: filters.sortBy === 'fit' ? 'Sort: Sorted by Fit' : `Sort: ${filters.sortBy.replace('_', ' ')}`, key: 'sortBy' });
     return chips;
-  }, [filters]);
+  }, [filters, searchQuery]);
 
   const toggleAmenity = (amenity: string) => {
     const current = tempFilters.amenities || [];
@@ -2792,7 +2792,7 @@ const NativeExploreScreen = () => {
               </Pressable>
             </View>
           ))}
-                    {Array.from(activeQuickFilters).map((k) => {
+                    {Array.from(activeQuickFilters).filter((k) => !(k === 'under2k' && nativePhrasePills.some((pill) => pill.key === 'maxPrice'))).map((k) => {
             const label = QUICK_FILTERS.find((f) => f.key === k)?.label ?? (k === 'lease' ? 'Lease' : k === 'sublet' ? 'Sublet' : k);
             return (
               <View key={'quick-' + k} style={styles.activeChip}>

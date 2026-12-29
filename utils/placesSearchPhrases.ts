@@ -138,3 +138,17 @@ export function placesSearchText(raw: string | null | undefined): string {
   const p = parsePlacesSearchPhrases(raw);
   return p.hasFilters ? p.rest : String(raw ?? '');
 }
+
+/**
+ * A typed price phrase overrides the saved / advanced max price (and the "Under $2k" quick filter) for this search only.
+ * The saved values are never changed, so removing the typed price phrase restores them.
+ */
+export function resolvePlacesMaxPrice(savedMax: number | null | undefined, typedMax: number | null | undefined): number | null {
+  if (typedMax != null) return typedMax;
+  return savedMax ?? null;
+}
+
+/** True while a typed price phrase is overriding the stored price filters. */
+export function hasTypedPriceOverride(raw: string | null | undefined): boolean {
+  return parsePlacesSearchPhrases(raw).maxPrice != null;
+}
