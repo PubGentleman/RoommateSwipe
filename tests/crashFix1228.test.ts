@@ -141,14 +141,17 @@ describe('Blocking overlay: host dashboard "Create Your First Listing" coach mar
     expect(src).not.toContain('dashboardTour.startTour()');
   });
 
-  it('dismisses the coach mark if it is ever showing while the host has listings', () => {
-    const src = read('screens/host/HostDashboardScreen.tsx');
-    expect(src).toContain('const hostHasListing = listings.length > 0;');
-    expect(src).toMatch(/if \(hostHasListing && dashboardTour\.showTour\) \{\s*dashboardTour\.completeTour\(\);/);
+  it('D3 dashboard replaces the blocking coach mark with the setup checklist', () => {
+    for (const f of ['screens/host/HostDashboardScreen.tsx', 'components/host/HostDashboardD3.tsx']) {
+      expect(read(f), f).not.toMatch(/useTourSetup|CoachMark|dashboardTour/);
+    }
+    expect(read('components/host/HostDashboardD3.tsx')).toContain('Setup · {setupChecklist.completedCount} of {setupChecklist.totalSteps} complete');
   });
 
   it('web host dashboard has no coach-mark tour, and native web entry delegates to it', () => {
     expect(read('screens/web/WebHostDashboardScreen.tsx')).not.toMatch(/useTourSetup|CoachMark/);
-    expect(read('screens/host/HostDashboardScreen.tsx')).toContain("if (Platform.OS === 'web') return <WebHostDashboardScreen />;");
+    expect(read('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3 useWebRoutes={false} />');
+    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3 useWebRoutes={true} />');
+    expect(read('components/host/HostDashboardD3.tsx')).not.toMatch(/useTourSetup|CoachMark/);
   });
 });

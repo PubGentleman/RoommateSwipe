@@ -25,6 +25,7 @@ import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages, markGroup
 import { supabase } from '../../lib/supabase';
 import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
+import { HOST_D3, filterHostMessages, type HostMessageFilter } from '../../utils/hostTabsD3';
 import { ReportBlockSheet } from '../../components/ReportBlockSheet';
 import { reportUser, blockUser, getBlockedUserIds, reportGroup } from '../../services/moderationService';
 import { MESSAGE_MAX_LENGTH, charactersLeft, checkMessageText } from '../../utils/messageLimits';
@@ -159,6 +160,8 @@ export default function WebMessagesScreen() {
   const [draft, setDraft] = useState('');
   const [listingPickerOpen, setListingPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const isHostViewer = isHostSide(resolveAppRole(user));
+  const [hostFilter, setHostFilter] = useState<HostMessageFilter>('all');
 
   const scrollRef = useRef<ScrollView | null>(null);
   const inputRef = useRef<TextInput | null>(null);
@@ -459,16 +462,16 @@ export default function WebMessagesScreen() {
 
   const visibleConversations = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return conversations.filter((c) => {
+    const base = isHostViewer ? filterHostMessages(conversations, hostFilter) : conversations;
+    return base.filter((c) => {
       const name = displayNameOf(c.participant, '') || c.participant?.name || '';
       if (q && !name.toLowerCase().includes(q)) return false;
-      if (tab === 'all') return true;
+      if (isHostViewer || tab === 'all') return true;
       if (tab === 'hosts') return !!(c.hostId || c.isInquiryThread || c.isSoloInquiry || c.listingTitle);
       if (tab === 'groups') return !!c.groupId;
-      // 'roommates' = mutual / cold matches that aren't host inquiries or group threads
       return !c.hostId && !c.groupId && !c.isInquiryThread && !c.isSoloInquiry;
     });
-  }, [conversations, search, tab]);
+  }, [conversations, search, tab, isHostViewer, hostFilter]);
 
   const [hydratedListingTitles, setHydratedListingTitles] = useState<Record<string, string>>({});
   const [activeRoomLabel, setActiveRoomLabel] = useState<string | null>(null);
@@ -632,7 +635,30 @@ export default function WebMessagesScreen() {
           />
         </View>
 
-        {/* CTO-63: one inbox (no filter tabs), same as the phone; each row has a tag. */}
+        {isHostViewer ? (
+          <View style={s.hostSegmentRow} accessibilityRole="tablist" accessibilityLabel="Message filters" testID="host-messages-filters">
+            {([
+              { key: 'all', label: 'All' },
+              { key: 'inquiries', label: 'Inquiries' },
+              { key: 'matches', label: 'Matches' },
+              { key: 'groups', label: 'Groups' },
+            ] as const).map((item) => {
+              const on = hostFilter === item.key;
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => setHostFilter(item.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  testID={'host-messages-filter-' + item.key}
+                  style={[s.hostSegmentBtn, on && s.hostSegmentBtnOn]}
+                >
+                  <Text style={[s.hostSegmentText, on && s.hostSegmentTextOn]} numberOfLines={1}>{item.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         <RenterInvitesPanel compact />
         <ScrollView style={{ flex: 1 }}>
@@ -885,7 +911,7 @@ export default function WebMessagesScreen() {
                 ref={inputRef}
                 value={draft}
                 onChangeText={setDraft}
-                placeholder="Type a message..."
+                placeholder={isHostViewer ? 'Write a message' : 'Type a message...'}
                 placeholderTextColor={C.ink4}
                 style={s.composerInput}
                 onSubmitEditing={send}
@@ -907,9 +933,18 @@ export default function WebMessagesScreen() {
                 {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
                 testID="chat-send"
               >
-                <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>
+                {isHostViewer ? (
+                  <Feather name="send" size={18} color={HOST_D3.inkOnCoral} />
+                ) : (
+                  <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: 14 }}>{sending ? 'Sending…' : 'Send'}</Text>
+                )}
               </Pressable>
             </View>
+            {isHostViewer ? (
+              <View style={s.rhomeTipBar} testID="messages-rhome-tip">
+                <Text style={s.rhomeTipText}>Keep messages and applications inside Rhome</Text>
+              </View>
+            ) : null}
           </>
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
@@ -972,6 +1007,13 @@ const s = StyleSheet.create({
     backgroundColor: C.bg2, fontSize: 16, color: C.ink,
     ...(({ outlineStyle: 'none' } as any)),
   },
+  hostSegmentRow: { flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: HOST_D3.border, backgroundColor: HOST_D3.card },
+  hostSegmentBtn: { flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, backgroundColor: HOST_D3.canvas },
+  hostSegmentBtnOn: { backgroundColor: HOST_D3.coral },
+  hostSegmentText: { fontSize: 14, fontWeight: '600', color: HOST_D3.secondary },
+  hostSegmentTextOn: { color: HOST_D3.inkOnCoral, fontWeight: '800' },
+  rhomeTipBar: { paddingHorizontal: 16, paddingVertical: 6, backgroundColor: HOST_D3.card, borderTopWidth: 1, borderTopColor: HOST_D3.hairline, alignItems: 'center' },
+  rhomeTipText: { fontSize: 14, color: HOST_D3.secondary },
   filterTabs: { flexDirection: 'row', gap: 4, padding: 12, borderBottomWidth: 1, borderBottomColor: C.line },
   filterTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   filterTabActive: { backgroundColor: C.primaryLight },

@@ -102,7 +102,11 @@ describe('#2 host-facing renter payloads exclude age/birthday/occupation/what_i_
   });
 
   it('host, agent and company renter queries use the host-safe profile columns', () => {
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('USER_WITH_PROFILE_HOST_SAFE_SELECT');
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    const hostDeck = read('components/host/HostRoommatesDeckD3.tsx');
+    const hostSelect = hostDeck.slice(hostDeck.indexOf('const HOST_DECK_SELECT'), hostDeck.indexOf('interface HostListingOption'));
+    expect(hostSelect).toContain('profile:profiles(');
+    expect(hostSelect).not.toMatch(/\b(age|birthday|occupation|what_i_do|zodiac_sign|gender)\b/);
     const agent = read('services/agentMatchmakerService.ts');
     expect(agent).not.toContain('PROFILE_HOST_VIEW_SELECT');
     expect((agent.match(/PROFILE_HOST_SAFE_SELECT/g) || []).length).toBeGreaterThanOrEqual(4);

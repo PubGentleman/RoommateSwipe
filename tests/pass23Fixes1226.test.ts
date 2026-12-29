@@ -99,9 +99,11 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
     expect(explore).toContain(".from('interest_cards')");
 
     const hostDash = read('screens/host/HostDashboardScreen.tsx');
-    expect(hostDash).toContain("import { BETA_MODE } from '../../constants/betaConfig';");
-    expect(hostDash).toContain('if (isOnFreeTier && !BETA_MODE)');
-    expect(hostDash).toContain('{showUpgradeBanner && !BETA_MODE ? (');
+    expect(hostDash).toContain('<HostDashboardD3');
+    const dash = read('components/host/HostDashboardD3.tsx');
+    // D3 removes upgrade banners entirely, including during beta.
+    expect(dash).not.toMatch(/showUpgradeBanner|Upgrade to unlock|Upgrade your plan|Boosts off during beta/);
+    expect(dash).toContain('Group claims · {claimsUsed} of {claimsLimit} used this month');
   });
 
   it('12. Pi freeform Q&A strips default-false smoking from prompt and scrubs hallucinated non-smoker claims', async () => {

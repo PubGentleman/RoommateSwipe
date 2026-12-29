@@ -318,7 +318,12 @@ describe('Pi Matchmaker: Smart question timing & 4-surface wiring', () => {
     expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('persistPiSwipeSignal');
     expect(read('screens/renter/RoommatesScreen.tsx')).toContain('piOrderSwipeDeck');
     expect(read('screens/renter/RoommatesScreen.tsx')).toContain('persistPiSwipeSignal');
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<QuickMatchQuestionPrompt surface="host_renters"');
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    const hostDeck = read('components/host/HostRoommatesDeckD3.tsx');
+    expect(hostDeck).toContain('return (b.matchScore ?? 0) - (a.matchScore ?? 0);');
+    expect(hostDeck).toContain("recordSwipeAction(");
+    // D3 keeps the swipe card above the fold, without an extra prompt over the deck.
+    expect(hostDeck).not.toContain('<QuickMatchQuestionPrompt');
     expect(read('screens/host/BrowseRentersScreen.tsx')).toContain('<QuickMatchQuestionPrompt surface="host_renters"');
   });
 });

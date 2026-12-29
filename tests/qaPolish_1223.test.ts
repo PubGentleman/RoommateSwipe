@@ -161,8 +161,11 @@ describe('QA Polish Batch (Dec 23, 2026)', () => {
     expect(chat).toContain('const nameReady = !loading || !!conv?.participant;');
     expect(chat).toContain('beforeunload');
 
-    const dash = src('screens/web/WebHostDashboardScreen.tsx');
-    expect(dash).toContain('Listing setup & tips');
+    expect(src('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const dash = src('components/host/HostDashboardD3.tsx');
+    expect(dash).toContain('Setup · {setupChecklist.completedCount} of {setupChecklist.totalSteps} complete');
+    expect(dash).toContain('computeHostSetupChecklist(user, listings.map((l) => l.raw))');
+    expect(dash).not.toContain('Listing setup & tips');
     expect(dash).not.toContain('Setup progress ·');
 
     const myGroup = src('screens/web/WebMyGroupScreen.tsx');

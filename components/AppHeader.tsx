@@ -9,6 +9,7 @@ import { RhomeLogo } from './RhomeLogo';
 import { useTheme } from '../hooks/useTheme';
 import { useDiscoverEmbedded } from '../contexts/DiscoverEmbedContext';
 import { useNativeRenterShell } from './NativeRenterChrome';
+import { useHostMobileShell } from './host/HostChrome';
 
 const DESKTOP_MAX_WIDTH = 1200;
 
@@ -42,6 +43,7 @@ export function AppHeader({
   const isDiscoverEmbedded = useDiscoverEmbedded();
   const isDesktop = Platform.OS === 'web' && width >= 768;
   const inRenterShell = useNativeRenterShell();
+  const inHostShell = useHostMobileShell();
 
   const handleBack = () => {
     if (onBack) {
@@ -74,7 +76,7 @@ export function AppHeader({
   if (Platform.OS === 'web') return null;
   // CTO-168: the native renter shell draws the logo / title / Pi top bar above every root tab screen, so a root tab
   // screen's own tab header would duplicate it. Pushed screens (back button) keep their header.
-  if (inRenterShell && mode === 'tab') {
+  if ((inRenterShell || inHostShell) && mode === 'tab') {
     const st = navigation.getState?.();
     if (!st || (st.index ?? 0) === 0) return null;
   }

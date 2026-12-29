@@ -257,7 +257,9 @@ describe('server side: candidate queries and Edge Functions', () => {
     expect(src).not.toMatch(/\.eq\('role', 'renter'\)/);
   });
   it('host-side screens are unchanged (Browse renters stays renters only)', () => {
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toMatch(/\.eq\('role', 'renter'\)/);
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    expect(read('components/host/HostRoommatesDeckD3.tsx')).toMatch(/\.eq\('role', 'renter'\)/);
+    expect(read('components/host/HostRoommatesDeckD3.tsx')).not.toContain("roommate_profile_visible");
     expect(read('supabase/functions/pi-host-matchmaker/index.ts')).toMatch(/\.eq\('role', 'renter'\)/);
   });
 });

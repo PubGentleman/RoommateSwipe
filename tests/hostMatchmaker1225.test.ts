@@ -195,9 +195,11 @@ describe('honest thin inventory', () => {
 describe('UI wiring', () => {
   const root = path.resolve(__dirname, '..');
   it('both Browse Renters screens render the amber Host Matchmaker picks', () => {
-    for (const f of ['screens/host/BrowseRentersScreen.tsx', 'screens/web/host/WebHostBrowseRentersScreen.tsx']) {
-      expect(readFileSync(path.join(root, f), 'utf8')).toContain('<HostMatchmakerPicks');
-    }
+    expect(readFileSync(path.join(root, 'screens/host/BrowseRentersScreen.tsx'), 'utf8')).toContain('<HostMatchmakerPicks');
+    expect(readFileSync(path.join(root, 'screens/web/host/WebHostBrowseRentersScreen.tsx'), 'utf8')).toContain('<HostRoommatesDeckD3');
+    const deck = readFileSync(path.join(root, 'components/host/HostRoommatesDeckD3.tsx'), 'utf8');
+    expect(deck).not.toMatch(/#FFB000|<HostMatchmakerPicks/i);
+    expect(deck).toContain('{currentCard.matchScore}% match');
     const ui = readFileSync(path.join(root, 'components/pi/HostMatchmakerPicks.tsx'), 'utf8');
     expect(ui).toContain('#FFB000');
     expect(ui).not.toMatch(/#6D28D9/i);

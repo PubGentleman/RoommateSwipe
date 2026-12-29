@@ -6,12 +6,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1', role: 'renter', profileData: {} }, updateUser: () => {} }) }));
 vi.mock('@react-navigation/native', () => ({
+  createNavigationContainerRef: () => ({ current: null, isReady: () => false, navigate: () => {}, getCurrentRoute: () => undefined }),
   useNavigation: () => ({ navigate: () => {}, goBack: () => {}, getParent: () => null }),
   useRoute: () => ({ params: {} }),
   useFocusEffect: () => {},
   useIsFocused: () => true,
 }));
 vi.mock('../components/WebBrandLogo', () => ({ WebBrandLogo: () => null }));
+vi.mock('../components/host/HostChrome', () => ({ useHostMobileShell: () => ({ active: false, openDrawer: () => {} }), HostTopBar: () => null }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../components/RhomeLogo', () => ({ RhomeLogo: () => null }));
 vi.mock('expo-image', () => ({ Image: () => null }));

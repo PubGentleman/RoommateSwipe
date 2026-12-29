@@ -1,3 +1,5 @@
+import d3Fs from 'fs';
+import d3Path from 'path';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import {
@@ -68,8 +70,14 @@ describe('host analytics tiers', () => {
   it('dashboard usage card links to analytics with the plan summary', () => {
     expect(analyticsRowDetail({ hostSubscription: { plan: 'free' } })).toBe('Host Free: last 7 days');
     expect(analyticsRowDetail({ hostType: 'agent' })).toBe('Your listing performance');
-    expect(read('screens/host/HostDashboardScreen.tsx')).toContain("t === 'analytics' ? 'Analytics'");
-    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain("t === 'analytics' ? 'WebHostAnalytics'");
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(read('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const dash = file('components/host/HostDashboardD3.tsx');
+    expect(dash).toContain('loadHostPlanUsage(user)');
+    expect(dash).toContain('Group claims · {claimsUsed} of {claimsLimit} used this month');
+    expect(dash).toContain("navigation.navigate('WebHostPricing' as any)");
+    expect(dash).toContain("navigation.navigate('HostSubscription' as any)");
   });
   it('app and web screens gate the same way', () => {
     const app = read('screens/host/HostAnalyticsScreen.tsx');

@@ -14,6 +14,10 @@ import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../component
 import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
+import { HostMobileShellProvider } from '../components/host/HostChrome';
+import { HostRoommatesDeckD3 } from '../components/host/HostRoommatesDeckD3';
+import { HostGroupsDeckD3 } from '../components/host/HostGroupsDeckD3';
+import { HOST_D3 } from '../utils/hostTabsD3';
 import { MyListingsScreen } from '../screens/host/MyListingsScreen';
 import { CreateEditListingScreen } from '../screens/host/CreateEditListingScreen';
 import { HostInquiriesScreen } from '../screens/host/HostInquiriesScreen';
@@ -149,6 +153,7 @@ export type AgentGroupsStackParamList = {
 
 export type HostTabParamList = {
   Dashboard: undefined;
+  Roommates: undefined;
   Listings: undefined;
   Team: undefined;
   Groups: undefined;
@@ -274,7 +279,7 @@ const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Listings: { icon: 'home', label: HOST_TAB_LABELS.Listings },
   Inquiries: { icon: 'inbox', label: HOST_TAB_LABELS.Inquiries },
   Groups: { icon: 'users', label: 'Groups' },
-  Roommates: { icon: 'heart', label: 'Match' },
+  Roommates: { icon: 'heart', label: 'Roommates' },
   BrowseRenters: { icon: 'search', label: 'Renters' },
   AgentGroups: { icon: 'users', label: 'My Groups' },
   Messages: { icon: 'message-circle', label: 'Messages' },
@@ -316,10 +321,9 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
           const index = state.routes.indexOf(route);
           const isFocused = state.index === index;
           const config = HOST_TAB_CONFIG[route.name] || { icon: 'circle', label: route.name };
-          const color = isFocused ? theme.primary : theme.tabIconDefault;
-          // CTO-63: Messages shows unread messages; Profile keeps the notification count.
+          const color = isFocused ? HOST_D3.ink : HOST_D3.secondary;
           const badgeCount = route.name === 'Messages' ? unreadMessageCount : unreadCount;
-          const showBadge = (route.name === 'Profile' || route.name === 'Messages') && badgeCount > 0;
+          const showBadge = (route.name === 'Dashboard' || route.name === 'Messages') && badgeCount > 0;
 
           const onPress = () => {
             if (visibility) visibility.offset.value = 0;
@@ -345,9 +349,17 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
           };
 
           return (
-            <Pressable key={route.key} onPress={onPress} style={hostTabStyles.tab}>
-              <View>
-                <Feather name={config.icon as any} size={22} color={color} />
+            <Pressable
+              key={route.key}
+              onPress={onPress}
+              accessibilityRole="tab"
+              accessibilityLabel={config.label}
+              accessibilityState={{ selected: isFocused }}
+              testID={'host-tab-' + route.name.toLowerCase()}
+              style={hostTabStyles.tab}
+            >
+              <View style={[hostTabStyles.iconPill, isFocused && hostTabStyles.iconPillActive]}>
+                <Feather name={config.icon as any} size={24} color={color} />
                 {showBadge ? (
                   <View style={hostTabStyles.badge}>
                     <Text style={hostTabStyles.badgeText}>
@@ -356,7 +368,7 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
                   </View>
                 ) : null}
               </View>
-              <Text style={[hostTabStyles.label, { color }]}>{config.label}</Text>
+              <Text style={[hostTabStyles.label, { color, fontWeight: isFocused ? '700' : '600' }]}>{config.label}</Text>
             </Pressable>
           );
         })}
@@ -371,41 +383,60 @@ const hostTabStyles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
+    backgroundColor: HOST_D3.card,
+    borderTopWidth: 1,
+    borderTopColor: HOST_D3.border,
     overflow: 'hidden',
   },
   container: {
     flexDirection: 'row',
-    paddingTop: 8,
-    paddingBottom: 6,
-    paddingHorizontal: 0,
+    height: 68,
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: 4,
   },
   tab: {
     flex: 1,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
+  },
+  iconPill: {
+    width: 56,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconPillActive: {
+    backgroundColor: HOST_D3.tint,
   },
   label: {
-    fontSize: 10,
+    fontSize: 12,
+    fontWeight: '600',
     textAlign: 'center',
   },
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -10,
-    backgroundColor: '#FF4757',
-    borderRadius: 9,
+    top: -2,
+    right: 4,
+    backgroundColor: HOST_D3.coral,
+    borderRadius: 10,
     minWidth: 18,
     height: 18,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   badgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
+    color: HOST_D3.inkOnCoral,
+    fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
+    lineHeight: 14,
   },
 });
 
@@ -464,8 +495,11 @@ const HostListingsTab = () => (
 const HostInquiriesTab = () => (
   <FeatureErrorBoundary featureName="Inquiries"><DashboardStackNavigator initialRouteName="Inquiries" /></FeatureErrorBoundary>
 );
+const HostRoommatesTab = () => (
+  <FeatureErrorBoundary featureName="Roommates"><HostRoommatesDeckD3 useWebRoutes={false} /></FeatureErrorBoundary>
+);
 const HostGroupsScreenTab = () => (
-  <FeatureErrorBoundary featureName="Groups"><HostGroupsStackNavigator /></FeatureErrorBoundary>
+  <FeatureErrorBoundary featureName="Groups"><HostGroupsDeckD3 useWebRoutes={false} /></FeatureErrorBoundary>
 );
 
 const MemoHostCustomTabBar = React.memo(HostCustomTabBar);
@@ -551,27 +585,29 @@ export const HostTabNavigator = () => {
   return (
     <TabSidebarProvider active={isDesktop}>
     <TabBarVisibilityProvider>
+    <HostMobileShellProvider enabled={!isDesktop}>
     <VerificationBanner />
     <Tab.Navigator
-      initialRouteName="Listings"
+      initialRouteName="Dashboard"
       tabBar={renderTabBar}
       backBehavior="history"
       screenOptions={HOST_SCREEN_OPTIONS}
       sceneContainerStyle={sceneStyle}
     >
-      {/* Visible tabs are exactly HOST_TABS (utils/roleAccess): Dashboard, Listings, Inquiries, Messages, Profile.
-          initialRouteName stays Listings. Groups stays registered (not in the bar) so its inner screens keep working;
-          the renter-only Roommates tab is gone from the host role. */}
+      {/* D3 Host Tabs (Dec 29, 2026): 4 visible tabs in order Dashboard, Roommates, Groups, Messages.
+          Listings, Inquiries, and Profile stay registered for drawer & in-screen navigation. */}
       <Tab.Screen name="Dashboard" component={HostDashboardTab} />
+      <Tab.Screen name="Roommates" component={HostRoommatesTab} />
+      <Tab.Screen name="Groups" component={HostGroupsScreenTab} />
+      <Tab.Screen name="Messages" component={HostMessagesTab} />
       <Tab.Screen name="Listings" component={HostListingsTab} />
       <Tab.Screen name="Inquiries" component={HostInquiriesTab} />
-      <Tab.Screen name="Messages" component={HostMessagesTab} />
       <Tab.Screen name="Profile" component={HostProfileTab} />
-      <Tab.Screen name="Groups" component={HostGroupsScreenTab} />
       {user?.role === 'admin' ? (
         <Tab.Screen name="Admin" component={HostAdminTab} />
       ) : null}
     </Tab.Navigator>
+    </HostMobileShellProvider>
     </TabBarVisibilityProvider>
     </TabSidebarProvider>
   );
