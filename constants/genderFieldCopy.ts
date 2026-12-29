@@ -14,7 +14,7 @@ export function isGenderFieldValue(v: unknown): v is GenderFieldValue {
 
 export const GENDER_FIELD = {
   label: 'Gender (optional)',
-  help: "Optional. You can skip it, change it or clear it any time. If you skip it, people who chose a roommate gender preference won't see you.",
+  help: "Optional. You can skip it, change it or clear it any time. If you add it, other renters and hosts renting a room in a home they live in can see it. If you skip it, people who chose a roommate gender preference won't see you.",
   options: [
     { value: 'woman', label: 'Female' },
     { value: 'man', label: 'Male' },

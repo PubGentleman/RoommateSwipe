@@ -47,7 +47,7 @@ import { createErrorHandler } from '../utils/errorLogger';
 import { withTimeout } from '../utils/asyncHelpers';
 import { PREFERENCE_MODEL_ENABLED } from '../constants/preferenceModelFlag';
 
-import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
+import { fetchMyUserRow, fetchMyProfileRow, attachVisibleUserGenders, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
 import { filterRoommateCandidateIds } from './roommateGenderFilter';
 import { assertRenterFeature, handleRenterPaywallError, RenterPlanRequiredError, noteRenterSwipe } from './renterPaywallService';
@@ -423,6 +423,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
     } catch {}
   }
 
+  await attachVisibleUserGenders(finalDeck as any[]);
   for (const p of finalDeck) sessionSeen.add(p.id);
   return finalDeck;
 }

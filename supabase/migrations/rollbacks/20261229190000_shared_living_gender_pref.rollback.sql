@@ -1,6 +1,59 @@
 -- Rollback for 20261229190000_shared_living_gender_pref.sql
 BEGIN;
 
+-- Restore previous renter gender visibility.
+DROP FUNCTION IF EXISTS public.get_visible_user_genders(uuid[]);
+CREATE OR REPLACE FUNCTION public.live_in_host_renter_genders(p_listing_id uuid, p_renter_ids uuid[])
+ RETURNS TABLE(renter_id uuid, gender text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  me uuid := (select auth.uid());
+  htype text;
+  agent_or_company boolean;
+  opted boolean;
+begin
+  if me is null or p_listing_id is null or p_renter_ids is null or cardinality(p_renter_ids) = 0 then
+    return;
+  end if;
+  if cardinality(p_renter_ids) > 200 then
+    raise exception 'too_many_candidates' using errcode = '22023';
+  end if;
+  select coalesce(u.host_type, 'individual'), coalesce(u.role, '') in ('agent', 'company') into htype, agent_or_company from public.users u where u.id = me;
+  if htype <> 'individual' or coalesce(agent_or_company, false) then
+    return;
+  end if;
+  if not exists (
+    select 1 from public.listings l
+     where l.id = p_listing_id
+       and l.host_id = me
+       and l.host_lives_in is true
+       and l.room_type in ('room', 'shared_room')
+       and coalesce(l.listing_type, 'room') <> 'entire_apartment'
+       and l.not_publicly_assisted_attested_at is not null
+  ) then
+    return;
+  end if;
+  select coalesce(p.live_in_host_gender_opt_in, false) into opted from public.profiles p where p.user_id = me;
+  if not coalesce(opted, false) then
+    return;
+  end if;
+  return query
+    select u.id,
+           case when private.norm_self_gender(u.gender) in ('woman', 'man', 'nonbinary') then private.norm_self_gender(u.gender) else null end
+      from public.users u
+     where u.id = any (p_renter_ids)
+       and u.role = 'renter'
+       and not coalesce(u.is_deleted, false)
+       and not coalesce(u.account_restricted, false);
+end;
+$function$;
+DROP FUNCTION IF EXISTS private.host_can_see_renter_gender(uuid);
+GRANT SELECT (gender) ON public.users TO authenticated;
+
+
 -- 1. Drop new RPC and triggers
 DROP FUNCTION IF EXISTS public.filter_host_deck_candidates(uuid, uuid[]);
 DROP TRIGGER IF EXISTS trg_reports_clear_live_in_pref ON public.reports;

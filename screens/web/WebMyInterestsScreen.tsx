@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
@@ -207,6 +208,7 @@ export default function WebMyInterestsScreen() {
                       <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>{p.name}</Text>
                       {p.match > 0 ? <Badge variant="primary">{p.match}% match</Badge> : null}
                     </View>
+                    <HostRenterGender renterId={p.senderId} />
                     <Sub style={{ marginTop: 2 }}>{p.occ}</Sub>
                     <Sub style={{ fontSize: 14, marginTop: 2 }}>{p.when}</Sub>
                   </View>

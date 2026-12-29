@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
@@ -651,6 +652,7 @@ export const MessagesScreen = () => {
           </View>
         )}
         <View style={styles.inquiryConvInfo}>
+          {isHostMode ? <HostRenterGender renterId={item.participant?.id} /> : null}
           <View style={styles.inquiryConvTop}>
             <Text style={styles.inquiryConvTitle} numberOfLines={1}>
               {item.listingTitle || 'Listing Inquiry'}
@@ -697,6 +699,7 @@ export const MessagesScreen = () => {
           </View>
         )}
         <View style={styles.inquiryConvInfo}>
+          {isHostMode ? <HostRenterGender renterId={item.participant?.id} /> : null}
           <View style={styles.inquiryConvTop}>
             <Text style={styles.inquiryConvTitle} numberOfLines={1}>
               {item.listingTitle || 'Super message'}
@@ -792,6 +795,7 @@ export const MessagesScreen = () => {
             </Text>
           </View>
 
+          {isHostMode && !isGroupRow ? <HostRenterGender renterId={item.participant.id} /> : null}
           <View style={styles.convMidRow}>
             {(() => {
               const hasMessagingAccess = canAccessMessages(user || null);

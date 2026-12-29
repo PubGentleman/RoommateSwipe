@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -357,6 +358,7 @@ export default function WebHostInquiriesScreen() {
                       {accepted ? <Badge variant="success">Accepted</Badge> : null}
                       {passed ? <Badge variant="neutral">Passed</Badge> : null}
                     </View>
+                    <HostRenterGender renterId={i.senderId} />
                     <Pressable onPress={() => { try { navigation.navigate('WebHostListingDetail' as any, { listingId: i.listingId }); } catch { /* no-op */ } }}>
                       <Text style={{ fontSize: 14, color: C.ink3 }}>{i.listingTitle} · {timeAgo(i.createdAt)}</Text>
                     </Pressable>

@@ -29,7 +29,6 @@ export const USER_PUBLIC_COLUMNS = [
   'profile_tagline', 'profile_stats', 'last_seen_at', 'is_online', 'notification_preferences',
   'last_active_at', 'host_type', 'zip_code', 'what_i_do', 'host_is_verified_agent',
   'agent_plan', 'identity_verified', 'adult_verified', 'brokerage_name',
-  'gender',
 ] as const;
 
 export const USER_PRIVATE_COLUMNS = [
@@ -66,13 +65,37 @@ export const PROFILE_PRIVATE_COLUMNS = [
   'preferred_age_max', 'household_gender_preference', 'gender_filter_opt_in',
 ] as const;
 
+/** Attach only genders returned by the server for this viewer. Disallowed or blank genders add no field. */
+export async function attachVisibleUserGenders(rows: any[]): Promise<void> {
+  if (!Array.isArray(rows) || rows.length === 0) return;
+  const ids = [...new Set(rows.map((r) => r?.id).filter((id): id is string => typeof id === 'string' && id.length > 0))];
+  for (const row of rows) if (row && typeof row === 'object') delete row.gender;
+  if (ids.length === 0 || !(await currentUserId())) return;
+  const values = new Map<string, string>();
+  try {
+    for (let i = 0; i < ids.length; i += 500) {
+      const { data, error } = await (supabase as any).rpc('get_visible_user_genders', { p_user_ids: ids.slice(i, i + 500) });
+      if (error || !Array.isArray(data)) continue;
+      for (const item of data) {
+        if (item?.user_id && typeof item.gender === 'string' && item.gender.trim()) values.set(item.user_id, item.gender.trim());
+      }
+    }
+  } catch {
+    return;
+  }
+  for (const row of rows) {
+    const gender = row && values.get(row.id);
+    if (gender) row.gender = gender;
+  }
+}
+
 export const USER_PUBLIC_SELECT = USER_PUBLIC_COLUMNS.join(', ');
 export const PROFILE_PUBLIC_SELECT = PROFILE_PUBLIC_COLUMNS.join(', ');
 /** `users` + embedded `profile`, public columns only. Replaces the old wildcard select. */
 export const USER_WITH_PROFILE_PUBLIC_SELECT = `${USER_PUBLIC_SELECT}, profile:profiles(${PROFILE_PUBLIC_SELECT})`;
 
 /**
- * users.gender is readable by SIGNED-IN users again since draft 90 (Errol, Dec 7 2026, 8:16 PM ET: "They need to see the person gender");
+ * users.gender is available to other signed-in users only through get_visible_user_genders (Dec 29 2026);
  * anon still cannot read it, and gender_self_description stays private.
  * A renter's roommate gender preference (profiles.household_gender_preference, profiles.gender_filter_opt_in) is PRIVATE since draft 89
  * (column privilege revoked from anon + authenticated). Nobody can read another person's preference from the
@@ -157,6 +180,7 @@ export async function fetchUserAndProfileRows(userId: string): Promise<{ userDat
     supabase.from('users').select(USER_PUBLIC_SELECT).eq('id', userId).maybeSingle(),
     supabase.from('profiles').select(PROFILE_PUBLIC_SELECT).eq('user_id', userId).maybeSingle(),
   ]);
+  if (u.data) await attachVisibleUserGenders([u.data as any]);
   return { userData: u.data ?? null, profileData: p.data ?? null };
 }
 

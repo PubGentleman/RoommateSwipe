@@ -116,6 +116,17 @@ export function toggleGenderPrefChip(
   return encodeChipsToGenderPref([...cur], nonbinaryEnabled);
 }
 
+/** The UI offers exactly one preference. Previously stored multi-select values remain valid in the database. */
+export function selectSingleGenderPrefChip(
+  tapped: 'any' | SharedLivingGenderChipKey,
+  nonbinaryEnabled = true,
+): 'any' | 'female_only' | 'male_only' | 'nonbinary_only' {
+  if (tapped === 'woman') return 'female_only';
+  if (tapped === 'man') return 'male_only';
+  if (tapped === 'nonbinary' && nonbinaryEnabled) return 'nonbinary_only';
+  return 'any';
+}
+
 /** Human-readable label for a canonical preference (null when 'any'). */
 export function formatGenderPrefSelection(pref: string | null | undefined, nonbinaryEnabled = true): string | null {
   const chips = decodeGenderPrefToChips(pref, nonbinaryEnabled);

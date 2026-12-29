@@ -36,7 +36,9 @@ const HOST_LISTING_FILES: string[] = [
 // to share (Female/Male label only). Only that display helper is allowed there; preferences, filters and listing gender stay forbidden.
 // Dec 24 2026 (Errol): a qualifying live-in host may see/filter gender on Browse renters, gated by the saved Settings toggle
 // AND the selected listing (utils/liveInHostGenderAccess). Only that gated path is allowed there; raw gender is never selected.
-const ALLOWED_IN_HOST_FILES = [/gender:\s*undefined,/, /Never use or infer age, gender, occupation/,
+// Dec 29 2026 (Errol): display-only component; the server decides visibility from the host's attested live-in listings.
+const ALLOWED_IN_HOST_FILES = [/import \{ HostRenterGender \} from '[./]+components\/HostRenterGender';/, /<HostRenterGender renterId=\{[^}]+\}(?: testID="renter-detail-gender")? \/>/,
+/gender:\s*undefined,/, /Never use or infer age, gender, occupation/,
   /import \{ liveInHostGenderActive, applyHostGenderFilter, HOST_GENDER_FILTER_CHIPS, type HostGenderFilter \} from '[^']*liveInHostGenderAccess';/,
   /import \{ fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders \} from '[^']*liveInHostGenderService';/,
   /hostGenderOptIn/, /setHostGenderOptIn/, /setGenderFilter/, /HOST_GENDER_FILTER_CHIPS/, /liveInHostGenderAccess/, /liveInHostGenderService/, /liveInHostGenderActive/, /applyHostGenderFilter/, /genderLabel/, /setGenderLabels/, /fetchLiveInHostRenterGenders/, /fetchMyLiveInHostGenderOptIn/, /genderLabels/, /genderFilter/, /genderActive/, /HostGenderFilter/, /live-in-host-gender-filter/, /host-gender-filter-/];

@@ -19,7 +19,7 @@ describe('Legal edits, Dec 2 3:30 PM: exact texts', () => {
     expect(GENDER_PREFERENCE_HELP).toBe("Applies only to roommates and to rooms in a home where the host lives. If you choose a preference, you won't see people who haven't shared a gender, and they won't see you. Gender is self-reported, and we don't verify it. Skipping means no preference.");
   });
   it('GENDER_FIELD.help (exact)', () => {
-    expect(GENDER_FIELD.help).toBe("Optional. You can skip it, change it or clear it any time. If you skip it, people who chose a roommate gender preference won't see you.");
+    expect(GENDER_FIELD.help).toBe("Optional. You can skip it, change it or clear it any time. If you add it, other renters and hosts renting a room in a home they live in can see it. If you skip it, people who chose a roommate gender preference won't see you.");
   });
   it('Terms: gender line (exact) and the trans/nonbinary harassment sentence are in both Terms screens', () => {
     expect(GENDER_TERMS_LINE).toBe("Gender preferences are allowed only for roommates and for rooms in a home the host lives in and shares. They're chosen by users, and Rhome does not endorse or encourage them. Hosts who don't live in the home can't use them.");

@@ -450,3 +450,90 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.get_public_feature_flags() FROM public;
 GRANT EXECUTE ON FUNCTION public.get_public_feature_flags() TO anon, authenticated;
+
+-- 11. Server-enforced renter gender visibility (Errol / Legal, Dec 29 2026).
+-- Direct table reads no longer return gender. Renters keep seeing self-reported roommate gender.
+-- A host can see it only when the host owns at least one attested room_in_host_home listing.
+REVOKE SELECT (gender) ON public.users FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION private.host_can_see_renter_gender(p_host uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.listings l
+     where l.host_id = p_host
+       and l.listing_type = 'room_in_host_home'
+       and l.live_in_attested is true
+  );
+$function$;
+REVOKE ALL ON FUNCTION private.host_can_see_renter_gender(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_visible_user_genders(p_user_ids uuid[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  me uuid := (select auth.uid());
+  viewer_role text;
+  allowed boolean := false;
+  result jsonb;
+begin
+  if me is null or p_user_ids is null or cardinality(p_user_ids) = 0 then
+    return '[]'::jsonb;
+  end if;
+  select u.role into viewer_role from public.users u where u.id = me;
+  if viewer_role = 'renter' then
+    allowed := true;
+  elsif viewer_role = 'host' then
+    allowed := private.host_can_see_renter_gender(me);
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object('user_id', u.id, 'gender', btrim(u.gender))), '[]'::jsonb)
+    into result
+    from public.users u
+   where u.id = any(p_user_ids)
+     and (u.id = me or allowed)
+     and nullif(btrim(u.gender), '') is not null
+     and lower(btrim(u.gender)) not in ('prefer_not_to_say', 'prefer not to say')
+     and not coalesce(u.is_deleted, false);
+  return result;
+end;
+$function$;
+REVOKE ALL ON FUNCTION public.get_visible_user_genders(uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_visible_user_genders(uuid[]) TO authenticated;
+
+-- Keep the existing RPC signature for compatibility, without the removed Settings opt-in.
+CREATE OR REPLACE FUNCTION public.live_in_host_renter_genders(p_listing_id uuid, p_renter_ids uuid[])
+ RETURNS TABLE(renter_id uuid, gender text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare me uuid := (select auth.uid());
+begin
+  if me is null or p_renter_ids is null or cardinality(p_renter_ids) = 0 then return; end if;
+  if cardinality(p_renter_ids) > 200 then
+    raise exception 'too_many_candidates' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.users u where u.id = me and u.role = 'host')
+     or not private.host_can_see_renter_gender(me) then
+    return;
+  end if;
+  return query
+    select u.id, btrim(u.gender)
+      from public.users u
+     where u.id = any(p_renter_ids)
+       and nullif(btrim(u.gender), '') is not null
+       and lower(btrim(u.gender)) not in ('prefer_not_to_say', 'prefer not to say')
+       and not coalesce(u.is_deleted, false);
+end;
+$function$;
+REVOKE ALL ON FUNCTION public.live_in_host_renter_genders(uuid, uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.live_in_host_renter_genders(uuid, uuid[]) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';

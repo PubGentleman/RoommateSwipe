@@ -115,7 +115,7 @@ describe('later-edit homes on web and native', () => {
     expect(native).toContain('<PiLearningSettingsToggle');
     expect(native).toContain('<MatchingExtrasSettingsCard />');
     expect(native).toContain('<RoommateGenderSettingsToggle />');
-    expect(native).toContain('<LiveInHostGenderSettingsToggle />');
+    expect(native).not.toContain('<LiveInHostGenderSettingsToggle />');
     const web = read('screens/web/WebSettingsScreen.tsx');
     expect(web).toContain('<PiLearningSettingsToggle');
     expect(web).toContain('<MatchingExtrasSettingsCard />');

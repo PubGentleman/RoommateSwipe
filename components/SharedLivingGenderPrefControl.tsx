@@ -14,7 +14,7 @@ import {
   decodeGenderPrefToChips,
   formatSharedHomePreferenceChip,
   getGenderPrefChips,
-  toggleGenderPrefChip,
+  selectSingleGenderPrefChip,
   type CanonicalGenderPreference,
   type SharedLivingGenderChipKey,
 } from '../constants/sharedLivingGenderPref';
@@ -181,7 +181,8 @@ export function RenterGenderPrefControl({
   const [pendingResolver, setPendingResolver] = useState<((ok: boolean) => void) | null>(null);
 
   const handleTap = async (key: 'any' | SharedLivingGenderChipKey) => {
-    const next = toggleGenderPrefChip(value, key, nonbinaryEnabled);
+    const next = selectSingleGenderPrefChip(key, nonbinaryEnabled);
+    if (next === (value || 'any')) return;
     const ok = await gateGenderPreferenceChange({
       prev: value,
       next,
@@ -199,14 +200,14 @@ export function RenterGenderPrefControl({
     <View style={styles.container} testID={testIDPrefix}>
       <Text style={styles.label} accessibilityRole="header">{RENTER_GENDER_PREF_LABEL}</Text>
       <Text style={styles.helper}>{RENTER_GENDER_PREF_HELPER}</Text>
-      <View style={styles.chipRow} accessibilityLabel={RENTER_GENDER_PREF_LABEL}>
+      <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel={RENTER_GENDER_PREF_LABEL}>
         {chips.map((chip) => {
           const active = chip.key === 'any' ? isAny : selected.includes(chip.key);
           return (
             <Pressable
               key={chip.key}
               testID={`${testIDPrefix}-chip-${chip.key}`}
-              accessibilityRole="checkbox"
+              accessibilityRole="radio"
               accessibilityState={{ checked: active }}
               {...(Platform.OS === 'web' ? ({ 'aria-checked': active } as any) : {})}
               onPress={() => { void handleTap(chip.key); }}
@@ -262,7 +263,8 @@ export function LiveInHostSharedHomePrefControl({
 
   const handleTap = async (key: 'any' | SharedLivingGenderChipKey) => {
     if (!attested) return;
-    const next = toggleGenderPrefChip(value, key, nonbinaryEnabled);
+    const next = selectSingleGenderPrefChip(key, nonbinaryEnabled);
+    if (next === (value || 'any')) return;
     const ok = await gateGenderPreferenceChange({
       prev: value,
       next,
@@ -280,7 +282,7 @@ export function LiveInHostSharedHomePrefControl({
     <View style={styles.container} testID={testIDPrefix}>
       <Text style={styles.label} accessibilityRole="header">{HOST_SHARED_HOME_PREF_SECTION}</Text>
       <Text style={styles.helper}>{HOST_SHARED_HOME_PREF_HELPER}</Text>
-      <View style={styles.chipRow}>
+      <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel={HOST_SHARED_HOME_PREF_SECTION}>
         {chips.map((chip) => {
           const active = attested && (chip.key === 'any' ? isAny : selected.includes(chip.key));
           return (
@@ -288,7 +290,7 @@ export function LiveInHostSharedHomePrefControl({
               key={chip.key}
               testID={`${testIDPrefix}-chip-${chip.key}`}
               disabled={!attested}
-              accessibilityRole="checkbox"
+              accessibilityRole="radio"
               accessibilityState={{ checked: active, disabled: !attested }}
               {...(Platform.OS === 'web' ? ({ 'aria-checked': active, 'aria-disabled': !attested } as any) : {})}
               onPress={() => { void handleTap(chip.key); }}
@@ -452,7 +454,7 @@ const styles = StyleSheet.create({
   checkboxChecked: { backgroundColor: '#111111' },
   attestText: { ...BODY, flex: 1, fontSize: 14, lineHeight: 20.3, color: '#111111' },
   publicWrap: { gap: 6, width: '100%', maxWidth: '100%', flexShrink: 1, flexDirection: 'column' },
-  publicWrapInline: { width: 'auto', alignSelf: 'flex-start', maxWidth: '100%' },
+  publicWrapInline: { width: 'auto', alignSelf: 'flex-start', maxWidth: '100%', flexShrink: 1, minWidth: 0 },
   publicChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -467,7 +469,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(17,17,17,0.08)',
     maxWidth: '100%',
   },
-  publicChipText: { ...BODY, fontSize: 14, fontWeight: '600', color: '#111111', flexShrink: 1 },
+  publicChipText: { ...BODY, minWidth: 0, fontSize: 14, fontWeight: '600', color: '#111111', flexShrink: 1 },
   footnote: { ...BODY, fontSize: 14, lineHeight: 20.3, color: '#5F6368', flexShrink: 1, width: '100%' },
   modalBackdrop: {
     flex: 1,

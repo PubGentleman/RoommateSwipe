@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
@@ -162,6 +163,7 @@ export default function WebWhoLikedMeScreen() {
                     <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }} numberOfLines={1}>{l.name}</Text>
                     {l.match > 0 ? <Badge variant="success">{l.match}%</Badge> : null}
                   </View>
+                  <HostRenterGender renterId={l.senderId} />
                   {l.isSuper ? (
                     <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>
                       <Badge variant="info">Super message</Badge>

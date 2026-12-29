@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -844,6 +845,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
               <Text style={st.cardName} numberOfLines={1} testID="host-card-name">{currentCard.displayName}</Text>
               <Text style={st.cardBudget} numberOfLines={1}>{currentCard.budgetLabel}</Text>
             </View>
+            <HostRenterGender renterId={currentCard.id} />
             <View style={st.cardMetaRow}>
               <View style={st.metaItem}>
                 <Feather name="map-pin" size={14} color={HOST_D3.secondary} />
@@ -1048,6 +1050,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 )}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={st.railName} numberOfLines={1}>{c.displayName}</Text>
+                  <HostRenterGender renterId={c.id} />
                   <Text style={st.railMeta} numberOfLines={1}>{c.neighborhood} · {c.budgetLabel}</Text>
                 </View>
               </Pressable>
@@ -1073,6 +1076,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 )}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={st.railName} numberOfLines={1}>{card.displayName}</Text>
+                  <HostRenterGender renterId={card.id} />
                   <Text style={st.railMeta} numberOfLines={1}>{card.neighborhood}</Text>
                 </View>
                 <Pressable
@@ -1214,6 +1218,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                     <Feather name="x" size={18} color={HOST_D3.ink} />
                   </Pressable>
                 </View>
+                <HostRenterGender renterId={profileCard.id} />
                 <Text style={st.pickerMeta}>
                   {profileCard.neighborhood} · {profileCard.budgetLabel} · Move-in {profileCard.moveInLabel}
                 </Text>

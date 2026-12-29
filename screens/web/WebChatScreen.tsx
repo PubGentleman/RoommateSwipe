@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
@@ -426,6 +427,7 @@ export default function WebChatScreen() {
               <View style={{ width: 120, height: 14, borderRadius: 7, backgroundColor: C.bg3, marginBottom: 4 }} />
             )}
             <VerificationBadgesFor userId={conv?.participant?.id} compact />
+            {!chatGroupId ? <HostRenterGender renterId={conv?.participant?.id} /> : null}
             {effectiveListingId ? (
               <Pressable
                 accessibilityRole="link"

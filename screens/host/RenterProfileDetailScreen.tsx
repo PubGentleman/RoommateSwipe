@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useState } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import WebRenterProfileDetailScreen from '../web/WebRenterProfileDetailScreen';
@@ -97,6 +98,7 @@ export const RenterProfileDetailScreen = () => {
 
         {/* Host-facing: no age or occupation, even if the loader has them (Legal 6:59 PM ET review §2). */}
         <Text style={styles.name}>{renter.name}</Text>
+        <HostRenterGender renterId={renter.id} testID="renter-detail-gender" />
         <VerificationBadgesFor userId={renter?.id} />
 
         {renter.bio ? <Text style={styles.bio}>{renter.bio}</Text> : null}
