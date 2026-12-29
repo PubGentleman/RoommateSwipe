@@ -20,7 +20,7 @@ create or replace function public.can_send_in_match(p_match uuid)
  returns boolean
  language sql
  stable security definer
- set search_path to 'public'
+ set search_path to ''
 as $function$
   select exists (
     select 1 from public.matches m
