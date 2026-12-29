@@ -34,6 +34,7 @@ import { supabase } from '../../lib/supabase';
 import { useTheme } from '@/hooks/useTheme';
 import { displayNameOf } from '../../utils/displayName';
 import { reconcileInquiryConversations, isLocalInterestConvId , filterVisibleConversations, getConversationCategory } from '../../utils/inquiryChatSync';
+import { HOST_D3, filterHostMessages, type HostMessageFilter } from '../../utils/hostTabsD3';
 import { startListingInquiry } from '../../services/listingInquiryService';
 import { chatParamsForMatch } from '../../utils/chatRoute';
 
@@ -92,6 +93,7 @@ export const MessagesScreen = () => {
   const route = useRoute<any>();
   const role: 'host' | 'renter' | 'agent' | 'company' = route.params?.role || 'renter';
   const isHostMode = role === 'host' || role === 'agent' || role === 'company';
+  const [hostMsgFilter, setHostMsgFilter] = useState<HostMessageFilter>('all');
   const isAgentMode = role === 'agent';
   const insets = useSafeAreaInsets();
   const { user, isPlaceSeeker } = useAuth();
@@ -1098,7 +1100,16 @@ export const MessagesScreen = () => {
   const DIVIDER_ITEM = { id: '__cold_divider__', __isDivider: true } as any;
 
   const filteredConversations = (() => {
-    let convs = conversations;
+    let convs = isHostMode
+      ? filterHostMessages(
+          conversations.map((c: any) => ({
+            ...c,
+            isGroup: typeof c.id === 'string' && c.id.startsWith('group-'),
+            isInquiryThread: c.isInquiryThread || c.matchType === 'inquiry' || c.matchType === 'cold' || Boolean(c.listingId),
+          })),
+          hostMsgFilter
+        )
+      : conversations;
     if (searchQuery.trim()) {
       convs = convs.filter(c =>
         c.participant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -1160,6 +1171,46 @@ export const MessagesScreen = () => {
           </>
         }
       />
+
+      {isHostMode ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, backgroundColor: HOST_D3.canvas }} testID="host-messages-header-d3">
+          <Text style={{ fontSize: 28, fontWeight: '800', color: HOST_D3.ink, marginBottom: 10 }} accessibilityRole="header">Messages</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="tablist" accessibilityLabel="Message filters" testID="host-messages-filters">
+            {([
+              { key: 'all', label: 'All' },
+              { key: 'inquiries', label: 'Inquiries' },
+              { key: 'matches', label: 'Matches' },
+              { key: 'groups', label: 'Groups' },
+            ] as const).map((item) => {
+              const on = hostMsgFilter === item.key;
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => setHostMsgFilter(item.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  testID={'host-messages-filter-' + item.key}
+                  style={{
+                    flex: 1,
+                    minHeight: 40,
+                    borderRadius: 999,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 6,
+                    backgroundColor: on ? HOST_D3.coral : HOST_D3.card,
+                    borderWidth: 1,
+                    borderColor: on ? HOST_D3.coral : HOST_D3.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 14, fontWeight: on ? '800' : '600', color: on ? HOST_D3.inkOnCoral : HOST_D3.secondary }} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
 
       {isSearchVisible ? (
         <Animated.View style={msgCollapsibleStyle}>

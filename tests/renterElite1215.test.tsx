@@ -292,7 +292,10 @@ describe('e) server enforcement: who liked you, undo, read receipts', () => {
     expect((await fetchDirectUnreadCounts('u', ['m1'], { enabled: false, rpc: offRpc as any, legacy })).get('m1')).toBe(9);
     expect(offRpc).not.toHaveBeenCalled();
     expect(src('services/messageService.ts')).toMatch(/fetchDirectUnreadCounts\(/);
-    expect(src('screens/host/HostDashboardScreen.tsx')).toMatch(/fetchDirectUnreadCounts\(/);
+    expect(src('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const hostNav = src('navigation/HostTabNavigator.tsx');
+    expect(hostNav).toContain('unreadMessageCount');
+    expect(hostNav).toContain("const badgeCount = route.name === 'Messages' ? unreadMessageCount : unreadCount;");
   });
 });
 

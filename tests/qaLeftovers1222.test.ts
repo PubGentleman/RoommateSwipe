@@ -1,3 +1,5 @@
+import d3Fs from 'fs';
+import d3Path from 'path';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -15,10 +17,16 @@ describe('QA leftovers (Dec 22 2026)', () => {
     expect(src).toContain("window.location.replace('/l/'");
   });
 
-  it('Browse Renters listing picker prints one dollar sign', () => {
-    const src = read('screens/web/host/WebHostBrowseRentersScreen.tsx');
-    expect(src).not.toContain("${'$'}");
-    expect(src).toContain("{'$'}{(l.price || 0).toLocaleString()}/mo");
+  it("D3 listing picker prints one dollar sign", () => {
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(file('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    const src = file('components/host/HostRoommatesDeckD3.tsx');
+    expect(src).toContain("rent: Number(l.rent ?? l.price ?? 0) || 0,");
+    const pickerLine = src.split('\n').find((l) => l.includes('st.pickerMeta') && l.includes('l.rent')) || '';
+    expect(pickerLine).toContain("l.rent > 0 ?");
+    expect(pickerLine).toContain("'Price not set'");
+    expect((pickerLine.match(/l\.rent/g) || []).length).toBe(2);
+    expect(pickerLine.split('$').length - 1).toBe(2); // one literal dollar sign + one template interpolation
   });
 
   it('contact-host threads without a card are added to inquiries, applications and recent activity', () => {
@@ -27,9 +35,13 @@ describe('QA leftovers (Dec 22 2026)', () => {
       { listingId: 'L1', renterId: 'R2' },
     ];
     expect(contactsWithoutCard(contacts, [{ listing_id: 'L1', sender_id: 'R1' }])).toEqual([{ listingId: 'L1', renterId: 'R2' }]);
-    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/web/WebApplicationsScreen.tsx', 'screens/web/WebHostDashboardScreen.tsx']) {
+    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/web/WebApplicationsScreen.tsx', 'components/host/HostDashboardD3.tsx']) {
       expect(read(f)).toContain('fetchHostListingContacts(');
     }
+    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const dash = read('components/host/HostDashboardD3.tsx');
+    expect(dash).toContain('contactsWithoutCard(');
+    expect(dash).toContain('navToMessages(inq.contactMatchId)');
   });
 
   it('inquiries empty state has a real apostrophe', () => {

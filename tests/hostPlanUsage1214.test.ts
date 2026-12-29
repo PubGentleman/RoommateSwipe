@@ -57,12 +57,13 @@ describe('plan usage card wiring', () => {
     expect(s).toMatch(/if \(error\) return null/);
   });
   it('both dashboards render the card with claims and boosts links', () => {
-    const app = read('screens/host/HostDashboardScreen.tsx');
-    expect(app).toContain('<HostPlanUsageCard');
-    expect(app).toContain("t === 'claims' ? 'PiMatchedGroups' : t === 'analytics' ? 'Analytics' : 'BoostManagement'");
-    const web = read('screens/web/WebHostDashboardScreen.tsx');
-    expect(web).toContain('<HostPlanUsageCard');
-    expect(web).toContain("t === 'claims' ? 'WebGroupMatches' : t === 'analytics' ? 'WebHostAnalytics' : 'WebBoostManagement'");
+    expect(read('screens/host/HostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    const dash = read('components/host/HostDashboardD3.tsx');
+    expect(dash).toContain('loadHostPlanUsage(user)');
+    expect(dash).toContain('Group claims · {claimsUsed} of {claimsLimit} used this month');
+    expect(dash).toContain('onPress={navToPlan}');
+    expect(dash).not.toContain('Boosts off during beta');
     const nav = read('navigation/HostTabNavigator.tsx');
     expect(nav).toMatch(/DashboardStack\.Screen name="PiMatchedGroups"/);
     expect(nav).toMatch(/DashboardStack\.Screen name="BoostManagement"/);

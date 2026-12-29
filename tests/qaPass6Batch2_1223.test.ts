@@ -114,10 +114,16 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
   });
 
   it('12. BrowseRenters list view hides $0/mo, Dashboard avoids stuck Loading reviews, Inquiries picker sets zIndex', () => {
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('r.budgetMax.toLocaleString()');
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain("r.budgetMax ?");
-    // Empty summary fallback is now only used when there is no previous value (failed refresh keeps prior summary).
-    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('return { averageRating: null, reviewCount: 0 };');
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    const deck = read('components/host/HostRoommatesDeckD3.tsx');
+    const picker = deck.slice(deck.indexOf('Choose listing'), deck.indexOf('Filter renters'));
+    expect(picker).toContain('l.rent > 0 ?');
+    expect(picker).toContain('l.rent.toLocaleString()');
+    expect(picker).toContain("'Price not set'");
+    const dash = read('components/host/HostDashboardD3.tsx');
+    expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
+    expect(dash).toContain('getFeedEvents(user.id, 5).catch(() => [])');
+    expect(dash).toMatch(/finally \{\s*setLoading\(false\);/);
     expect(read('screens/web/WebHostInquiriesScreen.tsx')).toContain("position: 'relative' as any, zIndex: 50");
   });
 

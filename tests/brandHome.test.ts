@@ -8,7 +8,7 @@ const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
 describe('Rhome logo -> home (Errol, Dec 7 2026)', () => {
   const signedOutStack = ['WebHome', 'WebPricing', 'WebSignUp', 'Login'];
-  const signedInStack = ['Main', 'WebDiscover', 'WebExplore', 'WebMyListings', 'WebAgentGroups', 'WebCompanyDashboard'];
+  const signedInStack = ['Main', 'WebDiscover', 'WebExplore', 'WebHostDashboard', 'WebMyListings', 'WebAgentGroups', 'WebCompanyDashboard'];
   const gateStack = ['OnboardingProfile'];
 
   it('signed-out visitors go to the public landing page', () => {
@@ -17,7 +17,7 @@ describe('Rhome logo -> home (Errol, Dec 7 2026)', () => {
   });
   it("signed-in users go to their role's main app home", () => {
     expect(brandHomeTarget({ signedIn: true, user: { role: 'renter' }, routeNames: signedInStack })).toBe('WebDiscover');
-    expect(brandHomeTarget({ signedIn: true, user: { role: 'host' }, routeNames: signedInStack })).toBe('WebMyListings');
+    expect(brandHomeTarget({ signedIn: true, user: { role: 'host' }, routeNames: signedInStack })).toBe('WebHostDashboard');
     expect(brandHomeTarget({ signedIn: true, user: { role: 'host', hostType: 'agent' }, routeNames: signedInStack })).toBe('WebAgentGroups');
     expect(brandHomeTarget({ signedIn: true, user: { role: 'host', hostType: 'company' }, routeNames: signedInStack })).toBe('WebCompanyDashboard');
     expect(brandHomeTarget({ signedIn: true, user: { role: 'host' }, activeMode: 'renter', routeNames: signedInStack })).toBe('WebDiscover');

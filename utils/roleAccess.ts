@@ -58,7 +58,8 @@ export const isHostSide = (role: AppRole): boolean => role !== 'renter';
 export const RENTER_TABS = ['Discover', 'Roommates', 'Groups', 'Messages'] as const;
 // Dec 14 2026 (Errol approved): individual hosts see Dashboard first in the bottom bar; the app still opens on Listings.
 // Dec 27 2026 (Errol approved): the redundant host Applications tab is replaced by Inquiries.
-export const HOST_TABS = ['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile'] as const;
+// Dec 29 2026 (Errol, D3 host tabs): 4-tab bar Dashboard / Roommates / Groups / Messages. Profile & Settings live in the logo drawer.
+export const HOST_TABS = ['Dashboard', 'Roommates', 'Groups', 'Messages'] as const;
 
 /** CTO-65/CTO-67 (Wave 1): whole-apartment renters hide Roommates & Groups; have_group renters hide Roommates (keep Groups). */
 export function renterTabsFor(searchType: string | null | undefined, listingPref?: string | null): readonly string[] {
@@ -75,7 +76,7 @@ export const RENTER_TAB_LABELS: Record<string, string> = {
   Discover: 'Places', Pi: 'Pi', Explore: 'Explore', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Profile: 'Profile',
 };
 export const HOST_TAB_LABELS: Record<string, string> = {
-  Dashboard: 'Dashboard', Listings: 'My Listings', Inquiries: 'Inquiries', Messages: 'Messages', Profile: 'Profile',
+  Dashboard: 'Dashboard', Roommates: 'Roommates', Groups: 'Groups', Messages: 'Messages', Listings: 'My Listings', Inquiries: 'Inquiries', Profile: 'Profile',
 };
 
 /** Same menus for the web sidebar (route keys of the web stack). */
@@ -86,10 +87,10 @@ export const RENTER_WEB_NAV = [
   { key: 'WebMessages', label: 'Messages' },
 ] as const;
 export const HOST_WEB_NAV = [
-  { key: 'WebMyListings', label: 'My Listings' },
-  { key: 'WebHostInquiries', label: 'Inquiries' },
+  { key: 'WebHostDashboard', label: 'Dashboard' },
+  { key: 'WebHostBrowseRenters', label: 'Roommates' },
+  { key: 'WebHostInviteGroups', label: 'Groups' },
   { key: 'WebMessages', label: 'Messages' },
-  { key: 'WebProfile', label: 'Profile' },
 ] as const;
 
 /* ---- Profile menu: everything that is not one of the tabs lives here ------------------------------------------------ */
@@ -116,7 +117,8 @@ const RENTER_PROFILE_SECTIONS: ProfileSection[] = [
 
 const HOST_PROFILE_SECTIONS: ProfileSection[] = [
   { title: 'Your Profile', links: [
-    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'), L('WebHostDashboard', 'Dashboard', 'grid'),
+    L('WebProfileQuestionnaire', 'Edit profile', 'edit-2'), L('WebMyListings', 'My Listings', 'home'),
+    L('WebHostInquiries', 'Inquiries', 'inbox'),
     L('WebVerification', 'Verify identity', 'check-circle'),
   ] },
   { title: 'Settings & Support', links: [
@@ -138,7 +140,7 @@ export function profileMenuFor(role: AppRole, isAdmin = false): ProfileSection[]
 
 /** Where each role lands after sign-in or when a guard turns it away. */
 export const ROLE_HOME_WEB: Record<AppRole, string> = {
-  renter: 'WebDiscover', host: 'WebMyListings', agent: 'WebAgentGroups', company: 'WebCompanyDashboard',
+  renter: 'WebDiscover', host: 'WebHostDashboard', agent: 'WebAgentGroups', company: 'WebCompanyDashboard',
 };
 
 /** Keeps only the tabs a role may show, in the role's order. Unknown tabs (hidden-but-registered ones) are dropped. */

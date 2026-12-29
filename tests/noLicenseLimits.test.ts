@@ -75,7 +75,14 @@ describe('Pi reorders, never filters (Legal G1)', () => {
     expect(piSuggestedCount(list, new Set(['a', 'e', 'x']))).toBe(2);
   });
   it('native and web host browse screens reorder with the helper and never filter by Pi ids', () => {
-    for (const f of ['screens/host/BrowseRentersScreen.tsx', 'screens/web/host/WebHostBrowseRentersScreen.tsx']) {
+    const webDeck = stripComments(read('components/host/HostRoommatesDeckD3.tsx'));
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    expect(webDeck).toContain('allCards');
+    expect(webDeck).not.toMatch(/!piIds\.has|!piRecommendedIds\.has/);
+    const deckFilter = webDeck.slice(webDeck.indexOf('const visibleDeck = useMemo'), webDeck.indexOf('const currentCard'));
+    expect(deckFilter).toContain('filters.maxBudget');
+    expect(deckFilter).not.toMatch(/piMatch|piRecommended|piIds/);
+    for (const f of ['screens/host/BrowseRentersScreen.tsx']) {
       const s = stripComments(read(f));
       expect(s, f).toMatch(/reorderWithPiFirst\(/);
       expect(s, f).not.toMatch(/filter\([^)]*piRecommendedIds\.has/);
@@ -87,7 +94,11 @@ describe('Pi reorders, never filters (Legal G1)', () => {
     const native = read('screens/host/BrowseRentersScreen.tsx');
     expect(native).toMatch(/all renters shown/);
     expect(native).toMatch(/Tap for default order/);
-    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toMatch(/tap for default order/);
+    const webDeck = read('components/host/HostRoommatesDeckD3.tsx');
+    expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    expect(webDeck).toContain('Clear filters');
+    expect(webDeck).toContain('setFilters({ maxBudget: null, nonSmokerOnly: false, petFriendlyOnly: false })');
+    expect(webDeck).not.toMatch(/Top picks for/);
     expect(native).not.toMatch(/Top picks for/);
     expect(read('screens/host/HostDashboardScreen.tsx')).not.toMatch(/>TOP PICKS</);
   });

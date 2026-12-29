@@ -1,3 +1,5 @@
+import d3Fs from 'fs';
+import d3Path from 'path';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
@@ -123,10 +125,16 @@ describe('CTO-129 Part A: Pass 15 bugs', () => {
     expect(src).toContain("key: 'default'");
   });
 
-  it('Host Browse Renters unifies card % Match and sort with HostMatchmakerPicks', () => {
-    const src = read('screens/web/host/WebHostBrowseRentersScreen.tsx');
-    expect(src).toContain('scoreHostMatchmakerCandidate');
-    expect(src).toContain('onScores={onMatchmakerScores}');
+  it("Host Roommates uses one host-safe match score for the card and sorting", () => {
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(file('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    const src = file('components/host/HostRoommatesDeckD3.tsx');
+    const score = src.slice(src.indexOf('function computeHostSafeMatchScore'), src.indexOf('export function HostRoommatesDeckD3'));
+    expect(score).toContain('listing.rent');
+    expect(score).not.toMatch(/age|gender|occupation|zodiac|birthday/i);
+    expect(src).toContain('const score = computeHostSafeMatchScore(base, activeListing);');
+    expect(src).toContain('matchScore: computeHostSafeMatchScore(c, selectedListing)');
+    expect(src).toContain('{currentCard.matchScore}% match');
   });
 
   it('WebCreateListing places Location before Details / Smart Pricing', () => {

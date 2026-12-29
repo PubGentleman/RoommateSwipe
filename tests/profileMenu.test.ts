@@ -23,7 +23,7 @@ describe('Profile menu (everything that is not a tab)', () => {
   it('host: trimmed (Dec 25 2026) to Your Profile + Settings & Support, keeping the Dashboard entry', () => {
     expect(profileMenuFor('host').map((s) => s.title)).toEqual(['Your Profile', 'Settings & Support']);
     const k = keys('host');
-    for (const key of ['WebHostDashboard', 'WebProfileQuestionnaire', 'WebVerification', 'WebSettings', 'WebNotificationPreferences', 'WebPrivacySecurity']) {
+    for (const key of ['WebMyListings', 'WebHostInquiries', 'WebProfileQuestionnaire', 'WebVerification', 'WebSettings', 'WebNotificationPreferences', 'WebPrivacySecurity']) {
       expect(k, key).toContain(key);
     }
     for (const key of ['WebHostAnalytics', 'WebComparativeInsights', 'WebInquiryTrends', 'WebRevenueOverview']) {

@@ -30,12 +30,18 @@ describe('Groups Dec 7 2026: web group search / browse and host inquiry paths', 
   });
 
   it('host inquiry screens answer through respond_to_inquiry, not a direct groups UPDATE', () => {
-    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/host/HostInquiriesScreen.tsx', 'screens/host/HostDashboardScreen.tsx']) {
+    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/host/HostInquiriesScreen.tsx']) {
       const s = code(f);
       expect(s, f).toContain('acceptInquiry(');
       expect(s, f).toContain('declineInquiry(');
       expect(s, f).not.toMatch(/updateGroup\([^)]*inquiry_status/);
     }
+    const dash = code('components/host/HostDashboardD3.tsx');
+    expect(dash).toContain('await acceptInterestCard(');
+    expect(dash).toContain('await rejectInterestCard(');
+    expect(dash).toContain('inq.contactMatchId');
+    expect(dash).not.toMatch(/updateGroup\([^)]*inquiry_status/);
+    expect(dash).not.toMatch(/from\('groups'\)\s*\.\s*update/);
   });
 
   it('web Open groups: View opens the group page (preview), not the host pre-formed group screen; search box present', () => {

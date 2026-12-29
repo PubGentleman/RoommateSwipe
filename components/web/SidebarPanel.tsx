@@ -28,6 +28,8 @@ import { ownNameParts, safeInitials } from '../../utils/displayName';
 import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
+import { HostPiButton, HostMobileTopBar, HostLogoDrawer } from '../host/HostChrome';
+import { HOST_D3 } from '../../utils/hostTabsD3';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { subscribeSidebarRefresh, subscribeSidebarUnread, subscribeSidebarActiveListings, getActiveListingsGeneration, resolveRefreshedActiveListings } from '../../utils/sidebarRefresh';
 import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, clearSidebarWeekCaches, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
@@ -429,8 +431,11 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
               ) : null}
             </>
           ) : null}
-          {isHost && !items.some((it) => it.key === 'Dashboard') ? (
-            <Row icon="bar-chart-2" label="Dashboard" active={activeKey === 'WebHostDashboard' || activeKey === 'Dashboard'} onPress={() => go(dashboardKey)} testID="sidebar-dashboard" />
+          {isHost && !items.some((it) => it.key === 'Dashboard' || it.key === 'WebHostDashboard') ? (
+            <Row icon="grid" label="Dashboard" active={activeKey === 'WebHostDashboard' || activeKey === 'Dashboard'} onPress={() => go(dashboardKey)} testID="sidebar-dashboard" />
+          ) : null}
+          {isHost && !items.some((it) => it.key === 'Profile' || it.key === 'WebProfile') ? (
+            <Row icon="user" label="Profile" active={activeKey === 'WebProfile' || activeKey === 'Profile'} onPress={() => go(usesTabKeys ? 'Profile' : 'WebProfile')} testID="sidebar-profile" />
           ) : null}
           <Row icon="settings" label="Settings" active={activeKey === 'WebSettings' || activeKey === 'Settings'} onPress={openSettings} testID="sidebar-settings" />
         </View>
@@ -441,19 +446,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           </View>
         ) : null}
 
-        {isHost ? (
-          <View style={ss.card} testID="sidebar-this-week">
-            <Text style={ss.cardTitle}>THIS WEEK</Text>
-            <View style={{ marginTop: 4 }}>
-              {stats.map((st) => (
-                <Pressable key={st.key} onPress={() => go(st.route)} accessibilityRole="link" accessibilityLabel={st.label + ': ' + st.value} testID={'sidebar-stat-' + st.key} style={ss.stat}>
-                  <Text style={ss.statLabel} numberOfLines={1}>{st.label}</Text>
-                  {weekLoading && !week ? <Skeleton w={28} h={16} /> : <Text style={ss.statValue} numberOfLines={1}>{st.value}</Text>}
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ) : null}
+        {/* D3 host spec: "This week" stats block removed from host sidebar. */}
 
         {isRenter ? (
           <View style={ss.card} testID="sidebar-renter-this-week">
@@ -582,9 +575,55 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const [query, setQuery] = useState('');
+  const [hostSearch, setHostSearch] = useState('');
   if (mode !== 'wide' || !user) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
+  if (!isRenter) {
+    const goHost = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
+    return (
+      <View style={ss.hostMarketTop} testID="host-desktop-topbar">
+        <View style={ss.hostSearchBox}>
+          <Feather name="search" size={16} color={HOST_D3.secondary} />
+          <TextInput
+            value={hostSearch}
+            onChangeText={setHostSearch}
+            onSubmitEditing={() => {
+              const q = hostSearch.trim();
+              if (q) goHost('WebHostBrowseRenters', { q });
+            }}
+            placeholder="Search renters, groups, messages"
+            placeholderTextColor={HOST_D3.secondary}
+            accessibilityLabel="Search renters, groups, messages"
+            testID="host-desktop-search"
+            style={ss.hostSearchInput as any}
+          />
+        </View>
+        <View style={{ flex: 1 }} />
+        <HostPiButton onPress={() => goHost('WebAIAssistant')} testID="top-bar-pi-button" />
+        <Pressable
+          onPress={() => goHost('WebNotifications')}
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          testID="host-desktop-bell"
+          style={ss.hostBellBtn}
+        >
+          <Feather name="bell" size={18} color={HOST_D3.ink} />
+        </Pressable>
+        {canAccessRoute(appRole, 'WebCreateListing') ? (
+          <Pressable
+            onPress={() => goHost('WebCreateListing')}
+            style={ss.hostPostCta}
+            accessibilityRole="button"
+            accessibilityLabel="Post a room"
+            testID="host-desktop-post-room"
+          >
+            <Text style={ss.postCtaText}>Post a room</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
   const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
   const current = marketplaceTabKeyFor(activeKey || route?.name || '');
   const onPlaces = current === 'WebExplore';
@@ -818,7 +857,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
     return (
       <>
         <MarketplaceTopBar activeKey={props.activeKey} />
-        <View style={ss.sidebar}>
+        <View style={[ss.sidebar, !isRenter && { top: 0 }]}>
           <SidebarPanelBody {...props} />
         </View>
       </>
@@ -829,18 +868,11 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
       {isRenter ? (
         <MobileDiscoverTopBar activeKey={props.activeKey} onLogoPress={() => setLogoDrawerOpen(true)} />
       ) : (
-      <View style={ss.topbar} testID="sidebar-topbar">
-        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Open menu" testID="sidebar-menu-button" style={ss.menuBtn}>
-          <Feather name="menu" size={22} color={C.ink} />
-        </Pressable>
-        <WebBrandLogo height={26} tone={isDark ? 'onDark' : 'onLight'} />
-        <View style={{ flex: 1 }} />
-        {canPostListing ? (
-          <Pressable onPress={() => go('WebCreateListing')} style={ss.postCtaSm} accessibilityRole="button" accessibilityLabel="Post">
-            <Text style={ss.postCtaText}>Post</Text>
-          </Pressable>
-        ) : null}
-      </View>
+        <HostMobileTopBar
+          fixedWeb
+          onLogoPress={() => setLogoDrawerOpen(true)}
+          onPiPress={() => go('WebAIAssistant')}
+        />
       )}
       {isRenter ? (
         <View style={ss.bottomBar} testID="marketplace-bottombar">
@@ -860,7 +892,39 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
           })}
         </View>
       ) : null}
-      {isRenter ? <LogoAccountDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} /> : null}
+      {!isRenter ? (
+        <View style={ss.hostBottomBar} testID="host-web-bottombar">
+          {[
+            { key: 'WebHostDashboard', label: 'Dashboard', icon: 'grid' as FeatherName },
+            { key: 'WebHostBrowseRenters', label: 'Roommates', icon: 'heart' as FeatherName },
+            { key: 'WebHostInviteGroups', label: 'Groups', icon: 'users' as FeatherName },
+            { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
+          ].map((tab) => {
+            const on = props.activeKey === tab.key || (tab.key === 'WebHostDashboard' && props.activeKey === 'Dashboard');
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => go(tab.key)}
+                style={ss.hostBottomTab}
+                accessibilityRole="tab"
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected: on }}
+                testID={'host-web-tab-' + tab.label.toLowerCase()}
+              >
+                <View style={[ss.hostTabPill, on && ss.hostTabPillActive]}>
+                  <Feather name={tab.icon} size={22} color={on ? HOST_D3.ink : HOST_D3.secondary} />
+                </View>
+                <Text style={[ss.hostBottomTabText, on ? { color: HOST_D3.ink, fontWeight: '700' } : { color: HOST_D3.secondary }]}>{tab.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {isRenter ? (
+        <LogoAccountDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} />
+      ) : (
+        <HostLogoDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} useWebRoutes />
+      )}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View style={ss.drawer} testID="sidebar-drawer">
@@ -915,6 +979,37 @@ const ss = StyleSheet.create({
   topTab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
   topTabOn: { backgroundColor: C.primaryLight },
   topTabText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
+  hostMarketTop: {
+    position: 'fixed' as any, top: 0, left: SIDEBAR_PANEL_WIDTH, right: 0, height: 72,
+    backgroundColor: '#FFFFFF', zIndex: 250,
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24,
+    borderBottomWidth: 1, borderBottomColor: HOST_D3.border,
+  },
+  hostSearchBox: {
+    flex: 1, maxWidth: 440, minHeight: 44, borderRadius: 999, backgroundColor: HOST_D3.canvas,
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
+  },
+  hostSearchInput: {
+    flex: 1, minWidth: 0, fontSize: 16, color: HOST_D3.ink, paddingVertical: 0, height: 44,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
+  },
+  hostBellBtn: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: HOST_D3.canvas,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  hostPostCta: {
+    backgroundColor: HOST_D3.coral, borderRadius: 999, paddingHorizontal: 18, minHeight: 44,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  hostBottomBar: {
+    position: 'fixed' as any, left: 0, right: 0, bottom: 0, height: 68,
+    backgroundColor: '#FFFFFF', zIndex: 320, borderTopWidth: 1, borderTopColor: HOST_D3.border,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+  },
+  hostBottomTab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  hostTabPill: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  hostTabPillActive: { backgroundColor: HOST_D3.tint },
+  hostBottomTabText: { fontSize: 12, fontWeight: '600' },
   postCta: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   postCtaSm: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 14, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   postCtaText: { color: '#111111', fontWeight: '700', fontSize: 14 },

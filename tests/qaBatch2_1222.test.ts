@@ -1,3 +1,6 @@
+import d3Fs from 'fs';
+import { buildHostSafeRenterCard } from '../utils/hostTabsD3';
+import d3Path from 'path';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { safeInitials, firstNameOf, displayInitials } from '../utils/displayName';
@@ -81,12 +84,16 @@ describe('QA batch 2 (Dec 22 2026)', () => {
     expect(src).toContain('accessibilityRole="switch"');
   });
 
-  it('browse renters strips a leading $ from price and labels occupations', () => {
-    const src = read('screens/web/host/WebHostBrowseRentersScreen.tsx');
-    expect(src).toContain("replace(/[^0-9.]/g, '')");
-    // Dec 24 2026: occupation is hidden from all host screens.
+  it("D3 roommate card formats budgets with one dollar sign and never shows occupations", () => {
+    const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
+    expect(file('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
+    const src = file('components/host/HostRoommatesDeckD3.tsx');
+    const card = buildHostSafeRenterCard({ id: 'r1', display_name: 'Iris X.', occupation: 'Nurse', profile: { budget_min: 1400, budget_max: 1750 } });
+    expect(card.budgetLabel).toBe('$1,400 – $1,750/mo');
+    expect(JSON.stringify(card)).not.toContain('Nurse');
     expect(src).not.toContain('occupationLabel(');
-    expect(src).not.toMatch(/\br\.occupation\b/);
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/occupation/i);
   });
 
   it('notification copy uses the matched name and web wording', () => {

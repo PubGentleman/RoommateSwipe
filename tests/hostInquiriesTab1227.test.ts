@@ -9,15 +9,14 @@ const read = (f: string) => fs.readFileSync(path.resolve(__dirname, '..', f), 'u
 describe('host Applications tab replaced by Inquiries', () => {
   it('HOST_TABS is Dashboard, Listings, Inquiries, Messages, Profile and has no Applications',
     () => {
-      expect([...HOST_TABS]).toEqual(['Dashboard', 'Listings', 'Inquiries', 'Messages', 'Profile']);
+      expect([...HOST_TABS]).toEqual(['Dashboard', 'Roommates', 'Groups', 'Messages']);
       expect(HOST_TABS as readonly string[]).not.toContain('Applications');
-      expect(HOST_TABS[2]).toBe('Inquiries');
       expect(HOST_TAB_LABELS.Inquiries).toBe('Inquiries');
       expect(HOST_TAB_LABELS.Applications).toBeUndefined();
     });
 
   it('web host menu shows Inquiries (WebHostInquiries) and no Applications', () => {
-    expect(HOST_WEB_NAV.map((i) => i.label)).toEqual(['My Listings', 'Inquiries', 'Messages', 'Profile']);
+    expect(HOST_WEB_NAV.map((i) => i.label)).toEqual(['Dashboard', 'Roommates', 'Groups', 'Messages']);
     expect(HOST_WEB_NAV.map((i) => i.key)).not.toContain('WebApplications');
     expect(canAccessRoute('host', 'WebHostInquiries')).toBe(true);
     expect(canAccessRoute('renter', 'WebHostInquiries')).toBe(false);

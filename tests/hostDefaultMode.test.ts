@@ -22,7 +22,7 @@ describe('a host opens in host mode whatever profiles.active_mode says', () => {
   it('fresh individual host (row says renter) resolves to the host app and its home', () => {
     const role = resolveAppRole({ role: 'host', hostType: 'individual', activeMode: initialActiveMode('host', 'renter') });
     expect(role).toBe('host');
-    expect(ROLE_HOME_WEB[role]).toBe('WebMyListings');
+    expect(ROLE_HOME_WEB[role]).toBe('WebHostDashboard');
   });
   it('that host is kept out of the renter routes by the guard', () => {
     const role = resolveAppRole({ role: 'host', hostType: 'individual', activeMode: initialActiveMode('host', 'renter') });
