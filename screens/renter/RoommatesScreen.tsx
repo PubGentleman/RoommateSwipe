@@ -15,7 +15,8 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { extractSmartMatchSignals, deckLoopCandidates, DECK_LOOP_NOTE, piOrderSwipeDeck } from '../../utils/roommateSwipe';
+import { extractSmartMatchSignals, deckLoopCandidates, DECK_LOOP_NOTE, piOrderSwipeDeck, shuffleDeckRestart, applyRestartOrder } from '../../utils/roommateSwipe';
+import { getLastDeckMeta } from '../../services/discoverService';
 import { loadPiSkipSignals, persistPiSwipeSignal } from '../../utils/piMatchmaker';
 import { photoSwipeStep } from '../../utils/photoSwipe';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, withSequence, runOnJS, interpolate, FadeInDown } from 'react-native-reanimated';
@@ -576,7 +577,7 @@ const RoommatesScreenInner = () => {
         if (matchFilters.minCompatibility && matchFilters.minCompatibility > 0) {
           supabaseFilters.minCompatibility = matchFilters.minCompatibility;
         }
-        const deckProfiles = await withTimeout(getSwipeDeck(user!.id, activeCity || undefined, supabaseFilters), 5000, 'getSwipeDeck');
+        const deckProfiles = await withTimeout(getSwipeDeck(user!.id, activeCity || undefined, supabaseFilters, 'normal', { autoLoop: true }), 5000, 'getSwipeDeck');
         if (deckProfiles && deckProfiles.length > 0) {
           allProfiles = deckProfiles.map((p: any) => ({
             id: p.id,
@@ -722,7 +723,19 @@ const RoommatesScreenInner = () => {
       // CTO-66: boost placement runs AFTER the filters and the Pi ordering, capped at ~1 in 3 slots.
       const placedProfiles = placeBoostedFairly(sortedProfiles, isBoostedProfile, user?.id ?? '')
         .map((p: any) => ({ ...p, profileBoostLive: isBoostedProfile(p) }));
-      setProfiles(placedProfiles);
+      // CTO-230: when the unseen deck was empty, getSwipeDeck looped back to people passed on earlier.
+      // Show that restart in a random order; a refetch during the same restart keeps the stored order.
+      const loadedMeta = usedSupabase ? getLastDeckMeta() : null;
+      if (loadedMeta?.looped && placedProfiles.length > 0) {
+        if (nativeRestartOrderRef.current) {
+          setProfiles(applyRestartOrder(placedProfiles, nativeRestartOrderRef.current));
+        } else {
+          setProfiles(nativeRestartRestart(placedProfiles as { id: string }[], null) as typeof placedProfiles);
+        }
+      } else {
+        nativeRestartOrderRef.current = null;
+        setProfiles(placedProfiles);
+      }
       if (usedSupabase) {
         // "Best match today" used to read match_scores, a table nothing fills (2 rows ever), so the card never appeared.
         const best = bestMatchFromDeck(sortedProfiles.map((p: any) => p._deckRow).filter(Boolean));
@@ -1064,6 +1077,7 @@ const RoommatesScreenInner = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     
     setLastSwipedProfile({ profile: currentProfile, action });
+    nativeLastSwipedRef.current = currentProfile.id;
     if (action === 'nope') {
       setNativePassedIds((prev) => { const next = new Set(prev); next.add(currentProfile.id); return next; });
     } else {
@@ -1653,6 +1667,15 @@ const RoommatesScreenInner = () => {
 
   // Auto-loop the native swipe deck (Dec 28 2026) once the renter reaches the end.
   const nativeLoopArmed = useRef(true);
+  // CTO-230: stored order of the current restart (null = first pass, best-match ranking). Kept across refocus/refetch
+  // and Undo so a pass never reshuffles; a new restart gets a new random order.
+  const nativeRestartOrderRef = useRef<string[] | null>(null);
+  const nativeLastSwipedRef = useRef<string | null>(null);
+  const nativeRestartRestart = (eligible: { id: string }[], previousIds: readonly string[] | null) => {
+    const next = shuffleDeckRestart(eligible, { previousIds, lastSwipedId: nativeLastSwipedRef.current });
+    nativeRestartOrderRef.current = next.map((c) => c.id);
+    return next;
+  };
   useEffect(() => {
     if (isLoading) return;
     if (profiles.length === 0) return;
@@ -1665,7 +1688,8 @@ const RoommatesScreenInner = () => {
     });
     if (!loop.length) return;
     nativeLoopArmed.current = false;
-    setProfiles(loop);
+    // CTO-230: every restart is a new random order.
+    setProfiles(nativeRestartRestart(loop, profiles.map((p) => p.id)) as typeof profiles);
     setCurrentIndex(0);
     setCurrentPhotoIndex(0);
     setDeckLoopNote(true);
@@ -1748,7 +1772,7 @@ const RoommatesScreenInner = () => {
               ? `${unfilteredCount} roommate${unfilteredCount !== 1 ? 's' : ''} available — try relaxing your filters`
               : activeCity
                 ? 'Try browsing All Cities or switch to a different city'
-                : "You've seen all available roommates"}
+                : "No roommates to show right now"}
           </ThemedText>
           {getActiveFilterCount(matchFilters) > 0 ? (
             <Pressable

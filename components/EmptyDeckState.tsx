@@ -4,8 +4,10 @@
  *  (b) Look again at people you passed on (passed ≥ 14 days ago, fewest passes first,
  *      never anyone blocked or reported)
  *  (c) Notify me when new people who fit join
- * The deck is never padded with below-threshold matches, and nobody already
- * shown this session comes back (see services/discoverService.ts getSwipeDeck).
+ * The deck is never padded with below-threshold matches.
+ * CTO-230: the roommate screens now loop back to people passed on automatically, so this
+ * state only appears when nobody at all is eligible. Its copy does not claim the user
+ * has "seen everyone" (they may not have been shown any cards).
  */
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
@@ -22,7 +24,7 @@ export interface EmptyDeckStateProps {
   onLookAgain: () => void;
   onToggleAlert: (enabled: boolean) => void;
   /** Mode the deck was in when it ran out (copy changes slightly). */
-  mode?: 'normal' | 'widened' | 'look_again';
+  mode?: 'normal' | 'widened' | 'look_again' | 'loop';
 }
 
 const WIDEN_LABEL: Record<string, string> = { budget: 'budget', area: 'area', city: 'area', move_in: 'move-in date' };
@@ -42,10 +44,9 @@ export function EmptyDeckState(props: EmptyDeckStateProps) {
   return (
     <View style={s.wrap} testID="empty-deck-state" accessibilityRole="summary">
       <Text style={s.emoji} accessibilityElementsHidden>✨</Text>
-      <Text style={s.title}>You've seen everyone for now</Text>
+      <Text style={s.title}>No roommates to show right now</Text>
       <Text style={s.sub}>
-        We only show people who are a good fit, and we never show anyone twice in one session.
-        Here's what you can do next:
+        There's nobody new who fits right now. Here's what you can do next:
       </Text>
 
       <ActionRow
