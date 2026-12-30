@@ -30,6 +30,9 @@ const SKEW_MS = 60 * 1000;
 
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',
+  'X-Frame-Options': 'DENY',
+  // Cloudflare does not apply public/_headers to Function responses; keep this equal to the value there.
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
 };

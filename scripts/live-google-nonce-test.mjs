@@ -11,12 +11,30 @@
  *
  * Usage (test account only):
  *   TEST_ACCOUNT_EMAIL=<google test account email> node scripts/live-google-nonce-test.mjs
+ *   TEST_ACCOUNT_EMAIL=<google test account email> node scripts/live-google-nonce-test.mjs --chrome
+ *
+ * --chrome (or GOOGLE_TEST_BROWSER=chrome) uses the normally installed Google Chrome, because Google may block
+ * Playwright's bundled Chromium. It still uses a temporary browser context, not the user's Chrome profile.
  *
  * The Google id_token is captured from the browser's own request to Supabase and is never printed,
- * logged or written to disk. The Supabase session from the control call is signed out (local scope).
+ * logged or written to disk. Every Supabase session returned by any of the three calls (wrong nonce, missing nonce,
+ * control) is signed out (local scope).
+ *
+ * Before running, record the number of users in Supabase Auth. If this run creates a new Rhome user, delete that
+ * throwaway account afterwards and confirm that the user count matches the count recorded before the run.
+ * Signing out does not delete the account.
  * Env: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY (public anon key).
  */
 import { chromium } from 'playwright';
+
+const args = process.argv.slice(2);
+const unknown = args.filter((arg) => arg !== '--chrome');
+const browserChoice = process.env.GOOGLE_TEST_BROWSER || '';
+if (unknown.length || (browserChoice && !['chrome', 'chromium'].includes(browserChoice))) {
+  console.error('Usage: node scripts/live-google-nonce-test.mjs [--chrome] (GOOGLE_TEST_BROWSER may be chrome or chromium)');
+  process.exit(2);
+}
+const useChrome = args.includes('--chrome') || browserChoice === 'chrome';
 
 const email = process.env.TEST_ACCOUNT_EMAIL || '';
 if (!email) { console.error('Set TEST_ACCOUNT_EMAIL to the Google test account.'); process.exit(2); }
@@ -27,7 +45,7 @@ if (!SUPABASE_URL || !ANON) { console.error('Set EXPO_PUBLIC_SUPABASE_URL and EX
 
 const b64u = (s) => JSON.parse(Buffer.from(s.split('.')[1], 'base64url').toString('utf8'));
 
-const browser = await chromium.launch({ headless: false });
+const browser = await chromium.launch(useChrome ? { channel: 'chrome', headless: false } : { headless: false });
 const ctx = await browser.newContext();
 const page = await ctx.newPage();
 
@@ -67,15 +85,37 @@ async function callSupabase(nonce) {
   return { status: res.status, code: data.error_code || data.error || '', msg: data.msg || data.error_description || '', session: data.access_token ? data : null };
 }
 
-const wrong = await callSupabase('wrong-' + Math.random().toString(16).slice(2));
-const missing = await callSupabase(undefined);
-const control = captured.nonce ? await callSupabase(captured.nonce) : { status: 0, msg: 'app sent no nonce' };
+const sessions = [];
+async function trackedCall(nonce) {
+  const result = await callSupabase(nonce);
+  if (result.session) sessions.push(result.session);
+  return result;
+}
 
-if (control.session) {
-  await fetch(SUPABASE_URL + '/auth/v1/logout?scope=local', {
-    method: 'POST',
-    headers: { apikey: ANON, authorization: 'Bearer ' + control.session.access_token },
-  }).catch(() => {});
+let wrong = { status: 0, msg: 'request failed' };
+let missing = { status: 0, msg: 'request failed' };
+let control = { status: 0, msg: captured.nonce ? 'request failed' : 'app sent no nonce' };
+let signOutFailed = false;
+try {
+  wrong = await trackedCall('wrong-' + Math.random().toString(16).slice(2));
+  missing = await trackedCall(undefined);
+  if (captured.nonce) control = await trackedCall(captured.nonce);
+} catch {
+  console.error('A Supabase nonce test request failed.');
+} finally {
+  for (const session of sessions) {
+    try {
+      const res = await fetch(SUPABASE_URL + '/auth/v1/logout?scope=local', {
+        method: 'POST',
+        headers: { apikey: ANON, authorization: 'Bearer ' + session.access_token },
+      });
+      if (!res.ok) signOutFailed = true;
+    } catch {
+      signOutFailed = true;
+    }
+  }
+  sessions.length = 0;
+  if (signOutFailed) console.error('Could not sign out every test session. Check the test account sessions.');
 }
 
 const refused = (r) => r.status >= 400 && r.status < 500;
@@ -83,4 +123,5 @@ console.log('wrong nonce  ->', wrong.status, wrong.code, wrong.msg, refused(wron
 console.log('missing nonce->', missing.status, missing.code, missing.msg, refused(missing) ? 'REFUSED (pass)' : 'ACCEPTED (FAIL)');
 console.log('control      ->', control.status, control.session ? 'accepted (pass)' : 'refused (FAIL) ' + control.msg);
 captured = null;
-process.exit(refused(wrong) && refused(missing) && control.session ? 0 : 1);
+console.log('Check the Supabase user count. If this run created a new Rhome user, delete that throwaway account and confirm the counts match.');
+process.exit(refused(wrong) && refused(missing) && control.session && !signOutFailed ? 0 : 1);
