@@ -1,9 +1,11 @@
 import { setTimeout as realSleep } from 'node:timers/promises';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
+import ts from 'typescript';
+import * as supabaseJs from '@supabase/supabase-js';
 import path from 'node:path';
 
-const h = vi.hoisted(() => ({ platform: { OS: 'web' }, auth: null as any }));
+const h = vi.hoisted(() => ({ platform: { OS: 'web' }, client: null as any }));
 vi.mock('react-native', () => ({ Platform: h.platform }));
 vi.mock('expo-apple-authentication', () => ({ isAvailableAsync: async () => true, signInAsync: async () => ({}) }));
 vi.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'rhome://' }));
@@ -13,29 +15,88 @@ vi.mock('expo-crypto', () => ({
   digestStringAsync: async () => '',
 }));
 vi.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {}, openAuthSessionAsync: async () => ({ type: 'cancel' }) }));
-vi.mock('../lib/supabase', () => ({ supabase: { get auth() { return h.auth; } } }));
+vi.mock('../lib/supabase', () => ({
+  supabase: { get auth() { return h.client.supabase.auth; } },
+  takeWebIdTokenTimeout: () => h.client.takeWebIdTokenTimeout(),
+  get WEB_GOOGLE_TIMEOUT_MESSAGE() { return h.client.WEB_GOOGLE_TIMEOUT_MESSAGE; },
+}));
 
-import { AUTH_KEY, authMemory, fakeSession, jsonResponse, realAuth } from './helpers/webGoogleAuth';
+import { AUTH_KEY, authMemory, fakeSession, jsonResponse } from './helpers/webGoogleAuth';
 
-type Pending = { resolve: (r: Response) => void; reject: (e: Error) => void; body: any };
-let pending: Pending[];
-let revokes: string[];
+// Vitest globally aliases lib/supabase to a mock. Evaluate the real source so these
+// tests exercise its actual client configuration and fetch wrapper.
+const source = fs.readFileSync(path.resolve(__dirname, '../lib/supabase.ts'), 'utf8');
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+}).outputText;
+
+const ROOT = 'https://example.supabase.co';
+const ID_URL = ROOT + '/auth/v1/token?grant_type=id_token';
+const TIMEOUT = 'Google sign-in took too long. Please try again.';
+
+type Call = { input: any; init: any; resolve: (r: Response) => void; reject: (e: unknown) => void };
+let calls: Call[];
 let storage: ReturnType<typeof authMemory>;
+let options: any[];
+let clients: any[];
+let mode: 'hold' | 'ok' | 'network';
+let response: () => Response;
+let network: any;
 let svc: typeof import('../services/socialAuthService');
-let lib: typeof import('../lib/webGoogleSession');
+let events: string[];
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
-
 async function flush() {
   for (let i = 0; i < 30; i++) await new Promise<void>((r) => setImmediate(r));
+}
+const urlOf = (input: any) => typeof input === 'object' && !(input instanceof URL) ? input.url : String(input);
+const isId = (input: any) => {
+  try { return new URL(urlOf(input), ROOT).searchParams.get('grant_type') === 'id_token'; } catch { return false; }
+};
+
+function loadClient(os = 'web') {
+  h.platform.OS = os;
+  const deps: Record<string, any> = {
+    'react-native-url-polyfill/auto': {},
+    'react-native': { Platform: { OS: os } },
+    '@react-native-async-storage/async-storage': { default: storage },
+    '@supabase/supabase-js': {
+      createClient: (url: string, key: string, opts: any) => {
+        options.push(opts);
+        const c = supabaseJs.createClient(url, key, {
+          ...opts,
+          auth: { ...opts.auth, storage, autoRefreshToken: false, detectSessionInUrl: false },
+        });
+        clients.push(c);
+        return c;
+      },
+    },
+    '../utils/appVersion': { buildClientInfo: () => 'test-client' },
+    '../utils/appVersionRuntime': { currentAppVersion: () => '1.0.0' },
+    '../utils/authSignOut': { supabaseAuthStorageKey: () => AUTH_KEY },
+    '../utils/authCallbackUrl': { detectInitialPasswordRecovery: () => false },
+  };
+  const exports: any = {};
+  const req = (name: string) => {
+    if (!(name in deps)) throw new Error('Unexpected import: ' + name);
+    return deps[name];
+  };
+  new Function('require', 'exports', 'process', 'window', 'fetch', 'setTimeout', 'clearTimeout', compiled)(
+    req, exports,
+    { env: { EXPO_PUBLIC_SUPABASE_URL: ROOT, EXPO_PUBLIC_SUPABASE_ANON_KEY: 'test-anon' } },
+    globalThis.window,
+    (...args: any[]) => network(...args),
+    (...args: any[]) => (globalThis.setTimeout as any)(...args),
+    (...args: any[]) => (globalThis.clearTimeout as any)(...args),
+  );
+  return exports;
 }
 
 async function preparePending() {
   const nonce = 'raw-nonce-' + Math.random();
   const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
-  const hash = Buffer.from(digest).toString('hex');
   const state = 'w.' + 'ab'.repeat(32);
-  const token = b64({ alg: 'RS256' }) + '.' + b64({ nonce: hash }) + '.sig';
+  const token = b64({ alg: 'RS256' }) + '.' + b64({ nonce: Buffer.from(digest).toString('hex') }) + '.sig';
   const ss = window.sessionStorage;
   ss.setItem('rhome_google_oauth_state', state);
   ss.setItem('rhome_google_oauth_nonce', nonce);
@@ -43,317 +104,339 @@ async function preparePending() {
   ss.setItem('rhome_google_oauth_pending', JSON.stringify({ state, id_token: token }));
 }
 
-async function begin() {
-  await preparePending();
-  let settled = false;
-  const done = svc.completePendingWebGoogleSignIn().then(() => { settled = true; });
-  for (let i = 0; i < 400 && pending.length === 0; i++) await realSleep(5);
-  expect(pending.length).toBe(1);
-  return { done, settled: () => settled };
-}
-
-async function timeout() {
-  await vi.advanceTimersByTimeAsync(15000);
-  await flush();
-}
-
+function idCalls() { return calls.filter(c => isId(c.input)); }
 const stored = () => {
   const raw = storage.getItem(AUTH_KEY);
   return raw ? JSON.parse(raw) : null;
 };
 
+async function begin() {
+  await preparePending();
+  const before = idCalls().length;
+  let settled = false;
+  const done = svc.completePendingWebGoogleSignIn().then(() => { settled = true; });
+  if (mode === 'hold') {
+    for (let i = 0; i < 400 && idCalls().length === before; i++) await realSleep(5);
+    expect(idCalls().length).toBe(before + 1);
+  }
+  return { done, settled: () => settled };
+}
+
+function stalledBody() {
+  const session = fakeSession('late-google-user');
+  const text = JSON.stringify(session);
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  let closed = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c;
+      c.enqueue(new TextEncoder().encode(text.slice(0, 20)));
+    },
+  });
+  return {
+    response: new Response(body, { status: 200, headers: { 'content-type': 'application/json' } }),
+    finish() {
+      if (closed) return;
+      closed = true;
+      controller.enqueue(new TextEncoder().encode(text.slice(20)));
+      controller.close();
+    },
+  };
+}
+
 beforeEach(async () => {
   vi.resetModules();
   h.platform.OS = 'web';
-  pending = [];
-  revokes = [];
+  calls = []; options = []; clients = []; events = [];
+  mode = 'hold';
   storage = authMemory();
-  const ss = authMemory();
-  const events = new EventTarget();
+  response = () => jsonResponse(fakeSession());
+  const target = new EventTarget();
   (globalThis as any).window = {
     location: { origin: 'https://rhomeapp.io', pathname: '/login', search: '', href: 'https://rhomeapp.io/login', assign: vi.fn() },
-    sessionStorage: ss,
+    sessionStorage: authMemory(),
     localStorage: storage,
     history: { replaceState: () => {} },
-    addEventListener: events.addEventListener.bind(events),
-    removeEventListener: events.removeEventListener.bind(events),
-    dispatchEvent: events.dispatchEvent.bind(events),
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+    dispatchEvent: target.dispatchEvent.bind(target),
   };
-  h.auth = realAuth(async (input: any, init?: any) => {
-    const url = String(input);
-    if (url.includes('grant_type=id_token')) {
-      return await new Promise<Response>((resolve, reject) => pending.push({ resolve, reject, body: JSON.parse(init.body) }));
+  network = vi.fn((input: any, init?: any) => {
+    if (isId(input) && mode !== 'hold') {
+      calls.push({ input, init, resolve: () => {}, reject: () => {} });
+      if (mode === 'network') return Promise.reject(new TypeError('Failed to fetch'));
+      return Promise.resolve(response());
     }
-    if (url.includes('grant_type=password')) return jsonResponse(fakeSession('email-user'));
-    if (url.includes('/user')) return jsonResponse(fakeSession().user);
-    if (url.includes('/logout')) {
-      revokes.push(url);
-      return new Response(null, { status: 204 });
-    }
-    return jsonResponse({});
-  }, storage);
-  await h.auth.initialize();
+    return new Promise<Response>((resolve, reject) => {
+      calls.push({ input, init, resolve, reject });
+    });
+  });
+  vi.stubGlobal('fetch', network);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  h.client = loadClient('web');
+  await h.client.supabase.auth.initialize();
+  h.client.supabase.auth.onAuthStateChange((e: string) => events.push(e));
   svc = await import('../services/socialAuthService');
-  lib = await import('../lib/webGoogleSession');
+  await flush();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
 
 afterEach(async () => {
   await flush();
+  for (const c of clients) {
+    await c.auth.stopAutoRefresh();
+  }
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('website Google sign-in timeout', () => {
-  it('stops waiting after 15 seconds and leaves a retry message', async () => {
-    const a = await begin();
-    await vi.advanceTimersByTimeAsync(14999);
-    expect(a.settled()).toBe(false);
-    expect(svc.peekOAuthError()).toBeNull();
-    await vi.advanceTimersByTimeAsync(1);
-    await a.done;
-    expect(a.settled()).toBe(true);
-    expect(svc.peekOAuthError()).toBe('Google sign-in took too long. Please try again.');
-    expect(stored()).toBeNull();
-    expect((await h.auth.getSession()).data.session).toBeNull();
-    expect(window.sessionStorage.getItem('rhome_google_oauth_pending')).toBeNull();
-  });
+  for (const kind of ['hung request', 'stalled body'] as const) {
+    it(kind + ': times out at 15 seconds, discards the late reply, and a retry succeeds', async () => {
+      const timersBefore = vi.getTimerCount();
+      const a = await begin();
+      const call = idCalls()[0];
+      const body = kind === 'stalled body' ? stalledBody() : null;
+      if (body) {
+        call.resolve(body.response);
+        await flush();
+      }
+      await vi.advanceTimersByTimeAsync(14999);
+      expect(a.settled()).toBe(false);
+      expect(call.init.signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await a.done;
+      expect(call.init.signal.aborted).toBe(true);
+      expect(svc.takeOAuthError()).toBe(TIMEOUT);
+      expect(vi.getTimerCount()).toBe(timersBefore);
 
-  it('signs in normally before the timeout and matches the auth-js stored session format', async () => {
-    const events: string[] = [];
-    h.auth.onAuthStateChange((e: string) => events.push(e));
-    const a = await begin();
-    const session = fakeSession('google-user');
-    pending[0].resolve(jsonResponse(session));
-    await a.done;
-    await flush();
-    expect(stored()).toEqual(session);
-    expect(svc.peekOAuthError()).toBeNull();
-    expect(events).toContain('SIGNED_IN');
-    await vi.advanceTimersByTimeAsync(20000);
-    expect(svc.peekOAuthError()).toBeNull();
-  });
-
-  it('late success signs in, notifies listeners and clears the timeout error', async () => {
-    const a = await begin();
-    await timeout();
-    expect(svc.takeOAuthError()).toBe(lib.WEB_GOOGLE_TIMEOUT_MESSAGE);
-    const updates: Array<string | null> = [];
-    svc.subscribeWebGoogleError((m) => updates.push(m));
-    const events: string[] = [];
-    h.auth.onAuthStateChange((e: string) => events.push(e));
-    const session = fakeSession('google-user');
-    pending[0].resolve(jsonResponse(session));
-    await a.done;
-    await flush();
-    expect(stored()).toEqual(session);
-    expect(svc.peekOAuthError()).toBeNull();
-    expect(updates).toEqual([null]);
-    expect(events).toContain('SIGNED_IN');
-  });
-
-  it('late success does not undo a second Google attempt that has not finished yet', async () => {
-    await begin();
-    await timeout();
-    const retry = svc.signInWithGoogle();
-    // Release the old response immediately, while the retry is still creating its nonce.
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await retry;
-    await flush();
-    expect(stored()).toBeNull();
-    expect(window.sessionStorage.getItem('rhome_google_oauth_state')).toMatch(/^w\./);
-    expect(revokes).toEqual(['https://example.supabase.co/auth/v1/logout?scope=local']);
-  });
-
-  it('late success does not replace the session saved by a successful second attempt', async () => {
-    await begin();
-    await timeout();
-    await svc.signInWithGoogle();
-    const second = lib.startWebGoogleExchange();
-    const saved = lib.exchangeAndCommitWebGoogle(second, 'second-token', 'second-nonce', {
-      success() {}, failure() {}, discarded() {},
-    }, (m) => m);
-    expect(pending.length).toBe(2);
-    const newer = fakeSession('google-user', 'second');
-    pending[1].resolve(jsonResponse(newer));
-    await saved;
-    expect(stored()).toEqual(newer);
-    pending[0].resolve(jsonResponse(fakeSession('google-user', 'first')));
-    await flush();
-    expect(stored()).toEqual(newer);
-  });
-
-  it('late success never replaces a different account that signed in meanwhile', async () => {
-    await begin();
-    await timeout();
-    await h.auth.signInWithPassword({ email: 'email-user@example.invalid', password: 'made-up' });
-    const current = stored();
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored()).toEqual(current);
-    expect(stored().user.id).toBe('email-user');
-    expect(svc.peekOAuthError()).toBeNull();
-  });
-
-  it('checks stored session at commit time, even if another tab wrote it without an event', async () => {
-    await begin();
-    await timeout();
-    const other = fakeSession('other-tab-user');
-    storage.setItem(AUTH_KEY, JSON.stringify(other));
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored()).toEqual(other);
-  });
-
-  it('rechecks after waiting for the auth lock', async () => {
-    let release!: () => void;
-    let hold = false;
-    let tail = Promise.resolve();
-    const locks = {
-      request: async (_name: string, _opts: any, fn: () => Promise<any>) => {
-        if (hold) await new Promise<void>((r) => { release = r; });
-        const previous = tail;
-        let done!: () => void;
-        tail = new Promise<void>((r) => { done = r; });
-        await previous;
-        try { return await fn(); } finally { done(); }
-      },
-    };
-    vi.stubGlobal('navigator', { locks });
-    await begin();
-    await timeout();
-    hold = true;
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored()).toBeNull();
-    const other = fakeSession('other-user');
-    storage.setItem(AUTH_KEY, JSON.stringify(other));
-    release();
-    await flush();
-    expect(stored()).toEqual(other);
-  });
-
-  it('does not sign back in after another account signed in and then signed out', async () => {
-    await begin();
-    await timeout();
-    await h.auth.signInWithPassword({ email: 'email-user@example.invalid', password: 'made-up' });
-    await h.auth.signOut({ scope: 'local' });
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored()).toBeNull();
-  });
-
-  for (const kind of ['response', 'network'] as const) {
-    it('late failure (' + kind + ') shows an error and leaves the user signed out', async () => {
-      await begin();
-      await timeout();
-      const updates: Array<string | null> = [];
-      svc.subscribeWebGoogleError((m) => updates.push(m));
-      if (kind === 'response') pending[0].resolve(jsonResponse({ error_code: 'validation_failed', msg: 'Nonces mismatch' }, 400));
-      else pending[0].reject(new Error('Failed to fetch'));
+      if (body) body.finish();
+      else call.resolve(jsonResponse(fakeSession('late-google-user')));
       await flush();
       expect(stored()).toBeNull();
-      expect(updates.length).toBe(1);
-      expect(updates[0]).toBeTruthy();
-      expect(svc.peekOAuthError()).toBe(updates[0]);
-      if (kind === 'response') expect(updates[0]).toBe('Nonces mismatch');
+      expect(events).not.toContain('SIGNED_IN');
+      expect(svc.peekOAuthError()).toBeNull();
+
+      expect((await svc.signInWithGoogle()).success).toBe(true);
+      expect(String((window.location.assign as any).mock.calls[0][0])).toContain('https://accounts.google.com/');
+      // Returning from Google loads a fresh page.
+      vi.resetModules();
+      svc = await import('../services/socialAuthService');
+      mode = 'ok';
+      const retrySession = fakeSession('retry-user', '2');
+      response = () => jsonResponse(retrySession);
+      const retry = await begin();
+      await retry.done;
+      await flush();
+      expect(stored()).toEqual(retrySession);
+      expect(events.filter(e => e === 'SIGNED_IN')).toHaveLength(1);
+      expect(svc.peekOAuthError()).toBeNull();
     });
   }
 
-  it('a late failure from a superseded attempt does not change the current error', async () => {
-    await begin();
-    await timeout();
-    await svc.signInWithGoogle();
-    svc.takeOAuthError();
-    const updates: Array<string | null> = [];
-    svc.subscribeWebGoogleError((m) => updates.push(m));
-    pending[0].reject(new Error('Failed to fetch'));
+  it('signs in normally and clears the timer', async () => {
+    mode = 'ok';
+    const before = vi.getTimerCount();
+    const a = await begin();
+    await a.done;
     await flush();
-    expect(updates).toEqual([]);
+    expect(stored().user.id).toBe('google-user');
+    expect(events).toContain('SIGNED_IN');
     expect(svc.peekOAuthError()).toBeNull();
+    expect(vi.getTimerCount()).toBe(before);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(idCalls()[0].init.signal.aborted).toBe(false);
+    expect(new Headers(idCalls()[0].init.headers).get('X-Client-Info')).toBe('test-client');
   });
 
-  it('email login works while the first Google request is still hanging', async () => {
-    const locks = {
-      tail: Promise.resolve(),
-      async request(_name: string, opts: any, fn?: any) {
-        const callback = typeof opts === 'function' ? opts : fn;
-        const previous = this.tail;
-        let done!: () => void;
-        this.tail = new Promise<void>((r) => { done = r; });
-        await previous;
-        try { return await callback({ name: _name }); } finally { done(); }
-      },
-    };
-    // Use a browser-style lock for the whole scenario by replacing the main client's lock.
-    h.auth.lock = async (name: string, _t: number, fn: () => Promise<any>) => locks.request(name, fn);
-    vi.stubGlobal('navigator', { locks });
-    await begin();
-    await timeout();
-    lib.cancelWebGoogleSignIn(); // AuthContext.login does this before calling signInWithPassword.
-    const result = await h.auth.signInWithPassword({ email: 'email-user@example.invalid', password: 'made-up' });
-    expect(result.error).toBeNull();
-    expect((await h.auth.getSession()).data.session.user.id).toBe('email-user');
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored().user.id).toBe('email-user');
-  });
+  for (const [status, message] of [[400, 'Nonces mismatch'], [400, TIMEOUT]] as const) {
+    it('keeps a Supabase ' + status + ' error as returned (' + (message === TIMEOUT ? 'same text as timeout' : message) + ')', async () => {
+      mode = 'ok';
+      response = () => jsonResponse({ error_code: 'validation_failed', msg: message, message }, status);
+      const before = vi.getTimerCount();
+      const a = await begin();
+      await a.done;
+      const shown = svc.takeOAuthError();
+      expect(shown).toBe(message);
+      expect(stored()).toBeNull();
+      expect(events).not.toContain('SIGNED_IN');
+      expect(vi.getTimerCount()).toBe(before);
+    });
+  }
 
-  it('waits for initial startup cleanup before committing a late success', async () => {
-    const release = lib.beginWebGoogleStartup();
-    await begin();
-    await timeout();
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored()).toBeNull();
-    const end = lib.beginWebGoogleStartupCleanup();
-    storage.removeItem(AUTH_KEY);
-    end();
-    release();
-    await flush();
-    expect(stored()?.user.id).toBe('google-user');
-  });
-
-  it('Apple and Facebook retries on the web also supersede the old attempt', async () => {
-    await begin();
-    await timeout();
-    h.auth.signInWithOAuth = async () => ({ data: { url: 'https://supabase.example' }, error: null });
-    await svc.signInWithProvider('apple');
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored()).toBeNull();
-  });
-
-  it('a second attempt: Facebook supersedes the old attempt', async () => {
-    await begin();
-    await timeout();
-    h.auth.signInWithOAuth = async () => ({ data: { url: 'https://supabase.example' }, error: null });
-    await svc.signInWithFacebook();
-    pending[0].resolve(jsonResponse(fakeSession('google-user')));
-    await flush();
-    expect(stored()).toBeNull();
-  });
-
-  it('cancelling is a no-op on native', () => {
-    const a = lib.startWebGoogleExchange();
-    for (const os of ['ios', 'android']) {
-      h.platform.OS = os;
-      lib.cancelWebGoogleSignIn();
-      expect(a.cancelled).toBe(false);
+  it('does not report an ordinary network failure as a timeout', async () => {
+    for (const message of ['Failed to fetch', 'signal is aborted without reason']) {
+      vi.resetModules();
+      svc = await import('../services/socialAuthService');
+      mode = 'network';
+      network.mockImplementationOnce(async () => { throw new TypeError(message); });
+      const before = vi.getTimerCount();
+      const a = await begin();
+      await a.done;
+      expect(svc.takeOAuthError()).toBe(message);
+      expect(stored()).toBeNull();
+      expect(vi.getTimerCount()).toBe(before);
     }
-    lib.finishWebGoogleExchange(a);
   });
 
-  it('AuthContext connects startup cleanup, email login, registration and sign-out to the guard', () => {
-    const ctx = fs.readFileSync(path.resolve(__dirname, '../contexts/AuthContext.tsx'), 'utf8');
-    const part = (start: string, end: string) => {
-      const i = ctx.indexOf(start);
-      expect(i).toBeGreaterThan(-1);
-      return ctx.slice(i, ctx.indexOf(end, i));
-    };
-    expect(part('const login = async', 'supabase.auth.signInWithPassword')).toContain("if (Platform.OS === 'web') cancelWebGoogleSignIn()");
-    expect(part('const register = async', 'supabase.auth.signUp')).toContain("if (Platform.OS === 'web') cancelWebGoogleSignIn()");
-    expect(part('const beginSignOut = ', 'const endSignOut')).toContain("if (Platform.OS === 'web') cancelWebGoogleSignIn()");
-    expect(ctx).toContain('releaseGoogle?.()');
+  it('clears a previous timeout before the next attempt', async () => {
+    const a = await begin();
+    await vi.advanceTimersByTimeAsync(15000);
+    await a.done;
+    expect(svc.takeOAuthError()).toBe(TIMEOUT);
+    vi.resetModules();
+    svc = await import('../services/socialAuthService');
+    mode = 'network';
+    const b = await begin();
+    await b.done;
+    expect(svc.takeOAuthError()).toBe('Failed to fetch');
   });
+
+  it('reports a timeout even when the server sent error headers and then stalled the body', async () => {
+    const a = await begin();
+    const body = stalledBody();
+    idCalls()[0].resolve(new Response(body.response.body, { status: 400 }));
+    await flush();
+    await vi.advanceTimersByTimeAsync(15000);
+    await a.done;
+    expect(svc.takeOAuthError()).toBe(TIMEOUT);
+    body.finish();
+  });
+});
+
+describe('wrapper routing and cancellation', () => {
+  const wrapper = () => options[0].global.fetch as typeof fetch;
+
+  it('times out string, URL and Request inputs', async () => {
+    const inputs: Array<() => RequestInfo | URL> = [
+      () => ID_URL,
+      () => new URL(ID_URL),
+      () => new Request(ID_URL, { method: 'POST', body: '{}' }),
+    ];
+    for (const make of inputs) {
+      const input = make();
+      const p = wrapper()(input, { method: 'POST' });
+      const result = p.catch(e => e);
+      expect(calls[calls.length - 1].input).toBe(input);
+      await vi.advanceTimersByTimeAsync(15000);
+      expect((await result).name).toBe('TimeoutError');
+      expect(calls[calls.length - 1].init.signal.aborted).toBe(true);
+      expect(h.client.takeWebIdTokenTimeout()).toBe(true);
+    }
+  });
+
+  for (const kind of ['password', 'refresh', 'REST', 'storage'] as const) {
+    it('does not abort a slow ' + kind + ' request', async () => {
+      const c = h.client.supabase;
+      const controller = new AbortController();
+      let p: Promise<any>;
+      if (kind === 'password') p = c.auth.signInWithPassword({ email: 'a@example.invalid', password: 'made-up' });
+      else if (kind === 'refresh') p = c.auth.refreshSession({ refresh_token: 'made-up-refresh' });
+      else if (kind === 'REST') p = c.from('users').select('*').abortSignal(controller.signal).then((r: any) => r);
+      else p = c.storage.from('avatars').upload('a.txt', new Blob(['a']));
+      for (let i = 0; i < 100 && calls.length === 0; i++) await flush();
+      expect(calls.length).toBe(1);
+      const call = calls[0];
+      const url = urlOf(call.input);
+      if (kind === 'password') expect(url).toContain('grant_type=password');
+      if (kind === 'refresh') expect(url).toContain('grant_type=refresh_token');
+      if (kind === 'REST') {
+        expect(url).toContain('/rest/v1/users');
+        expect(call.init.signal).toBe(controller.signal);
+      }
+      if (kind === 'storage') expect(url).toContain('/storage/v1/');
+      await vi.advanceTimersByTimeAsync(16000);
+      expect(call.init?.signal?.aborted ?? false).toBe(false);
+      call.resolve(jsonResponse(kind === 'REST' ? [] : kind === 'storage' ? { Key: 'avatars/a.txt', Id: '1' } : fakeSession('email-user')));
+      const result = await p;
+      expect(result.error).toBeNull();
+    });
+  }
+
+  it('passes nonmatching URLs through with the original arguments', async () => {
+    const controller = new AbortController();
+    const urls: Array<RequestInfo | URL> = [
+      ROOT + '/rest/v1/users?next=/auth/v1/token?grant_type=id_token',
+      ROOT + '/auth/v1/token/extra?grant_type=id_token',
+      ROOT + '/prefix/auth/v1/token?grant_type=id_token',
+      ROOT + '/auth/v1/token?grant_type=id_token_extra',
+      ROOT + '/auth/v1/token?other_grant_type=id_token',
+      ROOT + '/auth/v1/token?grant_type=password&redirect_to=grant_type=id_token',
+      ROOT + '/auth/v1/token#grant_type=id_token',
+      ROOT + '/auth/v1/token?grant_type=id_token&grant_type=password',
+      new URL(ROOT + '/storage/v1/object/a'),
+      new Request(ROOT + '/auth/v1/token?grant_type=refresh_token', { signal: controller.signal }),
+    ];
+    const before = vi.getTimerCount();
+    for (const input of urls) {
+      const init = { signal: controller.signal };
+      const p = wrapper()(input, init);
+      expect(network.mock.calls[network.mock.calls.length - 1]).toEqual([input, init]);
+      expect(network.mock.calls[network.mock.calls.length - 1][1]).toBe(init);
+      calls[calls.length - 1].resolve(jsonResponse({}));
+      await p;
+    }
+    const single = wrapper()(ROOT + '/rest/v1/users');
+    expect(network.mock.calls[network.mock.calls.length - 1]).toEqual([ROOT + '/rest/v1/users']);
+    calls[calls.length - 1].resolve(jsonResponse([]));
+    await single;
+    expect(vi.getTimerCount()).toBe(before);
+    controller.abort();
+  });
+
+  for (const kind of ['init', 'request', 'body'] as const) {
+    it('respects caller cancellation (' + kind + ') and does not mark it as a timeout', async () => {
+      const controller = new AbortController();
+      const reason = new Error('cancelled by caller');
+      const p = kind === 'request'
+        ? wrapper()(new Request(ID_URL, { signal: controller.signal }))
+        : wrapper()(ID_URL, { signal: controller.signal });
+      const result = p.catch(e => e);
+      const body = kind === 'body' ? stalledBody() : null;
+      if (body) { calls[0].resolve(body.response); await flush(); }
+      controller.abort(reason);
+      expect(await result).toBe(reason);
+      expect(calls[0].init.signal.aborted).toBe(true);
+      expect(h.client.takeWebIdTokenTimeout()).toBe(false);
+      body?.finish();
+      await vi.advanceTimersByTimeAsync(15000);
+      expect(h.client.takeWebIdTokenTimeout()).toBe(false);
+    });
+  }
+
+  it('does not send a request whose caller signal is already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const before = vi.getTimerCount();
+    await expect(wrapper()(ID_URL, { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(network).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(before);
+  });
+
+  it('preserves an explicit override of the Request signal', async () => {
+    const original = new AbortController();
+    original.abort();
+    const override = new AbortController();
+    const p = wrapper()(new Request(ID_URL, { signal: original.signal }), { signal: override.signal });
+    expect(calls.length).toBe(1);
+    calls[0].resolve(jsonResponse({ ok: true }));
+    expect(await (await p).json()).toEqual({ ok: true });
+  });
+
+  for (const os of ['ios', 'android']) {
+    it(os + ' creates the client without the wrapper', async () => {
+      const c = loadClient(os);
+      const opts = options[options.length - 1];
+      expect(opts.global).toEqual({ headers: { 'X-Client-Info': 'test-client' } });
+      expect('fetch' in opts.global).toBe(false);
+      const p = c.supabase.auth.signInWithIdToken({ provider: 'apple', token: 'made-up' });
+      for (let i = 0; i < 100 && idCalls().length === 0; i++) await flush();
+      expect(idCalls().length).toBe(1);
+      await vi.advanceTimersByTimeAsync(16000);
+      expect(idCalls()[0].init.signal).toBeUndefined();
+      idCalls()[0].resolve(jsonResponse(fakeSession('native-user')));
+      expect((await p).error).toBeNull();
+    });
+  }
 });

@@ -47,7 +47,6 @@ import { invokeEdge } from '../lib/invokeEdge';
 import { revokeAppleTokenBeforeDelete } from '../services/appleRevoke';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
 import { completePendingWebGoogleSignIn } from '../services/socialAuthService';
-import { beginWebGoogleStartup, beginWebGoogleStartupCleanup, cancelWebGoogleSignIn } from '../lib/webGoogleSession';
 import { resolveAppRole, isHostSide, initialActiveMode } from '../utils/roleAccess';
 import { displayAgeOf, ownAgeSyncValue } from '../utils/ageDisplay';
 import { RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY } from '../supabase/functions/_shared/pricing.ts';
@@ -177,18 +176,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // In-flight dedupe & cooldown for loadUserFromSupabase so rapid auth events cannot storm the pool.
   const inFlightAuthLoadsRef = useRef<Map<string, Promise<void>>>(new Map());
   const lastAuthLoadAtRef = useRef<Map<string, number>>(new Map());
-  const beginSignOut = () => {
-    authEpochRef.current += 1;
-    if (Platform.OS === 'web') cancelWebGoogleSignIn();
-  };
+  const beginSignOut = () => { authEpochRef.current += 1; };
   const endSignOut = () => { authEpochRef.current += 1; };
 
   useEffect(() => {
     const mountEpoch = authEpochRef.current;
-    const releaseGoogle = Platform.OS === 'web' ? beginWebGoogleStartup() : null;
     initialLoadPromiseRef.current = loadUser(mountEpoch).finally(() => {
       initialLoadDoneRef.current = true;
-      releaseGoogle?.();
     });
 
     if (!isSupabaseConfigured) return;
@@ -1160,15 +1154,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const clearStaleSession = async () => {
-    const endGoogleCleanup = Platform.OS === 'web' && !initialLoadDoneRef.current ? beginWebGoogleStartupCleanup() : null;
-    try {
-      await clearStaleSessionInner();
-    } finally {
-      endGoogleCleanup?.();
-    }
-  };
-
-  const clearStaleSessionInner = async () => {
     // qa17 Bug B: supabase-js keeps an invalid stored session when its own /logout call fails (network, 5xx, 429).
     // Pass13: preserve pending PKCE '-code-verifier' during signed-out startup cleanup so email confirmation
     // and password reset links keep working across page loads / refreshes / Back-to-login navigation.
@@ -1190,7 +1175,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Pass13 Bug #5: right after account deletion reloads /login with the 30-day restore banner, never hydrate a
         // stale/revoked JWT that survived or re-persisted in localStorage (PostgREST accepts revoked JWTs until exp).
         if (Platform.OS === 'web' && peekAccountDeletedNotice()) {
-          cancelWebGoogleSignIn();
           consumeInitialPasswordRecovery();
           setPasswordRecoveryActive(false);
           setPasswordRecoveryMode(false);
@@ -1287,7 +1271,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (email: string, password: string) => {
-    if (Platform.OS === 'web') cancelWebGoogleSignIn();
     clearAccountDeletedNotice();
     const sanitizedEmail = email.trim().toLowerCase();
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -1335,7 +1318,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const register = async (email: string, password: string, name: string, role: UserRole, hostType?: 'individual' | 'agent' | 'company' | null, companyName?: string, firstName?: string, lastName?: string, birthday?: string): Promise<{ needsEmailConfirmation: boolean; email: string }> => {
-    if (Platform.OS === 'web') cancelWebGoogleSignIn();
     const sanitizedEmail = email.trim().toLowerCase();
     const emailRedirectTo = getWebEmailRedirectUrl('/');
     const { data, error } = await supabase.auth.signUp({

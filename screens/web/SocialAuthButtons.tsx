@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { notify } from './_actions';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
-import { signInWithProvider, subscribeWebGoogleError, takeOAuthError } from '../../services/socialAuthService';
+import { signInWithProvider, takeOAuthError } from '../../services/socialAuthService';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
 import { OAuthProviderIcon } from '../../components/OAuthProviderIcons';
 
@@ -34,11 +34,6 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
   React.useEffect(() => {
     const e = takeOAuthError();
     if (e) setError(e);
-    if (Platform.OS !== 'web') return;
-    return subscribeWebGoogleError((next) => {
-      if (next) takeOAuthError();
-      setError(next);
-    });
   }, []);
 
   React.useEffect(() => {

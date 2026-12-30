@@ -50,7 +50,6 @@ vi.mock('react-native', () => ({
 vi.mock('../services/socialAuthService', () => ({
   signInWithProvider: (...a: any[]) => h.signIn(...a),
   takeOAuthError: () => null,
-  subscribeWebGoogleError: () => () => {},
 }));
 vi.mock('../hooks/useSocialProviders', () => ({
   useSocialProviders: () => ({ any: true, google: true, apple: true, facebook: false }),

@@ -31,7 +31,7 @@ describe('X-Client-Info tag', () => {
     expect(buildClientInfo('ios', '1.0.3\r\nX-Evil: 1')).not.toMatch(/[\r\n:]/);
   });
   it('lib/supabase sends it on every request', () => {
-    expect(read('lib/supabase.ts')).toMatch(/global: \{ headers: \{ 'X-Client-Info': buildClientInfo\(Platform\.OS, currentAppVersion\(\)\) \} \}/);
+    expect(read('lib/supabase.ts')).toMatch(/global: \{\s*headers: \{ 'X-Client-Info': buildClientInfo\(Platform\.OS, currentAppVersion\(\)\) \},/);
   });
 });
 
