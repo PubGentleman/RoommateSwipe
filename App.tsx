@@ -392,6 +392,7 @@ function ThemedNavigation() {
       <RenterPaywallHost />
       {/* "What are you looking for?" the first time a host opens renter mode (renders nothing while LIVE_IN_HOST_MATCHING_ENABLED is off). */}
       <HostRenterSearchPrompt />
+      <CardShareMenuHost />
     </NavigationContainer>
   );
 }
@@ -599,7 +600,6 @@ function App() {
                           <TourProvider>
                           <ThemedNavigation />
                           <SaveDestinationHost />
-                          <CardShareMenuHost />
                           <ThemedStatusBar />
                           </TourProvider>
                         </RevenueCatProvider>
