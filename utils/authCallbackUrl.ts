@@ -122,7 +122,7 @@ export interface UnconsumedCallbackResult {
   tone?: AuthLoginNoticeTone;
 }
 
-export const EXPIRED_AUTH_LINK_MESSAGE = 'This link has expired. Request a new one.';
+export const EXPIRED_AUTH_LINK_MESSAGE = 'This link has expired or was already used. Try logging in, or request a new one.';
 
 /** Supabase returns otp_expired for expired or already-used confirmation, recovery and magic links. */
 export function isExpiredEmailAuthLink(
@@ -255,6 +255,20 @@ export function captureExpiredAuthLinkNotice(): boolean {
     : { message: EXPIRED_AUTH_LINK_MESSAGE, tone: 'error' });
   pendingExpiredLinkNavigation = true;
   return true;
+}
+
+/** An already signed-in user should not receive an old expired-link notice after logging out. */
+export function clearExpiredAuthLinkForSignedInUser(): void {
+  if (Platform.OS !== 'web') return;
+  pendingExpiredLinkNavigation = false;
+  if (memoryLoginNotice?.message === EXPIRED_AUTH_LINK_MESSAGE) memoryLoginNotice = null;
+  try {
+    const store = safeSessionStorage();
+    const raw = store?.getItem(AUTH_LOGIN_NOTICE_KEY);
+    if (raw && JSON.parse(raw)?.message === EXPIRED_AUTH_LINK_MESSAGE) {
+      store?.removeItem(AUTH_LOGIN_NOTICE_KEY);
+    }
+  } catch { /* ignore */ }
 }
 
 export function consumeAuthLoginNotice(): AuthLoginNotice | null {

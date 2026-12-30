@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
+import fs from 'node:fs';
+import ts from 'typescript';
 import { HOME_REDESIGN_CSS, HOME_REDESIGN_HTML } from '../components/web/homeRedesignMarkup';
 
 const h = vi.hoisted(() => ({ platform: 'web', cursor: 0, slots: [] as any[] }));
@@ -45,7 +47,7 @@ vi.mock('expo-crypto', () => ({}));
 vi.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {} }));
 vi.mock('expo-auth-session', () => ({ makeRedirectUri: () => '' }));
 
-const MSG = 'This link has expired. Request a new one.';
+const MSG = 'This link has expired or was already used. Try logging in, or request a new one.';
 const EXPIRED = 'error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired';
 
 function storage() {
@@ -178,6 +180,137 @@ describe('expired web authentication links', () => {
     const cb = await import('../utils/authCallbackUrl');
     expect(cb.captureExpiredAuthLinkNotice()).toBe(false);
     expect(cb.consumeAuthLoginNotice()).toBeNull();
+  });
+});
+
+describe('expired links and the initial authenticated state', () => {
+  async function openNavigator(path: string, initial?: { message: string; tone: 'success' | 'error' | 'info' }) {
+    const cb = await import('../utils/authCallbackUrl');
+    if (initial) cb.storeAuthLoginNotice(initial);
+    setUrl(path);
+    const social = await import('../services/socialAuthService');
+
+    // Run the actual RootNavigator effects for expired links and login redirection.
+    const src = fs.readFileSync('navigation/RootNavigator.tsx', 'utf8');
+    const start = src.indexOf('  // Discard an expired email-link notice');
+    const end = src.indexOf('  useEffect(() => {\n    if (!user?.id || user.role !== \'renter\')');
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const js = ts.transpileModule(src.slice(start, end), {
+      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
+    }).outputText;
+
+    const navigate = vi.fn();
+    const refs: any[] = [];
+    const effects: Array<{ deps: unknown[]; cleanup?: () => void }> = [];
+    let refIndex = 0;
+    let effectIndex = 0;
+    let pending: Array<() => void> = [];
+    const useRef = (value: unknown) => {
+      const i = refIndex++;
+      if (!refs[i]) refs[i] = { current: value };
+      return refs[i];
+    };
+    const useEffect = (fn: () => void | (() => void), deps: unknown[]) => {
+      const i = effectIndex++;
+      const prev = effects[i];
+      if (prev && prev.deps.length === deps.length && prev.deps.every((d, j) => Object.is(d, deps[j]))) return;
+      pending.push(() => {
+        prev?.cleanup?.();
+        const cleanup = fn();
+        effects[i] = { deps, cleanup: cleanup || undefined };
+      });
+    };
+    const env = {
+      useRef, useEffect,
+      Platform: { get OS() { return h.platform; } },
+      clearExpiredAuthLinkForSignedInUser: cb.clearExpiredAuthLinkForSignedInUser,
+      clearPendingExpiredLinkNavigation: cb.clearPendingExpiredLinkNavigation,
+      peekOAuthError: social.peekOAuthError,
+      navigationRef: { isReady: () => true, navigate },
+    };
+    const render = new Function('env', 'user', 'isLoading',
+      'const { ' + Object.keys(env).join(', ') + ' } = env;\n' + js + '\n');
+    function update(user: { id: string } | null, isLoading: boolean, flushTimers = true) {
+      refIndex = 0;
+      effectIndex = 0;
+      pending = [];
+      render({ ...env, Platform: { OS: h.platform } }, user, isLoading);
+      for (const run of pending) run();
+      if (flushTimers) vi.advanceTimersByTime(2500);
+    }
+    return { cb, social, navigate, update };
+  }
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
+
+  it.each(['/#' + EXPIRED, '/auth/new-password?' + EXPIRED, '/login#' + EXPIRED])(
+    'signed in, opens expired link %s, then logs out without a stale notice or forced login',
+    async (path) => {
+      const n = await openNavigator(path);
+      const user = { id: 'signed-in-user' };
+      n.update(null, true, false);
+      expect(n.cb.hasPendingExpiredLinkNavigation()).toBe(true);
+      expect(JSON.parse(win.sessionStorage.getItem(n.cb.AUTH_LOGIN_NOTICE_KEY)!).message).toBe(MSG);
+
+      // Even if a cached user is present, wait until auth loading finishes.
+      n.update(user, true, false);
+      expect(n.cb.hasPendingExpiredLinkNavigation()).toBe(true);
+      expect(win.sessionStorage.getItem(n.cb.AUTH_LOGIN_NOTICE_KEY)).not.toBeNull();
+
+      n.update(user, false);
+      expect(n.cb.hasPendingExpiredLinkNavigation()).toBe(false);
+      expect(win.sessionStorage.getItem(n.cb.AUTH_LOGIN_NOTICE_KEY)).toBeNull();
+      expect(n.navigate).not.toHaveBeenCalled();
+
+      n.update(null, false);
+      expect(n.navigate).not.toHaveBeenCalled();
+      expect(n.social.peekOAuthError()).toBeNull();
+      expect(n.cb.consumeAuthLoginNotice()).toBeNull();
+      expect(await mountLogin()).toEqual([]);
+    },
+  );
+
+  it('keeps the notice and navigation for a signed-out user until the login screen shows it', async () => {
+    const n = await openNavigator('/#' + EXPIRED);
+    n.update(null, true, false);
+    expect(n.cb.hasPendingExpiredLinkNavigation()).toBe(true);
+    expect(win.sessionStorage.getItem(n.cb.AUTH_LOGIN_NOTICE_KEY)).not.toBeNull();
+
+    n.update(null, false, false);
+    expect(n.cb.hasPendingExpiredLinkNavigation()).toBe(true);
+    expect(JSON.parse(win.sessionStorage.getItem(n.cb.AUTH_LOGIN_NOTICE_KEY)!).message).toBe(MSG);
+    vi.advanceTimersByTime(2500);
+    expect(n.navigate).toHaveBeenCalledTimes(1);
+    expect(n.navigate).toHaveBeenCalledWith('Login');
+    expect((await mountLogin()).map((a) => a.text)).toEqual([MSG]);
+    expect(await mountLogin()).toEqual([]);
+  });
+
+  it.each([
+    { message: 'Password updated. You can now log in.', tone: 'success' as const },
+    { message: 'Email confirmed! Please sign in.', tone: 'success' as const },
+    { message: 'Another sign-in message.', tone: 'info' as const },
+  ])('preserves a different notice for a signed-in user: $message', async (notice) => {
+    const n = await openNavigator('/#' + EXPIRED, notice);
+    const stored = win.sessionStorage.getItem(n.cb.AUTH_LOGIN_NOTICE_KEY);
+    n.update(null, true, false);
+    n.update({ id: 'signed-in-user' }, false);
+    expect(n.cb.hasPendingExpiredLinkNavigation()).toBe(false);
+    expect(win.sessionStorage.getItem(n.cb.AUTH_LOGIN_NOTICE_KEY)).toBe(stored);
+    n.update(null, false);
+    expect(n.navigate).not.toHaveBeenCalled();
+    expect((await mountLogin()).map((a) => a.text)).toEqual([notice.message]);
+  });
+
+  it('clears an expired-link notice from memory when session storage is unavailable', async () => {
+    Object.defineProperty(win, 'sessionStorage', { get() { throw new Error('blocked'); } });
+    const n = await openNavigator('/#' + EXPIRED);
+    n.update(null, true, false);
+    n.update({ id: 'signed-in-user' }, false);
+    expect(n.cb.hasPendingExpiredLinkNavigation()).toBe(false);
+    expect(n.cb.consumeAuthLoginNotice()).toBeNull();
   });
 });
 
