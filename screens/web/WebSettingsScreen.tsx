@@ -22,6 +22,7 @@ import { SETTINGS_TOGGLE_COLORS } from '../../constants/settingsToggleColors';
 import { HostShell } from './host/_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { requestWebPasswordReset } from '../../utils/webPasswordReset';
 import { forceLocalSignOut } from '../../utils/authSignOut';
 import EmailSettingsSheet from '../../components/EmailSettingsSheet';
 import { emailRowSubtitle } from '../../utils/emailSettings';
@@ -229,7 +230,7 @@ export default function WebSettingsScreen() {
                     const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
                       ? `${window.location.origin}/auth/new-password`
                       : undefined;
-                    const { error } = await supabase.auth.resetPasswordForEmail(
+                    const { error } = await requestWebPasswordReset(supabase.auth,
                       user.email.trim().toLowerCase(),
                       redirectTo ? { redirectTo } : undefined,
                     );

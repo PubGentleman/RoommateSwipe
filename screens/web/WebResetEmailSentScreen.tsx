@@ -5,6 +5,8 @@ import { WebAuthLayout, AuthIcon, AuthTitle, AuthSub, AuthStrong, AuthNotice, Au
 import { WebToastHost } from '../../components/WebToastHost';
 import { notify, openUrl } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { requestWebPasswordReset, isAuthRateLimitError, RESET_RATE_LIMIT_MESSAGE } from '../../utils/webPasswordReset';
+import { clearPasswordResetDone } from '../../utils/webPasswordResetDone';
 import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
 import { getResetSentEmail, setResetSentEmail } from '../../utils/authRecoveryGuidance';
@@ -30,8 +32,9 @@ export default function WebResetEmailSentScreen() {
     }
     const redirectTo = getWebEmailRedirectUrl('/auth/new-password');
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
-      if (error) { notify(formatAuthErrorMessage(error, 'Could not resend. Please try again.')); return; }
+      const { error } = await requestWebPasswordReset(supabase.auth, email, redirectTo ? { redirectTo } : undefined);
+      if (error) { notify(isAuthRateLimitError(error) ? RESET_RATE_LIMIT_MESSAGE : formatAuthErrorMessage(error, 'Could not resend. Please try again.')); return; }
+      clearPasswordResetDone();
       notify('If an account exists, a new reset link has been sent.');
       setCooldown(30);
     } catch {

@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
 import { notify, confirmAction } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { requestWebPasswordReset } from '../../utils/webPasswordReset';
 import { useAuth } from '../../contexts/AuthContext';
 import { updateProfile } from '../../services/profileService';
 import { DELETION_COPY } from '../../constants/deletionCopy';
@@ -48,7 +49,7 @@ export default function WebPrivacySecurityScreen() {
       if (!(await confirmAction(`Send a password reset link to ${user.email}?`))) return;
       notify('Sending reset link to your email…');
       const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/auth/new-password` : undefined;
-      supabase.auth.resetPasswordForEmail(user.email, redirectTo ? { redirectTo } : undefined).then(({ error }) => {
+      requestWebPasswordReset(supabase.auth,user.email, redirectTo ? { redirectTo } : undefined).then(({ error }) => {
         if (error) notify(`Error: ${error.message}`);
         else go('WebResetEmailSent');
       });

@@ -19,11 +19,17 @@ export function isInvalidLoginError(err: unknown): boolean {
 }
 
 // Carry the entered email between auth screens without putting it in the browser URL.
+// Also kept in this tab's sessionStorage so it survives the full-page move to /login after a password reset.
+export const AUTH_EMAIL_PREFILL_KEY = 'rhome.auth_email_prefill';
 let prefillEmail = '';
-export function setAuthEmailPrefill(email: string): void { prefillEmail = email.trim(); }
+export function setAuthEmailPrefill(email: string): void {
+  prefillEmail = email.trim();
+  writeEmail(AUTH_EMAIL_PREFILL_KEY, prefillEmail);
+}
 export function takeAuthEmailPrefill(): string {
-  const email = prefillEmail;
+  const email = readEmail(AUTH_EMAIL_PREFILL_KEY, prefillEmail);
   prefillEmail = '';
+  writeEmail(AUTH_EMAIL_PREFILL_KEY, '');
   return email;
 }
 

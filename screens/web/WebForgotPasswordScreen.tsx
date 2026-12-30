@@ -5,6 +5,8 @@ import { takeAuthEmailPrefill, setResetSentEmail } from '../../utils/authRecover
 import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { WebAuthLayout, AuthTitle, AuthSub, AuthLabel, AuthInput, AuthError, AuthButton, AuthLink } from '../../components/auth/AuthD3';
 import { supabase } from '../../lib/supabase';
+import { requestWebPasswordReset } from '../../utils/webPasswordReset';
+import { clearPasswordResetDone } from '../../utils/webPasswordResetDone';
 import { isValidEmailFormat } from '../../utils/signupValidation';
 
 const NETWORK_ERROR_MESSAGE = "We couldn't reach the server. Check your connection and try again.";
@@ -47,11 +49,12 @@ export default function WebForgotPasswordScreen() {
       const redirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
         ? `${window.location.origin}/auth/new-password`
         : undefined;
-      const { error } = await supabase.auth.resetPasswordForEmail(
+      const { error } = await requestWebPasswordReset(supabase.auth,
         trimmed,
         redirectTo ? { redirectTo } : undefined,
       );
       if (error) { setErrorMsg(isNetworkFailure(error) ? NETWORK_ERROR_MESSAGE : error.message); return; }
+      clearPasswordResetDone();
       try { setResetSentEmail(trimmed);
       navigation.navigate('WebResetEmailSent'); } catch { /* no-op */ }
     } catch (e) {
