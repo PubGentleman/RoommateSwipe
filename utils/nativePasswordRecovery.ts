@@ -195,6 +195,8 @@ export interface NativeRecoveryDeps {
   exchange: (code: string, verifier: string) => Promise<{ session: RecoverySessionLike | null; error: unknown }>;
   /** The session currently on this device, if any. */
   currentSession: () => Promise<{ user?: { id?: string } | null } | null>;
+  /** Revoke only the unused session created by the exchange. */
+  revokeUnusedSession?: (session: RecoverySessionLike) => Promise<unknown>;
   now?: () => number;
 }
 
@@ -231,6 +233,13 @@ export async function resolveNativeRecoveryLink(raw: string | null | undefined, 
   const linkId = exchanged.session.user?.id ?? null;
   if (currentId && (!linkId || currentId !== linkId)) {
     // Never replace a signed-in account with a different one.
+    // Revoke only the unused session from this exchange. A failed revoke must not make the link valid.
+    try {
+      const currentToken = (current as { access_token?: string } | null)?.access_token;
+      if (!currentToken || currentToken !== exchanged.session.access_token) {
+        await (deps.revokeUnusedSession ?? revokeUnusedRecoverySession)(exchanged.session);
+      }
+    } catch { /* still reject the link */ }
     return { status: 'invalid', reason: 'other_account_signed_in' };
   }
   await clearPendingNativeReset(store);
@@ -260,5 +269,25 @@ export async function exchangePkceCodeWithoutSaving(
     return { session: { access_token: data.access_token, refresh_token: data.refresh_token, user: data.user ?? null }, error: null };
   } catch (e) {
     return { session: null, error: e };
+  }
+}
+
+/** End only this unused session on the server. Never touches the device's stored session. */
+export async function revokeUnusedRecoverySession(
+  session: Pick<RecoverySessionLike, 'access_token'>,
+  opts: { supabaseUrl?: string; anonKey?: string; fetchFn?: typeof fetch } = {},
+): Promise<boolean> {
+  const supabaseUrl = opts.supabaseUrl ?? process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const anonKey = opts.anonKey ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey || !session?.access_token) return false;
+  try {
+    const f = opts.fetchFn ?? fetch;
+    const res = await f(supabaseUrl.replace(/\/+$/, '') + '/auth/v1/logout?scope=local', {
+      method: 'POST',
+      headers: { apikey: anonKey, Authorization: 'Bearer ' + session.access_token },
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
