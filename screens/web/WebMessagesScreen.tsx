@@ -25,6 +25,7 @@ import {
 } from '../../services/messageService';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages, markGroupMessagesAsRead } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
+import { InboxPiDraft, inboxPiConversationEligible, useWebPiProfile, webChatPiVisible } from '../../components/pi/WebChatPiDraft';
 import { mergeHostInbox, isHostThread } from '../../utils/hostInbox';
 import { displayNameOf, safeInitials } from '../../utils/displayName';
 import { HOST_D3, filterHostMessages, type HostMessageFilter } from '../../utils/hostTabsD3';
@@ -203,6 +204,8 @@ export default function WebMessagesScreen() {
   const [msgError, setMsgError] = useState<string | null>(null);
 
   const [draft, setDraft] = useState('');
+  const myPiProfile = useWebPiProfile(user?.id);
+  const [piLoadedKey, setPiLoadedKey] = useState<string | null>(null);
   const [listingPickerOpen, setListingPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const isHostViewer = isHostSide(resolveAppRole(user));
@@ -434,6 +437,10 @@ export default function WebMessagesScreen() {
     };
   }, [activeMatchId, activeGroupId, user?.id, reloadGroupMessages]);
 
+  useEffect(() => {
+    return () => { setPiLoadedKey(null); };
+  }, [activeMatchId, activeGroupId, user?.id]);
+
   // CTO-63: live read receipts (free for everyone).
   useEffect(() => {
     if (!activeMatchId || activeGroupId || !user?.id) return;
@@ -463,6 +470,7 @@ export default function WebMessagesScreen() {
         if (cancelled || activeMatchRef.current !== activeMatchId) return;
         setMessages(rows as DBMessage[]);
         setLoadedForMatchId(threadId);
+        setPiLoadedKey(JSON.stringify([user.id, threadId]));
       } catch (e: any) {
         if (cancelled || activeMatchRef.current !== activeMatchId) return;
         setMsgError(e?.message || 'Could not load messages');
@@ -655,9 +663,12 @@ export default function WebMessagesScreen() {
     return null;
   }, [messages, user?.id]);
   const [replyOnly, setReplyOnly] = useState<'agent' | 'host' | null>(null);
+  const [piReplyCheckedKey, setPiReplyCheckedKey] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     setReplyOnly(null);
+    setPiReplyCheckedKey(null);
+    const piKey = JSON.stringify([user?.id, activeConv?.matchId]);
     (async () => {
       if (!user?.id || !activeConv || activeConv.isGroup) return;
       const otherWrote = messages.some((m) => m.sender_id && m.sender_id !== user.id);
@@ -673,7 +684,9 @@ export default function WebMessagesScreen() {
         const live = (data || []).some((l: any) => l.is_active !== false && !l.is_paused && !l.is_rented);
         if (!live && alive) setReplyOnly('host');
       }
-    })().catch(() => undefined);
+    })().catch(() => undefined).finally(() => {
+      if (alive) setPiReplyCheckedKey(piKey);
+    });
     return () => { alive = false; };
   }, [user?.id, activeConv?.matchId, messages.length, isHost]);
   const runSuper = async (action: 'reply' | 'ignore' | 'block' | 'report') => {
@@ -1080,6 +1093,24 @@ export default function WebMessagesScreen() {
                 testID="chat-reply-only"
               />
             ) : (
+            <>
+            {!msgError && !convError && !activeGroupId
+              && piLoadedKey === JSON.stringify([user.id, activeMatchId])
+              && piReplyCheckedKey === JSON.stringify([user.id, activeMatchId])
+              && !(otherUserId && blockedNow[otherUserId])
+              && !(activeMatchId && leftThreads[activeMatchId])
+              && inboxPiConversationEligible(activeConv, activeMatchId, user.id)
+              && webChatPiVisible({ loading: msgLoading, loadedForMatchId, matchId: activeMatchId, messageCount: messages.length, isGroup: !!activeGroupId }) ? (
+              <InboxPiDraft
+                key={JSON.stringify([user.id, activeMatchId])}
+                userId={user.id}
+                conversation={activeConv}
+                value={draft}
+                setValue={setDraft}
+                myProfile={myPiProfile}
+                sending={sending}
+              />
+            ) : null}
             <View testID="chat-composer" style={s.composer}>
               <TextInput
                 ref={inputRef}
@@ -1110,6 +1141,7 @@ export default function WebMessagesScreen() {
                 <Feather name="send" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />
               </Pressable>
             </View>
+            </>
             )}
           </>
         ) : (
