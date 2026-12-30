@@ -322,9 +322,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       handle(url);
       // Cold start after a native Google/Facebook browser sign-in: only a PKCE ?code= with this device's pending attempt.
       if (url && !parseNativeRecoveryLink(url)) {
+        // Wait for the initial user load, like the reset handler, so this cannot race it.
+        try { await initialLoadPromiseRef.current; } catch { /* ignore */ }
+        if (!active) return;
         try {
           const { completeNativeSocialColdStart } = await import('../services/socialAuthService');
-          await completeNativeSocialColdStart(url);
+          await completeNativeSocialColdStart(url, { waitForInitialLoad: () => initialLoadPromiseRef.current });
         } catch { /* ignore */ }
       }
     }).catch(() => {});

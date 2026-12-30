@@ -7,9 +7,10 @@ import {
   beginNativeSocialAttempt,
   clearPendingNativeSocialAttempt,
   completeNativeSocialCallback,
+  isNativeSocialRedirect,
   withPkceChallenge,
 } from '../utils/nativeSocialPkce';
-import { exchangePkceCodeWithoutSaving } from '../utils/nativePasswordRecovery';
+import { exchangePkceCodeWithoutSaving, revokeUnusedRecoverySession } from '../utils/nativePasswordRecovery';
 import { supabase } from '../lib/supabase';
 import {
   NO_SOCIAL_PROVIDERS,
@@ -216,27 +217,85 @@ export function signInWithProvider(provider: SocialProvider): Promise<SocialResu
   return signInWithGoogle();
 }
 
+export type NativeSocialColdStartResult =
+  | 'signed_in'            // the exchanged session was applied
+  | 'kept_same_account'    // the same account was already signed in: its session is kept
+  | 'other_account_signed_in' // a different account is signed in: rejected, unused session revoked
+  | 'not_completed';       // not a social redirect, no pending attempt, failed or rejected exchange
+
+export interface NativeSocialColdStartDeps {
+  /** Resolves when the app's initial user load has finished (AuthContext initialLoadPromiseRef). */
+  waitForInitialLoad?: () => Promise<unknown> | null | undefined;
+}
+
 /**
  * Cold start: Android may deliver the browser redirect as the launch URL after the OS killed the app,
  * so openAuthSessionAsync is gone. Complete it only with this device's pending, unexpired attempt.
- * Returns true when a session was set.
+ *
+ * Same rule as the native reset link (Dec 30 2026):
+ * - wait for the initial user load first, so a session set here cannot race it;
+ * - never replace a different signed-in account; the unused session from this exchange is then revoked on
+ *   the server with its own token (local scope only). A failed revoke still rejects;
+ * - if the same account is already signed in, keep its existing session.
+ * Returns true when the person is signed in to the account from this sign-in.
  */
-export async function completeNativeSocialColdStart(url: string | null): Promise<boolean> {
-  if (Platform.OS === 'web' || !url) return false;
+export async function completeNativeSocialColdStart(
+  url: string | null,
+  deps: NativeSocialColdStartDeps = {},
+): Promise<boolean> {
+  return (await completeNativeSocialColdStartDetailed(url, deps)).signedIn;
+}
+
+export async function completeNativeSocialColdStartDetailed(
+  url: string | null,
+  deps: NativeSocialColdStartDeps = {},
+): Promise<{ signedIn: boolean; result: NativeSocialColdStartResult }> {
+  const done = (result: NativeSocialColdStartResult) =>
+    ({ signedIn: result === 'signed_in' || result === 'kept_same_account', result });
+  if (Platform.OS === 'web' || !url) return done('not_completed');
   try {
     const redirectTo = makeRedirectUri({ scheme: 'rhome' });
+    if (!isNativeSocialRedirect(url, redirectTo)) return done('not_completed');
+    // Wait for the initial load before touching the pending attempt or any session.
+    try { await deps.waitForInitialLoad?.(); } catch { /* a failed initial load still leaves the stored session readable */ }
     const outcome = await completeNativeSocialCallback(
       url,
       { redirectTo },
       { exchange: (code, verifier) => exchangePkceCodeWithoutSaving(code, verifier) as any },
     );
-    if (outcome.status !== 'success') return false;
+    if (outcome.status !== 'success') return done('not_completed');
+    const fresh = outcome.session;
+
+    let current: any = null;
+    try {
+      const { data } = await supabase.auth.getSession();
+      current = data?.session ?? null;
+    } catch { current = null; }
+    const currentId: string | null = current?.user?.id ?? null;
+    const linkId: string | null = fresh.user?.id ?? null;
+
+    if (currentId && linkId && currentId === linkId) {
+      // Same account already signed in: keep its session. End only the unused session this exchange created.
+      if (current?.access_token !== fresh.access_token) {
+        try { await revokeUnusedRecoverySession(fresh); } catch { /* the kept session is unaffected */ }
+      }
+      return done('kept_same_account');
+    }
+    if (currentId) {
+      // A different account (or an unknown one) is signed in: never replace it.
+      try {
+        if (!current?.access_token || current.access_token !== fresh.access_token) {
+          await revokeUnusedRecoverySession(fresh);
+        }
+      } catch { /* still reject */ }
+      return done('other_account_signed_in');
+    }
     const { error } = await supabase.auth.setSession({
-      access_token: outcome.session.access_token,
-      refresh_token: outcome.session.refresh_token,
+      access_token: fresh.access_token,
+      refresh_token: fresh.refresh_token,
     });
-    return !error;
+    return done(error ? 'not_completed' : 'signed_in');
   } catch {
-    return false;
+    return done('not_completed');
   }
 }
