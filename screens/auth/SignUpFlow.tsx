@@ -12,6 +12,7 @@ import { BEDROOM_CHOICES, WHOLE_APARTMENT_GROUP_CHOICES, wholeApartmentIntent, t
 import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { EXISTING_SIGNUP_MESSAGE, isExistingSignupError } from '../../utils/authRecoveryGuidance';
 import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { RhomeLogo } from '../../components/RhomeLogo';
@@ -85,7 +86,10 @@ const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description
 const PROPERTY_COUNTS = ['1-10', '11-50', '51-200', '200+'];
 
 import WebSignUpScreen from '../web/WebSignUpScreen';
-export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => {
+export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
+  onBackToLogin: () => void;
+  onExistingAccount?: (email: string, destination: 'login' | 'forgot') => void;
+}) => {
   if (Platform.OS === 'web') return <WebSignUpScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -95,6 +99,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const insets = useSafeAreaInsets();
 
   const [currentStep, setCurrentStep] = useState(0);
+  const [showExistingAccountHelp, setShowExistingAccountHelp] = useState(false);
   const [state, setState] = useState<SignUpState>({
     accountType: null,
     firstName: '',
@@ -427,16 +432,12 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       }
     } catch (err: any) {
       const msg = err?.message || '';
-      if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('already exists')) {
+      if (isExistingSignupError(err)) {
         try {
           await login(state.email.trim().toLowerCase(), state.password);
-        } catch (loginErr: any) {
-          const loginMsg = loginErr?.message || '';
-          if (loginMsg.toLowerCase().includes('invalid') || loginMsg.toLowerCase().includes('credentials')) {
-            await showAlert({ title: 'Account Exists', message: 'An account with this email already exists but the password doesn\'t match. Please go back and sign in with your original password.', variant: 'info' });
-          } else {
-            await showAlert({ title: 'Account Exists', message: 'An account with this email already exists. Please sign in instead.', variant: 'info' });
-          }
+        } catch {
+          setShowExistingAccountHelp(true);
+          await showAlert({ title: 'Log in to Rhome', message: EXISTING_SIGNUP_MESSAGE, variant: 'info' });
         }
       } else {
         await showAlert({ title: 'Error', message: msg || 'Failed to create account. Please try again.', variant: 'warning' });
@@ -1088,6 +1089,29 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               <Text style={styles.summaryValue}>{state.email}</Text>
             </View>
           </View>
+          {showExistingAccountHelp ? (
+            <View testID="signup-existing-account-actions" style={{ width: '100%', marginTop: 20, gap: 12 }}>
+              <Text accessibilityRole="alert" style={styles.subheadline}>{EXISTING_SIGNUP_MESSAGE}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 20 }}>
+                <Pressable
+                  accessibilityRole="link"
+                  hitSlop={8}
+                  onPress={() => onExistingAccount ? onExistingAccount(state.email.trim().toLowerCase(), 'login') : onBackToLogin()}
+                >
+                  <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Log in</Text>
+                </Pressable>
+                {onExistingAccount ? (
+                  <Pressable
+                    accessibilityRole="link"
+                    hitSlop={8}
+                    onPress={() => onExistingAccount(state.email.trim().toLowerCase(), 'forgot')}
+                  >
+                    <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Reset password</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
           <Pressable onPress={handleComplete} disabled={isLoading} style={{ width: '100%', opacity: isLoading ? 0.5 : 1 }}>
             <LinearGradient
               colors={[palette.coral, '#e83a2a']}

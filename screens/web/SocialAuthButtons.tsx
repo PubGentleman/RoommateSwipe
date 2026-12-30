@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { notify } from './_actions';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
 import { signInWithProvider, takeOAuthError } from '../../services/socialAuthService';
@@ -18,28 +18,65 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
   const [busyProvider, setBusyProvider] = React.useState<SocialProvider | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
+  const lockedRef = React.useRef(false);
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busyChangeRef = React.useRef(onBusyChange);
+  busyChangeRef.current = onBusyChange;
+
+  const release = React.useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    lockedRef.current = false;
+    setBusyProvider(null);
+    busyChangeRef.current?.(false);
+  }, []);
+
   React.useEffect(() => {
     const e = takeOAuthError();
     if (e) setError(e);
   }, []);
 
+  React.useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    // Safari restores this page from its back/forward cache when the user returns from a provider.
+    let leftPage = false;
+    const onPageHide = () => { leftPage = true; };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if ((event.persisted || leftPage) && lockedRef.current) release();
+      leftPage = false;
+    };
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [release]);
+
   if (!providers.any) return null;
 
   const run = async (p: SocialProvider) => {
-    if (busyProvider) return;
+    if (lockedRef.current || busyProvider) return;
+    lockedRef.current = true;
+    let redirecting = false;
     setError(null);
     setBusyProvider(p);
     onBusyChange?.(true);
     try {
       const res = await signInWithProvider(p);
       if (!res.success && res.error) { setError(res.error); notify(res.error); }
+      if (res.success && Platform.OS === 'web') {
+        // Keep every provider button locked while the browser navigates away.
+        redirecting = true;
+        // Allow another attempt if the user stops loading or navigation never completes.
+        timerRef.current = setTimeout(release, 15000);
+      }
     } catch (e: any) {
       const msg = e?.message || `${SOCIAL_LABELS[p]} sign-in failed`;
       setError(msg); notify(msg);
     } finally {
-      // On success the browser navigates away to the provider, so this only matters for failures/cancel.
-      setBusyProvider(null);
-      onBusyChange?.(false);
+      if (!redirecting) release();
     }
   };
 

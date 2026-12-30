@@ -129,7 +129,7 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
         <View testID="invalid-reset-link">
           <AuthIcon name="alert-circle" size={64} />
           <AuthTitle center>Reset link invalid or expired</AuthTitle>
-          <AuthSub center>Request a new password reset email to choose a new password.</AuthSub>
+          <AuthSub center>Request a new password reset email to choose a new password. Open the new link in the same browser and window where you request it.</AuthSub>
           <AuthButton label="Request a new reset link" onPress={goToForgot} style={{ marginTop: 20 }} />
           <AuthButton label="Back to login" variant="outline" onPress={goToLogin} style={{ marginTop: 10 }} />
         </View>

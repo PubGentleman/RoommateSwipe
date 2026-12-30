@@ -19,12 +19,14 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
   const { alert: showAlert } = useConfirm();
   const providers = useSocialProviders();
   const [busy, setBusy] = React.useState<SocialProvider | null>(null);
+  const lockedRef = React.useRef(false);
   const styles = React.useMemo(() => makeStyles(theme, isDark), [theme, isDark]);
 
   if (!providers.any) return <View style={{ height: 24 }} />;
 
   const run = async (p: SocialProvider) => {
-    if (busy) return;
+    if (lockedRef.current || busy) return;
+    lockedRef.current = true;
     setBusy(p);
     try {
       const result = await signInWithProvider(p);
@@ -32,6 +34,7 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
     } catch {
       await showAlert({ title: failTitle, message: 'Something went wrong. Please try again.', variant: 'error' });
     } finally {
+      lockedRef.current = false;
       setBusy(null);
     }
   };
