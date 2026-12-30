@@ -135,7 +135,8 @@ describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
 
   it('18. WebExploreScreen syncs Pet Friendly and No Fee quick chips on Filters apply', () => {
     const src = read('screens/web/WebExploreScreen.tsx');
-    expect(src).toContain("for (const chip of ['Pet Friendly', 'No Fee'])");
+    // 08-filters (Dec 29): quick chips removed; No fee dropped by Errol. Pets is the Pets OK control.
+    expect(src).toContain('<PlacesFiltersPanel');
     expect(src).toContain('setFiltersOpen(false);');
   });
 

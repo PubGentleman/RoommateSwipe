@@ -11,6 +11,18 @@ import { Feather } from '@expo/vector-icons';
 import { factChipIcon } from '../../theme/cardDesignA1R1';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { C, R, Badge, Avatar, WebPage } from './_shell';
+import PlacesFiltersPanel, {
+  PlacesAppliedChips,
+  PlacesDesktopQuickRow,
+  PlacesZeroResults,
+  niceToHaveCardLabel,
+  type DesktopPopover,
+  type QuickAnchor,
+} from '../../components/placesFilters/PlacesFiltersPanel';
+import { usePlacesFilters } from '../../hooks/usePlacesFilters';
+import { countActivePlacesFilters, niceToHaveAmenities, resetPlacesFilters, sanitizePlacesFilters, type PlacesFilterState } from '../../utils/placesFilters/model';
+import { filterPlacesRows, niceCountFor, placesFiltersFromSavedSearch, webListingToPlacesRow } from '../../utils/placesFilters/listingAdapters';
+import { placesFiltersToSavedSearch } from '../../utils/placesFilters/url';
 import { MobileDiscoverFilterStrip, useMobileDiscoverSearch, setMobileDiscoverSearch, MD } from '../../components/web/MobileDiscoverChrome';
 import { cityAreaForSearch, listingInCityArea, matchesNeighborhoodAlias } from '../../utils/cityAreaSearch';
 import { parsePlacesSearchPhrases, removePlacesSearchPhrase, resolvePlacesMaxPrice } from '../../utils/placesSearchPhrases';
@@ -365,6 +377,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   const { user } = useAuth();
   const { listings, state: loadState, error: loadError, reload } = useWebListings({ excludeHostId: (user as any)?.id ?? null });
   const myTransit = useMyTransit();
+  // 08-filters (Designer spec): one shared Places filter set for mobile web and desktop web.
+  const places = usePlacesFilters({ excludeHostId: (user as any)?.id ?? null });
+  const pf = places.filters;
+  const [desktopPopover, setDesktopPopover] = useState<DesktopPopover | null>(null);
+  const [popoverAnchor, setPopoverAnchor] = useState<QuickAnchor | null>(null);
   const myFit = useMyApartmentFit();
   const ownName = ownNameParts(user);
   const initials = safeInitials([ownName.first, ownName.last].filter(Boolean).join(' ') || 'U').replace('?', 'U');
@@ -429,7 +446,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   };
 
   const buildSavedFilters = useCallback((): SavedSearchFilters => {
-    const f: SavedSearchFilters = {};
+    // 08-filters: saved searches store the shared Places filters (spec param names).
+    const f: SavedSearchFilters = { ...(placesFiltersToSavedSearch(pf) as SavedSearchFilters) };
     if (advanced.minPrice != null) f.minPrice = advanced.minPrice;
     const effMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
     if (effMax != null) f.maxPrice = effMax;
@@ -447,7 +465,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     const trimmed = search.trim();
     if (trimmed) f.neighborhood = trimmed;
     return f;
-  }, [advanced, activeQuick, activeType, search]);
+  }, [advanced, activeQuick, activeType, search, pf]);
 
   useEffect(() => {
     if (!savedSearchId) return;
@@ -461,9 +479,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           return;
         }
         const next = applySavedFilters(row.filters || {});
-        setAdvanced(next.advanced);
-        setActiveQuick(next.quick);
-        setActiveType(next.type);
+        places.setApplied(placesFiltersFromSavedSearch(row.filters || {}));
         setSearch(next.search);
         notify(`Filters applied from "${row.name}"`);
       } catch (e: any) {
@@ -475,7 +491,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       }
     })();
     return () => { cancelled = true; };
-  }, [savedSearchId, nav]);
+  }, [savedSearchId, nav, places.setApplied]);
 
   const [savingSearch, setSavingSearch] = useState(false);
   const onSaveSearch = useCallback(async () => {
@@ -620,74 +636,47 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         list = list.filter((l) => webListingTextMatches(l, q));
       }
     }
-    if (activeQuick.includes('Pet Friendly') || phraseFilters.petFriendly) {
+    if (phraseFilters.petFriendly) {
       list = list.filter((l) => isPetFriendly(l.amenityIds, l.petPolicy));
     }
-    if (activeQuick.includes('No Fee') || phraseFilters.noFee) {
+    if (phraseFilters.noFee) {
       list = list.filter((l) => l.amenityIds.includes('no_fee'));
     }
-    if (activeQuick.includes('Available Now') || phraseFilters.availableNow) {
+    if (phraseFilters.availableNow) {
       list = list.filter((l) => {
         if (!l.availableDate) return true;
         const t = new Date(l.availableDate).setHours(0, 0, 0, 0);
         return !Number.isNaN(t) && t <= new Date().setHours(0, 0, 0, 0);
       });
     }
-    if (activeType) list = list.filter((l) => l.type === activeType);
     if (phraseFilters.unitType) list = list.filter((l) => l.type === phraseFilters.unitType);
     // D3 review fix: Discover hub pills "Rooms" / "Whole Apts" scope the grid without touching the saved type filter.
     const isWholeListing = (l: WebListing) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '');
     const phraseScope = effectiveHubScope === 'all' && !phraseFilters.unitType ? phraseFilters.scope : null;
     if (effectiveHubScope === 'whole' || phraseScope === 'whole') list = list.filter(isWholeListing);
     else if (effectiveHubScope === 'rooms' || phraseScope === 'rooms') list = list.filter((l) => !isWholeListing(l));
-    // Rooms for rent: a listing priced room by room matches when ANY open room is inside the budget (not the total or average).
-    // Effective max is min(userMax, 1999) when "Under $2k" is ON (strictly < $2,000) and userMax when OFF.
-    let effectiveMax = effectiveExploreMaxPrice(advanced.maxPrice, activeQuick);
-    effectiveMax = phraseFilters.maxPrice != null ? resolvePlacesMaxPrice(effectiveMax, phraseFilters.maxPrice) : effectiveMax;
-    if (advanced.minPrice != null || effectiveMax != null) {
+    // Typed "under $X" phrase still caps price (search box, 02).
+    if (phraseFilters.maxPrice != null) {
+      const cap = phraseFilters.maxPrice;
       list = list.filter((l) => (l.rooms && l.rooms.length
-        ? anyRoomInBudget(l.rooms, advanced.minPrice, effectiveMax)
-        : l.rent > 0 && (advanced.minPrice == null || l.rent >= advanced.minPrice) && (effectiveMax == null || l.rent <= effectiveMax)));
-    }
-    if (advanced.lease?.length) {
-      // Hides only listings that clearly offer none of the wanted lengths; a listing with no lease info stays.
-      list = list.filter((l) => listingPassesLeaseFilter({ leaseTermsOffered: l.leaseTermsOffered, leaseTerm: l.leaseTerm }, advanced.lease!));
-    }
-    if (advanced.beds !== 'any') {
-      list = list.filter((l) => {
-        if (advanced.beds === '3+') return l.beds === '3+';
-        return l.beds === advanced.beds;
-      });
-    }
-    if (advanced.amenities.length > 0) {
-      list = list.filter((l) => advanced.amenities.every((a) => l.amenities.includes(a)));
+        ? anyRoomInBudget(l.rooms, null, cap)
+        : l.rent > 0 && l.rent <= cap));
     }
     if (tab === 'all' && passedIds.length > 0) {
       const hidden = new Set(passedIds);
       list = list.filter((l) => !hidden.has(l.id));
     }
-    if (compactMobile && mobileHood) list = list.filter((l) => (l.neighborhood || '').toLowerCase() === mobileHood.toLowerCase());
-    if (compactMobile && mobileRoomType) list = list.filter((l) => l.type === mobileRoomType);
-    if (compactMobile && mobileMoveIn !== 'any' && mobileMoveIn !== 'flex') {
-      const month = mobileMoveIn === 'jan' ? 0 : 1;
-      list = list.filter((l) => {
-        if (!l.availableDate) return true;
-        const d = new Date(l.availableDate);
-        if (Number.isNaN(d.getTime())) return true;
-        return d.getMonth() <= month || d.getFullYear() < 2027;
-      });
-    }
-    if (compactMobile && mobileCommute !== 'any') {
-      const cap = mobileCommute === '30' ? 30 : 45;
-      list = list.filter((l) => {
-        const m = transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit).commuteMin;
-        return m == null || m <= cap;
-      });
-    }
+    // 08-filters: shared Places filter model (same matcher as native and the count query).
+    list = filterPlacesRows(list, webListingToPlacesRow, pf, {
+      commuteMinOf: (row) => {
+        const l = list.find((x) => x.id === row.id);
+        return l ? cardOf(l).commuteMin ?? null : null;
+      },
+    });
     // Transit searches stay sorted by shortest walk.
     if (q && (transitQuery || busQuery || citiQuery) && !searchedArea && !searchedCity) return list;
     return orderBoostedFirst(list, (l) => !!l.boosted);
-  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery, busQuery, busData, citiQuery, citiDocks, searchText, phraseFilters]);
+  }, [listings, tab, saved, search, activeQuick, activeType, advanced, myTransit, commuteLabel, myFit, browseCity, passedIds, effectiveHubScope, compactMobile, mobileHood, mobileMoveIn, mobileCommute, mobileRoomType, transitQuery, busQuery, busData, citiQuery, citiDocks, searchText, phraseFilters, pf]);
 
   // Explore "Sorted by Fit" (CTO-61): 5 renter-controlled neutral inputs; reorders, never hides.
   const [fitSortOn, setFitSortOn] = useState(false);
@@ -728,6 +717,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   }, [fitRanked, filteredListings, sortMode]);
 
   const advancedCount = countAdvanced(advanced);
+  const placesActiveCount = countActivePlacesFilters(pf) + phraseFilters.pills.length + (!wholeOrGroupOnly && standaloneScope !== 'all' ? 1 : 0);
   const mobileFilterCount = advancedCount + activeQuick.length + (activeType ? 1 : 0) + (tab === 'saved' ? 1 : 0);
   const overriddenPriceCount = phraseFilters.maxPrice != null
     ? (advanced.maxPrice != null && advanced.minPrice == null ? 1 : 0) + (activeQuick.includes(UNDER_2K_LABEL) ? 1 : 0)
@@ -890,6 +880,20 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     notify(superInterest ? 'Super message sent!' : 'Interest sent to host!');
   };
   const openFilters = () => setFiltersOpen(true);
+  const niceChosen = niceToHaveAmenities(pf).length;
+  const niceHintFor = (l: WebListing) => niceToHaveCardLabel(niceCountFor(webListingToPlacesRow(l), pf), niceChosen);
+  // Live "Show N places": count on the listings already loaded for this feed, with the same constraints as the feed.
+  const countPlacesDraft = (draft: PlacesFilterState) => {
+    const base = wholeOrGroupOnly ? listings.filter((l) => isWholeUnit(l as any) || l.type === 'Entire Unit' || /entire|whole|studio/i.test(l.meta || '')) : listings;
+    const visible = tab === 'all' && passedIds.length ? base.filter((l) => !passedIds.includes(l.id)) : base;
+    return filterPlacesRows(visible, webListingToPlacesRow, draft, {
+      reorderNice: false,
+      commuteMinOf: (row) => {
+        const l = visible.find((x) => x.id === row.id);
+        return l ? transitForCard({ lat: l.lat, lng: l.lng, neighborhood: l.transitNeighborhood, transitInfo: l.transitInfo }, myTransit).commuteMin ?? null : null;
+      },
+    }).length;
+  };
   const openAi = () => nav.navigate('WebAIAssistant' as any);
   // Pass 19: rail prompts open Pi with the prompt prefilled in the composer (never auto-sent).
   const openAiWithPrompt = (label: string) => {
@@ -988,7 +992,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               </View>
             ) : null}
             <MobileDiscoverFilterStrip
-              count={mobileFilterCount + (mobileHood ? 1 : 0) + (mobileMoveIn !== 'any' ? 1 : 0) + (mobileCommute !== 'any' ? 1 : 0) + (mobileRoomType ? 1 : 0)}
+              count={placesActiveCount}
               onOpenFilters={openFilters}
               pinned={mapToggle}
               chips={[
@@ -1011,17 +1015,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               onChangeText={onSearchChange}
               style={[s.input, isNarrow && s.inputNarrow, compactMobile && s.inputCompact]}
             />
-            <Pressable
-              style={[s.outlineBtn, placesFilterBadge > 0 && s.outlineBtnActive]}
-              onPress={openFilters}
-              accessibilityLabel="Open filters"
-            >
-              <Feather name="sliders" size={14} color={placesFilterBadge > 0 ? C.primaryText : C.ink2} />
-              <Text style={[s.outlineBtnText, placesFilterBadge > 0 && { color: C.primaryText }]}>Filters</Text>
-              {placesFilterBadge > 0 ? (
-                <View style={s.filterCountPill}><Text style={s.filterCountPillText}>{placesFilterBadge}</Text></View>
-              ) : null}
-            </Pressable>
+            {/* 08-filters: desktop uses the quick-filter row under the search instead of a Filters button. */}
             {compactMobile ? null : (
             <Pressable style={[s.primaryBtn, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]} onPress={openAi}>
               <Feather name="cpu" size={14} color="#C62F28" />
@@ -1049,7 +1043,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         </View>
         )}
 
-        {((!compactMobile && (activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim())) || (compactMobile && activeFilterChips.length > 0)) ? (
+        {false && ((!compactMobile && (activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim())) || (compactMobile && activeFilterChips.length > 0)) ? (
           <View style={[s.activeChipsRow, compactMobile && { flexWrap: 'wrap', paddingHorizontal: 16, columnGap: 8, rowGap: 8 }]}>
             {activeFilterChips.length > 0 ? (
               <>
@@ -1096,6 +1090,35 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
           </View>
         ) : (
         <ListingScroll mobileFlow={flowLayout} contentContainerStyle={[s.grid, { gap: 16, justifyContent: 'flex-start' }, isNarrow && s.gridNarrowBottom, compactMobile && { paddingHorizontal: 16, paddingTop: 6, gap: 14 }]}>
+          {/* 08-filters: quick-filter row and applied chips are part of the feed and scroll away with it (never sticky). */}
+          {!compactMobile && !fullMap ? (
+            <View style={{ width: '100%' }}>
+              <PlacesDesktopQuickRow
+                filters={pf}
+                openPopover={desktopPopover}
+                onOpen={(which, anchor) => { setPopoverAnchor(anchor); setDesktopPopover(which); }}
+              />
+            </View>
+          ) : null}
+          <View style={{ width: '100%' }}>
+          <PlacesAppliedChips
+            filters={pf}
+            onChange={(next) => places.setApplied(next)}
+            onClearAll={() => { places.resetAll(); if (phraseFilters.pills.length) setSearch(phraseFilters.rest); }}
+          />
+          {canUseSavedSearches && (countActivePlacesFilters(pf) > 0 || search.trim()) ? (
+            <Pressable
+              onPress={onSaveSearch}
+              disabled={savingSearch}
+              accessibilityRole="button"
+              accessibilityLabel="Save this search"
+              style={[s.saveSearchBtn, { alignSelf: 'flex-end', marginRight: 16 }]}
+            >
+              <Feather name="bookmark" size={12} color={C.primaryDark} />
+              <Text style={s.saveSearchText}>{savingSearch ? 'Saving…' : 'Save search'}</Text>
+            </Pressable>
+          ) : null}
+          </View>
           {canUseGroups && !compactMobile ? (
           <View style={s.groupCard} testID="place-with-my-group-card">
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -1140,19 +1163,25 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               <View style={{ padding: 24, alignItems: 'center', width: '100%' }}>
                 <Text style={{ fontSize: 14, color: C.ink3 }}>No listings available yet.</Text>
               </View>
+            ) : countActivePlacesFilters(pf) > 0 ? (
+              <View style={{ width: '100%' }}>
+              <PlacesZeroResults
+                filters={pf}
+                onRemoveMustHaves={() => {
+                  const next: Record<string, string> = {};
+                  for (const [k, v] of Object.entries(pf.amenities)) if (v !== 'must') next[k] = v;
+                  places.setApplied({ ...pf, amenities: next as any });
+                }}
+                onClearAll={() => { places.resetAll(); if (phraseFilters.pills.length) setSearch(phraseFilters.rest); }}
+              />
+              </View>
             ) : (
               <View style={s.emptyCard} testID="places-empty-state">
                 <Text style={s.emptyTitle}>No places match</Text>
                 <Text style={s.emptyBody}>Try removing a filter or searching a nearby area.</Text>
                 <Pressable
                   onPress={() => {
-                    clearAllAdvanced();
-                    setActiveQuick([]);
-                    setActiveType('');
-                    setMobileHood(null);
-                    setMobileRoomType(null);
-                    setMobileMoveIn('any');
-                    setMobileCommute('any');
+                    places.resetAll();
                     setMobileDiscoverSearch('');
                     onSearchChange('');
                   }}
@@ -1259,8 +1288,11 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                 testID={'listing-card-' + l.id}
                 saveTestID={'explore-save-' + l.id}
                 primaryTestID={(whole ? 'tour-listing-' : 'interested-listing-') + l.id}
-                extra={fr || shortlist ? (
+                extra={fr || shortlist || niceHintFor(l) ? (
                   <>
+                    {niceHintFor(l) ? (
+                      <Text style={{ alignSelf: 'flex-start', marginTop: 6, fontSize: 14, fontWeight: '600', color: '#111111', backgroundColor: '#F2F3F5', borderRadius: 999, paddingVertical: 3, paddingHorizontal: 10, overflow: 'hidden' }} testID={'nice-hint-' + l.id}>{niceHintFor(l)}</Text>
+                    ) : null}
                     {fr ? <FitReasonLine reason={fr.reason} score={unifiedScore} /> : null}
                     {shortlist ? (
                       <Pressable
@@ -1340,161 +1372,20 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         </View>
       ) : null}
     </View>
-    <FiltersModal
-      visible={filtersOpen}
-      sheet={compactMobile}
-      activeCount={mobileFilterCount + (mobileHood ? 1 : 0) + (mobileMoveIn !== 'any' ? 1 : 0) + (mobileCommute !== 'any' ? 1 : 0) + (mobileRoomType ? 1 : 0)}
-      onMobileReset={() => { setMobileHood(null); setMobileMoveIn('any'); setMobileCommute('any'); setMobileRoomType(null); }}
-      mobileExtras={(
-        <View style={{ gap: 18 }} testID="mobile-discover-sheet-sections">
-          <View testID="explore-filter-scope">
-            <Text style={fs.sectionLabel}>Looking for</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {scopePills.map((pill) => (
-                <Pressable key={pill.id} style={[fs.choice, effectiveHubScope === pill.id && fs.choiceActive]} onPress={() => setStandaloneScope(pill.id)} accessibilityRole="button" accessibilityState={{ selected: effectiveHubScope === pill.id }}>
-                  <Text style={[fs.choiceText, effectiveHubScope === pill.id && fs.choiceTextActive]}>{pill.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Move-in</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([['any', 'Any time'], ['jan', 'Jan 1'], ['feb', 'Feb 1'], ['flex', 'Flexible']] as const).map(([k, label]) => (
-                <Pressable key={k} onPress={() => setMobileMoveIn(k)} accessibilityRole="button" accessibilityState={{ selected: mobileMoveIn === k }} style={[fs.choice, fs.sheetChoice, mobileMoveIn === k && fs.choiceActive]}>
-                  <Text style={[fs.choiceText, mobileMoveIn === k && fs.choiceTextActive]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Neighborhoods</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {Array.from(new Set(listings.map((l) => l.neighborhood).filter(Boolean))).slice(0, 8).map((hood) => {
-                const on = mobileHood === hood;
-                return (
-                  <Pressable key={hood} onPress={() => setMobileHood(on ? null : hood)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[fs.choice, fs.sheetChoice, on && fs.choiceActive]}>
-                    <Text style={[fs.choiceText, on && fs.choiceTextActive]}>{hood}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Commute</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([['any', 'Any'], ['30', 'Under 30 min to Midtown'], ['45', 'Under 45 min']] as const).map(([k, label]) => (
-                <Pressable key={k} onPress={() => setMobileCommute(k)} accessibilityRole="button" accessibilityState={{ selected: mobileCommute === k }} style={[fs.choice, fs.sheetChoice, mobileCommute === k && fs.choiceActive]}>
-                  <Text style={[fs.choiceText, mobileCommute === k && fs.choiceTextActive]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Room type</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([['Private Room', 'Private room'], ['Shared Room', 'Shared room'], ['Entire Unit', 'Whole apartment']] as const).filter(([k]) => !(wholeOrGroupOnly && k !== 'Entire Unit')).map(([k, label]) => {
-                const on = mobileRoomType === k;
-                return (
-                  <Pressable key={k} onPress={() => setMobileRoomType(on ? null : k)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[fs.choice, fs.sheetChoice, on && fs.choiceActive]}>
-                    <Text style={[fs.choiceText, on && fs.choiceTextActive]}>{label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-      )}
-      initial={advanced}
-      onClose={() => setFiltersOpen(false)}
-      extraTop={(
-        <View style={{ gap: 18 }} testID="explore-mobile-filter-extras">
-          <View testID="explore-filter-scope">
-            <Text style={fs.sectionLabel}>Looking for</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {scopePills.map((pill) => (
-                <Pressable key={pill.id} style={[fs.choice, effectiveHubScope === pill.id && fs.choiceActive]} onPress={() => setStandaloneScope(pill.id)} accessibilityRole="button" accessibilityState={{ selected: effectiveHubScope === pill.id }}>
-                  <Text style={[fs.choiceText, effectiveHubScope === pill.id && fs.choiceTextActive]}>{pill.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Show</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {(['all', 'saved'] as const).map((t) => (
-                <Pressable key={t} style={[fs.choice, tab === t && fs.choiceActive]} onPress={() => setTab(t)} accessibilityRole="button" accessibilityState={{ selected: tab === t }}>
-                  <Text style={[fs.choiceText, tab === t && fs.choiceTextActive]}>{t === 'all' ? 'All listings' : 'Saved'}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Quick filters</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {quickFilters.map((f) => (
-                <Pressable key={f} style={[fs.choice, activeQuick.includes(f) && fs.choiceActive]} onPress={() => toggleQuick(f)} accessibilityRole="button" accessibilityState={{ selected: activeQuick.includes(f) }}>
-                  <Text style={[fs.choiceText, activeQuick.includes(f) && fs.choiceTextActive]}>{f}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Unit type</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {(wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS).map((f) => (
-                <Pressable key={f} style={[fs.choice, activeType === f && fs.choiceActive]} onPress={() => setActiveType((cur) => (cur === f ? null : f))} accessibilityRole="button" accessibilityState={{ selected: activeType === f }}>
-                  <Text style={[fs.choiceText, activeType === f && fs.choiceTextActive]}>{f}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={fs.sectionLabel}>Sort</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([
-                { key: 'default', label: 'Newest' },
-                { key: 'price_asc', label: 'Price: Low → High' },
-                { key: 'price_desc', label: 'Price: High → Low' },
-              ] as const).map((opt) => {
-                const on = !fitSortOn && sortMode === opt.key;
-                return (
-                  <Pressable key={opt.key} style={[fs.choice, on && fs.choiceActive]} onPress={() => { setFitSortOn(false); setSortMode(opt.key); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                    <Text style={[fs.choiceText, on && fs.choiceTextActive]}>{opt.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={{ marginTop: 10 }}>
-              <SortedByFitBar
-                active={fitSortOn}
-                onSelect={(on) => { setFitSortOn(on); if (on) setSortMode('default'); }}
-                inputs={fitInputs}
-                onChangeInputs={setFitInputs}
-                resultCount={displayListings.length}
-              />
-            </View>
-          </View>
-          {(activeFilterChips.length > 0 || activeQuick.length > 0 || activeType || search.trim()) ? (
-            <Pressable onPress={onSaveSearch} disabled={savingSearch} accessibilityLabel="Save this search" style={s.saveSearchBtn}>
-              <Feather name="bookmark" size={12} color={C.primaryDark} />
-              <Text style={s.saveSearchText}>{savingSearch ? 'Saving…' : 'Save search'}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      )}
-      onApply={(next) => {
-        setAdvanced(next);
-        setActiveQuick((arr) => {
-          let synced = syncQuickAfterModalApply(arr, next.maxPrice);
-          for (const chip of ['Pet Friendly', 'No Fee']) {
-            const has = (next.amenities || []).includes(chip);
-            if (has && !synced.includes(chip)) synced = [...synced, chip];
-            if (!has && synced.includes(chip)) synced = synced.filter((x) => x !== chip);
-          }
-          return synced;
-        });
-        setFiltersOpen(false);
+    <PlacesFiltersPanel
+      visible={filtersOpen || desktopPopover != null}
+      surface={compactMobile ? 'mobile' : 'desktop'}
+      desktopPopover={compactMobile ? null : (desktopPopover ?? 'more')}
+      popoverAnchor={popoverAnchor}
+      filters={pf}
+      onApply={(next) => places.setApplied(next)}
+      onClose={() => { setFiltersOpen(false); setDesktopPopover(null); }}
+      excludeHostId={(user as any)?.id ?? null}
+      hasCommuteDestination={!!myTransit.dest}
+      countOverride={countPlacesDraft}
+      onReset={() => {
+        // Reset also drops typed phrase pills from the search box (spec section 8).
+        if (phraseFilters.pills.length) setSearch(phraseFilters.rest);
       }}
     />
     {tourListing ? (

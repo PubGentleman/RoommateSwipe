@@ -57,7 +57,8 @@ describe('P0-2 Web host onboarding hero panel', () => {
 describe('P0-3 Web Explore filters', () => {
   const src = read('screens/web/WebExploreScreen.tsx');
   it('uses deep coral for the active Filters label and Clear all, with 14px Clear all', () => {
-    expect(src).toContain("placesFilterBadge > 0 && { color: C.primaryText }]}>Filters</Text>");
+    // 08-filters (Dec 29): desktop Filters button replaced by the quick-filter row; coral Show button uses #111 text.
+    expect(read('components/placesFilters/filtersStyles.ts')).toContain("showText: { color: '#111111'");
     expect(src).toContain("clearAllText: { fontSize: 14, fontWeight: '700', color: C.primaryText");
     expect(src).toContain('Clear all');
   });

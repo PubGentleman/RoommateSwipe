@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { HOST_FILTERS_ENABLED } from '../utils/placesFilters/hostFilters';
 import {
   View, Text, ScrollView, Pressable, Modal, StyleSheet, Switch,
 } from 'react-native';
@@ -203,9 +204,10 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
             </View>
           ) : null}
 
-          {renderSectionHeader('transit', 'Transit Lines', !renterLimits.hasTransitFiltering)}
+          {/* Transit filters are free for everyone (Errol, Dec 29 2026: renter paywall off in beta). */}
+          {renderSectionHeader('transit', 'Transit Lines', false)}
           {expanded.has('transit') ? (
-            !renterLimits.hasTransitFiltering ? renderLockedMessage('transit filters') : (
+            false ? renderLockedMessage('transit filters') : (
               <View style={styles.sectionContent}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.transitRow}>
@@ -300,6 +302,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
             </View>
           ) : null}
 
+          {HOST_FILTERS_ENABLED ? (
+            <>
           {renderSectionHeader('host', 'Host Preferences', !renterLimits.hasAdvancedFilters)}
           {expanded.has('host') ? (
             !renterLimits.hasAdvancedFilters ? renderLockedMessage('host filters') : (
@@ -325,6 +329,8 @@ export default function AdvancedFilterSheet({ visible, filters, onApply, onClose
                 </View>
               </View>
             )
+          ) : null}
+            </>
           ) : null}
 
           {renderSectionHeader('amenities', 'Amenities')}

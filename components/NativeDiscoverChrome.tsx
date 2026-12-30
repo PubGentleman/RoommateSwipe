@@ -101,7 +101,7 @@ export function NativeDiscoverFilterStrip({
           <Pressable onPress={onOpenFilters} accessibilityRole="button" accessibilityLabel={count ? 'Filters, ' + count + ' active' : 'Filters'} testID="native-discover-filters-button" style={ns.filtersPill}>
             <Feather name="sliders" size={15} color="#FFFFFF" />
             <Text style={ns.filtersText}>{count > 0 ? 'Filters · ' + count : 'Filters'}</Text>
-            {count > 0 ? <View style={ns.badge}><Text style={ns.badgeText}>{count}</Text></View> : null}
+            {/* 08-filters: duplicate count badge removed; the pill reads 'Filters · N'. */}
           </Pressable>
           <Pressable
             onPress={pinned.onPress}
@@ -141,7 +141,7 @@ export function NativeDiscoverFilterStrip({
         <Pressable onPress={onOpenFilters} accessibilityRole="button" accessibilityLabel={count ? 'Filters, ' + count + ' active' : 'Filters'} testID="native-discover-filters-button" style={ns.filtersPill}>
           <Feather name="sliders" size={15} color="#FFFFFF" />
           <Text style={ns.filtersText}>{count > 0 ? 'Filters · ' + count : 'Filters'}</Text>
-          {count > 0 ? <View style={ns.badge}><Text style={ns.badgeText}>{count}</Text></View> : null}
+          {/* 08-filters: duplicate count badge removed; the pill reads 'Filters · N'. */}
         </Pressable>
         {chips.map((c) => (
           <Pressable

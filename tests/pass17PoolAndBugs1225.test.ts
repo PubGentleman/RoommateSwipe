@@ -139,7 +139,8 @@ describe('Pass 17 pool resilience & bug fixes', () => {
       const src = read('screens/web/WebExploreScreen.tsx');
       // Pass 19: scope=whole shows "Whole Apartments" and hides Private/Shared Room chips too.
       expect(src).toContain("hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Places'");
-      expect(src).toContain("wholeOrGroupOnly || hubScope === 'whole' ? TYPE_FILTERS.filter((t) => t === 'Entire Unit') : TYPE_FILTERS");
+      // 08-filters (Dec 29): room type is chosen in the shared Places filters sheet.
+      expect(src).toContain('<PlacesFiltersPanel');
       expect(src).toContain('1200');
       expect(src).not.toMatch(/\.catch\(\(\) => \{\s*if \(alive\) setMyGroupId\(null\);\s*\}\)/);
 
