@@ -75,7 +75,7 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
 const makeStyles = (theme: any, isDark: boolean) => StyleSheet.create({
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
   orLine: { flex: 1, height: 1, backgroundColor: theme.surface3 },
-  orText: { fontSize: 12, color: theme.textFaint },
+  orText: { fontSize: 14, color: theme.textFaint },
   stack: { gap: 10, marginBottom: 26 },
   btn: {
     width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,

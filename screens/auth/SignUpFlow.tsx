@@ -849,7 +849,10 @@ export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
                   <Feather name="arrow-right" size={16} color={theme.buttonText} />
                 </LinearGradient>
               </Pressable>
-              <SocialIconRow failTitle="Sign Up Failed" />
+              {/* Designer, Dec 30 2026: hosts ("Listing a Place") don't get social sign-up here; keep 24px where it was. */}
+              {state.accountType === 'renter'
+                ? <SocialIconRow failTitle="Sign Up Failed" />
+                : <View style={{ height: 24 }} testID="signup-social-spacer" />}
               <Pressable onPress={onBackToLogin} hitSlop={8} style={styles.switchRowCenter}>
                 <Text style={styles.switchLink}>Already have an account? <Text style={styles.switchLinkBold}>Sign In</Text></Text>
               </Pressable>
