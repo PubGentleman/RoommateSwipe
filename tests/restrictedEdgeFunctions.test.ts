@@ -98,6 +98,7 @@ const COVERED: Record<string, string> = {
 };
 const VIA_SHARED = ['send-push-notification'];   // goes through _shared/pushNotifications.ts (sendPushToUser/notifyUser)
 const EXEMPT: Record<string, string> = {
+  'apple-revoke-token': 'CTO-69: revokes the caller own Sign in with Apple token on account deletion; deleting must work for paused accounts too.',
   'purge-deleted-accounts': 'cron-only (service role / CRON_SECRET); acts on accounts deleted 30+ days ago, never sends anything to a person',
   // payments and provider webhooks: act on the account holder's own billing, never pick other users
   'stripe-webhook': 'provider event for the payer', 'topup-webhook': 'provider event for the payer', 'revenuecat-webhook': 'provider event for the payer',

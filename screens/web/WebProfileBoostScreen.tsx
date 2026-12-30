@@ -142,7 +142,7 @@ export default function WebProfileBoostScreen() {
   const boostedUntil = mine?.isBoosted && mine.expiresAt ? new Date(mine.expiresAt) : null;
 
   // CTO-66: renters get the free/earned boost screen from Designer's 10-boost spec. The paid tier picker,
-  // "Boost my profile · $x" checkout and the "Buy on rhomeapp.io" boost button are removed (paid boosts: Coming soon).
+  // "Boost my profile · $x" checkout and the "Not available in the app yet" boost button are removed (paid boosts: Coming soon).
   if (isRenter) {
     return (
       <BoostWebFrame title={BOOST_COPY.screenTitle} testID="boost-screen">
@@ -195,7 +195,7 @@ export default function WebProfileBoostScreen() {
                 {!native ? (
                   <Button label={busy === 'boost' ? 'Opening checkout…' : `Boost my profile · ${formatUsd(PROFILE_BOOST_TIERS[pick].cents)}`} full onPress={buyBoost} disabled={!!busy} style={{ marginTop: 18 }} />
                 ) : (
-                  <Button label="Buy on rhomeapp.io" full disabled onPress={() => {}} style={{ marginTop: 18 }} />
+                  <Button label="Not available in the app yet" full disabled onPress={() => {}} style={{ marginTop: 18 }} />
                 )}
                 <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 8 }}>Starts when payment goes through · One-time charge, not a subscription</Text>
               </>
@@ -221,7 +221,7 @@ export default function WebProfileBoostScreen() {
                         {!native ? (
                           <Button label={busy === p.id ? 'Opening…' : 'Buy'} size="sm" onPress={() => buySi(p.id)} disabled={!!busy} style={{ marginTop: 10 }} />
                         ) : (
-                          <Button label="Buy on rhomeapp.io" size="sm" disabled onPress={() => {}} style={{ marginTop: 10 }} />
+                          <Button label="Not available in the app yet" size="sm" disabled onPress={() => {}} style={{ marginTop: 10 }} />
                         )}
                       </View>
                     ))}
@@ -253,7 +253,7 @@ export default function WebProfileBoostScreen() {
               {passLive && !native ? (
                 <Button label={busy === 'pass' ? 'Opening checkout…' : `Get the 24-Hour Pass · ${formatUsd(RENTER_DAY_PASS.cents)}`} full onPress={buyPass} disabled={!!busy} style={{ marginTop: 14 }} />
               ) : (
-                <Button label={passLive ? 'Buy on rhomeapp.io' : 'Not on sale right now'} full disabled onPress={() => {}} style={{ marginTop: 14 }} />
+                <Button label={passLive ? 'Not available in the app yet' : 'Not on sale right now'} full disabled onPress={() => {}} style={{ marginTop: 14 }} />
               )}
               <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 8 }}>{ONE_TIME_CHARGE_LABEL}</Text>
             </Card>
@@ -273,7 +273,7 @@ export default function WebProfileBoostScreen() {
                     {creditsLive && !native ? (
                       <Button label={busy === p.id ? 'Opening…' : 'Buy'} size="sm" onPress={() => buyCredits(p.id)} disabled={!!busy} style={{ marginTop: 10 }} />
                     ) : (
-                      <Button label={creditsLive ? 'Buy on rhomeapp.io' : 'Not on sale right now'} size="sm" disabled onPress={() => {}} style={{ marginTop: 10 }} />
+                      <Button label={creditsLive ? 'Not available in the app yet' : 'Not on sale right now'} size="sm" disabled onPress={() => {}} style={{ marginTop: 10 }} />
                     )}
                   </View>
                 ))}

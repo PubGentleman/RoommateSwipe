@@ -197,8 +197,8 @@ describe('2) plan copy matches the FINAL split (See who liked you, undo, unlimit
     expect(PLAN_LIMITS.plus).toMatchObject({ canSeeWhoLikedYou: false, rewindsPerDay: 0, freeBoostsPerWeek: 0 });
   });
   it('who-liked screens reveal for Elite (and, while ON, for server-confirmed Elite)', () => {
-    expect(src('screens/shared/WhoLikedMeScreen.tsx')).toMatch(/const canReveal = plan === 'elite' \|\|/);
+    expect(src('screens/shared/WhoLikedMeScreen.tsx')).toMatch(/const canReveal = (?:!RENTER_PAYWALL_ENABLED \|\| )?plan === 'elite' \|\|/);
     expect(src('screens/shared/MyInterestsScreen.tsx')).toMatch(/const canSeeWhoLikedYou = userPlan === 'elite' \|\|/);
-    expect(src('screens/web/WebWhoLikedMeScreen.tsx')).toMatch(/const canSeeAll = !!ent\?\.isRenterElite \|\|/);
+    expect(src('screens/web/WebWhoLikedMeScreen.tsx')).toMatch(/const canSeeAll = (?:!RENTER_PAYWALL_ENABLED \|\| )?(?:!!)?ent\?\.isRenterElite \|\|/);
   });
 });

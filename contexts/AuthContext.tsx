@@ -42,6 +42,7 @@ import { getMySuperInterestBalance, type SuperInterestBalance } from '../service
 
 import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
+import { revokeAppleTokenBeforeDelete } from '../services/appleRevoke';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
 import { resolveAppRole, isHostSide, initialActiveMode } from '../utils/roleAccess';
 import { displayAgeOf, ownAgeSyncValue } from '../utils/ageDisplay';
@@ -1434,6 +1435,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const softDeleteAccount = async () => {
     if (!user) throw new Error('You need to be signed in to delete your account.');
+
+    // CTO-69: Sign in with Apple tokens are revoked when an Apple account is deleted (App Store 5.1.1(v)).
+    // Best effort: if the person cancels the Apple sheet, or apple-revoke-token is not deployed / not configured,
+    // deletion still goes ahead (never block deletion on it).
+    await revokeAppleTokenBeforeDelete();
 
     // The server marks the account deleted (and hides profile/listings). Only if that succeeds do we
     // clean up and sign out; any failure is thrown so the screen shows the real reason.

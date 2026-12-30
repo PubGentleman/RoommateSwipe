@@ -1,4 +1,8 @@
 // purge-deleted-accounts: permanently removes accounts deleted more than 30 days ago (fix list Dec 7 2026, item 6).
+// CTO-69 (Dec 29 2026): calls purge_account (migration 20261229250000, NOT APPLIED), which keeps a "Deleted User" shell so the
+// other party's chats survive, retains minimal billing/consent records, hashed ban tombstones and the deletion audit, and skips
+// legal holds. Under-13 accounts are due immediately. Nothing is purged unless app_config.account_purge_enabled is true AND
+// PURGE_ENABLED=true AND the body says {"dryRun": false}. Storage files are removed only after purge_account reports purged.
 // Needs migration draft 84 (accounts_due_for_purge, purge_prepare_user). Scheduled daily by draft 84 once the Vault secret exists.
 // Auth: service-role key or CRON_SECRET (verifyCronAuth). Body: { dryRun?: boolean, limit?: number }.
 // DRY RUN IS THE DEFAULT. A real purge needs { "dryRun": false } AND the function secret PURGE_ENABLED=true, so a stray call
@@ -51,26 +55,36 @@ Deno.serve(async (req) => {
   const armed = body.dryRun === false && Deno.env.get('PURGE_ENABLED') === 'true';
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-  const { data: due, error } = await admin.rpc('accounts_due_for_purge', { p_limit: limit });
+  // Dry runs list candidates even while the DB flag is off, and say whether arming would purge them.
+  const { data: flagRow } = await admin.from('app_config').select('value').eq('key', 'account_purge_enabled').maybeSingle();
+  const dbFlagOn = flagRow?.value === true;
+  const { data: due, error } = armed
+    ? await admin.rpc('accounts_due_for_purge', { p_limit: limit })
+    : await admin.rpc('accounts_due_for_purge_preview', { p_limit: limit });
   if (error) return errorResponse(error.message, 500);
 
   const results: Record<string, unknown>[] = [];
   for (const row of (due ?? []) as { user_id: string; deleted_at: string }[]) {
     const id = row.user_id;
-    if (!armed) { results.push({ user_id: id, deleted_at: row.deleted_at, action: 'would purge (dry run)' }); continue; }
+    if (!armed) {
+      const r = row as { deleted_at: string; under_13?: boolean; legal_hold?: boolean; paid_plan?: boolean };
+      results.push({ user_id: id, deleted_at: r.deleted_at, under_13: !!r.under_13, legal_hold: !!r.legal_hold, paid_plan: !!r.paid_plan,
+        action: !dbFlagOn ? 'would not purge (account_purge_enabled is off)' : (r.legal_hold || r.paid_plan) ? 'would skip' : 'would purge (dry run)' });
+      continue;
+    }
     try {
+      const { data: prep, error: prepErr } = await admin.rpc('purge_account', { p_user_id: id });
+      if (prepErr) throw new Error(`purge: ${prepErr.message}`);
+      const pr = (prep ?? {}) as { purged?: boolean; skipped?: string; already_purged?: boolean };
+      if (!pr.purged) { results.push({ user_id: id, purged: false, skipped: pr.skipped ?? (pr.already_purged ? 'already_purged' : 'unknown') }); continue; }
       let files = 0;
       for (const b of BUCKETS) files += await removeFolder(admin, b, id);
-      const { data: prep, error: prepErr } = await admin.rpc('purge_prepare_user', { p_user_id: id });
-      if (prepErr) throw new Error(`prepare: ${prepErr.message}`);
-      const { error: delErr } = await admin.auth.admin.deleteUser(id);
-      if (delErr) throw new Error(`delete: ${delErr.message}`);
-      results.push({ user_id: id, purged: true, files, cleared: (prep as { cleared?: unknown })?.cleared ?? {} });
+      results.push({ user_id: id, purged: true, files });
     } catch (e) {
       console.error('purge failed for', id, e);
       results.push({ user_id: id, purged: false, error: String((e as Error)?.message ?? e) });
     }
   }
-  console.log(JSON.stringify({ event: 'purge_run', dryRun: !armed, due: results.length }));
-  return jsonResponse({ dryRun: !armed, count: results.length, results });
+  console.log(JSON.stringify({ event: 'purge_run', dryRun: !armed, dbFlagOn, due: results.length }));
+  return jsonResponse({ dryRun: !armed, dbFlagOn, count: results.length, results });
 });

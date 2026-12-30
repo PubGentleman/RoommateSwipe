@@ -160,7 +160,8 @@ export default function TestimonialsScreen() {
   };
 
   const plan = normalizeRenterPlan(user?.subscription?.plan);
-  const maxVisible = plan === 'elite' ? Infinity : plan === 'plus' ? 10 : 3;
+  // CTO-69: renter paid plans are off; every testimonial is visible.
+  const maxVisible = Infinity;
   const approvedReceived = received.filter(t => t.status === 'approved');
   const pendingReceived = received.filter(t => t.status === 'pending');
   const visibleApproved = approvedReceived.slice(0, maxVisible);

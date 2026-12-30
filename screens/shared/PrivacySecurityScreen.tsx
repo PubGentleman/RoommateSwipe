@@ -14,7 +14,7 @@ import { Spacing, BorderRadius, Typography } from '../../constants/theme';
 import { StorageService } from '../../utils/storage';
 import { supabase } from '../../lib/supabase';
 import { ModeSwitchToggle } from '../../components/ModeSwitchToggle';
-import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
+import { DELETION_COPY, deleteConfirmText, APPLE_MANAGE_SUBSCRIPTIONS_URL } from '../../constants/deletionCopy';
 import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
 import { getMySuperMessageBalance, setAcceptSuperMessages } from '../../services/superMessageService';
 
@@ -433,7 +433,7 @@ export const PrivacySecurityScreen = () => {
                 Deactivate Account
               </ThemedText>
               <ThemedText style={[Typography.body, { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.xl }]}>
-                {deleteConfirmText(Platform.OS, 'modalBody')}
+                {(Platform.OS === 'ios' ? deleteConfirmText(Platform.OS, 'modalBody') + ' ' + APPLE_MANAGE_SUBSCRIPTIONS_URL : deleteConfirmText(Platform.OS, 'modalBody'))}
               </ThemedText>
               
               <View style={styles.modalButtons}>

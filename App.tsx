@@ -120,6 +120,9 @@ function ThemedNavigation() {
             '/forgot-password': '/WebForgotPassword',
             ...getLegalPathAliases(Platform.OS),
             '/my-interests': '/profile/interests',
+            // CTO-69: /support opens the contact / support page.
+            '/support': '/contact',
+            '/support/': '/contact',
             '/webexplore': '/explore',
             '/jointeam': '/team/join/invalid',
             '/plans': '/plans',
@@ -320,7 +323,7 @@ function ThemedNavigation() {
             OnboardingProfile: 'OnboardingProfile',
             // Web pages whose URL is the screen name (no custom path above). Without these, reloading or opening
             // e.g. /WebMyListings or /WebCreateListing fell through to the NotFound '*' page ("Page not found").
-            ...UNLINKED_WEB_SCREEN_PATHS,
+            ...((UNLINKED_WEB_SCREEN_PATHS as unknown) as Record<string, string>),
             // Anything that matches no route above: real 404 page instead of the home page.
             ...(Platform.OS === 'web' ? { NotFound: '*' } : {}),
             // Phone-width web uses the native tab navigators, whose URLs look like /Listings/MyListings,

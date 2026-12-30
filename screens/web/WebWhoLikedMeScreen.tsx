@@ -49,7 +49,8 @@ export default function WebWhoLikedMeScreen() {
   const ent = (() => { try { return useEntitlements(); } catch { return null; } })();
   // See who liked you is an Elite extra (FINAL split). While the paid plans are ON the server hides names from non-Elite.
   const renterAccess = useRenterAccess();
-  const canSeeAll = !!ent?.isRenterElite || (RENTER_PAYWALL_ENABLED && renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
+  // CTO-69: while renter paid plans are off nobody is blurred.
+  const canSeeAll = !RENTER_PAYWALL_ENABLED || !!ent?.isRenterElite || (renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
 
   const [likes, setLikes] = useState<Like[]>([]);
   const [loading, setLoading] = useState(true);

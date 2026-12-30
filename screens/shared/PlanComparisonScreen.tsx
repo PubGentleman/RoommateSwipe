@@ -169,7 +169,8 @@ export const PlanComparisonScreen = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const [roleTab, setRoleTab] = useState<RoleTab>('renter');
+  // CTO-69: renter paid plans are off, so the comparison only shows host plans.
+  const [roleTab] = useState<RoleTab>('host');
   const [billing, setBilling] = useState<BillingCycle>('monthly');
 
   const isRenter = roleTab === 'renter';
@@ -199,19 +200,7 @@ export const PlanComparisonScreen = () => {
         <View style={{ width: 22 }} />
       </View>
 
-      <View style={styles.roleTabs}>
-        {(['renter', 'host'] as RoleTab[]).map(tab => (
-          <Pressable
-            key={tab}
-            style={[styles.roleTab, roleTab === tab && styles.roleTabActive]}
-            onPress={() => setRoleTab(tab)}
-          >
-            <Text style={[styles.roleTabText, roleTab === tab && styles.roleTabTextActive]}>
-              {tab === 'renter' ? 'Renter' : 'Host'}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      {/* CTO-69: the Renter / Host tabs are gone; renter Plus/Elite columns are no longer shown. */}
 
       <View style={styles.billingRow}>
         {(['monthly', '3month', 'annual'] as BillingCycle[]).map(cycle => (
