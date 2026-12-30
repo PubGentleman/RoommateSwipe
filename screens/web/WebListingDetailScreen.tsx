@@ -50,6 +50,7 @@ import { ListingTypeTag, AttributeChips } from '../../components/ui/DirectionACa
 import { leaseTermLabel } from '../../utils/leaseTerm';
 import { nameWithAge, liveInHostAgeForListing } from '../../utils/ageDisplay';
 import ApplicationDraftSheet from '../../components/ApplicationDraftSheet';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import { canShowApplicationDraft } from '../../utils/applicationDraft';
 import { LIGHT as WA_LIGHT } from '../../components/wholeApartment/ui';
 import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
@@ -702,7 +703,7 @@ export default function WebListingDetailScreen() {
         )}
         {showDraft ? (
           <View style={st.pairItem}>
-            <Button label="Draft an intro" variant="outline" onPress={() => setDraftOpen(true)} full />
+            <Button label={PI_DRAFT_COPY.listingIntro} variant="outline" onPress={() => setDraftOpen(true)} full />
           </View>
         ) : null}
       </View>
@@ -761,9 +762,9 @@ export default function WebListingDetailScreen() {
           </Pressable>
         ) : null}
         {showDraft ? (
-          <Pressable onPress={() => setDraftOpen(true)} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Draft an intro" testID="apt-detail-draft">
+          <Pressable onPress={() => setDraftOpen(true)} style={st.quietExtra} accessibilityRole="button" accessibilityLabel={PI_DRAFT_COPY.listingIntro} testID="apt-detail-draft">
             <Feather name="edit-3" size={15} color={D3.ink} />
-            <Text style={st.quietExtraText}>Draft an intro</Text>
+            <Text style={st.quietExtraText}>{PI_DRAFT_COPY.listingIntro}</Text>
           </Pressable>
         ) : null}
         {showGroupShortlist ? (

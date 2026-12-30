@@ -4,8 +4,24 @@
  * composer. Nothing is sent until the renter presses Send.
  */
 
+import { PI_DRAFT_COPY } from '../constants/piDraftCopy';
+
 export const PI_DRAFT_INTRO_PROMPT = 'Help me write a short, friendly intro message I can send.';
 export const PI_WRITE_INTRO_PROMPT = 'Help me write an intro';
+
+/** Discover shortcuts. Prompts are chosen by stable id, never by the displayed label. */
+export const DISCOVER_PI_SHORTCUTS = [
+  { id: 'compare_top_2', label: 'Compare top 2' },
+  { id: 'rent_split', label: 'Estimate rent split' },
+  { id: 'write_intro', label: PI_DRAFT_COPY.discoverIntro },
+] as const;
+
+export type DiscoverPiShortcutId = typeof DISCOVER_PI_SHORTCUTS[number]['id'];
+
+export function discoverPiShortcutPrompt(id: DiscoverPiShortcutId): string {
+  if (id === 'write_intro') return PI_DRAFT_INTRO_PROMPT;
+  return DISCOVER_PI_SHORTCUTS.find((s) => s.id === id)?.label ?? '';
+}
 
 /** Prompt for a listing's "Ask Pi about this room/apartment" shortcut. */
 export function piAskListingPrompt(listing: { title?: string | null; neighborhood?: string | null; whole?: boolean } | null | undefined): string {
