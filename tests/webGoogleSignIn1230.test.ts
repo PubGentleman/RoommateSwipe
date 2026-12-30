@@ -30,6 +30,8 @@ vi.mock('../lib/supabase', () => ({
   supabase: {
     get auth() { return h.auth; },
   },
+  takeWebIdTokenTimeout: () => false,
+  WEB_GOOGLE_TIMEOUT_MESSAGE: 'Google sign-in took too long. Please try again.',
 }));
 
 import * as callback from '../functions/auth/google/callback.js';

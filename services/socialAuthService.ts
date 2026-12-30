@@ -3,21 +3,12 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
-import { supabase } from '../lib/supabase';
+import { supabase, takeWebIdTokenTimeout, WEB_GOOGLE_TIMEOUT_MESSAGE } from '../lib/supabase';
 import {
   captureExpiredAuthLinkNotice,
   hasPendingExpiredLinkNavigation,
   EXPIRED_AUTH_LINK_MESSAGE,
 } from '../utils/authCallbackUrl';
-import {
-  WEB_GOOGLE_TIMEOUT_MS,
-  WEB_GOOGLE_TIMEOUT_MESSAGE,
-  cancelWebGoogleSignIn,
-  exchangeAndCommitWebGoogle,
-  finishWebGoogleExchange,
-  markWebGoogleTimedOut,
-  startWebGoogleExchange,
-} from '../lib/webGoogleSession';
 import {
   NO_SOCIAL_PROVIDERS,
   SOCIAL_LABELS,
@@ -108,7 +99,6 @@ export function consumeOAuthErrorFromUrl(): string | null {
 
 // Read once when the bundle loads, before any screen renders: the provider redirected back with an error.
 let pendingOAuthError: string | null = consumeOAuthErrorFromUrl();
-const webGoogleErrorListeners = new Set<(next: string | null) => void>();
 export const peekOAuthError = (): string | null =>
   pendingOAuthError || (hasPendingExpiredLinkNavigation() ? EXPIRED_AUTH_LINK_MESSAGE : null);
 export function takeOAuthError(): string | null {
@@ -116,21 +106,11 @@ export function takeOAuthError(): string | null {
   pendingOAuthError = null;
   return e;
 }
-/** Late website Google results update (or clear) the timeout message already shown on the login screen. */
-export function subscribeWebGoogleError(listener: (next: string | null) => void): () => void {
-  webGoogleErrorListeners.add(listener);
-  return () => { webGoogleErrorListeners.delete(listener); };
-}
-function publishWebGoogleError(next: string | null) {
-  pendingOAuthError = next;
-  for (const l of Array.from(webGoogleErrorListeners)) l(next);
-}
 
 // ---------------------------------------------------------------------------
 // Browser OAuth (web redirect, or in-app browser on native): Google, Facebook (and Apple on web)
 // ---------------------------------------------------------------------------
 async function signInWithBrowserOAuth(provider: SocialProvider): Promise<SocialResult> {
-  if (Platform.OS === 'web') cancelWebGoogleSignIn();
   try {
     const isWeb = Platform.OS === 'web' && typeof window !== 'undefined';
     // Web: must equal an entry in the Supabase redirect allow-list exactly (bare origin).
@@ -262,9 +242,6 @@ function newRandomHex(byteLength = 32): string {
 
 /** Web (https://rhomeapp.io only): start the Google id_token flow with a fresh nonce + state kept in sessionStorage. */
 async function startWebGoogleSignIn(): Promise<SocialResult> {
-  // Invalidate any earlier exchange synchronously, before hashing or navigating.
-  cancelWebGoogleSignIn();
-  if (pendingOAuthError === WEB_GOOGLE_TIMEOUT_MESSAGE) pendingOAuthError = null;
   const ss = webSessionStorage();
   if (!ss || !globalThis.crypto?.getRandomValues || !globalThis.crypto?.subtle) return signInWithBrowserOAuth('google');
   try {
@@ -343,58 +320,21 @@ async function runPendingWebGoogleSignIn(): Promise<void> {
     pendingOAuthError = friendlyGoogleError('invalid_response');
     return;
   }
-  let attempt: ReturnType<typeof startWebGoogleExchange>;
-  try {
-    attempt = startWebGoogleExchange();
-  } catch {
-    pendingOAuthError = 'Google sign-in failed. Please try again.';
+  // Nonce: the token must carry the hash of the nonce this browser created. Missing or different: refuse.
+  let nonceOk = false;
+  try { nonceOk = await idTokenNonceMatches(pending.id_token, rawNonce); } catch { nonceOk = false; }
+  if (!nonceOk) {
+    pendingOAuthError = GOOGLE_SESSION_EXPIRED_MESSAGE;
     return;
   }
-  const token = pending.id_token as string;
-  const expectedNonce = rawNonce;
-
-  await new Promise<void>((resolve) => {
-    const timer = setTimeout(() => {
-      if (markWebGoogleTimedOut(attempt) && !attempt.cancelled) {
-        // A late success can still sign in in the background, but only if this attempt is still current.
-        publishWebGoogleError(WEB_GOOGLE_TIMEOUT_MESSAGE);
-      }
-      resolve();
-    }, WEB_GOOGLE_TIMEOUT_MS);
-
-    const showError = (message: string) => {
-      if (attempt.timedOut) publishWebGoogleError(message);
-      else pendingOAuthError = message;
-    };
-    const run = async () => {
-      // Nonce: the token must carry the hash of the nonce this browser created. Missing or different: refuse.
-      let nonceOk = false;
-      try { nonceOk = await idTokenNonceMatches(token, expectedNonce); } catch { nonceOk = false; }
-      if (!nonceOk) {
-        if (!attempt.cancelled) showError(GOOGLE_SESSION_EXPIRED_MESSAGE);
-        finishWebGoogleExchange(attempt);
-        return;
-      }
-      await exchangeAndCommitWebGoogle(attempt, token, expectedNonce, {
-        success: () => {
-          if (attempt.timedOut) publishWebGoogleError(null);
-        },
-        failure: (message) => showError(message),
-        discarded: () => {
-          if (attempt.timedOut && (pendingOAuthError === WEB_GOOGLE_TIMEOUT_MESSAGE || pendingOAuthError === null)) {
-            publishWebGoogleError(null);
-          }
-        },
-      }, (message) => friendlyProviderError('google', message));
-    };
-    run().catch(() => {
-      finishWebGoogleExchange(attempt);
-      if (!attempt.cancelled && !attempt.saved) showError('Google sign-in failed. Please try again.');
-    }).finally(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
+  takeWebIdTokenTimeout();
+  try {
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: pending.id_token, nonce: rawNonce });
+    const timedOut = takeWebIdTokenTimeout();
+    if (error) pendingOAuthError = timedOut ? WEB_GOOGLE_TIMEOUT_MESSAGE : friendlyProviderError('google', error.message);
+  } catch (err: any) {
+    pendingOAuthError = takeWebIdTokenTimeout() ? WEB_GOOGLE_TIMEOUT_MESSAGE : err?.message || 'Google sign-in failed. Please try again.';
+  }
 }
 
 /**
