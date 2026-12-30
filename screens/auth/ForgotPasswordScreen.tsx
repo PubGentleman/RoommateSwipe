@@ -3,7 +3,7 @@ import WebForgotPasswordScreen from '../web/WebForgotPasswordScreen';
 import { Platform } from 'react-native';
 import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
 import { NativeAuthLayout, AuthTitle, AuthSub, AuthLabel, AuthInput, AuthNotice, AuthButton, AuthLink } from '../../components/auth/AuthD3';
-import { supabase } from '../../lib/supabase';
+import { requestNativePasswordReset } from '../../utils/nativePasswordRecovery';
 import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 
 interface Props {
@@ -27,16 +27,11 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
     }
     setIsLoading(true);
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(trimmed, {
-        redirectTo: 'rhome://auth/reset-password',
-      });
-      if (resetError) {
-        setError(formatAuthErrorMessage(resetError, 'Could not send a reset link. Please try again.'));
-        return;
-      }
+      // Native reset uses PKCE bound to this device (see utils/nativePasswordRecovery).
+      await requestNativePasswordReset(trimmed);
       onResetSent(trimmed);
-    } catch {
-      setError('Could not send a reset link. Please try again.');
+    } catch (e: any) {
+      setError(formatAuthErrorMessage(e, 'Could not send a reset link. Please try again.'));
     } finally {
       setIsLoading(false);
     }
