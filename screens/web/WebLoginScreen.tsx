@@ -4,7 +4,7 @@ import { readPendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCo
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
-import { INVALID_LOGIN_MESSAGE, isInvalidLoginError, takeAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
+import { INVALID_LOGIN_MESSAGE, isInvalidLoginError, takeAuthEmailPrefill, setAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
@@ -189,7 +189,8 @@ export default function WebLoginScreen() {
               ) : null}
               <Pressable
                 onPress={() => {
-                  try { navigation.navigate('WebForgotPassword' as any, email.trim() ? { email: email.trim() } : undefined); }
+                  try { if (email.trim()) setAuthEmailPrefill(email);
+                  navigation.navigate('WebForgotPassword' as any); }
                   catch { notify('Could not open password reset page'); }
                 }}
                 style={{ alignSelf: 'flex-end' }}

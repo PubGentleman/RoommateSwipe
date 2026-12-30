@@ -10,7 +10,8 @@ import { isValidEmailFormat } from '../../utils/signupValidation';
 export default function WebForgotPasswordScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const [email, setEmail] = useState<string>(() => (typeof route?.params?.email === 'string' ? route.params.email : ''));
+  // Email is carried in memory only (never in the URL).
+  const [email, setEmail] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useFocusEffect(React.useCallback(() => {
