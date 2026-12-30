@@ -5,6 +5,11 @@ import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
 import { supabase } from '../lib/supabase';
 import {
+  captureExpiredAuthLinkNotice,
+  hasPendingExpiredLinkNavigation,
+  EXPIRED_AUTH_LINK_MESSAGE,
+} from '../utils/authCallbackUrl';
+import {
   NO_SOCIAL_PROVIDERS,
   SOCIAL_LABELS,
   isAppleWebDisabled,
@@ -65,6 +70,8 @@ export function fetchSocialAvailability(): Promise<SocialAvailability> {
 /** Returns the message for an OAuth error in the current web URL (and removes it from the address bar). */
 export function consumeOAuthErrorFromUrl(): string | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  // Email-link expiry is displayed by WebLoginScreen's one-time notice, not as a cancelled social sign-in.
+  if (captureExpiredAuthLinkNotice()) return null;
   const found = parseOAuthError(window.location.href);
   if (!found) return null;
   try {
@@ -75,7 +82,8 @@ export function consumeOAuthErrorFromUrl(): string | null {
 
 // Read once when the bundle loads, before any screen renders: the provider redirected back with an error.
 let pendingOAuthError: string | null = consumeOAuthErrorFromUrl();
-export const peekOAuthError = (): string | null => pendingOAuthError;
+export const peekOAuthError = (): string | null =>
+  pendingOAuthError || (hasPendingExpiredLinkNavigation() ? EXPIRED_AUTH_LINK_MESSAGE : null);
 export function takeOAuthError(): string | null {
   const e = pendingOAuthError;
   pendingOAuthError = null;

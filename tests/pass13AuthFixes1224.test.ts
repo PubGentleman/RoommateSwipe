@@ -111,7 +111,7 @@ describe('Pass 13 P0 #2: Email confirmation redirect & cross-device ?code= handl
     });
     expect(res.kind).toBe('callback_error');
     expect(res.tone).toBe('error');
-    expect(res.message).toContain('Email link is invalid or has expired');
+    expect(res.message).toBe('This link has expired. Request a new one.');
   });
 
   it('treats unconsumed ?code= on /auth/new-password as recovery_invalid', () => {
