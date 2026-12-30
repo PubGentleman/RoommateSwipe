@@ -1,3 +1,4 @@
+import { HOST_BILLING_BETA_MODE, HOST_BILLING_BETA_MESSAGE } from '../_shared/hostBillingBeta.ts';
 import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolvePurchase, ensureStripeCustomer, PurchaseError, intervalFor, cycleCentsFor, staticPriceId } from '../_shared/billing.ts';
@@ -24,6 +25,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { def, cycle, attestNow } = await resolvePurchase(admin, user.id, body);
+    if (HOST_BILLING_BETA_MODE) return json({ error: HOST_BILLING_BETA_MESSAGE }, 403);
     const customerId = await ensureStripeCustomer(admin, stripe, { id: user.id, email: user.email }, attestNow);
 
     let priceId = staticPriceId(def.id, cycle);

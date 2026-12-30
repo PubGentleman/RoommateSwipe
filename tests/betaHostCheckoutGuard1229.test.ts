@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { BETA_MODE } from '../constants/betaConfig';
+import { HOST_BILLING_BETA_MODE, HOST_BILLING_BETA_MESSAGE } from '../supabase/functions/_shared/hostBillingBeta';
+
+const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
+
+describe('host plans are not charged during beta', () => {
+  it('server beta flag matches the app', () => {
+    expect(HOST_BILLING_BETA_MODE).toBe(BETA_MODE);
+    expect(HOST_BILLING_BETA_MESSAGE).toBe('Free during beta · Coming soon');
+  });
+
+  it.each([
+    'screens/web/WebHostPricingScreen.tsx',
+    'screens/web/WebPaymentScreen.tsx',
+    'screens/host/HostPricingScreen.tsx',
+    'screens/host/HostSubscriptionScreen.tsx',
+    'screens/shared/PlanSelectionScreen.tsx',
+    'screens/shared/PlanComparisonScreen.tsx',
+  ])('%s shows the beta notice', (p) => {
+    expect(read(p)).toContain('<BetaPlanNotice />');
+  });
+
+  it('checkout screen returns before rendering Stripe checkout', () => {
+    const s = read('screens/web/WebPaymentScreen.tsx');
+    expect(s.indexOf('if (BETA_MODE) {')).toBeGreaterThan(-1);
+    expect(s.indexOf('if (BETA_MODE) {')).toBeLessThan(s.indexOf('Continue to Stripe'));
+    expect(s.indexOf('if (BETA_MODE) return;')).toBeLessThan(s.indexOf('await createCheckoutSession'));
+  });
+
+  it.each(['supabase/functions/create-checkout-session/index.ts', 'supabase/functions/create-subscription/index.ts'])(
+    '%s refuses host subscriptions before creating a Stripe customer', (p) => {
+      const s = read(p);
+      const resolve = s.indexOf('await resolvePurchase(admin, user.id, body)');
+      const guard = s.indexOf('if (HOST_BILLING_BETA_MODE)', resolve);
+      const customer = s.indexOf('await ensureStripeCustomer', resolve);
+      expect(resolve).toBeGreaterThan(-1);
+      expect(guard).toBeGreaterThan(resolve);
+      expect(customer).toBeGreaterThan(guard);
+    });
+});

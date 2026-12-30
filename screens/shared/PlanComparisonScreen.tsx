@@ -1,4 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
+import { BETA_MODE } from '../../constants/betaConfig';
 import { monthlyDollars, annualDollars } from '../../utils/planPrice';
 import React, { useState, useRef } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView, Dimensions } from 'react-native';
@@ -283,6 +285,7 @@ export const PlanComparisonScreen = () => {
       </ScrollView>
 
       <View style={[styles.ctaBar, { paddingBottom: insets.bottom + 12 }]}>
+        {BETA_MODE && !isRenter ? <BetaPlanNotice /> : (
         <Pressable
           style={styles.ctaButton}
           onPress={() => {
@@ -304,6 +307,7 @@ export const PlanComparisonScreen = () => {
             </Text>
           </LinearGradient>
         </Pressable>
+        )}
       </View>
     </View>
   );

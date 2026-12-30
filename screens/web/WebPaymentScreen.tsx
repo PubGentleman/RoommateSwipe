@@ -1,4 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
+import { BETA_MODE } from '../../constants/betaConfig';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Platform, Pressable } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -88,6 +90,7 @@ export default function WebPaymentScreen() {
   }, []);
 
   const onPay = async () => {
+    if (BETA_MODE) return;
     if (!user) { notify('Please log in to continue'); return; }
     const def = canonicalPlan(plan);
     if (!def || def.accountType === 'renter') { notify('Rhome is free to use for renters. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.'); return; }
@@ -135,6 +138,18 @@ export default function WebPaymentScreen() {
   const onBack = () => {
     try { navigation.goBack(); } catch { /* no-op */ }
   };
+
+  if (BETA_MODE) {
+    return (
+      <WebPage bg={WAVE2_D3.canvas}>
+        <ScrollView contentContainerStyle={{ padding: 24, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
+          <H2>Checkout</H2>
+          <BetaPlanNotice />
+          <Button label="Back" onPress={onBack} variant="ghost" full style={{ marginTop: 8 }} />
+        </ScrollView>
+      </WebPage>
+    );
+  }
 
   return (
     <WebPage bg={WAVE2_D3.canvas}>

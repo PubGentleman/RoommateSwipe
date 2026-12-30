@@ -1,4 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
+import { BETA_MODE } from '../../constants/betaConfig';
 import { RENTER_PAID_PLANS_ENABLED } from '../../utils/planPrice';
 import React, { useState, useMemo, useEffect } from 'react';
 import WebPlansScreen from '../web/WebPlansScreen';
@@ -169,7 +171,7 @@ export const PlanSelectionScreen = () => {
     const plan = plans.find(p => p.id === planId);
     if (plan?.isFree) {
       handleConfirmPlan(planId);
-    } else {
+    } else if (!BETA_MODE) {
       setShowConfirm(true);
     }
   };
@@ -177,6 +179,7 @@ export const PlanSelectionScreen = () => {
   const handleConfirmPlan = async (planIdOverride?: string) => {
     const planId = planIdOverride || selectedPlanId;
     if (!planId || !user) return;
+    if (BETA_MODE && !plans.find(p => p.id === planId)?.isFree) { setShowConfirm(false); return; }
 
     const plan = plans.find(p => p.id === planId);
     if (plan?.isFree) {
@@ -387,6 +390,8 @@ export const PlanSelectionScreen = () => {
                 >
                   <Text style={[styles.selectBtnText, { color: GOLD }]}>Contact Sales</Text>
                 </Pressable>
+              ) : BETA_MODE && !plan.isFree ? (
+                <BetaPlanNotice />
               ) : (
                 <Pressable
                   style={({ pressed }) => [
@@ -465,6 +470,7 @@ export const PlanSelectionScreen = () => {
               </>
             ) : null}
 
+            {BETA_MODE ? <BetaPlanNotice /> : (
             <Pressable
               style={[styles.modalConfirmBtn, processing ? { opacity: 0.6 } : null]}
               onPress={() => handleConfirmPlan()}
@@ -483,6 +489,8 @@ export const PlanSelectionScreen = () => {
                 )}
               </LinearGradient>
             </Pressable>
+
+            )}
 
             <Pressable
               style={styles.modalCancelBtn}

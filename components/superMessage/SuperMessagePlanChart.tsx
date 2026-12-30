@@ -324,3 +324,13 @@ const st = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 });
+
+/** Disabled notice used for plan purchase actions while the beta is on. No press handler. */
+export function BetaPlanNotice() {
+  return (
+    <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} aria-disabled
+          accessibilityLabel={SUPER_MESSAGE_COPY.comingSoonLabel} testID="beta-plan-coming-soon">
+      <Text style={st.muted}>{SUPER_MESSAGE_COPY.comingSoonLabel}</Text>
+    </View>
+  );
+}
