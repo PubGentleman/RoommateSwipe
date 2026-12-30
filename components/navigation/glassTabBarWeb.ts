@@ -59,6 +59,13 @@ export function useGlassKeyboardOpen(enabled: boolean): boolean {
   return open;
 }
 
+const OBSERVE_OPTIONS: MutationObserverInit = {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['style', 'class'],
+};
+
 const PAD_ATTR = 'data-rhome-glass-pad';
 const TOAST_STYLE_ID = 'rhome-glass-toast-css';
 
@@ -90,9 +97,12 @@ export function useGlassContentClearance(active: boolean): void {
       return;
     }
     let raf = 0;
+    // Safe-area inset, measured once when the bar appears and again on resize/rotation, then reused.
+    // Measuring adds and removes a probe element, so doing it on every pass made the body watcher
+    // below see a change and schedule another pass every frame, forever.
+    let safe = readSafeAreaBottom();
     const apply = () => {
       raf = 0;
-      const safe = readSafeAreaBottom();
       const clearance = GLASS_LABELED.height + glassBottomDistance(safe) + GLASS_LABELED.contentGap;
       const toastBottom = GLASS_LABELED.height + glassBottomDistance(safe) + 12;
       document.documentElement.style.setProperty('--rhome-glass-toast-bottom', toastBottom + 'px');
@@ -154,13 +164,24 @@ export function useGlassContentClearance(active: boolean): void {
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(apply);
     };
-    schedule();
+    const observe = () => mo.observe(document.body, OBSERVE_OPTIONS);
     const mo = new MutationObserver(schedule);
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
-    window.addEventListener('resize', schedule);
+    const remeasure = () => {
+      // Pause watching while the probe is in the page so our own measurement is not seen as a change.
+      mo.disconnect();
+      safe = readSafeAreaBottom();
+      mo.takeRecords();
+      observe();
+      schedule();
+    };
+    schedule();
+    observe();
+    window.addEventListener('resize', remeasure);
+    window.addEventListener('orientationchange', remeasure);
     return () => {
       mo.disconnect();
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', remeasure);
+      window.removeEventListener('orientationchange', remeasure);
       if (raf) cancelAnimationFrame(raf);
       restoreAll();
     };
