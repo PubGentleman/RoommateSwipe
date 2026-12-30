@@ -11,7 +11,7 @@ import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Alert, AppState, AppStateStatus, Linking, Platform } from 'react-native';
-import { parseNativeRecoveryLink } from '../utils/nativePasswordRecovery';
+import { parseNativeRecoveryLink, resolveNativeRecoveryLink, exchangePkceCodeWithoutSaving, requestNativePasswordReset } from '../utils/nativePasswordRecovery';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
@@ -266,26 +266,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  // Native uses implicit auth, and detectSessionInUrl is disabled there.
-  // Consume reset links for both cold starts and an app that is already running.
+  // Native reset links: only a PKCE ?code= from a reset this device requested may start password recovery.
+  // Raw access/refresh tokens in a link are rejected, and a link never replaces a different signed-in account.
   useEffect(() => {
     if (Platform.OS === 'web' || !isSupabaseConfigured) return;
     let active = true;
     const handled = new Set<string>();
     let queue: Promise<void> = Promise.resolve();
     const handle = (url: string | null) => {
-      const link = parseNativeRecoveryLink(url);
-      if (!url || !link || handled.has(url)) return;
+      if (!url || !parseNativeRecoveryLink(url) || handled.has(url)) return;
       handled.add(url);
       queue = queue.then(async () => {
         await initialLoadPromiseRef.current;
         if (!active) return;
         try {
-          if (link.kind === 'error') throw new Error('Invalid recovery link');
+          const outcome = await resolveNativeRecoveryLink(url, {
+            exchange: (code, verifier) => exchangePkceCodeWithoutSaving(code, verifier),
+            currentSession: async () => {
+              const { data } = await supabase.auth.getSession();
+              return data?.session ?? null;
+            },
+          });
+          if (outcome.status === 'ignored') return;
+          if (outcome.status === 'invalid') throw new Error('Invalid recovery link');
           const epoch = authEpochRef.current;
+          if (outcome.sameUserSignedIn) {
+            // Same account is already signed in: keep its session and just enter recovery mode.
+            if (!active || epoch !== authEpochRef.current) return;
+            setPasswordRecoveryActive(true);
+            setPasswordRecoveryMode(true);
+            return;
+          }
           const { data, error } = await supabase.auth.setSession({
-            access_token: link.accessToken,
-            refresh_token: link.refreshToken,
+            access_token: outcome.session.access_token,
+            refresh_token: outcome.session.refresh_token,
           });
           if (error || !data.session) throw new Error('Invalid recovery link');
           if (!active || epoch !== authEpochRef.current) return;
@@ -296,7 +310,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (active) {
             Alert.alert(
               'Reset link invalid or expired',
-              'Request a new password reset email using Forgot password on the login screen.',
+              'Request a new password reset email using Forgot password on the login screen, on this device.',
             );
           }
         }
@@ -1596,6 +1610,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetPassword = async (email: string) => {
     const sanitizedEmail = email.trim().toLowerCase();
+    if (Platform.OS !== 'web') {
+      // PKCE reset bound to this device; the email link returns ?code=, never raw tokens.
+      await requestNativePasswordReset(sanitizedEmail);
+      return;
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(sanitizedEmail, {
       redirectTo: 'rhome://auth/reset-password',
     });

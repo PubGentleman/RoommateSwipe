@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Linking as RNLinking } from 'react-native';
 import { NativeAuthLayout, AuthIcon, AuthTitle, AuthSub, AuthStrong, AuthNotice, AuthButton, AuthHint, AuthLink } from '../../components/auth/AuthD3';
-import { supabase } from '../../lib/supabase';
+import { requestNativePasswordReset } from '../../utils/nativePasswordRecovery';
 
 interface Props {
   email: string;
@@ -21,15 +21,10 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
 
   const handleResend = async () => {
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: 'rhome://auth/reset-password',
-      });
-      if (resetError) {
-        setResendMessage('Could not resend. Please try again.');
-      } else {
-        setResendMessage('Reset email sent!');
-        setResendCooldown(60);
-      }
+      // Native reset uses PKCE bound to this device (see utils/nativePasswordRecovery).
+      await requestNativePasswordReset(email);
+      setResendMessage('Reset email sent!');
+      setResendCooldown(60);
     } catch {
       setResendMessage('Could not resend. Please try again.');
     }
