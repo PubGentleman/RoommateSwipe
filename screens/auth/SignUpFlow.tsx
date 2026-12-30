@@ -2,7 +2,7 @@ import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { getAuthUser } from '../../lib/authUser';
 import { saveSignupChoices, saveSignupPhoto } from '../../services/signupPhotoService';
-import { View, Text, TextInput, StyleSheet, Pressable, Animated, PanResponder, Easing, Dimensions, Platform, ActivityIndicator, ScrollView, Linking, Keyboard, KeyboardAvoidingView } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Pressable, Animated, PanResponder, Easing, Dimensions, Platform, ActivityIndicator, ScrollView, Linking, Keyboard, KeyboardAvoidingView, AccessibilityInfo } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import Svg, { Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,6 +12,8 @@ import { BEDROOM_CHOICES, WHOLE_APARTMENT_GROUP_CHOICES, wholeApartmentIntent, t
 import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { useConfirm } from '../../contexts/ConfirmContext';
+import { EXISTING_SIGNUP_MESSAGE, isExistingSignupError } from '../../utils/authRecoveryGuidance';
+import { ExistingAccountNotice } from '../../components/auth/ExistingAccountNotice';
 import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { RhomeLogo } from '../../components/RhomeLogo';
@@ -85,7 +87,10 @@ const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description
 const PROPERTY_COUNTS = ['1-10', '11-50', '51-200', '200+'];
 
 import WebSignUpScreen from '../web/WebSignUpScreen';
-export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => {
+export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
+  onBackToLogin: () => void;
+  onExistingAccount?: (email: string, destination: 'login' | 'forgot') => void;
+}) => {
   if (Platform.OS === 'web') return <WebSignUpScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -95,6 +100,11 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
   const insets = useSafeAreaInsets();
 
   const [currentStep, setCurrentStep] = useState(0);
+  const [showExistingAccountHelp, setShowExistingAccountHelp] = useState(false);
+  const [existingAccountOccurrence, setExistingAccountOccurrence] = useState(0);
+  const completeScrollRef = useRef<ScrollView>(null);
+  const completeBoxLayout = useRef<{ y: number; height: number } | null>(null);
+  const completeViewportHeight = useRef(0);
   const [state, setState] = useState<SignUpState>({
     accountType: null,
     firstName: '',
@@ -154,6 +164,28 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       });
     }
   }, [currentStepId]);
+
+  const revealExistingAccountBox = () => {
+    const box = completeBoxLayout.current;
+    const viewport = completeViewportHeight.current;
+    if (!box || !completeScrollRef.current) return;
+    // Show the whole box: align its bottom with the viewport, or its top if the box is taller.
+    const y = box.height > viewport && viewport > 0
+      ? box.y
+      : viewport > 0 ? Math.min(box.y, Math.max(0, box.y + box.height + 16 - viewport)) : box.y;
+    completeScrollRef.current.scrollTo({ y: Math.max(0, y), animated: true });
+  };
+
+  useEffect(() => {
+    if (!showExistingAccountHelp || Platform.OS === 'web') return;
+    const timer = setTimeout(() => {
+      revealExistingAccountBox();
+      // Works on both iOS (VoiceOver) and Android (TalkBack).
+      AccessibilityInfo.announceForAccessibility(EXISTING_SIGNUP_MESSAGE);
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showExistingAccountHelp, existingAccountOccurrence]);
 
   const slideAnim = useRef(new Animated.Value(0)).current;
   const dragAnim = useRef(new Animated.Value(0)).current;
@@ -227,6 +259,9 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
 
   const updateState = (updates: Partial<SignUpState>) => {
     setState(prev => ({ ...prev, ...updates }));
+    if (('email' in updates && updates.email !== state.email) || ('password' in updates && updates.password !== state.password)) {
+      setShowExistingAccountHelp(false);
+    }
   };
 
   const handleAccountTypeSelect = (type: AccountType) => {
@@ -327,6 +362,7 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       const companyName = state.accountType === 'company' && state.companyName.trim() ? state.companyName.trim() : undefined;
       const fullName = `${state.firstName.trim()} ${state.lastName.trim()}`;
       const regResult = await register(state.email.trim().toLowerCase(), state.password, fullName, role as any, hostType, companyName, state.firstName.trim(), state.lastName.trim());
+      setShowExistingAccountHelp(false);
       if (regResult?.needsEmailConfirmation) {
         await showAlert({
           title: 'Check your email',
@@ -427,18 +463,17 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       }
     } catch (err: any) {
       const msg = err?.message || '';
-      if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('already exists')) {
+      if (isExistingSignupError(err)) {
         try {
           await login(state.email.trim().toLowerCase(), state.password);
-        } catch (loginErr: any) {
-          const loginMsg = loginErr?.message || '';
-          if (loginMsg.toLowerCase().includes('invalid') || loginMsg.toLowerCase().includes('credentials')) {
-            await showAlert({ title: 'Account Exists', message: 'An account with this email already exists but the password doesn\'t match. Please go back and sign in with your original password.', variant: 'info' });
-          } else {
-            await showAlert({ title: 'Account Exists', message: 'An account with this email already exists. Please sign in instead.', variant: 'info' });
-          }
+          setShowExistingAccountHelp(false);
+        } catch {
+          // The existing-account box is the only message for this error.
+          setShowExistingAccountHelp(true);
+          setExistingAccountOccurrence(n => n + 1);
         }
       } else {
+        setShowExistingAccountHelp(false);
         await showAlert({ title: 'Error', message: msg || 'Failed to create account. Please try again.', variant: 'warning' });
       }
     } finally {
@@ -814,7 +849,10 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
                   <Feather name="arrow-right" size={16} color={theme.buttonText} />
                 </LinearGradient>
               </Pressable>
-              <SocialIconRow failTitle="Sign Up Failed" />
+              {/* Designer, Dec 30 2026: hosts ("Listing a Place") don't get social sign-up here; keep 24px where it was. */}
+              {state.accountType === 'renter'
+                ? <SocialIconRow failTitle="Sign Up Failed" />
+                : <View style={{ height: 24 }} testID="signup-social-spacer" />}
               <Pressable onPress={onBackToLogin} hitSlop={8} style={styles.switchRowCenter}>
                 <Text style={styles.switchLink}>Already have an account? <Text style={styles.switchLinkBold}>Sign In</Text></Text>
               </Pressable>
@@ -1051,19 +1089,17 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
       agent: 'Your professional dashboard is ready',
       company: 'Manage your portfolio with ease',
     };
-    return (
-      <View style={styles.stepContainer}>
-        <OnboardingHeader
-          showBack={false}
-          step={currentStep}
-          totalSteps={totalProgressSteps}
-        />
-        <View style={[styles.stepContent, styles.stepContentCenter]}>
-          <View style={styles.checkCircle}>
-            <Feather name="check" size={48} color="#22C55E" />
-          </View>
-          <Text style={styles.headline}>You're all set!</Text>
-          <Text style={styles.subheadline}>{subheadlines[state.accountType!]}</Text>
+    const completeContent = (
+      <>
+          {showExistingAccountHelp ? null : (
+            <>
+              <View style={styles.checkCircle}>
+                <Feather name="check" size={48} color="#22C55E" />
+              </View>
+              <Text style={styles.headline}>You're all set!</Text>
+              <Text style={styles.subheadline}>{subheadlines[state.accountType!]}</Text>
+            </>
+          )}
           <View style={styles.summaryCard}>
             <View style={styles.summaryRow}>
               <Feather name="user" size={14} color={theme.textMuted} />
@@ -1088,6 +1124,16 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               <Text style={styles.summaryValue}>{state.email}</Text>
             </View>
           </View>
+          {showExistingAccountHelp ? (
+            <ExistingAccountNotice
+              onLayout={(e) => {
+                completeBoxLayout.current = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height };
+                revealExistingAccountBox();
+              }}
+              onLogIn={() => onExistingAccount ? onExistingAccount(state.email.trim().toLowerCase(), 'login') : onBackToLogin()}
+              onResetPassword={() => onExistingAccount ? onExistingAccount(state.email.trim().toLowerCase(), 'forgot') : onBackToLogin()}
+            />
+          ) : null}
           <Pressable onPress={handleComplete} disabled={isLoading} style={{ width: '100%', opacity: isLoading ? 0.5 : 1 }}>
             <LinearGradient
               colors={[palette.coral, '#e83a2a']}
@@ -1105,7 +1151,42 @@ export const SignUpFlow = ({ onBackToLogin }: { onBackToLogin: () => void }) => 
               )}
             </LinearGradient>
           </Pressable>
-        </View>
+      </>
+    );
+
+    return (
+      <View style={styles.stepContainer}>
+        <OnboardingHeader
+          showBack={false}
+          step={currentStep}
+          totalSteps={totalProgressSteps}
+        />
+        {showExistingAccountHelp ? (
+          <ScrollView
+            testID="signup-existing-account-scroll"
+            ref={completeScrollRef}
+            style={styles.scrollArea}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 24,
+              paddingTop: 8,
+              paddingBottom: 32,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+            showsVerticalScrollIndicator={false}
+            onLayout={(e) => {
+              completeViewportHeight.current = e.nativeEvent.layout.height;
+              revealExistingAccountBox();
+            }}
+          >
+            {completeContent}
+          </ScrollView>
+        ) : (
+          <View style={[styles.stepContent, styles.stepContentCenter]}>
+            {completeContent}
+          </View>
+        )}
       </View>
     );
   };

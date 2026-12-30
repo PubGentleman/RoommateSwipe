@@ -2,6 +2,7 @@ import { consentFieldsFromRow } from '../utils/legalConsent';
 import { scheduleOutsideAuthLock, isDeletedAuthUserInsertError } from '../utils/authBootstrap';
 import { isInvalidAuthError } from '../utils/authErrors';
 import { formatAuthErrorMessage, SIGNUP_BUSY_MESSAGE, SIGNIN_BUSY_MESSAGE } from '../utils/authErrorMessage';
+import { createExistingSignupError } from '../utils/authRecoveryGuidance';
 import { ACTIVITY_WRITE_THROTTLE_MS, AUTH_LOAD_COOLDOWN_MS, shouldRunThrottled, shouldSkipAuthLoad, clearThrottleKey } from '../utils/requestThrottle';
 import { extendRepersistGuard, forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
 import { clearAccountDeletedNotice, peekAccountDeletedNotice, storeAccountDeletedNotice } from '../utils/postDeleteNotice';
@@ -9,7 +10,8 @@ import { pickAvatar, avatarForPhotos } from '../utils/avatar';
 import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { AppState, AppStateStatus, Platform } from 'react-native';
+import { Alert, AppState, AppStateStatus, Linking, Platform } from 'react-native';
+import { parseNativeRecoveryLink, resolveNativeRecoveryLink, exchangePkceCodeWithoutSaving, requestNativePasswordReset, revokeUnusedRecoverySession } from '../utils/nativePasswordRecovery';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
@@ -165,6 +167,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const userRef = useRef<User | null>(null);
   useEffect(() => { userRef.current = user; }, [user]);
   const initialLoadDoneRef = useRef(false);
+  const initialLoadPromiseRef = useRef<Promise<void> | null>(null);
   // Sign-out race guard (Dec 24 2026): bumped when a sign-out starts and again when it ends. A user load that started
   // under an older value (initial load, background sync, TOKEN_REFRESHED, ...) must not put the signed-out user back.
   const authEpochRef = useRef(0);
@@ -177,7 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const mountEpoch = authEpochRef.current;
-    loadUser(mountEpoch).finally(() => {
+    initialLoadPromiseRef.current = loadUser(mountEpoch).finally(() => {
       initialLoadDoneRef.current = true;
     });
 
@@ -261,6 +264,78 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       authSubscription.unsubscribe();
       if (onStorage && typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
     };
+  }, []);
+
+  // Native reset links: only a PKCE ?code= from a reset this device requested may start password recovery.
+  // Raw access/refresh tokens in a link are rejected, and a link never replaces a different signed-in account.
+  useEffect(() => {
+    if (Platform.OS === 'web' || !isSupabaseConfigured) return;
+    let active = true;
+    const handled = new Set<string>();
+    let queue: Promise<void> = Promise.resolve();
+    const handle = (url: string | null) => {
+      if (!url || !parseNativeRecoveryLink(url) || handled.has(url)) return;
+      handled.add(url);
+      queue = queue.then(async () => {
+        await initialLoadPromiseRef.current;
+        if (!active) return;
+        try {
+          const outcome = await resolveNativeRecoveryLink(url, {
+            exchange: (code, verifier) => exchangePkceCodeWithoutSaving(code, verifier),
+            revokeUnusedSession: (unused) => revokeUnusedRecoverySession(unused),
+            currentSession: async () => {
+              const { data } = await supabase.auth.getSession();
+              return data?.session ?? null;
+            },
+          });
+          if (outcome.status === 'ignored') return;
+          if (outcome.status === 'invalid') throw new Error('Invalid recovery link');
+          const epoch = authEpochRef.current;
+          if (outcome.sameUserSignedIn) {
+            // Same account is already signed in: keep its session and just enter recovery mode.
+            if (!active || epoch !== authEpochRef.current) return;
+            setPasswordRecoveryActive(true);
+            setPasswordRecoveryMode(true);
+            return;
+          }
+          const { data, error } = await supabase.auth.setSession({
+            access_token: outcome.session.access_token,
+            refresh_token: outcome.session.refresh_token,
+          });
+          if (error || !data.session) throw new Error('Invalid recovery link');
+          if (!active || epoch !== authEpochRef.current) return;
+          setPasswordRecoveryActive(true);
+          setPasswordRecoveryMode(true);
+          await loadUserFromSupabase(data.session, epoch, { force: true });
+        } catch {
+          if (active) {
+            Alert.alert(
+              'Reset link invalid or expired',
+              'Request a new password reset email using Forgot password on the login screen, on this device.',
+            );
+          }
+        }
+      }).catch(() => {});
+    };
+    const sub = Linking.addEventListener('url', ({ url }) => handle(url));
+    Linking.getInitialURL().then(async (url) => {
+      handle(url);
+      // Cold start after a native Google/Facebook browser sign-in: only a PKCE ?code= with this device's pending attempt.
+      if (url && !parseNativeRecoveryLink(url)) {
+        // Wait for the initial user load, like the reset handler, so this cannot race it.
+        try { await initialLoadPromiseRef.current; } catch { /* ignore */ }
+        if (!active) return;
+        try {
+          const { completeNativeSocialColdStart } = await import('../services/socialAuthService');
+          await completeNativeSocialColdStart(url, { waitForInitialLoad: () => initialLoadPromiseRef.current });
+        } catch { /* ignore */ }
+      }
+    }).catch(() => {});
+    return () => {
+      active = false;
+      sub.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -1265,11 +1340,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     const accountAlreadyExists =
-      (error && (error.message.toLowerCase().includes('already registered') || error.message.toLowerCase().includes('already exists'))) ||
+      (error && (error.code === 'user_already_exists' || error.code === 'email_exists' || error.message.toLowerCase().includes('already registered') || error.message.toLowerCase().includes('already exists'))) ||
       (data?.user && data.user.identities && data.user.identities.length === 0);
 
     if (accountAlreadyExists) {
-      throw new Error('An account with this email already exists. Please sign in instead.');
+      throw createExistingSignupError();
     }
 
     if (error) {
@@ -1548,6 +1623,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resetPassword = async (email: string) => {
     const sanitizedEmail = email.trim().toLowerCase();
+    if (Platform.OS !== 'web') {
+      // PKCE reset bound to this device; the email link returns ?code=, never raw tokens.
+      await requestNativePasswordReset(sanitizedEmail);
+      return;
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(sanitizedEmail, {
       redirectTo: 'rhome://auth/reset-password',
     });

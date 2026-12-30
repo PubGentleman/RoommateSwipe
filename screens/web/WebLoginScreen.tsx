@@ -3,7 +3,8 @@ import { AA } from '../../constants/a11yColors';
 import { readPendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { INVALID_LOGIN_MESSAGE, isInvalidLoginError, takeAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
@@ -58,6 +59,15 @@ export default function WebLoginScreen() {
     }
   }, [route?.params?.redirect, route?.params?.ref]);
 
+  useFocusEffect(React.useCallback(() => {
+    const prefilled = takeAuthEmailPrefill();
+    if (prefilled) {
+      setEmail(prefilled);
+      setPassword('');
+      setErrorMsg(null);
+    }
+  }, []));
+
   const onLogin = async () => {
     setErrorMsg(null);
     const trimmedEmail = email.trim();
@@ -67,7 +77,7 @@ export default function WebLoginScreen() {
     try {
       await login(trimmedEmail, password);
     } catch (e: any) {
-      setErrorMsg(e?.message || 'Invalid email or password.');
+      setErrorMsg(isInvalidLoginError(e) ? INVALID_LOGIN_MESSAGE : (e?.message || 'Invalid email or password.'));
     } finally {
       setBusy(false);
     }

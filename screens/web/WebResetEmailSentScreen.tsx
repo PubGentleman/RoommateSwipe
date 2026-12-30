@@ -5,6 +5,7 @@ import { WebAuthLayout, AuthIcon, AuthTitle, AuthSub, AuthStrong, AuthNotice, Au
 import { WebToastHost } from '../../components/WebToastHost';
 import { notify, openUrl } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
 
 export default function WebResetEmailSentScreen() {
@@ -26,10 +27,14 @@ export default function WebResetEmailSentScreen() {
       return;
     }
     const redirectTo = getWebEmailRedirectUrl('/auth/new-password');
-    const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
-    if (error) { notify(`Error: ${error.message}`); return; }
-    notify('Reset link sent again');
-    setCooldown(30);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
+      if (error) { notify(formatAuthErrorMessage(error, 'Could not resend. Please try again.')); return; }
+      notify('If an account exists, a new reset link has been sent.');
+      setCooldown(30);
+    } catch {
+      notify('Could not resend. Please try again.');
+    }
   };
 
   const onOpen = () => openUrl('mailto:');
@@ -41,13 +46,14 @@ export default function WebResetEmailSentScreen() {
         <AuthIcon name="mail" />
         <AuthTitle center>Check your email</AuthTitle>
         <AuthSub center>
-          We sent a password reset link to{'\n'}
-          <AuthStrong>{email}</AuthStrong>
+          If an account exists for{'\n'}
+          <AuthStrong>{email}</AuthStrong>{'\n'}
+          we sent a password reset link.
         </AuthSub>
       </View>
 
       <AuthNotice style={{ marginTop: 20 }}>
-        Click the link in the email to set a new password. The link expires in 1 hour.
+        Click the link in the email to set a new password. The link expires in 1 hour. Open it in the same browser where you requested it. If you are using private browsing, keep that window open.
       </AuthNotice>
 
       <AuthButton label="Open email app" onPress={onOpen} style={{ marginTop: 20 }} />

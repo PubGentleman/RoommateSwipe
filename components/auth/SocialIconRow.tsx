@@ -19,12 +19,14 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
   const { alert: showAlert } = useConfirm();
   const providers = useSocialProviders();
   const [busy, setBusy] = React.useState<SocialProvider | null>(null);
+  const lockedRef = React.useRef(false);
   const styles = React.useMemo(() => makeStyles(theme, isDark), [theme, isDark]);
 
   if (!providers.any) return <View style={{ height: 24 }} />;
 
   const run = async (p: SocialProvider) => {
-    if (busy) return;
+    if (lockedRef.current || busy) return;
+    lockedRef.current = true;
     setBusy(p);
     try {
       const result = await signInWithProvider(p);
@@ -32,6 +34,7 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
     } catch {
       await showAlert({ title: failTitle, message: 'Something went wrong. Please try again.', variant: 'error' });
     } finally {
+      lockedRef.current = false;
       setBusy(null);
     }
   };
@@ -72,7 +75,7 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
 const makeStyles = (theme: any, isDark: boolean) => StyleSheet.create({
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
   orLine: { flex: 1, height: 1, backgroundColor: theme.surface3 },
-  orText: { fontSize: 12, color: theme.textFaint },
+  orText: { fontSize: 14, color: theme.textFaint },
   stack: { gap: 10, marginBottom: 26 },
   btn: {
     width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
