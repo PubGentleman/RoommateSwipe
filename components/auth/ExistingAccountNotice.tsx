@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, type LayoutChangeEvent } from 'react-native';
 import { EXISTING_SIGNUP_MESSAGE } from '../../utils/authRecoveryGuidance';
 
 /**
@@ -41,12 +41,12 @@ function ActionLink({ label, onPress, testID }: { label: string; onPress: () => 
   );
 }
 
-export function ExistingAccountNotice({ onLogIn, onResetPassword }: { onLogIn: () => void; onResetPassword: () => void }) {
+export function ExistingAccountNotice({ onLogIn, onResetPassword, onLayout }: { onLogIn: () => void; onResetPassword: () => void; onLayout?: (e: LayoutChangeEvent) => void }) {
   return (
-    <View testID="signup-existing-account-actions" style={s.box}>
+    <View testID="signup-existing-account-actions" style={s.box} onLayout={onLayout}>
       <Text
         accessibilityRole="alert"
-        {...(Platform.OS === 'web' ? ({ role: 'alert' } as any) : { accessibilityLiveRegion: 'polite' as const })}
+        {...(Platform.OS === 'web' ? ({ role: 'alert' } as any) : {})}
         style={[s.message, INTER]}
       >
         {EXISTING_SIGNUP_MESSAGE}
