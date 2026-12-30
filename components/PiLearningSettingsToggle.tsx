@@ -57,7 +57,7 @@ function D3Switch({
  * Settings › Privacy card (Designer spec §4).
  * Replaces the legacy single 'Let Pi learn from my chats' toggle on both web and native.
  */
-export function PiLearningSettingsToggle(_props?: { ink?: string; muted?: string }) {
+export function PiLearningSettingsToggle({ onChange }: { ink?: string; muted?: string; onChange?: (on: boolean) => void } = {}) {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const [learningOn, setLearningOn] = useState(true);
@@ -75,6 +75,7 @@ export function PiLearningSettingsToggle(_props?: { ink?: string; muted?: string
       .then((s) => {
         if (!alive) return;
         setLearningOn(s.piLearningEnabled);
+        onChange?.(s.piLearningEnabled);
         setAiAllowed(s.piLearningEnabled && s.piAiSummaryAllowed === true);
       })
       .finally(() => { if (alive) setLoading(false); });
@@ -101,6 +102,7 @@ export function PiLearningSettingsToggle(_props?: { ink?: string; muted?: string
     try {
       await setPiLearningEnabled(true);
       setLearningOn(true);
+      onChange?.(true);
       setAiAllowed(false);
     } catch (e: any) {
       setErr(e?.message || 'Could not update setting.');
@@ -116,6 +118,7 @@ export function PiLearningSettingsToggle(_props?: { ink?: string; muted?: string
     try {
       await setPiLearningEnabled(false);
       setLearningOn(false);
+      onChange?.(false);
       setAiAllowed(false);
       setConfirmOpen(false);
       setToast(S.toast_turned_off);
