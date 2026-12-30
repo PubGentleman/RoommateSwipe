@@ -51,7 +51,7 @@ beforeEach(() => {
   h.idTokenCalls.length = 0;
   h.open = null;
 });
-afterEach(() => { Date.now = realNow; });
+afterEach(() => { vi.useRealTimers(); });
 
 const stateOf = (url: string) => new URL(url).searchParams.get('state')!;
 const okReturn = (url: string) => ({ type: 'success', url: 'rhome://auth/google/callback?id_token=made-up-id-token&state=' + stateOf(url) });
@@ -72,8 +72,9 @@ for (const os of ['ios', 'android']) {
 
     it('rejects a result that arrives more than 10 minutes after the attempt started', async () => {
       const svc = await import('../services/socialAuthService');
-      const t0 = realNow();
-      h.open = async (url) => { Date.now = () => t0 + svc.GOOGLE_NATIVE_PENDING_TTL_MS + 1; return okReturn(url); };
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(realNow());
+      h.open = async (url) => { vi.setSystemTime(Date.now() + svc.GOOGLE_NATIVE_PENDING_TTL_MS + 1); return okReturn(url); };
       const r = await svc.signInWithGoogle();
       expect(r.success).toBe(false);
       expect(r.error).toMatch(/expired/);
@@ -83,8 +84,9 @@ for (const os of ['ios', 'android']) {
 
     it('accepts a result just inside 10 minutes', async () => {
       const svc = await import('../services/socialAuthService');
-      const t0 = realNow();
-      h.open = async (url) => { Date.now = () => t0 + svc.GOOGLE_NATIVE_PENDING_TTL_MS - 1000; return okReturn(url); };
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(realNow());
+      h.open = async (url) => { vi.setSystemTime(Date.now() + svc.GOOGLE_NATIVE_PENDING_TTL_MS - 1000); return okReturn(url); };
       expect((await svc.signInWithGoogle()).success).toBe(true);
     });
 
