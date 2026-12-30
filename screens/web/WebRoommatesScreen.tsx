@@ -49,7 +49,7 @@ import { listMySentSuperMessages } from '../../services/superMessageService';
 import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { cleanlinessWord, noiseWord, isRedundantLookingFor } from '../../utils/roommateCardLabels';
-import { orderSwipeDeck, piOrderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, type SwipeViewMode } from '../../utils/roommateSwipe';
+import { orderSwipeDeck, piOrderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, shuffleDeckRestart, applyRestartOrder, type SwipeViewMode } from '../../utils/roommateSwipe';
 import { loadPiSkipSignals, persistPiSwipeSignal, type PiSwipeSignal } from '../../utils/piMatchmaker';
 import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompletionPrompt';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
@@ -326,14 +326,18 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     setError(null);
     try {
       const data = await withLoadTimeout(
-        getSwipeDeck(user.id, undefined, maxBudget ? { budgetMax: maxBudget } : undefined, mode, { ignoreSessionSeen: true }),
+        getSwipeDeck(user.id, undefined, maxBudget ? { budgetMax: maxBudget } : undefined, mode, { ignoreSessionSeen: true, autoLoop: true }),
         15000,
         'Loading is taking longer than expected. Please try again.',
       );
       if (seq !== loadSeqRef.current) return;
       setCards((data || []).map((p: any, i: number) => ({ ...mapToCard(p), deckRank: i })));
       setDeckMode(mode);
-      setDeckMeta(getLastDeckMeta());
+      const meta = getLastDeckMeta();
+      setDeckMeta(meta);
+      // CTO-230: opening on an empty unseen deck starts a restart, in a new random order.
+      if (meta.looped && (data || []).length > 0) { if (!restartOrderRef.current) startRestart(data as { id: string }[]); }
+      else if (!(meta.looped)) { restartOrderRef.current = null; setRestartOrderIds(null); }
       setVisibleCount(PAGE_SIZE);
     } catch (e: any) {
       if (seq !== loadSeqRef.current) return;
@@ -530,6 +534,19 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   // Blocked this session: never brought back by the deck auto-loop.
   const [blockedRoommateIds, setBlockedRoommateIds] = useState<Set<string>>(new Set());
   const deckLoopArmed = useRef(true);
+  // CTO-230: stored order of the current restart (null = first pass, best-match ranking). Set once per restart,
+  // so re-renders, refetches and Undo keep the same order. Only the Swipe view uses it; List keeps its sort.
+  const [restartOrderIds, setRestartOrderIds] = useState<string[] | null>(null);
+  const restartOrderRef = useRef<string[] | null>(null);
+  restartOrderRef.current = restartOrderIds;
+  const passOrderRef = useRef<string[]>([]);
+  const lastSwipedRef = useRef<string | null>(null);
+  const startRestart = (eligible: { id: string }[]) => {
+    const previousIds = restartOrderRef.current ?? passOrderRef.current;
+    const next = shuffleDeckRestart(eligible, { previousIds, lastSwipedId: lastSwipedRef.current }).map((c) => c.id);
+    restartOrderRef.current = next;
+    setRestartOrderIds(next);
+  };
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     try { setViewMode(parseSwipeView(window.localStorage.getItem('@rhome/roommate_view'))); } catch { /* ignore */ }
@@ -782,6 +799,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     const loop = deckLoopCandidates(filtered, { passedIds: exclude, likedIds, blockedIds: blockedRoommateIds });
     if (!loop.length) return;
     deckLoopArmed.current = false;
+    startRestart(loop);
     const ids = new Set(loop.map((c) => c.id));
     setHiddenIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
     setSwipeDoneIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
@@ -1148,10 +1166,16 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 skipSignals: piSkipSignals,
                 sessionSeed: piSessionSeedRef.current,
               }).length;
-              const markDone = (id: string) => { setSwipeUndoFrontId(null); setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; }); };
+              let swipeDeck = applyRestartOrder(deck, restartOrderIds);
+              if (swipeUndoFrontId && restartOrderIds) {
+                const i = swipeDeck.findIndex((c) => c.id === swipeUndoFrontId);
+                if (i > 0) swipeDeck = [swipeDeck[i], ...swipeDeck.slice(0, i), ...swipeDeck.slice(i + 1)];
+              }
+              passOrderRef.current = swipeDeck.map((c) => c.id);
+              const markDone = (id: string) => { lastSwipedRef.current = id; setSwipeUndoFrontId(null); setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; }); };
               return (
                 <RoommateSwipeDeck
-                  cards={deck}
+                  cards={swipeDeck}
                   desktop={desktopWeb}
                   position={Math.min(totalInDeck, totalInDeck - deck.length + 1)}
                   total={totalInDeck}
