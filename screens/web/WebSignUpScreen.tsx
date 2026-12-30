@@ -1,6 +1,7 @@
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React from 'react';
 import { isExistingSignupError, setAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
+import { ExistingAccountNotice } from '../../components/auth/ExistingAccountNotice';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -238,7 +239,7 @@ export default function WebSignUpScreen() {
             <Text role="heading" aria-level={2} style={s.h3}>What are you looking for?</Text>
             <Text style={[s.sub, { marginBottom: 16 }]}>Pick one to get started</Text>
 
-            <View style={s.roleGrid}>
+            <View style={[s.roleGrid, formError && existingAccount ? { marginBottom: 0 } : null]}>
               {ROLES.filter((r) => isHostTypeSelectable(r.key)).map((r) => {
                 const sel = role === r.key;
                 return (
@@ -261,19 +262,14 @@ export default function WebSignUpScreen() {
               })}
             </View>
 
-            {formError ? (
+            {formError && existingAccount ? (
+              <ExistingAccountNotice
+                onLogIn={() => goToExistingAccount('Login')}
+                onResetPassword={() => goToExistingAccount('WebForgotPassword')}
+              />
+            ) : formError ? (
               <View accessibilityRole="alert" style={{ marginBottom: 12, padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
                 <Text style={{ color: '#DC2626', fontSize: 14, fontWeight: '600' }}>{formError}</Text>
-                {existingAccount ? (
-                  <View testID="signup-existing-account-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 10 }}>
-                    <Pressable accessibilityRole="link" onPress={() => goToExistingAccount('Login')}>
-                      <Text style={{ color: AA.primaryText, fontSize: 14, fontWeight: '700' }}>Log in</Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="link" onPress={() => goToExistingAccount('WebForgotPassword')}>
-                      <Text style={{ color: AA.primaryText, fontSize: 14, fontWeight: '700' }}>Reset password</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
               </View>
             ) : null}
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />
