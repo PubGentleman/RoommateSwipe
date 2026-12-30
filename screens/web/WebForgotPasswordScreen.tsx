@@ -7,6 +7,19 @@ import { WebAuthLayout, AuthTitle, AuthSub, AuthLabel, AuthInput, AuthError, Aut
 import { supabase } from '../../lib/supabase';
 import { isValidEmailFormat } from '../../utils/signupValidation';
 
+const NETWORK_ERROR_MESSAGE = "We couldn't reach the server. Check your connection and try again.";
+const NETWORK_ERROR_RE = /failed to fetch|fetch failed|network\s*error|network request failed|load failed|internet connection|offline/i;
+
+function isNetworkFailure(err: unknown): boolean {
+  const e = err as { name?: unknown; status?: unknown; message?: unknown } | null;
+  const raw = typeof err === 'string' ? err : typeof e?.message === 'string' ? e.message : '';
+  if (NETWORK_ERROR_RE.test(raw)) {
+    // A server response is not a connection failure.
+    return typeof e?.status !== 'number' || e.status === 0;
+  }
+  return !!e && typeof e === 'object' && e.name === 'AuthRetryableFetchError' && e.status === 0;
+}
+
 export default function WebForgotPasswordScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -38,11 +51,11 @@ export default function WebForgotPasswordScreen() {
         trimmed,
         redirectTo ? { redirectTo } : undefined,
       );
-      if (error) { setErrorMsg(error.message); return; }
+      if (error) { setErrorMsg(isNetworkFailure(error) ? NETWORK_ERROR_MESSAGE : error.message); return; }
       try { setResetSentEmail(trimmed);
       navigation.navigate('WebResetEmailSent'); } catch { /* no-op */ }
     } catch (e) {
-      setErrorMsg(formatAuthErrorMessage(e, 'Could not send a reset link. Please try again.'));
+      setErrorMsg(isNetworkFailure(e) ? NETWORK_ERROR_MESSAGE : formatAuthErrorMessage(e, 'Could not send a reset link. Please try again.'));
     } finally {
       setBusy(false);
     }
