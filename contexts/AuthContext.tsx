@@ -318,7 +318,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }).catch(() => {});
     };
     const sub = Linking.addEventListener('url', ({ url }) => handle(url));
-    Linking.getInitialURL().then(handle).catch(() => {});
+    Linking.getInitialURL().then(async (url) => {
+      handle(url);
+      // Cold start after a native Google/Facebook browser sign-in: only a PKCE ?code= with this device's pending attempt.
+      if (url && !parseNativeRecoveryLink(url)) {
+        try {
+          const { completeNativeSocialColdStart } = await import('../services/socialAuthService');
+          await completeNativeSocialColdStart(url);
+        } catch { /* ignore */ }
+      }
+    }).catch(() => {});
     return () => {
       active = false;
       sub.remove();

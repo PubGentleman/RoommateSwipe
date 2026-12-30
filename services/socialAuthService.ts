@@ -3,6 +3,13 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
+import {
+  beginNativeSocialAttempt,
+  clearPendingNativeSocialAttempt,
+  completeNativeSocialCallback,
+  withPkceChallenge,
+} from '../utils/nativeSocialPkce';
+import { exchangePkceCodeWithoutSaving } from '../utils/nativePasswordRecovery';
 import { supabase } from '../lib/supabase';
 import {
   NO_SOCIAL_PROVIDERS,
@@ -100,27 +107,41 @@ async function signInWithBrowserOAuth(provider: SocialProvider): Promise<SocialR
 
     if (isWeb) return { success: true }; // the browser is now navigating to the provider
     if (!data?.url) return { success: false, error: `Could not start ${SOCIAL_LABELS[provider]} sign-in.` };
+    const attempt = await beginNativeSocialAttempt(provider, redirectTo);
 
-    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-    if (result.type !== 'success' || !result.url) return { success: false }; // cancelled / dismissed
+    let result: WebBrowser.WebBrowserAuthSessionResult;
+    try {
+      result = await WebBrowser.openAuthSessionAsync(withPkceChallenge(data.url, attempt.challenge), redirectTo);
+    } catch (e) {
+      await clearPendingNativeSocialAttempt(attempt.attemptId);
+      throw e;
+    }
+    if (result.type !== 'success' || !result.url) {
+      // cancelled / dismissed: this attempt can no longer complete
+      await clearPendingNativeSocialAttempt(attempt.attemptId);
+      return { success: false };
+    }
 
     const cbError = parseOAuthError(result.url);
-    if (cbError) return { success: false, error: cbError.description };
-
-    const url = new URL(result.url);
-    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
-    const accessToken = hashParams.get('access_token');
-    const refreshToken = hashParams.get('refresh_token');
-    if (accessToken && refreshToken) {
-      const { error: sessionError } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    const outcome = await completeNativeSocialCallback(
+      result.url,
+      { provider, attemptId: attempt.attemptId, redirectTo },
+      { exchange: (code, verifier) => exchangePkceCodeWithoutSaving(code, verifier) as any },
+    );
+    if (outcome.status === 'success') {
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: outcome.session.access_token,
+        refresh_token: outcome.session.refresh_token,
+      });
       if (sessionError) return { success: false, error: sessionError.message };
       return { success: true };
     }
-    const code = url.searchParams.get('code');
-    if (code) {
-      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-      if (exchangeError) return { success: false, error: exchangeError.message };
-      return { success: true };
+    await clearPendingNativeSocialAttempt(attempt.attemptId);
+    if (cbError) return { success: false, error: cbError.description };
+    if (outcome.status === 'ignored' && outcome.reason === 'no_pending_attempt') {
+      // Finished earlier (e.g. cold-start handler) or replaced by a newer attempt.
+      const { data: cur } = await supabase.auth.getSession();
+      if (cur?.session) return { success: true };
     }
     return { success: false, error: 'Could not complete sign-in. Please try again.' };
   } catch (err: any) {
@@ -193,4 +214,29 @@ export function signInWithProvider(provider: SocialProvider): Promise<SocialResu
   if (provider === 'apple') return signInWithApple();
   if (provider === 'facebook') return signInWithFacebook();
   return signInWithGoogle();
+}
+
+/**
+ * Cold start: Android may deliver the browser redirect as the launch URL after the OS killed the app,
+ * so openAuthSessionAsync is gone. Complete it only with this device's pending, unexpired attempt.
+ * Returns true when a session was set.
+ */
+export async function completeNativeSocialColdStart(url: string | null): Promise<boolean> {
+  if (Platform.OS === 'web' || !url) return false;
+  try {
+    const redirectTo = makeRedirectUri({ scheme: 'rhome' });
+    const outcome = await completeNativeSocialCallback(
+      url,
+      { redirectTo },
+      { exchange: (code, verifier) => exchangePkceCodeWithoutSaving(code, verifier) as any },
+    );
+    if (outcome.status !== 'success') return false;
+    const { error } = await supabase.auth.setSession({
+      access_token: outcome.session.access_token,
+      refresh_token: outcome.session.refresh_token,
+    });
+    return !error;
+  } catch {
+    return false;
+  }
 }
