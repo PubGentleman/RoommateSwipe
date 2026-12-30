@@ -1,3 +1,5 @@
+import { BETA_MODE } from '../constants/betaConfig';
+import { SUPER_MESSAGE_COPY } from '../constants/superMessageCopy';
 import { supabase } from '../lib/supabase';
 import { isDev } from '../utils/envUtils';
 import { withTimeout } from '../utils/asyncHelpers';
@@ -24,6 +26,7 @@ export const processSubscription = async (
   billingCycle: 'monthly' | '3month' | 'annual' = 'monthly',
   ownerAttested?: boolean
 ) => {
+  if (BETA_MODE) throw new Error(SUPER_MESSAGE_COPY.comingSoonLabel);
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-subscription', {
     body: { plan, billingCycle, ownerAttested }
@@ -46,6 +49,7 @@ export const createCheckoutSession = async (params: {
   successUrl: string;
   cancelUrl: string;
 }): Promise<{ url: string; sessionId: string }> => {
+  if (BETA_MODE) throw new Error(SUPER_MESSAGE_COPY.comingSoonLabel);
   const { data, error } = await withTimeout(
     supabase.functions.invoke('create-checkout-session', { body: params }),
     30000,

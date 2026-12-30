@@ -1,4 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
+import { BETA_MODE } from '../../constants/betaConfig';
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -164,6 +166,7 @@ export const HostSubscriptionScreen = () => {
       return;
     }
 
+    if (BETA_MODE) return;
     setSelectedPlan(plan);
   };
 
@@ -221,6 +224,7 @@ export const HostSubscriptionScreen = () => {
 
   const handleConfirmSubscription = async () => {
     if (!selectedPlan || !user || !hostSub) return;
+    if (BETA_MODE) { setSelectedPlan(null); return; }
     setSubscribing(true);
 
     const safetyTimeout = setTimeout(() => {
@@ -463,7 +467,9 @@ export const HostSubscriptionScreen = () => {
           );
         })() : null}
 
-        {isCurrentPlan ? (
+        {BETA_MODE && !isCurrentPlan && !isContactSales && !isFreePlan(planKey as HostPlanType) ? (
+          <BetaPlanNotice />
+        ) : isCurrentPlan ? (
           <View style={styles.ctaBtnDisabled}>
             <Text style={styles.ctaBtnDisabledText}>{ctaText}</Text>
           </View>

@@ -1,4 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
+import { BETA_MODE } from '../../constants/betaConfig';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -85,6 +87,7 @@ export default function WebHostPricingScreen() {
       try { navigation.navigate('WebHostSubscription' as any); } catch {}
       return;
     }
+    if (BETA_MODE && plan.id !== 'free') return;
     if (plan.id === 'free' && currentPlan !== 'free') {
       notify('To downgrade, manage your subscription in Settings.');
       try { navigation.navigate('WebHostSubscription' as any); } catch {}
@@ -206,6 +209,9 @@ export default function WebHostPricingScreen() {
                     <Text style={s.moreFeatures}>+ {p.features.length - 7} more</Text>
                   ) : null}
 
+                  {BETA_MODE && !p.isContactSales && p.id !== currentPlan && p.id !== 'free' ? (
+                    <View style={{ marginTop: 16 }}><BetaPlanNotice /></View>
+                  ) : (
                   <Button
                     label={ctaLabel(p)}
                     variant={isCurrent ? 'outline' : (p.recommended || isSelected) ? 'primary' : 'outline'}
@@ -213,6 +219,7 @@ export default function WebHostPricingScreen() {
                     full
                     style={{ marginTop: 16 }}
                   />
+                  )}
                   <Text style={s.featureCount}>{includedCount} features included</Text>
                 </Pressable>
               );
