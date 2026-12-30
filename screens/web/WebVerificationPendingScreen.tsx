@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { useRoute, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { AUTH, WebAuthLayout, AuthIcon, AuthTitle, AuthSub, AuthStrong, AuthButton, AuthHint, AuthLink } from '../../components/auth/AuthD3';
 import { AUTH_FONT_BODY } from '../../theme/authD3';
 import { WebToastHost } from '../../components/WebToastHost';
@@ -8,12 +8,13 @@ import { notify, openUrl } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
+import { getVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
 
 export default function WebVerificationPendingScreen() {
-  const route = useRoute<any>();
   const { user } = useAuth();
   const navigation = useNavigation<any>();
-  const rawEmail: string | undefined = route.params?.email || user?.email;
+  // Email comes from memory or the signed-in user, never from the URL.
+  const rawEmail: string | undefined = getVerificationPendingEmail() || user?.email;
   const email = rawEmail || 'your email';
   const [cooldown, setCooldown] = React.useState(0);
   const [sending, setSending] = React.useState(false);

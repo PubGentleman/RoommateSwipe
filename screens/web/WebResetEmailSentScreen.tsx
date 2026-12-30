@@ -1,17 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { WebAuthLayout, AuthIcon, AuthTitle, AuthSub, AuthStrong, AuthNotice, AuthButton, AuthHint, AuthLink } from '../../components/auth/AuthD3';
 import { WebToastHost } from '../../components/WebToastHost';
 import { notify, openUrl } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
+import { getResetSentEmail } from '../../utils/authRecoveryGuidance';
 
 export default function WebResetEmailSentScreen() {
   const navigation = useNavigation<any>();
-  const route = useRoute<RouteProp<Record<string, { email?: string }>, string>>();
-  const email: string = route.params?.email || 'your email';
+  // Email comes from memory (set by the forgot-password screen), never from the URL.
+  const sentEmail = getResetSentEmail();
+  const email: string = sentEmail || 'your email';
   const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function WebResetEmailSentScreen() {
 
   const onResend = async () => {
     if (cooldown > 0) return;
-    if (!route.params?.email) {
+    if (!sentEmail) {
       notify('Open the forgot-password page to request another link');
       return;
     }

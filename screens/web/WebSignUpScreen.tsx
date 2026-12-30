@@ -1,6 +1,6 @@
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React from 'react';
-import { isExistingSignupError, setAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
+import { isExistingSignupError, setAuthEmailPrefill, setVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
 import { ExistingAccountNotice } from '../../components/auth/ExistingAccountNotice';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -107,7 +107,8 @@ export default function WebSignUpScreen() {
       const last = cleanNamePart(lastName);
       const result = await register(email.trim(), password, joinNameParts(first, last), userRole as any, hostType as any, undefined, first, last, birthday.trim());
       if (result?.needsEmailConfirmation) {
-        try { navigation.navigate('WebVerificationPending' as any, { email: result.email }); } catch { /* no-op */ }
+        try { setVerificationPendingEmail(result.email);
+        navigation.navigate('WebVerificationPending' as any); } catch { /* no-op */ }
         return;
       }
       if (role === 'host') {
