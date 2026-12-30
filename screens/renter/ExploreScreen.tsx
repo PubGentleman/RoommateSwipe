@@ -2875,36 +2875,6 @@ const NativeExploreScreen = () => {
               </Pressable>
             </View>
           ))}
-                    {Array.from(activeQuickFilters).filter((k) => !(k === 'under2k' && nativePhrasePills.some((pill) => pill.key === 'maxPrice'))).map((k) => {
-            const label = QUICK_FILTERS.find((f) => f.key === k)?.label ?? (k === 'lease' ? 'Lease' : k === 'sublet' ? 'Sublet' : k);
-            return (
-              <View key={'quick-' + k} style={styles.activeChip}>
-                <Text style={styles.activeChipText}>{label}</Text>
-                <Pressable onPress={() => toggleQuickFilter(k)} hitSlop={6} accessibilityLabel={'Remove ' + label + ' filter'} accessibilityRole="button">
-                  <Feather name="x-circle" size={14} color={palette.amber} />
-                </Pressable>
-              </View>
-            );
-          })}
-          {listingTypeFilter.map((k) => {
-            const label = LISTING_TYPE_CHIPS.find((t) => t.key === k)?.label ?? k;
-            return (
-              <View key={'type-' + k} style={styles.activeChip}>
-                <Text style={styles.activeChipText}>{label}</Text>
-                <Pressable onPress={() => handleListingTypeChip(k)} hitSlop={6} accessibilityLabel={'Remove ' + label + ' filter'} accessibilityRole="button">
-                  <Feather name="x-circle" size={14} color={palette.amber} />
-                </Pressable>
-              </View>
-            );
-          })}
-          {nativePhrasePills.map((pill) => (
-            <View key={'phrase-' + pill.key} style={styles.activeChip}>
-              <Text style={styles.activeChipText}>{pill.label}</Text>
-              <Pressable onPress={() => setSearchQuery(removePlacesSearchPhrase(searchQuery, pill.phrase))} hitSlop={6} accessibilityLabel={'Remove ' + pill.label + ' filter'} accessibilityRole="button">
-                <Feather name="x-circle" size={14} color={palette.amber} />
-              </Pressable>
-            </View>
-          ))}
           <Pressable style={styles.clearAllChip} onPress={handleClearFilters} accessibilityLabel="Clear all filters" accessibilityRole="button">
             <Text style={styles.clearAllText}>Clear all</Text>
           </Pressable>
