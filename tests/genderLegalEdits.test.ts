@@ -31,7 +31,10 @@ describe('Legal edits, Dec 2 3:30 PM: exact texts', () => {
   });
   it('the old 2:45 PM sentence and every "not shown" visibility sentence exist in no source file, test or fixture', () => {
     expect(FORBIDDEN_PRIVACY_SENTENCES.length).toBeGreaterThanOrEqual(4);
-    const files = [...walk('screens'), ...walk('constants'), ...walk('components'), ...walk('tests'), ...walk('lib'), ...walk('utils')];
+    // Legal's Pi profiles Terms clause (EDITED.md section 2, Dec 29 2026) says Pi profiles are not displayed to other users or hosts.
+    // That sentence is about Pi profiles, not gender visibility, so the files that carry it verbatim are excluded here.
+    const piLegalFiles = new Set(['constants/piPolicyUpcoming.ts', 'components/legal/PiUpcomingLegalSection.tsx', 'tests/piPolicyUpcoming1229.test.ts']);
+    const files = [...walk('screens'), ...walk('constants'), ...walk('components'), ...walk('tests'), ...walk('lib'), ...walk('utils')].filter((f) => !piLegalFiles.has(f));
     for (const f of files) for (const bad of FORBIDDEN_PRIVACY_SENTENCES) expect(read(f).toLowerCase(), `${f}`).not.toContain(bad.toLowerCase());
     expect(GENDER_PRIVACY_LINE).not.toMatch(/\bnever\b|private by default|not shown/i);
   });

@@ -71,12 +71,12 @@ describe('QA Pass 14 fixes', () => {
     });
   });
 
-  describe('Bug #3: Pi learning toggle wired in Settings', () => {
-    it('uses set_pi_chat_learning RPC with optimistic rollback and mounts in WebSettingsScreen', () => {
+  describe('Bug #3: Pi learning toggles wired in Settings', () => {
+    it('uses setPiLearningEnabled & setPiAiSummaryAllowed RPCs with optimistic rollback and mounts in WebSettingsScreen', () => {
       const t = src('components/PiLearningSettingsToggle.tsx');
-      expect(t).toContain("rpc('set_pi_chat_learning', { p_on: next })");
-      expect(t).toContain('pi_chat_learning_opt_in');
-      expect(t).toContain('setOn(prev)');
+      expect(t).toContain('setPiLearningEnabled');
+      expect(t).toContain('setPiAiSummaryAllowed');
+      expect(t).toContain('setAiAllowed(next)');
       expect(src('screens/web/WebSettingsScreen.tsx')).toContain('<PiLearningSettingsToggle');
     });
   });

@@ -6,6 +6,7 @@ import {
 } from '../../components/legal/LegalD3';
 import { deletionPolicyParagraph } from '../../constants/deletionCopy';
 import { GENDER_PRIVACY_LINE } from '../../constants/genderFieldCopy';
+import { PiUpcomingPrivacySection } from '../../components/legal/PiUpcomingLegalSection';
 
 const TOC = [
   { id: 'p1', num: '1.', label: 'Information We Collect' },
@@ -205,6 +206,7 @@ export default function PrivacyPolicyScreen() {
         </LegalP>
       </Section>
 
+      <PiUpcomingPrivacySection />
       <Section id="p10" title="10. Contact Us" last>
         <LegalP>
           If you have questions or concerns about this Privacy Policy, contact:
