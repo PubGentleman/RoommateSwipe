@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -139,6 +139,23 @@ export function AgentSidebar({ activeKey }: { activeKey?: string }) {
   );
 }
 
+
+function AgentNarrowNav({ activeKey }: { activeKey?: string }) {
+  const navigation = useNavigation<any>();
+  const route = useRoute();
+  const active = activeKey || route.name;
+  const items = [...NAV.filter((it) => navKeyEnabled(it.key)), ...GROWTH_NAV, ...ACCOUNT_NAV];
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: A.line, backgroundColor: A.bg }} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 8, gap: 4 }}>
+      {items.map((it) => (
+        <Pressable key={it.key} onPress={() => { try { navigation.navigate(it.key as any); } catch {} }} accessibilityRole="button" accessibilityLabel={it.label} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
+          <Text style={{ fontSize: 14, fontWeight: active === it.key ? '700' : '600', color: '#111111' }}>{it.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 export function AgentShell({
   children,
   scroll = true,
@@ -152,7 +169,9 @@ export function AgentShell({
   bg?: string;
   activeKey?: string;
 }) {
-  const showSidebar = Platform.OS === 'web';
+  const { width } = useWindowDimensions();
+  const narrow = Platform.OS === 'web' && width < 900;
+  const showSidebar = Platform.OS === 'web' && !narrow;
   const offset = showSidebar ? SIDEBAR_W : 0;
   const content = (
     <View style={[{ flex: 1, backgroundColor: bg || A.bg2 }, !noPadding && { padding: 32 }]}>
@@ -162,6 +181,7 @@ export function AgentShell({
   return (
     <View style={{ flex: 1, paddingLeft: offset, backgroundColor: bg || A.bg2 }}>
       {showSidebar ? <AgentSidebar activeKey={activeKey} /> : null}
+      {narrow ? <AgentNarrowNav activeKey={activeKey} /> : null}
       {scroll ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
           {content}

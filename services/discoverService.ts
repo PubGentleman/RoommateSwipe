@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { RECEIVED_INTEREST_ACTIONS } from '../utils/sidebarStats';
 import { storedCityValuesFor } from '../constants/launchCities';
 import { fetchLiveProfileBoostUserIds } from './profileBoostService';
-import { applyBoostRotation } from '../utils/boostRotation';
+import { placeBoostedFairly } from '../utils/boostRotation';
 import { getRecencyMultiplier, isWithinActivityCutoff } from '../utils/activityDecay';
 import { getClosestNeighborhoodDistance } from '../utils/locationData';
 import {
@@ -47,7 +47,7 @@ import { createErrorHandler } from '../utils/errorLogger';
 import { withTimeout } from '../utils/asyncHelpers';
 import { PREFERENCE_MODEL_ENABLED } from '../constants/preferenceModelFlag';
 
-import { fetchMyUserRow, fetchMyProfileRow, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
+import { fetchMyUserRow, fetchMyProfileRow, attachVisibleUserGenders, USER_WITH_PROFILE_PUBLIC_SELECT } from '../lib/publicColumns';
 import { GENDER_PREFERENCES_ENABLED } from '../supabase/functions/_shared/featureFlags.ts';
 import { filterRoommateCandidateIds } from './roommateGenderFilter';
 import { assertRenterFeature, handleRenterPaywallError, RenterPlanRequiredError, noteRenterSwipe } from './renterPaywallService';
@@ -406,9 +406,10 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
   // Elite profiles move up a few places inside the non-boosted part (only people who already passed the filters and ranker).
   const isPriority = (p: any) => priorityIds.has(String(p.id));
   for (const p of deck) if (isPriority(p)) (p as any)._priority = true;
+  // CTO-66: boosted profiles are placed AFTER the Pi rerank (below), capped at ~1 in 3 slots.
   let finalDeck = mode === 'look_again'
     ? deck
-    : applyBoostRotation(deck.filter(isBoosted), promotePriority(deck.filter((p) => !isBoosted(p)), isPriority), userId);
+    : promotePriority(deck, (p) => isPriority(p) && !isBoosted(p));
 
   const hasPiReranking = mode === 'normal' && await checkPiDeckReranking(userId);
   if (hasPiReranking && finalDeck.length >= 5) {
@@ -423,6 +424,14 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
     } catch {}
   }
 
+  if (mode !== 'look_again') {
+    finalDeck = placeBoostedFairly(finalDeck, isBoosted, userId);
+  }
+  // Badge data for every surface: live boost from the server query (expiry checked there) or the embedded row.
+  for (const p of finalDeck) (p as any).profileBoostLive = isBoosted(p);
+
+
+  await attachVisibleUserGenders(finalDeck as any[]);
   for (const p of finalDeck) sessionSeen.add(p.id);
   return finalDeck;
 }

@@ -27,6 +27,7 @@ import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
 import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { normalizeSelfGender, MATCHING_FLAGS } from '../../utils/matchingCore';
 import { GENDER_FIELD, nextGenderValue, isGenderFieldValue } from '../../constants/genderFieldCopy';
+import { useGenderNonbinaryFlag } from '../../hooks/useGenderNonbinaryFlag';
 import {
   MatchingExtrasOptIn, EMPTY_MATCHING_EXTRAS, matchingExtrasFromProfile, matchingExtrasToProfileUpdates, type MatchingExtrasValue,
 } from '../../components/MatchingExtrasOptIn';
@@ -102,6 +103,7 @@ export default function WebProfileQuestionnaireScreen() {
   // Birthday already on file (set once by the birthday gate) is shown read-only and never re-sent.
   const [birthdayOnFile, setBirthdayOnFile] = useState('');
   const [gender, setGender] = useState('');
+  const nonbinaryEnabled = useGenderNonbinaryFlag();
   // Was `occupation`. Now an optional line the renter writes; shown only to other renters (Legal 6:59 PM ET review §2).
   const [whatIDo, setWhatIDo] = useState('');
   const [city, setCity] = useState('');
@@ -407,7 +409,7 @@ export default function WebProfileQuestionnaireScreen() {
               <View>
                 <Text style={s.label}>{GENDER_FIELD.label}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {GENDERS.map((g) => (
+                  {GENDERS.filter((g) => nonbinaryEnabled || g.k !== 'nonbinary').map((g) => (
                     <Pressable key={g.k} testID={`gender-${g.k}`} accessibilityRole="button" accessibilityState={{ selected: gender === g.k }} onPress={() => setGender(nextGenderValue(gender, g.k as any) ?? '')}>
                       <Badge variant={gender === g.k ? 'primary' : 'neutral'}>{g.label}</Badge>
                     </Pressable>

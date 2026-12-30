@@ -6,7 +6,6 @@ import { updateProfile as saveProfileRow } from '../../services/profileService';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { displayNameOf, ownProfileDisplayName } from '../../utils/displayName';
 import { hasPassedIdCheck, ID_VERIFIED_BADGE_SHORT } from '../../constants/verification';
-import { LiveInHostGenderSettingsToggle } from '../../components/LiveInHostGenderSettingsToggle';
 import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
 import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
 import { MatchingExtrasSettingsCard } from '../../components/MatchingExtrasSettingsCard';
@@ -1201,7 +1200,6 @@ export const ProfileScreen = () => {
               <Text style={styles.sectionTitle}>Settings & Support</Text>
             </View>
           </View>
-          <LiveInHostGenderSettingsToggle />
           <View style={styles.settingsCard}>
             <View style={styles.themeToggleRow}>
               <View style={styles.themeToggleHeader}>

@@ -240,6 +240,8 @@ function ThemedNavigation() {
             WebListingBoost: 'host/listings/:listingId/boost',
             WebBoostPacks: 'host/boosts/packs',
             WebProfileBoost: 'profile/boost',
+            BoostInviteCode: 'profile/invite-code',
+            WebInviteFriends: 'invite-friends',
             WebDownloadData: 'account/download-data',
             WebHostOnboarding: 'host/onboarding',
             WebPaymentSuccess: 'payment/success',
@@ -396,6 +398,13 @@ function App() {
     SplashScreen.hideAsync();
     if (Platform.OS === 'web') {
       Font.loadAsync(Feather.font).catch(() => {});
+    } else {
+      Font.loadAsync({
+        'PlusJakartaSans-Bold': require('./assets/fonts/PlusJakartaSans-Bold.ttf'),
+        'Inter-Regular': require('./assets/fonts/Inter-Regular.ttf'),
+        'Inter-SemiBold': require('./assets/fonts/Inter-SemiBold.ttf'),
+        'Inter-Bold': require('./assets/fonts/Inter-Bold.ttf'),
+      }).catch(() => {});
     }
   }, []);
 

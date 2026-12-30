@@ -164,7 +164,9 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
     expect(detail).toContain('/room');
 
     expect(read('screens/web/WebSignUpScreen.tsx')).not.toContain('NYC ONLY · 18+ · BETA');
-    expect(read('screens/web/WebSettingsScreen.tsx')).toContain("'Not available'");
+    // CTO-66: the Settings boost row now opens the free/earned Boost screen; the disabled 'Not available' button and the $1.99 price are gone.
+    expect(read('screens/web/WebSettingsScreen.tsx')).toContain("go('WebProfileBoost')");
+    expect(read('screens/web/WebSettingsScreen.tsx')).not.toContain('$1.99');
     expect(read('constants/betaConfig.ts')).toContain('export const BETA_MODE = true;');
   });
 

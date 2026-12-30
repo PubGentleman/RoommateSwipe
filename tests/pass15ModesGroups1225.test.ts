@@ -149,9 +149,8 @@ describe('CTO-129 Part A: Pass 15 bugs', () => {
 
   it('WebMessages empty state avoids roommate copy for hosts, whole-apt, and group renters', () => {
     const src = read('screens/web/WebMessagesScreen.tsx');
-    expect(src).toContain('Messages from interested renters and applicants will appear here.');
-    expect(src).toContain('isWholeRenterProfile(user)');
-    expect(src).toContain('isGroupSeekerProfile(user)');
+    expect(src).toContain('MC.MSG_EMPTY_TITLE');
+    expect(src).toContain('MC.MSG_EMPTY_SUB');
   });
 });
 
@@ -239,14 +238,14 @@ describe('CTO-129 Marketer & Closer Pass 15 QA fixes', () => {
   it('WebCreateListing hydrates attestation from snake_case or camelCase and preserves original timestamp on re-save', () => {
     const src = read('screens/web/WebCreateListingScreen.tsx');
     expect(src).toContain('loadedAttestedAtRef');
-    expect(src).toContain('attested: !!(l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested)');
+    expect(src).toContain('attested: !!(l.live_in_attested || l.not_publicly_assisted_attested_at || l.notPubliclyAssistedAttested)');
     expect(src).toContain('loadedAttestedAtRef.current || new Date().toISOString()');
   });
 
   it('WebCreateListing preserves existing neighborhood on address suggestion, exposes aria-checked, and shows title on Review', () => {
     const src = read('screens/web/WebCreateListingScreen.tsx');
     expect(src).toContain("neighborhood: d.neighborhood || prev.neighborhood || '',");
-    expect(src).toContain("'aria-checked': !!form.attested");
+    expect(src).toContain('LiveInHostSharedHomePrefControl');
     expect(src).toContain('testID="web-review-title"');
   });
 

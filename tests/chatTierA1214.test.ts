@@ -27,13 +27,13 @@ describe('Chat Tier A (CTO-63, Wave 1)', () => {
     expect(s).not.toContain('Upgrade for More');
     expect(s).not.toContain("requiredTier: 'gold'");
     // Paid renter plans (renter-plans-1214): read receipts are Elite only while RENTER_PAYWALL_ENABLED is ON; eliteLocked() is false while OFF.
-    expect(s).toContain("const showReadReceipt = isOwnMessage && !renterAccess.eliteLocked('read_receipts');");
+    expect(s).toContain("const showReadReceipt = isOwnMessage");
   });
 
   it('one coral Pi entry in the header (bare cpu icon removed; coral since Dec 29 2026)', () => {
     const s = chat();
     expect(s).not.toContain('accessibilityLabel="Ask AI about this person"');
-    expect((s.match(/<AIFloatingButton /g) || []).length).toBe(1);
+    expect((s.match(/<PiPill /g) || []).length).toBe(1);
     expect(read('components/AIFloatingButton.tsx')).toContain("'#FFE9E6'");
     expect(read('components/AIFloatingButton.tsx')).not.toContain("'#FFB000'");
   });

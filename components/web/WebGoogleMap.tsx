@@ -2,10 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View, Text, Pressable, StyleProp, ViewStyle } from 'react-native';
 
 import { palette } from '../../constants/tokens';
-import { MAP_TILE_STYLE } from '../../constants/mapTileStyle';
+import { MAP_PIN_SVGS, WALK_TIME_COLOR, type MapPinGlyphKey } from '../../constants/mapPinSpec';
+import { runMapPinCollision, type RectBox } from '../../utils/mapPinCollision';
+import { formatPinAccessibleLabel, type PinCardPoi } from '../../utils/pinInfoCard';
 import {
-  MAPBOX_ATTRIBUTION_HTML, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, checkMapboxTile, currentTileProvider, mapboxTileTemplate, probeMapbox, subscribeTileProvider,
+  MAPBOX_ATTRIBUTION_HTML, OSM_ATTRIBUTION_HTML, OSM_TILE_URL, monitorLeafletMapboxLayer, currentTileProvider, mapboxTileTemplate, probeMapbox, subscribeTileProvider,
 } from '../../utils/mapTiles';
+
 declare global {
   interface Window {
     google?: any;
@@ -21,19 +24,38 @@ export type MapPin = {
   lng: number;
   label?: string;
   onPress?: () => void;
-  /** Pass 19: the listing opened via "View on map" — drawn larger with a ring and a label popup. */
+  /** Selected / focused listing pin — drawn in coral with #111 ink, 2px #111 border, 3px white ring, scale 1.08. */
   focused?: boolean;
+  selected?: boolean;
+  /** Visited listing pin — drawn in #F2F3F5 with #5F6368 ink and check glyph. */
+  visited?: boolean;
   /** Text for the focused pin's popup (e.g. title · price). */
   popup?: string;
+};
+
+export type PlacesPoiPin = {
+  id: string;
+  lat: number;
+  lng: number;
+  glyph: MapPinGlyphKey;
+  name: string;
+  walkMin?: number | null;
+  lines?: string[];
+  listingId?: string | null;
 };
 
 type Props = {
   center?: { lat: number; lng: number };
   zoom?: number;
   pins?: MapPin[];
+  /** Optional nearby POI pins for the currently selected listing; shown only at zoom >= 15. */
+  selectedPois?: PlacesPoiPin[];
   style?: StyleProp<ViewStyle>;
   /** Frame all pins when no center is given. */
   fitPins?: boolean;
+  /** Mobile viewport fit padding (top 64, sides 24, bottom 136 with preview card else 64). */
+  isMobile?: boolean;
+  hasPreviewCard?: boolean;
 };
 
 const DEFAULT_CENTER = { lat: 40.7128, lng: -74.006 };
@@ -61,8 +83,6 @@ function loadMaps(apiKey: string): Promise<any> {
   return window.__rhomeGmapsPromise;
 }
 
-// Free fallback map (OpenStreetMap tiles via Leaflet from a CDN) used when this build has no browser Google Maps key, the Google script fails,
-// or Google rejects the key. The map is then never "unavailable". Leaflet is only loaded in that case, so Google-key builds are unchanged.
 const LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
 const LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
 
@@ -91,24 +111,53 @@ function loadLeaflet(): Promise<any> {
 const escapeHtml = (v: string) => String(v ?? '').replace(/[<>&"]/g, '');
 
 /**
- * Pass 19: inline HTML/SVG pin for the OpenStreetMap (Leaflet) fallback. Never uses Leaflet's default PNG marker
- * images (their bundled URLs break), and uses the real Signal Coral color value (a template literal previously wrote
- * the literal text "palette.coral", so pins had no background and were invisible).
+ * Designer 02-places-search & 04-map-pins price pin HTML (Leaflet divIcon):
+ * - Default: white pill #FFFFFF, #111111 Inter 14px 700, height 32, min-width 48, padding 0 10, radius 999,
+ *   border 1px rgba(17,17,17,0.14), shadow 0 1px 2px rgba(17,17,17,.12), 0 4px 10px rgba(17,17,17,.14).
+ * - Selected/focused: coral #FF5A4A pill, #111111 14px 700, border 2px #111111, ring 0 0 0 3px #FFFFFF, scale 1.08.
+ * - Visited: #F2F3F5 fill, #5F6368 text, check glyph, border 1px rgba(17,17,17,0.18).
  */
-export function osmPinHtml(pin: { label?: string; focused?: boolean; popup?: string }, coral: string = palette.coral): string {
+export function osmPinHtml(
+  pin: { label?: string; focused?: boolean; selected?: boolean; visited?: boolean; popup?: string },
+  coral: string = palette.coral,
+): string {
   const safe = escapeHtml(pin.label ?? '');
-  if (pin.focused) {
-    const popup = escapeHtml(pin.popup || pin.label || '');
-    return `<div class="rhome-osm-pin-focused" data-focused="true" style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translateY(-14px)">` +
-      (popup ? `<div style="position:absolute;bottom:46px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#111111;color:#fff;font:700 12px Inter,sans-serif;padding:5px 9px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.3)">${popup}</div>` : '') +
-      `<div style="width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${coral};border:3px solid #fff;box-shadow:0 0 0 6px rgba(17,17,17,.18),0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center">` +
-      `<span style="transform:rotate(45deg);color:#111111;font:800 10px Inter,sans-serif">${safe}</span></div></div>`;
+  const isSel = !!(pin.focused || pin.selected);
+  if (isSel) {
+    return (
+      '<div class="rhome-osm-pin-focused rhome-osm-pin-selected" data-focused="true" data-selected="true"' + (pin.popup ? ' data-popup="' + escapeHtml(pin.popup) + '"' : '') + ' style="' +
+      'display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:32px;padding:0 10px;' +
+      'border-radius:999px;background:' + coral + ';color:#111111;font:700 14px/1 Inter,system-ui,sans-serif;' +
+      'border:2px solid #111111;box-shadow:0 0 0 3px #FFFFFF,0 2px 8px rgba(17,17,17,.22);' +
+      'transform:scale(1.08);white-space:nowrap;cursor:pointer;box-sizing:border-box">' +
+      safe +
+      '</div>'
+    );
   }
-  return `<div style="min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:${coral};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);color:#111111;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap">${safe}</div>`;
+  if (pin.visited) {
+    return (
+      '<div class="rhome-osm-pin-visited" data-visited="true" style="' +
+      'display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:48px;height:32px;padding:0 10px;' +
+      'border-radius:999px;background:#F2F3F5;color:#5F6368;font:700 14px/1 Inter,system-ui,sans-serif;' +
+      'border:1px solid rgba(17,17,17,0.18);box-shadow:0 1px 2px rgba(17,17,17,.10);' +
+      'white-space:nowrap;cursor:pointer;box-sizing:border-box">' +
+      '<span aria-hidden="true" style="font-size:12px">&#10003;</span>' + safe +
+      '</div>'
+    );
+  }
+  return (
+    '<div class="rhome-osm-pin-default" style="' +
+    'display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:32px;padding:0 10px;' +
+    'border-radius:999px;background:#FFFFFF;color:#111111;font:700 14px/1 Inter,system-ui,sans-serif;' +
+    'border:1px solid rgba(17,17,17,0.14);box-shadow:0 1px 2px rgba(17,17,17,.12),0 4px 10px rgba(17,17,17,.14);' +
+    'white-space:nowrap;cursor:pointer;box-sizing:border-box">' +
+    safe +
+    '</div>'
+  );
 }
 
-
 export const MAP_FIT_MAX_ZOOM = 15;
+export const MAP_FIT_SINGLE_MAX_ZOOM = 14;
 export const MAP_CLUSTER_RADIUS_PX = 44;
 
 /** Group pins whose on-screen positions are within radiusPx of each other (greedy, stable order). */
@@ -135,15 +184,25 @@ export function clusterPinsByScreen<T extends { lat: number; lng: number }>(
   return groups;
 }
 
-export function clusterBubbleHtml(count: number, coral: string = palette.coral): string {
+/**
+ * Designer 02-places-search & 04-map-pins cluster bubble:
+ * #111111 circle, white count Inter 14px 800, 40px (46px for 10+), 3px white ring,
+ * shadow 0 2px 8px rgba(17,17,17,.28).
+ */
+export function clusterBubbleHtml(count: number): string {
   const size = count >= 10 ? 46 : 40;
-  return '<div class="rhome-osm-cluster" data-count="' + count + '" style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:' + coral + ';border:3px solid #fff;box-shadow:0 0 0 5px rgba(255,90,74,.28),0 2px 6px rgba(0,0,0,.3);color:#111111;font:800 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer">' + count + '</div>';
+  return (
+    '<div class="rhome-osm-cluster" data-count="' + count + '" style="' +
+    'width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:#111111;' +
+    'border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(17,17,17,.28);color:#FFFFFF;' +
+    'font:800 14px/1 Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;' +
+    'cursor:pointer;box-sizing:border-box">' + count + '</div>'
+  );
 }
 
-/**
- * CTO-221: base tiles are Mapbox light-v11 raster tiles (256px) when EXPO_PUBLIC_MAPBOX_TOKEN is set; otherwise, or when
- * Mapbox answers 401/403/429, the previous OpenStreetMap tiles. Pins, clusters and fit-to-results are unchanged.
- */
+const HALO_CSS =
+  '2px 0 0 #FFFFFF,-2px 0 0 #FFFFFF,0 2px 0 #FFFFFF,0 -2px 0 #FFFFFF,1.5px 1.5px 0 #FFFFFF,-1.5px 1.5px 0 #FFFFFF,1.5px -1.5px 0 #FFFFFF,-1.5px -1.5px 0 #FFFFFF';
+
 function addBaseTiles(L: any, map: any) {
   let layer: any = null;
   let provider: string | null = null;
@@ -155,8 +214,9 @@ function addBaseTiles(L: any, map: any) {
     if (layer) { try { map.removeLayer(layer); } catch { /* ignore */ } }
     try { map.attributionControl?.setPrefix(false); } catch { /* ignore */ }
     if (next === 'mapbox') {
-      layer = L.tileLayer(mapboxTileTemplate(), { maxZoom: 19, tileSize: MAP_TILE_STYLE.tileSize, attribution: MAPBOX_ATTRIBUTION_HTML }).addTo(map);
-      layer.on('tileerror', (ev: any) => { checkMapboxTile(ev?.tile?.src); });
+      layer = L.tileLayer(mapboxTileTemplate(), { maxZoom: 19, tileSize: 256, attribution: MAPBOX_ATTRIBUTION_HTML });
+      monitorLeafletMapboxLayer(layer, map);
+      layer.addTo(map);
       probeMapbox();
     } else {
       layer = L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION_HTML }).addTo(map);
@@ -168,18 +228,27 @@ function addBaseTiles(L: any, map: any) {
   map.on('unload', () => { try { unsub?.(); } catch { /* ignore */ } });
 }
 
-export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitPins = false }: Props) {
+export default function WebGoogleMap({
+  center,
+  zoom = 12,
+  pins = [],
+  selectedPois = [],
+  style,
+  fitPins = false,
+  isMobile = false,
+  hasPreviewCard = false,
+}: Props) {
   const containerRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
-  // engine: 'google' when a browser key works, 'osm' = free Leaflet/OpenStreetMap fallback, 'none' = even the fallback failed to load.
   const [engine, setEngine] = useState<'google' | 'osm' | 'none'>('google');
   const osmMapRef = useRef<any>(null);
   const osmMarkersRef = useRef<any[]>([]);
   const fallbackStarted = useRef(false);
   const [viewTick, setViewTick] = useState(0);
   const [mapOpenTick, setMapOpenTick] = useState(0);
-  const lastFitKey = useRef<string>('');
+  const [selectedPoiId, setSelectedPoiId] = useState<string | null>(null);
+  const [poiAnchor, setPoiAnchor] = useState<{ x: number; y: number } | null>(null);
 
   const startOsmFallback = (isCancelled: () => boolean) => {
     if (fallbackStarted.current) return;
@@ -190,6 +259,7 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
         const c = center || DEFAULT_CENTER;
         osmMapRef.current = L.map(containerRef.current, { zoomControl: true }).setView([c.lat, c.lng], zoom);
         addBaseTiles(L, osmMapRef.current);
+        osmMapRef.current.on('click', () => { setSelectedPoiId(null); });
         setEngine('osm');
         setMapOpenTick((v) => v + 1);
       })
@@ -203,12 +273,11 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
     if (!apiKey) {
       if (!warnedMissingMapsKey) {
         warnedMissingMapsKey = true;
-        console.info('[WebGoogleMap] using OpenStreetMap tiles (Google key stays server-side in places-proxy)');
+        console.info('[WebGoogleMap] using Mapbox/OSM tiles (Google key stays server-side in places-proxy)');
       }
       startOsmFallback(() => cancelled);
       return () => { cancelled = true; };
     }
-    // Google calls this global when the key is invalid, restricted for this domain, or billing is off.
     (window as any).gm_authFailure = () => startOsmFallback(() => cancelled);
     loadMaps(apiKey)
       .then((g) => {
@@ -223,12 +292,6 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
         });
         setMapOpenTick((v) => v + 1);
         mapRef.current.addListener('zoom_changed', () => setViewTick((v) => v + 1));
-        mapRef.current.setOptions({
-          styles: [
-            { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-            { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-          ],
-        });
       })
       .catch((e) => { console.warn('[WebGoogleMap]', e); startOsmFallback(() => cancelled); });
     return () => { cancelled = true; };
@@ -249,102 +312,240 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
     markersRef.current.forEach((m) => m.setMap(null));
     markersRef.current = [];
     pins.forEach((p) => {
+      const isSel = !!(p.focused || p.selected);
       const marker = new g.maps.Marker({
         position: { lat: p.lat, lng: p.lng },
         map,
-        zIndex: p.focused ? 999 : undefined,
+        zIndex: isSel ? 999 : undefined,
         label: p.label
-          ? { text: p.label, color: '#111111', fontSize: '11px', fontWeight: '700' }
+          ? { text: p.label, color: p.visited ? '#5F6368' : '#111111', fontSize: '14px', fontWeight: '700' }
           : undefined,
         icon: {
           path: g.maps.SymbolPath.CIRCLE,
-          fillColor: palette.coral,
+          fillColor: isSel ? palette.coral : p.visited ? '#F2F3F5' : '#FFFFFF',
           fillOpacity: 1,
-          strokeColor: '#fff',
-          strokeWeight: p.focused ? 4 : 2,
-          scale: p.focused ? 20 : 14,
+          strokeColor: isSel ? '#111111' : 'rgba(17,17,17,0.14)',
+          strokeWeight: isSel ? 2 : 1,
+          scale: isSel ? 18 : 16,
         },
       });
-      if (p.focused && (p.popup || p.label)) {
-        const info = new g.maps.InfoWindow({ content: `<div style="font:700 12px Inter,sans-serif;color:#111111">${escapeHtml(p.popup || p.label || '')}</div>` });
-        info.open({ map, anchor: marker });
-        markersRef.current.push({ setMap: () => info.close() });
-      }
       if (p.onPress) marker.addListener('click', p.onPress);
       markersRef.current.push(marker);
     });
   }, [pins]);
 
-  // OpenStreetMap fallback: pins, clusters, clicks and re-centering.
+  // Leaflet map: price pins, clusters, and z15+ POI pins around selected listing (price pins & clusters always win).
   useEffect(() => {
     const map = osmMapRef.current;
     const L = (window as any).L;
     if (engine !== 'osm' || !map || !L) return;
     osmMarkersRef.current.forEach((m) => map.removeLayer(m));
     osmMarkersRef.current = [];
+
+    const reservedBoxes: RectBox[] = [];
+
     const drawPin = (p: MapPin) => {
+      const isSel = !!(p.focused || p.selected);
+      const estW = Math.max(48, (p.label ? p.label.length * 8.5 + 22 : 48) + (p.visited ? 14 : 0));
+      const pt = map.latLngToContainerPoint([p.lat, p.lng]);
+      reservedBoxes.push({ x: pt.x - estW / 2, y: pt.y - 16, w: estW, h: 32 });
+
       const icon = L.divIcon({
         className: 'rhome-osm-pin',
         html: osmPinHtml(p),
-        iconSize: p.focused ? [40, 48] : [28, 28],
-        iconAnchor: p.focused ? [20, 48] : [14, 14],
+        iconSize: [estW, 32],
+        iconAnchor: [Math.round(estW / 2), 16],
       });
-      const m = L.marker([p.lat, p.lng], { icon, zIndexOffset: p.focused ? 1000 : 0, keyboard: true, title: p.popup || p.label || 'Listing' }).addTo(map);
-      if (p.focused && (p.popup || p.label)) {
-        try {
-          m.bindPopup('<div style="font:700 12px Inter,sans-serif;color:#111111">' + escapeHtml(p.popup || p.label || '') + '</div>', { closeButton: false, autoClose: false, closeOnClick: false, offset: [0, -36] }).openPopup();
-        } catch { /* popup optional */ }
+      const m = L.marker([p.lat, p.lng], {
+        icon,
+        zIndexOffset: isSel ? 1000 : p.visited ? 50 : 200,
+        keyboard: true,
+        title: p.popup || p.label || 'Listing',
+      }).addTo(map);
+      if (p.onPress) {
+        m.on('click', (ev: any) => {
+          try { L.DomEvent.stopPropagation(ev); } catch { /* ignore */ }
+          p.onPress?.();
+        });
       }
-      if (p.onPress) m.on('click', p.onPress);
       osmMarkersRef.current.push(m);
     };
-    const groups = clusterPinsByScreen(pins, (p) => { const pt = map.latLngToContainerPoint([p.lat, p.lng]); return { x: pt.x, y: pt.y }; });
+
+    const groups = clusterPinsByScreen(pins, (p) => {
+      const pt = map.latLngToContainerPoint([p.lat, p.lng]);
+      return { x: pt.x, y: pt.y };
+    });
+
     groups.forEach((g) => {
-      if (g.length === 1 || g.some((p) => p.focused)) { g.forEach(drawPin); return; }
+      if (g.length === 1 || g.some((p) => p.focused || p.selected)) {
+        g.forEach(drawPin);
+        return;
+      }
       const lat = g.reduce((a, p) => a + p.lat, 0) / g.length;
       const lng = g.reduce((a, p) => a + p.lng, 0) / g.length;
-      const icon = L.divIcon({ className: 'rhome-osm-cluster-wrap', html: clusterBubbleHtml(g.length), iconSize: [46, 46], iconAnchor: [23, 23] });
-      const m = L.marker([lat, lng], { icon, keyboard: true, title: g.length + ' listings' }).addTo(map);
-      m.on('click', () => {
+      const size = g.length >= 10 ? 46 : 40;
+      const pt = map.latLngToContainerPoint([lat, lng]);
+      reservedBoxes.push({ x: pt.x - size / 2, y: pt.y - size / 2, w: size, h: size });
+
+      const icon = L.divIcon({
+        className: 'rhome-osm-cluster-wrap',
+        html: clusterBubbleHtml(g.length),
+        iconSize: [size, size],
+        iconAnchor: [Math.round(size / 2), Math.round(size / 2)],
+      });
+      const m = L.marker([lat, lng], {
+        icon,
+        zIndexOffset: 500,
+        keyboard: true,
+        title: g.length + ' listings',
+      }).addTo(map);
+
+      // Mobile & desktop cluster tap: stop propagation so no listing behind it opens; zoom to cluster bounds (350ms).
+      m.on('click', (ev: any) => {
+        try {
+          L.DomEvent.stopPropagation(ev);
+          L.DomEvent.preventDefault(ev);
+        } catch { /* ignore */ }
         const sameSpot = g.every((p) => Math.abs(p.lat - g[0].lat) < 1e-6 && Math.abs(p.lng - g[0].lng) < 1e-6);
         if (sameSpot || map.getZoom() >= 18) {
-          // Identical coordinates can never split: zoom in fully and list them.
-          map.setView([lat, lng], Math.max(map.getZoom(), 17));
-          const html = g.map((p) => '<div style="font:600 12px Inter,sans-serif;padding:2px 0;cursor:pointer" data-pin="' + escapeHtml(p.id) + '">' + escapeHtml(p.popup || p.label || 'Listing') + '</div>').join('');
-          const pop = L.popup({ offset: [0, -18] }).setLatLng([lat, lng]).setContent('<div>' + html + '</div>').openOn(map);
+          map.setView([lat, lng], Math.max(map.getZoom(), 18), { animate: true, duration: 0.35 });
+          const html = g
+            .map((p) => '<div style="font:600 14px Inter,sans-serif;padding:4px 0;cursor:pointer;color:#111111" data-pin="' + escapeHtml(p.id) + '">' + escapeHtml(p.popup || p.label || 'Listing') + '</div>')
+            .join('');
+          const pop = L.popup({ offset: [0, -20] }).setLatLng([lat, lng]).setContent('<div>' + html + '</div>').openOn(map);
           setTimeout(() => {
             try {
               const el = pop.getElement?.();
               el?.querySelectorAll('[data-pin]').forEach((node: any) => {
-                node.addEventListener('click', () => { const pin = g.find((p) => p.id === node.getAttribute('data-pin')); pin?.onPress?.(); });
+                node.addEventListener('click', () => {
+                  const pin = g.find((p) => p.id === node.getAttribute('data-pin'));
+                  pin?.onPress?.();
+                });
               });
             } catch { /* ignore */ }
           }, 0);
           return;
         }
-        map.fitBounds(g.map((p) => [p.lat, p.lng]), { padding: [56, 56], maxZoom: Math.min(18, map.getZoom() + 3) });
+        map.fitBounds(
+          g.map((p) => [p.lat, p.lng]),
+          { padding: [56, 56], maxZoom: Math.min(18, map.getZoom() + 3), animate: true, duration: 0.35 },
+        );
       });
       osmMarkersRef.current.push(m);
     });
-  }, [pins, engine, viewTick]);
 
-  // Re-cluster when the user zooms or pans.
+    // Designer §6: Places map mini POI pins show ONLY for a selected listing at z15+; price pins & clusters always win.
+    const hasSelected = pins.some((p) => p.focused || p.selected);
+    const curZoom = map.getZoom();
+    if (hasSelected && curZoom >= 15 && selectedPois.length > 0) {
+      const sz = map.getSize();
+      const poiInputs = selectedPois.map((poi) => {
+        const pt = map.latLngToContainerPoint([poi.lat, poi.lng]);
+        return { id: poi.id, glyph: poi.glyph, x: Math.round(pt.x), y: Math.round(pt.y), name: poi.name, walkMin: poi.walkMin, selected: selectedPoiId === poi.id };
+      });
+      const placedPois = runMapPinCollision({
+        pins: poiInputs,
+        zoom: curZoom,
+        width: sz.x,
+        height: sz.y,
+        reservedBoxes,
+      });
+      for (const pp of placedPois) {
+        const raw = selectedPois.find((x) => x.id === pp.id);
+        if (!raw) continue;
+        const isPoiSel = selectedPoiId === pp.id;
+        const svgStr = (MAP_PIN_SVGS[pp.glyph] ?? MAP_PIN_SVGS.fallback).svg;
+        const pinInner = isPoiSel
+          ? '<div style="width:36px;height:36px;border-radius:18px;border:2px solid #111111;background:#FFFFFF;display:flex;align-items:center;justify-content:center;box-sizing:border-box">' + svgStr + '</div>'
+          : svgStr;
+        const a11yLbl = escapeHtml(formatPinAccessibleLabel({ id: raw.id, name: raw.name, glyph: raw.glyph, lat: raw.lat, lng: raw.lng, walkMin: raw.walkMin, lines: raw.lines }));
+        const icon = L.divIcon({
+          className: 'rhome-places-poi-pin',
+          html: '<button type="button" data-pin-card-trigger="true" aria-label="' + a11yLbl + '" aria-haspopup="dialog" aria-expanded="' + (isPoiSel ? 'true' : 'false') + '" style="width:44px;height:44px;padding:0;margin:0;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer">' + pinInner + '</button>',
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
+        });
+        const pm = L.marker([raw.lat, raw.lng], { icon, interactive: true, keyboard: true, zIndexOffset: isPoiSel ? 950 : 10 }).addTo(map);
+        pm.on('click', (ev: any) => {
+          try { L.DomEvent.stopPropagation(ev); L.DomEvent.preventDefault(ev); } catch { /* ignore */ }
+          setSelectedPoiId((cur) => (cur === raw.id ? null : raw.id));
+        });
+        osmMarkersRef.current.push(pm);
+        if (pp.label) {
+          const ll = map.containerPointToLatLng([pp.label.x, pp.label.y + 10]);
+          const lblHtml =
+            '<div class="rhome-places-poi-label" style="white-space:nowrap;font:600 14px/18px Inter,system-ui,sans-serif;color:' +
+            pp.labelColor + ';text-shadow:' + HALO_CSS + ';pointer-events:none">' +
+            escapeHtml(pp.name) +
+            (pp.walkTail ? '<span style="font-weight:400;color:' + WALK_TIME_COLOR + '">' + escapeHtml(pp.walkTail) + '</span>' : '') +
+            '</div>';
+          const lblIcon = L.divIcon({ className: 'rhome-places-poi-label-wrap', html: lblHtml, iconSize: [pp.label.w, 20], iconAnchor: [0, 10] });
+          const lm = L.marker(ll, { icon: lblIcon, interactive: false, zIndexOffset: 15 }).addTo(map);
+          osmMarkersRef.current.push(lm);
+        }
+      }
+    }
+  }, [pins, selectedPois, selectedPoiId, engine, viewTick]);
+
+  // Keep desktop popover anchor synced with map camera & scroll
+  useEffect(() => {
+    const map = osmMapRef.current;
+    if (!selectedPoiId || !map || !containerRef.current) { setPoiAnchor(null); return; }
+    const raw = selectedPois.find((x) => x.id === selectedPoiId);
+    if (!raw) { setPoiAnchor(null); return; }
+    try {
+      const rect = (containerRef.current as HTMLElement).getBoundingClientRect();
+      const pt = map.latLngToContainerPoint([raw.lat, raw.lng]);
+      setPoiAnchor({ x: rect.left + pt.x, y: rect.top + pt.y });
+    } catch { setPoiAnchor(null); }
+  }, [selectedPoiId, selectedPois, viewTick]);
+
+  // PIN-CARD-SPEC.md §5: On Places mobile, pan the tapped pin above the sheet (240ms, keep zoom unchanged).
+  const handlePlacesSheetHeight = (sheetH: number) => {
+    const map = osmMapRef.current;
+    if (!isMobile || !map || !selectedPoiId) return;
+    const raw = selectedPois.find((x) => x.id === selectedPoiId);
+    if (!raw) return;
+    try {
+      const sz = map.getSize();
+      const pt = map.latLngToContainerPoint([raw.lat, raw.lng]);
+      const safeBottom = sz.y - sheetH - 16 - 18;
+      if (pt.y > safeBottom) {
+        const dy = Math.ceil(pt.y - safeBottom);
+        const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        map.panBy([0, dy], { animate: !reduce, duration: reduce ? 0 : 0.24 });
+      }
+    } catch { /* ignore */ }
+  };
+
+  const activePoiCard: PinCardPoi | null = selectedPoiId
+    ? (() => {
+        const raw = selectedPois.find((x) => x.id === selectedPoiId);
+        return raw ? { id: raw.id, name: raw.name, glyph: raw.glyph, lat: raw.lat, lng: raw.lng, walkMin: raw.walkMin, lines: raw.lines, listingId: raw.listingId } : null;
+      })()
+    : null;
+
+  // Re-cluster and re-run POI collision when the user zooms or pans.
   useEffect(() => {
     const map = osmMapRef.current;
     if (engine !== 'osm' || !map) return;
     const bump = () => setViewTick((t) => t + 1);
     map.on('zoomend', bump);
-    return () => { try { map.off('zoomend', bump); } catch { /* ignore */ } };
+    map.on('moveend', bump);
+    return () => {
+      try { map.off('zoomend', bump); map.off('moveend', bump); } catch { /* ignore */ }
+    };
   }, [engine]);
 
   useEffect(() => {
     const map = osmMapRef.current;
     if (engine !== 'osm' || !map || !center) return;
-    map.panTo([center.lat, center.lng]);
+    map.panTo([center.lat, center.lng], { animate: true, duration: 0.35 });
   }, [center?.lat, center?.lng, engine]);
 
   const pinKey = pins.map((p) => p.id + '@' + p.lat.toFixed(5) + ',' + p.lng.toFixed(5)).join(',');
-  // Dec 29 (Errol): when the map opens, and after any search or filter change, frame the current results.
+  // Fit-to-results: 350ms ease-out; mobile padding top 64, sides 24, bottom 136 (preview) / 64; desktop 48 all sides;
+  // max zoom 15 for 2+ results, 14 for 1 result; no camera move on 0 results.
   useEffect(() => {
     if (!fitPins || center) return;
     const t = setTimeout(() => {
@@ -353,8 +554,14 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
         if (engine === 'osm' && osm) {
           osm.invalidateSize();
           if (!pins.length) return;
-          if (pins.length === 1) osm.setView([pins[0].lat, pins[0].lng], MAP_FIT_MAX_ZOOM);
-          else osm.fitBounds(pins.map((p) => [p.lat, p.lng]), { padding: [48, 48], maxZoom: MAP_FIT_MAX_ZOOM });
+          if (pins.length === 1) {
+            osm.setView([pins[0].lat, pins[0].lng], MAP_FIT_SINGLE_MAX_ZOOM, { animate: true, duration: 0.35 });
+          } else {
+            const fitOpts = isMobile
+              ? { paddingTopLeft: [24, 64], paddingBottomRight: [24, hasPreviewCard ? 136 : 64], maxZoom: MAP_FIT_MAX_ZOOM, animate: true, duration: 0.35 }
+              : { padding: [48, 48], maxZoom: MAP_FIT_MAX_ZOOM, animate: true, duration: 0.35 };
+            osm.fitBounds(pins.map((p) => [p.lat, p.lng]), fitOpts);
+          }
           setViewTick((v) => v + 1);
           return;
         }
@@ -362,7 +569,7 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
         const gm = mapRef.current;
         if (gm && g?.maps) {
           if (!pins.length) return;
-          if (pins.length === 1) { gm.setCenter({ lat: pins[0].lat, lng: pins[0].lng }); gm.setZoom(MAP_FIT_MAX_ZOOM); return; }
+          if (pins.length === 1) { gm.setCenter({ lat: pins[0].lat, lng: pins[0].lng }); gm.setZoom(MAP_FIT_SINGLE_MAX_ZOOM); return; }
           const b = new g.maps.LatLngBounds();
           pins.forEach((p) => b.extend({ lat: p.lat, lng: p.lng }));
           gm.fitBounds(b, 48);
@@ -372,14 +579,13 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitPins, pinKey, engine, !!center, mapOpenTick]);
+  }, [fitPins, pinKey, engine, !!center, mapOpenTick, isMobile, hasPreviewCard]);
 
   useEffect(() => () => {
     try { osmMapRef.current?.remove(); } catch { /* ignore */ }
     osmMapRef.current = null;
   }, []);
 
-  // Leaflet measures its container when created; the pane can still be laying out then (blank/offset tiles).
   useEffect(() => {
     const map = osmMapRef.current;
     if (engine !== 'osm' || !map) return;
@@ -389,19 +595,19 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
   }, [engine]);
 
   if (Platform.OS !== 'web') {
-    return <View style={[{ flex: 1, backgroundColor: '#eef2f5' }, style]} />;
+    return <View style={[{ flex: 1, backgroundColor: '#F2F3F5' }, style]} />;
   }
 
   if (engine === 'none') {
     return (
-      <View style={[{ flex: 1, backgroundColor: '#eef2f5', minHeight: 300, padding: 20, alignItems: 'center', justifyContent: 'center' }, style]} accessibilityRole="alert">
-        <Text style={{ fontSize: 16, fontWeight: '700', color: '#1A1A1A', textAlign: 'center' }}>The map is not available right now</Text>
-        <Text style={{ fontSize: 14, color: '#4B5563', textAlign: 'center', marginTop: 6, maxWidth: 320 }}>
+      <View style={[{ flex: 1, backgroundColor: '#F2F3F5', minHeight: 300, padding: 20, alignItems: 'center', justifyContent: 'center' }, style]} accessibilityRole="alert">
+        <Text style={{ fontSize: 16, fontWeight: '700', color: '#111111', textAlign: 'center' }}>The map is not available right now</Text>
+        <Text style={{ fontSize: 14, color: '#5F6368', textAlign: 'center', marginTop: 6, maxWidth: 320 }}>
           Listings are still shown in the list.
         </Text>
         {pins.filter((p) => p.onPress && p.label).slice(0, 6).map((p) => (
           <Pressable key={p.id} accessibilityRole="button" onPress={p.onPress} style={{ marginTop: 8 }}>
-            <Text style={{ color: '#C2281F', fontWeight: '600' }}>{p.label}</Text>
+            <Text style={{ color: '#C62F28', fontWeight: '600' }}>{p.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -409,9 +615,16 @@ export default function WebGoogleMap({ center, zoom = 12, pins = [], style, fitP
   }
 
   return (
-    <View
-      ref={containerRef as any}
-      style={[{ flex: 1, backgroundColor: '#eef2f5', minHeight: 300 }, style]}
-    />
+    <View style={[{ flex: 1, position: 'relative' as any, backgroundColor: '#F2F3F5', minHeight: 300 }, style]}>
+      <View ref={containerRef as any} style={{ flex: 1, width: '100%', height: '100%' }} />
+      {activePoiCard ? React.createElement(require('../maps/PinInfoCard').PinInfoCard, {
+        poi: activePoiCard,
+        map: 'places',
+        desktop: !isMobile,
+        anchor: poiAnchor,
+        onSheetHeight: handlePlacesSheetHeight,
+        onClose: () => setSelectedPoiId(null),
+      }) : null}
+    </View>
   );
 }

@@ -116,7 +116,7 @@ describe('Narrow native group chat header preserves room for the group name', ()
     expect(src).toContain("const narrowGroupHeader = chatWindowWidth < 380");
     expect(src).toContain('compactGroupHeader && { paddingHorizontal: 8 }');
     expect(src).toContain('compactGroupHeader && { width: 32 }');
-    expect(src).toContain("iconOnly={narrowGroupHeader}");
+    expect(src).toContain("<PiPill onPress={() => setShowAISheet(true)} />");
     expect(src.match(/compactGroupHeader && \{ width: 34, alignItems: 'center' \}/g)?.length).toBe(2);
     expect(src).toContain('accessibilityLabel="View group members"');
     expect(read('components/AIFloatingButton.tsx')).toContain('{iconOnly ? null : <Text style={styles.label}>Pi</Text>}');

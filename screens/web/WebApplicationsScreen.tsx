@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -147,6 +148,7 @@ export default function WebApplicationsScreen() {
                 <Avatar initials={a.initials} size={48} gradient={a.grad} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{a.name}</Text>
+                  <HostRenterGender renterId={a.senderId} />
                   <Text style={{ fontSize: 14, color: C.ink3 }}>{a.listing}{a.room ? ` · ${a.room}` : ''} · {a.when} ago</Text>
                 </View>
                 {a.match > 0 ? <Badge variant="success">{a.match}%</Badge> : null}

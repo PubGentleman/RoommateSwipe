@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView, Modal, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -103,6 +104,7 @@ export function G1MemberRow({ m: raw, host, viewerId, onOpen, onReport }: { m: G
             </Pressable>
           ) : null}
         </View>
+        {host && !me && !m.anonymous ? <HostRenterGender renterId={m.id} /> : null}
         {tags.length ? <Text style={s.muted} testID="g1-member-tags">{tags.join(' · ')}</Text> : null}
         {m.bio ? <Text style={s.body} numberOfLines={3}>{m.bio}</Text> : null}
         <G1Chips items={(m.lifestyle || []).slice(0, 4)} />
@@ -133,6 +135,7 @@ export function G1MemberPreview({ m: raw, host, onClose }: { m: G1Member | null;
                 <Text style={s.h2}>{m.name}</Text>
                 {m.verified ? <G1Check /> : null}
               </View>
+              {host && !m.anonymous ? <HostRenterGender renterId={m.id} testID="renter-detail-gender" /> : null}
               {memberTags(m, host).length ? <Text style={s.muted}>{memberTags(m, host).join(' · ')}</Text> : null}
               {m.bio ? <Text style={[s.body, { textAlign: 'center' }]}>{m.bio}</Text> : null}
               <G1Chips items={m.lifestyle || []} />

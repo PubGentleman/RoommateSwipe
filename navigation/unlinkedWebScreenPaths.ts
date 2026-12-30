@@ -20,7 +20,6 @@ export const UNLINKED_WEB_SCREEN_PATHS = {
   WebHostInquiries: 'WebHostInquiries',
   WebHostPublicProfile: 'WebHostPublicProfile',
   WebInterestedUsers: 'WebInterestedUsers',
-  WebInviteFriends: 'WebInviteFriends',
   WebMatchPriorities: 'WebMatchPriorities',
   WebMatchesList: 'WebMatchesList',
   WebMyApartments: 'WebMyApartments',

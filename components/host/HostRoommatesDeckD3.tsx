@@ -1,3 +1,5 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
+import { BoostedBadge } from '../boost/BoostKit';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -23,6 +25,8 @@ import { getReceivedInterestCards, recordSwipeAction } from '../../services/disc
 import { sendInvite } from '../../services/inviteToApplyService';
 import { getHostRecommendations } from '../../services/piMatchingService';
 import { reorderWithPiFirst } from '../../utils/piReorder';
+import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { placeBoostedFairly } from '../../utils/boostRotation';
 import { getShortlistedRenterIds, addToShortlist, removeFromShortlist } from '../../services/agentMatchmakerService';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
@@ -31,6 +35,8 @@ import { SuperMessageComposerModal } from '../superMessage/SuperMessageComposerM
 import { listMySentSuperMessages } from '../../services/superMessageService';
 import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
+import { filterHostDeckCandidateIds } from '../../services/liveInHostGenderService';
+import { isEligibleSharedHomeListing, LISTING_TYPE_ROOM_IN_HOST_HOME } from '../../constants/sharedLivingGenderPref';
 import { TextInput } from 'react-native';
 import {
   HOST_D3,
@@ -58,6 +64,11 @@ interface HostListingOption {
   neighborhood: string;
   rent: number;
   photo: string | null;
+  listingType?: string | null;
+  liveInAttested?: boolean;
+  hostLivesIn?: boolean;
+  liveInPrefSuspended?: boolean;
+  sharedHomeGenderPref?: string | null;
 }
 
 interface PendingLikeUndo {
@@ -109,6 +120,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
   const [listingPickerOpen, setListingPickerOpen] = useState(false);
 
   const [allCards, setAllCards] = useState<HostSafeRenterCard[]>([]);
+  const [hostDeckAllowedIds, setHostDeckAllowedIds] = useState<Set<string> | null>(null);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [likedCards, setLikedCards] = useState<HostSafeRenterCard[]>([]);
   const [matchedCards, setMatchedCards] = useState<Array<{ card: HostSafeRenterCard; matchId: string | null }>>([]);
@@ -215,6 +227,11 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
             neighborhood: String(l.neighborhood || l.city || 'NYC'),
             rent: Number(l.rent ?? l.price ?? 0) || 0,
             photo: firstPhoto,
+            listingType: l.listing_type ?? null,
+            liveInAttested: l.live_in_attested === true,
+            hostLivesIn: l.host_lives_in === true,
+            liveInPrefSuspended: l.live_in_pref_suspended === true,
+            sharedHomeGenderPref: isEligibleSharedHomeListing(l) && l.preferred_tenant_gender && l.preferred_tenant_gender !== 'any' ? String(l.preferred_tenant_gender) : null,
           };
         });
       setListings(listingOpts);
@@ -336,10 +353,38 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
     }
   };
 
+  useEffect(() => {
+    let cancelled = false;
+    const isSharedHomeWithPref =
+      selectedListing &&
+      (selectedListing.listingType === LISTING_TYPE_ROOM_IN_HOST_HOME || selectedListing.listingType === 'room') &&
+      selectedListing.liveInAttested === true &&
+      selectedListing.hostLivesIn === true &&
+      selectedListing.liveInPrefSuspended !== true &&
+      !!selectedListing.sharedHomeGenderPref &&
+      selectedListing.sharedHomeGenderPref !== 'any';
+    if (!isSharedHomeWithPref || allCards.length === 0) {
+      setHostDeckAllowedIds(null);
+      return;
+    }
+    filterHostDeckCandidateIds(selectedListing.id, allCards.map((c) => c.id)).then((allowed) => {
+      if (!cancelled) setHostDeckAllowedIds(allowed);
+    });
+    return () => { cancelled = true; };
+  }, [selectedListing?.id, selectedListing?.listingType, selectedListing?.liveInAttested, selectedListing?.hostLivesIn, selectedListing?.liveInPrefSuspended, selectedListing?.sharedHomeGenderPref, allCards]);
+  // CTO-66: live renter profile boosts (server-filtered: is_active AND expires_at > now()).
+  const [liveBoostIds, setLiveBoostIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let alive = true;
+    fetchLiveProfileBoostUserIds().then((ids) => { if (alive) setLiveBoostIds(ids); }).catch(() => {});
+    return () => { alive = false; };
+  }, [allCards]);
+
   const visibleDeck = useMemo(() => {
     const q = filters.search.trim().toLowerCase();
     let list = allCards
       .filter((c) => !dismissedIds.has(c.id))
+      .filter((c) => !hostDeckAllowedIds || hostDeckAllowedIds.has(c.id))
       .filter((c) => {
         if (filters.maxBudget && c.budgetMax && c.budgetMax < filters.maxBudget * 0.7) return false;
         if (filters.nonSmokerOnly && c.smoking && /yes|smoker|regular/i.test(c.smoking) && !/non|no/i.test(c.smoking)) return false;
@@ -353,8 +398,10 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         matchScore: computeHostSafeMatchScore(c, selectedListing),
       }));
     if (piActive && HOST_PI_RANKING_ENABLED) list = reorderWithPiFirst(list, piOrder);
+    // CTO-66: after filters and Pi order; boosted renters capped at ~1 in 3 slots. Scores unchanged.
+    list = placeBoostedFairly(list, (c) => liveBoostIds.has(String(c.id)), user?.id ?? '');
     return list;
-  }, [allCards, dismissedIds, filters, selectedListing, verificationStatuses, piActive, piOrder]);
+  }, [allCards, dismissedIds, hostDeckAllowedIds, filters, selectedListing, verificationStatuses, piActive, piOrder, liveBoostIds, user?.id]);
 
   const currentCard = visibleDeck[0] || null;
 
@@ -765,9 +812,12 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 <View style={st.tagPillWhite}>
                   <Text style={st.tagPillWhiteText}>ROOMMATE</Text>
                 </View>
+                {/* Spec 4: under 340px hide the neighborhood chip on the photo (it is repeated in the card body). */}
+                {width < 340 ? null : (
                 <View style={st.tagPillWhite}>
                   <Text style={st.tagPillWhiteText} numberOfLines={1}>{currentCard.neighborhood}</Text>
                 </View>
+                )}
               </View>
               {currentCard.matchScore !== null ? (
                 <View style={st.matchPillCoral}>
@@ -775,6 +825,13 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 </View>
               ) : null}
             </View>
+
+            {/* CTO-66: Boosted badge, bottom-left on host cards (spec 4). */}
+            {liveBoostIds.has(String(currentCard.id)) ? (
+              <View style={{ position: 'absolute', bottom: 12, left: 12, zIndex: 3 }} pointerEvents="none">
+                <BoostedBadge />
+              </View>
+            ) : null}
 
             {/* Carousel controls */}
             {currentCard.photos.length > 1 ? (
@@ -810,6 +867,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
               <Text style={st.cardName} numberOfLines={1} testID="host-card-name">{currentCard.displayName}</Text>
               <Text style={st.cardBudget} numberOfLines={1}>{currentCard.budgetLabel}</Text>
             </View>
+            <HostRenterGender renterId={currentCard.id} />
             <View style={st.cardMetaRow}>
               <View style={st.metaItem}>
                 <Feather name="map-pin" size={14} color={HOST_D3.secondary} />
@@ -1014,6 +1072,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 )}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={st.railName} numberOfLines={1}>{c.displayName}</Text>
+                  <HostRenterGender renterId={c.id} />
                   <Text style={st.railMeta} numberOfLines={1}>{c.neighborhood} · {c.budgetLabel}</Text>
                 </View>
               </Pressable>
@@ -1039,6 +1098,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                 )}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={st.railName} numberOfLines={1}>{card.displayName}</Text>
+                  <HostRenterGender renterId={card.id} />
                   <Text style={st.railMeta} numberOfLines={1}>{card.neighborhood}</Text>
                 </View>
                 <Pressable
@@ -1180,6 +1240,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                     <Feather name="x" size={18} color={HOST_D3.ink} />
                   </Pressable>
                 </View>
+                <HostRenterGender renterId={profileCard.id} />
                 <Text style={st.pickerMeta}>
                   {profileCard.neighborhood} · {profileCard.budgetLabel} · Move-in {profileCard.moveInLabel}
                 </Text>
@@ -1362,7 +1423,7 @@ const st = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  matchPillCoralText: { fontSize: 12, fontWeight: '800', color: HOST_D3.inkOnCoral },
+  matchPillCoralText: { fontSize: 14, fontWeight: '800', color: HOST_D3.inkOnCoral },
   carouselArrow: {
     position: 'absolute',
     top: '50%',

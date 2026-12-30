@@ -1,10 +1,15 @@
+import { NativeThreadHeader } from '../../components/messages/NativeThreadHeader';
+import { reportGroup as reportNativeGroup } from '../../services/moderationService';
+import { NativeInquiryHeader } from '../../components/messages/NativeInquiryHeader';
+import { ThreadContextLines } from '../../components/messages/ThreadContextLines';
+import { dayDividerLabel } from '../../components/messages/ThreadContextLines';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
 import { matchIdFromConversation as matchIdFromConversationId, pushBelongsToChat, groupIdForChat } from '../../utils/chatRoute';
 import { isUuid, isLocalInterestConvId } from '../../utils/inquiryChatSync';
 import { startListingInquiry } from '../../services/listingInquiryService';
 import WebChatScreen from '../web/WebChatScreen';
-import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Keyboard, useWindowDimensions, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, TextInput, KeyboardAvoidingView, Keyboard, Alert, useWindowDimensions, Platform, Modal, Linking, Text, NativeSyntheticEvent, NativeScrollEvent, ActivityIndicator } from 'react-native';
 import { Feather } from '../../components/VectorIcons';
 import { ThemedText } from '../../components/ThemedText';
 import { useTheme } from '../../hooks/useTheme';
@@ -28,11 +33,14 @@ import { joinConversationTyping, leaveConversationTyping, sendTypingIndicator, i
 import { OnlineDot } from '../../components/OnlineDot';
 import { recordMessageActivity } from '../../utils/aiMemory';
 import { requireVerification } from '../../utils/verificationGating';
-import { acceptInquiry, declineInquiry, linkListingToGroup, leaveGroup, removeMember, getGroupMessages, sendGroupMessage, subscribeToGroupMessages, sendGroupMessageWithMentions, pinMessage, unpinMessage, getPinnedMessages, deleteGroupMessage, editGroupMessage, adminDeleteGroupMessage, muteGroup, unmuteGroup, updateLastRead, markMentionsRead, getGroupMemberMuteStatus, getGroupSettings } from '../../services/groupService';
+import { acceptInquiry, declineInquiry, linkListingToGroup, leaveGroup, leaveInquiry, removeMember, getGroupMessages, sendGroupMessage, subscribeToGroupMessages, sendGroupMessageWithMentions, pinMessage, unpinMessage, getPinnedMessages, deleteGroupMessage, editGroupMessage, adminDeleteGroupMessage, muteGroup, unmuteGroup, updateLastRead, markMentionsRead, getGroupMemberMuteStatus, getGroupSettings } from '../../services/groupService';
 import { MentionInput } from '../../components/MentionInput';
 import { PinnedMessageBar } from '../../components/PinnedMessageBar';
 import { PinnedMessagesSheet } from '../../components/PinnedMessagesSheet';
 import { supabase } from '../../lib/supabase';
+import { PiPill, ThreadMenu, ConfirmDialog, NoticeBar, type ThreadMenuItem } from '../../components/messages/MessagesD3';
+import { getLeaveCapabilities, leaveConversation } from '../../services/chatLeaveService';
+import * as MC from '../../constants/messagesCopy';
 import { SafeMessageText } from '../../components/SafeMessageText';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/profileGate';
@@ -157,7 +165,7 @@ function buildChatList(messages: Message[]): ChatListItem[] {
     const ts = new Date(msg.timestamp);
     const dateKey = `${ts.getFullYear()}-${ts.getMonth()}-${ts.getDate()}`;
     if (dateKey !== lastDate) {
-      items.push({ type: 'date_separator', id: `sep-${dateKey}`, date: formatDateLabel(ts) });
+      items.push({ type: 'date_separator', id: `sep-${dateKey}`, date: dayDividerLabel(ts) });
       lastDate = dateKey;
     }
     const prev = i > 0 ? messages[i - 1] : null;
@@ -296,6 +304,11 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
   const [myGroupRole, setMyGroupRole] = useState<'admin' | 'member' | null>(null);
   const [groupName, setGroupName] = useState<string>('Group Chat');
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
+  const [leaveCaps, setLeaveCaps] = useState({ leaveInquiry: false, leaveConversation: false });
+  const [leaveKind, setLeaveKind] = useState<null | 'inquiry' | 'conversation'>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  const [leaveError, setLeaveError] = useState('');
+  useEffect(() => { getLeaveCapabilities().then(setLeaveCaps).catch(() => undefined); }, []);
   const [showInquiryOptionsMenu, setShowInquiryOptionsMenu] = useState(false);
   const [groupMembers, setGroupMembers] = useState<any[]>([]);
   const [showMembersOverlay, setShowMembersOverlay] = useState(false);
@@ -546,12 +559,9 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
   };
 
   const [conversationListingId, setConversationListingId] = useState<string | null>(null);
+  const [conversationListingTitle, setConversationListingTitle] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (messagingLocked && canUnlock) {
-      setShowUnlockModal(true);
-    }
-  }, [messagingLocked, canUnlock]);
+  // Reply-only notice replaces the composer; the free-unlock modal no longer auto-opens.
 
   const handleUnlockConversation = async () => {
     if (!user) return;
@@ -788,7 +798,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
   }, [matchIdFromConversation, user?.id]);
 
   useEffect(() => {
-    if (!user?.id || isInquiryChat) return;
+    if (!user?.id) return;   // CTO-63: typing runs in inquiry threads too
     const matchIdForPresence = conversationId || routeMatchId;
     if (!matchIdForPresence) return;
     joinConversationTyping(matchIdForPresence, user.id);
@@ -1403,6 +1413,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
 
     if (conversation?.propertyId && !conversationListingId) {
       setConversationListingId(conversation.propertyId);
+      if (conversation.listingTitle) setConversationListingTitle(conversation.listingTitle);
     }
     if (conversationId.startsWith('conv-interest-') && conversation?.inquiryId) {
       try {
@@ -2133,7 +2144,8 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
     }
 
     const isOwnMessage = msg.senderId === user?.id;
-    const showReadReceipt = isOwnMessage && !renterAccess.eliteLocked('read_receipts');   // Elite while the renter paywall is ON
+    const lastOwnMsgId = [...messages].reverse().find((x: any) => x.senderId === user?.id && !x.deleted_at)?.id;
+    const showReadReceipt = isOwnMessage && msg.id === lastOwnMsgId;   // CTO-63: read receipts are free for everyone; spec: last outgoing only
     const isRead = msg.readAt || msg.read;
     const isHostMessage = isInquiryChat && inquiryGroup?.hostId && msg.senderId === inquiryGroup.hostId;
     const isHighlighted = msg.id === highlightedId;
@@ -2371,18 +2383,15 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         {isLastInCluster && !isDeleted ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2, paddingHorizontal: 4 }}>
             {showReadReceipt ? (
-              <View style={styles.readReceiptContainer}>
-                <Feather name="check" size={12} color={isRead ? theme.primary : theme.textSecondary} />
-                {isRead ? <Feather name="check" size={12} color={theme.primary} style={{ marginLeft: -6 }} /> : null}
-                <ThemedText style={[Typography.caption, { color: isRead ? theme.primary : theme.textSecondary, marginLeft: 2, fontSize: 14 }]}>
-                  {isRead ? 'Read' : 'Sent'}
-                </ThemedText>
-              </View>
-            ) : null}
-            <Text style={{ color: theme.textSecondary, fontSize: 14 }}>
-              {formatTime(new Date(msg.timestamp))}
-            </Text>
-            {isEdited ? <Text style={{ color: theme.textSecondary, fontSize: 14 }}>(edited)</Text> : null}
+              <Text style={{ color: '#5F6368', fontSize: 14 }}>
+                {(isRead ? 'Seen · ' : 'Sent · ') + formatTime(new Date(msg.timestamp))}
+              </Text>
+            ) : (
+              <Text style={{ color: '#5F6368', fontSize: 14 }}>
+                {formatTime(new Date(msg.timestamp))}
+              </Text>
+            )}
+            {isEdited ? <Text style={{ color: '#5F6368', fontSize: 14 }}>(edited)</Text> : null}
           </View>
         ) : null}
       </Pressable>
@@ -2429,27 +2438,16 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
     >
       {isInquiryChat ? (
         <>
-          <View style={[styles.header, { backgroundColor: inquiryGroup?.isSuperInterest ? 'rgba(255,215,0,0.06)' : 'rgba(255,107,91,0.06)', paddingTop: insets.top + Spacing.sm }]}>
-            <Pressable onPress={() => navigation.goBack()} style={styles.backButton} accessibilityLabel="Go back" accessibilityRole="button">
-              <Feather name="arrow-left" size={24} color={theme.text} />
-            </Pressable>
-            <View style={[styles.headerCenter, { flex: 1 }]}>
-              <Feather name={inquiryGroup?.isSuperInterest ? 'star' : 'home'} size={18} color={inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral} />
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <ThemedText style={{ fontSize: 14, color: inquiryGroup?.isSuperInterest ? '#FFD700' : palette.coral, fontWeight: '600' }}>
-                  {inquiryGroup?.isSuperInterest ? 'Super message' : 'Listing Inquiry'}
-                </ThemedText>
-                <ThemedText style={[Typography.h3]} numberOfLines={1}>
-                  {addressRevealed
-                    ? (inquiryGroup?.listingAddress || 'Listing')
-                    : (inquiryGroup?.listingAddress?.split(',').slice(-2).join(',').trim() || 'Listing')}
-                </ThemedText>
-              </View>
-            </View>
-            <Pressable onPress={() => setShowInquiryOptionsMenu(true)} style={styles.moreButton} accessibilityLabel="More options" accessibilityRole="button">
-              <Feather name="more-vertical" size={24} color={theme.text} />
-            </Pressable>
-          </View>
+          <NativeInquiryHeader
+            navigation={navigation}
+            inquiry={inquiryGroup}
+            groupId={inquiryGroup?.id || chatGroupId}
+            viewerId={user?.id}
+            otherUser={otherUser}
+            topInset={insets.top}
+            onPi={() => setShowAISheet(true)}
+            onMore={() => setShowInquiryOptionsMenu(true)}
+          />
           {isHost && inquiryStatus === 'pending' ? (
             <View style={styles.hostActionBar}>
               <View style={{ flex: 1 }}>
@@ -2579,6 +2577,8 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
           ) : null}
         </>
       ) : (
+        <>
+        {isSupportChat ? (
         <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, compactGroupHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
           <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }, compactGroupHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
             <Feather name="arrow-left" size={24} color={theme.text} />
@@ -2706,7 +2706,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
               </View>
             )}
           </View>
-          {!isSupportChat ? <View style={styles.headerActionFixed}><AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" iconOnly={narrowGroupHeader} /></View> : null}
+          {!isSupportChat ? <View style={styles.headerActionFixed}><PiPill onPress={() => setShowAISheet(true)} /></View> : null}
           {isSupportChat ? (
             <Pressable
               onPress={handleEndSupportChat}
@@ -2754,23 +2754,30 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             </Pressable>
           ) : (
             <>
-              <Pressable
-                onPress={() => {
-                  const mid = matchIdFromConversation || conversationId;
-                  (navigation as any).navigate('ConversationMedia', { matchId: mid, title: otherUser?.name ? `Media with ${otherUser.name}` : 'Shared Media' });
-                }}
-                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]}
-                accessibilityLabel="View shared media"
-                accessibilityRole="button"
-              >
-                <Feather name="grid" size={18} color={theme.textSecondary} />
-              </Pressable>
+              
               <Pressable onPress={() => setShowOptionsMenu(true)} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel="More options" accessibilityRole="button">
                 <Feather name="more-vertical" size={24} color={theme.text} />
               </Pressable>
             </>
           )}
         </View>
+        ) : (
+          <NativeThreadHeader
+            navigation={navigation}
+            conversationId={conversationId}
+            otherUser={otherUser}
+            viewer={user}
+            hostInfo={chatHostInfo}
+            groupName={groupName}
+            groupCount={groupMembers.length}
+            listingId={conversationListingId}
+            listingTitle={conversationListingTitle}
+            topInset={insets.top}
+            onPi={() => setShowAISheet(true)}
+            onMore={() => setShowOptionsMenu(true)}
+          />
+        )}
+        </>
       )}
 
       {conversationId.startsWith('group-') && !isInquiryChat && pinnedMessages.length > 0 ? (
@@ -2780,143 +2787,73 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         />
       ) : null}
 
-      <Modal
+      <ThreadMenu
         visible={showOptionsMenu}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowOptionsMenu(false)}
-      >
-        <Pressable
-          style={styles.menuOverlay}
-          onPress={() => setShowOptionsMenu(false)}
-          accessibilityLabel="Close options menu"
-          accessibilityRole="button"
-        >
-          <View style={[styles.menuSheet, { backgroundColor: theme.card }]}>
-            <View style={[styles.menuHandle, { backgroundColor: theme.border }]} />
-            <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.lg }]}>
-              Options
-            </ThemedText>
+        onClose={() => setShowOptionsMenu(false)}
+        items={([
+          { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => {
+            if (conversationId.startsWith('group-')) {
+              const gid = conversationId.replace('group-', '');
+              (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
+              return;
+            }
+            const mid = matchIdFromConversation || conversationId;
+            (navigation as any).navigate('ConversationMedia', { matchId: mid, title: MC.MSG_SHARED_MEDIA });
+          } },
+          { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
+          ...(!conversationId.startsWith('group-') ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) }] : []),
+          ...(!conversationId.startsWith('group-') && leaveCaps.leaveConversation && (matchIdFromConversation || conversationId)
+            ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('conversation') }]
+            : []),
+          ...(conversationId.startsWith('group-') && !isInquiryChat
+            ? [{ id: 'leave', label: MC.MSG_LEAVE_GROUP, icon: 'log-out', destructive: true, onPress: () => { const gid = conversationId.replace('group-', ''); if (user?.id && gid) { void leaveGroup(user.id, gid).then(() => navigation.goBack()).catch(() => Alert.alert(MC.MSG_LEAVE_FAILED)); } } }]
+            : []),
+        ] as ThreadMenuItem[])}
+      />
 
-            {!isInquiryChat && otherUser && !conversationId.startsWith('group-') && (user as any)?.role === 'renter' ? (
-              <Pressable
-                style={[styles.menuItem, { borderBottomColor: theme.border }]}
-                onPress={() => { setShowOptionsMenu(false); setGroupPickerOpen(true); }}
-                accessibilityLabel="Add to my group"
-                accessibilityRole="button"
-              >
-                <View style={[styles.menuIconCircle, { backgroundColor: theme.primary + '15' }]}>
-                  <Feather name="user-plus" size={18} color={theme.primary} />
-                </View>
-                <ThemedText style={[Typography.body, { flex: 1 }]}>{`Add ${otherUser.name.split(' ')[0]} to my group`}</ThemedText>
-                <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              style={[styles.menuItem, { borderBottomColor: theme.border }]}
-              onPress={() => { setShowOptionsMenu(false); handleCreateGroup(); }}
-              accessibilityLabel="Create group"
-              accessibilityRole="button"
-            >
-              <View style={[styles.menuIconCircle, { backgroundColor: theme.primary + '15' }]}>
-                <Feather name="users" size={18} color={theme.primary} />
-              </View>
-              <ThemedText style={[Typography.body, { flex: 1 }]}>Create Group</ThemedText>
-              <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-            </Pressable>
-
-            <Pressable
-              style={[styles.menuItem, { borderBottomWidth: 0 }]}
-              onPress={() => { setShowOptionsMenu(false); setShowReportBlockModal(true); }}
-              accessibilityLabel="Report or block"
-              accessibilityRole="button"
-            >
-              <View style={[styles.menuIconCircle, { backgroundColor: '#EF444415' }]}>
-                <Feather name="alert-triangle" size={18} color="#EF4444" />
-              </View>
-              <ThemedText style={[Typography.body, { flex: 1 }]}>Report / Block</ThemedText>
-              <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-            </Pressable>
-
-            <Pressable
-              style={[styles.menuCancelBtn, { backgroundColor: theme.background }]}
-              onPress={() => setShowOptionsMenu(false)}
-              accessibilityLabel="Cancel"
-              accessibilityRole="button"
-            >
-              <ThemedText style={[Typography.body, { fontWeight: '600', textAlign: 'center' }]}>Cancel</ThemedText>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
-
-      <Modal
+      <ThreadMenu
         visible={showInquiryOptionsMenu}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowInquiryOptionsMenu(false)}
-      >
-        <Pressable
-          style={styles.menuOverlay}
-          onPress={() => setShowInquiryOptionsMenu(false)}
-          accessibilityLabel="Close options menu"
-          accessibilityRole="button"
-        >
-          <View style={[styles.menuSheet, { backgroundColor: theme.card }]}>
-            <View style={[styles.menuHandle, { backgroundColor: theme.border }]} />
-            <ThemedText style={[Typography.h3, { textAlign: 'center', marginBottom: Spacing.lg }]}>
-              Options
-            </ThemedText>
+        onClose={() => setShowInquiryOptionsMenu(false)}
+        items={([
+          { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => {
+            const gid = inquiryGroup?.id || chatGroupId;
+            (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
+          } },
+          { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
+          { id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) },
+          ...(leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('inquiry') }] : []),
+        ] as ThreadMenuItem[])}
+      />
 
-            <Pressable
-              style={[styles.menuItem, { borderBottomColor: theme.border }]}
-              accessibilityLabel="Leave inquiry"
-              accessibilityRole="button"
-              onPress={async () => {
-                setShowInquiryOptionsMenu(false);
-                const leaveConfirmed = await confirm({
-                  title: 'Leave Inquiry',
-                  message: 'Are you sure? If all renters leave, this inquiry will be archived.',
-                  confirmText: 'Leave',
-                  variant: 'danger',
-                });
-                if (leaveConfirmed) {
-                  navigation.goBack();
-                }
-              }}
-            >
-              <View style={[styles.menuIconCircle, { backgroundColor: '#EF444415' }]}>
-                <Feather name="log-out" size={18} color="#EF4444" />
-              </View>
-              <ThemedText style={[Typography.body, { flex: 1 }]}>Leave Inquiry</ThemedText>
-              <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-            </Pressable>
+      <ConfirmDialog
+        visible={leaveKind !== null}
+        title={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_TITLE : MC.MSG_LEAVE_CONVERSATION}
+        body={leaveKind === 'inquiry' ? MC.MSG_LEAVE_INQUIRY_BODY : MC.msgLeaveConversationBody(otherUser?.name || '')}
+        confirmLabel={leaveBusy ? MC.MSG_LEAVING : MC.MSG_LEAVE}
+        destructive
+        busy={leaveBusy}
+        onCancel={() => { if (!leaveBusy) { setLeaveKind(null); setLeaveError(''); } }}
+        onConfirm={async () => {
+          setLeaveBusy(true);
+          setLeaveError('');
+          try {
+            if (leaveKind === 'inquiry') {
+              const inquiryId = inquiryGroup?.id || chatGroupId;
+              if (inquiryId) await leaveInquiry(inquiryId);
+            } else if (leaveKind === 'conversation') {
+              await leaveConversation(matchIdFromConversation || conversationId);
+            }
+            setLeaveKind(null);
+            navigation.goBack();
+          } catch (e: any) {
+            setLeaveError(MC.MSG_LEAVE_FAILED);
+            Alert.alert(MC.MSG_LEAVE_FAILED);
+          } finally {
+            setLeaveBusy(false);
+          }
+        }}
+      />
 
-            <Pressable
-              style={[styles.menuItem, { borderBottomWidth: 0 }]}
-              onPress={() => { setShowInquiryOptionsMenu(false); setShowReportBlockModal(true); }}
-              accessibilityLabel="Report or block"
-              accessibilityRole="button"
-            >
-              <View style={[styles.menuIconCircle, { backgroundColor: '#EF444415' }]}>
-                <Feather name="alert-triangle" size={18} color="#EF4444" />
-              </View>
-              <ThemedText style={[Typography.body, { flex: 1 }]}>Report / Block</ThemedText>
-              <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-            </Pressable>
-
-            <Pressable
-              style={[styles.menuCancelBtn, { backgroundColor: theme.background }]}
-              onPress={() => setShowInquiryOptionsMenu(false)}
-              accessibilityLabel="Cancel"
-              accessibilityRole="button"
-            >
-              <ThemedText style={[Typography.body, { fontWeight: '600', textAlign: 'center' }]}>Cancel</ThemedText>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
 
       {/* CTO-63: the renter upgrade banner is removed. Safety reminder (ported from live web c88a0e65), once per conversation, dismissible. */}
       {safeChat.visible && !isSupportChat ? <SafeChatReminder onDismiss={safeChat.dismiss} /> : null}
@@ -3226,63 +3163,12 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         </View>
       ) : null}
       {messagingLocked ? (
-        <View style={styles.messagingPaywall}>
-          <View style={styles.paywallContent}>
-            <Feather name="lock" size={18} color="#F59E0B" />
-            <View style={styles.paywallTextContainer}>
-              <Text style={styles.paywallTitle}>
-                {canUnlock ? 'Use your free unlock or upgrade' : 'Upgrade to reply'}
-              </Text>
-              <Text style={styles.paywallSubtitle}>
-                Renters are reaching out — unlock messaging to connect
-              </Text>
-            </View>
-          </View>
-          {canUnlock ? (
-            <Pressable
-              style={styles.paywallFreeUnlockButton}
-              onPress={() => setShowUnlockModal(true)}
-              accessibilityLabel="Use free unlock"
-              accessibilityRole="button"
-            >
-              <Feather name="gift" size={14} color="#F59E0B" />
-              <Text style={styles.paywallFreeUnlockText}>Use Free Unlock</Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            style={styles.paywallUpgradeButton}
-            onPress={() => navigation.navigate('Plans' as any)}
-            accessibilityLabel="Upgrade plan"
-            accessibilityRole="button"
-          >
-            <Text style={styles.paywallUpgradeText}>
-              {upgradePlan.plan} — {upgradePlan.price}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {otherUserTyping && !isInquiryChat ? (
-        <View style={styles.typingIndicator}>
-          <View style={styles.typingBubble}>
-            <View style={styles.typingDots}>
-              <TypingDot delay={0} />
-              <TypingDot delay={150} />
-              <TypingDot delay={300} />
-            </View>
-          </View>
-          <Text style={styles.typingText}>
-            {otherUser?.name?.split(' ')[0] || 'Someone'} is typing
-          </Text>
-        </View>
-      ) : null}
-      {isRecording ? (
-        <Animated.View entering={FadeIn.duration(150)} style={styles.recordingOverlay}>
-          <Animated.View style={[styles.recordingDot, { opacity: recordingDuration % 2 === 0 ? 1 : 0.4 }]} />
-          <Text style={styles.recordingTimer}>{formatRecordingTime(recordingDuration)}</Text>
-          <Pressable onPress={cancelRecording} accessibilityLabel="Cancel recording" accessibilityRole="button">
-            <Text style={styles.slideCancel}>Cancel</Text>
-          </Pressable>
-        </Animated.View>
+        <NoticeBar
+          text={(user as any)?.role === 'host' ? MC.MSG_REPLY_HOST : MC.MSG_REPLY_AGENT}
+          linkLabel={(user as any)?.role === 'host' ? MC.MSG_ADD_LISTING : undefined}
+          onLink={(user as any)?.role === 'host' ? () => { try { (navigation as any).navigate('CreateListing'); } catch { /* no-op */ } } : undefined}
+          testID="chat-reply-only"
+        />
       ) : null}
       {replyToMessage && !messagingLocked ? (
         <View style={styles.replyInputBar}>
@@ -3315,6 +3201,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         listing={null}
         onPrefill={(text) => setInputText(text)}
       />
+      {messagingLocked ? null : (
       <View testID="chat-composer" style={[styles.inputContainer, narrowHeader && { paddingHorizontal: 8, gap: 6 }, { backgroundColor: theme.backgroundRoot, paddingBottom: composerBottomPadding }]}>
         {chatLock.locked ? (
           <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" />
@@ -3419,6 +3306,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
           </>
         )}
       </View>
+      )}
 
       <RhomeAISheet
         visible={showAISheet}
@@ -3441,7 +3329,15 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         }}
       />
 
-      {(otherUser || inquiryGroup?.hostId) ? (
+      {conversationId.startsWith('group-') && !isInquiryChat ? (
+        <ReportBlockModal
+          visible={showReportBlockModal}
+          onClose={() => setShowReportBlockModal(false)}
+          userName={groupName || 'Group'}
+          type="group"
+          onReport={async (reason) => { if (user?.id) await reportNativeGroup(user.id, conversationId.replace('group-', ''), reason); }}
+        />
+      ) : (otherUser || inquiryGroup?.hostId) ? (
         <ReportBlockModal
           visible={showReportBlockModal}
           onClose={() => setShowReportBlockModal(false)}
@@ -4307,15 +4203,15 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginVertical: 16,
   },
   dateSeparatorPill: {
-    backgroundColor: theme.surface2,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 12,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    paddingVertical: 0,
   },
   dateSeparatorText: {
-    color: theme.textFaint,
+    color: '#5F6368',
     fontSize: 14,
-    fontWeight: '500' as const,
+    fontWeight: '400' as const,
+    textAlign: 'center' as const,
   },
   reactionContainer: {
     flexDirection: 'row' as const,

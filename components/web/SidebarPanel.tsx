@@ -1,3 +1,4 @@
+import { useUnreadMessageBadge } from '../../hooks/useUnreadMessageBadge';
 /**
  * Richer website sidebar (Dec 14 2026, approved by Errol). Shared by the host shell (screens/web/host/_shell),
  * the renter web pages (screens/web/_shell) and the web tab bars (navigation/*TabNavigator).
@@ -21,6 +22,7 @@ import { WebBrandLogo } from '../WebBrandLogo';
 import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscoverChrome';
 import { getCityMarket } from '../../constants/cityAreas';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
+import { PLACES_SEARCH_PLACEHOLDER } from '../../constants/mapPinSpec';
 import { isWholeRenterProfile, isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
@@ -575,9 +577,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const [query, setQuery] = useState('');
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [hostSearch, setHostSearch] = useState('');
-
   if (mode !== 'wide' || !user) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
@@ -645,7 +645,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={submit}
-            placeholder="Search NYC rooms and apartments"
+            placeholder={PLACES_SEARCH_PLACEHOLDER}
             placeholderTextColor={C.ink3}
             returnKeyType="search"
             accessibilityLabel="Search NYC rooms and apartments"
@@ -847,6 +847,9 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+  // CTO-63: Messages badge = unread messages, including the mobile bottom bar.
+  const messagesUnread = useUnreadMessageBadge(user?.id);
+
   if (mode === 'hidden' || !user || insideTabSidebar) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
@@ -886,8 +889,11 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
           ].filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates)).map((tab) => {
             const on = marketplaceTabKeyFor(props.activeKey) === tab.key;
             return (
-              <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.label} accessibilityState={{ selected: on }} testID={'marketplace-bottomtab-' + tab.label.toLowerCase()}>
-                <Feather name={tab.icon} size={20} color={on ? '#FF5A4A' : '#65676B'} />
+              <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? tab.label + ', ' + messagesUnread + ' unread' : tab.label} accessibilityState={{ selected: on }} testID={'marketplace-bottomtab-' + tab.label.toLowerCase()}>
+                <View>
+                  <Feather name={tab.icon} size={20} color={on ? '#FF5A4A' : '#65676B'} />
+                  {tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? <View style={ss.bottomBadge} testID="marketplace-messages-badge"><Text style={ss.badgeText}>{(messagesUnread || 0) > 99 ? '99+' : messagesUnread}</Text></View> : null}
+                </View>
                 <Text style={[ss.bottomTabText, on ? { color: '#C62F28', fontWeight: '700' } : { color: '#65676B' }]}>{tab.label}</Text>
               </Pressable>
             );
@@ -909,11 +915,12 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
                 onPress={() => go(tab.key)}
                 style={ss.hostBottomTab}
                 accessibilityRole="tab"
-                accessibilityLabel={tab.label}
+                accessibilityLabel={tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? tab.label + ', ' + messagesUnread + ' unread' : tab.label}
                 accessibilityState={{ selected: on }}
                 testID={'host-web-tab-' + tab.label.toLowerCase()}
               >
                 <View style={[ss.hostTabPill, on && ss.hostTabPillActive]}>
+                  {tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? <View style={ss.bottomBadge} testID="host-messages-badge"><Text style={ss.badgeText}>{(messagesUnread || 0) > 99 ? '99+' : messagesUnread}</Text></View> : null}
                   <Feather name={tab.icon} size={22} color={on ? HOST_D3.ink : HOST_D3.secondary} />
                 </View>
                 <Text style={[ss.hostBottomTabText, on ? { color: HOST_D3.ink, fontWeight: '700' } : { color: HOST_D3.secondary }]}>{tab.label}</Text>
@@ -1059,6 +1066,7 @@ const ss = StyleSheet.create({
   rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 14, flex: 1 },
   badge: { backgroundColor: palette.coral, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, minWidth: 20, alignItems: 'center' },
+  bottomBadge: { position: 'absolute' as any, top: -6, right: -12, backgroundColor: palette.coral, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, minWidth: 18, alignItems: 'center' },
   badgeText: { color: '#111111', fontSize: 11, fontWeight: '700' },
   modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 999, padding: 2 },
   modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 999 },

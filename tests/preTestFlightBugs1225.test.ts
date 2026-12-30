@@ -107,14 +107,12 @@ describe('host "Do you live here?" parity', () => {
 });
 
 describe('settings placement, boost copy, error surfacing', () => {
-  it('native live-in gender toggle sits in Settings & Support', () => {
+  it('native Settings & Support no longer has the live-in gender toggle', () => {
     const s = read('screens/shared/ProfileScreen.tsx');
     const settings = s.indexOf('Settings & Support</Text>');
-    const toggle = s.indexOf('<LiveInHostGenderSettingsToggle />');
     const subscription = s.indexOf('>Subscription</Text>');
-    expect(toggle).toBeGreaterThan(settings);
     expect(subscription).toBeLessThan(settings);
-    expect((s.match(/<LiveInHostGenderSettingsToggle \/>/g) || []).length).toBe(1);
+    expect(s).not.toContain('LiveInHostGenderSettingsToggle');
   });
 
   it('boost purchase copy is beta-gated', () => {

@@ -1,3 +1,4 @@
+import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useCallback, useMemo } from 'react';
 import WebHostInquiriesScreen from '../web/WebHostInquiriesScreen';
@@ -425,6 +426,7 @@ export const HostInquiriesScreen = () => {
 
         <View style={styles.inquiryInfo}>
           <Text style={styles.inquiryName} numberOfLines={1}>{card.renterName}</Text>
+          <HostRenterGender renterId={card.renterId} />
           <VerificationStatusChips status={verificationStatuses[card.renterId]} compact />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Feather name="home" size={11} color={theme.textFaint} />

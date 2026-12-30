@@ -47,7 +47,12 @@ describe('PII column privacy for users/profiles', () => {
     // Draft 90 (users.gender readable by authenticated again, Errol 8:16 PM ET): gender is no longer subtracted.
     const draft90 = fs.readFileSync(path.join(root, 'supabase/drafts/fixes/90_gender_visible_preference_private.sql'), 'utf8');
     expect(draft90.replace(/--.*$/gm, '').trim()).toBe('grant select (gender) on public.users to authenticated;');
-    expect([...USER_PUBLIC_COLUMNS].sort()).toEqual([...grantList('users'), ...draft16Users].filter((c) => !revokedByC.includes(c)).sort());
+    // Dec 29 2026: new clients read gender through the gated RPC. Phase 2 later revokes direct reads.
+    const phase1 = fs.readFileSync(path.join(root, 'supabase/migrations/20261229190000_shared_living_gender_pref.sql'), 'utf8');
+    expect(phase1).not.toMatch(/revoke\s+select\s*\(\s*gender\s*\)\s+on\s+public\.users/i);
+    const gated = fs.readFileSync(path.join(root, 'supabase/migrations/20261229191000_revoke_users_gender_select.sql'), 'utf8');
+    expect(gated).toContain('REVOKE SELECT (gender) ON public.users FROM PUBLIC, anon, authenticated;');
+    expect([...USER_PUBLIC_COLUMNS].sort()).toEqual([...grantList('users'), ...draft16Users].filter((c) => !revokedByC.includes(c) && c !== 'gender').sort());
     for (const c of revokedByC) expect(USER_PUBLIC_COLUMNS as readonly string[]).not.toContain(c);
     expect(revokedBy89Profiles.sort()).toEqual(['gender_filter_opt_in', 'household_gender_preference']);
     expect(draft170Profiles.sort()).toEqual(['has_pets', 'pet_kinds', 'pets_okay']);

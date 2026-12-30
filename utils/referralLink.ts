@@ -10,7 +10,7 @@ export function normalizeReferralCode(raw: unknown): string | null {
   let s = raw.trim();
   try { s = decodeURIComponent(s); } catch { /* keep raw */ }
   s = s.trim().toUpperCase();
-  return /^RHOME-[A-Z0-9]{4,12}$/.test(s) ? s : null;
+  return /^RHOME-[A-Z0-9]{6}$/.test(s) ? s : null; // exactly RHOME- + 6
 }
 
 /** Code from a URL path or query: /invite/RHOME-..., ?ref=RHOME-..., ?referral=... */

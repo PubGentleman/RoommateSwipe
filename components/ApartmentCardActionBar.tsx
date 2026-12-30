@@ -38,16 +38,17 @@ export function ApartmentCardActionBar({
   superTestID,
 }: ApartmentCardActionBarProps) {
   const borderTopColor = isDark ? '#2E2E2E' : '#EAEAE6';
-  // A1 Clean Marketplace (Dec 27 2026): Save = white outline, Interested = coral with #111111 ink, Super = amber tint.
+  // Designer 05-drift / SUPER-MESSAGE-SPEC: Save = white outline, Interested = coral with #111111 ink, Super = white with coral star & #111111 label (no amber).
   const neutralBg = isDark ? '#262626' : '#FFFFFF';
   const saveBorder = isDark ? '#3A3A3A' : '#D1D5DB';
   const neutralInk = isDark ? '#F4F4F2' : '#111111';
   const coral = '#FF5A4A';
   const coralTint = isDark ? 'rgba(255,90,74,0.2)' : '#FFF0EE';
   const coralText = isDark ? '#FF8B7F' : '#C93A2B';
-  const superBg = isDark ? 'rgba(245,158,11,0.2)' : '#FFF7E6';
-  const superBorder = isDark ? 'rgba(245,158,11,0.35)' : '#FFB000';
-  const superInk = isDark ? '#FCD34D' : '#111111';
+  const superBg = isDark ? '#262626' : '#FFFFFF';
+  const superBorder = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(17,17,17,0.16)';
+  const superInk = isDark ? '#F4F4F2' : '#111111';
+  const superStarColor = '#FF5A4A';
   const interestedActiveBg = isDark ? 'rgba(22,163,74,0.22)' : '#ECFDF5';
   const interestedActiveBorder = isDark ? 'rgba(22,163,74,0.45)' : '#A7F3D0';
   const interestedActiveInk = isDark ? '#86EFAC' : '#065F46';
@@ -138,9 +139,9 @@ export function ApartmentCardActionBar({
           },
         ]}
       >
-        <Feather name="star" size={compact ? 14 : 16} color={superInk} />
+        <Feather name="star" size={compact ? 14 : 16} color={superStarColor} />
         <Text
-          style={[styles.btnText, compact && styles.btnTextCompact, { color: superInk }]}
+          style={[styles.btnText, compact && styles.btnTextCompact, { color: superInk, fontSize: 14, fontWeight: '600' }]}
           numberOfLines={1}
         >
           Super

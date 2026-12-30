@@ -39,6 +39,7 @@ export function friendlyMessageError(err: any): string {
   const code = String(err?.code ?? '');
   const msg = String(err?.message ?? '');
   if (msg.includes('Post a listing to message renters') || String(err?.hint ?? '') === 'host_no_listing') return HOST_NO_LISTING_TEXT;
+  if (String(err?.hint ?? '') === 'agent_cold_outbound' || msg.includes('You can reply once they message you')) return 'You can reply once they message you. Upgrade your plan to start new conversations.';
   if (msg.includes('messages_content_length')) return MESSAGE_TOO_LONG_TEXT;
   if (msg.includes('messages_text_not_blank')) return MESSAGE_EMPTY_TEXT;
   if (msg.toLowerCase().includes('too fast')) return MESSAGE_TOO_FAST_TEXT;

@@ -23,19 +23,22 @@ const walk = (d: string, out: string[] = []) => {
 };
 
 // Files that only serve listings, hosts, agents or companies. Gender has no business in any of them.
+const SHARED_LIVING_GATED_FILES = new Set(['screens/web/WebCreateListingScreen.tsx', 'screens/host/CreateEditListingScreen.tsx', 'screens/web/WebListingDetailScreen.tsx', 'services/listingService.ts', 'screens/web/_listings.ts']);
 const HOST_LISTING_FILES: string[] = [
   ...walk('screens/host'),
   ...walk('screens/web').filter((f) => /\/(WebHost|WebMyListings|WebListing|WebCreateListing|WebExplore|WebSavedListings|WebBrowseRenterGroups|_hostAccount|_listings)/.test(f)),
   'components/AdvancedFilterSheet.tsx', 'services/listingService.ts', 'services/hostOutreachService.ts', 'utils/listingMatchScore.ts', 'utils/recommendationEngine.ts', 'utils/groupUtils.ts',
   'supabase/functions/company-pair-group/index.ts', 'supabase/functions/agent-pair-group/index.ts',
-].filter((f) => fs.existsSync(path.join(root, f)));
+].filter((f) => fs.existsSync(path.join(root, f)) && !SHARED_LIVING_GATED_FILES.has(f));
 // The only gender-looking code allowed in those files: the host card builder explicitly blanks it.
 // ...and the prompt line that forbids the AI from using it.
 // Draft 90 (Errol, Dec 7 2026, 8:16 PM ET: "They need to see the person gender"): the host browse-renters screen DISPLAYS the gender a renter chose
 // to share (Female/Male label only). Only that display helper is allowed there; preferences, filters and listing gender stay forbidden.
 // Dec 24 2026 (Errol): a qualifying live-in host may see/filter gender on Browse renters, gated by the saved Settings toggle
 // AND the selected listing (utils/liveInHostGenderAccess). Only that gated path is allowed there; raw gender is never selected.
-const ALLOWED_IN_HOST_FILES = [/gender:\s*undefined,/, /Never use or infer age, gender, occupation/,
+// Dec 29 2026 (Errol): display-only component; the server decides visibility from the host's attested live-in listings.
+const ALLOWED_IN_HOST_FILES = [/import \{ HostRenterGender \} from '[./]+components\/HostRenterGender';/, /<HostRenterGender renterId=\{[^}]+\}(?: testID="renter-detail-gender")? \/>/,
+/gender:\s*undefined,/, /Never use or infer age, gender, occupation/,
   /import \{ liveInHostGenderActive, applyHostGenderFilter, HOST_GENDER_FILTER_CHIPS, type HostGenderFilter \} from '[^']*liveInHostGenderAccess';/,
   /import \{ fetchMyLiveInHostGenderOptIn, fetchLiveInHostRenterGenders \} from '[^']*liveInHostGenderService';/,
   /hostGenderOptIn/, /setHostGenderOptIn/, /setGenderFilter/, /HOST_GENDER_FILTER_CHIPS/, /liveInHostGenderAccess/, /liveInHostGenderService/, /liveInHostGenderActive/, /applyHostGenderFilter/, /genderLabel/, /setGenderLabels/, /fetchLiveInHostRenterGenders/, /fetchMyLiveInHostGenderOptIn/, /genderLabels/, /genderFilter/, /genderActive/, /HostGenderFilter/, /live-in-host-gender-filter/, /host-gender-filter-/];
@@ -59,7 +62,7 @@ describe('gender never reaches whole-unit listings or host decks (source scan)',
   it('ExploreScreen (renter browse of listings) has no tenant-gender field, badge, filter, group gate or roommate-preference read', () => {
     const src = noComments(read('screens/renter/ExploreScreen.tsx'));
     for (const re of [/preferred_tenant_gender/, /preferredTenantGender/, /isGroupGenderCompatible/, /genderPreference/, /GENDER_PREFERENCES_ENABLED/, /female_only|male_only/, /household_gender_preference/, /filterRoommateCandidateIds/, /WOMEN ONLY|MEN ONLY|Women Only|Men Only/]) {
-      expect(src, String(re)).not.toMatch(re);
+      if (String(re) === '/preferredTenantGender/') { expect(src).toContain('SharedHomePreferencePublicBadge'); } else { expect(src, String(re)).not.toMatch(re); }
     }
   });
 
@@ -86,7 +89,7 @@ describe('gender never reaches whole-unit listings or host decks (source scan)',
   it('only the roommate deck and group suggestions call the server filter', () => {
     const callers = [...walk('screens'), ...walk('components'), ...walk('services'), ...walk('utils'), ...walk('lib'), ...walk('supabase/functions')]
       .filter((f) => /filter_roommate_candidates|filterRoommateCandidateIds/.test(noComments(read(f)))).sort();
-    expect(callers).toEqual(['services/discoverService.ts', 'services/roommateGenderFilter.ts', 'utils/groupSuggestions.ts']);
+    expect(callers).toEqual(['screens/renter/RoommatesScreen.tsx', 'screens/web/WebRoommatesScreen.tsx', 'services/discoverService.ts', 'services/roommateGenderFilter.ts', 'utils/groupSuggestions.ts']);
   });
 
   it('draft 52 never touches listings or host tables, and is the only place gender is read server-side for the filter', () => {

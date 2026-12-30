@@ -1,4 +1,7 @@
 import { chatRowTag } from '../../utils/chatRowTag';
+import { FilterChips, M3, MessagesAvatar, UnreadBadge, VerifiedIcon } from '../../components/messages/MessagesD3';
+import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
+import { myHiddenConversationIds } from '../../services/chatLeaveService';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
 import WebMessagesScreen from '../web/WebMessagesScreen';
@@ -109,6 +112,7 @@ export const MessagesScreen = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [inboxSegment, setInboxSegment] = useState<'chats' | 'requests'>('chats');
+  const [chip, setChip] = useState<'all' | 'roommate' | 'host' | 'group' | 'super'>('all');
   const [superRequests, setSuperRequests] = useState<SuperMessageRequestItem[]>([]);
   const [undeliveredSent, setUndeliveredSent] = useState<SentSuperMessageItem[]>([]);
   const [superReqLoading, setSuperReqLoading] = useState(false);
@@ -383,7 +387,18 @@ export const MessagesScreen = () => {
       if (supaFailed && accessibleConversations.length === 0) {
         setLoadError('Could not load messages right now. Pull down to retry.');
       }
-      setConversations(accessibleConversations);
+      let visibleConversations = accessibleConversations;
+      try {
+        const hiddenIds = await myHiddenConversationIds();
+        if (hiddenIds.size) {
+          visibleConversations = accessibleConversations.filter((c: any) => {
+            if (c.isInquiryThread || (typeof c.id === 'string' && c.id.startsWith('group-'))) return true;
+            const mid = String(c.matchId || c.id || '').replace(/^conv_/, '');
+            return !hiddenIds.has(mid);
+          });
+        }
+      } catch { /* leave list unchanged if the hide list is unavailable */ }
+      setConversations(visibleConversations);
       if (!isHostMode) {
         try {
           const groups = await getMyInquiryGroups(user!.id);
@@ -623,103 +638,83 @@ export const MessagesScreen = () => {
     });
   };
 
-  const renderInquiryConversation = (item: Conversation) => {
-    if (item.isSuperInterest) {
-      return renderSuperInterestConversation(item);
-    }
 
-    const statusColor =
-      item.inquiryStatus === 'accepted' ? '#2ecc71' :
-      item.inquiryStatus === 'declined' ? '#ff4757' :
-      '#ffd700';
-    const statusLabel =
-      item.inquiryStatus === 'accepted' ? 'Accepted' :
-      item.inquiryStatus === 'declined' ? 'Not Available' :
-      'Pending';
+  const verifiedMap = useVerificationStatuses(
+    conversations.map((c: any) => c?.participant?.id).filter(Boolean),
+  );
 
+  const specRow = (opts: {
+    key: string;
+    onPress: () => void;
+    avatar?: string | null;
+    name: string;
+    verifiedId?: string | null;
+    time?: string;
+    tag: string;
+    context?: string;
+    preview: string;
+    unread?: number;
+    superPill?: boolean;
+    muted?: boolean;
+    testID?: string;
+  }) => {
+    const unread = opts.unread || 0;
     return (
       <Pressable
-        key={item.id}
-        style={styles.inquiryConvRow}
-        onPress={() => navigateToInquiryConv(item)}
+        key={opts.key}
+        onPress={opts.onPress}
+        accessibilityRole="button"
+        accessibilityLabel={[opts.name, opts.superPill ? 'Super message' : opts.tag, opts.preview, opts.time, unread ? unread + ' unread' : ''].filter(Boolean).join(', ')}
+        testID={opts.testID || 'chat-row'}
+        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: 'rgba(17,17,17,0.06)' }}
       >
-        {item.listingPhoto ? (
-          <Image source={{ uri: item.listingPhoto }} style={styles.inquiryConvThumb} />
-        ) : (
-          <View style={[styles.inquiryConvThumb, { backgroundColor: theme.surface2, alignItems: 'center', justifyContent: 'center' }]}>
-            <Feather name="home" size={20} color={theme.textFaint} />
-          </View>
-        )}
-        <View style={styles.inquiryConvInfo}>
-          <View style={styles.inquiryConvTop}>
-            <Text style={styles.inquiryConvTitle} numberOfLines={1}>
-              {item.listingTitle || 'Listing Inquiry'}
-            </Text>
-            <View style={[styles.inquiryStatusBadge, { backgroundColor: statusColor + '22', borderColor: statusColor + '55' }]}>
-              <View style={[styles.inquiryStatusDot, { backgroundColor: statusColor }]} />
-              <Text style={[styles.inquiryStatusLabel, { color: statusColor }]}>{statusLabel}</Text>
+        <MessagesAvatar uri={opts.avatar} name={opts.name} size={52} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: '#111111', flexShrink: 1 }} numberOfLines={1}>{opts.name}</Text>
+              <VerifiedIcon verified={!!opts.verifiedId && isVerifiedStatus((verifiedMap as any)[opts.verifiedId])} />
             </View>
+            {opts.time ? <Text style={{ fontSize: 14, color: '#5F6368', marginLeft: 8 }}>{opts.time}</Text> : null}
           </View>
-          <Text style={styles.inquiryConvPrice}>
-            {item.listingPrice ? `$${item.listingPrice.toLocaleString()}/mo` : ''}
-            {item.hostName ? `  ·  ${item.hostName}` : ''}
-          </Text>
-          <Text style={styles.inquiryConvLastMsg} numberOfLines={1}>
-            {item.lastMessage}
-          </Text>
-        </View>
-      </Pressable>
-    );
-  };
-
-  const renderSuperInterestConversation = (item: Conversation) => {
-    const statusColor =
-      item.inquiryStatus === 'accepted' ? '#2ecc71' :
-      item.inquiryStatus === 'declined' ? '#ff4757' :
-      '#FFD700';
-    const statusLabel =
-      item.inquiryStatus === 'accepted' ? 'Accepted' :
-      item.inquiryStatus === 'declined' ? 'Not Available' :
-      'Awaiting Response';
-
-    return (
-      <Pressable
-        key={item.id}
-        style={[styles.inquiryConvRow, styles.superInterestRow]}
-        onPress={() => navigateToInquiryConv(item)}
-      >
-        <View style={styles.superInterestAccent} />
-        {item.listingPhoto ? (
-          <Image source={{ uri: item.listingPhoto }} style={styles.inquiryConvThumb} />
-        ) : (
-          <View style={[styles.inquiryConvThumb, { backgroundColor: 'rgba(255,215,0,0.08)', alignItems: 'center', justifyContent: 'center' }]}>
-            <Feather name="home" size={20} color="rgba(255,215,0,0.4)" />
-          </View>
-        )}
-        <View style={styles.inquiryConvInfo}>
-          <View style={styles.inquiryConvTop}>
-            <Text style={styles.inquiryConvTitle} numberOfLines={1}>
-              {item.listingTitle || 'Super message'}
-            </Text>
-            <View style={styles.superInterestConvBadge}>
-              <Feather name="star" size={10} color="#FFD700" />
-              <Text style={styles.superInterestConvBadgeText}>Super message</Text>
-            </View>
-          </View>
-          <Text style={styles.inquiryConvPrice}>
-            {item.listingPrice ? `$${item.listingPrice.toLocaleString()}/mo` : ''}
-            {item.hostName ? `  ·  ${item.hostName}` : ''}
-          </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-            <View style={[styles.inquiryStatusBadge, { backgroundColor: statusColor + '22', borderColor: statusColor + '55' }]}>
-              <View style={[styles.inquiryStatusDot, { backgroundColor: statusColor }]} />
-              <Text style={[styles.inquiryStatusLabel, { color: statusColor }]}>{statusLabel}</Text>
-            </View>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111', backgroundColor: '#F2F3F5', borderRadius: 6, paddingHorizontal: 6, flexShrink: 0 }} testID="chat-row-tag">{opts.tag}</Text>
+            {opts.superPill ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', borderRadius: 999, paddingHorizontal: 8, backgroundColor: '#FFFFFF' }}>
+                <Text style={{ color: '#FF5A4A', fontSize: 14 }}>★</Text>
+                <Text style={{ fontSize: 14, color: '#111111' }}>Super message</Text>
+              </View>
+            ) : null}
+            {opts.context ? <Text style={{ fontSize: 14, color: '#5F6368', flexShrink: 1 }} numberOfLines={1}>{opts.context}</Text> : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+            <Text style={{ flex: 1, fontSize: 14, color: unread ? '#111111' : '#5F6368', fontWeight: unread ? '600' : '400' }} numberOfLines={1}>{opts.preview}</Text>
+            {opts.muted ? <Feather name="bell-off" size={16} color="#5F6368" /> : <UnreadBadge count={unread} />}
           </View>
         </View>
       </Pressable>
     );
   };
+
+  const renderInquiryConversation = (item: Conversation) => {
+    const name = item.participant?.name || (item as any).hostName || item.listingTitle || 'Listing Inquiry';
+    return specRow({
+      key: item.id,
+      onPress: () => navigateToInquiryConv(item),
+      avatar: item.participant?.photo || item.listingPhoto,
+      name,
+      verifiedId: item.participant?.id,
+      time: item.timestamp ? formatTime(new Date(item.timestamp)) : '',
+      tag: chatRowTag(item as any, isHostMode),
+      context: item.listingTitle || '',
+      preview: item.isSuperInterest ? (item.lastMessage?.trim() ? item.lastMessage : 'Sent without a note') : (item.lastMessage || ''),
+      unread: item.unread || 0,
+      superPill: !!item.isSuperInterest,
+      testID: item.isSuperInterest ? 'super-message-row' : 'chat-row',
+    });
+  };
+
+  const renderSuperInterestConversation = (item: Conversation) => renderInquiryConversation({ ...item, isSuperInterest: true } as Conversation);
 
   const getConvType = (conv: Conversation): 'people' | 'direct' | 'groups' => {
     return getConversationCategory(conv as any);
@@ -732,141 +727,34 @@ export const MessagesScreen = () => {
 
   const renderConversation = ({ item, index }: { item: any; index: number }) => {
     if (item.__isDivider) {
-      return (
-        <View style={styles.coldDivider}>
-          <View style={styles.coldDividerLine} />
-          <Text style={styles.coldDividerLabel}>DIRECT MESSAGES</Text>
-          <View style={styles.coldDividerLine} />
-        </View>
-      );
+      return null;
     }
 
     if (item.isInquiryThread && item.matchType !== 'cold' && item.matchType !== 'mutual') {
       return renderInquiryConversation(item);
     }
 
-    const hasUnread = item.unread > 0;
-    const isNew = isNewMatch(item);
     const isGroupRow = isNativeGroupConversation(item);
-    const compatibility = isGroupRow ? null : getCompatibilityForConversation(item.participant.id);
-    const profile = profilesMap.get(item.participant.id);
-    const match = matchesMap.get(item.participant.id);
-    const convMatchType = item.matchType || match?.matchType || 'mutual';
-    const isUnmatched = convMatchType === 'cold';
-
-    return (
-      <Pressable
-        style={[styles.convRow, isUnmatched && styles.convRowUnmatched]}
-        onPress={() => navigateToChat(item)}
-      >
-        <View style={styles.convAvatarWrap}>
-          {item.participant.photo ? (
-            <Image source={{ uri: item.participant.photo }} style={[styles.convAvatar, isUnmatched && { opacity: 0.4 }]} />
-          ) : (
-            <LinearGradient
-              colors={getAvatarGradient(item.participant.id)}
-              style={[styles.convAvatar, isUnmatched && { opacity: 0.4 }]}
-            >
-              <Text style={styles.convAvatarLetter}>
-                {item.participant.name.charAt(0).toUpperCase()}
-              </Text>
-            </LinearGradient>
-          )}
-          {canSeeOnlineStatus() && !isUnmatched && !isGroupRow ? (
-            <OnlineDot userId={item.participant.id} size="sm" />
-          ) : null}
-        </View>
-
-        <View style={styles.convContent}>
-          <View style={styles.convTopRow}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 6 }}>
-              <Text style={[styles.convName, isUnmatched && styles.convNameMuted, { flexShrink: 1 }]} numberOfLines={1}>
-                {item.participant.name}
-              </Text>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: theme.textSecondary, borderWidth: 1, borderColor: theme.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }} testID="chat-row-tag">
-                {chatRowTag(item as any, isHostMode)}
-              </Text>
-            </View>
-            <Text style={[styles.convTime, hasUnread && styles.convTimeUnread]}>
-              {formatTime(item.timestamp)}
-            </Text>
-          </View>
-
-          <View style={styles.convMidRow}>
-            {(() => {
-              const hasMessagingAccess = canAccessMessages(user || null);
-              const convUnlocked = canAccessConversation(user || null, item.id);
-              const showBlur = !hasMessagingAccess && !convUnlocked && !isNew;
-              if (showBlur) {
-                return (
-                  <View style={styles.blurredPreviewContainer}>
-                    <Text style={[styles.convPreview, styles.blurredPreviewText]} numberOfLines={1}>
-                      {item.lastMessage || 'Message content hidden'}
-                    </Text>
-                    <View style={styles.blurPreviewOverlay} />
-                  </View>
-                );
-              }
-              return (
-                <Text
-                  style={[styles.convPreview, isUnmatched && styles.convPreviewMuted]}
-                  numberOfLines={1}
-                >
-                  {isNew ? 'You matched! Say hello' : item.lastMessage}
-                </Text>
-              );
-            })()}
-            {hasUnread && !isUnmatched ? (
-              <View style={styles.unreadBadge}>
-                <Text style={styles.unreadBadgeText}>{item.unread}</Text>
-              </View>
-            ) : null}
-          </View>
-          {canSeeOnlineStatus() && !isGroupRow && isUserOnline(item.participant.id) && !isUnmatched ? (
-            <Text style={{ fontSize: 14, color: '#22C55E', marginTop: 2 }}>Online</Text>
-          ) : null}
-
-          {isUnmatched ? (
-            <View style={styles.convTagRow}>
-              <View style={styles.coldTag}>
-                <Feather name="send" size={9} color={theme.textFaint} />
-                <Text style={styles.coldTagText}>Direct</Text>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.convTagRow}>
-              {compatibility !== null ? (
-                <View style={styles.matchTag}>
-                  <Feather name="heart" size={9} color={palette.coral} />
-                  <Text style={styles.matchTagText}>{compatibility}% match</Text>
-                </View>
-              ) : null}
-              {convMatchType === 'super_interest' ? (
-                <View style={[styles.matchTag, { backgroundColor: 'rgba(255,215,0,0.12)' }]}>
-                  <Feather name="zap" size={9} color="#FFD700" />
-                  <Text style={[styles.matchTagText, { color: '#FFD700' }]}>Super message</Text>
-                </View>
-              ) : null}
-            </View>
-          )}
-
-          {isNew && !isUnmatched ? (
-            <View style={styles.iceRow}>
-              {ICE_BREAKERS.map((ib, i) => (
-                <Pressable
-                  key={i}
-                  style={styles.iceChip}
-                  onPress={() => sendIceBreaker(item, ib.text)}
-                >
-                  <Feather name={ib.icon} size={12} color={theme.textFaint} />
-                  <Text style={styles.iceChipText}>{ib.text}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      </Pressable>
-    );
+    const name = item.participant?.name || 'Unknown';
+    const tag = chatRowTag(item as any, isHostMode);
+    const context = isGroupRow
+      ? (item.memberCount ? 'Group chat · ' + item.memberCount + ' member' + (item.memberCount === 1 ? '' : 's') : 'Group chat')
+      : (item.listingTitle ? item.listingTitle : '');
+    const isSuper = item.matchType === 'super_interest' || !!item.isSuperInterest;
+    return specRow({
+      key: item.id,
+      onPress: () => navigateToChat(item),
+      avatar: item.participant?.photo,
+      name,
+      verifiedId: isGroupRow ? null : item.participant?.id,
+      time: item.timestamp ? formatTime(new Date(item.timestamp)) : '',
+      tag,
+      context,
+      preview: isSuper && !item.lastMessage ? 'Sent without a note' : (item.lastMessage || ''),
+      unread: item.unread || 0,
+      superPill: isSuper,
+      muted: !!item.muted || !!item.isMuted,
+    });
   };
 
   const navigateToInquiryChat = (group: Group) => {
@@ -944,35 +832,7 @@ export const MessagesScreen = () => {
 
     return (
       <View>
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }} testID="messages-segment-bar">
-          <Pressable
-            onPress={() => setInboxSegment('chats')}
-            style={{
-              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: inboxSegment === 'chats' ? '#FF5A4A' : '#FFFFFF',
-              borderWidth: 1, borderColor: inboxSegment === 'chats' ? '#FF5A4A' : '#E5E7EB',
-            }}
-            testID="messages-tab-chats"
-          >
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Chats</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setInboxSegment('requests')}
-            style={{
-              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
-              backgroundColor: inboxSegment === 'requests' ? '#FF5A4A' : '#FFFFFF',
-              borderWidth: 1, borderColor: inboxSegment === 'requests' ? '#FF5A4A' : '#E5E7EB',
-            }}
-            testID="messages-tab-requests"
-          >
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Requests</Text>
-            {superRequests.length > 0 ? (
-              <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: inboxSegment === 'requests' ? '#111111' : '#FFE9E6', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: inboxSegment === 'requests' ? '#FFFFFF' : '#111111' }}>{superRequests.length}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-        </View>
+        <FilterChips value={chip} onChange={(v) => { setChip(v); setInboxSegment(v === 'super' ? 'requests' : 'chats'); }} superCount={superRequests.length} />
         {inboxSegment === 'requests' ? (
           <SuperMessageRequestsPanel
             requests={superRequests}
@@ -985,7 +845,7 @@ export const MessagesScreen = () => {
             }}
           />
         ) : null}
-        {inboxSegment === 'chats' && showAI ? (
+        {false && inboxSegment === 'chats' && showAI ? (
           <Pressable
             style={styles.aiConvRow}
             onPress={handleAIAssistantPress}
@@ -1040,7 +900,7 @@ export const MessagesScreen = () => {
         {showInquiries ? (
           <>
             <View style={styles.sectionLabelWrap}>
-              <Text style={styles.sectionLabelText}>YOUR GROUPS</Text>
+              {null}
             </View>
             {inquiryGroups.map(g => renderInquiryItem(g))}
           </>
@@ -1048,7 +908,7 @@ export const MessagesScreen = () => {
         {showMatches ? (
           <>
             <View style={styles.sectionLabelWrap}>
-              <Text style={styles.sectionLabelText}>NEW MATCHES</Text>
+              {null}
             </View>
             <ScrollView
               horizontal
@@ -1190,6 +1050,15 @@ export const MessagesScreen = () => {
     if (chatFilter !== 'all') {
       convs = convs.filter(c => getConvType(c) === chatFilter);
     }
+    if (chip === 'super') return [];
+    if (chip !== 'all') {
+      convs = convs.filter(c => {
+        const tag = chatRowTag(c as any, isHostMode);
+        if (chip === 'group') return tag === 'Group' || getConvType(c) === 'groups';
+        if (chip === 'host') return tag === 'Host' || tag === 'Renter';
+        return tag === 'Roommate';
+      });
+    }
     return convs;
   })();
 
@@ -1205,7 +1074,7 @@ export const MessagesScreen = () => {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
-        title={isHostMode ? 'Renter Chats' : 'Messages'}
+        title="Messages"
         role={isHostMode ? 'host' : 'renter'}
         hideSeparator
         rightActions={
@@ -1222,12 +1091,7 @@ export const MessagesScreen = () => {
                 onPress={() => (navigation as any).navigate('MyApartments')}
               />
             ) : null}
-            {!isHostMode ? (
-              <HeaderIconButton
-                icon="edit-2"
-                onPress={handleCompose}
-              />
-            ) : null}
+
           </>
         }
       />
@@ -1278,7 +1142,7 @@ export const MessagesScreen = () => {
             <Feather name="search" size={14} color={theme.textFaint} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search conversations..."
+              placeholder="Search conversations"
               placeholderTextColor={theme.textFaint}
               value={searchQuery}
               onChangeText={handleSearchChange}
@@ -1656,9 +1520,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   convRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    alignItems: 'center',
+    minHeight: 84,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 14,
     borderBottomWidth: 1,
     borderBottomColor: theme.borderFaint,
@@ -1671,9 +1536,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexShrink: 0,
   },
   convAvatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1738,7 +1603,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontStyle: 'italic',
   },
   unreadBadge: {
-    backgroundColor: palette.coral,
+    backgroundColor: '#111111',
     borderRadius: 12,
     minWidth: 22,
     height: 22,
@@ -1750,7 +1615,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   unreadBadgeText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#111111',
+    color: '#FFFFFF',
   },
   convTagRow: {
     flexDirection: 'row',

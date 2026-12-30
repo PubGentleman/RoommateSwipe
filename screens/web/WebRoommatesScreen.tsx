@@ -1,3 +1,5 @@
+import { supabase } from '../../lib/supabase';
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
 import { canAccessRoute, resolveAppRole } from '../../utils/roleAccess';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -33,6 +35,10 @@ import { formatRoommateMoveIn } from '../../utils/formatMoveInDate';
 import { nameWithAge, renterAgeForViewer } from '../../utils/ageDisplay';
 import { isInvalidAuthError } from '../../utils/authErrors';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
+import { RenterGenderPrefControl } from '../../components/SharedLivingGenderPrefControl';
+import { filterRoommateCandidateIds } from '../../services/roommateGenderFilter';
+import { withGenderOptIn } from '../../utils/genderPreferenceOptIn';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { getRhomeColors } from '../../theme/rhomeTokens';
 import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
 import { roommateTagIcon } from '../../theme/cardDesignA1R1';
@@ -49,6 +55,9 @@ import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompl
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
 import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionModal';
 import { recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved, qmHabitFromTags } from '../../utils/quickMatchQuestions';
+import { placeBoostedFairly } from '../../utils/boostRotation';
+import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { recordProfileCardView } from '../../services/profileBoostGrantsService';
 
 type RoommateCard = {
   id: string;
@@ -191,7 +200,7 @@ function mapToCard(p: any): RoommateCard {
     tags,
     verified,
     // Same predicate discoverService uses to rotate boosted profiles to the front of the deck.
-    boosted: Array.isArray(p.boost) && p.boost.some((b: any) => b?.is_active && new Date(b.expires_at) > new Date()),
+    boosted: p.profileBoostLive === true || (Array.isArray(p.boost) && p.boost.some((b: any) => b?.is_active && new Date(b.expires_at) > new Date())),
     alsoHosting: p.also_hosting === true,
     moveInDate: profile.move_in_date || p.move_in_date || profile.moveInDate || p.moveInDate || undefined,
     profileRow: profile,
@@ -224,12 +233,20 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const [piCard, setPiCard] = useState<RoommateCard | null>(null);
   const Wrap: React.ComponentType<any> = embedded ? React.Fragment : WebPage;
   const navigation = useNavigation<any>();
-  const { user } = useAuth();
+  const { user, applyLocalProfileData } = useAuth();
   const { guard: guardProfileGate, gateModal } = useWebProfileGate();
   const { width } = useWindowDimensions();
   const cols = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
 
   const [cards, setCards] = useState<RoommateCard[]>([]);
+  // CTO-66: live profile boosts from the server, for placement and the Boosted badge.
+  const [liveBoosts, setLiveBoosts] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    fetchLiveProfileBoostUserIds().then((ids) => { if (alive) setLiveBoosts(ids); }).catch(() => {});
+    return () => { alive = false; };
+  }, [user?.id, cards]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -251,11 +268,43 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const [withPhotoOnly, setWithPhotoOnly] = useState(false);
   // Elite advanced filters (only shown while the paid renter plans are ON).
   const [petFilters, setPetFilters] = useState<PetFilterKey[]>([]);
+  const [genderPref, setGenderPref] = useState<string>('any');
+  const [genderAllowedIds, setGenderAllowedIds] = useState<Set<string> | null>(null);
   const [scheduleFilters, setScheduleFilters] = useState<ScheduleFilterKey[]>([]);
   const [budgetCap, setBudgetCap] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const verificationStatuses = useVerificationStatuses(useMemo(() => cards.map((c) => c.id), [cards]));
   const verifiedFilterAllowed = verifiedFilterAllowedForRenter();
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    fetchMyProfileRow().then(({ data }) => {
+      if (cancelled || !data) return;
+      const pref = (data as any).gender_filter_opt_in === true && (data as any).household_gender_preference ? String((data as any).household_gender_preference) : 'any';
+      setGenderPref(pref);
+    });
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  const handleGenderPrefChange = useCallback(async (next: string) => {
+    setGenderPref(next);
+    if (!user?.id) return;
+    await supabase.from('profiles').update(withGenderOptIn({ household_gender_preference: next }) as any).eq('user_id', user.id);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || cards.length === 0) {
+      setGenderAllowedIds(null);
+      return;
+    }
+    let cancelled = false;
+    filterRoommateCandidateIds(cards.map((c) => c.id), { viewerPref: genderPref }).then((res) => {
+      if (cancelled) return;
+      if (res.ok) setGenderAllowedIds(res.allowed);
+    });
+    return () => { cancelled = true; };
+  }, [user?.id, cards, genderPref]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set()); // passed or blocked this session
@@ -344,6 +393,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       if (verifiedOnly && verifiedFilterAllowed && !isVerifiedStatus(verificationStatuses[c.id])) return false;
       if (withPhotoOnly && !c.photo) return false;
       if (!passesAdvancedFilters(c.profileRow, { pets: petFilters, schedule: scheduleFilters })) return false;
+      if (genderAllowedIds && !genderAllowedIds.has(c.id)) return false;
       if (!isNaN(cap) && cap > 0 && c.budgetMin && c.budgetMin > cap) return false;
       if (windowMs) {
         if (!c.moveInDate) return false;
@@ -355,27 +405,36 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       return true;
     });
     if (sort === 'match') {
-      list = [...list].sort((a, b) => b.match - a.match);
-      // Elite priority placement survives the Best Match sort (moves up a few places; nobody new is added).
+      // CTO-66: keep the smart deck order from getSwipeDeck (Pi rerank included) instead of re-sorting by score,
+      // then place boosted profiles after it, capped at ~1 in 3 slots. Scores are not changed.
       list = promotePriority(list, (c) => !!c.priority && !c.boosted);
+      list = placeBoostedFairly(list, (c) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '');
     }
     else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
     else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters, browseCity]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters, browseCity, genderAllowedIds, liveBoosts, user?.id]);
 
   const advancedActiveCount =
     (verifiedOnly ? 1 : 0) +
     (withPhotoOnly ? 1 : 0) +
     (budgetCap ? 1 : 0) +
-    petFilters.length + scheduleFilters.length;
+    petFilters.length + scheduleFilters.length + (genderPref !== 'any' ? 1 : 0);
 
   const visible = filtered.filter((c) => !hiddenIds.has(c.id)).slice(0, visibleCount);
+  // CTO-66: record profile-card views for the cards on screen (server keeps one per viewer per person per ET day).
+  const visibleIdsKey = visible.map((c) => c.id).join(',');
+  useEffect(() => {
+    if (!user?.id || !visibleIdsKey) return;
+    for (const id of visibleIdsKey.split(',')) {
+      if (id && id !== user.id) recordProfileCardView(id).catch(() => {});
+    }
+  }, [user?.id, visibleIdsKey]);
   const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
     setSearch(''); if (citySearchRef.current) { setManualBrowseCity(undefined); citySearchRef.current = false; } setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any');
-    setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); setPetFilters([]); setScheduleFilters([]);
+    setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); setPetFilters([]); setScheduleFilters([]); void handleGenderPrefChange('any');
     setSort('match'); setVisibleCount(PAGE_SIZE);
   };
 
@@ -503,8 +562,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const renderRoommateCard = (c: RoommateCard, cardWidth: string, inSwipeDeck = false) => {
                 const chips = [
                   c.work || '',
-                  c.boosted ? 'BOOSTED' : '',
-                  c.boosted ? 'BOOSTED' : '',
                   c.genderLabel || '',
                 ].filter(Boolean);
                 const isLiked = likedIds.has(c.id);
@@ -550,6 +607,12 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                     <View style={s.cardPhotoTopLeft} pointerEvents="none">
                       <ListingTypeTag label="ROOMMATE" variant="photoDark" />
                     </View>
+                    {/* CTO-66: Boosted badge, second row top-left (spec 4), rendered once on the photo. */}
+                    {(c.boosted || liveBoosts.has(String(c.id))) ? (
+                      <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 4 }} pointerEvents="none">
+                        <BoostedBadge />
+                      </View>
+                    ) : null}
                     <View style={s.cardPhotoTopRight} pointerEvents="box-none">
                       {c.neighborhood ? (
                         <View style={s.cardHoodPill} pointerEvents="none">
@@ -780,8 +843,18 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   <Pressable key={k} onPress={() => setMoveInWindow(k)} style={[mrs.choice, moveInWindow === k && mrs.choiceOn]}><Text style={mrs.choiceText}>{MOVE_IN_LABELS[k]}</Text></Pressable>
                 ))}
               </View>
+              <View style={{ marginTop: 14 }}>
+                <RenterGenderPrefControl
+                  value={genderPref}
+                  onChange={handleGenderPrefChange}
+                  userId={user?.id}
+                  onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
+                  compact
+                  testIDPrefix='mobile-roommates-gender-pref'
+                />
+              </View>
               <View style={mrs.footer}>
-                <Pressable onPress={() => { setNeighborhood(''); setMoveInWindow('any'); setMaxBudget(null); }} style={mrs.reset}><Text style={mrs.resetText}>Reset</Text></Pressable>
+                <Pressable onPress={() => { setNeighborhood(''); setMoveInWindow('any'); setMaxBudget(null); void handleGenderPrefChange('any'); }} style={mrs.reset}><Text style={mrs.resetText}>Reset</Text></Pressable>
                 <Pressable onPress={() => setMobileFiltersOpen(false)} style={mrs.show}><Text style={mrs.showText}>Show roommates</Text></Pressable>
               </View>
             </View>
@@ -892,6 +965,15 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
 
           {showAdvanced ? (
             <View style={s.advancedPanel}>
+              <View style={{ marginBottom: 12 }}>
+                <RenterGenderPrefControl
+                  value={genderPref}
+                  onChange={handleGenderPrefChange}
+                  userId={user?.id}
+                  onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
+                  testIDPrefix="web-roommates-gender-pref"
+                />
+              </View>
               <View style={s.advRow}>
                 <Pressable style={s.toggleRow} testID="renter-verified-only" accessibilityRole="checkbox" aria-checked={verifiedOnly} onPress={() => { if (!verifiedFilterAllowed) { notify(VERIFIED_FILTER_ELITE_HINT); return; } if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } setVerifiedOnly((v) => !v); }}>
                   <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
@@ -1047,7 +1129,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 moveInFlex: qmHabitFromTags(viewerDb, 'moveInFlex') ?? null,
                 piChatLearningOptIn: user?.piChatLearningOptIn === true,
               };
-              const deck = piOrderSwipeDeck(filtered, {
+              const piDeck = piOrderSwipeDeck(filtered, {
                 viewer: piViewer,
                 excludeIds: exclude,
                 keepUserSort: sort !== 'match',
@@ -1055,6 +1137,10 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 skipSignals: piSkipSignals,
                 sessionSeed: piSessionSeedRef.current,
               });
+              // CTO-66: boost placement after the Pi ordering, ~1 in 3 slots, only in the default (Best Match) order.
+              const deck = sort === 'match'
+                ? placeBoostedFairly(piDeck, (c: any) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '')
+                : piDeck;
               const totalInDeck = piOrderSwipeDeck(filtered, {
                 viewer: piViewer,
                 excludeIds: hiddenIds,

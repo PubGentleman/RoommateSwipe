@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../../components/boost/BoostKit';
 'use no memo';
 import { fetchVerificationStatuses } from '../../services/verificationBadgeService';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
@@ -54,7 +55,9 @@ import { checkVerificationGate } from '../../utils/verificationGating';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { mapListingToProperty } from '../../services/listingService';
-import { applyBoostRotation } from '../../utils/boostRotation';
+import { applyBoostRotation, placeBoostedFairly } from '../../utils/boostRotation';
+import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { recordProfileCardView } from '../../services/profileBoostGrantsService';
 import { NEIGHBORHOOD_TRAINS } from '../../constants/transitData';
 import { trackImpression } from '../../services/boostImpressionService';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -108,6 +111,9 @@ import { QuickMatchQuestionPrompt } from '../../components/QuickMatchQuestionMod
 import { isQuickMatchPromptActive, recordQuickMatchSwipe, subscribeQuickMatchAnswerSaved, qmHabitFromTags } from '../../utils/quickMatchQuestions';
 import { displayNameOf } from '../../utils/displayName';
 import { genderDisplayLabel } from '../../constants/genderFieldCopy';
+import { filterRoommateCandidateIds } from '../../services/roommateGenderFilter';
+import { withGenderOptIn } from '../../utils/genderPreferenceOptIn';
+import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { createErrorHandler } from '../../utils/errorLogger';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { requestRenterPaywall } from '../../utils/renterPaywallEvents';
@@ -241,7 +247,7 @@ const RoommatesScreenInner = () => {
   const renterAccess = useRenterAccess();   // paid renter plans (Elite extras); inert while RENTER_PAYWALL_ENABLED is OFF
   const styles = createStyles(theme);
   const insightStyles = createInsightStyles(theme);
-  const { user, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
+  const { user, applyLocalProfileData, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { refreshUnreadCount } = useNotificationContext();
@@ -301,6 +307,7 @@ const RoommatesScreenInner = () => {
   const [showCityPrompt, setShowCityPrompt] = useState(false);
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [matchFilters, setMatchFilters] = useState<MatchFilters>({ ...DEFAULT_FILTERS });
+  const [genderPref, setGenderPref] = useState<string>('any');
   const [unfilteredCount, setUnfilteredCount] = useState(0);
   const [unfilteredProfiles, setUnfilteredProfiles] = useState<RoommateProfile[]>([]);
   const [showAISheet, setShowAISheet] = useState(false);
@@ -661,6 +668,10 @@ const RoommatesScreenInner = () => {
       setUnfilteredProfiles(profilesWithCompatibility);
 
       let filteredProfiles = applyFiltersToProfiles(profilesWithCompatibility, matchFilters);
+      if (user?.id && filteredProfiles.length > 0) {
+        const gRes = await filterRoommateCandidateIds(filteredProfiles.map((p: any) => p.id), { viewerPref: genderPref });
+        if (gRes.ok) filteredProfiles = filteredProfiles.filter((p: any) => gRes.allowed.has(p.id));
+      }
       // Elite "verified" filter: server-trusted phone/ID status only (services/verificationBadgeService).
       if (matchFilters.verifiedOnly && verifiedFilterAllowedForRenter()) {
         const vstat = await fetchVerificationStatuses(filteredProfiles.map((p: any) => p.id));
@@ -668,13 +679,16 @@ const RoommatesScreenInner = () => {
       }
 
       const userMap = profileUsers.size > 0 ? profileUsers : new Map(allUsers.map((u: any) => [u.id, u]));
+      // CTO-66: live profile boosts from the server (is_active AND expires_at > now()).
+      const liveProfileBoostIds = usedSupabase ? await fetchLiveProfileBoostUserIds().catch(() => new Set<string>()) : new Set<string>();
 
       const byCompatibility = (a: typeof filteredProfiles[0], b: typeof filteredProfiles[0]) =>
         (b.compatibility || 0) - (a.compatibility || 0);
 
       const isBoostedProfile = (p: typeof filteredProfiles[0]) => {
+        if (liveProfileBoostIds.has(String(p.id)) || (p as any).profileBoostLive === true) return true;
         const u = userMap.get(p.id);
-        return u?.boostData?.isBoosted && u?.boostData?.boostExpiresAt && !isBoostExpired(String(u.boostData.boostExpiresAt));
+        return !!(u?.boostData?.isBoosted && u?.boostData?.boostExpiresAt && !isBoostExpired(String(u.boostData.boostExpiresAt)));
       };
 
       const boosted = filteredProfiles.filter(isBoostedProfile).sort(byCompatibility);
@@ -705,7 +719,10 @@ const RoommatesScreenInner = () => {
       );
       
       sortedProfiles.forEach(p => validateProfileDataConsistency(p));
-      setProfiles(sortedProfiles);
+      // CTO-66: boost placement runs AFTER the filters and the Pi ordering, capped at ~1 in 3 slots.
+      const placedProfiles = placeBoostedFairly(sortedProfiles, isBoostedProfile, user?.id ?? '')
+        .map((p: any) => ({ ...p, profileBoostLive: isBoostedProfile(p) }));
+      setProfiles(placedProfiles);
       if (usedSupabase) {
         // "Best match today" used to read match_scores, a table nothing fills (2 rows ever), so the card never appeared.
         const best = bestMatchFromDeck(sortedProfiles.map((p: any) => p._deckRow).filter(Boolean));
@@ -802,13 +819,20 @@ const RoommatesScreenInner = () => {
   }, [viewUserId, isLoading, user?.id]);
 
   const currentProfile = profiles[currentIndex];
+  // CTO-66: record a profile-card view (server dedupes to once per viewer per person per ET day) so boost stats are real.
+  const currentProfileId = currentProfile?.id;
+  useEffect(() => {
+    if (user?.id && currentProfileId && currentProfileId !== user.id) {
+      recordProfileCardView(String(currentProfileId)).catch(() => {});
+    }
+  }, [user?.id, currentProfileId]);
   const nextProfile = profiles[currentIndex + 1];
   const currentProfileUser = currentProfile ? profileUsers.get(currentProfile.id) : null;
   
   const isBoostActive = currentProfileUser?.boostData?.isBoosted && currentProfileUser?.boostData?.boostExpiresAt
     ? !isBoostExpired(String(currentProfileUser.boostData.boostExpiresAt))
     : false;
-  const isBoosted = isBoostActive;
+  const isBoosted = isBoostActive || (currentProfile as any)?.profileBoostLive === true;
   const subscriptionPlan = currentProfileUser?.subscription?.plan || 'basic';
   
   const canSeeOnlineStatus = () => {
@@ -1317,6 +1341,23 @@ const RoommatesScreenInner = () => {
 
   const composedGesture = Gesture.Exclusive(pan, tap);
 
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    fetchMyProfileRow().then(({ data }) => {
+      if (cancelled || !data) return;
+      const pref = (data as any).gender_filter_opt_in === true && (data as any).household_gender_preference ? String((data as any).household_gender_preference) : 'any';
+      setGenderPref(pref);
+    });
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  const handleGenderPrefChange = useCallback(async (next: string) => {
+    setGenderPref(next);
+    if (!user?.id) return;
+    await supabase.from('profiles').update(withGenderOptIn({ household_gender_preference: next }) as any).eq('user_id', user.id);
+  }, [user?.id]);
+
   const handleApplyFilters = async (newFilters: MatchFilters) => {
     setMatchFilters(newFilters);
     setShowFilterSheet(false);
@@ -1740,6 +1781,10 @@ const RoommatesScreenInner = () => {
           onClose={() => setShowCityPicker(false)}
         />
         <RoommateFilterSheet
+        genderPref={genderPref}
+        onGenderPrefChange={handleGenderPrefChange}
+        userId={user?.id}
+        onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
           visible={showFilterSheet}
           onClose={() => setShowFilterSheet(false)}
           onApply={handleApplyFilters}
@@ -2202,9 +2247,8 @@ const RoommatesScreenInner = () => {
             ) : null}
 
             {isBoosted ? (
-              <View style={styles.boostedBadge} accessibilityLabel="Boosted profile">
-                <Feather name="zap" size={12} color="#fff" />
-                <Text style={styles.boostedBadgeText}>Boosted</Text>
+              <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 10 }} pointerEvents="none">
+                <BoostedBadge />
               </View>
             ) : null}
 

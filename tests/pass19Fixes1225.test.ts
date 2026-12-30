@@ -108,7 +108,7 @@ describe('Fix 2: group shortlist aggregated by group_id', () => {
 describe('Fix 3: Explore map focused marker', () => {
   it('OSM pins use inline HTML with the real coral color, never the literal "palette.coral" or default PNG icons', () => {
     const html = osmPinHtml({ label: '$2,000' }, '#FF5A4A');
-    expect(html).toContain('background:#FF5A4A');
+    expect(html).toContain('background:#FFFFFF');
     expect(html).not.toContain('palette.coral');
     expect(html).toContain('$2,000');
     const focused = osmPinHtml({ label: '$2,000', focused: true, popup: 'Sunny Williamsburg · $2,000/mo' }, '#FF5A4A');
@@ -123,7 +123,7 @@ describe('Fix 3: Explore map focused marker', () => {
 
   it('Explore marks the focused listing pin and looks it up beyond the filtered list', () => {
     const explore = read('screens/web/WebExploreScreen.tsx');
-    expect(explore).toContain('focused: true, popup');
+    expect(explore).toContain('focused: true, selected: true, popup');
     expect(explore).toContain('(listings as any[]).find((x: any) => x.id === focusListingId)');
   });
 });
@@ -226,7 +226,7 @@ describe('Fix 6 + 8 + 9 + 10: polish', () => {
     expect(explore).toContain("hubScope === 'whole' ? 'Whole Apartments'");
     // 08-filters (Dec 29): room type lives in the shared Places filters sheet.
     expect(explore).toContain('<PlacesFiltersPanel');
-    expect(explore).toContain('placeholder={compactMobile ? "Search NYC rooms" : isNarrow ? "Search NYC" : "Search neighborhoods or areas"}');
+    expect(explore).toContain('placeholder={PLACES_SEARCH_PLACEHOLDER}');
   });
 
   it('whole-unit listing detail says THE APARTMENT / ASK PI ABOUT THIS APARTMENT', () => {

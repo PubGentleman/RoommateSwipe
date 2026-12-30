@@ -33,7 +33,7 @@ export default function WebSharedMediaScreen() {
     if (!matchId) { setErr('No conversation selected'); setLoading(false); return; }
     setLoading(true); setErr(null);
     try {
-      const data = await getConversationMedia(matchId);
+      const data = await getConversationMedia(matchId, route?.params?.groupId);
       setItems(data || []);
     } catch (e: any) {
       setErr(e?.message || 'Could not load shared media');

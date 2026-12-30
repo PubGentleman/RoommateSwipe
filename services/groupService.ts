@@ -509,6 +509,17 @@ export async function joinGroup(userId: string, groupId: string) {
   return data as any;
 }
 
+/**
+ * CTO-63: Leave Inquiry. Marks the caller as left; when no renter remains, or the admin is the sole member,
+ * the server archives the inquiry instead of deleting it. Returns 'left' or 'archived'.
+ */
+export async function leaveInquiry(groupId: string): Promise<'left' | 'archived'> {
+  if (!groupId) throw new Error('Missing inquiry');
+  const { data, error } = await supabase.rpc('leave_inquiry', { p_group_id: groupId });
+  if (error) throw new Error(error.message);
+  return data === 'archived' ? 'archived' : 'left';
+}
+
 export async function leaveGroup(userId: string, groupId: string): Promise<'deleted' | 'left'> {
   if (!userId) throw new Error('Not authenticated');
 

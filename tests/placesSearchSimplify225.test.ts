@@ -96,9 +96,9 @@ describe('map pin clustering', () => {
   });
 
   it('draws a coral numbered bubble', () => {
-    const html = clusterBubbleHtml(4, '#FF5A4A');
+    const html = clusterBubbleHtml(4);
     expect(html).toContain('>4<');
-    expect(html).toContain('#FF5A4A');
+    expect(html).toContain('#111111');
     expect(html).toContain('border-radius:50%');
   });
 });

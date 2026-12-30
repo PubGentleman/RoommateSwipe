@@ -42,7 +42,7 @@ describe('CTO-221 full-screen chat', () => {
   it('starts the safety reminder as one line and keeps expansion and persistent dismissal', () => {
     const s = read('components/SafeChatReminder.tsx');
     expect(s).toContain('useState(false)');
-    expect(s).toContain('numberOfLines={1} ellipsizeMode="tail"');
+    expect(s).toContain('numberOfLines={2}');
     expect(s).toContain('setExpanded((v) => !v)');
     expect(s).toContain('SAFE_CHAT_LINES.map');
     expect(s).toContain('onPress={onDismiss}');

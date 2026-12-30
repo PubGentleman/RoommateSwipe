@@ -300,19 +300,20 @@ describe('e) server enforcement: who liked you, undo, read receipts', () => {
 });
 
 describe('f) web chat read receipts', () => {
-  it('Read / Sent on my own 1:1 messages, Elite only, only while ON', () => {
+  it('Read / Sent on my own 1:1 messages, free for everyone (CTO-63)', () => {
     const web = src('screens/web/WebChatScreen.tsx');
     expect(web).toMatch(/webReceiptsVisible\(RENTER_PAYWALL_ENABLED, !!chatGroupId, renterAccess\.loading, renterAccess\.eliteLocked\('read_receipts'\)\)/);
-    expect(web).toMatch(/showReceipts && isMe && !m\.id\.startsWith\('temp-'\)/);
+    expect(web).toMatch(/receiptShown/);
     expect(web).toMatch(/subscribeToMessageReads\(matchId/);
     expect(src('services/messageService.ts')).toMatch(/event: 'UPDATE', schema: 'public', table: 'messages'/);
   });
   it('visibility rule and read detection', async () => {
     const { webReceiptsVisible, isMessageRead, WebReadReceipt } = await import('../components/renterPaywall/WebReadReceipt');
-    expect(webReceiptsVisible(false, false, false, false)).toBe(false);
+    // CTO-63 (Dec 11): read receipts are free, so they show even while the renter paywall switch is OFF.
+    expect(webReceiptsVisible(false, false, false, false)).toBe(true);
     expect(webReceiptsVisible(true, true, false, false)).toBe(false);
     expect(webReceiptsVisible(true, false, true, false)).toBe(false);
-    expect(webReceiptsVisible(true, false, false, true)).toBe(false);
+    expect(webReceiptsVisible(true, false, false, true)).toBe(true); // free for everyone
     expect(webReceiptsVisible(true, false, false, false)).toBe(true);
     expect(isMessageRead({ read: false, read_at: null })).toBe(false);
     expect(isMessageRead({ read_at: '2026-12-15T05:00:00Z' })).toBe(true);

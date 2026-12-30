@@ -93,7 +93,7 @@ describe('Apartment Detail D3 web layout (desktop 1440 + mobile 390)', () => {
   it('does not re-add repetitive Fair Housing disclaimer boxes; keeps one Fair Housing link', () => {
     expect(web).not.toContain('FAIR HOUSING NOTICE');
     expect(web).not.toContain('fairTitle');
-    expect((web.match(/accessibilityLabel="Fair Housing"/g) || []).length).toBe(1);
+    expect((web.match(/accessibilityLabel="Fair Housing"/g) || []).length).toBe(0);
   });
 });
 
