@@ -1,5 +1,6 @@
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React from 'react';
+import { isExistingSignupError, setAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -80,6 +81,7 @@ export default function WebSignUpScreen() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [role, setRole] = React.useState('renter');
   const [busy, setBusy] = React.useState(false);
+  const [existingAccount, setExistingAccount] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const onContinue = async () => {
@@ -87,6 +89,7 @@ export default function WebSignUpScreen() {
     setNameErrors(fieldErrors);
     const problem = validateSignup({ firstName, lastName, email, password, birthday });
     setFormError(null);
+    setExistingAccount(false);
     if (problem) {
       // Name problems are shown inline under each name box; show other problems inline (no browser alert).
       if (!fieldErrors.firstName && !fieldErrors.lastName) setFormError(problem);
@@ -111,9 +114,19 @@ export default function WebSignUpScreen() {
       }
       // Renters: RootNavigator auto-routes to the intent picker (WhatAreYouLookingFor) once user is loaded.
     } catch (e: any) {
+      setExistingAccount(isExistingSignupError(e));
       setFormError(formatAuthErrorMessage(e, SIGNUP_BUSY_MESSAGE));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const goToExistingAccount = (destination: 'Login' | 'WebForgotPassword') => {
+    try {
+      setAuthEmailPrefill(email);
+      navigation.navigate(destination as any);
+    } catch {
+      notify('Could not open that page. Please try again.');
     }
   };
 
@@ -251,6 +264,16 @@ export default function WebSignUpScreen() {
             {formError ? (
               <View accessibilityRole="alert" style={{ marginBottom: 12, padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
                 <Text style={{ color: '#DC2626', fontSize: 14, fontWeight: '600' }}>{formError}</Text>
+                {existingAccount ? (
+                  <View testID="signup-existing-account-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 10 }}>
+                    <Pressable accessibilityRole="link" onPress={() => goToExistingAccount('Login')}>
+                      <Text style={{ color: AA.primaryText, fontSize: 14, fontWeight: '700' }}>Log in</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="link" onPress={() => goToExistingAccount('WebForgotPassword')}>
+                      <Text style={{ color: AA.primaryText, fontSize: 14, fontWeight: '700' }}>Reset password</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
               </View>
             ) : null}
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />

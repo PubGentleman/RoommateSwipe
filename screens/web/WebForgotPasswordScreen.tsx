@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { takeAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
+import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { WebAuthLayout, AuthTitle, AuthSub, AuthLabel, AuthInput, AuthError, AuthButton, AuthLink } from '../../components/auth/AuthD3';
 import { supabase } from '../../lib/supabase';
 import { isValidEmailFormat } from '../../utils/signupValidation';
@@ -11,6 +13,14 @@ export default function WebForgotPasswordScreen() {
   const [email, setEmail] = useState<string>(() => (typeof route?.params?.email === 'string' ? route.params.email : ''));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useFocusEffect(React.useCallback(() => {
+    const prefilled = takeAuthEmailPrefill();
+    if (prefilled) {
+      setEmail(prefilled);
+      setErrorMsg(null);
+    }
+  }, []));
+
   const trimmed = email.trim();
   const validEmail = isValidEmailFormat(trimmed);
 
@@ -29,6 +39,8 @@ export default function WebForgotPasswordScreen() {
       );
       if (error) { setErrorMsg(error.message); return; }
       try { navigation.navigate('WebResetEmailSent', { email: trimmed }); } catch { /* no-op */ }
+    } catch (e) {
+      setErrorMsg(formatAuthErrorMessage(e, 'Could not send a reset link. Please try again.'));
     } finally {
       setBusy(false);
     }

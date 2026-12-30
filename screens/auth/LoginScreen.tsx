@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import { palette } from '../../constants/tokens';
+import { INVALID_LOGIN_MESSAGE, isInvalidLoginError } from '../../utils/authRecoveryGuidance';
 type AuthView = 'login' | 'signup' | 'forgot' | 'resetSent' | 'verification';
 
 import WebLoginScreen from '../web/WebLoginScreen';
@@ -46,7 +47,15 @@ export const LoginScreen = () => {
   const [pendingEmail, setPendingEmail] = useState('');
 
   if (authView === 'signup') {
-    return <SignUpFlow onBackToLogin={() => setAuthView('login')} />;
+    return <SignUpFlow
+        onBackToLogin={() => setAuthView('login')}
+        onExistingAccount={(existingEmail, destination) => {
+          setEmail(existingEmail);
+          setPassword('');
+          setError('');
+          setAuthView(destination);
+        }}
+      />;
   }
 
   if (authView === 'verification') {
@@ -62,6 +71,7 @@ export const LoginScreen = () => {
   if (authView === 'forgot') {
     return (
       <ForgotPasswordScreen
+        initialEmail={email}
         onResetSent={(sentEmail) => { setPendingEmail(sentEmail); setAuthView('resetSent'); }}
         onBackToLogin={() => setAuthView('login')}
       />
@@ -87,8 +97,8 @@ export const LoginScreen = () => {
       await login(email.trim().toLowerCase(), password);
     } catch (err: any) {
       const msg = (err?.message || '').toLowerCase();
-      if (msg.includes('invalid login credentials') || msg.includes('invalid email or password')) {
-        setError('Invalid email or password');
+      if (isInvalidLoginError(err)) {
+        setError(INVALID_LOGIN_MESSAGE);
       } else if (msg.includes('email not confirmed')) {
         setPendingEmail(email.trim().toLowerCase());
         setAuthView('verification');

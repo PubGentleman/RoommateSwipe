@@ -4,15 +4,17 @@ import { Platform } from 'react-native';
 import { ScreenKeyboardAwareScrollView } from '../../components/ScreenKeyboardAwareScrollView';
 import { NativeAuthLayout, AuthTitle, AuthSub, AuthLabel, AuthInput, AuthNotice, AuthButton, AuthLink } from '../../components/auth/AuthD3';
 import { supabase } from '../../lib/supabase';
+import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 
 interface Props {
   onResetSent: (email: string) => void;
+  initialEmail?: string;
   onBackToLogin: () => void;
 }
 
-export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLogin }) => {
+export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLogin, initialEmail }) => {
   if (Platform.OS === 'web') return <WebForgotPasswordScreen />;
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail || '');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -25,12 +27,19 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ onResetSent, onBackToLog
     }
     setIsLoading(true);
     try {
-      await supabase.auth.resetPasswordForEmail(trimmed, {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(trimmed, {
         redirectTo: 'rhome://auth/reset-password',
       });
-    } catch {}
-    setIsLoading(false);
-    onResetSent(trimmed);
+      if (resetError) {
+        setError(formatAuthErrorMessage(resetError, 'Could not send a reset link. Please try again.'));
+        return;
+      }
+      onResetSent(trimmed);
+    } catch {
+      setError('Could not send a reset link. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

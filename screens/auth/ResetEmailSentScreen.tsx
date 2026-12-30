@@ -21,11 +21,15 @@ export const ResetEmailSentScreen: React.FC<Props> = ({ email, onBackToLogin }) 
 
   const handleResend = async () => {
     try {
-      await supabase.auth.resetPasswordForEmail(email, {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: 'rhome://auth/reset-password',
       });
-      setResendMessage('Reset email sent!');
-      setResendCooldown(60);
+      if (resetError) {
+        setResendMessage('Could not resend. Please try again.');
+      } else {
+        setResendMessage('Reset email sent!');
+        setResendCooldown(60);
+      }
     } catch {
       setResendMessage('Could not resend. Please try again.');
     }
