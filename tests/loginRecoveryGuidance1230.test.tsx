@@ -59,6 +59,11 @@ vi.mock('../components/OAuthProviderIcons', () => ({ OAuthProviderIcon: () => nu
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ theme: {}, isDark: false }) }));
 vi.mock('../contexts/ConfirmContext', () => ({ useConfirm: () => ({ alert: async () => {} }) }));
 vi.mock('../screens/web/WebForgotPasswordScreen', () => ({ default: () => null }));
+// Native reset requests now go through the device-bound PKCE helper.
+vi.mock('../utils/nativePasswordRecovery', async (importOriginal) => {
+  const actual: any = await importOriginal();
+  return { ...actual, requestNativePasswordReset: (...a: any[]) => h.reset(...a) };
+});
 vi.mock('../components/ScreenKeyboardAwareScrollView', () => ({ ScreenKeyboardAwareScrollView: 'ScrollView' }));
 vi.mock('../components/auth/AuthD3', () => ({
   NativeAuthLayout: 'Layout', AuthTitle: 'Title', AuthSub: 'Sub', AuthLabel: 'Label',
@@ -192,7 +197,7 @@ describe('native sign-in and password reset', () => {
     h.platform = 'ios';
     const onResetSent = vi.fn();
     const props = { onResetSent, onBackToLogin: () => {}, initialEmail: 'person@rhome.test' };
-    h.reset.mockResolvedValueOnce({ error: { message: 'Email rate limit exceeded' } });
+    h.reset.mockRejectedValueOnce(new Error('Email rate limit exceeded'));
     await button(render(ForgotPasswordScreen, props), 'Send Reset Link').onPress();
     expect(onResetSent).not.toHaveBeenCalled();
     let tree = render(ForgotPasswordScreen, props);
@@ -202,17 +207,17 @@ describe('native sign-in and password reset', () => {
     await button(tree, 'Send Reset Link').onPress();
     expect(onResetSent).not.toHaveBeenCalled();
 
-    h.reset.mockResolvedValueOnce({ error: null });
+    h.reset.mockResolvedValueOnce(undefined);
     tree = render(ForgotPasswordScreen, props);
     await button(tree, 'Send Reset Link').onPress();
     expect(onResetSent).toHaveBeenCalledWith('person@rhome.test');
-    expect(h.reset).toHaveBeenLastCalledWith('person@rhome.test', { redirectTo: 'rhome://auth/reset-password' });
+    expect(h.reset).toHaveBeenLastCalledWith('person@rhome.test');
   });
 
   it('reports a returned error when resending the native reset email', async () => {
     h.platform = 'android';
     const props = { email: 'person@rhome.test', onBackToLogin: () => {} };
-    h.reset.mockResolvedValueOnce({ error: { message: 'rate limit' } });
+    h.reset.mockRejectedValueOnce(new Error('rate limit'));
     await button(render(ResetEmailSentScreen, props), 'Resend Reset Email').onPress();
     await flush();
     const tree = render(ResetEmailSentScreen, props);
@@ -220,8 +225,10 @@ describe('native sign-in and password reset', () => {
   });
 
   it('recognizes only native recovery links', () => {
+    // Security fix: raw tokens in a reset link are rejected; only a PKCE code is accepted.
     expect(parseNativeRecoveryLink('rhome://auth/reset-password#access_token=a&refresh_token=b&type=recovery'))
-      .toEqual({ kind: 'session', accessToken: 'a', refreshToken: 'b' });
+      .toEqual({ kind: 'error' });
+    expect(parseNativeRecoveryLink('rhome://auth/reset-password?code=abc')).toEqual({ kind: 'code', code: 'abc' });
     expect(parseNativeRecoveryLink('rhome://auth/reset-password#error=access_denied&error_code=otp_expired'))
       .toEqual({ kind: 'error' });
     expect(parseNativeRecoveryLink('rhome://auth/reset-password#access_token=a&refresh_token=b&type=signup'))
