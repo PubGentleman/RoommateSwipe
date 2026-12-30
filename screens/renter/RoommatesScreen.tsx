@@ -2815,31 +2815,9 @@ const RoommatesScreenInner = () => {
                       Not available in the app yet
                     </ThemedText>
                   </Pressable>
-                  <Pressable
-                    style={[styles.vipModalButton, { backgroundColor: theme.primary, marginTop: Spacing.md }]}
-                    onPress={() => {
-                      setShowUndoUpgradeModal(false);
-                      navigation.navigate('Settings' as never);
-                    }}
-                  >
-                    <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                      Optional upgrades
-                    </ThemedText>
-                  </Pressable>
+              {/* CTO-69: removed the dead "Optional upgrades" button (it opened a Settings route that does not exist on native). */}
                 </>
-              ) : (
-                <Pressable
-                  style={[styles.vipModalButton, { backgroundColor: theme.primary }]}
-                  onPress={() => {
-                    setShowUndoUpgradeModal(false);
-                    navigation.navigate('Settings' as never);
-                  }}
-                >
-                  <ThemedText style={[Typography.h3, { color: theme.text }]}>
-                    Optional upgrades
-                  </ThemedText>
-                </Pressable>
-              )}
+              ) : null}
               <Pressable
                 style={[styles.vipModalButtonSecondary, { borderColor: theme.border }]}
                 onPress={() => setShowUndoUpgradeModal(false)}

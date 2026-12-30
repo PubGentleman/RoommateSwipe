@@ -784,7 +784,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
     }
     suggestions.push({ label: 'Show Pet Friendly only', icon: 'heart', filters: { petFriendly: true } });
     if (savedCount && savedCount > 0) {
-      suggestions.push({ label: `Compare your ${savedCount} saved listing${savedCount !== 1 ? 's' : ''}`, icon: 'heart', filters: { __navigate: 'SavedListings' } });
+      suggestions.push({ label: `Compare your ${savedCount} saved listing${savedCount !== 1 ? 's' : ''}`, icon: 'heart', filters: { __navigate: 'Saved' } });
     }
 
     const contextLine = buildExploreFilterLine({

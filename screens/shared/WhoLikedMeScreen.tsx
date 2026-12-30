@@ -30,7 +30,8 @@ const WhoLikedMeScreenInner = () => {
   const plan = user?.subscription?.plan || 'basic';
   // See who liked you is an Elite extra (FINAL split); while the paid plans are ON, Elite comes from the server.
   const renterAccess = useRenterAccess();
-  const canReveal = plan === 'elite' || (RENTER_PAYWALL_ENABLED && renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
+  // CTO-69: while renter paid plans are off nobody is blurred.
+  const canReveal = !RENTER_PAYWALL_ENABLED || plan === 'elite' || (renterAccess.access.gated && !renterAccess.eliteLocked('see_who_liked'));
 
   useEffect(() => {
     loadLikers();

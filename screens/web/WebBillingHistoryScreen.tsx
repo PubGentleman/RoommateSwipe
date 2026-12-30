@@ -170,6 +170,8 @@ export default function WebBillingHistoryScreen() {
                 </View>
                 <Feather name="credit-card" size={22} color={H.primary} />
               </View>
+              {/* CTO-69: free renters have no plan to upgrade or compare (renter paid plans are off). */}
+              {!(!isHost && isFreePlan) ? (
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <Pressable
                   onPress={() => {
@@ -198,6 +200,7 @@ export default function WebBillingHistoryScreen() {
                   <Text style={[s.planBtnText, { color: BLUE }]}>Compare plans</Text>
                 </Pressable>
               </View>
+              ) : null}
             </Card>
           </Section>
 

@@ -55,6 +55,8 @@ import WebAgentChatScreen from '../screens/web/agent/WebAgentChatScreen';
 import WebAgentAIPairingScreen from '../screens/web/agent/WebAgentAIPairingScreen';
 import WebAgentOnboardingScreen from '../screens/web/agent/WebAgentOnboardingScreen';
 import AgentToolsComingSoonScreen from '../screens/shared/AgentToolsComingSoonScreen';
+import WebAgentSettingsScreen from '../screens/web/agent/WebAgentSettingsScreen';
+import LicenseVerificationRoute from '../screens/shared/LicenseVerificationRoute';
 // Preview: agent dashboard / group detail / revenue / settings are hidden behind a coming-soon page (Errol, Nov 30 2026).
 import WebAgentTopAgentScreen from '../screens/web/agent/WebAgentTopAgentScreen';
 import WebCompanyDashboardScreen from '../screens/web/company/WebCompanyDashboardScreen';
@@ -214,6 +216,7 @@ const WebBrowseRenterGroupsScreen = gateScreen(WebBrowseRenterGroupsScreenImpl, 
 const WebRenterProfileDetailScreen = gateScreen(WebRenterProfileDetailScreenImpl, HOST_RENTER_BROWSE_ENABLED, RENTER_BROWSE_OFF_COPY);
 
 export type RootStackParamList = {
+  LicenseVerification: undefined;
   WebAdmin: undefined;
   WebApplications: undefined;
   WebPrivacyPolicy: undefined;
@@ -571,7 +574,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebAgentShortlists" component={signedOutScreen('WebAgentShortlists', WebAgentShortlistsScreen)} />
             <Stack.Screen name="WebAgentBrowseRenters" component={signedOutScreen('WebAgentBrowseRenters', WebAgentBrowseRentersScreen)} />
             <Stack.Screen name="WebAgentChat" component={signedOutScreen('WebAgentChat', WebAgentChatScreen)} />
-            <Stack.Screen name="WebAgentSettings" component={signedOutScreen('WebAgentSettings', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebAgentSettings" component={signedOutScreen('WebAgentSettings', WebAgentSettingsScreen)} />
             <Stack.Screen name="WebAgentAIPairing" component={signedOutScreen('WebAgentAIPairing', WebAgentAIPairingScreen)} />
             <Stack.Screen name="WebAgentGroupDetail" component={signedOutScreen('WebAgentGroupDetail', AgentToolsComingSoonScreen)} />
             <Stack.Screen name="WebAgentOnboarding" component={signedOutScreen('WebAgentOnboarding', WebAgentOnboardingScreen)} />
@@ -658,6 +661,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebNewPassword" component={signedOutScreen('WebNewPassword', WebNewPasswordScreen)} />
             <Stack.Screen name="WebResetEmailSent" component={signedOutScreen('WebResetEmailSent', WebResetEmailSentScreen)} />
             <Stack.Screen name="WebPrivacySecurity" component={signedOutScreen('WebPrivacySecurity', WebPrivacySecurityScreen)} />
+            <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} />
             <Stack.Screen name="WebAboutInApp" component={signedOutScreen('WebAboutInApp', WebAboutInAppScreen)} />
             <Stack.Screen name="WebCompanyGroupInvite" component={signedOutScreen('WebCompanyGroupInvite', AgentToolsComingSoonScreen)} />
             <Stack.Screen name="WebHostBrowseRenters" component={signedOutScreen('WebHostBrowseRenters', WebHostBrowseRentersScreen)} />
@@ -904,7 +908,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebAgentShortlists" component={roleScreen('WebAgentShortlists', WebAgentShortlistsScreen)} />
             <Stack.Screen name="WebAgentBrowseRenters" component={roleScreen('WebAgentBrowseRenters', WebAgentBrowseRentersScreen)} />
             <Stack.Screen name="WebAgentChat" component={roleScreen('WebAgentChat', WebAgentChatScreen)} />
-            <Stack.Screen name="WebAgentSettings" component={roleScreen('WebAgentSettings', AgentToolsComingSoonScreen)} />
+            <Stack.Screen name="WebAgentSettings" component={roleScreen('WebAgentSettings', WebAgentSettingsScreen)} />
             <Stack.Screen name="WebAgentAIPairing" component={roleScreen('WebAgentAIPairing', WebAgentAIPairingScreen)} />
             <Stack.Screen name="WebAgentGroupDetail" component={roleScreen('WebAgentGroupDetail', AgentToolsComingSoonScreen)} />
             <Stack.Screen name="WebAgentOnboarding" component={roleScreen('WebAgentOnboarding', WebAgentOnboardingScreen)} />
@@ -999,6 +1003,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebNewPassword" component={WebNewPasswordScreen} />
             <Stack.Screen name="WebResetEmailSent" component={WebResetEmailSentScreen} />
             <Stack.Screen name="WebPrivacySecurity" component={WebPrivacySecurityScreen} />
+            <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} />
             <Stack.Screen name="WebAboutInApp" component={WebAboutInAppScreen} />
             <Stack.Screen name="WebCompanyGroupInvite" component={roleScreen('WebCompanyGroupInvite', AgentToolsComingSoonScreen)} />
             <Stack.Screen name="WebHostBrowseRenters" component={roleScreen('WebHostBrowseRenters', WebHostBrowseRentersScreen)} />

@@ -231,7 +231,7 @@ describe('Bug D: /login?redirect=<in-app path>', () => {
       const needle = screen + ": '" + p + "'";
       // Legal web screens are mapped via utils/legalRoutes getLegalLinkingScreens, spread into App.tsx.
       const viaLegalHelper = app.includes('...getLegalLinkingScreens(Platform.OS)') && getLegalLinkingScreens('web')[screen] === p;
-      expect(app.includes(needle) || viaLegalHelper || read('navigation/unlinkedWebScreenPaths.ts').includes(needle), screen + ' -> ' + p).toBe(true);
+      expect(app.includes(needle) || viaLegalHelper || read("navigation/unlinkedWebScreenPaths.ts").includes(needle) || read("navigation/unlinkedWebScreenPaths.ts").includes(screen + ": { path: '" + p + "'"), screen + ' -> ' + p).toBe(true);
     }
     expect(matchWebRoutePath('/settings')).toEqual({ screen: 'WebSettings' });
   });

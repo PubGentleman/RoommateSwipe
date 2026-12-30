@@ -10,7 +10,7 @@ import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSet
 import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
 import { MatchingExtrasSettingsCard } from '../../components/MatchingExtrasSettingsCard';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
+import { View, StyleSheet, Pressable, Image as RNImage, Modal, ScrollView, Text, TextInput, TouchableOpacity, Platform, Switch, Alert, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
 import { whatIDoLine } from '../../utils/matchingCore';
 import { PrivateImage as Image } from '../../components/PrivateImage';
 import { pickAvatar } from '../../utils/avatar';
@@ -65,7 +65,7 @@ type ProfileScreenNavigationProp = NativeStackNavigationProp<ProfileStackParamLi
 const AnimatedScrollView = Animated.ScrollView;
 
 import WebProfileScreen from '../web/WebProfileScreen';
-import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
+import { DELETION_COPY, deleteConfirmText, APPLE_MANAGE_SUBSCRIPTIONS_URL } from '../../constants/deletionCopy';
 import { nameWithAge, ownAgeOf } from '../../utils/ageDisplay';
 import { pluralLabel } from '../../utils/pluralize';
 export const ProfileScreen = () => {
@@ -119,7 +119,8 @@ export const ProfileScreen = () => {
     if (devTapTimer) clearTimeout(devTapTimer);
     if (newCount >= 5) {
       setDevTapCount(0);
-      navigateToSub('Diagnostic');
+      // CTO-69 Wave 2: the Diagnostic screen is for development builds and admins only.
+      if (__DEV__ || (user as any)?.role === 'admin') navigateToSub('Diagnostic');
       return;
     }
     setDevTapCount(newCount);
@@ -800,7 +801,7 @@ export const ProfileScreen = () => {
             ) : (
               <Pressable style={styles.rpAddBioPrompt} onPress={() => navigateToSub('ProfileQuestionnaire')}>
                 <Feather name="edit-2" size={14} color={palette.coral} />
-                <Text style={styles.rpAddBioText}>Add a bio to help roommates get to know you</Text>
+                <Text style={styles.rpAddBioText}>{user?.role === 'renter' && isSoloWholeApartmentMode(user) ? 'Add a bio for your profile' : 'Add a bio to help roommates get to know you'}</Text>
               </Pressable>
             )}
 
@@ -905,6 +906,7 @@ export const ProfileScreen = () => {
               </View>
             ) : null}
 
+            {!(user?.role === 'renter' && isSoloWholeApartmentMode(user)) ? (
             <View style={styles.rpCompatPreview}>
               <Text style={styles.rpCompatPreviewTitle}>Your Match Profile</Text>
               <Text style={styles.rpCompatPreviewSubtext}>How others see your compatibility score</Text>
@@ -921,6 +923,7 @@ export const ProfileScreen = () => {
                 </View>
               ) : null}
             </View>
+            ) : null}
           </View>
         ) : null}
 
@@ -1009,6 +1012,8 @@ export const ProfileScreen = () => {
           <MatchingExtrasSettingsCard />
           <PiLearningSettingsToggle ink={theme.text} muted={theme.textSecondary} />
           <View style={styles.settingsCard}>
+            {/* CTO-69: renters have no paid plans, so Payment and Compare Plans only show for hosts. */}
+            {isHost ? (<>
             <SettingsItem
               iconName="credit-card"
               iconColor="#C62F28"
@@ -1027,6 +1032,7 @@ export const ProfileScreen = () => {
               subtitle="Side-by-side feature comparison"
               onPress={() => navigateToSub('PlanComparison')}
             />
+            </>) : null}
             <SettingsItem
               iconName="file-text"
               iconColor="#C62F28"
@@ -1100,7 +1106,7 @@ export const ProfileScreen = () => {
                 onPress={() => navigateToSub('SearchIntent')}
               />
             ) : null}
-            {!isHost ? (
+            {!isHost && !(user?.role === 'renter' && isSoloWholeApartmentMode(user)) ? (
               <SettingsItem
                 iconName="sliders"
                 iconColor={palette.amber}
@@ -1296,7 +1302,7 @@ export const ProfileScreen = () => {
                 onPress={() => navigateToSub('MyReviews' as any)}
               />
             ) : null}
-            {!isHost ? (
+            {!isHost && !(user?.role === 'renter' && isSoloWholeApartmentMode(user)) ? (
               <SettingsItem
                 iconName="moon"
                 iconColor="#C62F28"
@@ -1329,6 +1335,74 @@ export const ProfileScreen = () => {
               subtitle="Blocked users, data, visibility"
               onPress={() => navigateToSub('PrivacySecurity')}
             />
+            {/* CTO-69 Wave 2: rows that were missing from the native Profile (existing SettingsItem styling). */}
+            {(Platform.OS as string) !== 'web' && !isHost ? (
+              <SettingsItem
+                iconName="heart"
+                iconColor={palette.coral}
+                iconBgColor="rgba(255,107,91,0.12)"
+                iconBorderColor="rgba(255,107,91,0.18)"
+                title="Saved listings"
+                subtitle="Listings you saved"
+                onPress={() => { try { (navigation as any).navigate('Saved'); } catch { (navigation.getParent?.() as any)?.navigate?.('Saved'); } }}
+              />
+            ) : null}
+                        {(Platform.OS as string) !== 'web' && isHost ? (
+              <>
+                <SettingsItem
+                  iconName="home"
+                  iconColor={palette.coral}
+                  iconBgColor="rgba(255,107,91,0.12)"
+                  iconBorderColor="rgba(255,107,91,0.18)"
+                  title="My Listings"
+                  subtitle="Manage your listings"
+                  onPress={() => (navigation.getParent?.() as any)?.navigate?.('Listings')}
+                />
+                <SettingsItem
+                  iconName="bar-chart-2"
+                  iconColor={palette.coral}
+                  iconBgColor="rgba(255,107,91,0.12)"
+                  iconBorderColor="rgba(255,107,91,0.18)"
+                  title="Analytics"
+                  subtitle="Listing views and inquiries"
+                  onPress={() => (navigation.getParent?.() as any)?.navigate?.('Dashboard', { screen: 'Analytics' })}
+                />
+                <SettingsItem
+                  iconName="zap"
+                  iconColor={palette.coral}
+                  iconBgColor="rgba(255,107,91,0.12)"
+                  iconBorderColor="rgba(255,107,91,0.18)"
+                  title="Boosts"
+                  subtitle="Boost your listings"
+                  onPress={() => (navigation.getParent?.() as any)?.navigate?.('Listings', { screen: 'BoostManagement' })}
+                />
+                {user?.hostType === 'agent' || user?.hostType === 'company' ? (
+                  <SettingsItem
+                    iconName="award"
+                    iconColor={palette.coral}
+                    iconBgColor="rgba(255,107,91,0.12)"
+                    iconBorderColor="rgba(255,107,91,0.18)"
+                    title="License verification"
+                    subtitle="Check or retry your license"
+                    onPress={() => navigateToSub('LicenseVerification')}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {(Platform.OS as string) !== 'web' ? (
+              <>
+                <SettingsItem
+                  iconName="shield"
+                  iconColor={palette.coral}
+                  iconBgColor="rgba(255,107,91,0.12)"
+                  iconBorderColor="rgba(255,107,91,0.18)"
+                  title="Privacy Policy"
+                  subtitle="How Rhome handles your data"
+                  onPress={() => navigateToSub('PrivacyPolicy')}
+                />
+                {/* CTO-69: Contact Support already exists above on native, so no duplicate Help row. */}
+              </>
+            ) : null}
             <SettingsItem
               iconName="gift"
               iconColor={palette.coral}
@@ -1436,7 +1510,17 @@ export const ProfileScreen = () => {
             </View>
           ) : null}
 
-          <Pressable style={styles.signoutBtn} onPress={logout}>
+          <Pressable
+            style={styles.signoutBtn}
+            onPress={() => {
+              // CTO-69 Wave 2: confirm before signing out on native.
+              if ((Platform.OS as string) === 'web') { logout(); return; }
+              Alert.alert('Sign out?', 'You can sign back in anytime.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Sign out', style: 'destructive', onPress: () => { logout(); } },
+              ]);
+            }}
+          >
             <Feather name="log-out" size={16} color="#ff4d4d" />
             <Text style={styles.signoutText}>Sign Out</Text>
           </Pressable>
@@ -1446,7 +1530,7 @@ export const ProfileScreen = () => {
             onPress={async () => {
               const ok = await confirm({
                 title: 'Delete Account',
-                message: deleteConfirmText(Platform.OS, 'confirmMessage'),
+                message: (Platform.OS === 'ios' ? deleteConfirmText(Platform.OS, 'confirmMessage') + ' ' + APPLE_MANAGE_SUBSCRIPTIONS_URL : deleteConfirmText(Platform.OS, 'confirmMessage')),
                 confirmText: 'Delete My Account',
                 cancelText: 'Cancel',
                 variant: 'danger',

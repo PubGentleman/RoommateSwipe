@@ -123,7 +123,31 @@ const LINKED: Record<string, string> = {
   WebCompanyProfile: 'company/profile',
 };
 
-export const WEB_ROUTE_PATHS: Record<string, string> = { ...LINKED, ...(UNLINKED_WEB_SCREEN_PATHS as Record<string, string>) };
+type UnlinkedPath = string | { path: string; alias?: readonly string[] };
+const pathOf = (p: UnlinkedPath): string => (typeof p === 'string' ? p : p.path);
+
+export const WEB_ROUTE_PATHS: Record<string, string> = {
+  ...LINKED,
+  ...Object.fromEntries(
+    Object.entries(UNLINKED_WEB_SCREEN_PATHS as Record<string, UnlinkedPath>).map(([screen, p]) => [screen, pathOf(p)]),
+  ),
+};
+
+/** CTO-69: stable URL for license verification (registered directly in App.tsx linking). */
+export const PROFILE_MENU_STABLE_PATHS: Record<string, string> = {
+  LicenseVerification: 'license-verification',
+};
+
+/** CTO-69: old screen-name URLs (e.g. /WebMyListings) keep resolving after the stable URLs were added. */
+const OLD_SCREEN_NAME_PATHS: [string, string][] = Object.entries(
+  UNLINKED_WEB_SCREEN_PATHS as Record<string, UnlinkedPath>,
+).flatMap(([screen, p]) => (typeof p === 'string' ? [] : (p.alias ?? []).map((a) => [screen, a] as [string, string])));
+
+const ALL_ROUTE_PATHS: [string, string][] = [
+  ...Object.entries(WEB_ROUTE_PATHS),
+  ...Object.entries(PROFILE_MENU_STABLE_PATHS),
+  ...OLD_SCREEN_NAME_PATHS,
+];
 
 /** Never resume into auth pages after signing in. */
 const EXCLUDED_FIRST_SEGMENTS = new Set(['login', 'signup', 'auth', 'forgot-password', 'webforgotpassword']);
@@ -155,7 +179,7 @@ export function matchWebRoutePath(path: string): WebRouteTarget | null {
     }
   }
 
-  const entries = Object.entries(WEB_ROUTE_PATHS);
+  const entries = ALL_ROUTE_PATHS;
   // Static routes first (so 'events/new' wins over 'events/:id'), then parameterized ones.
   const ordered = [...entries.filter(([, p]) => !p.includes(':')), ...entries.filter(([, p]) => p.includes(':'))];
   for (const [screen, pattern] of ordered) {

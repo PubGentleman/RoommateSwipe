@@ -75,7 +75,32 @@ Deno.serve(async (req) => {
         await admin.from('users').update({ is_deleted: false, deleted_at: null }).eq('id', uid);
         return json({ error: `Could not finish deleting account: ${(pErr || lErr)!.message}` }, 500);
       }
-      return json({ success: true, action, deletedAt: now, recoverUntil: new Date(Date.parse(now) + RECOVERY_WINDOW_MS).toISOString() });
+      // CTO-69 (Legal, Dec 11 2026): under-13 accounts are purged immediately, with no 30-day grace. Only when the purge is
+      // armed (app_config.account_purge_enabled = true, set by migration 20261229250000 which is NOT APPLIED yet); otherwise
+      // the account stays soft-deleted like any other. A purge failure never fails the deletion request itself.
+      let purgedNow = false;
+      try {
+        const { data: flagRow } = await admin.from('app_config').select('value').eq('key', 'account_purge_enabled').maybeSingle();
+        if (flagRow?.value === true) {
+          const { data: u13 } = await admin.from('users').select('under_13').eq('id', uid).maybeSingle();
+          if ((u13 as { under_13?: boolean } | null)?.under_13 === true) {
+            const { data: pr } = await admin.rpc('purge_account', { p_user_id: uid });
+            purgedNow = (pr as { purged?: boolean } | null)?.purged === true;
+            if (purgedNow) {
+              for (const bucket of ['profile-photos', 'license-documents', 'avatars', 'profile-images', 'documents', 'data-exports', 'chat-attachments']) {
+                try {
+                  const { data: objs } = await admin.storage.from(bucket).list(uid, { limit: 1000 });
+                  const paths = (objs ?? []).filter((o: { id?: string | null }) => !!o.id).map((o: { name: string }) => `${uid}/${o.name}`);
+                  if (paths.length) await admin.storage.from(bucket).remove(paths);
+                } catch { /* best effort; the daily purge dry run lists leftovers */ }
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.error('under-13 immediate purge skipped:', (e as Error)?.message ?? e);
+      }
+      return json({ success: true, action, deletedAt: now, purgedNow, recoverUntil: purgedNow ? null : new Date(Date.parse(now) + RECOVERY_WINDOW_MS).toISOString() });
     }
 
     // recover
