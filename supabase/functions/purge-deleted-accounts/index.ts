@@ -58,6 +58,11 @@ Deno.serve(async (req) => {
   // Dry runs list candidates even while the DB flag is off, and say whether arming would purge them.
   const { data: flagRow } = await admin.from('app_config').select('value').eq('key', 'account_purge_enabled').maybeSingle();
   const dbFlagOn = flagRow?.value === true;
+  // CTO-69: while the DB flag is off, return before listing or touching any account, whatever PURGE_ENABLED or dryRun say.
+  if (!dbFlagOn) {
+    console.log(JSON.stringify({ event: 'purge_run', disabled: true, dbFlagOn }));
+    return jsonResponse({ disabled: true, dbFlagOn, dryRun: true, count: 0, results: [] });
+  }
   const { data: due, error } = armed
     ? await admin.rpc('accounts_due_for_purge', { p_limit: limit })
     : await admin.rpc('accounts_due_for_purge_preview', { p_limit: limit });
