@@ -127,7 +127,8 @@ describe('Docked mobile action bar', () => {
     expect(web).toContain('testID="roommate-detail-dock"');
     expect(web).toMatch(/dock: {[^}]*position: 'absolute'/);
     expect(web).toContain('env(safe-area-inset-bottom)');
-    expect(web).toContain('paddingBottom: 120');
+    // CTO-233: on mobile web the dock replaces the glass tab bar; padding becomes measured dock height + 16, with 120 kept as the fallback.
+    expect(web).toContain('paddingBottom: dockReplacesTabBar && dockHeight ? dockHeight + 16 : 120');
     expect(web).toContain('testID="roommate-detail-topbar"');
     expect(web).toContain('Roommate profile');
   });

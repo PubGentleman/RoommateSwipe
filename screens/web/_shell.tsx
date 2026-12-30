@@ -285,7 +285,7 @@ export function WebPage({ children, bg, focusedChat = false }: { children: React
   const signedIn = !!((() => { try { return require('../../contexts/AuthContext').useAuth(); } catch { return {}; } })()?.user);
   if (focusedChat) return <FocusedChatPage bg={bg}>{children}</FocusedChatPage>;
   return (
-    <View style={{ flex: 1, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, paddingBottom: signedIn && insets.paddingLeft === 0 ? 64 : 0, backgroundColor: bg || C.bg2 }}>
+    <View style={{ flex: 1, paddingLeft: signedIn ? insets.paddingLeft : 0, paddingTop: signedIn ? insets.paddingTop : 0, paddingBottom: 0, backgroundColor: bg || C.bg2 }}>
       {showOwnSidebar ? <ContextualSidebar /> : null}
       <WebToastHost />
       {children}

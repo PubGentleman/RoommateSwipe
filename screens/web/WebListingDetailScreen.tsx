@@ -1,5 +1,6 @@
 import { showTransitOverride } from '../../utils/locationMiniMap';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useGlassTabBarDockReplacement } from '../../components/navigation/glassTabBarDock';
 import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import { getAuthUser } from '../../lib/authUser';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
@@ -294,6 +295,12 @@ export default function WebListingDetailScreen() {
     fetchMyInterestedListingIds(authUser.id).then((ids) => { if (alive) setDetailInterested(ids.has(listingId)); }).catch(() => {});
     return () => { alive = false; };
   }, [listingId, authUser?.id]);
+
+  const detailWinW = useWindowDimensions().width;
+  // CTO-233: on mobile web (<768) the dock replaces the glass tab bar and sits at the bottom of the screen.
+  const dockReplacesTabBar = Platform.OS === 'web' && detailWinW < 768 && !loading && !!property;
+  useGlassTabBarDockReplacement(dockReplacesTabBar);
+  const [dockHeight, setDockHeight] = useState(0);
 
   if (loading) {
     return (
@@ -924,7 +931,7 @@ export default function WebListingDetailScreen() {
           </Pressable>
         </View>
       ) : null}
-      <ScrollView style={{ flex: 1, backgroundColor: D3.canvas }} contentContainerStyle={{ paddingBottom: narrow ? 170 : 40 }} testID="apt-detail-scroll">
+      <ScrollView style={{ flex: 1, backgroundColor: D3.canvas }} contentContainerStyle={{ paddingBottom: dockReplacesTabBar && dockHeight ? dockHeight + 16 : narrow ? 170 : 40 }} testID="apt-detail-scroll">
       {/* Wave 1 D3 P1: centered desktop maxWidth shell */}
       <View style={[st.pageShell, narrow && { paddingHorizontal: 12 }]}>
       {narrow ? (
@@ -968,7 +975,7 @@ export default function WebListingDetailScreen() {
       </View>
       </ScrollView>
       {narrow ? (
-        <View style={st.dock} testID="apt-detail-dock">
+        <View style={[st.dock, dockReplacesTabBar && { bottom: 0 }]} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)} testID="apt-detail-dock">
           <ApartmentCardActionBar
             saved={saved}
             interested={interestedNow}
