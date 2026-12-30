@@ -26,3 +26,13 @@ export function takeAuthEmailPrefill(): string {
   prefillEmail = '';
   return email;
 }
+
+// Email shown on the "check your email" reset screen, kept in memory so it never goes in the URL.
+let resetSentEmail = '';
+export function setResetSentEmail(email: string): void { resetSentEmail = email.trim(); }
+export function getResetSentEmail(): string { return resetSentEmail; }
+
+// Email shown on the sign-up "check your email" screen, kept in memory so it never goes in the URL.
+let verificationPendingEmail = '';
+export function setVerificationPendingEmail(email: string): void { verificationPendingEmail = (email || '').trim(); }
+export function getVerificationPendingEmail(): string { return verificationPendingEmail; }

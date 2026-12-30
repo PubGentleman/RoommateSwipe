@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
-import { takeAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
+import { takeAuthEmailPrefill, setResetSentEmail } from '../../utils/authRecoveryGuidance';
 import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { WebAuthLayout, AuthTitle, AuthSub, AuthLabel, AuthInput, AuthError, AuthButton, AuthLink } from '../../components/auth/AuthD3';
 import { supabase } from '../../lib/supabase';
@@ -39,7 +39,8 @@ export default function WebForgotPasswordScreen() {
         redirectTo ? { redirectTo } : undefined,
       );
       if (error) { setErrorMsg(error.message); return; }
-      try { navigation.navigate('WebResetEmailSent', { email: trimmed }); } catch { /* no-op */ }
+      try { setResetSentEmail(trimmed);
+      navigation.navigate('WebResetEmailSent'); } catch { /* no-op */ }
     } catch (e) {
       setErrorMsg(formatAuthErrorMessage(e, 'Could not send a reset link. Please try again.'));
     } finally {
