@@ -52,6 +52,7 @@ describe('host gender display', () => {
     expect(read('screens/shared/ChatScreen.tsx')).toMatch(/<NativeInquiryHeader/);
     // Spec 09 addendum: gender never appears in inbox rows.
     expect(read('screens/shared/MessagesScreen.tsx')).not.toMatch(/<HostRenterGender\s/);
+    expect(read('components/messages/ThreadContextLines.tsx')).toMatch(/<HostRenterGender\s/);
   });
 
   it('stays out of host ranking and AI components', () => {
