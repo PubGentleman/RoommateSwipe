@@ -108,7 +108,7 @@ export default function PiDailyFeedView() {
   const scrollRef = useRef<ScrollView>(null);
   const composerRef = useRef<TextInput>(null);
 
-  // Pass 19: shortcuts ("Draft intro note", "Ask Pi about this room") open the feed with ?initialPrompt=…
+  // Pass 19: shortcuts ("Write an intro w/ Pi", "Ask Pi about this room") open the feed with ?initialPrompt=…
   // Prefill the composer only. Never auto-send.
   const routePrefill = readPiPrefill(
     route?.params,
@@ -526,7 +526,7 @@ export default function PiDailyFeedView() {
                         <PiBadge size={28} />
                         {t.draft && !t.hidden ? (
                           <View style={s.draftCard} testID="pi-draft-card">
-                            <Text style={s.tagText}>Draft intro · prefilled, not sent</Text>
+                            <Text style={s.tagText}>{PI_DRAFT_COPY.feedIntroTag}</Text>
                             <Text style={s.body}>{t.text}</Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                               <Pressable onPress={() => { setDraft(t.text); setPrefilled(true); composerRef.current?.focus(); }} style={s.piBtn} accessibilityRole="button"><Text style={[s.btnText, { color: PI.onAmber }]}>Edit in message box</Text></Pressable>

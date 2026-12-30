@@ -1,6 +1,7 @@
 /** CTO-145 Listing Intro Helper: intro framing, prefill, Fair Housing stripping (incl. occupation), readiness toggles, preview, no auto-send, visibility. */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { PI_DRAFT_COPY } from '../constants/piDraftCopy';
 import { renderToStaticMarkup } from 'react-dom/server';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -306,7 +307,7 @@ describe('listing types and visibility', () => {
       const src = read(f);
       expect(src, f).toContain('<ApplicationDraftSheet');
       expect(src, f).toContain('canShowApplicationDraft(');
-      expect(src, f).toContain('Draft an intro');
+      expect(src, f).toContain('PI_DRAFT_COPY.listingIntro');
       expect(src, f).not.toContain('Draft an application');
       expect(src, f).not.toMatch(/Application sent/);
     }
@@ -319,16 +320,18 @@ describe('listing types and visibility', () => {
 });
 
 describe('intro framing (not a formal rental application)', () => {
-  it('entry buttons on web and native say "Draft an intro"', () => {
-    expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('<Button label="Draft an intro"');
+  it('entry buttons on web and native say "Write an intro"', () => {
+    expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('<Button label={PI_DRAFT_COPY.listingIntro}');
     const native = read('screens/renter/ExploreScreen.tsx');
-    expect(native).toContain('accessibilityLabel="Draft an intro"');
-    expect(native).toContain('>Draft an intro</Text>');
+    expect(native).toContain('accessibilityLabel={PI_DRAFT_COPY.listingIntro}');
+    expect(native).toContain('>{PI_DRAFT_COPY.listingIntro}</Text>');
+    expect(PI_DRAFT_COPY.listingIntro).toBe('Write an intro');
   });
 
-  it('the sheet header is "Draft an intro" and frames it as a friendly intro, not an application', () => {
+  it('the sheet header is "Write an intro" and frames it as a friendly intro, not an application', () => {
     const html = sheetHtml();
-    expect(html).toContain('Draft an intro');
+    expect(html).toContain('Write an intro');
+    expect(html).not.toContain('Draft an intro');
     // The details hint renders after the profile loads; assert the copy in source.
     expect(read('components/ApplicationDraftSheet.tsx')).toContain('A friendly intro to the host, not a formal application.');
     expect(html).not.toMatch(/Application draft|Draft an application/);

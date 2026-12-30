@@ -194,6 +194,7 @@ import { LIGHT as WA_LIGHT, DARK as WA_DARK, Btn as WABtn } from '../../componen
 import RoomsList from '../../components/rooms/RoomsList';
 import RoomInterestSheet from '../../components/rooms/RoomInterestSheet';
 import ApplicationDraftSheet from '../../components/ApplicationDraftSheet';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import { canShowApplicationDraft } from '../../utils/applicationDraft';
 import { ROOMS_FOR_RENT_ENABLED } from '../../constants/roomsForRentFlag';
 import { fetchRoomsForListings, fetchMyRoomInterests } from '../../services/listingRoomsService';
@@ -4397,12 +4398,12 @@ const NativeExploreScreen = () => {
               <Pressable
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setDraftSheetOpen(true); }}
                 accessibilityRole="button"
-                accessibilityLabel="Draft an intro"
+                accessibilityLabel={PI_DRAFT_COPY.listingIntro}
                 testID="native-application-draft"
                 style={{ marginHorizontal: 16, marginBottom: 10, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: palette.coral, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}
               >
                 <Feather name="file-text" size={16} color={palette.coral} />
-                <Text style={{ color: palette.coral, fontWeight: '700' }}>Draft an intro</Text>
+                <Text style={{ color: palette.coral, fontWeight: '700' }}>{PI_DRAFT_COPY.listingIntro}</Text>
               </Pressable>
             ) : null}
 
