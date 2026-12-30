@@ -17,6 +17,12 @@
 /
   Cache-Control: public, max-age=0, must-revalidate
 
+/privacy
+  Cache-Control: public, max-age=0, must-revalidate
+
+/terms
+  Cache-Control: public, max-age=0, must-revalidate
+
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
