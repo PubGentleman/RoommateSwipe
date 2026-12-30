@@ -5,7 +5,7 @@ import { BatchIcon } from './BatchIcons';
 import { BODY, BatchCard, DISPLAY, SpotlightBadge, TAP, ripple } from './BatchPrimitives';
 import { AreaSpotlightView } from './AreaSpotlightCard';
 import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
-import { HOST_NOTE_MAX, WRITEUP_MAX, buildAreaSpotlight, clampHostNote, spotlightCopyProblem, spotlightPoint, type SpotlightListing, type SpotlightPoi, type StoredSpotlight } from '../../utils/areaSpotlight';
+import { HOST_NOTE_MAX, WRITEUP_MAX, buildAreaSpotlight, clampHostNote, cleanSpotlightText, spotlightCopyProblem, spotlightPoint, type SpotlightListing, type SpotlightPoi, type StoredSpotlight } from '../../utils/areaSpotlight';
 import { fetchHostSpotlight, fetchSpotlightPlaces, saveHostSpotlight } from '../../services/areaSpotlightService';
 
 export function HostAreaSpotlightEditor({ listing, hostName, desktop = false, isDark = false }: { listing: SpotlightListing; hostName?: string | null; desktop?: boolean; isDark?: boolean }) {
@@ -57,9 +57,11 @@ export function HostAreaSpotlightEditor({ listing, hostName, desktop = false, is
     const problem = spotlightCopyProblem(note) || spotlightCopyProblem(draft);
     if (problem) { setError(problem); return; }
     setSaving(true); setError(null);
-    const r = await saveHostSpotlight({ listingId: listing.id, visible, neighborhoodLabel: generated.label, writeup: draft, hostNote: note, pois: generated.pois });
+    // Unchanged template text is not a host edit: store null so the listing follows the current template.
+    const writeup = draft != null && cleanSpotlightText(draft) === cleanSpotlightText(generated.writeup) ? null : draft;
+    const r = await saveHostSpotlight({ listingId: listing.id, visible, neighborhoodLabel: generated.label, writeup, hostNote: note, pois: generated.pois });
     setSaving(false);
-    if (r.ok) { setStored(r.saved); setSaved(true); setEditingDraft(false); }
+    if (r.ok) { setStored(r.saved); if (writeup === null) setDraft(null); setSaved(true); setEditingDraft(false); }
     else setError(r.message);
   };
   const field = { color: P.ink, backgroundColor: P.card, borderColor: isDark ? P.border : 'rgba(17,17,17,0.22)' };
