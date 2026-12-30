@@ -15,7 +15,7 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
-import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
+import { DraftWithPiButton, fillIfComposerEmpty, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import {
   getConversations,
@@ -640,12 +640,14 @@ export default function WebChatScreen() {
         ) : chatLock.locked ? <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" /> : (
         <>
         <DraftWithPiButton
+          key={matchId}
           visible={!loading && loadedForMatchId === matchId && messages.length === 0 && !chatGroupId && !!matchId}
           kind={effectiveListingId ? 'host' : 'roommate'}
           myProfile={myPiProfile}
           otherFirstName={null}
           listing={effectiveListingId ? { title: effectiveListingTitle } : null}
-          onPrefill={(text) => setDraft(text)}
+          value={draft}
+          onPrefill={(text) => fillIfComposerEmpty(setDraft, text)}
         />
         <View testID="chat-composer" style={s.composer}>
           <TextInput

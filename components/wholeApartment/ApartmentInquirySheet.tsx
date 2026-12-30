@@ -5,10 +5,10 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Modal, Platform } from 'react-native';
-import { Chip, Btn, Label, Hint, type Palette } from './ui';
+import { Chip, Btn, Label, Hint, DARK, type Palette } from './ui';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { sendApartmentInquiry } from '../../services/apartmentInquiryService';
-import { DraftWithPiButton } from '../pi/DraftWithPiButton';
+import { DraftWithPiButton, fillIfComposerEmpty } from '../pi/DraftWithPiButton';
 import {
   SHARE_ITEMS, TOUR_SLOTS, nextNyDates, nyDayLabel, nyLocalToIso, fmtTourTime, sharePreview, type ShareChoice,
 } from '../../utils/wholeApartment';
@@ -204,12 +204,17 @@ export default function ApartmentInquirySheet({
                 style={{ minHeight: 80, borderWidth: 1, borderColor: p.line, borderRadius: 10, padding: 10, color: p.ink, textAlignVertical: 'top' } as any} />
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                 <Hint p={p}>{note.length}/500</Hint>
+              </View>
+              <View style={{ width: '100%', alignSelf: 'stretch' }}>
                 <DraftWithPiButton
+                  key={listingId}
                   visible={visible}
                   kind="host"
+                  value={note}
                   myProfile={profile}
                   listing={{ title: listingTitle ?? null }}
-                  onPrefill={(text: string) => setNote(text.slice(0, 500))}
+                  onPrefill={(text: string) => fillIfComposerEmpty(setNote, text.slice(0, 500))}
+                  noteTheme={{ isDark: p.bg === DARK.bg, muted: p.muted }}
                 />
               </View>
             </View>
