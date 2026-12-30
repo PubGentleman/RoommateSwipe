@@ -40,6 +40,7 @@ import { sendLike } from '../../services/discoverService';
 import { createSavedSearch } from '../../services/savedSearchService';
 import { supabase } from '../../lib/supabase';
 import { storeComposerPrefill } from './DraftWithPiButton';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import {
   askPiLive, PI_LIVE_CHIPS, PI_PAUSED_MESSAGE, type PiLiveChip, type PiLiveResponse, type PiChatTurn,
 } from '../../services/piLiveAiService';
@@ -745,8 +746,8 @@ function localChipFallback(chip: PiLiveChip | undefined, data: PiDailyFeedData |
     return n ? `You have ${n} saved listing${n === 1 ? '' : 's'}. Open Saved to compare rent, room type, move-in and lease terms side by side.` : 'You have no saved rooms yet. Save a few from Explore and Pi can compare them.';
   }
   if (chip === 'refine_filters') return 'Open Explore filters to adjust budget, neighborhoods, move-in date and room type. Try "Sorted by Fit" to order listings by your own budget, commute, size, move-in and amenities.';
-  if (chip === 'write_intro') return 'Try "Draft with Pi" inside a new chat to get a starter message you can edit before sending.';
-  return 'Here is what Pi can help with: your daily picks in Matches, listing breakdowns via "Ask Pi" on any listing, and drafts for new chats.';
+  if (chip === 'write_intro') return PI_DRAFT_COPY.feedWriteIntro;
+  return PI_DRAFT_COPY.feedFallback;
 }
 
 function pickCta(pick: PiDailyPick, interested: boolean): string {

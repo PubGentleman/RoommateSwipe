@@ -1,4 +1,5 @@
 import React from 'react';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { APT_D3, APT_D3_CARD_SHADOW, APT_D3_FONT_BODY, APT_D3_FONT_DISPLAY, apartmentDetailD3 } from './apartmentDetailD3';
 
@@ -16,10 +17,9 @@ export function BatchCard({ children, isDark, desktop, testID, style }: { childr
   );
 }
 
-export function SpotlightBadge({ label = 'Area Spotlight' }: { label?: string }) {
+export function SpotlightBadge({ label = PI_DRAFT_COPY.areaBadge }: { label?: string }) {
   return (
     <View style={st.badge} testID="as-badge">
-      <Text style={st.badgePi}>π</Text>
       <Text style={st.badgeText}>{label}</Text>
     </View>
   );
@@ -60,7 +60,6 @@ const st = StyleSheet.create({
   shadow: { borderRadius: 16, ...APT_D3_CARD_SHADOW },
   card: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: APT_D3.piAmber, borderWidth: 1, borderColor: '#FF5A4A', alignSelf: 'flex-start' },
-  badgePi: { ...DISPLAY, fontSize: 17, fontWeight: '800', color: '#C62F28' },
   badgeText: { ...DISPLAY, fontSize: 14, fontWeight: '800', color: '#C62F28' },
   bullets: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   bullet: { minWidth: 24, height: 24, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
