@@ -38,6 +38,13 @@ const PRICING: QA[] = [
   { q: 'What payment methods do you accept?', a: 'Card payments are processed by Stripe on the web; in-app purchases on iOS/Android go through the app stores (via RevenueCat). Available payment methods are shown at checkout.' },
 ];
 
+export const FAQ_SECTIONS: { title: string; items: QA[] }[] = [
+  { title: 'General', items: GENERAL },
+  { title: 'Matching & Swiping', items: MATCHING },
+  { title: 'Groups & Apartments', items: GROUPS },
+  { title: 'Pricing & Subscription', items: PRICING },
+];
+
 function FaqItem({ qa, defaultOpen = false }: { qa: QA; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   return (

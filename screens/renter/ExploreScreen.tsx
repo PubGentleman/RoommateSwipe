@@ -51,10 +51,21 @@ import { Colors, Spacing, BorderRadius, Typography } from '../../constants/theme
 import { StorageService } from '../../utils/storage';
 import { getListing, getListings, mapListingToProperty, recordListingView } from '../../services/listingService';
 import { trackListingView, trackListingSave, trackInterestSent, trackSearchFilter, trackNeighborhoodSearch } from '../../utils/demandTracking';
+import { approximateNycBorough, trackPiMapBrowse, trackPiSearch } from '../../utils/piProfileTracking';
 import { getDiscoverableGroupsForListing } from '../../services/groupService';
 import { getUserPreformedGroup, addToShortlist } from '../../services/preformedGroupService';
 import { Property, PropertyFilter, AdvancedPropertyFilter, User, RoommateProfile, InterestCard, Conversation, Group } from '../../types/models';
 import AdvancedFilterSheet from '../../components/AdvancedFilterSheet';
+import { HOST_FILTERS_ENABLED } from '../../utils/placesFilters/hostFilters';
+import PlacesFiltersPanel, {
+  PlacesAppliedChips,
+  PlacesZeroResults,
+  niceToHaveCardLabel,
+} from '../../components/placesFilters/PlacesFiltersPanel';
+import { usePlacesFilters } from '../../hooks/usePlacesFilters';
+import { countActivePlacesFilters, niceToHaveAmenities } from '../../utils/placesFilters/model';
+import { filterPlacesRows, nativePropertyToPlacesRow, niceCountFor, placesFiltersFromSavedSearch } from '../../utils/placesFilters/listingAdapters';
+import { parsePlacesSearchPhrases as parsePlacesSearchPhrasesForReset } from '../../utils/placesSearchPhrases';
 import { SearchModeSwitcherPill } from '../../components/SearchModeSwitcherPill';
 import { MarketplaceGridCard } from '../../components/MarketplaceGridCard';
 import { A1ApartmentCard, a1FromProperty } from '../../components/listingDetail/A1ApartmentCard';
@@ -278,6 +289,9 @@ const NativeExploreScreen = () => {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<Set<AmenityCategory>>(new Set(['unit_features']));
   const [filters, setFilters] = useState<AdvancedPropertyFilter>({});
+  // 08-filters (Designer spec): shared Places filters for iOS and Android. Transit filters are free for everyone (Errol, Dec 29).
+  const places = usePlacesFilters({ excludeHostId: (user as any)?.id ?? null });
+  const pf = places.filters;
   // Explore "Sorted by Fit" (CTO-61): renter-controlled sort over 5 neutral inputs; never hides a listing.
   const [fitSortOn, setFitSortOn] = useState(false);
   const [fitInputs, setFitInputs] = useState<SortedByFitInputs>({ budgetMax: null });
@@ -638,7 +652,7 @@ const NativeExploreScreen = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [properties, filters, viewMode, activeCity, activeSubArea, selectedNeighborhood, searchQuery, activeQuickFilters, listingTypeFilter, leaseTypeFilter]);
+  }, [properties, filters, viewMode, activeCity, activeSubArea, selectedNeighborhood, searchQuery, activeQuickFilters, listingTypeFilter, leaseTypeFilter, pf]);
 
   // Bus route data loads lazily the first time a search looks like a bus route; re-filter once it arrives.
   const [busDataVersion, setBusDataVersion] = useState(0);
@@ -1108,7 +1122,7 @@ const NativeExploreScreen = () => {
     const savedSearchId = (route.params as any)?.savedSearchId;
     if (applySavedFilters) {
       const newFilters: AdvancedPropertyFilter = { ...applySavedFilters };
-      setFilters(newFilters);
+      places.setApplied(placesFiltersFromSavedSearch(newFilters as any));
       if (newFilters.listingTypes) setListingTypeFilter(newFilters.listingTypes);
       navigation.setParams({ applySavedFilters: undefined, savedSearchId: undefined } as any);
       if (savedSearchId) {
@@ -1703,7 +1717,7 @@ const NativeExploreScreen = () => {
       filtered = filtered.filter(p => listingPassesLeaseFilter({ leaseTermsOffered: (p as any).leaseTermsOffered, leaseTerm: (p as any).leaseTerm ?? (p as any).lease_term }, filters.leaseLengths));
     }
 
-    if (filters.hostType && filters.hostType !== 'any') {
+    if (HOST_FILTERS_ENABLED && filters.hostType && filters.hostType !== 'any') {
       filtered = filtered.filter(p => {
         const host = p.hostProfileId ? hostProfiles.get(p.hostProfileId) : null;
         const ht = (host as any)?.hostType || p.hostType || 'individual';
@@ -1714,7 +1728,7 @@ const NativeExploreScreen = () => {
     // Legal (Nov 30 2026): no filter on badges. The old "Verified hosts only" filter keyed on host_badge
     // (a rating badge, not a check), so it was removed; filters.verifiedHostOnly is ignored.
 
-    if (filters.minHostRating) {
+    if (HOST_FILTERS_ENABLED && filters.minHostRating) {
       filtered = filtered.filter(p => (p.average_rating || 0) >= filters.minHostRating!);
     }
 
@@ -1791,6 +1805,17 @@ const NativeExploreScreen = () => {
         );
       });
     }
+
+    // 08-filters: shared Places filter model (same matcher as web and the count query). Nice-to-have order is applied
+    // within the organic listings below so boosted placement stays first.
+    filtered = filterPlacesRows(filtered, (p) => nativePropertyToPlacesRow(p, p.hostProfileId ? hostProfiles.get(p.hostProfileId) : null), pf, {
+      reorderNice: false,
+      commuteMinOf: (row) => {
+        const p = filtered.find((x) => x.id === row.id);
+        if (!p) return null;
+        try { return transitForCard({ coordinates: (p as any).coordinates, neighborhood: p.neighborhood, transitInfo: (p as any).transitInfo }, myTransit).commuteMin ?? null; } catch { return null; }
+      },
+    });
 
     const PLACEMENT_PRIORITY: Record<string, number> = { featured: 4, top: 3, priority: 2, standard: 1 };
     const getHostPlanPriority = (property: Property) => {
@@ -1885,7 +1910,10 @@ const NativeExploreScreen = () => {
     });
 
     const boosted = deduped.filter(p => isPropertyBoosted(p) || isFeaturedBoosted(p));
-    const organic = deduped.filter(p => !isPropertyBoosted(p) && !isFeaturedBoosted(p));
+    let organic = deduped.filter(p => !isPropertyBoosted(p) && !isFeaturedBoosted(p));
+    if (niceToHaveAmenities(pf).length) {
+      organic = filterPlacesRows(organic, (p) => nativePropertyToPlacesRow(p), pf, {});
+    }
 
     const interleaved: Property[] = [];
     let boostIdx = 0;
@@ -2017,9 +2045,9 @@ const NativeExploreScreen = () => {
     if (filters.maxWalkToTransitMin) chips.push({ label: `${filters.maxWalkToTransitMin} min walk`, key: 'maxWalkToTransitMin' });
     if (filters.roomType && filters.roomType !== 'any') chips.push({ label: filters.roomType === 'room' ? 'Room' : filters.roomType === 'shared_room' ? 'Shared' : 'Entire', key: 'roomType' });
     if (filters.leaseType && filters.leaseType !== 'any') chips.push({ label: filters.leaseType.charAt(0).toUpperCase() + filters.leaseType.slice(1), key: 'leaseType' });
-    if (filters.hostType && filters.hostType !== 'any') chips.push({ label: filters.hostType.charAt(0).toUpperCase() + filters.hostType.slice(1) + ' host', key: 'hostType' });
+    if (HOST_FILTERS_ENABLED && filters.hostType && filters.hostType !== 'any') chips.push({ label: filters.hostType.charAt(0).toUpperCase() + filters.hostType.slice(1) + ' host', key: 'hostType' });
     if (filters.verifiedHostOnly) chips.push({ label: 'Verified hosts', key: 'verifiedHostOnly' });
-    if (filters.minHostRating) chips.push({ label: `${filters.minHostRating}+ host rating`, key: 'minHostRating' });
+    if (HOST_FILTERS_ENABLED && filters.minHostRating) chips.push({ label: `${filters.minHostRating}+ host rating`, key: 'minHostRating' });
     if (filters.minRating) chips.push({ label: `${filters.minRating}+ rating`, key: 'minRating' });
     if (filters.hostLivesIn === true) chips.push({ label: 'Host lives in', key: 'hostLivesIn' });
     if (filters.petFriendly) chips.push({ label: 'Pet Friendly', key: 'petFriendly' });
@@ -2040,6 +2068,7 @@ const NativeExploreScreen = () => {
     setTempFilters({ ...tempFilters, amenities: updated });
   };
 
+  const placesActiveCount = countActivePlacesFilters(pf) + parsePlacesSearchPhrasesForReset(searchQuery).pills.length;
   const hasActiveFilters = () => {
     const hasModalFilters = Object.keys(filters).length > 0 && Object.values(filters).some(v => 
       v !== undefined && (Array.isArray(v) ? v.length > 0 : true)
@@ -2199,8 +2228,12 @@ const NativeExploreScreen = () => {
     const interested = myInterestedIds.has(item.id) || interestMap.has(item.id);
     const fitReason = fitSortOn ? fitReasonById.get(String(item.id)) : undefined;
     const groupCount = discoverableGroups.has(item.id) && shouldShowGroupFeatures(user) && listingEligibleForGroup(item as any) ? discoverableGroups.get(item.id) : 0;
-    const extra = fitReason || groupCount ? (
+    const niceHint = niceToHaveCardLabel(niceCountFor(nativePropertyToPlacesRow(item), pf), niceToHaveAmenities(pf).length);
+    const extra = fitReason || groupCount || niceHint ? (
       <>
+        {niceHint ? (
+          <Text style={{ alignSelf: 'flex-start', marginTop: 6, fontSize: 14, fontWeight: '600', color: '#111111', backgroundColor: '#F2F3F5', borderRadius: 999, paddingVertical: 3, paddingHorizontal: 10, overflow: 'hidden' }} testID={'nice-hint-' + item.id}>{niceHint}</Text>
+        ) : null}
         {fitReason ? <FitReasonLine reason={fitReason.reason} score={fitReason.score} /> : null}
         {groupCount ? (
           <Pressable
@@ -2479,7 +2512,7 @@ const NativeExploreScreen = () => {
               <HeaderIconButton
                 icon="sliders"
                 onPress={handleFilterPress}
-                badge={hasActiveFilters()}
+                badge={placesActiveCount > 0}
                 active={hasActiveFilters()}
               />
             </View>
@@ -2493,7 +2526,7 @@ const NativeExploreScreen = () => {
       {discoverEmbedded ? (
         <View testID="native-discover-explore-chrome">
           <NativeDiscoverFilterStrip
-            count={hasActiveFilters() ? 1 : 0}
+            count={placesActiveCount}
             onOpenFilters={handleFilterPress}
             pinned={placesMapToggleChip(displayMode, (mode) => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2549,6 +2582,7 @@ const NativeExploreScreen = () => {
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
+                onSubmitEditing={() => { if (searchQuery.trim()) trackPiSearch({ query: searchQuery.trim(), city: activeCity || undefined, neighborhood: selectedNeighborhood || undefined }); }}
                 placeholder={PLACES_SEARCH_PLACEHOLDER}
                 placeholderTextColor={theme.textSecondary}
                 style={{
@@ -2782,6 +2816,7 @@ const NativeExploreScreen = () => {
               setShowPropertyDetail(true);
             }}
             onSaveToggle={toggleSave}
+            onRegionChange={(r) => { const b = approximateNycBorough(r.lat, r.lng); if (b) trackPiMapBrowse({ borough: b, neighborhood: selectedNeighborhood || undefined }); }}
             activeFilters={filters}
             bottomInset={0}
           />
@@ -2789,6 +2824,12 @@ const NativeExploreScreen = () => {
         </>
       ) : (
       <>
+      {/* 08-filters: applied filter chips, part of the feed (scrolls away, never sticky). */}
+      <PlacesAppliedChips
+        filters={pf}
+        onChange={(next) => places.setApplied(next)}
+        onClearAll={() => { places.resetAll(); handleClearFilters(); }}
+      />
       {advancedFilterChips.length > 0 || nativePhrasePills.length > 0 || activeQuickFilters.size > 0 || listingTypeFilter.length > 0 ? (
         <ScrollView
           horizontal
@@ -2934,6 +2975,7 @@ const NativeExploreScreen = () => {
             setShowPropertyDetail(true);
           }}
           onSaveToggle={toggleSave}
+          onRegionChange={(r) => { const b = approximateNycBorough(r.lat, r.lng); if (b) trackPiMapBrowse({ borough: b, neighborhood: selectedNeighborhood || undefined }); }}
           activeFilters={filters}
           bottomInset={insets.bottom}
         />
@@ -2994,9 +3036,11 @@ const NativeExploreScreen = () => {
                       borderWidth: 1,
                       borderColor: 'rgba(255,107,91,0.2)',
                       flexDirection: 'row',
+                      flexWrap: 'wrap',
                       alignItems: 'center',
-                      gap: 12,
+                      gap: 8,
                     }}
+                    testID="complete-profile-nudge"
                     accessibilityLabel={`Complete your profile, ${profileCompletion}% done`}
                     accessibilityRole="button"
                   >
@@ -3010,14 +3054,15 @@ const NativeExploreScreen = () => {
                     }}>
                       <Feather name="user-plus" size={20} color={palette.coral} />
                     </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }} textBreakStrategy="simple">
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 }}>
+                      <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }} textBreakStrategy="simple" numberOfLines={2} ellipsizeMode="tail">
                         Complete your profile
                       </Text>
-                      <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }} textBreakStrategy="simple">
+                      <Text style={{ color: theme.textSecondary, fontSize: 14, marginTop: 2 }} textBreakStrategy="simple" numberOfLines={3} ellipsizeMode="tail">
                         Get better matches and more responses
                       </Text>
                     </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginLeft: 'auto', flexShrink: 0 }}>
                     <View style={{
                       backgroundColor: palette.coral,
                       borderRadius: 8,
@@ -3046,6 +3091,7 @@ const NativeExploreScreen = () => {
                     >
                       <Feather name="x" size={16} color={palette.coral} />
                     </Pressable>
+                    </View>
                   </Pressable>
                 ) : null}
                 {showRecommendations ? (
@@ -3077,7 +3123,17 @@ const NativeExploreScreen = () => {
             );
           }}
           ListEmptyComponent={
-            filterLoading ? null : (
+            filterLoading ? null : countActivePlacesFilters(pf) > 0 && viewMode !== 'saved' ? (
+              <PlacesZeroResults
+                filters={pf}
+                onRemoveMustHaves={() => {
+                  const next: Record<string, string> = {};
+                  for (const [k, v] of Object.entries(pf.amenities)) if (v !== 'must') next[k] = v;
+                  places.setApplied({ ...pf, amenities: next as any });
+                }}
+                onClearAll={() => { places.resetAll(); handleClearFilters(); }}
+              />
+            ) : (
               <View style={styles.emptyStateInline}>
                 <Feather name={viewMode === 'saved' ? 'heart' : 'search'} size={64} color={theme.textSecondary} />
                 <ThemedText style={[Typography.h2, { marginTop: Spacing.xl, textAlign: 'center' }]}>
@@ -3097,57 +3153,27 @@ const NativeExploreScreen = () => {
       )}
       </View>
 
-      <AdvancedFilterSheet
+      {/* 08-filters: shared full-height Places filters sheet (iOS / Android). Transit filters are free for everyone. */}
+      <PlacesFiltersPanel
         visible={showFilterModal}
-        filters={filters}
-        onApply={handleApplyAdvancedFilters}
+        surface={Platform.OS === 'android' ? 'android' : 'ios'}
+        filters={pf}
+        onApply={(next) => { places.setApplied(next); }}
         onClose={() => setShowFilterModal(false)}
-        resultCount={filteredProperties.length}
-        extraTop={(
-          <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 14 }} testID="native-filter-quick-extras">
-            <View>
-              <Text style={{ fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Quick filters</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {QUICK_FILTERS.map((f) => {
-                  const active = activeQuickFilters.has(f.key);
-                  return (
-                    <Pressable key={f.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => toggleQuickFilter(f.key)} accessibilityRole="button" accessibilityState={{ selected: active }}>
-                      <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{f.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-            {!isEntireApartmentSeeker ? (
-              <View>
-                <Text style={{ fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Unit type</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {LISTING_TYPE_CHIPS.map((t) => {
-                    const active = listingTypeFilter.includes(t.key);
-                    return (
-                      <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleListingTypeChip(t.key)} accessibilityRole="button" accessibilityState={{ selected: active }}>
-                        <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-            <View>
-              <Text style={{ fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Lease type</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {LEASE_TYPE_CHIPS.map((t) => {
-                  const active = leaseTypeFilter.includes(t.key);
-                  return (
-                    <Pressable key={t.key} style={active ? styles.chipSelected : styles.chipUnselected} onPress={() => handleLeaseTypeChip(t.key)} accessibilityRole="button" accessibilityState={{ selected: active }}>
-                      <Text style={active ? styles.chipSelectedText : styles.chipUnselectedText}>{t.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          </View>
-        )}
+        excludeHostId={(user as any)?.id ?? null}
+        hasCommuteDestination={!!myTransit.dest}
+        countOverride={(draft) => filterPlacesRows(properties.filter((p) => p.available), (p) => nativePropertyToPlacesRow(p, p.hostProfileId ? hostProfiles.get(p.hostProfileId) : null), draft, {
+          reorderNice: false,
+          commuteMinOf: (row) => {
+            const p = properties.find((x) => x.id === row.id);
+            if (!p) return null;
+            try { return transitForCard({ coordinates: (p as any).coordinates, neighborhood: p.neighborhood, transitInfo: (p as any).transitInfo }, myTransit).commuteMin ?? null; } catch { return null; }
+          },
+        }).length}
+        onReset={() => {
+          const parsed = parsePlacesSearchPhrasesForReset(searchQuery);
+          if (parsed.pills.length) setSearchQuery(parsed.rest);
+        }}
       />
 
       <PaywallSheet

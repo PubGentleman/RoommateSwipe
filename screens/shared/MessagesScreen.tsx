@@ -1,6 +1,7 @@
-import { MessagesAvatar, UnreadBadge, VerifiedIcon } from '../../components/messages/MessagesD3';
-import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
 import { chatRowTag } from '../../utils/chatRowTag';
+import { FilterChips, M3, MessagesAvatar, UnreadBadge, VerifiedIcon } from '../../components/messages/MessagesD3';
+import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
+import { myHiddenConversationIds } from '../../services/chatLeaveService';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, ScrollView, TextInput, ActivityIndicator, Platform, KeyboardAvoidingView } from 'react-native';
 import WebMessagesScreen from '../web/WebMessagesScreen';
@@ -111,6 +112,7 @@ export const MessagesScreen = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [inboxSegment, setInboxSegment] = useState<'chats' | 'requests'>('chats');
+  const [chip, setChip] = useState<'all' | 'roommate' | 'host' | 'group' | 'super'>('all');
   const [superRequests, setSuperRequests] = useState<SuperMessageRequestItem[]>([]);
   const [undeliveredSent, setUndeliveredSent] = useState<SentSuperMessageItem[]>([]);
   const [superReqLoading, setSuperReqLoading] = useState(false);
@@ -385,7 +387,18 @@ export const MessagesScreen = () => {
       if (supaFailed && accessibleConversations.length === 0) {
         setLoadError('Could not load messages right now. Pull down to retry.');
       }
-      setConversations(accessibleConversations);
+      let visibleConversations = accessibleConversations;
+      try {
+        const hiddenIds = await myHiddenConversationIds();
+        if (hiddenIds.size) {
+          visibleConversations = accessibleConversations.filter((c: any) => {
+            if (c.isInquiryThread || (typeof c.id === 'string' && c.id.startsWith('group-'))) return true;
+            const mid = String(c.matchId || c.id || '').replace(/^conv_/, '');
+            return !hiddenIds.has(mid);
+          });
+        }
+      } catch { /* leave list unchanged if the hide list is unavailable */ }
+      setConversations(visibleConversations);
       if (!isHostMode) {
         try {
           const groups = await getMyInquiryGroups(user!.id);
@@ -819,35 +832,7 @@ export const MessagesScreen = () => {
 
     return (
       <View>
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }} testID="messages-segment-bar">
-          <Pressable
-            onPress={() => setInboxSegment('chats')}
-            style={{
-              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: inboxSegment === 'chats' ? '#FF5A4A' : '#FFFFFF',
-              borderWidth: 1, borderColor: inboxSegment === 'chats' ? '#FF5A4A' : '#E5E7EB',
-            }}
-            testID="messages-tab-chats"
-          >
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Chats</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setInboxSegment('requests')}
-            style={{
-              flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
-              backgroundColor: inboxSegment === 'requests' ? '#FF5A4A' : '#FFFFFF',
-              borderWidth: 1, borderColor: inboxSegment === 'requests' ? '#FF5A4A' : '#E5E7EB',
-            }}
-            testID="messages-tab-requests"
-          >
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>Requests</Text>
-            {superRequests.length > 0 ? (
-              <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: inboxSegment === 'requests' ? '#111111' : '#FFE9E6', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: inboxSegment === 'requests' ? '#FFFFFF' : '#111111' }}>{superRequests.length}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-        </View>
+        <FilterChips value={chip} onChange={(v) => { setChip(v); setInboxSegment(v === 'super' ? 'requests' : 'chats'); }} superCount={superRequests.length} />
         {inboxSegment === 'requests' ? (
           <SuperMessageRequestsPanel
             requests={superRequests}
@@ -860,7 +845,7 @@ export const MessagesScreen = () => {
             }}
           />
         ) : null}
-        {inboxSegment === 'chats' && showAI ? (
+        {false && inboxSegment === 'chats' && showAI ? (
           <Pressable
             style={styles.aiConvRow}
             onPress={handleAIAssistantPress}
@@ -915,7 +900,7 @@ export const MessagesScreen = () => {
         {showInquiries ? (
           <>
             <View style={styles.sectionLabelWrap}>
-              <Text style={styles.sectionLabelText}>YOUR GROUPS</Text>
+              {null}
             </View>
             {inquiryGroups.map(g => renderInquiryItem(g))}
           </>
@@ -923,7 +908,7 @@ export const MessagesScreen = () => {
         {showMatches ? (
           <>
             <View style={styles.sectionLabelWrap}>
-              <Text style={styles.sectionLabelText}>NEW MATCHES</Text>
+              {null}
             </View>
             <ScrollView
               horizontal
@@ -1065,6 +1050,15 @@ export const MessagesScreen = () => {
     if (chatFilter !== 'all') {
       convs = convs.filter(c => getConvType(c) === chatFilter);
     }
+    if (chip === 'super') return [];
+    if (chip !== 'all') {
+      convs = convs.filter(c => {
+        const tag = chatRowTag(c as any, isHostMode);
+        if (chip === 'group') return tag === 'Group' || getConvType(c) === 'groups';
+        if (chip === 'host') return tag === 'Host' || tag === 'Renter';
+        return tag === 'Roommate';
+      });
+    }
     return convs;
   })();
 
@@ -1080,7 +1074,7 @@ export const MessagesScreen = () => {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
-        title={isHostMode ? 'Renter Chats' : 'Messages'}
+        title="Messages"
         role={isHostMode ? 'host' : 'renter'}
         hideSeparator
         rightActions={
@@ -1097,12 +1091,7 @@ export const MessagesScreen = () => {
                 onPress={() => (navigation as any).navigate('MyApartments')}
               />
             ) : null}
-            {!isHostMode ? (
-              <HeaderIconButton
-                icon="edit-2"
-                onPress={handleCompose}
-              />
-            ) : null}
+
           </>
         }
       />
@@ -1153,7 +1142,7 @@ export const MessagesScreen = () => {
             <Feather name="search" size={14} color={theme.textFaint} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search conversations..."
+              placeholder="Search conversations"
               placeholderTextColor={theme.textFaint}
               value={searchQuery}
               onChangeText={handleSearchChange}
@@ -1531,9 +1520,10 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   convRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    alignItems: 'center',
+    minHeight: 84,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 14,
     borderBottomWidth: 1,
     borderBottomColor: theme.borderFaint,
@@ -1546,9 +1536,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexShrink: 0,
   },
   convAvatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1613,7 +1603,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontStyle: 'italic',
   },
   unreadBadge: {
-    backgroundColor: palette.coral,
+    backgroundColor: '#111111',
     borderRadius: 12,
     minWidth: 22,
     height: 22,
@@ -1625,7 +1615,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   unreadBadgeText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#111111',
+    color: '#FFFFFF',
   },
   convTagRow: {
     flexDirection: 'row',

@@ -4,7 +4,7 @@ import { View, Text, Pressable, TextInput, StyleSheet, Modal, ScrollView, Image,
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { openNativePi, openNativeRenterTab } from '../utils/nativePiNavigation';
+import { openNativeHelpFaq, openNativePi, openNativeRenterTab } from '../utils/nativePiNavigation';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { useModeActions } from '../hooks/useModeActions';
@@ -164,7 +164,7 @@ function NativeAccountDrawer({ open, onClose }: { open: boolean; onClose: () => 
     { key: 'saved', label: 'Saved / Shortlist', icon: 'heart', onPress: () => { openNativeRenterTab('Saved'); } },
     { key: 'city-areas', label: `${getCityMarket().cityShortName} ${getCityMarket().areaTermPlural}`, icon: 'map', onPress: () => navigation.navigate('CityAreas') },
     { key: 'settings', label: 'Account & Settings', icon: 'settings', onPress: () => { openNativeRenterTab('Profile', 'ProfileMain'); } }, // native Settings hub lives on the Profile screen
-    { key: 'help', label: 'Help / FAQ', icon: 'help-circle', onPress: () => { openNativeRenterTab('Profile', 'SupportChat'); } },
+    { key: 'help', label: 'Help / FAQ', icon: 'help-circle', onPress: () => { openNativeHelpFaq(); } },
     { key: 'pi', label: 'Pi assistant', icon: 'cpu', onPress: () => { openNativePi(); } },
   ];
   return (

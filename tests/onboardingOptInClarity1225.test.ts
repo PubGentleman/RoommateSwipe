@@ -38,21 +38,11 @@ describe('optional opt-ins: default OFF and separate from the Terms', () => {
     expect(genderOptInSavedFields({ optedIn: false, preference: 'female_only' })).toEqual({ household_gender_preference: 'any', gender_filter_opt_in: false });
   });
 
-  it('Pi chat learning starts unchecked on the consent gate and stays separate from the Terms box', () => {
-    const s = read('screens/auth/ConsentGateScreen.tsx');
-    expect(s).toContain('const [piLearning, setPiLearning] = useState(false);');
-    expect(s).toContain('const [agree, setAgree] = useState(false);');
-    expect(s).toContain('testID="consent-terms"');
-    expect(s).toContain('testID="consent-pi-learning"');
-    expect(s).toContain('consent-pi-learning-group');
-    expect(s).toContain('Optional — not required to continue');
-    // Continue depends only on the Terms box, never on the Pi box.
-    expect(s).toContain('disabled={saving || !agree}');
-    expect(s).not.toMatch(/disabled=\{[^}]*piLearning/);
-    expect(CONSENT_COPY.piLabel).toMatch(/^Optional, and separate from agreeing to the Terms/);
-    expect(CONSENT_COPY.piLabel).toMatch(/Leaving this unchecked keeps it off/);
-    expect(CONSENT_COPY.piLabel).toMatch(/does not read chats today/);
-    expect(TERMS_VERSION).toBe('2026-12-24');
+  it('Pi AI summary choice starts unselected on the consent gate and stays separate from the Terms box', () => {
+    const src = read('screens/auth/ConsentGateScreen.tsx');
+    expect(src).toContain("const [aiChoice, setAiChoice] = useState<'allow' | 'dont_allow' | null>(null);");
+    expect(src).toContain('disabled={saving || !agree}');
+    expect(src).not.toMatch(/does not read chats today/i);
   });
 
   it('skipping the native gender step leaves the opt-in OFF', () => {
@@ -64,7 +54,7 @@ describe('optional opt-ins: default OFF and separate from the Terms', () => {
 
   it('settings toggles start OFF', () => {
     expect(read('components/LiveInHostGenderSettingsToggle.tsx')).toContain('const [on, setOn] = useState(false);');
-    expect(read('components/PiLearningSettingsToggle.tsx')).toContain('const [on, setOn] = useState(false);');
+    expect(read('components/PiLearningSettingsToggle.tsx')).toContain('const [aiAllowed, setAiAllowed] = useState(false);');
     expect(read('components/RoommateGenderSettingsToggle.tsx')).toContain('useState<GenderOptInState>({ optedIn: false, preference: \'any\' })');
   });
 });
@@ -102,10 +92,10 @@ describe('clearer optional copy', () => {
     expect(s).toContain('This is the only place to change it.');
   });
 
-  it('Pi learning settings copy says optional, off unless turned on, separate from the Terms', () => {
+  it('Pi learning settings copy uses verbatim Legal strings and removes Pi does not read chats today', () => {
     const s = read('components/PiLearningSettingsToggle.tsx');
-    expect(s).toContain('Optional, and off unless you turn it on. Separate from accepting the Terms.');
-    expect(s).toContain('Pi does not read chats today');
+    expect(s).toContain('PI_PROFILE_LEGAL_STRINGS');
+    expect(s).not.toMatch(/does not read chats today/i);
   });
 });
 

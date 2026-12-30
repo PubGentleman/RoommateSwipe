@@ -9,13 +9,9 @@ import { RhomeLogo } from '../../components/RhomeLogo';
 import { CONSENT_COPY as COPY, TERMS_VERSION } from '../../utils/legalConsent';
 
 /**
- * CTO-60 (Wave 1): required Terms/Privacy consent before the app (native and web). The server records the time and the terms
- * version (draft 181, record_terms_acceptance). The Pi chat-learning box is optional and unchecked by default; it only stores the
- * choice (no code reads chats). Shown by RootNavigator when utils/legalConsent.needsTermsConsent(user) is true.
- *
- * Dec 27 2026: Designer D3 visual redesign ("Before you start"). Visual polish only — copy, links, destinations, checkboxes,
- * testIDs, a11y roles and behavior are unchanged. Pinned to the light D3 palette on every surface (mobile web, desktop web,
- * native iOS, native Android) so the measured WCAG AA contrast holds in dark mode too.
+ * Signup Consent Gate (D3 spec 07-pi-profiles §1).
+ * Terms acceptance + required separate Allow / Don't allow choice for xAI Pi summaries.
+ * Neither radio card uses coral; both are equal width/height and unselected by default.
  */
 const D3 = {
   canvas: '#F2F3F5',
@@ -26,12 +22,11 @@ const D3 = {
   coral: '#FF5A4A',
   deepCoral: '#C62F28',
   checkedTint: '#FFF5F4',
-  optionalFill: '#F7F8FA',
+  selectedFill: '#F2F3F5',
   hairline: '#E4E6EB',
   uncheckedBox: '#6B7280',
   disabledFill: '#E5E7EB',
   disabledInk: '#4B5563',
-  error: '#DC2626',
 } as const;
 
 const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" } as any) : {};
@@ -43,7 +38,8 @@ export default function ConsentGateScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [agree, setAgree] = useState(false);
-  const [piLearning, setPiLearning] = useState(false);
+  const [aiChoice, setAiChoice] = useState<'allow' | 'dont_allow' | null>(null);
+  const [choiceError, setChoiceError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -51,13 +47,19 @@ export default function ConsentGateScreen() {
   const narrow = width <= 389;
   const gutter = desktop ? 32 : narrow ? 12 : 16;
   const logoHeight = desktop ? 40 : 36;
-  const logoScale = logoHeight / 64; // RhomeLogo size="lg" renders 64px tall
+  const logoScale = logoHeight / 64;
 
   const submit = async () => {
     if (!agree) { setError(COPY.mustAgree); return; }
-    setSaving(true); setError('');
+    if (aiChoice === null) {
+      setChoiceError(true);
+      setError('');
+      return;
+    }
+    setSaving(true); setError(''); setChoiceError(false);
     try {
-      await acceptTerms(TERMS_VERSION, piLearning);
+      const allowed = aiChoice === 'allow';
+      await acceptTerms(TERMS_VERSION, allowed, allowed);
     } catch (e: any) {
       setError(e?.message || COPY.failed);
     } finally {
@@ -69,126 +71,172 @@ export default function ConsentGateScreen() {
     const name = Platform.OS === 'web'
       ? (which === 'privacy' ? 'WebPrivacyPolicy' : 'WebTermsOfService')
       : (which === 'terms' ? 'TermsOfService' : which === 'privacy' ? 'PrivacyPolicy' : 'FairHousing');
-    try { navigation.navigate(name, which === 'fair_housing' ? { section: 'fair-housing' } : undefined); } catch { /* the screen is registered in the gate stack */ }
+    try { navigation.navigate(name, which === 'fair_housing' ? { section: 'fair-housing' } : undefined); } catch { /* gate stack */ }
   };
 
-  const Box = ({ on, onPress, label, testID, optional }: { on: boolean; onPress: () => void; label: string; testID: string; optional?: boolean }) => (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityLabel={label} {...a11yState({ checked: on })} testID={testID}
-      style={[st.row, optional && !on ? st.rowOptional : null, on ? st.rowOn : null]} hitSlop={6}>
-      <View style={[st.box, on ? st.boxOn : null]}>
-        {on ? <Feather name="check" size={16} color={D3.ink} /> : null}
-      </View>
-      <Text style={[st.label, FONT_SANS]}>{label}</Text>
-    </Pressable>
-  );
+  const selectChoice = (val: 'allow' | 'dont_allow') => {
+    setAiChoice(val);
+    setChoiceError(false);
+  };
 
-  const Link = ({ label, onPress }: { label: string; onPress: () => void }) => (
-    <Pressable onPress={onPress} accessibilityRole="link" style={st.linkTap}>
-      <Text style={[st.link, FONT_SANS]}>{label}</Text>
-    </Pressable>
-  );
-
-  const continueOff = !agree;
+  const RadioCard = ({ value, label, testID }: { value: 'allow' | 'dont_allow'; label: string; testID: string }) => {
+    const selected = aiChoice === value;
+    return (
+      <Pressable
+        onPress={() => selectChoice(value)}
+        accessibilityRole="radio"
+        accessibilityLabel={label}
+        {...a11yState({ checked: selected })}
+        testID={testID}
+        style={[
+          st.radioCard,
+          selected ? st.radioCardSelected : null,
+          choiceError && !selected ? st.radioCardError : null,
+        ]}
+      >
+        <View style={[st.radioCircle, selected ? st.radioCircleSelected : null]}>
+          {selected ? <Feather name="check" size={13} color="#FFFFFF" /> : null}
+        </View>
+        <Text style={[st.radioLabel, FONT_SANS]} numberOfLines={1}>{label}</Text>
+      </Pressable>
+    );
+  };
 
   return (
-    <ScrollView
-      style={st.screen}
-      contentContainerStyle={[
-        st.wrap,
-        {
-          paddingHorizontal: gutter,
-          paddingTop: gutter + (Platform.OS === 'web' ? 0 : insets.top),
-          paddingBottom: gutter + (Platform.OS === 'web' ? 0 : insets.bottom),
-        },
-      ]}
-      testID="consent-gate"
-    >
-      {/* Shadow wrapper: carries the iOS shadow / Android elevation and never clips (overflow is left visible). */}
-      <View style={st.shadowWrap} testID="consent-card-shadow">
-        <View
-          style={[
-            st.card,
-            desktop
-              ? { paddingTop: 36, paddingHorizontal: 36, paddingBottom: 20 }
-              : narrow
-                ? { paddingTop: 24, paddingHorizontal: 16, paddingBottom: 12 }
-                : { paddingTop: 28, paddingHorizontal: 20, paddingBottom: 16 },
-          ]}
-          testID="consent-card"
-        >
-          <View style={[st.logoWrap, { height: logoHeight, marginBottom: desktop ? 20 : 18 }]}>
-            <View style={{ transform: [{ scale: logoScale }] }}>
-              <RhomeLogo size="lg" darkBackground={false} />
+    <View style={[st.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <ScrollView contentContainerStyle={[st.wrap, { paddingHorizontal: gutter, paddingVertical: desktop ? 40 : 24 }]} keyboardShouldPersistTaps="handled">
+        <View style={[st.card, { padding: desktop ? 32 : narrow ? 18 : 22 }]}>
+          <View style={st.logoWrap}>
+            <View style={{ transform: [{ scale: logoScale }], transformOrigin: 'left center' } as any}>
+              <RhomeLogo size="lg" />
             </View>
           </View>
-          <Text style={[st.title, FONT_DISPLAY, { fontSize: desktop ? 30 : 28, lineHeight: desktop ? 36 : 33.6 }]} accessibilityRole="header">{COPY.title}</Text>
-          <Text style={[st.body, FONT_SANS, { fontSize: desktop ? 16 : 15, lineHeight: desktop ? 24 : 22.5 }]}>{COPY.body}</Text>
+
+          <Text style={[st.title, FONT_DISPLAY, { fontSize: desktop ? 26 : 22 }]}>{COPY.title}</Text>
+          <Text style={[st.body, FONT_SANS]}>{COPY.body}</Text>
+
           <View style={st.links}>
-            <Link label="Read the Terms" onPress={() => openDoc('terms')} />
-            <Link label="Read the Privacy Policy" onPress={() => openDoc('privacy')} />
-            <Link label="Fair Housing Notice" onPress={() => openDoc('fair_housing')} />
+            <Pressable onPress={() => openDoc('terms')} accessibilityRole="link" testID="consent-open-terms" style={st.linkBtn} hitSlop={6}>
+              <Text style={[st.linkText, FONT_SANS]}>Read the Terms</Text>
+            </Pressable>
+            <Pressable onPress={() => openDoc('privacy')} accessibilityRole="link" testID="consent-open-privacy" style={st.linkBtn} hitSlop={6}>
+              <Text style={[st.linkText, FONT_SANS]}>Read the Privacy Policy</Text>
+            </Pressable>
+            <Pressable onPress={() => openDoc('fair_housing')} accessibilityRole="link" testID="consent-open-fair-housing" style={st.linkBtn} hitSlop={6}>
+              <Text style={[st.linkText, FONT_SANS]}>Fair Housing Notice</Text>
+            </Pressable>
           </View>
-          <View style={st.checks}>
-            <Box on={agree} onPress={() => { setAgree(!agree); setError(''); }} label={COPY.termsLabel} testID="consent-terms" />
-            <View testID="consent-pi-learning-group" style={st.optionalGroup}>
-              <Text style={[st.optionalHeading, FONT_SANS]}>Optional — not required to continue</Text>
-              <Box on={piLearning} onPress={() => setPiLearning(!piLearning)} label={COPY.piLabel} testID="consent-pi-learning" optional />
+
+          <Pressable
+            onPress={() => { setAgree((v) => !v); setError(''); }}
+            accessibilityRole="checkbox"
+            accessibilityLabel={COPY.termsLabel}
+            {...a11yState({ checked: agree })}
+            testID="consent-terms-checkbox"
+            style={[st.row, agree ? st.rowOn : null]}
+            hitSlop={6}
+          >
+            <View style={[st.box, agree ? st.boxOn : null]}>
+              {agree ? <Feather name="check" size={16} color={D3.ink} /> : null}
             </View>
-          </View>
-          {error ? <Text style={[st.error, FONT_SANS]} accessibilityRole="alert">{error}</Text> : null}
-          <Pressable onPress={submit} disabled={saving || !agree} {...a11yState({ disabled: saving || !agree })} accessibilityRole="button" testID="consent-continue"
-            style={[st.btn, continueOff ? st.btnOff : st.btnOn]}>
-            {saving ? <ActivityIndicator color={continueOff ? D3.disabledInk : D3.ink} /> : <Text style={[st.btnText, FONT_SANS, continueOff ? st.btnTextOff : null]}>{COPY.continue}</Text>}
+            <Text style={[st.label, FONT_SANS]}>{COPY.termsLabel}</Text>
           </Pressable>
-          <Pressable onPress={() => logout()} accessibilityRole="button" hitSlop={8} style={st.logout}>
+
+          {/* New xAI summary choice block (Designer spec §1) */}
+          <View style={st.xaiDivider} />
+          <View testID="consent-xai-choice" accessibilityRole="radiogroup">
+            <Text style={[st.xaiTitle, FONT_DISPLAY, { fontSize: desktop ? 22 : 20 }]}>{COPY.piPromptTitle}</Text>
+            <Text style={[st.xaiBody, FONT_SANS]}>{COPY.piPromptBody1}</Text>
+            <Text style={[st.xaiBody, st.xaiBodySecond, FONT_SANS]}>{COPY.piPromptBody2}</Text>
+            <View style={st.radioGrid}>
+              <RadioCard value="allow" label={COPY.piAllow} testID="consent-xai-allow" />
+              <RadioCard value="dont_allow" label={COPY.piDontAllow} testID="consent-xai-dont-allow" />
+            </View>
+            {choiceError ? (
+              <View style={st.choiceErrorRow} accessibilityRole="alert" testID="consent-xai-error">
+                <Feather name="alert-circle" size={16} color={D3.deepCoral} />
+                <Text style={[st.choiceErrorText, FONT_SANS]}>{COPY.piChoiceRequired}</Text>
+              </View>
+            ) : null}
+          </View>
+
+          {error ? <Text style={[st.err, FONT_SANS]} accessibilityRole="alert">{error}</Text> : null}
+
+          <Pressable
+            onPress={submit}
+            disabled={saving || !agree}
+            {...a11yState({ disabled: saving || !agree })}
+            accessibilityRole="button"
+            testID="consent-continue-btn"
+            style={[st.btn, !agree || saving ? st.btnDisabled : null]}
+          >
+            {saving ? <ActivityIndicator color={D3.ink} /> : <Text style={[st.btnText, FONT_SANS, !agree || saving ? st.btnTextDisabled : null]}>{COPY.continue}</Text>}
+          </Pressable>
+
+          <Pressable onPress={() => { void logout(); }} accessibilityRole="button" testID="consent-logout-btn" style={st.logoutBtn}>
             <Text style={[st.logoutText, FONT_SANS]}>Log out</Text>
           </Pressable>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D3.canvas },
-  wrap: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: D3.canvas },
-  shadowWrap: {
-    width: '100%',
-    maxWidth: 540,
-    borderRadius: 16,
-    backgroundColor: D3.card,
-    ...Platform.select({
-      web: { boxShadow: '0 12px 32px rgba(17,17,17,0.08)' } as any,
-      ios: { shadowColor: '#111111', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 12 } },
-      android: { elevation: 4 },
-      default: {},
-    }),
+  wrap: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
+  card: {
+    width: '100%', maxWidth: 540, backgroundColor: D3.card, borderRadius: 16,
+    borderWidth: 1, borderColor: D3.hairlineCard,
+    shadowColor: '#111111', shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 4,
   },
-  card: { width: '100%', borderRadius: 16, borderWidth: 1, borderColor: D3.hairlineCard, backgroundColor: D3.card },
-  logoWrap: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
-  title: { fontWeight: '800', letterSpacing: -0.6, textAlign: 'center', color: D3.ink },
-  body: { textAlign: 'center', color: D3.secondary, marginTop: 8 },
-  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, rowGap: 0, marginTop: 10 },
-  linkTap: { minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
-  link: { fontSize: 15, fontWeight: '600', textDecorationLine: 'underline', color: D3.deepCoral, textAlign: 'center' },
-  checks: { marginTop: 8, gap: 12 },
+  logoWrap: { height: 42, justifyContent: 'center', marginBottom: 14, overflow: 'hidden' },
+  title: { fontWeight: '800', color: D3.ink, lineHeight: 30, marginBottom: 8 },
+  body: { fontSize: 15, lineHeight: 22, color: D3.secondary, marginBottom: 14 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginBottom: 16 },
+  linkBtn: { paddingVertical: 4 },
+  linkText: { fontSize: 14, fontWeight: '600', color: D3.ink, textDecorationLine: 'underline' },
   row: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44,
-    paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: D3.hairline, backgroundColor: D3.card,
+    flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, borderRadius: 12,
+    borderWidth: 1.5, borderColor: D3.hairline, backgroundColor: D3.card,
   },
-  rowOptional: { backgroundColor: D3.optionalFill },
-  rowOn: { backgroundColor: D3.checkedTint, borderColor: D3.deepCoral },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: D3.uncheckedBox, backgroundColor: D3.card, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  boxOn: { backgroundColor: D3.coral, borderWidth: 1.5, borderColor: D3.deepCoral },
-  label: { flex: 1, fontSize: 15, lineHeight: 22.5, color: D3.ink },
-  error: { color: D3.error, fontSize: 14, lineHeight: 20, marginTop: 12 },
-  optionalGroup: { borderTopWidth: 1, borderTopColor: D3.hairline, paddingTop: 14, marginTop: 2, gap: 8 },
-  optionalHeading: { fontSize: 14, fontWeight: '700', color: D3.secondary, letterSpacing: 0.14, paddingLeft: 2 },
-  btn: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 18 },
-  btnOn: { backgroundColor: D3.coral },
-  btnOff: { backgroundColor: D3.disabledFill },
-  btnText: { color: D3.ink, fontSize: 16, fontWeight: '700' },
-  btnTextOff: { color: D3.disabledInk },
-  logout: { marginTop: 6, alignSelf: 'center', minHeight: 44, minWidth: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
-  logoutText: { color: D3.secondary, fontSize: 15, fontWeight: '600' },
+  rowOn: { borderColor: D3.coral, backgroundColor: D3.checkedTint },
+  box: {
+    width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: D3.uncheckedBox,
+    alignItems: 'center', justifyContent: 'center', marginTop: 1, backgroundColor: D3.card,
+  },
+  boxOn: { borderColor: D3.coral, backgroundColor: D3.coral },
+  label: { flex: 1, fontSize: 15, lineHeight: 21, color: D3.ink, fontWeight: '500' },
+  xaiDivider: { height: 1, backgroundColor: D3.hairline, marginTop: 16, marginBottom: 18 },
+  xaiTitle: { fontWeight: '800', color: D3.ink, lineHeight: 27, marginBottom: 10 },
+  xaiBody: { fontSize: 15, lineHeight: 22.5, color: D3.ink },
+  xaiBodySecond: { marginTop: 10, marginBottom: 14 },
+  radioGrid: { flexDirection: 'row', gap: 10 },
+  radioCard: {
+    flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 2, borderColor: D3.uncheckedBox,
+    backgroundColor: D3.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 8, paddingHorizontal: 10, paddingVertical: 12,
+  },
+  radioCardSelected: {
+    backgroundColor: D3.selectedFill, borderColor: D3.ink, borderWidth: 3,
+  },
+  radioCardError: { borderColor: D3.deepCoral },
+  radioCircle: {
+    width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: D3.uncheckedBox,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: D3.card,
+  },
+  radioCircleSelected: { borderColor: D3.ink, backgroundColor: D3.ink },
+  radioLabel: { fontSize: 16, fontWeight: '700', color: D3.ink },
+  choiceErrorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+  choiceErrorText: { fontSize: 14, fontWeight: '600', color: D3.deepCoral, flex: 1 },
+  err: { fontSize: 14, fontWeight: '600', color: D3.deepCoral, marginTop: 12 },
+  btn: {
+    marginTop: 20, minHeight: 50, borderRadius: 12, backgroundColor: D3.coral,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16,
+  },
+  btnDisabled: { backgroundColor: D3.disabledFill },
+  btnText: { fontSize: 16, fontWeight: '700', color: D3.ink },
+  btnTextDisabled: { color: D3.disabledInk },
+  logoutBtn: { marginTop: 12, alignItems: 'center', paddingVertical: 10 },
+  logoutText: { fontSize: 14, fontWeight: '600', color: D3.secondary },
 });

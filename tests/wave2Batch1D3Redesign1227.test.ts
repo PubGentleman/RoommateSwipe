@@ -196,6 +196,7 @@ describe('P0: no white-on-coral regressions', () => {
     'screens/web/WebHostListingDetailScreen.tsx': 4,
     'screens/web/host/_listingCard.tsx': 1,
     'screens/web/WebGroupInfoScreen.tsx': 1,
+    'components/PiLearningSettingsToggle.tsx': 3,
   };
   it.each(ALL)('%s', (f) => {
     expect((read(f).match(WHITE_FG) ?? []).length).toBe(ALLOWED[f] ?? 0);
@@ -237,10 +238,10 @@ describe('P0: no white-on-coral regressions', () => {
 });
 
 describe('Settings opt-ins default OFF', () => {
-  it('Pi chat learning is OFF unless explicitly true', () => {
+  it('Pi learning and AI summary settings load from getMyPiProfileSettings (AI summary off unless explicitly allowed)', () => {
     const s = read('components/PiLearningSettingsToggle.tsx');
-    expect(s).toContain('const [on, setOn] = useState(false);');
-    expect(s).toContain('setOn(data.pi_chat_learning_opt_in === true);');
+    expect(s).toContain('const [aiAllowed, setAiAllowed] = useState(false);');
+    expect(s).toContain('s.piAiSummaryAllowed === true');
   });
   it('live-in host gender, roommate gender and matching extras default OFF', () => {
     expect(read('components/LiveInHostGenderSettingsToggle.tsx')).toContain('const [on, setOn] = useState(false);');

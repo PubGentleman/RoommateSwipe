@@ -15,7 +15,8 @@ describe('Explore Wave 1 (CTO-64)', () => {
     const quick = s.slice(s.indexOf('const QUICK_FILTERS'), s.indexOf('const LISTING_TYPE_CHIPS'));
     expect(quick).not.toContain("key: 'lease'");
     expect(quick).not.toContain("key: 'sublet'");
-    expect(s).toContain('{LISTING_TYPE_CHIPS.map((t) => {');
+    // 08-filters (Dec 29): the old sheet's unit-type chips are replaced by Room type in the shared Places filters sheet.
+    expect(read('components/placesFilters/PlacesFiltersPanel.tsx')).toContain('Room type');
     expect(s).toContain('leaseTypeFilter.includes(leaseKindOf((p as any).propertyType))');
   });
   it('Saved syncs with saved_listings (server) on load and on toggle', () => {

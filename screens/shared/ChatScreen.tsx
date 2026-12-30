@@ -1,8 +1,5 @@
 import { NativeThreadHeader } from '../../components/messages/NativeThreadHeader';
 import { reportGroup as reportNativeGroup } from '../../services/moderationService';
-import { getLeaveCapabilities, leaveConversation } from '../../services/chatLeaveService';
-import * as MC from '../../constants/messagesCopy';
-import { ThreadMenu, ConfirmDialog, type ThreadMenuItem } from '../../components/messages/MessagesD3';
 import { NativeInquiryHeader } from '../../components/messages/NativeInquiryHeader';
 import { ThreadContextLines } from '../../components/messages/ThreadContextLines';
 import { dayDividerLabel } from '../../components/messages/ThreadContextLines';
@@ -21,6 +18,7 @@ import { Message, RoommateProfile } from '../../types/models';
 import { StorageService } from '../../utils/storage';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { handleLegalBack } from '../../navigation/legalHeaderOptions';
 import { PrivateImage as Image } from '../../components/PrivateImage';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { PlanBadge } from '../../components/PlanBadge';
@@ -40,6 +38,9 @@ import { MentionInput } from '../../components/MentionInput';
 import { PinnedMessageBar } from '../../components/PinnedMessageBar';
 import { PinnedMessagesSheet } from '../../components/PinnedMessagesSheet';
 import { supabase } from '../../lib/supabase';
+import { PiPill, ThreadMenu, ConfirmDialog, NoticeBar, type ThreadMenuItem } from '../../components/messages/MessagesD3';
+import { getLeaveCapabilities, leaveConversation } from '../../services/chatLeaveService';
+import * as MC from '../../constants/messagesCopy';
 import { SafeMessageText } from '../../components/SafeMessageText';
 import { normalizeRenterPlan, getRenterPlanLimits } from '../../constants/renterPlanLimits';
 import { getProfileGateStatus, getItemsForTier, ProfileTier } from '../../utils/profileGate';
@@ -227,7 +228,7 @@ type ChatScreenProps = {
   navigation: any;
 };
 
-export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
+const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
   if (Platform.OS === 'web') return <WebChatScreen />;
   const { conversationId: rawConversationId, otherUser: routeOtherUser, inquiryGroup, matchId: routeMatchId, highlightMessageId, isSupportChat: routeIsSupportChat } = route.params as any;
   const conversationId = rawConversationId || (routeMatchId ? `conv_${routeMatchId}` : '');
@@ -545,6 +546,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     return () => { show.remove(); hide.remove(); };
   }, []);
   const composerBottomPadding = keyboardVisible ? Spacing.sm : Math.max(insets.bottom, Spacing.sm);
+  const { width: chatWindowWidth } = useWindowDimensions();
+  // Fixed avatar stack and actions consume almost all of a 320dp group chat header.
+  const narrowGroupHeader = chatWindowWidth < 380 && !!conversationId && conversationId.startsWith('group-') && !isInquiryChat && !isSupportChat;
+  // Standard phone widths, including the 402pt iPhone 17, also truncate the group name.
+  const compactGroupHeader = chatWindowWidth < 440 && !!conversationId && conversationId.startsWith('group-') && !isInquiryChat && !isSupportChat;
 
   const canSeeOnlineStatus = () => {
     const userPlan = user?.subscription?.plan || 'basic';
@@ -555,11 +561,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   const [conversationListingId, setConversationListingId] = useState<string | null>(null);
   const [conversationListingTitle, setConversationListingTitle] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (messagingLocked && canUnlock) {
-      setShowUnlockModal(true);
-    }
-  }, [messagingLocked, canUnlock]);
+  // Reply-only notice replaces the composer; the free-unlock modal no longer auto-opens.
 
   const handleUnlockConversation = async () => {
     if (!user) return;
@@ -796,7 +798,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
   }, [matchIdFromConversation, user?.id]);
 
   useEffect(() => {
-    if (!user?.id || isInquiryChat) return;
+    if (!user?.id) return;   // CTO-63: typing runs in inquiry threads too
     const matchIdForPresence = conversationId || routeMatchId;
     if (!matchIdForPresence) return;
     joinConversationTyping(matchIdForPresence, user.id);
@@ -2142,7 +2144,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
     }
 
     const isOwnMessage = msg.senderId === user?.id;
-    const showReadReceipt = isOwnMessage && !renterAccess.eliteLocked('read_receipts');   // Elite while the renter paywall is ON
+    const lastOwnMsgId = [...messages].reverse().find((x: any) => x.senderId === user?.id && !x.deleted_at)?.id;
+    const showReadReceipt = isOwnMessage && msg.id === lastOwnMsgId;   // CTO-63: read receipts are free for everyone; spec: last outgoing only
     const isRead = msg.readAt || msg.read;
     const isHostMessage = isInquiryChat && inquiryGroup?.hostId && msg.senderId === inquiryGroup.hostId;
     const isHighlighted = msg.id === highlightedId;
@@ -2576,11 +2579,11 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
       ) : (
         <>
         {isSupportChat ? (
-        <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
-          <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
+        <View testID="chat-header" style={[styles.header, narrowHeader && { paddingHorizontal: 8 }, compactGroupHeader && { paddingHorizontal: 8 }, { backgroundColor: theme.backgroundRoot, paddingTop: insets.top + Spacing.sm }]}>
+          <Pressable onPress={() => navigation.goBack()} style={[styles.backButton, styles.headerActionFixed, narrowHeader && { width: 32 }, compactGroupHeader && { width: 32 }]} accessibilityLabel="Go back" accessibilityRole="button">
             <Feather name="arrow-left" size={24} color={theme.text} />
           </Pressable>
-          <View style={[styles.headerCenter, styles.headerCenterShrink, narrowHeader && { marginLeft: 0, marginRight: 4 }]}>
+          <View style={[styles.headerCenter, styles.headerCenterShrink, narrowHeader && { marginLeft: 0, marginRight: 4 }, compactGroupHeader && { marginLeft: 0, marginRight: 4 }]}>
             {isSupportChat ? (
               <>
                 <View style={[styles.headerAvatar, { backgroundColor: '#3ECF8E', alignItems: 'center', justifyContent: 'center' }]}>
@@ -2683,17 +2686,17 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                   </View>
                 </Pressable>
                 <Pressable
-                  style={{ flex: 1, minWidth: 0, marginLeft: Spacing.md }}
+                  style={{ flex: 1, minWidth: 0, marginLeft: compactGroupHeader ? 6 : Spacing.md, overflow: 'hidden' }}
                   onPress={() => {
                     const groupId = conversationId.replace('group-', '');
                     navigation.navigate('GroupInfo' as any, { groupId, groupName });
                   }}
-                  accessibilityLabel="View group info"
+                  accessibilityLabel={'View group info: ' + groupName}
                   accessibilityRole="button"
                 >
                   {/* Dec 29 2026: one line + tail ellipsis. On a 320dp Android screen the name wrapped one character per
                       line, which stretched the header over the whole chat. */}
-                  <ThemedText style={[Typography.h3]} numberOfLines={1} ellipsizeMode="tail">{groupName}</ThemedText>
+                  <ThemedText style={[Typography.h3, narrowGroupHeader && { fontSize: 16 }]} numberOfLines={1} ellipsizeMode="tail">{groupName}</ThemedText>
                   <ThemedText style={[Typography.caption, { color: theme.textSecondary }]} numberOfLines={1} ellipsizeMode="tail">
                     {groupMembers.length > 0
                       ? `${groupMembers.length} member${groupMembers.length > 1 ? 's' : ''}${groupOnlineCount > 0 ? ` · ${groupOnlineCount} online` : ''}`
@@ -2703,7 +2706,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
               </View>
             )}
           </View>
-          {!isSupportChat ? <View style={styles.headerActionFixed}><AIFloatingButton onPress={() => setShowAISheet(true)} position="inline" size="sm" /></View> : null}
+          {!isSupportChat ? <View style={styles.headerActionFixed}><PiPill onPress={() => setShowAISheet(true)} /></View> : null}
           {isSupportChat ? (
             <Pressable
               onPress={handleEndSupportChat}
@@ -2716,7 +2719,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </Pressable>
           ) : conversationId.startsWith('group-') && !isInquiryChat ? (
             <>
-              <Pressable onPress={handleGroupMuteToggle} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
+              <Pressable onPress={handleGroupMuteToggle} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }, compactGroupHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel={isGroupMuted ? 'Unmute group' : 'Mute group'} accessibilityRole="button">
                 <Feather name={isGroupMuted ? 'bell-off' : 'bell'} size={18} color={isGroupMuted ? '#ef4444' : theme.textSecondary} />
               </Pressable>
               <Pressable
@@ -2727,7 +2730,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
                     groupName: groupName,
                   });
                 }}
-                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]}
+                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }, compactGroupHeader && { width: 34, alignItems: 'center' }]}
                 accessibilityLabel="Group settings"
                 accessibilityRole="button"
               >
@@ -2751,17 +2754,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             </Pressable>
           ) : (
             <>
-              <Pressable
-                onPress={() => {
-                  const mid = matchIdFromConversation || conversationId;
-                  (navigation as any).navigate('ConversationMedia', { matchId: mid, title: otherUser?.name ? `Media with ${otherUser.name}` : 'Shared Media' });
-                }}
-                style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]}
-                accessibilityLabel="View shared media"
-                accessibilityRole="button"
-              >
-                <Feather name="grid" size={18} color={theme.textSecondary} />
-              </Pressable>
+              
               <Pressable onPress={() => setShowOptionsMenu(true)} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel="More options" accessibilityRole="button">
                 <Feather name="more-vertical" size={24} color={theme.text} />
               </Pressable>
@@ -3170,63 +3163,12 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         </View>
       ) : null}
       {messagingLocked ? (
-        <View style={styles.messagingPaywall}>
-          <View style={styles.paywallContent}>
-            <Feather name="lock" size={18} color="#F59E0B" />
-            <View style={styles.paywallTextContainer}>
-              <Text style={styles.paywallTitle}>
-                {canUnlock ? 'Use your free unlock or upgrade' : 'Upgrade to reply'}
-              </Text>
-              <Text style={styles.paywallSubtitle}>
-                Renters are reaching out — unlock messaging to connect
-              </Text>
-            </View>
-          </View>
-          {canUnlock ? (
-            <Pressable
-              style={styles.paywallFreeUnlockButton}
-              onPress={() => setShowUnlockModal(true)}
-              accessibilityLabel="Use free unlock"
-              accessibilityRole="button"
-            >
-              <Feather name="gift" size={14} color="#F59E0B" />
-              <Text style={styles.paywallFreeUnlockText}>Use Free Unlock</Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            style={styles.paywallUpgradeButton}
-            onPress={() => navigation.navigate('Plans' as any)}
-            accessibilityLabel="Upgrade plan"
-            accessibilityRole="button"
-          >
-            <Text style={styles.paywallUpgradeText}>
-              {upgradePlan.plan} — {upgradePlan.price}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {otherUserTyping && !isInquiryChat ? (
-        <View style={styles.typingIndicator}>
-          <View style={styles.typingBubble}>
-            <View style={styles.typingDots}>
-              <TypingDot delay={0} />
-              <TypingDot delay={150} />
-              <TypingDot delay={300} />
-            </View>
-          </View>
-          <Text style={styles.typingText}>
-            {otherUser?.name?.split(' ')[0] || 'Someone'} is typing
-          </Text>
-        </View>
-      ) : null}
-      {isRecording ? (
-        <Animated.View entering={FadeIn.duration(150)} style={styles.recordingOverlay}>
-          <Animated.View style={[styles.recordingDot, { opacity: recordingDuration % 2 === 0 ? 1 : 0.4 }]} />
-          <Text style={styles.recordingTimer}>{formatRecordingTime(recordingDuration)}</Text>
-          <Pressable onPress={cancelRecording} accessibilityLabel="Cancel recording" accessibilityRole="button">
-            <Text style={styles.slideCancel}>Cancel</Text>
-          </Pressable>
-        </Animated.View>
+        <NoticeBar
+          text={(user as any)?.role === 'host' ? MC.MSG_REPLY_HOST : MC.MSG_REPLY_AGENT}
+          linkLabel={(user as any)?.role === 'host' ? MC.MSG_ADD_LISTING : undefined}
+          onLink={(user as any)?.role === 'host' ? () => { try { (navigation as any).navigate('CreateListing'); } catch { /* no-op */ } } : undefined}
+          testID="chat-reply-only"
+        />
       ) : null}
       {replyToMessage && !messagingLocked ? (
         <View style={styles.replyInputBar}>
@@ -3259,6 +3201,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         listing={null}
         onPrefill={(text) => setInputText(text)}
       />
+      {messagingLocked ? null : (
       <View testID="chat-composer" style={[styles.inputContainer, narrowHeader && { paddingHorizontal: 8, gap: 6 }, { backgroundColor: theme.backgroundRoot, paddingBottom: composerBottomPadding }]}>
         {chatLock.locked ? (
           <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" />
@@ -3363,6 +3306,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           </>
         )}
       </View>
+      )}
 
       <RhomeAISheet
         visible={showAISheet}
@@ -3739,6 +3683,45 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         />
       ) : null}
     </KeyboardAvoidingView>
+  );
+};
+
+/** Prevents a missing or incomplete chat route from crashing the containing navigator. */
+export const ChatScreen = (props: ChatScreenProps) => {
+  if (Platform.OS === 'web') return <WebChatScreen />;
+  const params: any = props.route?.params;
+  const hasConversation = !!params && (
+    (typeof params.conversationId === 'string' && params.conversationId.length > 0) ||
+    (typeof params.matchId === 'string' && params.matchId.length > 0)
+  );
+  if (!hasConversation) return <ChatUnavailable navigation={props.navigation} />;
+  return <ChatScreenContent {...props} />;
+};
+
+const ChatUnavailable = ({ navigation }: { navigation: any }) => {
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      testID="chat-unavailable"
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, paddingTop: insets.top + 24, gap: 12, backgroundColor: theme.backgroundRoot || theme.background }}
+    >
+      <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>
+        This conversation is unavailable
+      </Text>
+      <Text style={{ color: theme.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center' }} textBreakStrategy="simple">
+        We couldn't open this conversation. Go back and try again.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        testID="chat-unavailable-back"
+        onPress={() => { handleLegalBack(navigation); }}
+        style={{ minHeight: 44, paddingHorizontal: 24, borderRadius: 22, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}
+      >
+        <Text style={{ color: '#111111', fontSize: 16, fontWeight: '700' }}>Go back</Text>
+      </Pressable>
+    </View>
   );
 };
 

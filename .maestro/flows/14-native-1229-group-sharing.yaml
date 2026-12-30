@@ -1,4 +1,4 @@
-{"appId":"com.rhome.app","tags":["verify1229","full"],"onFlowStart":[{"runFlow":"../subflows/dismiss-browse-save.yaml"}]}
+{"appId": "com.rhome.app", "tags": ["verify1229", "full", "rerun1229"], "onFlowStart": [{"runFlow": "../subflows/dismiss-browse-save.yaml"}]}
 ---
 - {"runFlow": "../subflows/sign-in-renter.yaml"}
 - {"runFlow": "../subflows/dismiss-browse-save.yaml"}
@@ -26,14 +26,43 @@
 - {"tapOn": {"text": "(?s).*Xplat2 iOS group.*"}}
 - {"extendedWaitUntil": {"visible": {"text": "(?s).*Chat.*"}, "timeout": 15000, "optional": true}}
 - {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"visible": {"text": "(?s).*Quick setup.*"}}, "commands": [{"tapOn": {"point": "50%, 66%"}}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}
+- {"runFlow": {"when": {"notVisible": {"id": "group-chat-share-apartment"}}, "commands": [{"runFlow": {"when": {"notVisible": {"text": "(?s).*Chat.*"}}, "commands": [{"takeScreenshot": "14-00-before-later-tap"}, {"tapOn": {"point": "50%, 66%"}}, {"waitForAnimationToEnd": {"timeout": 5000}}]}}]}}
 - {"runFlow": {"when": {"notVisible": {"id": "group-chat-share-apartment"}}, "commands": [{"takeScreenshot": "13-06b-test-group-detail"}, {"tapOn": {"text": "(?s).*Chat.*"}}]}}
 - {"extendedWaitUntil": {"visible": {"id": "group-chat-share-apartment"}, "timeout": 30000}}
 - {"waitForAnimationToEnd": {"timeout": 5000}}
 - {"takeScreenshot": "13-07a-group-chat-open"}
+- {"extendedWaitUntil": {"visible": "(?s).*(Xplat2 iOS group|View group info).*", "timeout": 15000}}
+- {"assertVisible": {"id": "group-chat-share-apartment"}}
+- {"takeScreenshot": "14-01-group-chat-header"}
 - {"runFlow": {"when": {"notVisible": {"id": "group-listing-card"}}, "commands": [{"scrollUntilVisible": {"element": {"id": "group-listing-card"}, "direction": "UP", "timeout": 15000}}]}}
-- {"extendedWaitUntil": {"visible": "(?s).*(Add to Shortlist|On Shortlist).*", "timeout": 20000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"scrollUntilVisible": {"element": {"id": "group-listing-card-shortlist"}, "direction": "DOWN", "timeout": 25000, "visibilityPercentage": 50, "optional": true}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "group-listing-card-shortlist"}}, "commands": [{"runFlow": "../subflows/dismiss-browse-save.yaml"}, {"scrollUntilVisible": {"element": {"id": "group-listing-card-shortlist"}, "direction": "DOWN", "timeout": 15000, "visibilityPercentage": 50, "optional": true}}]}}
+- {"extendedWaitUntil": {"visible": {"id": "group-listing-card-shortlist"}, "timeout": 20000}}
 - {"takeScreenshot": "13-07-group-chat-card"}
+- {"scrollUntilVisible": {"element": {"id": "group-listing-card-vote-yes"}, "direction": "DOWN", "timeout": 20000, "visibilityPercentage": 100, "optional": true}}
+- {"extendedWaitUntil": {"visible": {"id": "group-listing-card-vote-yes"}, "timeout": 15000}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"takeScreenshot": "14-02-listing-card-votes-before"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"tapOn": {"id": "group-listing-card-vote-maybe"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"extendedWaitUntil": {"visible": "(?s).*Maybe · [1-9].*", "timeout": 15000, "optional": true}}
+- {"takeScreenshot": "14-03-listing-card-vote-maybe"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"tapOn": {"id": "group-listing-card-vote-maybe"}}
+- {"waitForAnimationToEnd": {"timeout": 5000}}
+- {"takeScreenshot": "14-04-listing-card-vote-restored"}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"runFlow": {"when": {"notVisible": {"id": "group-chat-share-apartment"}}, "commands": [{"scrollUntilVisible": {"element": {"id": "group-chat-share-apartment"}, "direction": "UP", "timeout": 15000, "optional": true}}]}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
 - {"tapOn": {"id": "group-chat-share-apartment"}}
-- {"extendedWaitUntil": {"visible": "My saved apartments", "timeout": 15000}}
-- {"runFlow": {"when": {"notVisible": "My saved apartments"}, "commands": [{"runFlow": "../subflows/dismiss-browse-save.yaml"}, {"runFlow": {"when": {"notVisible": "My saved apartments"}, "commands": [{"tapOn": {"id": "group-chat-share-apartment"}}, {"extendedWaitUntil": {"visible": "My saved apartments", "timeout": 15000}}]}}]}}
+- {"extendedWaitUntil": {"visible": {"text":"(?is).*My\\s+saved\\s+apartments.*"}, "timeout": 15000}}
+- {"runFlow": {"when": {"notVisible": {"text":"(?is).*My\\s+saved\\s+apartments.*"}}, "commands": [{"runFlow": "../subflows/dismiss-browse-save.yaml"}, {"runFlow": {"when": {"notVisible": {"text":"(?is).*My\\s+saved\\s+apartments.*"}}, "commands": [{"tapOn": {"id": "group-chat-share-apartment"}}, {"extendedWaitUntil": {"visible": {"text":"(?is).*My\\s+saved\\s+apartments.*"}, "timeout": 15000}}]}}]}}
+- {"runFlow": "../subflows/dismiss-browse-save.yaml"}
+- {"assertVisible": {"id": "group-chat-listing-picker"}}
+- {"assertVisible": {"text":"(?is).*My\\s+saved\\s+apartments.*"}}
 - {"takeScreenshot": "13-07b-group-chat-saved-picker"}

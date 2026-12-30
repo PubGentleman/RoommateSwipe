@@ -123,7 +123,7 @@ describe('chat-first Pi', () => {
     expect(pi).toContain('{PI_PREFILL_NOTE}');
     expect(pi).toContain('useState(false)');
     expect(pi).toContain('setLearningOn(d.learningOptIn === true)');
-    expect(read('components/PiLearningSettingsToggle.tsx')).toContain('data.pi_chat_learning_opt_in === true');
+    expect(read('components/PiLearningSettingsToggle.tsx')).toContain('s.piAiSummaryAllowed === true');
     expect(pi).not.toMatch(/paywall|free forever/i);
     expect(pi).toContain('enforcePiProximity(text)');
   });

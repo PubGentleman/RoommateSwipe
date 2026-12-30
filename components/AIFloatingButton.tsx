@@ -10,10 +10,11 @@ interface AIFloatingButtonProps {
   top?: number;
   position?: 'floating' | 'inline';
   size?: 'sm' | 'md';
+  iconOnly?: boolean;
   style?: ViewStyle;
 }
 
-export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', size = 'md', style }: AIFloatingButtonProps) => {
+export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', size = 'md', style, iconOnly = false }: AIFloatingButtonProps) => {
   const iconSize = size === 'sm' ? 14 : 16;
 
   const containerStyle = position === 'floating'
@@ -33,12 +34,12 @@ export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', siz
     >
       <LinearGradient
         colors={['#FFE9E6', '#FFE9E6']} // Dec 29 2026: same coral pill as the top-right Pi button.
-        style={styles.gradient}
+        style={[styles.gradient, iconOnly && styles.iconOnly]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
         <Feather name="cpu" size={iconSize} color="#C62F28" />
-        <Text style={styles.label}>Pi</Text>
+        {iconOnly ? null : <Text style={styles.label}>Pi</Text>}
       </LinearGradient>
     </Pressable>
   );
@@ -68,6 +69,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FF5A4A',
   },
+  iconOnly: { width: 36, paddingHorizontal: 0, justifyContent: 'center' },
   label: {
     fontSize: MIN_TEXT,
     fontWeight: '800',

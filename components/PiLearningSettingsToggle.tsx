@@ -1,76 +1,270 @@
-/**
- * Settings: optional Pi chat-learning opt-in toggle (QA Pass 14 Bug #3).
- * ConsentGate promises "You can change this any time in Settings."
- * Reads users.pi_chat_learning_opt_in via get_my_user() and writes via public.set_pi_chat_learning(boolean).
- */
 import React, { useEffect, useState } from 'react';
-import { View, Text, Switch } from 'react-native';
+import { View, Text, Pressable, Modal, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchMyUserRow } from '../lib/publicColumns';
-import { supabase } from '../lib/supabase';
-import { SETTINGS_TOGGLE_COLORS } from '../constants/settingsToggleColors';
+import { PI_PROFILE_LEGAL_STRINGS as S } from '../constants/piProfileStrings';
+import {
+  getMyPiProfileSettings,
+  setPiAiSummaryAllowed,
+  setPiLearningEnabled,
+} from '../services/piProfileService';
+import { a11yState } from '../utils/a11y';
 
-export function PiLearningSettingsToggle({ ink = '#111111', muted = '#4B5563', onChange }: { ink?: string; muted?: string; onChange?: (on: boolean) => void }) {
+const D3 = {
+  card: '#FFFFFF',
+  hairlineCard: 'rgba(17,17,17,0.08)',
+  divider: '#E4E6EB',
+  ink: '#111111',
+  secondary: '#4A4F55',
+  trackOn: '#111111',
+  trackOff: '#C9CDD3',
+  trackDisabled: '#E5E7EB',
+  scrim: 'rgba(17,17,17,0.48)',
+  error: '#C62F28',
+} as const;
+
+function D3Switch({
+  checked,
+  disabled,
+  onPress,
+  label,
+  testID,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  label: string;
+  testID: string;
+}) {
+  const trackBg = disabled ? D3.trackDisabled : checked ? D3.trackOn : D3.trackOff;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      {...a11yState({ checked, disabled: Boolean(disabled) })}
+      testID={testID}
+      style={st.switchHit}
+    >
+      <View style={[st.switchTrack, { backgroundColor: trackBg }]}>
+        <View style={[st.switchThumb, checked && !disabled ? st.switchThumbOn : null]} />
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Settings › Privacy card (Designer spec §4).
+ * Replaces the legacy single 'Let Pi learn from my chats' toggle on both web and native.
+ */
+export function PiLearningSettingsToggle({ onChange }: { ink?: string; muted?: string; onChange?: (on: boolean) => void } = {}) {
   const { user } = useAuth();
-  const [on, setOn] = useState(false);
+  const { width } = useWindowDimensions();
+  const [learningOn, setLearningOn] = useState(true);
+  const [aiAllowed, setAiAllowed] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [toast, setToast] = useState('');
+  const [err, setErr] = useState('');
 
   useEffect(() => {
-    let cancelled = false;
+    let alive = true;
     if (!user?.id) { setLoading(false); return; }
-    setLoading(true);
-    setError(null);
-    fetchMyUserRow()
-      .then(({ data }) => {
-        if (!cancelled && data) { setOn(data.pi_chat_learning_opt_in === true); onChange?.(data.pi_chat_learning_opt_in === true); }
+    getMyPiProfileSettings()
+      .then((s) => {
+        if (!alive) return;
+        setLearningOn(s.piLearningEnabled);
+        onChange?.(s.piLearningEnabled);
+        setAiAllowed(s.piLearningEnabled && s.piAiSummaryAllowed === true);
       })
-      .catch(() => { /* leave default OFF */ })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
   }, [user?.id]);
 
-  if (!user?.id) return null;
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
-  const flip = async (next: boolean) => {
-    const prev = on;
-    setOn(next);
-    setSaving(true);
-    setError(null);
+  if (!user) return null;
+
+  const handleToggleLearning = async () => {
+    if (busy) return;
+    setErr('');
+    if (learningOn) {
+      setConfirmOpen(true);
+      return;
+    }
+    // Turning Pi learning back on needs no confirm; AI summary stays off until allowed again.
+    setBusy(true);
     try {
-      const { error: rpcErr } = await (supabase as any).rpc('set_pi_chat_learning', { p_on: next });
-      if (rpcErr) throw rpcErr;
-      onChange?.(next);
-    } catch {
-      setOn(prev);
-      setError('Could not save this setting. Please try again.');
+      await setPiLearningEnabled(true);
+      setLearningOn(true);
+      onChange?.(true);
+      setAiAllowed(false);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not update setting.');
     } finally {
-      setSaving(false);
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmTurnOff = async () => {
+    if (busy) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await setPiLearningEnabled(false);
+      setLearningOn(false);
+      onChange?.(false);
+      setAiAllowed(false);
+      setConfirmOpen(false);
+      setToast(S.toast_turned_off);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not turn off Pi learning.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleAi = async () => {
+    if (busy || !learningOn) return;
+    const next = !aiAllowed;
+    setBusy(true);
+    setErr('');
+    try {
+      await setPiAiSummaryAllowed(next);
+      setAiAllowed(next);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not update AI summary setting.');
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <View testID="settings-pi-learning" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 44 }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>Let Pi learn from my chats</Text>
-        <Text style={{ fontSize: 14, color: muted, marginTop: 2, lineHeight: 20 }}>
-          Optional, and off unless you turn it on. Separate from accepting the Terms. Lets Pi learn from your chats to give better suggestions when that feature launches. Pi does not read chats today. Turn it off here any time.
-        </Text>
-        {error ? <Text style={{ fontSize: 14, color: '#B91C1C', marginTop: 4 }}>{error}</Text> : null}
-      </View>
-      <View style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Switch
-        testID="settings-pi-learning-toggle"
-        value={on}
-        disabled={loading || saving}
-        onValueChange={(v) => { void flip(v); }}
-        trackColor={{ false: SETTINGS_TOGGLE_COLORS.trackOff, true: SETTINGS_TOGGLE_COLORS.trackOn }}
-        thumbColor={SETTINGS_TOGGLE_COLORS.thumb}
-        {...({ activeThumbColor: SETTINGS_TOGGLE_COLORS.thumb } as any)}
-        accessibilityLabel="Let Pi learn from my chats"
-      />
-      </View>
+    <View style={st.card} testID="settings-privacy-pi-card">
+      <Text style={st.heading}>Privacy</Text>
+      {loading ? (
+        <ActivityIndicator color={D3.ink} style={{ paddingVertical: 16 }} />
+      ) : (
+        <>
+          {/* Row 1: Pi learning */}
+          <View style={st.row}>
+            <View style={st.rowText}>
+              <Text style={st.label}>{S.settings_pi_learning_label}</Text>
+              <Text style={st.helper}>{S.settings_pi_learning_helper}</Text>
+            </View>
+            <D3Switch
+              checked={learningOn}
+              disabled={busy}
+              onPress={() => { void handleToggleLearning(); }}
+              label={S.settings_pi_learning_label}
+              testID="pi-learning-switch"
+            />
+          </View>
+
+          <View style={st.divider} />
+
+          {/* Row 2: AI summary (xAI) */}
+          <View style={st.row}>
+            <View style={st.rowText}>
+              <Text style={[st.label, !learningOn ? st.labelDisabled : null]}>{S.settings_ai_summary_label}</Text>
+              <Text style={st.helper}>{S.settings_ai_summary_helper}</Text>
+              {!learningOn ? (
+                <Text style={st.unavailable} testID="pi-ai-summary-unavailable">{S.settings_ai_summary_unavailable}</Text>
+              ) : null}
+            </View>
+            <D3Switch
+              checked={learningOn && aiAllowed}
+              disabled={busy || !learningOn}
+              onPress={() => { void handleToggleAi(); }}
+              label={S.settings_ai_summary_label}
+              testID="pi-ai-summary-switch"
+            />
+          </View>
+        </>
+      )}
+
+      {err ? <Text style={st.err} accessibilityRole="alert">{err}</Text> : null}
+
+      {toast ? (
+        <View style={st.toast} accessibilityRole={Platform.OS === 'web' ? ('status' as any) : 'alert'} testID="pi-learning-toast">
+          <Text style={st.toastText}>{toast}</Text>
+        </View>
+      ) : null}
+
+      {/* Confirm dialog when turning Pi learning off */}
+      <Modal visible={confirmOpen} transparent animationType="fade" onRequestClose={() => setConfirmOpen(false)} statusBarTranslucent>
+        <Pressable style={st.scrim} onPress={() => setConfirmOpen(false)} testID="pi-turn-off-confirm-modal">
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[st.confirmDialog, { width: Math.min(width - 32, 440) }]}
+            accessibilityViewIsModal
+          >
+            <Text style={st.confirmTitle}>{S.confirm_turn_off_title}</Text>
+            <Text style={st.confirmBody}>{S.confirm_turn_off_body}</Text>
+            <Pressable
+              onPress={() => setConfirmOpen(false)}
+              disabled={busy}
+              accessibilityRole="button"
+              testID="pi-turn-off-cancel"
+              style={st.cancelBtn}
+            >
+              <Text style={st.cancelBtnText}>{S.confirm_cancel_button}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => { void handleConfirmTurnOff(); }}
+              disabled={busy}
+              accessibilityRole="button"
+              testID="pi-turn-off-confirm"
+              style={st.deleteBtn}
+            >
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={st.deleteBtnText}>{S.confirm_delete_button}</Text>}
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
+
+export default PiLearningSettingsToggle;
+
+const st = StyleSheet.create({
+  card: {
+    backgroundColor: D3.card, borderRadius: 16, borderWidth: 1, borderColor: D3.hairlineCard,
+    paddingHorizontal: 16, paddingVertical: 14, marginVertical: 8,
+  },
+  heading: { fontSize: 16, fontWeight: '700', color: D3.ink, marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingVertical: 14 },
+  rowText: { flex: 1 },
+  label: { fontSize: 15, fontWeight: '600', color: D3.ink, marginBottom: 4 },
+  labelDisabled: { color: D3.secondary },
+  helper: { fontSize: 14, lineHeight: 20, color: D3.secondary },
+  unavailable: { fontSize: 14, lineHeight: 20, color: D3.secondary, fontWeight: '600', marginTop: 6 },
+  divider: { height: 1, backgroundColor: D3.divider },
+  switchHit: { width: 56, height: 44, alignItems: 'center', justifyContent: 'center' },
+  switchTrack: { width: 52, height: 32, borderRadius: 16, padding: 3, justifyContent: 'center' },
+  switchThumb: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF' },
+  switchThumbOn: { alignSelf: 'flex-end' },
+  err: { fontSize: 14, fontWeight: '600', color: D3.error, marginTop: 8 },
+  toast: {
+    marginTop: 12, backgroundColor: D3.ink, borderRadius: 12, minHeight: 48,
+    paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'center',
+  },
+  toastText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+  scrim: { flex: 1, backgroundColor: D3.scrim, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  confirmDialog: { backgroundColor: D3.card, borderRadius: 16, padding: 24, borderWidth: 1, borderColor: D3.hairlineCard },
+  confirmTitle: { fontSize: 20, fontWeight: '800', color: D3.ink, marginBottom: 10 },
+  confirmBody: { fontSize: 15, lineHeight: 22, color: D3.secondary, marginBottom: 20 },
+  cancelBtn: {
+    minHeight: 48, borderRadius: 12, backgroundColor: D3.card, borderWidth: 1.5, borderColor: 'rgba(17,17,17,0.2)',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+  },
+  cancelBtnText: { fontSize: 15, fontWeight: '700', color: D3.ink },
+  deleteBtn: { minHeight: 48, borderRadius: 12, backgroundColor: D3.ink, alignItems: 'center', justifyContent: 'center' },
+  deleteBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+});
