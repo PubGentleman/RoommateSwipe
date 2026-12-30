@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { peekOAuthError } from '../services/socialAuthService';
-import { clearPendingExpiredLinkNavigation } from '../utils/authCallbackUrl';
+import { clearExpiredAuthLinkForSignedInUser, clearPendingExpiredLinkNavigation } from '../utils/authCallbackUrl';
 import { consumePendingRedirect, readPendingRedirect, savePendingRedirect, resolveRedirectTarget, isPendingGroupInviteRedirect, normalizeGroupInvitePath } from '../utils/pendingRedirect';
 import { consumePendingNativeDeepLink, getNativeDeepLinkNavigationArgs, peekPendingNativeDeepLink, subscribePendingNativeDeepLink } from '../utils/nativeDeepLink';
 import { navigationRef } from './navigationRef';
@@ -416,6 +416,14 @@ const RootNavigatorInner = () => {
       if (activeTimer) clearInterval(activeTimer);
     };
   }, [user?.id, waitingOnGate]);
+
+  // Discard an expired email-link notice once the initial auth load finishes with a signed-in user.
+  const initialExpiredLinkChecked = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || isLoading || initialExpiredLinkChecked.current) return;
+    initialExpiredLinkChecked.current = true;
+    if (user) clearExpiredAuthLinkForSignedInUser();
+  }, [isLoading, user]);
 
   // A social provider sent the visitor back with an error (cancelled, signup off, ...): show it on the login screen.
   useEffect(() => {
