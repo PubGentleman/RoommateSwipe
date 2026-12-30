@@ -85,7 +85,8 @@ describe('Write w/ Pi composer', () => {
     expect(button(tree).props.accessibilityLabel).toBe('Write with Pi');
     expect(button(tree).props.accessibilityHint).toBe('Pi, our AI helper, puts a draft in the message box. Nothing is sent.');
     expect(all(button(tree)).some((n) => n.props?.children === 'Write w/ Pi')).toBe(true);
-    expect(live(tree).props.children).toBe('Pi, our AI helper, writes a first draft. You edit it and send it.');
+    expect(live(tree).type).toBe('Text');
+    expect(live(tree).props.children).toBe('Pi, our AI helper, writes a first draft.\nYou edit it and send it.');
     expect(live(tree).props['aria-live']).toBe('polite');
   });
 

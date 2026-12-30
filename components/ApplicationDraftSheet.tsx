@@ -16,6 +16,7 @@ import {
   type ApplicationDraft, type DraftFieldKey,
 } from '../utils/applicationDraft';
 import { MESSAGE_MAX_LENGTH } from '../utils/messageLimits';
+import { PI_DRAFT_COPY } from '../constants/piDraftCopy';
 
 export type ApplicationDraftSent = { matchId: string; interestRecorded: boolean };
 
@@ -97,7 +98,7 @@ export default function ApplicationDraftSheet({
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ color: p.ink, fontSize: 20, fontWeight: '800', flex: 1 }} numberOfLines={2}>
-              {step === 'details' ? 'Draft an intro' : 'Preview your intro'}{listing.title ? ` · ${listing.title}` : ''}
+              {step === 'details' ? PI_DRAFT_COPY.listingIntro : 'Preview your intro'}{listing.title ? ` · ${listing.title}` : ''}
             </Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{ padding: 8 }} testID="appdraft-close">
               <Text style={{ color: p.muted, fontSize: 22 }}>×</Text>
