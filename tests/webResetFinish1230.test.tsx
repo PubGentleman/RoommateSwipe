@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   clearPasswordRecovery: vi.fn(),
   logout: vi.fn(),
   recoveryMode: true,
+  fetch: vi.fn(),
+  challengeFor: new Map<string, string>(),
 }));
 vi.mock('react', async (importOriginal) => {
   const actual: any = await importOriginal();
@@ -101,6 +103,10 @@ beforeEach(() => {
   vi.resetModules();
   vi.stubEnv('EXPO_PUBLIC_SUPABASE_URL', SUPABASE_URL);
   h.cursor = 0; h.slots = []; h.effects = []; h.recoveryMode = true;
+  h.fetch.mockReset();
+  h.challengeFor.clear();
+  vi.stubGlobal('fetch', (...a: any[]) => h.fetch(...a));
+  vi.stubEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY', 'anon-test-key');
   for (const f of [h.reset, h.notify, h.navigate, h.updateUser, h.getSession, h.clearPasswordRecovery, h.logout]) f.mockReset();
   h.reset.mockResolvedValue({ data: {}, error: null });
   h.getSession.mockResolvedValue({ data: { session: null }, error: null });
@@ -122,83 +128,174 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-/** Mimics @supabase/auth-js 2.99.0 resetPasswordForEmail in PKCE mode. */
-function authJsLikeReset(outcome: 'ok' | 429) {
-  return async () => {
-    local.setItem(VERIFIER_KEY, `verifier-${Math.random().toString(36).slice(2)}/PASSWORD_RECOVERY`);
-    if (outcome === 429) {
-      local.removeItem(VERIFIER_KEY);
-      return { data: null, error: Object.assign(new Error('For security purposes, you can only request this after 51 seconds.'), { status: 429, code: 'over_email_send_rate_limit' }) };
-    }
-    return { data: {}, error: null };
+/**
+ * The web request no longer goes through auth.resetPasswordForEmail (Dec 30 rework): it creates the verifier itself
+ * and POSTs /recover. The fake server records the s256 challenge of every request it receives.
+ */
+async function s256(verifier: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return Buffer.from(hash).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function storedVerifier(): string | null {
+  const raw = local.getItem(VERIFIER_KEY);
+  if (raw === null) return null;
+  return (JSON.parse(raw) as string).split('/')[0];
+}
+type Outcome = 'ok' | 'network' | number;
+function server(outcome: Outcome) {
+  return async (url: string, init: any) => {
+    const body = JSON.parse(init.body);
+    h.challengeFor.set(outcome + ':' + h.challengeFor.size, body.code_challenge);
+    (server as any).last = { url, init, body };
+    if (outcome === 'network') throw new TypeError('Failed to fetch');
+    if (outcome === 'ok') return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+    const msg = outcome === 429 ? 'For security purposes, you can only request this after 51 seconds.' : 'error';
+    return new Response(JSON.stringify({ code: outcome === 429 ? 'over_email_send_rate_limit' : 'validation_failed', msg }), {
+      status: outcome, headers: { 'content-type': 'application/json', 'x-supabase-api-version': '2024-01-01' },
+    });
   };
+}
+async function storedMatchesLastChallenge(): Promise<boolean> {
+  const v = storedVerifier();
+  if (!v) return false;
+  return (await s256(v)) === (server as any).last.body.code_challenge;
 }
 
 describe('bug 2: failed reset request keeps the verifier of the last email actually sent', () => {
+  const FIRST = JSON.stringify('first-verifier/PASSWORD_RECOVERY');
+
+  it('writes the verifier in the auth-js format before sending, with the matching s256 challenge, redirect and anon headers', async () => {
+    const { requestWebPasswordReset } = await import('../utils/webPasswordReset');
+    let storedAtSend: string | null = null;
+    h.fetch.mockImplementation(async (url: string, init: any) => { storedAtSend = local.getItem(VERIFIER_KEY); return server('ok')(url, init); });
+    const r = await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test', { redirectTo: 'https://rhomeapp.io/auth/new-password' });
+    expect(r.error).toBeNull();
+    expect(h.reset).not.toHaveBeenCalled();
+    expect(storedAtSend).toMatch(/^"[0-9a-f]{112}\/PASSWORD_RECOVERY"$/);
+    expect(await storedMatchesLastChallenge()).toBe(true);
+    const last = (server as any).last;
+    expect(last.url).toBe(SUPABASE_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent('https://rhomeapp.io/auth/new-password'));
+    expect(last.body.code_challenge_method).toBe('s256');
+    expect(last.init.headers.apikey).toBe('anon-test-key');
+    expect(last.init.headers.Authorization).toBe('Bearer anon-test-key');
+    expect(local.getItem(VERIFIER_KEY)).toBe(storedAtSend);
+  });
+
   it('after a 429 keeps the verifier of that attempt (server stores its flow state first), and a later success replaces it', async () => {
     const { requestWebPasswordReset } = await import('../utils/webPasswordReset');
-    local.setItem(VERIFIER_KEY, JSON.stringify('first-verifier/PASSWORD_RECOVERY'));
-    let attempted: string | null = null;
-    h.reset.mockImplementation(async () => {
-      attempted = `attempt-${Math.random().toString(36).slice(2)}/PASSWORD_RECOVERY`;
-      local.setItem(VERIFIER_KEY, JSON.stringify(attempted));
-      local.removeItem(VERIFIER_KEY);
-      return { data: null, error: Object.assign(new Error('For security purposes, you can only request this after 51 seconds.'), { status: 429, code: 'over_email_send_rate_limit' }) };
-    });
+    local.setItem(VERIFIER_KEY, FIRST);
+    h.fetch.mockImplementation(server(429));
     const r1 = await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test');
     expect(r1.error?.status).toBe(429);
-    expect(local.getItem(VERIFIER_KEY)).toBe(JSON.stringify(attempted));
+    expect(r1.error?.code).toBe('over_email_send_rate_limit');
+    expect(r1.error?.message).toMatch(/only request this after/);
+    expect(local.getItem(VERIFIER_KEY)).not.toBe(FIRST);
+    expect(await storedMatchesLastChallenge()).toBe(true);
+    const afterRateLimit = local.getItem(VERIFIER_KEY);
 
-    h.reset.mockImplementation(authJsLikeReset('ok'));
+    h.fetch.mockImplementation(server('ok'));
     const r2 = await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test');
     expect(r2.error).toBeNull();
-    expect(local.getItem(VERIFIER_KEY)).not.toBe('first-verifier/PASSWORD_RECOVERY');
-    expect(local.getItem(VERIFIER_KEY)).toMatch(/\/PASSWORD_RECOVERY$/);
+    expect(local.getItem(VERIFIER_KEY)).not.toBe(afterRateLimit);
+    expect(await storedMatchesLastChallenge()).toBe(true);
   });
 
-  it('restores the earlier verifier when the request throws (network failure)', async () => {
+  it('after a 5xx keeps the verifier of that attempt', async () => {
     const { requestWebPasswordReset } = await import('../utils/webPasswordReset');
-    local.setItem(VERIFIER_KEY, JSON.stringify('first-verifier/PASSWORD_RECOVERY'));
-    h.reset.mockImplementation(async () => { local.setItem(VERIFIER_KEY, JSON.stringify('attempt/PASSWORD_RECOVERY')); local.removeItem(VERIFIER_KEY); throw new TypeError('Failed to fetch'); });
-    await expect(requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test')).rejects.toThrow('Failed to fetch');
-    expect(local.getItem(VERIFIER_KEY)).toBe(JSON.stringify('first-verifier/PASSWORD_RECOVERY'));
+    local.setItem(VERIFIER_KEY, FIRST);
+    h.fetch.mockImplementation(server(500));
+    const r = await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test');
+    expect(r.error?.status).toBe(500);
+    expect(local.getItem(VERIFIER_KEY)).not.toBe(FIRST);
+    expect(await storedMatchesLastChallenge()).toBe(true);
   });
 
-  it('the Resend button on the reset-sent screen keeps the earlier verifier on 429 and shows the rate-limit message', async () => {
+  it('restores the earlier verifier when the request fails on the network, and returns the retryable error like auth-js', async () => {
+    const { requestWebPasswordReset } = await import('../utils/webPasswordReset');
+    local.setItem(VERIFIER_KEY, FIRST);
+    h.fetch.mockImplementation(server('network'));
+    const r = await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test');
+    expect(r.error?.name).toBe('AuthRetryableFetchError');
+    expect(r.error?.status).toBe(0);
+    expect(local.getItem(VERIFIER_KEY)).toBe(FIRST);
+  });
+
+  it('restores the earlier verifier after another 4xx (rejected before a flow state is stored)', async () => {
+    const { requestWebPasswordReset } = await import('../utils/webPasswordReset');
+    local.setItem(VERIFIER_KEY, FIRST);
+    h.fetch.mockImplementation(server(400));
+    const r = await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test');
+    expect(r.error?.status).toBe(400);
+    expect(r.error?.name).toBe('AuthApiError');
+    expect(local.getItem(VERIFIER_KEY)).toBe(FIRST);
+  });
+
+  it('removes the attempted verifier on a network failure when there was no earlier one', async () => {
+    const { requestWebPasswordReset } = await import('../utils/webPasswordReset');
+    h.fetch.mockImplementation(server('network'));
+    await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test');
+    expect(local.getItem(VERIFIER_KEY)).toBeNull();
+  });
+
+  it('never patches localStorage: setItem stays the original method and no extra keys or properties appear', async () => {
+    const { requestWebPasswordReset } = await import('../utils/webPasswordReset');
+    const originalSet = local.setItem;
+    const keysBefore = Object.keys(local);
+    local.setItem(VERIFIER_KEY, FIRST);
+    for (const o of [429, 'network', 400, 'ok'] as Outcome[]) {
+      h.fetch.mockImplementation(server(o));
+      await requestWebPasswordReset({ resetPasswordForEmail: h.reset }, 'a@rhome.test');
+      expect(local.setItem).toBe(originalSet);
+      expect(Object.prototype.hasOwnProperty.call(local, 'setItem')).toBe(true);
+    }
+    expect(Object.keys(local)).toEqual(keysBefore);
+    expect([...local.m.keys()]).toEqual([VERIFIER_KEY]);
+    const src = fs.readFileSync(path.join(__dirname, '..', 'utils', 'webPasswordReset.ts'), 'utf8');
+    expect(src).not.toMatch(/\.setItem\s*=/);
+    expect(src).not.toContain('watchVerifierWrites');
+  });
+
+  it('the Resend button on the reset-sent screen keeps the verifier of the 429 attempt and shows the rate-limit message', async () => {
     const guidance = await import('../utils/authRecoveryGuidance');
     guidance.setResetSentEmail('a@rhome.test');
-    local.setItem(VERIFIER_KEY, JSON.stringify('first-verifier/PASSWORD_RECOVERY'));
-    let attempted: string | null = null;
-    h.reset.mockImplementation(async () => {
-      attempted = 'resend-attempt/PASSWORD_RECOVERY';
-      local.setItem(VERIFIER_KEY, JSON.stringify(attempted));
-      local.removeItem(VERIFIER_KEY);
-      return { data: null, error: Object.assign(new Error('For security purposes, you can only request this after 51 seconds.'), { status: 429, code: 'over_email_send_rate_limit' }) };
-    });
+    local.setItem(VERIFIER_KEY, FIRST);
+    h.fetch.mockImplementation(server(429));
     const Sent = (await import('../screens/web/WebResetEmailSentScreen')).default;
     const tree = render(Sent);
     const btn = find(tree, (n) => n.type === 'Button' && /^Resend/.test(n.props.label))[0];
     await btn.props.onPress();
-    expect(h.reset).toHaveBeenCalledTimes(1);
-    expect(local.getItem(VERIFIER_KEY)).toBe(JSON.stringify('resend-attempt/PASSWORD_RECOVERY'));
+    await flush();
+    expect(h.fetch).toHaveBeenCalledTimes(1);
+    expect(local.getItem(VERIFIER_KEY)).not.toBe(FIRST);
+    expect(await storedMatchesLastChallenge()).toBe(true);
     expect(h.notify).toHaveBeenCalledWith('Please wait a moment and try again.');
   });
 
-  it('a rate-limited repeat request on Forgot password keeps the earlier verifier', async () => {
-    local.setItem(VERIFIER_KEY, JSON.stringify('first-verifier/PASSWORD_RECOVERY'));
-    h.reset.mockImplementation(async () => {
-      local.setItem(VERIFIER_KEY, JSON.stringify('forgot-attempt/PASSWORD_RECOVERY'));
-      local.removeItem(VERIFIER_KEY);
-      return { data: null, error: Object.assign(new Error('For security purposes, you can only request this after 51 seconds.'), { status: 429, code: 'over_email_send_rate_limit' }) };
-    });
+  it('a rate-limited repeat request on Forgot password keeps the verifier of that attempt', async () => {
+    local.setItem(VERIFIER_KEY, FIRST);
+    h.fetch.mockImplementation(server(429));
     const Forgot = (await import('../screens/web/WebForgotPasswordScreen')).default;
     let tree = render(Forgot);
     find(tree, (n) => n.type === 'Input')[0].props.onChangeText('a@rhome.test');
     tree = render(Forgot);
     await find(tree, (n) => n.type === 'Button')[0].props.onPress();
-    expect(h.reset).toHaveBeenCalledTimes(1);
-    expect(local.getItem(VERIFIER_KEY)).toBe(JSON.stringify('forgot-attempt/PASSWORD_RECOVERY'));
+    await flush();
+    expect(h.fetch).toHaveBeenCalledTimes(1);
+    expect(local.getItem(VERIFIER_KEY)).not.toBe(FIRST);
+    expect(await storedMatchesLastChallenge()).toBe(true);
     tree = render(Forgot);
+  });
+
+  it('a network failure on Forgot password puts the earlier verifier back', async () => {
+    local.setItem(VERIFIER_KEY, FIRST);
+    h.fetch.mockImplementation(server('network'));
+    const Forgot = (await import('../screens/web/WebForgotPasswordScreen')).default;
+    let tree = render(Forgot);
+    find(tree, (n) => n.type === 'Input')[0].props.onChangeText('a@rhome.test');
+    tree = render(Forgot);
+    await find(tree, (n) => n.type === 'Button')[0].props.onPress();
+    await flush();
+    expect(local.getItem(VERIFIER_KEY)).toBe(FIRST);
   });
 });
 

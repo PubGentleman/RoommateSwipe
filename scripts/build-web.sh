@@ -47,9 +47,10 @@ if [ ! -f 'functions/_expo/static/[[path]].js' ]; then
 fi
 
 # CTO-221: Mapbox public token for map tiles. Read from the environment only (never committed).
-# If unset, the build still succeeds and every map uses the previous OpenStreetMap tiles.
+# Dec 30 2026: a missing token now fails the build (see the required public settings check below).
 if [ -z "${EXPO_PUBLIC_MAPBOX_TOKEN:-}" ]; then
-  echo "WARN: EXPO_PUBLIC_MAPBOX_TOKEN is unset; maps will use OpenStreetMap tiles." >&2
+  echo "ERROR: EXPO_PUBLIC_MAPBOX_TOKEN is unset; refusing to build web without the Mapbox tiles." >&2
+  exit 1
 else
   case "$EXPO_PUBLIC_MAPBOX_TOKEN" in
     pk.*) echo "build-web: Mapbox public token present (maps use Mapbox tiles with OpenStreetMap fallback)." ;;
@@ -69,3 +70,7 @@ if [ -d dist/functions ]; then
   exit 1
 fi
 echo "build-web: functions/_expo/static guard present; dist/_routes.json routes /_expo/static/*"
+
+# Dec 30 2026: fail when any required public setting (names in scripts/required-web-public-settings.txt)
+# is missing from the build environment or from the built bundle. Prints names only, never values.
+node scripts/check-web-public-settings.mjs dist

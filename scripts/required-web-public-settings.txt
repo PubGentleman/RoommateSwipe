@@ -1,0 +1,19 @@
+# Required public settings for the Rhome web build (names only, never values).
+# scripts/check-web-public-settings.mjs reads this list and scripts/build-web.sh fails when any of
+# these is missing from the build environment or, where the bundle can show it, from the built bundle.
+#
+# kind "value": the setting's value is embedded in the bundle, so the built files are searched for it.
+# kind "flag":  a true/false switch that the bundler inlines as a bare boolean, which cannot be told
+#               apart from other booleans in the bundle; checked in the build environment only.
+#
+# EXPO_PUBLIC_GOOGLE_MAPS_API_KEY is deliberately NOT listed: web builds leave it unset (no AIza key in the bundle).
+EXPO_PUBLIC_SUPABASE_URL value
+EXPO_PUBLIC_SUPABASE_ANON_KEY value
+EXPO_PUBLIC_MAPBOX_TOKEN value
+EXPO_PUBLIC_HOST_ROOMMATE_PROFILE_ENABLED flag
+EXPO_PUBLIC_LIVE_IN_HOST_MATCHING_ENABLED flag
+EXPO_PUBLIC_MATCHING_GAPS_ENABLED flag
+EXPO_PUBLIC_HOST_MATCH_ALERTS_ENABLED flag
+EXPO_PUBLIC_ROOMS_FOR_RENT_ENABLED flag
+EXPO_PUBLIC_RENTER_PAYWALL_ENABLED flag
+EXPO_PUBLIC_TOP_UPS_ENABLED flag
