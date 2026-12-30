@@ -84,6 +84,9 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user || !user.email) return jsonError('Unauthorized', 401);
 
+    // During beta every purchase type is refused, before any purchase-type branch or Stripe call.
+    if (HOST_BILLING_BETA_MODE) return jsonError(HOST_BILLING_BETA_MESSAGE, 403);
+
     const body = await req.json();
     const rawPurchaseType = String(body.purchaseType || 'subscription');
     const renterOneOff = refuseRenterOneOffPurchase(rawPurchaseType);
@@ -372,7 +375,6 @@ Deno.serve(async (req) => {
     }
 
     const { def, cycle: billingCycle, attestNow } = await resolvePurchase(admin, user.id, body);
-    if (HOST_BILLING_BETA_MODE) return jsonError(HOST_BILLING_BETA_MESSAGE, 403);
     const plan = def.id;
     const planType = def.accountType;
     const stripeCustomerId = await ensureStripeCustomer(admin, stripe, { id: user.id, email: user.email }, attestNow);
