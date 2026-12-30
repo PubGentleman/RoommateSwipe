@@ -1400,15 +1400,7 @@ export const ProfileScreen = () => {
                   subtitle="How Rhome handles your data"
                   onPress={() => navigateToSub('PrivacyPolicy')}
                 />
-                <SettingsItem
-                  iconName="help-circle"
-                  iconColor={palette.coral}
-                  iconBgColor="rgba(255,107,91,0.12)"
-                  iconBorderColor="rgba(255,107,91,0.18)"
-                  title="Help / Support"
-                  subtitle="Get help from the Rhome team"
-                  onPress={() => navigateToSub('SupportChat')}
-                />
+                {/* CTO-69: Contact Support already exists above on native, so no duplicate Help row. */}
               </>
             ) : null}
             <SettingsItem
@@ -1518,7 +1510,17 @@ export const ProfileScreen = () => {
             </View>
           ) : null}
 
-          <Pressable style={styles.signoutBtn} onPress={logout}>
+          <Pressable
+            style={styles.signoutBtn}
+            onPress={() => {
+              // CTO-69 Wave 2: confirm before signing out on native.
+              if ((Platform.OS as string) === 'web') { logout(); return; }
+              Alert.alert('Sign out?', 'You can sign back in anytime.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Sign out', style: 'destructive', onPress: () => { logout(); } },
+              ]);
+            }}
+          >
             <Feather name="log-out" size={16} color="#ff4d4d" />
             <Text style={styles.signoutText}>Sign Out</Text>
           </Pressable>
