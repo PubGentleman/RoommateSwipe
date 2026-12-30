@@ -265,6 +265,8 @@ function ThemedNavigation() {
             WebNewPassword: 'auth/new-password',
             WebResetEmailSent: 'auth/reset-sent',
             WebPrivacySecurity: 'settings/privacy-security',
+            // CTO-69: license verification (agent/company hosts) stable URL.
+            LicenseVerification: 'license-verification',
             WebAboutInApp: 'about-app',
             WebCompanyGroupInvite: 'company/group-invite/:id',
             WebHostBrowseRenters: 'host/browse-renters',

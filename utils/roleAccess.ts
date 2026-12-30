@@ -126,7 +126,6 @@ const HOST_PROFILE_SECTIONS: ProfileSection[] = [
     L('WebPrivacySecurity', 'Privacy & security', 'lock'), L('WebInviteFriends', 'Invite friends', 'gift'),
     // CTO-69: host parity on web - subscription / billing and license verification live in the host Profile menu.
     L('WebHostSubscription', 'Subscription & billing', 'credit-card'), L('WebBillingHistory', 'Billing history', 'file-text'),
-    L('LicenseVerification', 'License verification', 'award'),
     L('WebTermsOfService', 'Terms of Service', 'file-text'), L('WebAboutInApp', 'About Rhome', 'info'),
   ] },
 ];
