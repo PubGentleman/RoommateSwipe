@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   oauthCalls: [] as any[],
   authResult: null as string | null,
   idTokenError: null as any,
+  auth: null as any,
 }));
 
 vi.mock('react-native', () => ({ Platform: h.platform }));
@@ -27,14 +28,12 @@ vi.mock('expo-web-browser', () => ({
 }));
 vi.mock('../lib/supabase', () => ({
   supabase: {
-    auth: {
-      signInWithIdToken: async (args: any) => { h.idTokenCalls.push(args); return { data: {}, error: h.idTokenError }; },
-      signInWithOAuth: async (args: any) => { h.oauthCalls.push(args); return { data: { url: 'https://supabase.example/authorize' }, error: null }; },
-    },
+    get auth() { return h.auth; },
   },
 }));
 
 import * as callback from '../functions/auth/google/callback.js';
+import { fakeSession, jsonResponse, realAuth } from './helpers/webGoogleAuth';
 import {
   isRhomeWebOrigin, isGoogleWebState, isGoogleWebAttemptFresh, readIdTokenNonce, idTokenNonceMatches,
   buildGoogleAuthUrl, sanitizeReturnPath, GOOGLE_WEB_PENDING_TTL_MS,
@@ -106,8 +105,23 @@ async function startAttempt(pathname = '/login') {
   return { ...w, svc, state: url.searchParams.get('state')!, sentNonce: url.searchParams.get('nonce')! };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.resetModules();
+  h.auth = realAuth(async (input: any, init?: any) => {
+    const url = String(input);
+    if (url.includes('grant_type=id_token')) {
+      const body = JSON.parse(init.body);
+      h.idTokenCalls.push({ provider: body.provider, token: body.id_token, nonce: body.nonce });
+      if (h.idTokenError) return jsonResponse({ error_code: 'validation_failed', msg: h.idTokenError.message }, 400);
+      return jsonResponse(fakeSession());
+    }
+    return jsonResponse({});
+  });
+  h.auth.signInWithOAuth = async (args: any) => {
+    h.oauthCalls.push(args);
+    return { data: { url: 'https://supabase.example/authorize' }, error: null };
+  };
+  await h.auth.initialize();
   h.platform.OS = 'web';
   h.idTokenCalls.length = 0;
   h.oauthCalls.length = 0;
@@ -413,4 +427,45 @@ describe('native stays on the current Supabase sign-in', () => {
       expect(read(f)).not.toMatch(/GOCSPX/);
     }
   });
+});
+
+describe('callback Function security headers', () => {
+  const hsts = () => {
+    const m = read('public/_headers').match(/^\s*Strict-Transport-Security:\s*(.+)$/m);
+    expect(m).not.toBeNull();
+    return m![1].trim();
+  };
+  const state = 'w.' + 'a1'.repeat(16);
+  const request = (method: string, body?: BodyInit, type = 'application/x-www-form-urlencoded') =>
+    new Request(CB, { method, ...(body !== undefined ? { headers: { 'content-type': type }, body } : {}) });
+
+  const cases: Array<[string, number, () => Promise<Response>]> = [
+    ['successful POST page', 200, () => callback.onRequest( { request: request('POST', new URLSearchParams({ state, id_token: 'made-up' }).toString()) })],
+    ['cancelled POST page', 200, () => callback.onRequest({ request: request('POST', new URLSearchParams({ state, error: 'access_denied' }).toString()) })],
+    ['multipart POST page', 200, () => {
+      const f = new FormData(); f.set('state', state); f.set('id_token', 'made-up');
+      return callback.onRequest({ request: new Request(CB, { method: 'POST', body: f }) });
+    }],
+    ['native state redirect', 303, () => callback.onRequest({ request: request('POST', 'state=n.' + 'b'.repeat(32)) })],
+    ['missing state redirect', 303, () => callback.onRequest({ request: request('POST', '') })],
+    ['malformed POST redirect', 303, () => callback.onRequest({ request: request('POST', 'bad', 'multipart/form-data; boundary=x') })],
+    ['oversized POST redirect', 303, () => callback.onRequest({ request: request('POST', 'x'.repeat(17 * 1024)) })],
+    ['GET redirect', 303, () => callback.onRequest({ request: request('GET') })],
+    ['HEAD redirect', 303, () => callback.onRequest({ request: request('HEAD') })],
+    ['OPTIONS method not allowed', 405, () => callback.onRequest({ request: request('OPTIONS') })],
+    ['PUT method not allowed', 405, () => callback.onRequest({ request: request('PUT') })],
+    ['direct POST export', 200, () => post({ state, id_token: 'made-up' })],
+    ['direct POST redirect export', 303, () => post({ state: 'unknown' })],
+    ['direct GET export', 303, () => callback.onRequestGet()],
+    ['direct HEAD export', 303, () => callback.onRequestHead()],
+  ];
+  for (const [name, status, call] of cases) {
+    it(name + ' sends X-Frame-Options and the site HSTS header', async () => {
+      const res = await call();
+      expect(res.status).toBe(status);
+      expect(res.headers.get('x-frame-options')).toBe('DENY');
+      expect(res.headers.get('strict-transport-security')).toBe(hsts());
+      if (status === 303) expect(res.headers.get('location')).toBe('/login');
+    });
+  }
 });
