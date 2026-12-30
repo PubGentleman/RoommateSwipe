@@ -67,14 +67,19 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     expect(sidebar).toContain('testID="logo-account-drawer"');
     for (const label of ['Profile', 'Saved / Shortlist', 'Account & Settings', 'Help / FAQ', 'Sign out']) expect(sidebar).toContain(label);
     expect(sidebar).not.toContain('RhomeBrandLockup');
-    const bottom = sidebar.slice(sidebar.indexOf('testID="marketplace-bottombar"'), sidebar.indexOf('marketplace-bottomtab-'));
+    // CTO-233: the mobile web bar moved into GlassMobileBottomBar (shared glass capsule); same tab list and order.
+    const helperStart = sidebar.indexOf('function GlassMobileBottomBar');
+    const bottom = sidebar.slice(helperStart, sidebar.indexOf('marketplace-bottomtab-', helperStart));
+    expect(sidebar).toContain(`testID={isRenter ? 'marketplace-bottombar' : 'host-web-bottombar'}`);
     const order = ["label: 'Places'", "label: 'Roommates'", "label: 'Groups'", "label: 'Messages'"].map((l) => bottom.indexOf(l));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(bottom).not.toContain("label: 'Profile'");
     expect(bottom).not.toContain("label: 'Pi'");
-    expect(sidebar).toContain("'#65676B'");
-    expect(sidebar).toContain("'#C62F28'");
+    // CTO-233: the old coral/grey bottom-bar colors were replaced by the labeled glass capsule (all icons and labels #111111 light, #FFFFFF dark).
+    const glass = read('components/navigation/RhomeTabBar.tsx');
+    expect(glass).toContain('--fg:#111111');
+    expect(glass).toContain('--fg:#FFFFFF');
     expect(sidebar).toContain("'#FF5A4A'");
     expect(tabs).toContain('? () => null');
   });

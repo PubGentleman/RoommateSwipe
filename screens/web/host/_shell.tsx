@@ -88,7 +88,7 @@ export function HostShell({
     </View>
   );
   return (
-    <View style={[{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, paddingBottom: showSidebar && winW < 768 && !fullChat ? 68 : 0, backgroundColor: bg || H.bg2 }, fullChat && { minHeight: 0, maxHeight: '100dvh' as any, paddingTop: safe.top, paddingBottom: keyboard || safe.bottom, overflow: 'hidden' }]}>
+    <View style={[{ flex: 1, paddingLeft: offset, paddingTop: showSidebar ? insets.paddingTop : 0, paddingBottom: 0, backgroundColor: bg || H.bg2 }, fullChat && { minHeight: 0, maxHeight: '100dvh' as any, paddingTop: safe.top, paddingBottom: keyboard || safe.bottom, overflow: 'hidden' }]}>
       {showSidebar ? <HostSidebar activeKey={activeKey} /> : null}
       <WebToastHost />
       {scroll ? (

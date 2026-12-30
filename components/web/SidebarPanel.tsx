@@ -1,4 +1,7 @@
 import { useUnreadMessageBadge } from '../../hooks/useUnreadMessageBadge';
+import { RhomeTabBar, type RhomeTabBarItem } from '../navigation/RhomeTabBar';
+import { useGlassTabBarReplacedByDock } from '../navigation/glassTabBarDock';
+import { useGlassBarDark, useGlassContentClearance, useGlassKeyboardOpen } from '../navigation/glassTabBarWeb';
 /**
  * Richer website sidebar (Dec 14 2026, approved by Errol). Shared by the host shell (screens/web/host/_shell),
  * the renter web pages (screens/web/_shell) and the web tab bars (navigation/*TabNavigator).
@@ -828,6 +831,69 @@ export function LogoAccountDrawer({ open, onClose }: { open: boolean; onClose: (
   );
 }
 
+
+/** Mobile web bottom bar (<768px): the shared labeled glass capsule. Tab lists, order and filters are unchanged from the previous bars. */
+function GlassMobileBottomBar(props: {
+  isRenter: boolean;
+  activeKey: string;
+  canSeeGroups: boolean;
+  canSeeRoommates: boolean;
+  messagesUnread: number;
+  go: (key: string) => void;
+  dark: boolean;
+  hidden: boolean;
+}) {
+  const { isRenter, activeKey, canSeeGroups, canSeeRoommates, messagesUnread, go } = props;
+  let items: RhomeTabBarItem[];
+  if (isRenter) {
+    items = [
+      { key: 'WebExplore', label: 'Places', icon: 'Places' as const },
+      { key: 'WebRoommates', label: 'Roommates', icon: 'Roommates' as const },
+      { key: 'WebGroups', label: 'Groups', icon: 'Groups' as const },
+      { key: 'WebMessages', label: 'Messages', icon: 'Messages' as const },
+    ]
+      .filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates))
+      .map((tab) => ({
+        key: tab.key,
+        label: tab.label,
+        icon: tab.icon,
+        selected: marketplaceTabKeyFor(activeKey) === tab.key,
+        badge: tab.key === 'WebMessages' ? messagesUnread : 0,
+        onPress: () => go(tab.key),
+        role: 'link' as const,
+        testID: 'marketplace-bottomtab-' + tab.label.toLowerCase(),
+        badgeTestID: tab.key === 'WebMessages' ? 'marketplace-messages-badge' : undefined,
+      }));
+  } else {
+    items = [
+      { key: 'WebHostDashboard', label: 'Dashboard', icon: 'Dashboard' as const },
+      { key: 'WebHostBrowseRenters', label: 'Roommates', icon: 'Roommates' as const },
+      { key: 'WebHostInviteGroups', label: 'Groups', icon: 'Groups' as const },
+      { key: 'WebMessages', label: 'Messages', icon: 'Messages' as const },
+    ].map((tab) => ({
+      key: tab.key,
+      label: tab.label,
+      icon: tab.icon,
+      selected: activeKey === tab.key || (tab.key === 'WebHostDashboard' && activeKey === 'Dashboard'),
+      badge: tab.key === 'WebMessages' ? messagesUnread : 0,
+      onPress: () => go(tab.key),
+      role: 'tab' as const,
+      testID: 'host-web-tab-' + tab.label.toLowerCase(),
+      badgeTestID: tab.key === 'WebMessages' ? 'host-messages-badge' : undefined,
+    }));
+  }
+  return (
+    <RhomeTabBar
+      items={items}
+      variant="labels"
+      dark={props.dark}
+      hidden={props.hidden}
+      testID={isRenter ? 'marketplace-bottombar' : 'host-web-bottombar'}
+      accessibilityLabel={isRenter ? 'Renter main navigation' : 'Host main navigation'}
+    />
+  );
+}
+
 /**
  * Sidebar frame: fixed left sidebar on wide screens; on narrow screens a top bar with a Menu button that opens the
  * same sidebar as a drawer. Renders nothing off web or when signed out.
@@ -849,6 +915,12 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
   }, [open]);
   // CTO-63: Messages badge = unread messages, including the mobile bottom bar.
   const messagesUnread = useUnreadMessageBadge(user?.id);
+
+  const replacedByDock = useGlassTabBarReplacedByDock();
+  const glassKeyboardOpen = useGlassKeyboardOpen(mode === 'narrow');
+  const glassDark = useGlassBarDark();
+  const glassBarVisible = mode === 'narrow' && !!user && !insideTabSidebar && !replacedByDock && !glassKeyboardOpen;
+  useGlassContentClearance(glassBarVisible);
 
   if (mode === 'hidden' || !user || insideTabSidebar) return null;
   const appRole = resolveAppRole(user);
@@ -879,55 +951,18 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
           onPiPress={() => go('WebAIAssistant')}
         />
       )}
-      {isRenter ? (
-        <View style={ss.bottomBar} testID="marketplace-bottombar">
-          {[
-            { key: 'WebExplore', label: 'Places', icon: 'home' as FeatherName },
-            { key: 'WebRoommates', label: 'Roommates', icon: 'users' as FeatherName },
-            { key: 'WebGroups', label: 'Groups', icon: 'grid' as FeatherName },
-            { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-          ].filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates)).map((tab) => {
-            const on = marketplaceTabKeyFor(props.activeKey) === tab.key;
-            return (
-              <Pressable key={tab.key} onPress={() => go(tab.key)} style={ss.bottomTab} accessibilityRole="link" accessibilityLabel={tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? tab.label + ', ' + messagesUnread + ' unread' : tab.label} accessibilityState={{ selected: on }} testID={'marketplace-bottomtab-' + tab.label.toLowerCase()}>
-                <View>
-                  <Feather name={tab.icon} size={20} color={on ? '#FF5A4A' : '#65676B'} />
-                  {tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? <View style={ss.bottomBadge} testID="marketplace-messages-badge"><Text style={ss.badgeText}>{(messagesUnread || 0) > 99 ? '99+' : messagesUnread}</Text></View> : null}
-                </View>
-                <Text style={[ss.bottomTabText, on ? { color: '#C62F28', fontWeight: '700' } : { color: '#65676B' }]}>{tab.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-      {!isRenter ? (
-        <View style={ss.hostBottomBar} testID="host-web-bottombar">
-          {[
-            { key: 'WebHostDashboard', label: 'Dashboard', icon: 'grid' as FeatherName },
-            { key: 'WebHostBrowseRenters', label: 'Roommates', icon: 'heart' as FeatherName },
-            { key: 'WebHostInviteGroups', label: 'Groups', icon: 'users' as FeatherName },
-            { key: 'WebMessages', label: 'Messages', icon: 'message-circle' as FeatherName },
-          ].map((tab) => {
-            const on = props.activeKey === tab.key || (tab.key === 'WebHostDashboard' && props.activeKey === 'Dashboard');
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => go(tab.key)}
-                style={ss.hostBottomTab}
-                accessibilityRole="tab"
-                accessibilityLabel={tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? tab.label + ', ' + messagesUnread + ' unread' : tab.label}
-                accessibilityState={{ selected: on }}
-                testID={'host-web-tab-' + tab.label.toLowerCase()}
-              >
-                <View style={[ss.hostTabPill, on && ss.hostTabPillActive]}>
-                  {tab.key === 'WebMessages' && (messagesUnread || 0) > 0 ? <View style={ss.bottomBadge} testID="host-messages-badge"><Text style={ss.badgeText}>{(messagesUnread || 0) > 99 ? '99+' : messagesUnread}</Text></View> : null}
-                  <Feather name={tab.icon} size={22} color={on ? HOST_D3.ink : HOST_D3.secondary} />
-                </View>
-                <Text style={[ss.hostBottomTabText, on ? { color: HOST_D3.ink, fontWeight: '700' } : { color: HOST_D3.secondary }]}>{tab.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+      {/* CTO-233: labeled glass capsule (Designer spec, FINAL labeled, Dec 30 2026). Same tabs, order, filters, routing and test IDs as before. */}
+      {!replacedByDock ? (
+        <GlassMobileBottomBar
+          isRenter={isRenter}
+          activeKey={props.activeKey}
+          canSeeGroups={canSeeGroups}
+          canSeeRoommates={canSeeRoommates}
+          messagesUnread={messagesUnread || 0}
+          go={go}
+          dark={glassDark}
+          hidden={glassKeyboardOpen}
+        />
       ) : null}
       {isRenter ? (
         <LogoAccountDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} />
