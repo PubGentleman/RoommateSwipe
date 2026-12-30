@@ -17,6 +17,23 @@ import {
   resolveSocialAvailability,
   stripOAuthErrorParams,
   webRedirectTo,
+  googleWebClientId,
+  isRhomeWebOrigin,
+  isGoogleWebState,
+  buildGoogleAuthUrl,
+  sanitizeReturnPath,
+  friendlyGoogleError,
+  isGoogleWebAttemptFresh,
+  idTokenNonceMatches,
+  sha256HexWeb,
+  randomHexFromBytes,
+  GOOGLE_STATE_KEY,
+  GOOGLE_NONCE_KEY,
+  GOOGLE_RETURN_KEY,
+  GOOGLE_STARTED_KEY,
+  GOOGLE_PENDING_KEY,
+  GOOGLE_WEB_STORAGE_KEYS,
+  GOOGLE_SESSION_EXPIRED_MESSAGE,
   type SocialAvailability,
   type SocialProvider,
 } from '../lib/socialAuthConfig';
@@ -194,7 +211,156 @@ export async function signInWithApple(): Promise<SocialResult> {
   }
 }
 
-export const signInWithGoogle = (): Promise<SocialResult> => signInWithBrowserOAuth('google');
+// ---------------------------------------------------------------------------
+// Google Sign-In on the Rhome domain, WEBSITE ONLY (free): Google posts an id_token to
+// https://rhomeapp.io/auth/google/callback, and we exchange it with
+// supabase.auth.signInWithIdToken using this app's own Supabase client.
+// Native iOS and Android are untouched and keep signInWithBrowserOAuth('google').
+// ---------------------------------------------------------------------------
+const GOOGLE_CLIENT_ID = googleWebClientId(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
+
+function webSessionStorage(): Storage | null {
+  try {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+    return window.sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function clearWebGoogleAttempt(ss: Storage) {
+  for (const k of GOOGLE_WEB_STORAGE_KEYS) {
+    try { ss.removeItem(k); } catch { /* ignore */ }
+  }
+}
+
+function newRandomHex(byteLength = 32): string {
+  const buf = new Uint8Array(byteLength);
+  globalThis.crypto.getRandomValues(buf);
+  return randomHexFromBytes(buf);
+}
+
+/** Web (https://rhomeapp.io only): start the Google id_token flow with a fresh nonce + state kept in sessionStorage. */
+async function startWebGoogleSignIn(): Promise<SocialResult> {
+  const ss = webSessionStorage();
+  if (!ss || !globalThis.crypto?.getRandomValues || !globalThis.crypto?.subtle) return signInWithBrowserOAuth('google');
+  try {
+    const rawNonce = newRandomHex();
+    const hashedNonce = await sha256HexWeb(rawNonce);
+    const state = 'w.' + newRandomHex();
+    const returnPath = sanitizeReturnPath(window.location.pathname + window.location.search);
+    // A retry replaces any earlier attempt, so an old response can no longer match.
+    clearWebGoogleAttempt(ss);
+    ss.setItem(GOOGLE_NONCE_KEY, rawNonce);
+    ss.setItem(GOOGLE_STATE_KEY, state);
+    ss.setItem(GOOGLE_RETURN_KEY, returnPath);
+    ss.setItem(GOOGLE_STARTED_KEY, String(Date.now()));
+    window.location.assign(buildGoogleAuthUrl({ clientId: GOOGLE_CLIENT_ID, state, hashedNonce }));
+    return { success: true }; // the browser is navigating to Google
+  } catch (err: any) {
+    clearWebGoogleAttempt(ss);
+    return { success: false, error: err?.message || 'Google sign-in failed.' };
+  }
+}
+
+let pendingWebCompletion: Promise<void> | null = null;
+
+/**
+ * Web: finish a Google sign-in that the callback page stashed in sessionStorage.
+ * AuthContext awaits this before its first getSession(), so the app stays on its loading
+ * screen until the session exists (no login-screen flash, no race).
+ * Single use: everything is removed before any check or network call, so a reload cannot replay it.
+ */
+export function completePendingWebGoogleSignIn(): Promise<void> {
+  if (Platform.OS !== 'web') return Promise.resolve();
+  if (!pendingWebCompletion) pendingWebCompletion = runPendingWebGoogleSignIn();
+  return pendingWebCompletion;
+}
+
+async function runPendingWebGoogleSignIn(): Promise<void> {
+  const ss = webSessionStorage();
+  if (!ss) return;
+  let pendingRaw: string | null = null;
+  let expected: string | null = null;
+  let rawNonce: string | null = null;
+  let started: string | null = null;
+  try {
+    pendingRaw = ss.getItem(GOOGLE_PENDING_KEY);
+    if (!pendingRaw) {
+      // Back from Google without a response is handled by the pageshow listener; an attempt older than
+      // 10 minutes that never came back is dropped here.
+      const startedAt = ss.getItem(GOOGLE_STARTED_KEY);
+      if (startedAt !== null && !isGoogleWebAttemptFresh(startedAt)) clearWebGoogleAttempt(ss);
+      return;
+    }
+    expected = ss.getItem(GOOGLE_STATE_KEY);
+    rawNonce = ss.getItem(GOOGLE_NONCE_KEY);
+    started = ss.getItem(GOOGLE_STARTED_KEY);
+  } catch {
+    return;
+  }
+  clearWebGoogleAttempt(ss);
+
+  let pending: any = null;
+  try { pending = JSON.parse(pendingRaw); } catch { pending = null; }
+  if (!pending || typeof pending !== 'object') {
+    pendingOAuthError = GOOGLE_SESSION_EXPIRED_MESSAGE;
+    return;
+  }
+  if (pending.error) {
+    // The callback already checked state, freshness and cleared the attempt before recording a cancel or Google error.
+    pendingOAuthError = friendlyGoogleError(String(pending.error), pending.error_description);
+    return;
+  }
+  if (!expected || !rawNonce || !isGoogleWebState(expected) || pending.state !== expected || !isGoogleWebAttemptFresh(started)) {
+    pendingOAuthError = GOOGLE_SESSION_EXPIRED_MESSAGE;
+    return;
+  }
+  if (typeof pending.id_token !== 'string' || !pending.id_token) {
+    pendingOAuthError = friendlyGoogleError('invalid_response');
+    return;
+  }
+  // Nonce: the token must carry the hash of the nonce this browser created. Missing or different: refuse.
+  let nonceOk = false;
+  try { nonceOk = await idTokenNonceMatches(pending.id_token, rawNonce); } catch { nonceOk = false; }
+  if (!nonceOk) {
+    pendingOAuthError = GOOGLE_SESSION_EXPIRED_MESSAGE;
+    return;
+  }
+  try {
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: pending.id_token, nonce: rawNonce });
+    if (error) pendingOAuthError = friendlyProviderError('google', error.message);
+  } catch (err: any) {
+    pendingOAuthError = err?.message || 'Google sign-in failed. Please try again.';
+  }
+}
+
+/**
+ * Web: when the browser restores the sign-in page from the back/forward cache after the user leaves
+ * Google without finishing (Back / cancel), drop the unfinished attempt so it cannot be completed later.
+ */
+export function clearAbandonedWebGoogleAttempt(): void {
+  const ss = webSessionStorage();
+  if (!ss) return;
+  try {
+    if (ss.getItem(GOOGLE_PENDING_KEY)) return; // a response is waiting to be completed
+    if (ss.getItem(GOOGLE_STATE_KEY) || ss.getItem(GOOGLE_STARTED_KEY)) clearWebGoogleAttempt(ss);
+  } catch { /* ignore */ }
+}
+
+if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pageshow', (event: PageTransitionEvent) => {
+    if (event && event.persisted) clearAbandonedWebGoogleAttempt();
+  });
+}
+
+export function signInWithGoogle(): Promise<SocialResult> {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && isRhomeWebOrigin(window.location.origin)) {
+    return startWebGoogleSignIn();
+  }
+  // Native iOS/Android, localhost, previews and other hosts: unchanged Supabase browser OAuth.
+  return signInWithBrowserOAuth('google');
+}
 export const signInWithFacebook = (): Promise<SocialResult> => signInWithBrowserOAuth('facebook');
 
 export function signInWithProvider(provider: SocialProvider): Promise<SocialResult> {
