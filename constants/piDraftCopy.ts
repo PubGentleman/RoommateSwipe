@@ -1,0 +1,20 @@
+/** User-facing copy for Pi's starter messages and Area Spotlight (web, iOS and Android). */
+export const PI_DRAFT_COPY = {
+  button: 'Write w/ Pi',
+  buttonLabel: 'Write with Pi',
+  buttonHint: 'Pi, our AI helper, puts a draft in the message box. Nothing is sent.',
+  helper: 'Pi, our AI helper, writes a first draft. You edit it and send it.',
+  writing: 'Writing…',
+  aiAdded: "Pi wrote this with AI. It hasn't been sent. Edit it, then send it when you're ready.",
+  fallbackAdded: "Pi isn't available right now, so here's a basic message to start from. It hasn't been sent.",
+  hostBadge: 'Suggested description',
+  hostHelper: 'We put this together from places and transit near your listing. Check it, add your own note, then publish it with your listing.',
+  editDescription: 'Edit description',
+  doneEditing: 'Done editing',
+  descriptionLabel: 'Neighborhood description',
+  areaBadge: 'Area Spotlight',
+  listingGenerated: 'Overview based on nearby places and transit',
+  listingEdited: 'Overview edited by the host',
+  feedWriteIntro: 'Open a new chat and tap "Write w/ Pi". Pi, our AI helper, writes a first draft for you to edit. Nothing is sent until you send it.',
+  feedFallback: 'Here is what Pi can help with: your daily picks in Matches, listing breakdowns via "Ask Pi" on any listing, and help writing a first message.',
+} as const;

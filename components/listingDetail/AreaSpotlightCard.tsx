@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleShee
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { apartmentDetailD3 } from './apartmentDetailD3';
 import { BatchIcon } from './BatchIcons';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import { BODY, BatchCard, DISPLAY, SpotlightBadge, TAP, ripple } from './BatchPrimitives';
 import {
   SPOTLIGHT_CATEGORIES, buildAreaSpotlight, mapLegend, poiLabel, poiTime, spotlightPoint, toggleCategory,
@@ -168,7 +169,7 @@ export function AreaSpotlightView({ spotlight: s, expanded, onExpandedChange, ho
               </View>
             ) : null}
             <View style={[st.foot, desktop && st.footDesk]}>
-              <Text style={[st.attr, { color: P.muted }]} testID="as-attribution">Neighborhood overview drafted by Pi</Text>
+              <Text style={[st.attr, { color: P.muted }]} testID="as-attribution">{s.editedByHost ? PI_DRAFT_COPY.listingEdited : PI_DRAFT_COPY.listingGenerated}</Text>
               <Pressable
                 ref={expandRef}
                 onPress={() => setOpen(true)}

@@ -4,6 +4,7 @@ import { apartmentDetailD3 } from './apartmentDetailD3';
 import { BatchIcon } from './BatchIcons';
 import { BODY, BatchCard, DISPLAY, SpotlightBadge, TAP, ripple } from './BatchPrimitives';
 import { AreaSpotlightView } from './AreaSpotlightCard';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import { HOST_NOTE_MAX, WRITEUP_MAX, buildAreaSpotlight, clampHostNote, spotlightCopyProblem, spotlightPoint, type SpotlightListing, type SpotlightPoi, type StoredSpotlight } from '../../utils/areaSpotlight';
 import { fetchHostSpotlight, fetchSpotlightPlaces, saveHostSpotlight } from '../../services/areaSpotlightService';
 
@@ -73,15 +74,15 @@ export function HostAreaSpotlightEditor({ listing, hostName, desktop = false, is
         </View>
       </View>
       <Text style={[st.title, { color: P.ink }]} accessibilityRole="header">Review your Area Spotlight</Text>
-      <Text style={[st.sub, { color: P.muted }]}>Pi drafted this from your listing address. Check it, add your own note, then publish it with your listing.</Text>
+      <Text style={[st.sub, { color: P.muted }]}>{PI_DRAFT_COPY.hostHelper}</Text>
       <View style={[st.draft, { backgroundColor: P.piSurface, borderColor: isDark ? P.border : 'rgba(17,17,17,0.22)' }]} testID="pi-draft-preview">
         <View style={st.draftHead}>
-          <SpotlightBadge label="Pi draft" />
+          <SpotlightBadge label={PI_DRAFT_COPY.hostBadge} />
           <Text style={[st.draftLabel, { color: P.piInk }]}>{generated.label}</Text>
         </View>
         {editingDraft ? (
           <TextInput value={draft ?? generated.writeup} onChangeText={(t) => { setDraft(t.slice(0, WRITEUP_MAX)); touch(); }} multiline maxLength={WRITEUP_MAX}
-            style={[st.input, field]} accessibilityLabel="Edit Pi draft" testID="pi-draft-input" />
+            style={[st.input, field]} accessibilityLabel={PI_DRAFT_COPY.descriptionLabel} testID="pi-draft-input" />
         ) : (
           <Text style={[st.draftText, { color: P.ink }]}>{draft || generated.writeup}</Text>
         )}
@@ -109,9 +110,9 @@ export function HostAreaSpotlightEditor({ listing, hostName, desktop = false, is
       {error ? <Text style={[st.error, { color: P.link }]} accessibilityRole="alert" testID="note-error">{error}</Text> : null}
       <View style={st.actions}>
         <Pressable onPress={() => { if (!editingDraft && draft == null) setDraft(generated.writeup); setEditingDraft((v) => !v); }} style={[st.btn, st.secondary, { borderColor: isDark ? P.border : 'rgba(17,17,17,0.16)', backgroundColor: P.card }]}
-          android_ripple={ripple} accessibilityRole="button" accessibilityLabel={editingDraft ? 'Done editing' : 'Edit Pi draft'} testID="edit-pi-draft">
+          android_ripple={ripple} accessibilityRole="button" accessibilityLabel={editingDraft ? PI_DRAFT_COPY.doneEditing : PI_DRAFT_COPY.editDescription} testID="edit-pi-draft">
           <BatchIcon name={editingDraft ? 'check' : 'pencil'} size={16} color={P.ink} />
-          <Text style={[st.btnText, { color: P.ink }]}>{editingDraft ? 'Done editing' : 'Edit Pi draft'}</Text>
+          <Text style={[st.btnText, { color: P.ink }]}>{editingDraft ? PI_DRAFT_COPY.doneEditing : PI_DRAFT_COPY.editDescription}</Text>
         </Pressable>
         <Pressable onPress={onSave} disabled={saving} style={[st.btn, st.primary, saving && { opacity: 0.7 }]} android_ripple={ripple}
           accessibilityRole="button" accessibilityLabel="Save neighborhood note" accessibilityState={{ busy: saving, disabled: saving }} testID="save-note">
