@@ -8,12 +8,12 @@ import { notify, openUrl } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
-import { getVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
+import { getVerificationPendingEmail, setVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
 
 export default function WebVerificationPendingScreen() {
   const { user } = useAuth();
   const navigation = useNavigation<any>();
-  // Email comes from memory or the signed-in user, never from the URL.
+  // Email comes from this tab's session storage or the signed-in user, never from the URL.
   const rawEmail: string | undefined = getVerificationPendingEmail() || user?.email;
   const email = rawEmail || 'your email';
   const [cooldown, setCooldown] = React.useState(0);
@@ -61,7 +61,7 @@ export default function WebVerificationPendingScreen() {
       setSending(false);
     }
   };
-  const onChangeEmail = () => { try { navigation.navigate('WebSignUp'); } catch { /* no-op */ } };
+  const onChangeEmail = () => { setVerificationPendingEmail(''); try { navigation.navigate('WebSignUp'); } catch { /* no-op */ } };
   const onBackToLogin = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
   return (
     <WebAuthLayout onLogin={onBackToLogin} cardTestID="verification-pending-card" overlay={<WebToastHost />}>

@@ -2,7 +2,7 @@ import { consentFieldsFromRow } from '../utils/legalConsent';
 import { scheduleOutsideAuthLock, isDeletedAuthUserInsertError } from '../utils/authBootstrap';
 import { isInvalidAuthError } from '../utils/authErrors';
 import { formatAuthErrorMessage, SIGNUP_BUSY_MESSAGE, SIGNIN_BUSY_MESSAGE } from '../utils/authErrorMessage';
-import { createExistingSignupError } from '../utils/authRecoveryGuidance';
+import { clearPendingAuthEmails, createExistingSignupError, setResetSentEmail, setVerificationPendingEmail } from '../utils/authRecoveryGuidance';
 import { ACTIVITY_WRITE_THROTTLE_MS, AUTH_LOAD_COOLDOWN_MS, shouldRunThrottled, shouldSkipAuthLoad, clearThrottleKey } from '../utils/requestThrottle';
 import { extendRepersistGuard, forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
 import { clearAccountDeletedNotice, peekAccountDeletedNotice, storeAccountDeletedNotice } from '../utils/postDeleteNotice';
@@ -189,6 +189,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
     const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if (Platform.OS === 'web' && session && (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY')) {
+          clearPendingAuthEmails();
+        }
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') && session) {
           if (!initialLoadDoneRef.current) return;
           const epochAtEvent = authEpochRef.current;
@@ -1180,6 +1183,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const sessionResult: any = await supabase.auth.getSession();
         const session = sessionResult?.data?.session ?? null;
         const sessionErr = sessionResult?.error ?? null;
+        // Email links complete sign-in or recovery during the initial load, often before the listener acts.
+        if (Platform.OS === 'web' && session) clearPendingAuthEmails();
         if (sessionErr && isInvalidAuthError(sessionErr)) {
           console.warn('[Auth] Clearing stale session after refresh error:', sessionErr?.message || sessionErr);
           consumeInitialPasswordRecovery();
@@ -1197,6 +1202,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await clearStaleSession();
           if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
             const unconsumed = parseUnconsumedAuthCallback(window.location);
+            if (unconsumed.kind === 'confirmed_cross_device') setVerificationPendingEmail('');
+            if (unconsumed.kind === 'recovery_invalid') setResetSentEmail('');
             if (unconsumed.kind === 'confirmed_cross_device' || unconsumed.kind === 'callback_error') {
               try {
                 const cleanUrl = stripAuthCallbackParams(window.location.href);
