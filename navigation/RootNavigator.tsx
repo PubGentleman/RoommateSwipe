@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { peekOAuthError } from '../services/socialAuthService';
+import { clearPendingExpiredLinkNavigation } from '../utils/authCallbackUrl';
 import { consumePendingRedirect, readPendingRedirect, savePendingRedirect, resolveRedirectTarget, isPendingGroupInviteRedirect, normalizeGroupInvitePath } from '../utils/pendingRedirect';
 import { consumePendingNativeDeepLink, getNativeDeepLinkNavigationArgs, peekPendingNativeDeepLink, subscribePendingNativeDeepLink } from '../utils/nativeDeepLink';
 import { navigationRef } from './navigationRef';
@@ -425,6 +426,7 @@ const RootNavigatorInner = () => {
       if (navigationRef.isReady()) {
         clearInterval(t);
         try { navigationRef.navigate('Login' as never); } catch { /* ignore */ }
+        clearPendingExpiredLinkNavigation();
       } else if (tries > 20) clearInterval(t);
     }, 100);
     return () => clearInterval(t);

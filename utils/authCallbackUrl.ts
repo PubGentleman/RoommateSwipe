@@ -122,6 +122,31 @@ export interface UnconsumedCallbackResult {
   tone?: AuthLoginNoticeTone;
 }
 
+export const EXPIRED_AUTH_LINK_MESSAGE = 'This link has expired. Request a new one.';
+
+/** Supabase returns otp_expired for expired or already-used confirmation, recovery and magic links. */
+export function isExpiredEmailAuthLink(
+  loc: { pathname?: string; search?: string; hash?: string } | null | undefined,
+): boolean {
+  if (!loc) return false;
+  const params = readAuthUrlParams(loc.search || '', loc.hash || '');
+  const code = (params.get('error_code') || '').toLowerCase();
+  const error = (params.get('error') || '').toLowerCase();
+  const desc = (params.get('error_description') || '').replace(/\+/g, ' ').trim().toLowerCase();
+  if (code) return code === 'otp_expired';
+  if (error === 'otp_expired') return true;
+  if (error && error !== 'access_denied') return false;
+  return /^(email link is invalid or has expired|email link is invalid or expired|email link has expired|this link has expired)\.?$/.test(desc);
+}
+
+let pendingExpiredLinkNavigation = false;
+export function hasPendingExpiredLinkNavigation(): boolean {
+  return pendingExpiredLinkNavigation;
+}
+export function clearPendingExpiredLinkNavigation(): void {
+  pendingExpiredLinkNavigation = false;
+}
+
 /**
  * Inspect window.location AFTER supabase.auth.getSession() returned null.
  * If ?code= is still present (e.g., email confirmed on a different device where the PKCE verifier is missing),
@@ -134,6 +159,9 @@ export function parseUnconsumedAuthCallback(
   const params = readAuthUrlParams(loc.search || '', loc.hash || '');
   const onRecovery = isRecoveryPath(loc.pathname);
   const errDesc = params.get('error_description') || params.get('error') || params.get('error_code');
+  if (Platform.OS === 'web' && isExpiredEmailAuthLink(loc)) {
+    return { kind: 'callback_error', message: EXPIRED_AUTH_LINK_MESSAGE, tone: 'error' };
+  }
   if (errDesc) {
     const clean = errDesc.replace(/\+/g, ' ').trim();
     if (onRecovery) {
@@ -202,6 +230,31 @@ export function storeAuthLoginNotice(notice: AuthLoginNotice): void {
   try {
     safeSessionStorage()?.setItem(AUTH_LOGIN_NOTICE_KEY, JSON.stringify(notice));
   } catch { /* ignore */ }
+}
+
+/** Save an expired email-link notice before social sign-in treats the URL as a cancelled OAuth attempt. */
+export function captureExpiredAuthLinkNotice(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.location) return false;
+  try {
+    if (!isExpiredEmailAuthLink(window.location)) return false;
+  } catch {
+    return false;
+  }
+  try {
+    const clean = stripAuthCallbackParams(window.location.href);
+    const u = new URL(clean, 'http://localhost');
+    if (u.hash === '#sb=') u.hash = '';
+    if (u.searchParams.get('sb') === '') u.searchParams.delete('sb');
+    window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
+  } catch { /* ignore */ }
+
+  // Keep a more specific notice that is already waiting for the login screen.
+  const existing = consumeAuthLoginNotice();
+  storeAuthLoginNotice(existing && existing.message !== EXPIRED_AUTH_LINK_MESSAGE
+    ? existing
+    : { message: EXPIRED_AUTH_LINK_MESSAGE, tone: 'error' });
+  pendingExpiredLinkNavigation = true;
+  return true;
 }
 
 export function consumeAuthLoginNotice(): AuthLoginNotice | null {

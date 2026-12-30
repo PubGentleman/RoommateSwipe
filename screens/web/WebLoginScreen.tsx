@@ -12,7 +12,7 @@ import { isValidEmailFormat } from '../../utils/signupValidation';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { consumeAccountDeletedNotice } from '../../utils/postDeleteNotice';
-import { consumeAuthLoginNotice, type AuthLoginNotice } from '../../utils/authCallbackUrl';
+import { captureExpiredAuthLinkNotice, consumeAuthLoginNotice, type AuthLoginNotice } from '../../utils/authCallbackUrl';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -49,7 +49,10 @@ export default function WebLoginScreen() {
     if (typeof fromParam === 'string' && fromParam.trim()) return fromParam;
     return consumeAccountDeletedNotice();
   });
-  const [authNotice, setAuthNotice] = React.useState<AuthLoginNotice | null>(() => consumeAuthLoginNotice());
+  const [authNotice, setAuthNotice] = React.useState<AuthLoginNotice | null>(() => {
+    captureExpiredAuthLinkNotice();
+    return consumeAuthLoginNotice();
+  });
   React.useEffect(() => {
     const r = route?.params?.redirect;
     if (typeof r === 'string' && r.trim()) savePendingRedirect(r);
