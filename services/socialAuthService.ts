@@ -313,21 +313,32 @@ async function runPendingWebGoogleSignIn(): Promise<void> {
   }
 }
 
-type NativePending = { rawNonce: string; state: string };
+type NativePending = { rawNonce: string; state: string; createdAt: number };
+
+/** A native Google sign-in must finish within 10 minutes; an older pending attempt is ignored. */
+export const GOOGLE_NATIVE_PENDING_TTL_MS = 10 * 60 * 1000;
 
 async function saveNativePending(p: NativePending) {
   nativePending = p;
   try { await AsyncStorage.setItem(NATIVE_PENDING_KEY, JSON.stringify(p)); } catch { /* memory copy still works */ }
 }
 
-async function loadNativePending(): Promise<NativePending | null> {
-  if (nativePending) return nativePending;
-  try {
-    const raw = await AsyncStorage.getItem(NATIVE_PENDING_KEY);
-    const p = raw ? JSON.parse(raw) : null;
-    if (p && typeof p.rawNonce === 'string' && typeof p.state === 'string') return p;
-  } catch { /* ignore */ }
-  return null;
+/**
+ * Read and consume the pending attempt (single use): it is removed from memory and storage before the
+ * caller checks anything, so one attempt can complete at most once. Expired attempts return null.
+ */
+async function takeNativePending(now = Date.now()): Promise<NativePending | null> {
+  let p: any = nativePending;
+  if (!p) {
+    try {
+      const raw = await AsyncStorage.getItem(NATIVE_PENDING_KEY);
+      p = raw ? JSON.parse(raw) : null;
+    } catch { p = null; }
+  }
+  await clearNativePending();
+  if (!p || typeof p.rawNonce !== 'string' || typeof p.state !== 'string' || typeof p.createdAt !== 'number') return null;
+  if (now - p.createdAt > GOOGLE_NATIVE_PENDING_TTL_MS || now < p.createdAt - 60_000) return null;
+  return p as NativePending;
 }
 
 async function clearNativePending() {
@@ -343,15 +354,24 @@ async function signInWithGoogleNative(): Promise<SocialResult> {
     const rawNonce = await newRandomHex();
     const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
     const state = makeGoogleState('n', await newRandomHex());
-    await saveNativePending({ rawNonce, state });
+    await saveNativePending({ rawNonce, state, createdAt: Date.now() });
 
-    const result = await WebBrowser.openAuthSessionAsync(
-      buildGoogleAuthUrl({ clientId: GOOGLE_CLIENT_ID, state, hashedNonce }),
-      GOOGLE_NATIVE_RETURN_URL,
-    );
-    const pending = await loadNativePending();
-    await clearNativePending();
-    if (result.type !== 'success' || !result.url) return { success: false }; // cancelled / dismissed
+    let result: WebBrowser.WebBrowserAuthSessionResult;
+    try {
+      result = await WebBrowser.openAuthSessionAsync(
+        buildGoogleAuthUrl({ clientId: GOOGLE_CLIENT_ID, state, hashedNonce }),
+        GOOGLE_NATIVE_RETURN_URL,
+      );
+    } catch (e) {
+      await clearNativePending(); // the browser failed to open: nothing can complete this attempt
+      throw e;
+    }
+    if (result.type !== 'success' || !result.url) {
+      await clearNativePending(); // cancelled / dismissed: this attempt can no longer complete
+      return { success: false };
+    }
+    // Single use: consume the attempt before checking the result.
+    const pending = await takeNativePending();
 
     const cb = parseGoogleNativeReturn(result.url);
     if (!pending || !cb.state || cb.state !== pending.state) {
