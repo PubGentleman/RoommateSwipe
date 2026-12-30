@@ -81,7 +81,7 @@ export interface SwipeDeckFilters {
  *    14 days old, fewest prior passes first, never blocked/reported, never liked/matched.
  * Nothing switches modes automatically, and nothing below the score threshold is added.
  */
-export type DeckMode = 'normal' | 'widened' | 'look_again';
+export type DeckMode = 'normal' | 'widened' | 'look_again' | 'loop';
 
 export interface DeckMatchInfo {
   score: number;
@@ -108,6 +108,8 @@ export interface DeckMeta {
   recyclableCount: number;
   /** Which filters "Widen filters" would relax (empty ⇒ nothing to widen). */
   widenable: string[];
+  /** CTO-230: true when the deck looped back to people the user passed on (automatically, or mode 'loop'). */
+  looped?: boolean;
 }
 
 let lastDeckMeta: DeckMeta = { mode: 'normal', hiddenUnknownGender: 0, exhausted: false, recyclableCount: 0, widenable: [] };
@@ -299,7 +301,7 @@ async function loadExclusions(userId: string) {
   return { blocked, swipes, matchedIds };
 }
 
-export async function getSwipeDeck(userId: string, city?: string, filters?: SwipeDeckFilters, mode: DeckMode = 'normal', options?: { ignoreSessionSeen?: boolean }) {
+export async function getSwipeDeck(userId: string, city?: string, filters?: SwipeDeckFilters, mode: DeckMode = 'normal', options?: { ignoreSessionSeen?: boolean; autoLoop?: boolean }): Promise<any[]> {
   if (!userId) return [];
 
   const { blocked, swipes, matchedIds } = await loadExclusions(userId);
@@ -347,17 +349,29 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
     `), HOST_ROOMMATE_PROFILE_ENABLED)
     .eq('onboarding_step', 'complete');
 
+  // CTO-230: 'loop' = everyone still eligible, including people the user passed on (no 14-day wait).
+  // Liked / super-liked / matched / blocked / reported people and the user themself stay excluded.
+  const loopExclude = new Set<string>([userId, ...blocked, ...matchedIds]);
+  for (const sw of swipes) if (sw.action !== 'pass') loopExclude.add(sw.recipient_id);
+
   if (mode === 'look_again') {
     const ids = recyclable.filter((id) => UUID_REGEX.test(id)).slice(0, 100);
     if (ids.length === 0) {
       lastDeckMeta = { mode, hiddenUnknownGender: 0, exhausted: true, recyclableCount: 0, widenable: widenFilters(baseFilters).changes };
+      if (options?.autoLoop) {
+        const loopDeck: any[] = await getSwipeDeck(userId, city, filters, 'loop', { ignoreSessionSeen: true });
+        if (loopDeck.length > 0) {
+          lastDeckMeta = { ...lastDeckMeta, mode: 'loop', looped: true, exhausted: false };
+          return loopDeck;
+        }
+      }
       return [];
     }
     query = query.in('id', ids);
   } else {
-    const excludeIds = [...normalExclude].filter((id) => UUID_REGEX.test(id));
+    const excludeIds = [...(mode === 'loop' ? loopExclude : normalExclude)].filter((id) => UUID_REGEX.test(id));
     if (excludeIds.length) query = query.not('id', 'in', `(${excludeIds.join(',')})`);
-    if (city && mode === 'normal') query = query.in('city', storedCityValuesFor(city)); // geo-city-browsing-1222: NYC includes borough spellings
+    if (city && (mode === 'normal' || mode === 'loop')) query = query.in('city', storedCityValuesFor(city)); // geo-city-browsing-1222: NYC includes borough spellings
   }
 
   // Live profile boosts in their own query, with the expiry in the query (is_active AND expires_at > now()).
@@ -381,7 +395,7 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
     : [undefined, undefined, new Set<string>()];
   const built = buildDeckFromRows({
     viewerId: userId, commuteOverlap, petFlags, viewer, viewerGender, rows: deckRows, filters, deckFilters,
-    signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen: options?.ignoreSessionSeen ? undefined : sessionSeen,
+    signalCount, multipliers, model: rankerModel, viewerExtras, sessionSeen: options?.ignoreSessionSeen || mode === 'loop' ? undefined : sessionSeen,
     genderAllowedIds: genderFilter ? (genderFilter.ok ? genderFilter.allowed : 'unavailable') : undefined,
   });
   let deck = built.deck;
@@ -433,6 +447,20 @@ export async function getSwipeDeck(userId: string, city?: string, filters?: Swip
 
   await attachVisibleUserGenders(finalDeck as any[]);
   for (const p of finalDeck) sessionSeen.add(p.id);
+
+  // CTO-230: the roommate deck starts over instead of stopping. When the unseen deck is empty and the
+  // caller asked for autoLoop, load everyone still eligible, including people passed on earlier.
+  if (options?.autoLoop && mode !== 'loop' && finalDeck.length === 0) {
+    const unseenMeta = lastDeckMeta;
+    const loopDeck: any[] = await getSwipeDeck(userId, city, filters, 'loop', { ignoreSessionSeen: true });
+    if (loopDeck.length > 0) {
+      lastDeckMeta = { ...lastDeckMeta, mode: 'loop', looped: true, exhausted: false };
+      return loopDeck;
+    }
+    lastDeckMeta = { ...unseenMeta, looped: false };
+  } else if (mode === 'loop') {
+    lastDeckMeta = { ...lastDeckMeta, looped: finalDeck.length > 0 };
+  }
   return finalDeck;
 }
 

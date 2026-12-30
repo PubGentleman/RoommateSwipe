@@ -443,3 +443,97 @@ export function piOrderSwipeDeck<T extends PiDeckCard>(
   }
   return ordered;
 }
+
+// ---------------------------------------------------------------------------
+// CTO-230: restart order for the roommate swipe deck.
+// The first pass keeps the normal best-match ranking. Every restart (loop) puts all
+// still-eligible people in a new, unbiased random order (Fisher-Yates). The order is
+// computed once per restart and stored by the screen, so re-renders, refetches and Undo
+// never reshuffle a pass. Shuffling only reorders; it never adds anyone.
+// ---------------------------------------------------------------------------
+export type RandomSource = () => number;
+
+/** Small seeded PRNG (mulberry32) so tests get a deterministic "random" source. */
+export function seededRandomSource(seed: number): RandomSource {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Unbiased Fisher-Yates shuffle (copy). */
+export function fisherYatesShuffle<T>(items: readonly T[], random: RandomSource = Math.random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+
+const sameOrder = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+/**
+ * Order for a restarted swipe deck:
+ *  - unbiased shuffle of exactly the given (already eligible) people;
+ *  - with 2+ people, not the same order as the previous pass when another order exists that also
+ *    respects the next rule;
+ *  - does not open with the person just swiped when anyone else is available.
+ * With exactly 2 people, "don't open with the person just swiped" decides the order, because the only
+ * other order would open with them.
+ */
+export function shuffleDeckRestart<T extends { id: string }>(
+  items: readonly T[],
+  opts: { previousIds?: readonly string[] | null; lastSwipedId?: string | null; random?: RandomSource } = {},
+): T[] {
+  const random = opts.random ?? Math.random;
+  const seen = new Set<string>();
+  const unique = items.filter((c) => c && c.id && !seen.has(c.id) && (seen.add(c.id), true));
+  if (unique.length < 2) return unique;
+  const prev = opts.previousIds && opts.previousIds.length ? opts.previousIds.filter((id) => seen.has(id)) : null;
+  const last = opts.lastSwipedId ?? null;
+  const opensWithLast = (arr: T[]) => !!last && arr.length > 1 && arr[0].id === last;
+  const repeatsPrev = (arr: T[]) => !!prev && prev.length === arr.length && sameOrder(arr.map((c) => c.id), prev);
+
+  let out = fisherYatesShuffle(unique, random);
+  for (let tries = 0; tries < 8 && (opensWithLast(out) || repeatsPrev(out)); tries++) {
+    out = fisherYatesShuffle(unique, random);
+  }
+  if (opensWithLast(out)) {
+    // Swap the front with a random later card (all later cards are someone else).
+    const j = 1 + Math.floor(random() * (out.length - 1));
+    [out[0], out[j]] = [out[j], out[0]];
+  }
+  if (repeatsPrev(out)) {
+    // Rotate left by one, then fix the front if that exposed the person just swiped.
+    const rotated = [...out.slice(1), out[0]];
+    if (!opensWithLast(rotated) && !repeatsPrev(rotated)) out = rotated;
+    else if (out.length >= 3) {
+      const swapped = [...out];
+      // swap two cards that are not the front, which keeps the front and changes the order
+      [swapped[1], swapped[2]] = [swapped[2], swapped[1]];
+      if (!repeatsPrev(swapped)) out = swapped;
+    }
+    // length 2: the only different order opens with the person just swiped, so keep this one.
+  }
+  return out;
+}
+
+/**
+ * Apply a stored restart order to the swipe deck. Cards in the stored order come first, in that order;
+ * cards that appeared later (refetch) follow in their incoming order. Unknown ids are ignored.
+ * Returns the input order when there is no stored restart order (first pass = best-match ranking).
+ */
+export function applyRestartOrder<T extends { id: string }>(deck: readonly T[], orderIds: readonly string[] | null | undefined): T[] {
+  if (!orderIds || orderIds.length === 0) return [...deck];
+  const pos = new Map(orderIds.map((id, i) => [id, i]));
+  const known = deck.filter((c) => pos.has(c.id)).sort((a, b) => pos.get(a.id)! - pos.get(b.id)!);
+  const rest = deck.filter((c) => !pos.has(c.id));
+  return [...known, ...rest];
+}
