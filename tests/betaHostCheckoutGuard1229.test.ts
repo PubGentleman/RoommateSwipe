@@ -30,8 +30,18 @@ describe('host plans are not charged during beta', () => {
     expect(s.indexOf('if (BETA_MODE) return;')).toBeLessThan(s.indexOf('await createCheckoutSession'));
   });
 
-  it.each(['supabase/functions/create-checkout-session/index.ts', 'supabase/functions/create-subscription/index.ts'])(
-    '%s refuses host subscriptions before creating a Stripe customer', (p) => {
+  it('create-checkout-session refuses every purchase type right after authentication', () => {
+    const s = read('supabase/functions/create-checkout-session/index.ts');
+    const auth = s.indexOf("if (authError || !user || !user.email)");
+    const guard = s.indexOf('if (HOST_BILLING_BETA_MODE)');
+    expect(auth).toBeGreaterThan(-1);
+    expect(guard).toBeGreaterThan(auth);
+    expect(guard).toBeLessThan(s.indexOf('const rawPurchaseType'));
+    expect(guard).toBeLessThan(s.indexOf('await stripe.'));
+  });
+
+  it.each(['supabase/functions/create-subscription/index.ts'])(
+    '%s refuses subscriptions before creating a Stripe customer', (p) => {
       const s = read(p);
       const resolve = s.indexOf('await resolvePurchase(admin, user.id, body)');
       const guard = s.indexOf('if (HOST_BILLING_BETA_MODE)', resolve);
