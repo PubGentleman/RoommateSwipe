@@ -43,7 +43,8 @@ describe('current policy pages', () => {
 
   it('routes only policy pages and the existing asset guard through Functions', () => {
     const routes = JSON.parse(readFileSync(resolve(__dirname, '../public/_routes.json'), 'utf8'));
-    expect(routes.include).toEqual(['/_expo/static/*', '/privacy', '/privacy/', '/terms', '/terms/']);
+    // The Google Sign-In callback on rhomeapp.io is also a Pages Function route.
+    expect(routes.include).toEqual(['/_expo/static/*', '/privacy', '/privacy/', '/terms', '/terms/', '/auth/google/callback']);
   });
 
   it('keeps long caching for hashed assets and revalidates policy HTML', () => {

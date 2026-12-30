@@ -102,6 +102,10 @@ describe('Pages Function /auth/google/callback', () => {
     const routes = JSON.parse(read('public/_routes.json'));
     expect(routes.include).toContain('/_expo/static/*');
     expect(routes.include).toContain('/auth/google/callback');
+    expect(routes.include).toContain('/privacy');
+    expect(routes.include).toContain('/privacy/');
+    expect(routes.include).toContain('/terms');
+    expect(routes.include).toContain('/terms/');
   });
   it('GET redirects to /login with security headers', async () => {
     const res = await callback.onRequestGet();
