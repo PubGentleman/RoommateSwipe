@@ -13,6 +13,7 @@ import { isHostTypeSelectable } from '../../utils/roleAccess';
 import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { EXISTING_SIGNUP_MESSAGE, isExistingSignupError } from '../../utils/authRecoveryGuidance';
+import { ExistingAccountNotice } from '../../components/auth/ExistingAccountNotice';
 import { Feather } from '../../components/VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { RhomeLogo } from '../../components/RhomeLogo';
@@ -1090,27 +1091,10 @@ export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
             </View>
           </View>
           {showExistingAccountHelp ? (
-            <View testID="signup-existing-account-actions" style={{ width: '100%', marginTop: 20, gap: 12 }}>
-              <Text accessibilityRole="alert" style={styles.subheadline}>{EXISTING_SIGNUP_MESSAGE}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 20 }}>
-                <Pressable
-                  accessibilityRole="link"
-                  hitSlop={8}
-                  onPress={() => onExistingAccount ? onExistingAccount(state.email.trim().toLowerCase(), 'login') : onBackToLogin()}
-                >
-                  <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Log in</Text>
-                </Pressable>
-                {onExistingAccount ? (
-                  <Pressable
-                    accessibilityRole="link"
-                    hitSlop={8}
-                    onPress={() => onExistingAccount(state.email.trim().toLowerCase(), 'forgot')}
-                  >
-                    <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' }}>Reset password</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
+            <ExistingAccountNotice
+              onLogIn={() => onExistingAccount ? onExistingAccount(state.email.trim().toLowerCase(), 'login') : onBackToLogin()}
+              onResetPassword={() => onExistingAccount ? onExistingAccount(state.email.trim().toLowerCase(), 'forgot') : onBackToLogin()}
+            />
           ) : null}
           <Pressable onPress={handleComplete} disabled={isLoading} style={{ width: '100%', opacity: isLoading ? 0.5 : 1 }}>
             <LinearGradient
