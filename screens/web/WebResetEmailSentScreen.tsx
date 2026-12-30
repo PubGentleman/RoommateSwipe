@@ -7,11 +7,11 @@ import { notify, openUrl } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
-import { getResetSentEmail } from '../../utils/authRecoveryGuidance';
+import { getResetSentEmail, setResetSentEmail } from '../../utils/authRecoveryGuidance';
 
 export default function WebResetEmailSentScreen() {
   const navigation = useNavigation<any>();
-  // Email comes from memory (set by the forgot-password screen), never from the URL.
+  // Email comes from this tab's session storage (set by the forgot-password screen), never from the URL.
   const sentEmail = getResetSentEmail();
   const email: string = sentEmail || 'your email';
   const [cooldown, setCooldown] = useState(0);
@@ -68,7 +68,7 @@ export default function WebResetEmailSentScreen() {
       />
 
       <AuthHint>Didn't get it? Check your spam folder.</AuthHint>
-      <AuthLink label="Try a different email" underline onPress={() => { try { navigation.navigate('WebForgotPassword'); } catch { onBack(); } }} />
+      <AuthLink label="Try a different email" underline onPress={() => { setResetSentEmail(''); try { navigation.navigate('WebForgotPassword'); } catch { onBack(); } }} />
       <AuthLink label="← Back to login" onPress={onBack} />
     </WebAuthLayout>
   );

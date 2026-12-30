@@ -27,12 +27,55 @@ export function takeAuthEmailPrefill(): string {
   return email;
 }
 
-// Email shown on the "check your email" reset screen, kept in memory so it never goes in the URL.
+// Emails for the two "check your email" screens survive a reload in this browser tab only.
+// They are never put in the URL or in persistent localStorage.
+export const RESET_SENT_EMAIL_KEY = 'rhome.web_reset_sent_email';
+export const VERIFICATION_PENDING_EMAIL_KEY = 'rhome.web_verification_pending_email';
 let resetSentEmail = '';
-export function setResetSentEmail(email: string): void { resetSentEmail = email.trim(); }
-export function getResetSentEmail(): string { return resetSentEmail; }
-
-// Email shown on the sign-up "check your email" screen, kept in memory so it never goes in the URL.
 let verificationPendingEmail = '';
-export function setVerificationPendingEmail(email: string): void { verificationPendingEmail = (email || '').trim(); }
-export function getVerificationPendingEmail(): string { return verificationPendingEmail; }
+
+function emailSessionStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) return window.sessionStorage;
+  } catch { /* storage blocked */ }
+  return null;
+}
+
+function writeEmail(key: string, value: string): void {
+  try {
+    const store = emailSessionStorage();
+    if (!store) return;
+    if (value) store.setItem(key, value);
+    else store.removeItem(key);
+  } catch {
+    try { emailSessionStorage()?.removeItem(key); } catch { /* storage blocked */ }
+  }
+}
+
+function readEmail(key: string, fallback: string): string {
+  try {
+    const value = emailSessionStorage()?.getItem(key);
+    if (value) return value;
+  } catch { /* storage blocked */ }
+  return fallback;
+}
+
+export function setResetSentEmail(email: string): void {
+  resetSentEmail = (email || '').trim();
+  writeEmail(RESET_SENT_EMAIL_KEY, resetSentEmail);
+}
+export function getResetSentEmail(): string { return readEmail(RESET_SENT_EMAIL_KEY, resetSentEmail); }
+
+export function setVerificationPendingEmail(email: string): void {
+  verificationPendingEmail = (email || '').trim();
+  writeEmail(VERIFICATION_PENDING_EMAIL_KEY, verificationPendingEmail);
+}
+export function getVerificationPendingEmail(): string {
+  return readEmail(VERIFICATION_PENDING_EMAIL_KEY, verificationPendingEmail);
+}
+
+/** Clear both addresses after the link is used or the user signs in. */
+export function clearPendingAuthEmails(): void {
+  setResetSentEmail('');
+  setVerificationPendingEmail('');
+}

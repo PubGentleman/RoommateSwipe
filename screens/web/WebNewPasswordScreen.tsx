@@ -6,8 +6,10 @@ import { WebToastHost } from '../../components/WebToastHost';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { setResetSentEmail } from '../../utils/authRecoveryGuidance';
 import { forceLocalSignOut } from '../../utils/authSignOut';
 import {
+  isRecoveryPath,
   setPasswordRecoveryActive,
   storeAuthLoginNotice,
   stripAuthCallbackParams,
@@ -55,6 +57,13 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
     });
     return () => { live = false; };
   }, [passwordRecoveryMode]);
+
+  React.useEffect(() => {
+    // Opening the reset link uses the stored reset address.
+    if (Platform.OS === 'web' && (passwordRecoveryMode || isRecoveryPath(typeof window !== 'undefined' ? window.location?.pathname : undefined) && hasRecoverySession)) {
+      setResetSentEmail('');
+    }
+  }, [passwordRecoveryMode, hasRecoverySession]);
 
   const rules: Rule[] = useMemo(() => ([
     { key: 'len', label: 'At least 8 characters', ok: pw.length >= 8 },
