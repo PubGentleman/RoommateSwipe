@@ -208,7 +208,25 @@ export async function signInWithApple(): Promise<SocialResult> {
   }
 }
 
-export const signInWithGoogle = (): Promise<SocialResult> => signInWithBrowserOAuth('google');
+export async function signInWithGoogle(): Promise<SocialResult> {
+  // Native Google sign-in trial (Dec 30 2026): Google's in-app sheet on iOS/Android, only once that
+  // platform's Google client ID is configured. Otherwise, and on the web, today's Supabase browser flow.
+  if (Platform.OS === 'ios' || Platform.OS === 'android') {
+    try {
+      const native = await import('./nativeGoogleAuthService');
+      if (native.nativeGoogleSignInEnabled()) {
+        const r = await native.signInWithNativeGoogle();
+        if (r.status === 'signed_in') return { success: true };
+        if (r.status === 'cancelled' || r.status === 'stale') return { success: false };
+        if (r.status === 'error') return { success: false, error: r.message };
+        // r.status === 'fallback': Google's sheet can't serve this phone; use the PKCE browser flow.
+      }
+    } catch {
+      // If the native path cannot even load, keep today's browser sign-in.
+    }
+  }
+  return signInWithBrowserOAuth('google');
+}
 export const signInWithFacebook = (): Promise<SocialResult> => signInWithBrowserOAuth('facebook');
 
 export function signInWithProvider(provider: SocialProvider): Promise<SocialResult> {

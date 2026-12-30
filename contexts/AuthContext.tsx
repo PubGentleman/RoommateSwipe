@@ -1516,6 +1516,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // deletion still goes ahead (never block deletion on it).
     await revokeAppleTokenBeforeDelete();
 
+    // Native Google sign-in trial: clear Google's cached sign-in on this phone. Best effort, never blocks deletion.
+    try { await (await import('../services/nativeGoogleAuthService')).clearNativeGoogleSessionOnSignOut(); } catch { /* ignore */ }
+
     // The server marks the account deleted (and hides profile/listings). Only if that succeeds do we
     // clean up and sign out; any failure is thrown so the screen shows the real reason.
     await invokeEdge('delete-account', { action: 'delete' });
@@ -1596,6 +1599,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await StorageService.logoutAndReset();
     rcLogout().catch((e) => console.warn('[Auth] RevenueCat logout failed:', e));
     clearSentryUser();
+    // Native Google sign-in trial: clear Google's cached sign-in on this phone. Best effort, never blocks logout.
+    try { await (await import('../services/nativeGoogleAuthService')).clearNativeGoogleSessionOnSignOut(); } catch { /* ignore */ }
   };
 
   const abandonSignup = async () => {

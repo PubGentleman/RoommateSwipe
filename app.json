@@ -119,7 +119,8 @@
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
         }
-      ]
+      ],
+      "./plugins/withRhomeNativeGoogleSignIn"
     ],
     "experiments": {
       "reactCompiler": false

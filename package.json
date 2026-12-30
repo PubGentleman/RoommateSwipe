@@ -68,6 +68,8 @@
     "react-native-google-places-autocomplete": "^2.5.5",
     "react-native-keyboard-controller": "1.18.5",
     "react-native-maps": "1.20.1",
+    "react-native-nitro-google-signin": "2.4.0",
+    "react-native-nitro-modules": "0.37.1",
     "react-native-pager-view": "^6.9.1",
     "react-native-purchases": "^9.7.2",
     "react-native-reanimated": "~4.1.1",
