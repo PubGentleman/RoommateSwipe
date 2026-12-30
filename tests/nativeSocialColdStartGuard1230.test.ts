@@ -83,7 +83,7 @@ beforeEach(() => {
 });
 
 describe('AuthContext cold-start wiring', () => {
-  const src = readFileSync(new URL('../contexts/AuthContext.tsx', import.meta.url), 'utf8');
+  const src = readFileSync('contexts/AuthContext.tsx', 'utf8');
   it('waits for the initial user load before completing a native social cold start', () => {
     const start = src.indexOf('Cold start after a native Google/Facebook browser sign-in');
     expect(start).toBeGreaterThan(0);
