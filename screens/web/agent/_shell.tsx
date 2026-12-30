@@ -48,7 +48,9 @@ const GROWTH_NAV: { key: string; icon: IconName; label: string }[] = [
   { key: 'WebAgentTopAgent', icon: 'award', label: 'Top Agent' },
 ];
 
+// CTO-69: agents reach their account page (Sign out, Delete account) from here.
 const ACCOUNT_NAV: { key: string; icon: IconName; label: string }[] = [
+  { key: 'WebAgentSettings', icon: 'settings', label: 'Settings' },
 ];
 
 const SIDEBAR_W = 240;

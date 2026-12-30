@@ -60,6 +60,7 @@ import MyRenterReviewsScreen from '../screens/shared/MyRenterReviewsScreen';
 export type ProfileStackParamList = {
   ProfileMain: undefined;
   Settings: undefined;
+  LicenseVerification: undefined;
   HostTypeSelect: undefined;
   HostCompanySetup: undefined;
   HostAgentSetup: undefined;
@@ -148,6 +149,7 @@ function SearchIntentScreen({ navigation }: { navigation: any }) {
   );
 }
 
+import LicenseVerificationRoute from '../screens/shared/LicenseVerificationRoute';
 export const ProfileStackNavigator = () => {
   const themedHeader = useThemedHeaderOptions();
   return (
@@ -242,6 +244,7 @@ export const ProfileStackNavigator = () => {
           headerShown: false,
         }}
       />
+      <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} />
       <Stack.Screen 
         name="PrivacySecurity" 
         component={PrivacySecurityScreen}

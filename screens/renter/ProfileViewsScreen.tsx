@@ -37,7 +37,7 @@ export const ProfileViewsScreen = () => {
 
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
   const renterLimits = getRenterPlanLimits(renterPlan);
-  const canSeeLikes = renterLimits.canSeeWhoLiked;
+  const canSeeLikes = true; // CTO-69: renter paid plans are off; likes are never behind an upgrade prompt.
 
   useEffect(() => {
     loadLikes();

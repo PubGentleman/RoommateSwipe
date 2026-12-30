@@ -1594,17 +1594,7 @@ export const GroupsScreen = () => {
                   Not available in the app yet
                 </ThemedText>
               </Pressable>
-              <Pressable
-                style={[styles.vipModalButton, { backgroundColor: '#FF5A4A', marginTop: Spacing.md }]}
-                onPress={() => {
-                  setShowUndoUpgradeModal(false);
-                  navigation.navigate('Settings');
-                }}
-              >
-                <ThemedText style={[Typography.h3, { color: onPrimaryFill }]}>
-                  Optional upgrades
-                </ThemedText>
-              </Pressable>
+              {/* CTO-69: removed the dead "Optional upgrades" button (it opened a Settings route that does not exist on native). */}
               <Pressable
                 style={[styles.vipModalButtonSecondary, { borderColor: theme.border }]}
                 onPress={() => setShowUndoUpgradeModal(false)}

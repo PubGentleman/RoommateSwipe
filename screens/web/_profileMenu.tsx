@@ -6,6 +6,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useAdminRole } from '../../hooks/useAdminRole';
 import { useModeActions } from '../../hooks/useModeActions';
 import { profileMenuFor, resolveAppRole } from '../../utils/roleAccess';
+import { notify } from './_actions';
+import { isSoloWholeApartmentMode } from '../../utils/wholeApartment';
 import { C, Card, H3 } from './_shell';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
@@ -39,7 +41,11 @@ export function ProfileMenu() {
   const { canSwitchMode, switchTo, becomeHost, signOut } = useModeActions();
   const role = resolveAppRole(user);
   const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
-  const sections = profileMenuFor(role, !!whoami?.role);
+  // CTO-69 Wave 2: solo whole-apartment renters don't see roommate-only items (Match priorities, Lifestyle questions).
+  const wholeOnlyHidden = role === 'renter' && isSoloWholeApartmentMode(user) ? ['WebMatchPriorities', 'WebLifestyleQuestions'] : [];
+  const sections = profileMenuFor(role, !!whoami?.role)
+    .map((sec) => ({ ...sec, links: sec.links.filter((l) => !wholeOnlyHidden.includes(l.key)) }))
+    .filter((sec) => sec.links.length > 0);
   const modeRow = role === 'host'
     ? (canSwitchMode ? { label: 'Switch to Renter', onPress: () => switchTo('renter') } : null)
     : canSwitchMode ? { label: 'Switch to Host', onPress: () => switchTo('host') } : { label: 'Become a Host', onPress: becomeHost };

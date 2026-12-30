@@ -25,11 +25,11 @@ interface Props {
 
 const SHARE_OPTIONS = [
   { key: 'copy', icon: 'copy', label: 'Copy Link', color: '#3b82f6', gated: false },
-  { key: 'card', icon: 'image', label: 'Share Card', color: palette.coral, gated: true, minPlan: 'plus' },
+  { key: 'card', icon: 'image', label: 'Share Card', color: palette.coral, gated: false },
   { key: 'sms', icon: 'message-circle', label: 'iMessage', color: '#22C55E', gated: false },
   { key: 'whatsapp', icon: 'phone', label: 'WhatsApp', color: '#25D366', gated: false },
   { key: 'twitter', icon: 'globe', label: 'Twitter/X', color: '#1DA1F2', gated: false },
-  { key: 'resume', icon: 'file-text', label: 'Resume', color: palette.amber, gated: true, minPlan: 'plus' },
+  { key: 'resume', icon: 'file-text', label: 'Resume', color: palette.amber, gated: false },
 ];
 
 function isPlanAtLeast(current: string, required: string): boolean {
@@ -67,10 +67,6 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
   }, [shareLink, userId]);
 
   const handleShareCard = useCallback(async () => {
-    if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Optional upgrades', message: 'Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.' });
-      return;
-    }
     try {
       if (!cardRef.current) return;
       const uri = await captureRef(cardRef, { format: 'png', quality: 0.9 });
@@ -132,10 +128,6 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
   }, [shareLink, userId]);
 
   const handleShareResume = useCallback(async () => {
-    if (!isPlanAtLeast(plan, 'plus')) {
-      await showAlert({ title: 'Optional upgrades', message: 'Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.' });
-      return;
-    }
     try {
       const resumeText = generateResumeText(profile);
       await Clipboard.setStringAsync(resumeText);
@@ -187,7 +179,7 @@ export function ShareProfileSheet({ visible, onClose, profile, userId, userPlan 
 
           <View style={styles.optionsGrid}>
             {SHARE_OPTIONS.map(opt => {
-              const locked = opt.gated && opt.minPlan && !isPlanAtLeast(plan, opt.minPlan);
+              const locked = (opt as any).gated && (opt as any).minPlan && !isPlanAtLeast(plan, (opt as any).minPlan);
               return (
                 <Pressable key={opt.key} style={styles.optionItem} onPress={() => handleOptionPress(opt.key)}>
                   <View style={[styles.optionIcon, { backgroundColor: `${opt.color}20` }]}>
