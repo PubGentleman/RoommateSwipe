@@ -11,7 +11,7 @@ import { monthlyDollars, annualDollars } from '../utils/planPrice';
 import { upsertStarterProfile } from '../lib/starterProfile';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Alert, AppState, AppStateStatus, Linking, Platform } from 'react-native';
-import { parseNativeRecoveryLink, resolveNativeRecoveryLink, exchangePkceCodeWithoutSaving, requestNativePasswordReset } from '../utils/nativePasswordRecovery';
+import { parseNativeRecoveryLink, resolveNativeRecoveryLink, exchangePkceCodeWithoutSaving, requestNativePasswordReset, revokeUnusedRecoverySession } from '../utils/nativePasswordRecovery';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
@@ -282,6 +282,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const outcome = await resolveNativeRecoveryLink(url, {
             exchange: (code, verifier) => exchangePkceCodeWithoutSaving(code, verifier),
+            revokeUnusedSession: (unused) => revokeUnusedRecoverySession(unused),
             currentSession: async () => {
               const { data } = await supabase.auth.getSession();
               return data?.session ?? null;
