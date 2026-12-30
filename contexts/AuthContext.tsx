@@ -46,6 +46,7 @@ import { fetchMyUserRow, fetchMyProfileRow } from '../lib/publicColumns';
 import { invokeEdge } from '../lib/invokeEdge';
 import { revokeAppleTokenBeforeDelete } from '../services/appleRevoke';
 import { nameFromMetadata } from '../lib/socialAuthConfig';
+import { completePendingWebGoogleSignIn } from '../services/socialAuthService';
 import { resolveAppRole, isHostSide, initialActiveMode } from '../utils/roleAccess';
 import { displayAgeOf, ownAgeSyncValue } from '../utils/ageDisplay';
 import { RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY } from '../supabase/functions/_shared/pricing.ts';
@@ -1166,6 +1167,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loadUser = async (epoch: number = authEpochRef.current) => {
     try {
       if (isSupabaseConfigured) {
+        // Website Google Sign-In on rhomeapp.io: the callback page leaves the Google id_token in sessionStorage.
+        // Exchange it BEFORE the first getSession() so isLoading stays true until the session exists. No-op on native.
+        if (Platform.OS === 'web') {
+          try { await completePendingWebGoogleSignIn(); } catch { /* surfaced as a login error */ }
+        }
         // Pass13 Bug #5: right after account deletion reloads /login with the 30-day restore banner, never hydrate a
         // stale/revoked JWT that survived or re-persisted in localStorage (PostgREST accepts revoked JWTs until exp).
         if (Platform.OS === 'web' && peekAccountDeletedNotice()) {
