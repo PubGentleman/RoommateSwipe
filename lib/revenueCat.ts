@@ -1,3 +1,5 @@
+import { BETA_MODE } from '../constants/betaConfig';
+import { SUPER_MESSAGE_COPY } from '../constants/superMessageCopy';
 import { Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import Purchases, {
@@ -171,6 +173,7 @@ function getProductIdentifier(plan: string, billingCycle: 'monthly' | '3month' |
 }
 
 export async function purchasePackage(pkg: PurchasesPackage): Promise<{ success: boolean; customerInfo?: CustomerInfo; error?: string }> {
+  if (BETA_MODE) return { success: false, error: SUPER_MESSAGE_COPY.comingSoonLabel };
   if (Platform.OS === 'web' || !isConfigured) {
     return { success: false, error: Platform.OS === 'web' ? 'In-app purchases not available on web' : PURCHASES_UNAVAILABLE_MESSAGE };
   }

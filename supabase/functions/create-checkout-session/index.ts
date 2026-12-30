@@ -1,3 +1,4 @@
+import { HOST_BILLING_BETA_MODE, HOST_BILLING_BETA_MESSAGE } from '../_shared/hostBillingBeta.ts';
 import Stripe from 'npm:stripe@17.5.0';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PLANS } from '../_shared/pricing.ts';
@@ -82,6 +83,9 @@ Deno.serve(async (req) => {
 
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user || !user.email) return jsonError('Unauthorized', 401);
+
+    // During beta every purchase type is refused, before any purchase-type branch or Stripe call.
+    if (HOST_BILLING_BETA_MODE) return jsonError(HOST_BILLING_BETA_MESSAGE, 403);
 
     const body = await req.json();
     const rawPurchaseType = String(body.purchaseType || 'subscription');

@@ -1,4 +1,6 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
+import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
+import { BETA_MODE } from '../../constants/betaConfig';
 import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, Text, ScrollView } from 'react-native';
@@ -111,6 +113,7 @@ export const HostPricingScreen = () => {
       openEnterpriseSalesContact();
       return;
     }
+    if (BETA_MODE && plan.id !== currentPlan && plan.id !== 'free') return;
     if (plan.id === currentPlan) {
       await showAlert({ title: 'Current Plan', message: `You are already on the ${plan.name} plan.`, variant: 'info' });
       return;
@@ -308,6 +311,9 @@ export const HostPricingScreen = () => {
                   </View>
                 ) : null}
               </View>
+              {BETA_MODE && !plan.isContactSales && plan.id !== currentPlan && plan.id !== 'free' ? (
+                <BetaPlanNotice />
+              ) : (
               <Pressable
                 style={[
                   styles.planCTA,
@@ -325,6 +331,7 @@ export const HostPricingScreen = () => {
                   <Text style={ctaStyle === 'ghost' ? styles.ctaTextGhost : styles.ctaTextOutline}>{getCTALabel(plan)}</Text>
                 )}
               </Pressable>
+              )}
             </View></Wave2D3Shadow>
           );
         })}
