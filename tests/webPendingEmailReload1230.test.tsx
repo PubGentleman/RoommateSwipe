@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { readFileSync } from 'node:fs';
@@ -176,11 +177,11 @@ describe('web check-your-email screens across a reload', () => {
   });
 
   it('clears stored addresses in AuthContext on sign-in, recovery and initial signed-in load', () => {
-    const src = readFileSync(new URL('../contexts/AuthContext.tsx', import.meta.url), 'utf8');
+    const src = readFileSync(resolve(__dirname, '../contexts/AuthContext.tsx'), 'utf8');
     expect(src).toMatch(/Platform\.OS === 'web' && session && \(event === 'SIGNED_IN' \|\| event === 'PASSWORD_RECOVERY'\)\) \{\s*clearPendingAuthEmails\(\);/);
     expect(src).toMatch(/if \(Platform\.OS === 'web' && session\) clearPendingAuthEmails\(\);/);
     for (const f of ['../screens/web/WebResetEmailSentScreen.tsx', '../screens/web/WebVerificationPendingScreen.tsx']) {
-      const screen = readFileSync(new URL(f, import.meta.url), 'utf8');
+      const screen = readFileSync(resolve(__dirname, f), 'utf8');
       expect(screen).not.toMatch(/route\??\.params|useRoute|location\.search|searchParams/);
     }
   });

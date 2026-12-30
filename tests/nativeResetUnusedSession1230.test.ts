@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
@@ -102,7 +103,7 @@ describe('unused session from a different account reset link', () => {
   });
 
   it('is wired into AuthContext', () => {
-    const src = readFileSync(new URL('../contexts/AuthContext.tsx', import.meta.url), 'utf8');
+    const src = readFileSync(resolve(__dirname, '../contexts/AuthContext.tsx'), 'utf8');
     expect(src).toContain('revokeUnusedSession: (unused) => revokeUnusedRecoverySession(unused)');
   });
 });
