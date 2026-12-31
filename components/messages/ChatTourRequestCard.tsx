@@ -14,7 +14,7 @@ const BODY = Platform.OS === 'web' ? ('Inter, system-ui, sans-serif' as any) : u
 export function formatTourRequestTimeEST(meta: any): string {
   const dateStr = meta?.proposed_date || meta?.date || meta?.tour_time || meta?.tourTime;
   const timeStr = meta?.proposed_time || meta?.time;
-  const clock = (raw) => {
+  const clock = (raw: any) => {
     const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})/);
     if (!m) return String(raw || '');
     let h = Number(m[1]);
