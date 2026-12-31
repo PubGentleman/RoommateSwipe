@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   rpc: vi.fn(),
   refresh: vi.fn(),
   focus: null as null | (() => void),
+  activate: vi.fn(),
 }));
 
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: m.rpc } }));
@@ -21,7 +22,7 @@ vi.mock('@react-navigation/native', () => ({
 }));
 vi.mock('@expo/vector-icons', () => import('./mocks/vectorIcons'));
 vi.mock('../hooks/useProfileBoost', () => ({
-  useProfileBoostStatus: () => ({ status: m.status, loading: m.loading, secondsLeft: m.secondsLeft, refresh: m.refresh }),
+  useProfileBoostStatus: () => ({ status: m.status, loading: m.loading, secondsLeft: m.secondsLeft, refresh: m.refresh, activate: m.activate }),
 }));
 
 import { Batch1ProfileBoostCard } from '../components/profile/Batch1ProfileBoostCard';
@@ -40,7 +41,7 @@ const base = {
   profile_complete: false, expires_at: null, seconds_remaining: 0,
 };
 function render() {
-  return renderToStaticMarkup(<Batch1ProfileBoostCard onOpenBoost={() => {}} onInvite={() => {}} />);
+  return renderToStaticMarkup(<Batch1ProfileBoostCard onOpenBoost={() => {}} onInvite={() => {}} onFinishProfile={() => {}} />);
 }
 
 describe('Batch 1 live renter boost card', () => {
@@ -91,6 +92,50 @@ describe('Batch 1 live renter boost card', () => {
     expect(render()).toBe('');
     await load({ ...base, eligible: false });
     expect(render()).toBe('');
+  });
+
+  it('shows the finish-profile action only when ineligibility is due to an incomplete profile', async () => {
+    await load({ ...base, eligible: false, ineligible_reason: 'profile_incomplete' });
+    let html = render();
+    expect(html).toContain('Finish your profile to use your free boost.');
+    expect(html).toContain('profile-boost-finish');
+    expect(html).toContain('>Finish your profile<');
+    expect(html).not.toContain('Activate free boost');
+
+    for (const reason of ['not_renter', 'restricted', null]) {
+      await load({ ...base, eligible: false, profile_complete: false, ineligible_reason: reason });
+      expect(render()).toBe('');
+    }
+  });
+
+  it.each([
+    [{ available: false }],
+    [{ enabled: false }],
+    [{ feature_enabled: false }],
+  ])('hides the card when the server reports the feature is unavailable: %o', async (extra) => {
+    await load({ ...base, ...extra });
+    expect(render()).toBe('');
+  });
+
+  it('hides the card when the status request throws', async () => {
+    m.rpc.mockRejectedValue(new Error('network'));
+    m.status = await getMyProfileBoostStatus();
+    expect(render()).toBe('');
+  });
+
+  it('shows the How boosts work link directly below Activate free boost', async () => {
+    await load(base);
+    const html = render();
+    const activate = html.indexOf('profile-activate-boost');
+    const how = html.indexOf('How boosts work');
+    const invite = html.indexOf('Invite a friend for an extra boost');
+    expect(activate).toBeGreaterThan(-1);
+    expect(how).toBeGreaterThan(activate);
+    expect(invite).toBeGreaterThan(how);
+    const card = fs.readFileSync(path.resolve(__dirname, '../components/profile/Batch1ProfileBoostCard.tsx'), 'utf8');
+    expect(card).toMatch(/label="Activate free boost"\s+onPress=\{\(\) => setConfirm\(true\)\}/);
+    expect(card).toContain('<BoostConfirmSheet visible={confirm}');
+    expect(card).toMatch(/onPress=\{onOpenBoost\}\s+accessibilityRole="link"\s+style=\{s.boostInviteBtn\}\s+testID="profile-boost-how"/);
   });
 
   it('shows the updated server state after the free boost has been used', async () => {

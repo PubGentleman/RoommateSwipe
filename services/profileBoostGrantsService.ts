@@ -17,6 +17,7 @@ export type BoostGrantSource = 'weekly_free' | 'profile_complete' | 'id_verifica
 export type ProfileBoostStatus = {
   available: boolean;            // false when the server RPC is missing or failed
   eligible: boolean;
+  ineligibleReason?: string | null;
   isBoosted: boolean;
   expiresAt: string | null;
   serverNow: string | null;
@@ -46,12 +47,23 @@ const UNAVAILABLE: ProfileBoostStatus = {
 const isMissingRpc = (error: any) => /could not find|does not exist|PGRST202/i.test(String(error?.message || '') + String(error?.code || ''));
 
 export async function getMyProfileBoostStatus(): Promise<ProfileBoostStatus> {
-  const { data, error } = await supabase.rpc('get_my_profile_boost_status');
+  let result: any;
+  try {
+    result = await supabase.rpc('get_my_profile_boost_status');
+  } catch {
+    return { ...UNAVAILABLE, receivedAtMs: Date.now() };
+  }
+  const { data, error } = result || {};
   if (error || !data) return { ...UNAVAILABLE, receivedAtMs: Date.now() };
   const d: any = data;
+  if (d.available === false || d.enabled === false || d.feature_enabled === false) {
+    return { ...UNAVAILABLE, receivedAtMs: Date.now() };
+  }
+  const reason = d.ineligible_reason ?? d.ineligibility_reason ?? d.eligibility_reason ?? d.reason ?? null;
   return {
     available: true,
     eligible: !!d.eligible,
+    ineligibleReason: typeof reason === 'string' ? reason : null,
     isBoosted: !!d.is_boosted,
     expiresAt: d.expires_at ?? null,
     serverNow: d.server_now ?? null,

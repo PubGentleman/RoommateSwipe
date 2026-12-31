@@ -247,6 +247,7 @@ export function D3ProfileAndSettingsView({
       <Batch1ProfileBoostCard
         onOpenBoost={() => onNavigate('WebProfileBoost', 'WebProfileBoost')}
         onInvite={() => onNavigate('WebInviteFriends', 'InviteFriends')}
+        onFinishProfile={() => onNavigate('WebProfileQuestionnaire', 'ProfileQuestionnaire')}
       />
     </View>
   ) : null;
