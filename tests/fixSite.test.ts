@@ -39,7 +39,9 @@ describe('signed-out layout', () => {
     for (const n of ['WebFairHousing', 'WebDiscover']) expect(isSignedOutPublicRoute(n), n).toBe(true);
     // Batch 2A: the city area guide hub and area pages (/boroughs, /boroughs/<slug>) are public marketing pages, so the list is 22
     for (const n of ['WebCityAreas', 'WebCityArea']) expect(isSignedOutPublicRoute(n), n).toBe(true);
-    expect(SIGNED_OUT_PUBLIC_ROUTES.length).toBeLessThan(23);
+    // CTO-245: offer links (/offer/:code) are public before sign-in, so the list is 23
+    expect(isSignedOutPublicRoute('WebOfferLink')).toBe(true);
+    expect(SIGNED_OUT_PUBLIC_ROUTES.length).toBeLessThan(24);
     const nav = read('navigation/RootNavigator.tsx');
     expect(nav).toMatch(/name="WebExplore" component=\{signedOutScreen\('WebExplore'/);
   });

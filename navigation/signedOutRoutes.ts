@@ -19,8 +19,6 @@ export const SIGNED_OUT_PUBLIC_ROUTES = [
   'WebReferralInvite',
   // CTO-245: offer links /offer/:code show the gift before sign-in
   'WebOfferLink',
-  // CTO-245: offer links /offer/:code show the gift before sign-in
-  'WebOfferLink',
   // qa12: team invite links (/team/join/:id, and /join-team/:id aliased to it on web) show the invite + sign-in prompt signed out
   'WebJoinTeam',
 ] as const;
