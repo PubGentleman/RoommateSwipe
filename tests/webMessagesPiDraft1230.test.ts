@@ -34,7 +34,7 @@ function createApp(screen: 'messages' | 'chat' = 'messages') {
   let dirty = true;
   let nodes: any[] = [];
   let rootComponent: any;
-  const expandable = new Set(['WebMessagesScreen', 'MessagesShell', 'InboxPiDraft', 'DraftWithPiButton', 'Bubble']);
+  const expandable = new Set(['SharedThread', 'SharedThreadKeyboard', 'SharedThreadHeader', 'SharedThreadBubble', 'SharedThreadComposer', 'SharedThreadSendButton', 'SharedThreadInput', 'SharedThreadAttachButton', 'SharedThreadSendIcon', 'SharedThreadTyping', 'SharedThreadReceiptText', 'IconButton', 'WebMessagesScreen', 'MessagesShell', 'InboxPiDraft', 'DraftWithPiButton', 'Bubble']);
 
   const slot = (init: () => any) => {
     const i = current.cursor++;
@@ -87,6 +87,8 @@ function createApp(screen: 'messages' | 'chat' = 'messages') {
     useLayoutEffect: effect,
     useId: () => ':id:',
   };
+  R.forwardRef = (fn: any) => { function SharedForward(props: any) { return fn(props, null); } Object.defineProperty(SharedForward, 'name', { value: fn.name }); return SharedForward; };
+  R.memo = (x: any) => x;
   R.useCallback = (fn: any, deps: any[]) => R.useMemo(() => fn, deps);
   R.default = R;
 
@@ -217,7 +219,7 @@ function createApp(screen: 'messages' | 'chat' = 'messages') {
     'utils/sidebarRefresh': { notifySidebarRefresh: () => {}, notifySidebarUnread: () => {} },
   };
 
-  const real = new Set([
+  const real = new Set(['components/messages/SharedThread', 'components/messages/MessagesD3',
     'screens/web/WebMessagesScreen', 'components/pi/WebChatPiDraft', 'components/pi/DraftWithPiButton',
     'constants/piDraftCopy', 'utils/hostInbox', 'utils/messagingAccess',
   ]);
@@ -323,6 +325,7 @@ function createApp(screen: 'messages' | 'chat' = 'messages') {
         const label = typeof n.type === 'function' ? n.type.name : n.type;
         nodes.push({ type: label, key: n.key, props: n.props });
         walk(n.props?.children, childPath + '/' + String(label));
+        if (n.type === 'View' && n.props?.testID === 'chat-header') walk(n.props?.below, childPath + '/below');
       };
       walk(R.createElement(rootComponent, null), 'root');
       for (const key of [...instances.keys()]) if (!visited.has(key)) unmount(key);

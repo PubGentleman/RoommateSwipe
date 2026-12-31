@@ -9,7 +9,8 @@ describe('Explore Wave 1 (CTO-64)', () => {
   const w = read('screens/web/WebExploreScreen.tsx');
   it('For You is cut on phone and web', () => {
     expect(s).not.toContain('accessibilityLabel="For You"');
-    expect(w).toContain("{(['all', 'saved'] as const).map((t) => (");
+    expect(w).toContain("<DiscoverFilterSortRow");
+    expect(read('components/web/DiscoverPlacesLayout.tsx')).toContain("{(['all', 'saved'] as const).map((t) => {");
   });
   it('Lease/Sublet chips appear once; room chips hidden for whole-apartment renters', () => {
     const quick = s.slice(s.indexOf('const QUICK_FILTERS'), s.indexOf('const LISTING_TYPE_CHIPS'));

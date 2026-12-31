@@ -4623,7 +4623,9 @@ const NativeExploreScreen = () => {
         userName={selectedProperty?.hostName || 'Host'}
         type="listing"
         onReport={async (reason, evidenceUris) => {
-          try { if (selectedProperty) await submitDetailedReport({ reporterId: user!.id, reportedId: selectedProperty.id, reportedType: 'listing', reason, evidenceUris }); } catch {}
+          if (!selectedProperty || !user?.id) throw new Error('Sign in to report a listing.');
+          const res = await submitDetailedReport({ reporterId: user.id, reportedId: selectedProperty.id, reportedType: 'listing', reason, evidenceUris });
+          if (!res.success) throw new Error(res.error || 'Your report could not be sent.');
         }}
         onBlock={async () => {
           try {
@@ -4643,9 +4645,9 @@ const NativeExploreScreen = () => {
         userName={selectedProperty?.hostName || 'Host'}
         type="user"
         onReport={async (reason, evidenceUris) => {
-          try {
-            if (selectedProperty?.hostProfileId) await submitDetailedReport({ reporterId: user!.id, reportedId: selectedProperty.hostProfileId, reportedType: 'user', reason, evidenceUris });
-          } catch {}
+          if (!selectedProperty?.hostProfileId || !user?.id) throw new Error('Sign in to report this host.');
+          const res = await submitDetailedReport({ reporterId: user.id, reportedId: selectedProperty.hostProfileId, reportedType: 'user', reason, evidenceUris });
+          if (!res.success) throw new Error(res.error || 'Your report could not be sent.');
         }}
         onBlock={async () => {
           try {

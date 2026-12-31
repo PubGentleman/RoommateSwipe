@@ -860,7 +860,7 @@ export default function MyGroupScreen() {
         userName={group?.name || 'Group'}
         type="group"
         onReport={async (reason) => {
-          try { if (group) await reportGroup(user!.id, group.id, reason); } catch {}
+          if (!(group)) throw new Error('Sign in and pick what you are reporting, then try again.'); await reportGroup(user!.id, group.id, reason);
         }}
       />
 
@@ -870,7 +870,7 @@ export default function MyGroupScreen() {
         userName={reportMemberTarget?.name || 'User'}
         type="user"
         onReport={async (reason) => {
-          try { if (reportMemberTarget) await reportUser(user!.id, reportMemberTarget.id, reason); } catch {}
+          if (!(reportMemberTarget)) throw new Error('Sign in and pick what you are reporting, then try again.'); await reportUser(user!.id, reportMemberTarget.id, reason);
         }}
         onBlock={async () => {
           try {

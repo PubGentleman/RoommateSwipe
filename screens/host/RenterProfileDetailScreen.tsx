@@ -41,9 +41,8 @@ export const RenterProfileDetailScreen = () => {
   }
 
   const handleReport = async (reason: string) => {
-    try {
-      if (renter.id) await reportUser(user!.id, renter.id, reason);
-    } catch {}
+    if (!renter.id || !user?.id) throw new Error('Sign in to report.');
+    await reportUser(user.id, renter.id, reason);
   };
 
   const handleBlock = async () => {

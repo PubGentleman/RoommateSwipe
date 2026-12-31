@@ -1,3 +1,4 @@
+import { useBatch4ShellActive } from '../components/navigation/Batch4Shell';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -30,6 +31,7 @@ import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 import { WebNavBar } from '../components/WebNavBar';
 import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
 import { MarketplaceTopBar, MARKETPLACE_TOPBAR_HEIGHT } from '../components/web/SidebarPanel';
+import { useDiscoverPlacesChrome } from '../components/web/DiscoverPlacesLayout';
 import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
@@ -82,7 +84,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const roommatesHidden = !tabOrder.includes('Roommates');
   const focusedTab = state.routes[state.index]?.name;
   const chatFocused = useChatFocused();
-  const inChat = chatFocused || isChatTabRoute(state.routes[state.index]);
+  const batch4Shell = useBatch4ShellActive();
+  const inChat = chatFocused || batch4Shell || isChatTabRoute(state.routes[state.index]);
   useEffect(() => {
     if (roommatesHidden && focusedTab === 'Roommates') {
       try { navigation.navigate('Discover' as any); } catch { /* ignore */ }
@@ -453,6 +456,7 @@ const MemoCustomTabBar = React.memo(CustomTabBar);
 
 export const RenterTabNavigator = () => {
   const { user } = useAuth();
+  const placesChrome = useDiscoverPlacesChrome();
   const isDesktop = useIsDesktop();
   const isWideDesktop = useIsWideDesktop();
   const { width } = useWindowDimensions();
@@ -494,8 +498,8 @@ export const RenterTabNavigator = () => {
   const sceneStyle = useMemo(
     // Pass 20: desktop renter tabs (incl. signed-in home /Explore/ExploreMain) now show the D3 marketplace top bar,
     // so scenes start below it, exactly like WebPage content on /explore.
-    () => (isDesktop ? { marginLeft: sidebarW, paddingTop: MARKETPLACE_TOPBAR_HEIGHT } : undefined),
-    [isDesktop, sidebarW]
+    () => (isDesktop ? { marginLeft: sidebarW, paddingTop: placesChrome ? 0 : MARKETPLACE_TOPBAR_HEIGHT } : undefined),
+    [isDesktop, sidebarW, placesChrome]
   );
 
   return (

@@ -1,3 +1,4 @@
+import { SharedThread, SharedThreadHeader, SharedThreadBubble, SharedThreadComposer, SharedThreadInput, SharedThreadSendButton, SharedThreadSendIcon, SharedThreadTyping, SharedThreadReceiptText } from '../../../components/messages/SharedThread';
 import { ChatPhoto, imagesOfMessage } from '../../../components/messages/ChatPhoto';
 import { ThreadContextLines } from '../../../components/messages/ThreadContextLines';
 import * as MC from '../../../constants/messagesCopy';
@@ -361,37 +362,12 @@ export default function WebAgentChatScreen() {
               <Small style={{ textAlign: 'center' }}>Pick a thread from the list to start messaging.</Small>
             </View>
           ) : (
-            <>
-              <View testID="chat-header" style={{ backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
-                <View style={s.chatHeader}>
-                {narrowChat ? (
-                  <IconButton icon="chevron-left" label="Back" testID="chat-back" onPress={() => setMobileThread(false)} />
-                ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={activeKind === 'group' ? 'View group info' : 'View profile of ' + (displayNameOf(activeConv.participant, '') || 'Conversation')}
-                  disabled={!activeConv.participant?.id && !(activeConv as any).groupId}
-                  onPress={() => {
-                    try {
-                      const ac = activeConv as any;
-                      if (activeKind === 'group') {
-                        if (ac.groupId) nav.navigate('WebGroupInfo' as any, { id: ac.groupId, groupId: ac.groupId });
-                        return;
-                      }
-                      if (activeConv.participant?.id) nav.navigate('WebRenterProfileDetail' as any, { userId: activeConv.participant.id });
-                    } catch { /* no-op */ }
-                  }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, minHeight: 44 }}
-                  testID="chat-view-profile"
-                >
-                  <MessagesAvatar uri={(activeConv.participant as any)?.avatar_url} name={displayNameOf(activeConv.participant, 'Chat')} size={36} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
-                    <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontWeight: '700', color: M3.ink, fontSize: 17, fontFamily: MSG_HEADING, flexShrink: 1 }}>
-                      {displayNameOf(activeConv.participant, '') || (activeKind === 'group' ? 'Group chat' : 'Conversation')}
-                    </Text>
-                    {activeKind !== 'group' ? <VerifiedIcon verified={!!activeConv.participant?.id && isVerifiedStatus(verifiedMap[activeConv.participant.id])} /> : null}
-                    </View>
+            <SharedThread>
+              <SharedThreadHeader
+  name={String((displayNameOf(activeConv.participant, '') || (activeKind === 'group' ? 'Group chat' : 'Conversation')) || displayNameOf(activeConv.participant, 'Chat'))}
+  avatarUrl={(activeConv.participant as any)?.avatar_url}
+  verified={!!((activeKind !== 'group') && (!!activeConv.participant?.id && isVerifiedStatus(verifiedMap[activeConv.participant.id])))}
+  subtitle={<>
                     {!(activeConv as any).listingId ? (
                       <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: 14, color: M3.secondary, fontFamily: MSG_BODY }}>{activeKind === 'group' ? 'Group chat'
                         : activeKind === 'host' ? ('Host' + (activeConv.participant?.city ? ' · ' + activeConv.participant.city : ''))
@@ -405,21 +381,41 @@ export default function WebAgentChatScreen() {
                         listingTestID="agent-listing-link"
                       />
                     ) : null}
-                  </View>
-                </Pressable>
-                <PiPill onPress={() => { try { nav.navigate('WebAIAssistant' as any, { conversationId: activeConv.matchId, participantId: activeKind === 'group' ? undefined : activeConv.participant?.id, groupId: (activeConv as any).groupId || undefined, listingId: (activeConv as any).listingId || undefined, participantName: activeKind === 'group' ? undefined : (displayNameOf(activeConv.participant, '') || undefined), listingTitle: (activeConv as any).listingTitle || undefined }); } catch { /* no-op */ } }} />
-                <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
-                </View>
+                  
+
                 {narrowChat && (activeConv as any).listingId ? (
                   <ThreadContextLines
-                    mode="stack"
-                    indent={100}
+                    mode="desktop"
+                    subRow={false}
                     listingText={'Listing: ' + ((activeConv as any).listingTitle || 'View listing')}
                     onListingPress={() => { try { nav.navigate('WebListingDetail' as any, { listingId: (activeConv as any).listingId }); } catch { /* no-op */ } }}
                     listingTestID="agent-listing-link"
                   />
                 ) : null}
-              </View>
+              
+</>}
+  onProfile={() => {
+                    try {
+                      const ac = activeConv as any;
+                      if (activeKind === 'group') {
+                        if (ac.groupId) nav.navigate('WebGroupInfo' as any, { id: ac.groupId, groupId: ac.groupId });
+                        return;
+                      }
+                      if (activeConv.participant?.id) nav.navigate('WebRenterProfileDetail' as any, { userId: activeConv.participant.id });
+                    } catch { /* no-op */ }
+                  }}
+  profileDisabled={!activeConv.participant?.id && !(activeConv as any).groupId}
+  profileLabel={activeKind === 'group' ? 'View group info' : 'View profile of ' + (displayNameOf(activeConv.participant, '') || 'Conversation')}
+  showBack={narrowChat}
+  onBack={() => setMobileThread(false)}
+  backTestID={"chat-back"}
+  onPi={() => { try { nav.navigate('WebAIAssistant' as any, { conversationId: activeConv.matchId, participantId: activeKind === 'group' ? undefined : activeConv.participant?.id, groupId: (activeConv as any).groupId || undefined, listingId: (activeConv as any).listingId || undefined, participantName: activeKind === 'group' ? undefined : (displayNameOf(activeConv.participant, '') || undefined), listingTitle: (activeConv as any).listingTitle || undefined }); } catch { /* no-op */ } }}
+  onMenu={() => setMenuOpen(true)}
+  menuOpen={menuOpen}
+  menuLabel={MC.MSG_MORE_A11Y}
+  menuTestID={"chat-more-options"}
+/>
+
 
               <WebSafeChatBanner conversationId={activeConv.matchId} />
 
@@ -448,26 +444,26 @@ export default function WebAgentChatScreen() {
                     <View key={m.id}>
                     {showDay ? <DayDivider label={dayDividerLabel(m.created_at)} /> : null}
                     <View style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 8, marginBottom: lastInRun ? 12 : 4 }}>
-                      {!isMe ? (
+                      {!isMe && activeKind === 'group' ? (
                         showDay || !prevM || prevM.sender_id !== m.sender_id
                           ? <MessagesAvatar uri={(m as any).sender_avatar_url || (activeKind !== 'group' ? activeConv.participant?.avatar_url : undefined)} name={(m as any).sender_name || displayNameOf(activeConv.participant, 'Member')} size={28} />
                           : <View style={{ width: 28 }} />
                       ) : null}
-                      <View style={{ maxWidth: (narrowChat ? '76%' : '62%') as any, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
-                      <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem, lastInRun ? (isMe ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }) : null]}>
+                      <View style={{ maxWidth: ('82%') as any, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+                      <SharedThreadBubble mine={isMe} lastInRun={lastInRun}>
                         {imagesOfMessage(m as any).length ? (
                           <ChatPhoto images={imagesOfMessage(m as any)} label={isMe ? 'Photo shared by you' : 'Photo shared by ' + displayNameOf(activeConv.participant, 'Member')} />
                         ) : (
-                          <Text style={{ fontSize: 15, lineHeight: 21, color: isMe ? '#fff' : M3.ink, fontFamily: MSG_BODY }}>{m.content}</Text>
+                          <Text style={{ fontSize: 15, lineHeight: 21, color: M3.ink, fontFamily: MSG_BODY }}>{m.content}</Text>
                         )}
-                      </View>
-                      {receiptShown ? <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} /> : lastInRun ? <Text style={{ fontSize: 14, color: M3.secondary, marginTop: 4, fontFamily: MSG_BODY }}>{bubbleTime(m.created_at)}</Text> : null}
+                      </SharedThreadBubble>
+                      {receiptShown ? <SharedThreadReceiptText text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + bubbleTime(m.created_at)} /> : lastInRun ? <Text style={{ fontSize: 14, color: M3.secondary, marginTop: 4, fontFamily: MSG_BODY }}>{bubbleTime(m.created_at)}</Text> : null}
                       </View>
                     </View>
                     </View>
                   );
                 })}
-                {typing.otherTyping ? <TypingRow name={displayNameOf(activeConv.participant, 'Someone')} avatarUrl={activeConv.participant?.avatar_url} /> : null}
+                {typing.otherTyping ? <SharedThreadTyping name={displayNameOf(activeConv.participant, 'Someone')} /> : null}
                 {leftThreads[activeConv.matchId] === 'inquiry' ? <SystemRow text={MC.MSG_LEFT_ROW} /> : null}
               </ScrollView>
 
@@ -477,32 +473,32 @@ export default function WebAgentChatScreen() {
               ) : leftThreads[activeConv.matchId] === 'inquiry' ? (
                 <NoticeBar text={MC.MSG_LEFT_COMPOSER} testID="chat-left-notice" />
               ) : (
-              <View style={s.composer} testID="chat-composer">
-                <TextInput
+              <SharedThreadComposer>
+                <SharedThreadInput
                   value={draft}
                   onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
-                  placeholder="Type a message"
+                  placeholder="Write a message…"
                   accessibilityLabel="Message"
-                  placeholderTextColor={M3.secondary}
-                  style={s.input}
+                  placeholderTextColor="#4A4F55"
+                  
                   onSubmitEditing={send}
                   returnKeyType="send"
                   blurOnSubmit={false}
                   editable={!sending}
                 />
-                <Pressable
-                  style={[s.send, (!draft.trim() || sending) && { backgroundColor: '#E6E8EC' }]}
+                <SharedThreadSendButton
+                  
                   onPress={send}
                   disabled={!draft.trim() || sending}
                   accessibilityRole="button"
                   accessibilityLabel="Send"
                   testID="chat-send"
                 >
-                  <Feather name="send" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />
-                </Pressable>
-              </View>
+                  <SharedThreadSendIcon />
+                </SharedThreadSendButton>
+              </SharedThreadComposer>
               )}
-            </>
+            </SharedThread>
           )}
         </View>
       </View>
@@ -576,7 +572,7 @@ export default function WebAgentChatScreen() {
           userName={displayNameOf(activeConv?.participant, '') || 'this group'}
           type="group"
           initialStep="report"
-          onReport={async (reason, details) => { if (user?.id) await reportGroup(user.id, (activeConv as any).groupId, reason, details); }}
+          onReport={async (reason, details) => { if (!user?.id) throw new Error('Sign in to report.'); await reportGroup(user.id, (activeConv as any).groupId, reason, details); }}
         />
       ) : user?.id && activeConv?.participant?.id ? (
         <ReportBlockSheet
@@ -585,7 +581,7 @@ export default function WebAgentChatScreen() {
           userName={displayNameOf(activeConv.participant, '') || activeConv.participant.full_name || 'this person'}
           type="user"
           initialStep="report"
-          onReport={async (reason, details) => { if (user?.id && activeConv.participant?.id) await reportUser(user.id, activeConv.participant.id, reason, chatReportDetails(activeConv.matchId, details)); }}
+          onReport={async (reason, details) => { if (!user?.id || !activeConv.participant?.id) throw new Error('Sign in to report.'); await reportUser(user.id, activeConv.participant.id, reason, chatReportDetails(activeConv.matchId, details)); }}
         />
       ) : null}
     </AgentShell>

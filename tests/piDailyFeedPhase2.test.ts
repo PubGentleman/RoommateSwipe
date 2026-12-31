@@ -15,8 +15,8 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
     const light = getPiColors('light');
     const dark = getPiColors('dark');
     expect(rhomeTokens.activeMode).toBe('light');
-    expect(light.amber).toBe(rhomeTokens.piBadge.fill);
-    expect(light.amber).toBe('#FFE9E6');
+    expect(light.amber).toBe('#FF5A4A');
+    expect(light.onAmber).toBe('#111111');
     expect(light.action).toBe(rhomeTokens.colors.light.coral);
     expect(light.badgeBorder).toBe(rhomeTokens.colors.light.coral);
     expect(dark.badgeBorder).toBe(rhomeTokens.colors.light.coral);
@@ -39,7 +39,7 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
     const sizes = [...view.matchAll(/fontSize: (\d+)/g)].map((m) => Number(m[1]));
     expect(sizes.filter((n) => n < 14)).toEqual([]);
     expect(view).toMatch(/input: \{[^}]*fontSize: 16/);
-    expect(view).toContain('Ask Pi about a listing');
+    expect(view).toContain('Ask Pi about NYC listings');
     expect(view).toContain('PI_POWERED_LABEL');
     for (const icon of ['SplitIcon', 'SlidersHorizontalIcon', 'PencilIcon', 'SendIcon', 'ArrowUpIcon', 'BellIcon', 'TrainFrontIcon', 'LoaderCircleIcon']) {
       expect(view, icon).toContain(icon);
@@ -75,11 +75,14 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
     expect(read('services/piDailyFeedService.ts')).toContain('if (learningOptIn && savedIds.length > savedListings.length)');
   });
 
-  it('keeps the icebreaker button prefill-only copy and a single CURATED BY PI header, with a state-aware learning label', () => {
+  it('shows one live top pick inside the Batch 4 navigation shell', () => {
     const view = read('components/pi/PiDailyFeedView.tsx');
-    expect(view).toContain("'Use opener in chat'");
     expect(view).not.toContain('Send opener');
-    expect(view.match(/testID="pi-tabs"/g) ?? []).toHaveLength(1);
-    expect(view).toContain("props.learningOptIn ? 'Pi learning is on. Manage in Preferences'");
+    expect(view.match(/testID="pi-top-pick"/g) ?? []).toHaveLength(1);
+    expect(view).toContain('const topPick = areaListing;');
+    expect(view.match(/testID="pi-tabs"/g) ?? []).toHaveLength(0);
+    expect(read('screens/renter/AIAssistantScreen.tsx')).toContain('<Batch4Shell');
+    expect(read('screens/web/WebAIAssistantScreen.tsx')).toContain('<Batch4Shell');
+    expect(read('components/navigation/Batch4Shell.tsx')).toContain('testID="batch4-bottom-tabs"');
   });
 });

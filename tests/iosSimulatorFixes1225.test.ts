@@ -174,8 +174,8 @@ describe('6. Messages empty state is not duplicated', () => {
   it('default subtitle is helpful and different from the title', () => {
     const src = read('screens/shared/MessagesScreen.tsx');
     const block = src.slice(src.indexOf('const renderEmptyState'), src.indexOf('const handleSearchToggle'));
-    expect(block.match(/No conversations yet/g)?.length).toBe(1);
-    expect(block).toContain('Message a host for free or match with a roommate to start chatting.');
+    expect(block).toContain('InboxEmptyCard');
+    expect(block).toContain('Browse roommates');
   });
 });
 

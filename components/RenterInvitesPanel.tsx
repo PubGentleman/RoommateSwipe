@@ -93,7 +93,7 @@ export function RenterInvitesPanel({ compact }: { compact?: boolean }) {
         type="user"
         initialStep="report"
         onReport={async (reason: string, details?: string) => {
-          if (!user?.id || !reportFor) return;
+          if (!user?.id || !reportFor) throw new Error('Sign in to report.');
           await reportUser(user.id, reportFor.otherUserId, reason, `[Reported from invite ${reportFor.id}]${details ? ' ' + details : ''}`);
         }}
       />

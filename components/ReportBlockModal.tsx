@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, Modal, Pressable, ScrollView } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, StyleSheet, Modal, Pressable, ScrollView, Platform } from 'react-native';
+import { ReportFailure, REPORT_FAILURE_TITLE, REPORT_FAILURE_BODY } from './ReportFailure';
 import { PrivateRNImage as Image } from './PrivateImage';
 import { a11yState } from '../utils/a11y';
 import * as ImagePicker from 'expo-image-picker';
@@ -16,7 +17,7 @@ interface ReportBlockModalProps {
   visible: boolean;
   onClose: () => void;
   userName: string;
-  onReport: (reason: string, evidenceUris?: string[]) => void;
+  onReport: (reason: string, evidenceUris?: string[]) => void | Promise<unknown>;
   onBlock?: () => void;
   type?: ReportType;
 }
@@ -27,6 +28,9 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [showReportSection, setShowReportSection] = useState(false);
   const [evidencePhotos, setEvidencePhotos] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [reportFailed, setReportFailed] = useState(false);
+  const inFlight = useRef(false);
 
   const reasons = getReasonsForType(type);
   const labels = getLabelsForType(type, userName);
@@ -47,11 +51,37 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
   };
 
   const handleReport = async () => {
+    if (inFlight.current) return;
     if (!selectedReason) {
       await showAlert({ title: 'Select a Reason', message: 'Please select a reason for your report.', variant: 'warning' });
       return;
     }
-    onReport(selectedReason, evidencePhotos.length > 0 ? evidencePhotos : undefined);
+    // Only confirm success after the server has saved the report.
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      await onReport(selectedReason, evidencePhotos.length > 0 ? evidencePhotos : undefined);
+    } catch {
+      inFlight.current = false;
+      setSubmitting(false);
+      if (Platform.OS === 'web') {
+        setReportFailed(true);
+        return;
+      }
+      const retry = await confirm({
+        title: REPORT_FAILURE_TITLE,
+        message: REPORT_FAILURE_BODY,
+        confirmText: 'Try again',
+        cancelText: 'Cancel',
+        variant: 'warning',
+      });
+      if (retry) await handleReport();
+      else handleClose();
+      return;
+    }
+    inFlight.current = false;
+    setSubmitting(false);
+    setReportFailed(false);
     setSelectedReason(null);
     setShowReportSection(false);
     setEvidencePhotos([]);
@@ -78,6 +108,8 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
   };
 
   const handleClose = () => {
+    if (inFlight.current) return;
+    setReportFailed(false);
     setSelectedReason(null);
     setShowReportSection(false);
     setEvidencePhotos([]);
@@ -205,27 +237,32 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
                 </View>
               </View>
 
+              {reportFailed && Platform.OS === 'web' ? (
+                <ReportFailure onRetry={() => { void handleReport(); }} onCancel={handleClose} busy={submitting} />
+              ) : null}
               <View style={styles.reportActions}>
                 <Pressable
                   style={[styles.backButton, { borderColor: theme.border }]}
-                  onPress={() => { setShowReportSection(false); setSelectedReason(null); setEvidencePhotos([]); }}
+                  onPress={() => { if (inFlight.current) return; setReportFailed(false); setShowReportSection(false); setSelectedReason(null); setEvidencePhotos([]); }}
                 >
                   <ThemedText style={[Typography.body, { color: theme.textSecondary }]}>
                     Back
                   </ThemedText>
                 </Pressable>
+                {!(reportFailed && Platform.OS === 'web') ? (
                 <Pressable
                   style={[
                     styles.submitButton,
                     { backgroundColor: selectedReason ? theme.primary : theme.backgroundDefault },
                   ]}
                   onPress={handleReport}
-                  disabled={!selectedReason}
+                  disabled={!selectedReason || submitting}
                 >
                   <ThemedText style={[Typography.body, { color: selectedReason ? '#FFFFFF' : theme.textSecondary, fontWeight: '600' }]}>
                     Submit Report
                   </ThemedText>
                 </Pressable>
+                ) : null}
               </View>
             </ScrollView>
           )}

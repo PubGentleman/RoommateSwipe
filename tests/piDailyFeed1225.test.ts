@@ -201,7 +201,9 @@ describe('Explore Sorted by Fit', () => {
   it('Explore screens expose the Sorted by Fit option', () => {
     expect(read('components/pi/SortedByFitBar.tsx')).toContain('Sorted by Fit');
     expect(read('screens/renter/ExploreScreen.tsx')).toContain('<SortedByFitBar');
-    expect(read('screens/web/WebExploreScreen.tsx')).toContain('<SortedByFitBar');
+    // DES-66: web Places offers Fit inside the Sort dropdown (same fitSortOn state).
+    expect(read('screens/web/WebExploreScreen.tsx')).toContain("if (k === 'fit') { setFitSortOn(true);");
+    expect(read('components/web/DiscoverPlacesLayout.tsx')).toContain("{ key: 'fit', label: 'Best fit' }");
     expect(read('components/AdvancedFilterSheet.tsx')).toContain("'Sorted by Fit'");
   });
 });

@@ -115,7 +115,9 @@ describe('Pass 9 streamlining quick wins (12/23/2026)', () => {
 
   it('6. unifies /messages header with /WebChat and renders real photos on /group/:id/info', () => {
     const msgs = read('screens/web/WebMessagesScreen.tsx');
-    expect(msgs).toContain('testID="chat-view-profile"');
+    expect(msgs).toContain('<SharedThreadHeader');
+    expect(msgs).toContain('onProfile=');
+    expect(read('components/messages/SharedThread.tsx')).toContain("testID={profileTestID || 'chat-view-profile'}");
     expect(msgs).toContain('!hasAnyPendingInvite');
 
     const grpInfo = read('screens/web/WebGroupInfoScreen.tsx');

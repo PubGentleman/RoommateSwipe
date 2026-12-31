@@ -41,7 +41,7 @@ export function GroupListingMessageBlock({
       testID="group-listing-message"
     >
       {!hideText ? (
-        <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: isMe ? '#FF5A4A' : '#FFFFFF', maxWidth: '100%', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
+        <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: isMe ? '#FFF1EF' : '#FFFFFF', borderWidth: 1, borderColor: isMe ? 'rgba(255,90,74,0.22)' : 'rgba(17,17,17,0.08)', maxWidth: '100%', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
           <ListingLinkText segments={splitListingLinks(content)} color={textColor} onOpen={(id) => openListing(navigation, id)} />
         </View>
       ) : null}
