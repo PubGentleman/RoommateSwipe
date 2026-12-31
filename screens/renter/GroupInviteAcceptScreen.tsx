@@ -1,5 +1,5 @@
 import { computeDisplayName, ownNameParts } from '../../utils/displayName';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -34,6 +34,8 @@ type RouteParams = {
   GroupInviteAccept: { inviteCode?: string; code?: string };
 };
 
+const NATIVE_AUTO_JOIN_KEY = 'rhome.group_invite_auto_join';
+
 /** Redesign Batch 3 (P21): native signed-out invite card. Uses the existing pending_invite_code handoff. */
 function SignedOutGroupInvite({ initialCode, invalid }: { initialCode: string; invalid: boolean }) {
   const navigation = useNavigation<any>();
@@ -49,6 +51,7 @@ function SignedOutGroupInvite({ initialCode, invalid }: { initialCode: string; i
     }
     try {
       await AsyncStorage.setItem('pending_invite_code', clean);
+      await AsyncStorage.setItem(NATIVE_AUTO_JOIN_KEY, JSON.stringify({ code: clean, at: Date.now() }));
       navigation.navigate('Login', mode === 'signup' ? { mode: 'signup' } : undefined);
     } catch {
       setShowError(true);
@@ -109,6 +112,7 @@ export default function GroupInviteAcceptScreen() {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState('');
   const [emailInvite, setEmailInvite] = useState<any>(null);
+  const autoJoinChecked = useRef(false);
 
   useEffect(() => {
     loadGroup();
@@ -193,6 +197,26 @@ export default function GroupInviteAcceptScreen() {
     }
     setJoining(false);
   };
+
+  // Same as web: complete the join once after sign-in when the signed-out visitor chose to join.
+  // Opening an invite while already signed in still asks the user to confirm.
+  useEffect(() => {
+    if (!user?.id || loading || error || !group) return;
+    if (autoJoinChecked.current) return;
+    autoJoinChecked.current = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(NATIVE_AUTO_JOIN_KEY);
+        if (!raw) return;
+        const pending = JSON.parse(raw) as { code?: string; at?: number };
+        await AsyncStorage.removeItem(NATIVE_AUTO_JOIN_KEY);
+        if (pending?.code && pending.at && Date.now() - pending.at < 24 * 60 * 60 * 1000 && pending.code === inviteCode) {
+          await handleAccept();
+        }
+      } catch { /* The manual Join group button remains available. */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, loading, error, group?.id, inviteCode]);
 
   const handleDecline = async () => {
     if (emailInvite?.id && user) {
