@@ -14,7 +14,7 @@ export type UsageCardTarget = 'claims' | 'boosts' | 'analytics';
 
 export interface UsageCardColors { card: string; ink: string; muted: string; line: string; accent: string }
 
-const ICONS: Record<UsageRowKey, any> = { claims: 'users', boosts: 'zap', listings: 'home' };
+const ICONS: Record<UsageRowKey, any> = { claims: 'users', boosts: 'trending-up', listings: 'home' };
 
 export default function HostPlanUsageCard({ user, colors, onOpen, reloadKey }: {
   user: any; colors: UsageCardColors; onOpen: (target: UsageCardTarget) => void; reloadKey?: number;

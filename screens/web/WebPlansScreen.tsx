@@ -1,3 +1,4 @@
+import { audienceForHostType, BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
@@ -91,6 +92,8 @@ export default function WebPlansScreen() {
           </Sub>
         </View>
 
+        <BoostSuperExplainers listing={isHost} style={{ marginTop: 0 }} />
+
         {isHost ? (
           <View style={{ gap: 12 }} testID="onboarding-host-plans">
             {getHostPlans(((user?.hostType as HostType) || 'individual')).map((p) => (
@@ -99,12 +102,13 @@ export default function WebPlansScreen() {
                 <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, marginTop: 6 }}>
                   {p.isContactSales ? 'Custom' : p.monthlyPrice === 0 ? 'Free' : `$${p.monthlyPrice}/mo`}
                 </Text>
-                {p.features.filter((f) => f.included).slice(0, 5).map((f) => (
+                {p.features.filter((f) => f.included && !isBoostOrSuperFeature(f.label)).slice(0, 5).map((f) => (
                   <View key={f.label} style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                     <Feather name="check" size={14} color="#166534" style={{ marginTop: 3 }} />
                     <Text style={{ fontSize: 14, color: C.ink2, flex: 1 }}>{f.label}</Text>
                   </View>
                 ))}
+                <BoostSuperPlanLines audience={audienceForHostType(user?.hostType)} planId={p.id} style={{ marginTop: 12 }} />
               </View>
             ))}
             <Sub style={{ textAlign: 'center' }}>You start on the free plan. You can upgrade any time from Host pricing.</Sub>
@@ -123,6 +127,7 @@ export default function WebPlansScreen() {
                 <Text style={{ fontSize: 14, color: C.ink2, flex: 1 }}>{f}</Text>
               </View>
             ))}
+            <BoostSuperPlanLines audience="renter" planId="free" />
             <Text style={{ fontSize: 14, color: C.ink3, marginTop: 8 }}>{BADGE_DISCLAIMER}</Text>
           </View>
         ) : null}

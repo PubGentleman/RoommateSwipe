@@ -87,7 +87,7 @@ const PREFERENCE_SECTIONS: { title: string; items: PreferenceItem[] }[] = [
         key: 'boostReminders',
         label: 'Boost Reminders',
         description: 'Reminders when your profile boost is available',
-        icon: 'zap',
+        icon: 'trending-up',
       },
       {
         key: 'systemAlerts',

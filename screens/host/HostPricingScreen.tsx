@@ -1,3 +1,4 @@
+import { audienceForHostType, BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { B3 } from '../web/marketing/_batch3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -256,6 +257,7 @@ export const HostPricingScreen = () => {
           })}
         </View>
 
+        <BoostSuperExplainers listing />
         {plans.map(plan => {
           const isRec = plan.recommended;
           let priceNote = plan.monthlyNote;
@@ -272,7 +274,6 @@ export const HostPricingScreen = () => {
                   <Text style={[styles.planName, isRec ? styles.planNameCoral : null]}>{plan.name}</Text>
                   {isRec ? (
                     <LinearGradient colors={[ACCENT, ACCENT] as [string, string]} style={styles.planBadgePopular}>
-                      <Feather name="star" size={12} color={B3.ink} />
                       <Text style={styles.planBadgePopularText}>MOST POPULAR</Text>
                     </LinearGradient>
                   ) : plan.id === 'business' ? (
@@ -290,7 +291,7 @@ export const HostPricingScreen = () => {
               </View>
               <View style={[styles.planDivider, isRec ? styles.planDividerCoral : null]} />
               <View style={styles.planFeatures}>
-                {plan.features.map((feat, idx) => (
+                {plan.features.filter((feat) => !isBoostOrSuperFeature(feat.label)).map((feat, idx) => (
                   <View key={idx} style={styles.featRow}>
                     <View style={[styles.featIcon, feat.included ? styles.featIconOn : styles.featIconOff]}>
                       <Feather
@@ -302,6 +303,7 @@ export const HostPricingScreen = () => {
                     <Text style={feat.included ? styles.featLabelOn : styles.featLabelOff}>{feat.label}</Text>
                   </View>
                 ))}
+                <BoostSuperPlanLines audience={audienceForHostType(hostType)} planId={plan.id} style={{ marginTop: 8 }} />
                 {hostType === 'individual' && BUNDLE_LABELS[plan.id] ? (
                   <View style={styles.bundleBadge}>
                     <Feather name="gift" size={11} color={B3.link} />

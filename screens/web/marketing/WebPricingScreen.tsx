@@ -1,3 +1,4 @@
+import { BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../../components/boost/BoostSuperPlanInfo';
 import React, { useState } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { isHostSide, resolveAppRole } from '../../../utils/roleAccess';
@@ -8,7 +9,7 @@ import { PublicBatch3Shell } from './_publicBatch3Shell';
 import { B3, B3Link, B3Container, B3Display, B3Lead, B3Sub, B3H2, B3H3, B3Pill, B3Button, B3Card, B3Grid, useB3Width } from './_batch3';
 import { FONT_BODY, FONT_DISPLAY } from './_shell';
 import { PLANS, plansFor, RENTER_PAID_PLANS, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
-import { weeklyAllowanceForPlan, RENTER_SUPER_MESSAGE_PLANS, HOST_SUPER_MESSAGE_PLANS, SUPER_MESSAGE_DAILY_LIMIT } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
+import { weeklyAllowanceForPlan, RENTER_SUPER_MESSAGE_PLANS, HOST_SUPER_MESSAGE_PLANS } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
 import { BETA_MODE } from '../../../constants/betaConfig';
 import { RENTER_PLAN_LIMITS } from '../../../constants/renterPlanLimits';
 
@@ -23,7 +24,6 @@ import { RENTER_PLAN_LIMITS } from '../../../constants/renterPlanLimits';
 
 const usd = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
 const plural = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
-const superWeek = (n: number) => `${plural(n, 'Super message', 'Super messages')}/week`;
 
 const renterSuper = (id: string) => RENTER_SUPER_MESSAGE_PLANS.find((p) => p.id === id)?.weekly ?? 0;
 const hostSuper = (id: string) => HOST_SUPER_MESSAGE_PLANS.find((p) => p.id === id)?.weekly ?? 0;
@@ -37,12 +37,10 @@ const RENTER_FREE_FEATURES: string[] = [
   FREE_RENTER.piMessagesPerDay + ' Pi AI messages/day',
   ...(FREE_RENTER.savedSearchLimit > 0 ? [plural(FREE_RENTER.savedSearchLimit, 'saved search', 'saved searches')] : []),
   ...(FREE_RENTER.hasApartmentPreferences ? ['Apartment preferences'] : []),
-  ...(renterSuper('free') > 0 ? [superWeek(renterSuper('free'))] : []),
-  'Up to ' + SUPER_MESSAGE_DAILY_LIMIT + ' free Super messages/day during beta',
 ];
 
 // Paid renter bullets, same rules as the live page (paidRenterFeatures), minus "See who liked you" (unconfirmed).
-function paidRenterFeatures(d: RenterPaidPlanDef, weeklySuper: number): string[] {
+function paidRenterFeatures(d: RenterPaidPlanDef): string[] {
   const out: string[] = [];
   if (d.dailyRoommateSwipes === -1) out.push(d.undoLastSwipe ? 'Unlimited roommate swipes & Undo' : 'Unlimited roommate swipes');
   else {
@@ -53,24 +51,22 @@ function paidRenterFeatures(d: RenterPaidPlanDef, weeklySuper: number): string[]
   out.push(`${d.piPerDay} Pi AI messages/day with ${d.piInsight === 'full' ? 'full insights' : 'highlights'}`);
   if (d.compatibilityBreakdown) out.push('Compatibility breakdown');
   if (d.priority) out.push('Priority deck placement');
-  if (d.freeBoostsPerMonth > 0) out.push(`${d.freeBoostsPerMonth} free ${d.freeBoostHours}h profile boost/mo`);
   out.push(d.filters === 'advanced' ? (d.readReceipts ? 'Advanced filters & read receipts' : 'Advanced filters') : (d.readReceipts ? 'Basic filters & read receipts' : 'Basic filters'));
-  out.push(superWeek(weeklySuper));
   return out;
 }
 
 const n = (v: number, one: string, many: string) => (v === -1 ? `Unlimited ${many}` : `${v} ${v === 1 ? one : many}`);
 // Host bullets, same rules as the live page (planFeatures) plus the weekly Super allowance.
-function hostFeatures(d: PlanDef, weeklySuper: number): string[] {
+function hostFeatures(d: PlanDef): string[] {
   const out: string[] = [n(d.listings, 'active listing', 'active listings')];
   // Business already lists its monthly claims in features ('40 claims a month (fair use)').
   if (d.claimsPerMonth !== 0 && !(d.id === 'host_business' && d.features.some((f) => f.includes('claims a month')))) out.push(`${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`);
   if (d.seats > 1 || d.seats === -1) out.push(n(d.seats, 'seat', 'seats'));
   for (const f of d.features) {
     if (/^(\d+|unlimited) listings?$/i.test(f.trim())) continue;
+    if (isBoostOrSuperFeature(f)) continue;
     out.push(f);
   }
-  out.push(superWeek(weeklySuper));
   return out;
 }
 
@@ -156,6 +152,8 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
           </View>
         </View>
 
+        <BoostSuperExplainers listing={tab === 'hosts'} />
+
         {tab === 'renters' ? (<View testID="pricing-renters-view">
           <B3Grid cols={3}>
             <B3Card style={{ flexGrow: 1 }} testID="pricing-renter-free">
@@ -163,6 +161,7 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
               <B3H3>Renter {FREE_RENTER.label}</B3H3>
               <Price amount={FREE_RENTER.price} period="/ mo" />
               <FeatureList items={RENTER_FREE_FEATURES} />
+              <BoostSuperPlanLines audience="renter" planId="free" />
               <View style={{ marginTop: 'auto' as any }}>
                 <B3Button label="Get started free" full onPress={() => go('WebSignUp')} href="/signup" />
               </View>
@@ -172,7 +171,8 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
                 <B3Pill label="Free during beta · Coming soon" tone="tint" wrap testID="pricing-beta-plan-pill" />
                 <B3H3>{d.label}</B3H3>
                 <Price amount={usd(d.monthlyCents)} period="/ mo" />
-                <FeatureList items={paidRenterFeatures(d, renterSuper(d.tier))} />
+                <FeatureList items={paidRenterFeatures(d)} />
+                <BoostSuperPlanLines audience="renter" planId={d.tier} weekly={renterSuper(d.tier)} />
                 <View style={{ marginTop: 'auto' as any }}>
                   <B3Button label={paidComingSoon ? 'Available at launch' : 'Available at launch'} variant="outline" full disabled />
                 </View>
@@ -201,7 +201,8 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
                     {current ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : !free ? <B3Pill label="Free during beta · Coming soon" tone="tint" wrap testID="pricing-beta-plan-pill" /> : null}
                     <B3H3>{d.label}</B3H3>
                     {d.contractOnly ? <Price amount="Custom" /> : <Price amount={usd(d.monthlyCents ?? 0)} period={free ? undefined : '/mo'} />}
-                    <FeatureList items={hostFeatures(d, weekly)} size={14} />
+                    <FeatureList items={hostFeatures(d)} size={14} />
+                    <BoostSuperPlanLines audience={d.accountType} planId={d.id} weekly={weekly} />
                   </View>
                 );
               })}

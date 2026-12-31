@@ -1,3 +1,4 @@
+import { SubscriptionBoostSuperLines, SubscriptionBoostSuperSections } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, Platform } from 'react-native';
@@ -106,7 +107,10 @@ export default function WebManageSubscriptionScreen() {
           <Row label="Next renewal" value={cancelled ? `Ends ${renewsOn}` : renewsOn} />
           <Row label="Status" value={status} />
           <Row label="Plan tier" value={plan} />
+          <SubscriptionBoostSuperLines plan={isFreePlan ? 'free' : String(rawPlan)} />
         </Card>
+
+        <SubscriptionBoostSuperSections plan={isFreePlan ? 'free' : String(rawPlan)} />
 
         <Card>
           <H3>Plan changes</H3>

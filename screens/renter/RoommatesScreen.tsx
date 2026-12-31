@@ -2115,7 +2115,7 @@ const RoommatesScreenInner = () => {
           onPress={() => setShowPaywall(true)}
           style={styles.lockedBestMatchBanner}
         >
-          <Feather name="zap" size={14} color={palette.coral} />
+          <Feather name="star" size={16} color="#C62F28" />
           <ThemedText style={styles.lockedBestMatchText}>
             Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.
           </ThemedText>

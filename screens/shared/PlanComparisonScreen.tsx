@@ -1,3 +1,4 @@
+import { BoostSuperExplainers, BoostSuperPlanLines } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -219,6 +220,9 @@ export const PlanComparisonScreen = () => {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
+        <View style={{ paddingHorizontal: 16 }}>
+          <BoostSuperExplainers listing={!isRenter} style={{ marginTop: 0 }} />
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}>
           <View>
             <View style={styles.tableHeaderRow}>
@@ -273,6 +277,14 @@ export const PlanComparisonScreen = () => {
             ))}
           </View>
         </ScrollView>
+        <View style={{ padding: 16, gap: 12 }}>
+          {plans.map((plan) => (
+            <View key={plan.key} style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', borderRadius: 16, padding: 16 }}>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: '#111111', marginBottom: 8 }}>{plan.label}</Text>
+              <BoostSuperPlanLines audience={isRenter ? 'renter' : 'host'} planId={plan.key} divider={false} style={{ marginTop: 0 }} />
+            </View>
+          ))}
+        </View>
 
         {savingsPercent > 0 ? (
           <View style={styles.savingsBanner}>

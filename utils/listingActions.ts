@@ -11,7 +11,7 @@ export interface ListingAction { id: ListingActionId; label: string; icon: strin
 
 const A: Record<ListingActionId, ListingAction> = {
   pis_picks: { id: 'pis_picks', label: "Pi's Picks", icon: 'cpu' },
-  boost: { id: 'boost', label: 'Boost', icon: 'zap' },
+  boost: { id: 'boost', label: 'Boost this listing', icon: 'trending-up' },
   pause: { id: 'pause', label: 'Pause', icon: 'pause' },
   mark_rented: { id: 'mark_rented', label: 'Mark rented', icon: 'check' },
   mark_available: { id: 'mark_available', label: 'Mark available', icon: 'refresh-cw' },

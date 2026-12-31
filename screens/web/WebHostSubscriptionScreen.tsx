@@ -1,3 +1,4 @@
+import { audienceForHostType, BoostSuperPlanLines, SubscriptionBoostSuperSections, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { monthlyPriceLabel } from '../../utils/planPrice';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -145,7 +146,10 @@ export default function WebHostSubscriptionScreen() {
             {status === 'past_due' ? <Badge variant="warning">Payment past due</Badge> : null}
             {cancelAt ? <Badge variant="warning">Ends {formatDate(cancelAt)}</Badge> : null}
           </View>
+          <BoostSuperPlanLines audience={audienceForHostType(user?.hostType)} planId={sub?.plan || hostSub?.plan || 'free'} style={{ marginTop: 16 }} />
         </Card>
+
+        <SubscriptionBoostSuperSections plan={audienceForHostType(user?.hostType) + '_' + String(sub?.plan || hostSub?.plan || 'free').replace(/^(host_|agent_|company_)/, '')} style={{ marginBottom: 16 }} />
 
         {(() => {
           const fullKey = (hostSub?.plan || planId) as HostPlanType;
@@ -186,7 +190,7 @@ export default function WebHostSubscriptionScreen() {
             <Card style={{ marginBottom: 16 }}>
               <H3>Plan benefits</H3>
               <View style={{ marginTop: 8, gap: 8 }}>
-                {planMeta.features.included.slice(0, 6).map((f, i) => (
+                {planMeta.features.included.filter((f) => !isBoostOrSuperFeature(f)).slice(0, 6).map((f, i) => (
                   <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Feather name="check" size={14} color={C.primary} />
                     <Text style={{ fontSize: 14, color: C.ink2, flex: 1 }}>{f}</Text>

@@ -1,3 +1,4 @@
+import { audienceForHostType, BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { B3 } from './marketing/_batch3';
 import { resolveAccountPlan, resolvePlanId } from '../../supabase/functions/_shared/pricing.ts';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
@@ -215,6 +216,7 @@ function HostPricingManagementScreen() {
           <View style={{ paddingVertical: 64, alignItems: 'center' }}><ActivityIndicator color={B3.coral} /></View>
         ) : (
           <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <BoostSuperExplainers listing style={{ marginVertical: 0 }} />
             {plans.map((p) => {
               const isSelected = selected === p.id;
               const isCurrent = currentPlan === p.id;
@@ -251,7 +253,7 @@ function HostPricingManagementScreen() {
                   <View style={{ height: 1, backgroundColor: B3.line, marginVertical: 14 }} />
 
                   <Text style={s.featuresLabel}>{meta?.featuresLabel || "What's included"}</Text>
-                  {p.features.slice(0, 7).map((f) => (
+                  {p.features.filter((f) => !isBoostOrSuperFeature(f.label)).slice(0, 7).map((f) => (
                     <View key={f.label} style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
                       <Feather
                         name={f.included ? 'check' : 'x'}
@@ -262,9 +264,11 @@ function HostPricingManagementScreen() {
                       <Text style={[s.featureText, !f.included && { color: B3.ink2, textDecorationLine: 'line-through' }]}>{f.label}</Text>
                     </View>
                   ))}
-                  {p.features.length > 7 ? (
-                    <Text style={s.moreFeatures}>+ {p.features.length - 7} more</Text>
+                  {p.features.filter((f) => !isBoostOrSuperFeature(f.label)).length > 7 ? (
+                    <Text style={s.moreFeatures}>+ {p.features.filter((f) => !isBoostOrSuperFeature(f.label)).length - 7} more</Text>
                   ) : null}
+
+                  <BoostSuperPlanLines audience={audienceForHostType(hostType)} planId={p.id} style={{ marginTop: 12 }} />
 
                   {BETA_MODE && !p.isContactSales && p.id !== currentPlan && p.id !== 'free' ? (
                     <View style={{ marginTop: 16 }}><BetaPlanNotice /></View>

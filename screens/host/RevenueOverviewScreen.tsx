@@ -27,8 +27,8 @@ const PERIODS = [
 
 const TX_ICONS: Record<string, { icon: string; color: string; label: string }> = {
   subscription_payment: { icon: 'refresh-cw', color: palette.amber, label: 'Subscription' },
-  boost_purchase: { icon: 'zap', color: '#3ECF8E', label: 'Boost' },
-  boost_credit_use: { icon: 'zap', color: '#3ECF8E', label: 'Boost Credit' },
+  boost_purchase: { icon: 'trending-up', color: '#3ECF8E', label: 'Boost' },
+  boost_credit_use: { icon: 'trending-up', color: '#3ECF8E', label: 'Boost Credit' },
   agent_verification: { icon: 'shield', color: '#3b82f6', label: 'Verification' },
   extra_claim_purchase: { icon: 'users', color: '#f59e0b', label: 'Extra Claim' },
   booking_confirmed: { icon: 'check-circle', color: '#22c55e', label: 'Booking' },

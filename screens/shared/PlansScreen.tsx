@@ -1,3 +1,4 @@
+import { BoostSuperExplainers, BoostSuperPlanLines, isBoostOrSuperFeature } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState } from 'react';
 import WebPlansScreen from '../web/WebPlansScreen';
@@ -54,7 +55,7 @@ const PLAN_ACCENT: Record<RenterPlan, string> = {
 const PLAN_ICON: Record<RenterPlan, string> = {
   free: 'user',
   plus: 'star',
-  elite: 'zap',
+  elite: 'award',
 };
 
 const withIcons = (labels: string[], icons: string[]) => labels.map((label, k) => ({ icon: icons[k] ?? 'check', label }));
@@ -69,7 +70,7 @@ const PLAN_FEATURES_ROOMMATE: Record<RenterPlan, { icon: string; label: string }
   // add roommate tools; browsing apartments and contacting hosts stay free for everyone.
   free: RENTER_FREE_FEATURES,
   plus: withIcons(RENTER_PLAN_FEATURES.plus, ['repeat', 'message-circle', 'users', 'cpu', 'sliders']),
-  elite: withIcons(RENTER_PLAN_FEATURES.elite, ['repeat', 'heart', 'users', 'bar-chart-2', 'trending-up', 'zap', 'sliders', 'eye']),
+  elite: withIcons(RENTER_PLAN_FEATURES.elite, ['repeat', 'heart', 'users', 'bar-chart-2', 'trending-up', 'trending-up', 'sliders', 'eye']),
 };
 
 const PLAN_FEATURES_PLACE: Record<RenterPlan, { icon: string; label: string }[]> = {
@@ -77,7 +78,7 @@ const PLAN_FEATURES_PLACE: Record<RenterPlan, { icon: string; label: string }[]>
   // add roommate tools; browsing apartments and contacting hosts stay free for everyone.
   free: RENTER_FREE_FEATURES,
   plus: withIcons(RENTER_PLAN_FEATURES.plus, ['repeat', 'message-circle', 'users', 'cpu', 'sliders']),
-  elite: withIcons(RENTER_PLAN_FEATURES.elite, ['repeat', 'heart', 'users', 'bar-chart-2', 'trending-up', 'zap', 'sliders', 'eye']),
+  elite: withIcons(RENTER_PLAN_FEATURES.elite, ['repeat', 'heart', 'users', 'bar-chart-2', 'trending-up', 'trending-up', 'sliders', 'eye']),
 };
 
 interface PlanDisplayInfo {
@@ -123,7 +124,7 @@ const PLAN_DISPLAY: PlanDisplayInfo[] = [
     isPopular: false,
     ctaLabel: 'Subscribe Now',
     ctaStyle: 'gold',
-    icon: 'zap',
+    icon: 'award',
     featuresLabel: 'Everything in Plus, plus',
   },
 ];
@@ -367,7 +368,7 @@ const LegacyRenterPlansScreen = () => {
 
         {plan === 'elite' && !isCurrent ? (
           <View style={[styles.bestValueBadge, { backgroundColor: '#FFB000' }]}>
-            <Feather name="zap" size={11} color={theme.text} />
+            <Feather name="award" size={11} color={theme.text} />
             <Text style={styles.bestValueBadgeText}>Best Value</Text>
           </View>
         ) : null}
@@ -393,7 +394,7 @@ const LegacyRenterPlansScreen = () => {
         <View style={[styles.divider, { marginHorizontal: 20 }]} />
 
         <View style={styles.featureList}>
-          {features.map((f, i) => (
+          {features.filter((f) => !isBoostOrSuperFeature(f.label)).map((f, i) => (
             <View key={i} style={styles.featureRow}>
               <View style={[styles.featureIconWrap, { backgroundColor: accent + '18' }]}>
                 <Feather name={f.icon as any} size={12} color={accent} />
@@ -401,6 +402,7 @@ const LegacyRenterPlansScreen = () => {
               <Text style={styles.featureText}>{f.label}</Text>
             </View>
           ))}
+          <BoostSuperPlanLines audience="renter" planId={plan} style={{ marginTop: 8 }} />
         </View>
 
         {isPaid ? (
@@ -537,6 +539,7 @@ const LegacyRenterPlansScreen = () => {
           </Pressable>
         </View>
 
+        <BoostSuperExplainers />
         {PLAN_DISPLAY.map(renderPlanCard)}
 
         <Pressable
@@ -856,12 +859,14 @@ const RenterFreePlansScreen = () => {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} testID="renter-free-plans">
         <Text style={{ fontSize: 24, fontWeight: '700', color: theme.text, marginBottom: 8 }}>Rhome is free to use</Text>
         <Text style={{ fontSize: 15, lineHeight: 22, color: theme.textSecondary, marginBottom: 16 }}>{RHOME_FREE_TO_USE_COPY}</Text>
+        <BoostSuperExplainers style={{ marginTop: 0 }} />
         {RENTER_INCLUDES.map((line) => (
           <View key={line} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
             <Feather name="check-circle" size={16} color={ACCENT} />
             <Text style={{ marginLeft: 10, fontSize: 15, color: theme.text, flex: 1 }}>{line}</Text>
           </View>
         ))}
+        <BoostSuperPlanLines audience="renter" planId="free" style={{ marginBottom: 16 }} />
         <SuperMessagePlanChart audience="renter" chargingEnabled={false} />
         <Text style={{ fontSize: 14, lineHeight: 19, color: theme.textFaint, marginTop: 12 }}>{RENTER_FREE_NOW_COPY}</Text>
       </ScrollView>

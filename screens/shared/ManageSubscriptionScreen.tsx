@@ -1,3 +1,4 @@
+import { SubscriptionBoostSuperLines, SubscriptionBoostSuperSections } from '../../components/boost/BoostSuperPlanInfo';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import React, { useState } from 'react';
@@ -61,11 +62,13 @@ export const ManageSubscriptionScreen = () => {
           </Pressable>
           <Text style={styles.headerTitle}>Manage Subscription</Text>
         </View>
-        <View style={styles.emptyWrap}>
+        <ScrollView contentContainerStyle={[styles.emptyWrap, { flexGrow: 1, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }]}>
           <Feather name="credit-card" size={40} color={theme.textSecondary} />
           <Text style={styles.emptyText}>No active subscription</Text>
           <Text style={styles.emptySub}>You are on the free plan. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.</Text>
-        </View>
+          <SubscriptionBoostSuperLines plan="free" style={{ alignSelf: 'stretch', marginTop: 12 }} />
+          <SubscriptionBoostSuperSections plan="free" style={{ alignSelf: 'stretch', marginTop: 12 }} />
+        </ScrollView>
       </View>
     );
   }
@@ -113,7 +116,10 @@ export const ManageSubscriptionScreen = () => {
               <Text style={styles.detailValue}>${details.renewalAmount.toFixed(2)}</Text>
             </View>
           ) : null}
+          <SubscriptionBoostSuperLines plan={plan} />
         </View>
+
+        <SubscriptionBoostSuperSections plan={plan} style={{ marginBottom: 16 }} />
 
         {isCancelling ? (
           <View style={styles.cancellingCard}>
