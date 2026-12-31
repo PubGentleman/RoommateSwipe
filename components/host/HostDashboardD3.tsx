@@ -772,6 +772,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
       contentContainerStyle={[
         st.pageContent,
         isDesktop ? st.pageContentDesktop : null,
+        width <= 320 ? { paddingHorizontal: 12 } : null,
       ]}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={() => void loadData(true)} tintColor={HOST_D3.coral} />
@@ -1387,7 +1388,7 @@ const b6 = StyleSheet.create({
     padding: 16, gap: 12,
   },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  headLinks: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
+  headLinks: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap', flexShrink: 0 },
   linkTap: { minHeight: 44, justifyContent: 'center' },
   link: { ...B6_BODY, color: B6.link, fontWeight: '600', fontSize: 14 },
   muted: { ...B6_BODY, color: B6.muted, fontSize: 14 },
