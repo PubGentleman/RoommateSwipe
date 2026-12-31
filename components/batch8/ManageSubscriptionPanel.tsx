@@ -370,7 +370,11 @@ export default function ManageSubscriptionPanel() {
     </B8Card>
   );
 
-  const superRows = isHostSide ? HOST_SUPER_MESSAGE_PLANS : RENTER_SUPER_MESSAGE_PLANS;
+  const superRows: { id: string; name: string; weekly: number }[] = !isHostSide
+    ? RENTER_SUPER_MESSAGE_PLANS.map((r) => ({ id: r.id, name: r.name, weekly: r.weekly }))
+    : accountType === 'host'
+      ? HOST_SUPER_MESSAGE_PLANS.map((r) => ({ id: r.id, name: r.name, weekly: r.weekly }))
+      : cards.map((c) => ({ id: c.id, name: c.label, weekly: weeklyAllowanceForPlan(accountType, c.id) }));
   const maxWeekly = Math.max(1, ...superRows.map((r) => r.weekly));
   const usage = (
     <B8Card title="Super message usage" testID="manage-super-usage">
