@@ -563,7 +563,7 @@ export const MyListingsScreen = () => {
           <View style={styles.statChips}>
             <View style={styles.chipMuted}>
               <Feather name="eye" size={12} color={theme.textFaint} />
-              <Text style={styles.chipMutedText}>{views} views</Text>
+              <Text style={styles.chipMutedText}>{views} {pluralLabel(views, 'view', 'views')}</Text>
             </View>
             <View style={listingInquiries.length > 0 ? styles.chipCoral : styles.chipMuted}>
               <Feather name="heart" size={12} color={listingInquiries.length > 0 ? palette.coral : theme.textFaint} />

@@ -275,8 +275,11 @@ const TrendBadge = ({ value }: { value: number }) => {
   return (
     <View style={[styles.trendBadge, { backgroundColor: positive ? 'rgba(62,207,142,0.12)' : 'rgba(239,68,68,0.12)' }]}>
       <Feather name={positive ? 'trending-up' : 'trending-down'} size={10} color={positive ? GREEN : RED} />
-      <Text style={[styles.trendText, { color: positive ? GREEN : RED }]}>
-        {positive ? '+' : ''}{value}%
+      <Text
+        style={[styles.trendText, { color: positive ? GREEN : RED }]}
+        accessibilityLabel={value === 0 ? 'No change' : (positive ? 'Up ' : 'Down ') + Math.abs(value) + '% compared with before the boost'}
+      >
+        {Math.abs(value)}%
       </Text>
     </View>
   );

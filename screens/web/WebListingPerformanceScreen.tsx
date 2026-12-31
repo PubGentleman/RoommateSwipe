@@ -200,10 +200,10 @@ export default function WebListingPerformanceScreen() {
         ) : perf ? (
           <>
             <View style={s.statsGrid}>
-              <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label="Views in this period" trend={viewTrend} />
-              <StatCard iconColor={PI_ACCENT} value={perf.uniqueViews.toLocaleString()} label="Unique viewers in this period" trend={null} />
-              <StatCard iconColor={AMBER} value={perf.totalSaves.toLocaleString()} label="Saves" trend={saveTrend} />
-              <StatCard iconColor={GREEN} value={perf.totalInquiries.toLocaleString()} label="Inquiries" trend={inquiryTrend} />
+              <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label="Views in this period" trend={viewTrend} days={PERIOD_DAYS[period]} />
+              <StatCard iconColor={PI_ACCENT} value={perf.uniqueViews.toLocaleString()} label="Unique viewers in this period" trend={null} days={PERIOD_DAYS[period]} />
+              <StatCard iconColor={AMBER} value={perf.totalSaves.toLocaleString()} label="Saves" trend={saveTrend} days={PERIOD_DAYS[period]} />
+              <StatCard iconColor={GREEN} value={perf.totalInquiries.toLocaleString()} label="Inquiries" trend={inquiryTrend} days={PERIOD_DAYS[period]} />
             </View>
 
             <Section iconColor={BLUE} title="Views Over Time">
@@ -292,8 +292,8 @@ function Section({ iconColor, title, children }: { iconColor: string; title: str
   );
 }
 
-function StatCard({ iconColor, value, label, trend }: {
-  iconColor: string; value: string; label: string; trend: { kind: 'up' | 'down'; text: string } | null;
+function StatCard({ iconColor, value, label, trend, days }: {
+  iconColor: string; value: string; label: string; trend: { kind: 'up' | 'down'; text: string } | null; days: number;
 }) {
   return (
     <View style={s.statCard}>
@@ -302,18 +302,26 @@ function StatCard({ iconColor, value, label, trend }: {
       <Text style={s.statLabel}>{label}</Text>
       {trend ? (
         <View style={{ marginTop: 6, alignSelf: 'center' }}>
-          <Trend kind={trend.kind} text={trend.text} />
+          <Trend kind={trend.kind} text={trend.text} days={days} />
         </View>
       ) : null}
     </View>
   );
 }
 
-function Trend({ kind, text }: { kind: 'up' | 'down'; text: string }) {
+function Trend({ kind, text, days }: { kind: 'up' | 'down'; text: string; days?: number }) {
   const up = kind === 'up';
+  const absolute = Math.abs(Number.parseFloat(text)) || 0;
+  const value = String(absolute) + '%';
+  const change = absolute === 0 ? 'No change' : (up ? 'Up ' : 'Down ') + value;
+  const label = days != null
+    ? change + ' from the previous ' + days + ' days'
+    : absolute === 0 ? 'No change' : change + ' compared with before the boost';
   return (
     <View style={[s.trendPill, { backgroundColor: up ? 'rgba(62,207,142,0.12)' : 'rgba(239,68,68,0.12)' }]}>
-      <Text style={[s.trendText, { color: up ? GREEN : RED }]}>{up ? '↑' : '↓'} {text}</Text>
+      <Text style={[s.trendText, { color: up ? GREEN : RED }]} accessibilityLabel={label}>
+        {absolute === 0 ? value : (up ? '↑ ' : '↓ ') + value}
+      </Text>
     </View>
   );
 }

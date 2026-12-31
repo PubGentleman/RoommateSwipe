@@ -14,6 +14,7 @@ import SubwayLineBadge from '../../../components/SubwayLineBadge';
 import type { Property } from '../../../types/models';
 
 import { palette } from '../../../constants/tokens';
+import { pluralLabel } from '../../../utils/pluralize';
 export type Status = 'active' | 'draft' | 'paused' | 'rented' | 'archived';
 
 const COLORS = {
@@ -186,8 +187,8 @@ export function ListingCard({
         </Pressable>
 
         <View style={s.chips}>
-          <Chip icon="eye">{views} views, all time</Chip>
-          <Chip icon="heart" tint={inquiries > 0 ? 'coral' : undefined}>{inquiries} inquiries</Chip>
+          <Chip icon="eye">{views} {pluralLabel(views, 'view', 'views')}, all time</Chip>
+          <Chip icon="heart" tint={inquiries > 0 ? 'coral' : undefined}>{inquiries} {pluralLabel(inquiries, 'inquiry', 'inquiries')}</Chip>
           {inquiries > 0 ? (
             <Chip icon="trending-up" tint="green">{rate}% rate</Chip>
           ) : (

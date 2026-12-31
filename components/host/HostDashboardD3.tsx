@@ -21,6 +21,7 @@ import { supabase } from '../../lib/supabase';
 import { fetchHostListingContacts, contactsWithoutCard } from '../../services/hostListingContacts';
 import { getMyListings, countActiveFromListingRows } from '../../services/listingService';
 import { fetchHostListingViewCounts } from '../../services/hostViewCounts';
+import { pluralLabel } from '../../utils/pluralize';
 import { loadHostPlanUsage } from '../../services/hostPlanUsageService';
 import { acceptInterestCard, rejectInterestCard, getReceivedInterestCards } from '../../services/discoverService';
 import { sendInvite } from '../../services/inviteToApplyService';
@@ -73,6 +74,10 @@ interface DashInquiry {
   createdAt: string;
   status: string;
   contactMatchId?: string;
+}
+
+function viewsLabel(n: number): string {
+  return n + ' ' + pluralLabel(n, 'view', 'views') + ', all time';
 }
 
 function relativeTime(iso?: string | null): string {
@@ -506,7 +511,16 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
               </View>
               <View style={st.listingFoot}>
                 <View style={st.listingMetrics}>
-                  <View style={st.metricPair}>
+                  <View
+                    style={st.metricPair}
+                    accessible
+                    accessibilityRole="image"
+                    accessibilityLabel={viewsLabel(l.views)}
+                    ref={Platform.OS === 'web' ? ((node: any) => {
+                      // React Native Web does not forward the title prop to the DOM.
+                      if (node && typeof node.setAttribute === 'function') node.setAttribute('title', viewsLabel(l.views));
+                    }) : undefined}
+                  >
                     <Feather name="eye" size={14} color={HOST_D3.secondary} />
                     <Text style={st.metricText}>{l.views}</Text>
                   </View>
