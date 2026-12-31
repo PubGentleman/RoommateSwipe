@@ -45,9 +45,24 @@ export function HostDeckControls({
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={st.listingPillTitle} numberOfLines={compact ? 1 : 2}>{title}</Text>
-          {subtitle && !(compact && height <= 600) ? <Text style={st.listingPillOverline} numberOfLines={compact ? 1 : undefined}>{subtitle}</Text> : null}
+          {subtitle && !(compact && height < 667) ? <Text style={st.listingPillOverline} numberOfLines={compact ? 1 : undefined}>{subtitle}</Text> : null}
         </View>
         <Feather name="chevron-down" size={18} color={HOST_D3.secondary} />
+      </Pressable>
+      <Pressable
+        onPress={onOpenFilters}
+        accessibilityRole="button"
+        accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
+        testID={filterTestID}
+        style={[st.filterBtn, compact && { width: 'auto', paddingHorizontal: width < 360 ? 7 : 10, flexDirection: 'row', gap: 5, flexShrink: 0 }, compact && short && { height: 40 }, activeFilterCount > 0 && st.filterBtnActive]}
+      >
+        {compact && width < 390 ? null : <Feather name="sliders" size={18} color={HOST_D3.ink} />}
+        {compact ? <Text style={[st.shortlistChipText, width < 360 && { fontSize: 12 }]} numberOfLines={1}>Filters</Text> : null}
+        {activeFilterCount > 0 ? (
+          <View style={st.filterCountDot}>
+            <Text style={st.filterCountText}>{activeFilterCount}</Text>
+          </View>
+        ) : null}
       </Pressable>
       {!isDesktop ? (
         <Pressable
@@ -60,20 +75,6 @@ export function HostDeckControls({
           <Text style={[st.shortlistChipText, compact && width < 360 && { fontSize: 12 }]} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
         </Pressable>
       ) : null}
-      <Pressable
-        onPress={onOpenFilters}
-        accessibilityRole="button"
-        accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
-        testID={filterTestID}
-        style={[st.filterBtn, compact && width < 360 && { width: 36 }, compact && short && { height: 40 }, activeFilterCount > 0 && st.filterBtnActive]}
-      >
-        <Feather name="sliders" size={18} color={HOST_D3.ink} />
-        {activeFilterCount > 0 ? (
-          <View style={st.filterCountDot}>
-            <Text style={st.filterCountText}>{activeFilterCount}</Text>
-          </View>
-        ) : null}
-      </Pressable>
     </View>
   );
 }
@@ -142,11 +143,12 @@ export function HostDeckSelectListing({
 
 
 export function RenterGroupsFilterButton({ activeFilterCount, onPress }: { activeFilterCount: number; onPress: () => void }) {
+  const { height } = useWindowDimensions();
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
       accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
       testID="renter-groups-filter-btn"
-      style={[st.listingPill, activeFilterCount > 0 && { borderColor: HOST_D3.coral }]}>
+      style={[st.listingPill, { minHeight: height < 667 ? 40 : 44 }, activeFilterCount > 0 && { borderColor: HOST_D3.coral }]}>
       <Feather name="sliders" size={18} color={HOST_D3.ink} />
       <Text style={[st.listingPillTitle, { flex: 1 }]} numberOfLines={1}>
         {activeFilterCount > 0 ? 'Filters (' + activeFilterCount + ')' : 'Filters'}
@@ -155,22 +157,34 @@ export function RenterGroupsFilterButton({ activeFilterCount, onPress }: { activ
   );
 }
 
-export function RenterGroupsCompactHeader({ activeFilterCount, onOpenFilters, onOpenShortlist, shortlistCount }: {
-  activeFilterCount: number; onOpenFilters: () => void; onOpenShortlist: () => void; shortlistCount: number;
+export function RenterGroupsCompactHeader({ activeFilterCount, onOpenFilters, onOpenShortlist, shortlistCount, roommates = false }: {
+  activeFilterCount: number; onOpenFilters: () => void; onOpenShortlist: () => void; shortlistCount: number; roommates?: boolean;
 }) {
+  const { height } = useWindowDimensions();
   return (
-    <View style={[st.selectorRow, { marginBottom: 8 }]} testID="renter-groups-compact-header">
-      <RenterGroupsFilterButton activeFilterCount={activeFilterCount} onPress={onOpenFilters} />
+    <View style={[st.selectorRow, { marginBottom: height < 667 ? 4 : 8 }]} testID={roommates ? 'renter-roommates-compact-header' : 'renter-groups-compact-header'}>
+      {roommates ? (
+        <Pressable onPress={onOpenFilters} accessibilityRole="button"
+          accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
+          testID="renter-roommates-filter-btn"
+          style={[st.listingPill, { minHeight: height < 667 ? 40 : 44 }, activeFilterCount > 0 && { borderColor: HOST_D3.coral }]}>
+          <Feather name="sliders" size={18} color={HOST_D3.ink} />
+          <Text style={[st.listingPillTitle, { flex: 1 }]} numberOfLines={1}>
+            {activeFilterCount > 0 ? 'Filters (' + activeFilterCount + ')' : 'Filters'}
+          </Text>
+        </Pressable>
+      ) : <RenterGroupsFilterButton activeFilterCount={activeFilterCount} onPress={onOpenFilters} />}
       <Pressable onPress={onOpenShortlist} accessibilityRole="button" accessibilityLabel={'Shortlist (' + shortlistCount + ')'}
-        testID="renter-groups-shortlist-chip" style={st.shortlistChip}>
+        testID={roommates ? (Platform.OS === 'web' ? 'renter-roommates-shortlist-chip' : 'native-roommates-shortlist-chip') : 'renter-groups-shortlist-chip'}
+        style={[st.shortlistChip, height < 667 && { minHeight: 40 }]}>
         <Text style={st.shortlistChipText} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
       </Pressable>
     </View>
   );
 }
 
-export function RenterGroupsFilterSheet({ visible, onClose, onReset, children }: {
-  visible: boolean; onClose: () => void; onReset: () => void; children: React.ReactNode;
+export function RenterGroupsFilterSheet({ visible, onClose, onReset, children, roommates = false }: {
+  visible: boolean; onClose: () => void; onReset: () => void; children: React.ReactNode; roommates?: boolean;
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -178,8 +192,8 @@ export function RenterGroupsFilterSheet({ visible, onClose, onReset, children }:
         <View style={[st.modalBackdrop, { justifyContent: 'flex-end', padding: 0 }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close filters" />
           <View style={[st.modalSheet, { maxWidth: 560, width: '100%', alignSelf: 'center', maxHeight: '90%', padding: 16 }]}
-            accessibilityViewIsModal testID="renter-groups-filter-sheet">
-            <Text style={st.modalTitle} accessibilityRole="header">Filter groups</Text>
+            accessibilityViewIsModal testID={roommates ? 'renter-roommates-filter-sheet' : 'renter-groups-filter-sheet'}>
+            <Text style={st.modalTitle} accessibilityRole="header">{roommates ? 'Filter roommates' : 'Filter groups'}</Text>
             <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
               {children}
             </ScrollView>
