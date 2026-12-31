@@ -109,21 +109,21 @@ describe('listing visibility using production columns', () => {
     expect(ids(recs.map((r: any) => r.listing.id))).toEqual(['active', 'legacy-null']);
   });
 
-  it('keeps verified-only and no-fee saved searches restrictive', async () => {
-    h.rows.listings = [
-      listing('yes', { amenities: ['No Fee'] }),
-      listing('unverified', { amenities: ['no_fee'] }),
-      listing('fee'),
-    ];
-    h.rows.users = [
-      { id: 'host-yes', identity_verified: true },
-      { id: 'host-unverified', identity_verified: false },
-      { id: 'host-fee', identity_verified: true },
-    ];
-    const saved = await checkForNewMatches('search', { verifiedOnly: true, noFee: true });
-    expect(saved.newListingIds).toEqual(['yes']);
-    h.failTable = 'users';
-    expect((await checkForNewMatches('search', { verifiedOnly: true, noFee: true })).newListingIds).toEqual([]);
+  it.each([
+    { verifiedOnly: true, noFee: true },
+    { verifiedOnly: true },
+    { noFee: true },
+  ])('ignores retired saved-search filters %j without reading hosts', async (filters) => {
+    h.rows.listings.push(listing('fee-unknown', { amenities: ['Parking'] }));
+    h.rows.users = [{ id: 'host-active', identity_verified: true }];
+    for (const fail of ['', 'users']) {
+      h.failTable = fail;
+      const saved = await checkForNewMatches('search', filters);
+      expect(ids(saved.newListingIds)).toEqual(['active', 'fee-unknown', 'legacy-null']);
+    }
+    await checkForNewMatches('search', { ...filters, amenities: ['Parking'] });
+    expect(h.calls.filter(c => c.table === 'listings').at(-1).ops).toContainEqual(['contains', 'amenities', ['Parking']]);
+    expect(h.calls.some(c => c.table === 'users')).toBe(false);
   });
 
   it('derives review counts and keeps listings if reviews cannot be loaded', async () => {

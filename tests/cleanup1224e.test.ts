@@ -16,15 +16,12 @@ describe('cleanup 1224e: stale user_ai_memory memory_text references', () => {
     expect(read('supabase/drafts/fixes/functions/ai-ask-about-profile/index.ts')).toBe(src);
   });
 
-  it('discoverService saveRefinementAnswer appends to memory_notes via upsert on user_id', () => {
+  it('discoverService saveRefinementAnswer is a successful no-op until Pi profile ships', () => {
     const src = read('services/discoverService.ts');
     const fn = src.slice(src.indexOf('export async function saveRefinementAnswer'));
     const body = fn.slice(0, fn.indexOf('\n}\n') + 3);
-    expect(body).not.toMatch(/^\s*memory_(text|type):/m);
-    expect(body).toContain(".select('memory_notes')");
-    expect(body).toContain('.upsert({');
-    expect(body).toContain("{ onConflict: 'user_id' }");
-    expect(body).toContain('memory_notes: [...(existingMemory?.memory_notes || []).slice(-10), note]');
+    expect(body).not.toMatch(/supabase|user_ai_memory|memory_(notes|text|type)/);
     expect(body).toContain('return { success: true };');
   });
+
 });
