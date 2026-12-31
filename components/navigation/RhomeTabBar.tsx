@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { rhomeGlassTabIcons, type RhomeIconName } from './RhomeGlassTabIcons';
+import { Feather } from '../VectorIcons';
 import {
   GLASS_LABELED,
   glassBadgeLeft,
@@ -81,6 +82,7 @@ export const GLASS_TABBAR_CSS = `
 [data-rgt~="icon"]{position:relative;width:26px;height:26px;flex:none;}
 [data-rgt~="glyph"]{position:absolute;inset:0;transition:transform 180ms cubic-bezier(.2,.8,.2,1);}
 [data-rgt~="glyph"] svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity 120ms linear;}
+[data-rgt~="glyph"][data-rgt~="roommates"] svg{inset:1px;width:24px;height:24px;}
 [data-rgt~="outline"]{opacity:1;} [data-rgt~="solid"]{opacity:0;}
 [data-rgt~="tab"][data-rgt~="selected"] [data-rgt~="outline"]{opacity:0;} [data-rgt~="tab"][data-rgt~="selected"] [data-rgt~="solid"]{opacity:1;}
 [data-rgt~="label"]{display:block;font:500 14px/18px Inter,system-ui,sans-serif;white-space:nowrap;letter-spacing:0;text-align:center;color:var(--fg);}
@@ -128,6 +130,7 @@ function ensureStyles() {
 }
 
 function Glyph({ name, solid, color }: { name: RhomeIconName; solid: boolean; color: string }) {
+  if (name === 'Roommates') return <Feather name="users" size={24} color={color === '#FFFFFF' ? color : '#111111'} />;
   const paths = rhomeGlassTabIcons[name][solid ? 'solid' : 'outline'];
   return (
     <Svg width={GLASS_LABELED.icon} height={GLASS_LABELED.icon} viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -244,7 +247,7 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
                 <View {...ds('press')} pointerEvents="none" />
                 <View {...ds('icon')} style={{ width: 26, height: 26 }}>
                   <View
-                    {...ds('glyph', popKey === item.key && 'pop')}
+                    {...ds('glyph', item.icon === 'Roommates' && 'roommates', popKey === item.key && 'pop')}
                     style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: shift ? [{ translateX: shift }] : undefined }}
                   >
                     <View {...ds('outline')} style={{ position: 'absolute', top: 0, left: 0, width: 26, height: 26 }}>
