@@ -74,7 +74,7 @@ describe('CTO-159 whole-apartment consistency', () => {
       expect(src).toContain('applyLocalProfileData');
     }
     const web = read('screens/web/WebWhatAreYouLookingForScreen.tsx');
-    expect(web).toContain("id: 'solo'");
+    expect(web).toContain("id: 'roommate_for_my_place'");
     expect(web).toContain("id: 'roommates'");
     expect(web).toContain("id: 'entire_apartment'");
   });

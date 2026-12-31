@@ -42,7 +42,7 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\
 const decode = (s: string) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 const AREA = NYC_AREA_OPTIONS[0].label;
-const FULL: WizardDraft = { photos: ['https://x.test/a.jpg'], fullName: 'Jane Doe', firstName: 'Jane', lastName: 'Doe', gender: undefined, bio: 'x'.repeat(BIO_MIN_CHARS), areas: [AREA], trains: [] };
+const FULL: WizardDraft = { photos: ['https://x.test/a.jpg', 'https://x.test/b.jpg'], fullName: 'Jane Doe', firstName: 'Jane', lastName: 'Doe', gender: undefined, bio: 'x'.repeat(BIO_MIN_CHARS), areas: [AREA], trains: [] };
 const Img = (props: any) => React.createElement('img', { src: props?.source?.uri, alt: '' });
 const noop = () => {};
 const commuteStub: any = {
@@ -61,7 +61,7 @@ const stepIdx = (id: string) => WIZARD_STEPS.findIndex((s) => s.id === id);
 
 describe('step list (no birthday, no age/zodiac, no gender preference, no new fields)', () => {
   it('is the approved questions in order, with optional transit last', () => expect(WIZARD_STEPS.map((s) => s.id)).toEqual(['photo', 'name', 'gender', 'bio', 'areas', 'transit']));
-  it('only gender and transit are optional', () => expect(WIZARD_STEPS.filter((s) => !s.required).map((s) => s.id)).toEqual(['gender', 'transit']));
+  it('only gender and transit are optional', () => expect(WIZARD_STEPS.filter((s) => !s.required).map((s) => s.id)).toEqual(['gender', 'bio', 'transit']));
   it('never asks for birthday, zodiac, age range or a gender preference', () => {
     const src = strip(read('utils/firstProfileWizard.ts') + read('screens/web/firstProfile/FirstProfileWizardView.tsx') + read('screens/web/WebFirstProfileWizardScreen.tsx'));
     expect(src).not.toMatch(/birthday|zodiac|age_range|MatchingExtras|household_gender_preference|gateGenderPreferenceChange/i);
@@ -76,10 +76,11 @@ describe('step list (no birthday, no age/zodiac, no gender preference, no new fi
 });
 
 describe('Continue rules', () => {
-  it('photo: at least ONE photo', () => {
+  it('photo: at least TWO photos', () => {
     expect(canContinue('photo', EMPTY_DRAFT)).toBe(false);
-    expect(canContinue('photo', { ...EMPTY_DRAFT, photos: ['a'] })).toBe(true);
-    expect(continueHint('photo', EMPTY_DRAFT)).toBe('Add one photo to continue.');
+    expect(canContinue('photo', { ...EMPTY_DRAFT, photos: ['a'] })).toBe(false);
+    expect(canContinue('photo', { ...EMPTY_DRAFT, photos: ['a', 'b'] })).toBe(true);
+    expect(continueHint('photo', EMPTY_DRAFT)).toBe('Add at least 2 clear photos of yourself.');
   });
   it('name: first AND last required (separate boxes, Errol Dec 7 2026)', () => {
     expect(canContinue('name', { ...EMPTY_DRAFT, fullName: 'Jane Doe' })).toBe(false); // a stored full name alone does not count
@@ -94,9 +95,9 @@ describe('Continue rules', () => {
     for (const g of [undefined, 'woman', 'man', 'prefer_not_to_say'] as const) expect(canContinue('gender', { ...EMPTY_DRAFT, gender: g })).toBe(true);
     expect(continueHint('gender', EMPTY_DRAFT)).toBeNull();
   });
-  it('bio: 20+ trimmed characters, with a countdown hint', () => {
-    expect(canContinue('bio', { ...EMPTY_DRAFT, bio: ' '.repeat(30) + 'x'.repeat(19) })).toBe(false);
-    expect(continueHint('bio', { ...EMPTY_DRAFT, bio: 'x'.repeat(19) })).toBe('1 more character to go.');
+  it('bio: optional on the photos step', () => {
+    expect(canContinue('bio', { ...EMPTY_DRAFT, bio: ' '.repeat(30) + 'x'.repeat(19) })).toBe(true);
+    expect(continueHint('bio', { ...EMPTY_DRAFT, bio: 'x'.repeat(19) })).toBeNull();
     expect(canContinue('bio', FULL)).toBe(true);
   });
   it('areas: at least one NYC neighborhood', () => { expect(canContinue('areas', EMPTY_DRAFT)).toBe(false); expect(canContinue('areas', FULL)).toBe(true); });
@@ -104,19 +105,19 @@ describe('Continue rules', () => {
 
 describe('progress, resume and milestones', () => {
   it('real progress counts required answers only (gender never moves it)', () => {
-    expect(requiredProgress(EMPTY_DRAFT)).toEqual({ done: 0, total: 4, pct: 0 });
-    expect(requiredProgress(FULL)).toEqual({ done: 4, total: 4, pct: 100 });
+    expect(requiredProgress(EMPTY_DRAFT)).toEqual({ done: 0, total: 3, pct: 0 });
+    expect(requiredProgress(FULL)).toEqual({ done: 3, total: 3, pct: 100 });
     expect(requiredProgress({ ...FULL, gender: 'woman' })).toEqual(requiredProgress(FULL));
   });
   it('resumes on the first unanswered must-have, payoff when done', () => {
     expect(resumeIndex(EMPTY_DRAFT)).toBe(0);
-    expect(resumeIndex({ ...FULL, bio: '' })).toBe(stepIdx('bio'));
+    expect(resumeIndex({ ...FULL, bio: '' })).toBe(stepIdx('transit'));
     expect(resumeIndex(FULL)).toBe(stepIdx('transit')); // required done, transit not yet answered
     expect(resumeIndex({ ...FULL, trains: ['L'] })).toBe(PAYOFF_INDEX);
     expect(resumeIndex(FULL, { hasCommute: true })).toBe(PAYOFF_INDEX);
   });
   it('milestones are never untrue', () => {
-    expect(milestoneAfter('photo', { ...EMPTY_DRAFT, photos: ['a'] })).toMatch(/face/);
+    expect(milestoneAfter('photo', { ...EMPTY_DRAFT, photos: ['a', 'b'] })).toMatch(/face/);
     expect(milestoneAfter('areas', FULL)).toBe('Your profile is ready.');
     expect(milestoneAfter('name', EMPTY_DRAFT)).toBeNull();
   });
@@ -181,9 +182,9 @@ describe('payoff (honest, anonymous, bucketed)', () => {
 describe('rendered wizard', () => {
   it('photo step: upload tile, Continue disabled and the hint', () => {
     const html = view();
-    expect(html).toContain('Question 1 of 6');
+    expect(html).toContain('Add your photos');
     expect(html).toContain('Upload a photo');
-    expect(html).toContain('Add one photo to continue.');
+    expect(html).toContain('Add at least 2 clear photos of yourself.');
     expect(html).toMatch(/data-testid="wizard-continue"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-testid="wizard-continue"/);
     expect(html).toContain('LIVE PREVIEW');
   });
@@ -217,21 +218,20 @@ describe('rendered wizard', () => {
     expect(html).toContain(AREA);
     expect(html).toContain('I keep the kitchen spotless');
   });
-  it('bio step: starter chips and a countdown', () => {
-    const html = view({ index: stepIdx('bio'), draft: { ...FULL, bio: 'short' } });
-    expect(html).toContain('I work from home');
-    expect(html).toContain('15 more to go');
+  it('photos step includes the optional short bio', () => {
+    const html = view({ index: stepIdx('photo'), draft: { ...FULL, bio: 'short' } });
+    expect(html).toContain('Short bio (optional)');
   });
   it('areas step groups by borough and shows the count', () => {
     const html = view({ index: stepIdx('areas'), draft: FULL });
     expect(html).toContain('MANHATTAN');
     expect(html).toContain(`1/${MAX_AREAS} picked`);
   });
-  it('progress shows real must-haves', () => expect(view({ index: 1, draft: { ...EMPTY_DRAFT, photos: ['a'] } })).toContain('1 of 4 must-haves'));
+  it('progress shows real must-haves', () => expect(view({ index: 1, draft: { ...EMPTY_DRAFT, photos: ['a'] } })).toContain('Step 2 of 6'));
   it('errors are shown inline, not as a pop-up', () => expect(view({ error: "Couldn't save: offline" })).toContain("Couldn't save: offline"));
   it('narrow screens put a compact preview above the question', () => {
     const html = view({ width: 400 });
-    expect(html.indexOf('profile-preview-card')).toBeLessThan(html.indexOf('Question 1 of 6'));
+    expect(html.indexOf('profile-preview-card')).toBeLessThan(html.indexOf('Add your photos'));
     expect(html).not.toContain('LIVE PREVIEW');
   });
 });
@@ -310,7 +310,7 @@ describe('optional transit step (train lines and commute)', () => {
   it('never blocks Continue and is not a must-have', () => {
     expect(canContinue('transit', EMPTY_DRAFT)).toBe(true);
     expect(continueHint('transit', EMPTY_DRAFT)).toBeNull();
-    expect(requiredProgress(FULL)).toEqual({ done: 4, total: 4, pct: 100 });
+    expect(requiredProgress(FULL)).toEqual({ done: 3, total: 3, pct: 100 });
     expect(requiredProgress({ ...FULL, trains: ['L'] })).toEqual(requiredProgress(FULL));
   });
 
