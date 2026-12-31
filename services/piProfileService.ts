@@ -2,10 +2,12 @@
  * Client & Admin RPC service for Rhome Pi profiles.
  */
 import { supabase } from '../lib/supabase';
-import { PI_PROFILE_EFFECTIVE_DATE, isPiProfileCollectionActive } from '../constants/piProfileStrings';
+import { PI_PROFILE_EFFECTIVE_DATE } from '../constants/piProfileStrings';
 import { setPiProfileTrackingEnabled } from '../utils/piProfileTracking';
 
 export interface PiProfileSettings {
+  /** False when the settings RPC is missing, fails, or returns malformed data. */
+  available: boolean;
   piLearningEnabled: boolean;
   piAiSummaryAllowed: boolean | null;
   piChatLearningOptIn: boolean;
@@ -14,25 +16,35 @@ export interface PiProfileSettings {
 }
 
 export async function getMyPiProfileSettings(): Promise<PiProfileSettings> {
-  const { data, error } = await (supabase as any).rpc('get_my_pi_profile_settings');
-  if (error || !data) {
+  try {
+    const { data, error } = await (supabase as any).rpc('get_my_pi_profile_settings');
+    const answer = data?.pi_ai_summary_allowed;
+    if (error || !data || typeof data !== 'object' || Array.isArray(data)
+        || !(answer === null || typeof answer === 'boolean')) {
+      throw new Error('Pi profile settings unavailable');
+    }
+    const settings: PiProfileSettings = {
+      available: true,
+      piLearningEnabled: data.pi_learning_enabled !== false,
+      piAiSummaryAllowed: typeof answer === 'boolean' ? answer : null,
+      piChatLearningOptIn: data.pi_chat_learning_opt_in === true,
+      effectiveDate: data.effective_date || PI_PROFILE_EFFECTIVE_DATE,
+      collectionActive: data.collection_active === true,
+    };
+    setPiProfileTrackingEnabled(settings.piLearningEnabled);
+    return settings;
+  } catch {
+    // Missing function (PGRST202), network failure, or any other error: never treat as unanswered consent.
+    setPiProfileTrackingEnabled(false);
     return {
-      piLearningEnabled: true,
+      available: false,
+      piLearningEnabled: false,
       piAiSummaryAllowed: null,
       piChatLearningOptIn: false,
       effectiveDate: PI_PROFILE_EFFECTIVE_DATE,
-      collectionActive: isPiProfileCollectionActive(),
+      collectionActive: false,
     };
   }
-  const settings: PiProfileSettings = {
-    piLearningEnabled: data.pi_learning_enabled !== false,
-    piAiSummaryAllowed: typeof data.pi_ai_summary_allowed === 'boolean' ? data.pi_ai_summary_allowed : null,
-    piChatLearningOptIn: data.pi_chat_learning_opt_in === true,
-    effectiveDate: data.effective_date || PI_PROFILE_EFFECTIVE_DATE,
-    collectionActive: data.collection_active === true,
-  };
-  setPiProfileTrackingEnabled(settings.piLearningEnabled);
-  return settings;
 }
 
 export async function setPiLearningEnabled(enabled: boolean): Promise<void> {

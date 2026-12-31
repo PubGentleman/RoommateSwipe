@@ -1,0 +1,11 @@
+# Clear an iOS "Open in Rhome?" dialog left over from a previous flow.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        text: 'Open in .*Rhome.*'
+    commands:
+      - tapOn:
+          text: "Cancel"

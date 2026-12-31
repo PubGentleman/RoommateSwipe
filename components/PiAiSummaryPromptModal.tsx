@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { PI_PROFILE_LEGAL_STRINGS as S } from '../constants/piProfileStrings';
@@ -8,6 +8,8 @@ import { a11yState } from '../utils/a11y';
 export interface PiAiSummaryPromptModalProps {
   visible: boolean;
   onAnswered: (allowed: boolean) => void;
+  onDismiss: () => void;
+  onSaveFailed: () => void;
 }
 
 const D3 = {
@@ -21,38 +23,89 @@ const D3 = {
 } as const;
 
 /**
- * One-time centered dialog for existing users who have not yet answered Allow / Don't allow.
- * Cannot be dismissed without an answer: no close X, scrim tap / Esc / Android back do nothing.
+ * Centered dialog for users who have not yet answered Allow / Don't allow.
+ * Closing without an answer saves nothing and does not grant consent.
  */
-export default function PiAiSummaryPromptModal({ visible, onAnswered }: PiAiSummaryPromptModalProps) {
+export default function PiAiSummaryPromptModal({ visible, onAnswered, onDismiss, onSaveFailed }: PiAiSummaryPromptModalProps) {
   const { width } = useWindowDimensions();
+  const [dismissed, setDismissed] = useState(false);
   const [saving, setSaving] = useState<'allow' | 'dont' | null>(null);
-  const [err, setErr] = useState('');
+  const attempt = useRef(0);
+  const savingRef = useRef(false);
+  const dismissedAttempt = useRef<number | null>(null);
   const desktop = width >= 1024;
 
+  useEffect(() => {
+    if (!visible) {
+      attempt.current += 1;
+      savingRef.current = false;
+      setSaving(null);
+    }
+    setDismissed(false);
+  }, [visible]);
+
+  useEffect(() => () => { attempt.current += 1; }, []);
+
+  const dismiss = () => {
+    if (savingRef.current) dismissedAttempt.current = attempt.current;
+    attempt.current += 1;
+    savingRef.current = false;
+    setSaving(null);
+    setDismissed(true);
+    onDismiss();
+  };
+
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismissRef.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [visible]);
+
   const handleChoose = async (allowed: boolean) => {
-    if (saving) return;
+    if (savingRef.current || dismissed) return;
+    savingRef.current = true;
+    const current = ++attempt.current;
     setSaving(allowed ? 'allow' : 'dont');
-    setErr('');
     try {
       await setPiAiSummaryAllowed(allowed);
-      onAnswered(allowed);
-    } catch (e: any) {
-      setErr(e?.message || 'Could not save your choice. Please try again.');
+      if (current === attempt.current) onAnswered(allowed);
+    } catch {
+      if (current === attempt.current) {
+        setDismissed(true);
+        onSaveFailed();
+      }
     } finally {
-      setSaving(null);
+      if (allowed && dismissedAttempt.current === current) {
+        dismissedAttempt.current = null;
+        try {
+          await setPiAiSummaryAllowed(false);
+        } catch {
+          onSaveFailed();
+        }
+      }
+      if (current === attempt.current) {
+        savingRef.current = false;
+        setSaving(null);
+      }
     }
   };
 
   return (
     <Modal
-      visible={visible}
+      visible={visible && !dismissed}
       transparent
       animationType="fade"
-      onRequestClose={() => { /* Hardware back must not dismiss without an answer */ }}
+      onRequestClose={dismiss}
       statusBarTranslucent
     >
       <View style={st.scrim} testID="pi-ai-prompt-modal">
+        <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessible={false} testID="pi-ai-prompt-backdrop" />
         <View
           style={[
             st.dialog,
@@ -97,7 +150,6 @@ export default function PiAiSummaryPromptModal({ visible, onAnswered }: PiAiSumm
             </Pressable>
           </View>
 
-          {err ? <Text style={st.err} accessibilityRole="alert">{err}</Text> : null}
         </View>
       </View>
     </Modal>
@@ -124,5 +176,4 @@ const st = StyleSheet.create({
   circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: D3.unchecked, alignItems: 'center', justifyContent: 'center' },
   circleSelected: { borderColor: D3.ink, backgroundColor: D3.ink },
   cardLabel: { fontSize: 16, fontWeight: '700', color: D3.ink },
-  err: { marginTop: 12, fontSize: 14, fontWeight: '600', color: D3.error },
 });

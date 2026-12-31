@@ -1,0 +1,23 @@
+# iOS asks "Open in Rhome?" before opening a custom-scheme link. Tap Open if that dialog appears.
+appId: com.rhome.app
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: 'Open in .*Rhome.*'
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              text: 'Open in .*Rhome.*'
+          commands:
+            - tapOn:
+                text: "Open"
+            - extendedWaitUntil:
+                notVisible:
+                  text: 'Open in .*Rhome.*'
+                timeout: 10000

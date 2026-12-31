@@ -1,0 +1,111 @@
+appId: com.rhome.app
+tags:
+  - verify1229
+  - verify1231
+  - full
+env:
+  RHOME_E2E_RESET_EMAIL: shq23kh0+xplat2-ios2@mail.grokbot.com
+onFlowStart:
+  - runFlow: ../subflows/clear-stale-rhome-link.yaml
+---
+# 1. Signed-out: Forgot Password + reset email send + deep link warm check
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: ../subflows/dismiss-system-dialogs.yaml
+- runFlow: ../subflows/pass-welcome-hero-if-shown.yaml
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 60000
+- takeScreenshot: 16-00-login-screen
+- tapOn:
+    text: "Forgot password.*"
+- extendedWaitUntil:
+    visible: "(?s).*(Reset|Forgot|Send|Email).*"
+    timeout: 15000
+- takeScreenshot: 16-01-forgot-password
+- tapOn:
+    text: "you@example.com"
+- inputText: ${RHOME_E2E_RESET_EMAIL}
+- hideKeyboard
+- tapOn:
+    text: "Send Reset Link"
+- extendedWaitUntil:
+    visible: "Check Your Email"
+    timeout: 15000
+- takeScreenshot: 16-02-reset-sent
+
+# Test rhome://auth/reset-password deep link while app is open
+- openLink: rhome://auth/reset-password
+- runFlow: ../subflows/confirm-open-rhome-link.yaml
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 16-03-reset-deeplink-warm
+
+# 2. Native Legal screens: Terms of Service and Privacy Policy (verify Dec 31, 2026)
+- launchApp:
+    clearState: false
+- runFlow: ../subflows/dismiss-system-dialogs.yaml
+- runFlow: ../subflows/pass-welcome-hero-if-shown.yaml
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 30000
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn:
+    text: "Terms"
+    optional: true
+- extendedWaitUntil:
+    visible: "(?s).*Terms of Service.*"
+    timeout: 15000
+    optional: true
+- takeScreenshot: 16-04-terms-dec31
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/scroll-to-login-footer.yaml
+- tapOn:
+    text: "Privacy"
+    optional: true
+- extendedWaitUntil:
+    visible: "(?s).*Privacy Policy.*"
+    timeout: 15000
+    optional: true
+- takeScreenshot: 16-05-privacy-dec31
+- runFlow: ../subflows/go-back.yaml
+
+# 3. Offer link deep link check (invalid test code, never redeems against real users)
+- openLink: rhome://offer/BATCH1231CHECK
+- runFlow: ../subflows/confirm-open-rhome-link.yaml
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 16-06-offer-deeplink
+
+# 4. Sign in as renter -> Places check -> Profile -> Sign Out confirmation
+- runFlow: ../subflows/sign-in-renter.yaml
+- runFlow: ../subflows/dismiss-browse-save.yaml
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 16-07-places-check
+- runFlow: ../subflows/open-account-drawer.yaml
+- tapOn:
+    id: "logo-drawer-profile"
+- extendedWaitUntil:
+    visible: "(?s).*(Settings & Support|Edit Profile|Profile|Sign Out).*"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Sign Out"
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: "Sign Out"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 16-08-signout-confirm
+- tapOn:
+    text: "Sign Out"
+    index: 1
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 16-09-after-signout

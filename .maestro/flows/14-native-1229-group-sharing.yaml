@@ -1,6 +1,7 @@
-{"appId": "com.rhome.app", "tags": ["verify1229", "full", "rerun1229"], "onFlowStart": [{"runFlow": "../subflows/dismiss-browse-save.yaml"}]}
+{"appId": "com.rhome.app", "tags": ["verify1229", "full", "rerun1229"], "onFlowStart": [{"runFlow": "../subflows/clear-stale-rhome-link.yaml"}, {"runFlow": "../subflows/dismiss-browse-save.yaml"}]}
 ---
 - {"runFlow": "../subflows/sign-in-renter.yaml"}
+- {"runFlow": "../subflows/clear-stale-rhome-link.yaml"}
 - {"runFlow": "../subflows/dismiss-browse-save.yaml"}
 - {"tapOn": {"text": "Places"}}
 - {"extendedWaitUntil": {"visible": {"id": "native-discover-filter-strip"}, "timeout": 30000}}
