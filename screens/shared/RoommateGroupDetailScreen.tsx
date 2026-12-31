@@ -197,7 +197,7 @@ export function RoommateGroupDetailView({ groupId: forcedId, onJoined }: { group
         onClose={() => setReport(false)}
         userName={group.name}
         type="group"
-        onReport={async (reason: any) => { try { if (user?.id) await reportGroup(user.id, groupId, reason); } catch { /* no-op */ } }}
+        onReport={async (reason: any) => { if (!(user?.id)) throw new Error('Sign in and pick what you are reporting, then try again.'); await reportGroup(user.id, groupId, reason); }}
       />
     </>
   );

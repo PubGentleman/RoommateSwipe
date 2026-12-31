@@ -181,9 +181,9 @@ describe('Fix 7: mobile /explore scroll + sort label sync', () => {
   });
   it('sort status text matches the selected chip', () => {
     const e = read('screens/web/WebExploreScreen.tsx');
-    expect(e).toContain('testID="explore-sort-status"');
-    expect(e).toContain("{fitSortOn ? 'Sorted by Fit' : sortMode === 'price_asc' ? 'Sorted by price: low to high' : sortMode === 'price_desc' ? 'Sorted by price: high to low' : 'Sorted by Newest'}");
-    expect(e).toContain('const on = !fitSortOn && sortMode === opt.key;');
+    // DES-66: the Sort dropdown label always shows the active sort, derived from fitSortOn/sortMode.
+    expect(e).toContain("const discoverSort: DiscoverSortKey = fitSortOn ? 'fit' : sortMode === 'price_asc' ? 'price_asc' : sortMode === 'price_desc' ? 'price_desc' : 'newest';");
+    expect(read('components/web/DiscoverPlacesLayout.tsx')).toContain("shortLabel ? label : 'Sort: ' + label");
   });
 });
 

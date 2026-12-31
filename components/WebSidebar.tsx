@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { SidebarPanelBody, SIDEBAR_NARROW_BREAKPOINT } from './web/SidebarPanel';
 import { webVar } from '../constants/webThemeVars';
+import { useDiscoverPlacesChrome } from './web/DiscoverPlacesLayout';
 
 export const SIDEBAR_WIDTH = 264;
 export const SIDEBAR_COLLAPSED_WIDTH = 264;
@@ -16,9 +17,10 @@ interface WebSidebarProps {
 
 // The logo image (WebBrandLogo) and the role badge (resolveAppRole(user)) now live in components/web/SidebarPanel.
 export function WebSidebar({ items, activeKey, onSelect }: WebSidebarProps) {
+  const placesChrome = useDiscoverPlacesChrome();
   if (Platform.OS !== 'web') return null;
   return (
-    <View style={[ss.sidebar, { width: SIDEBAR_WIDTH }]}>
+    <View style={[ss.sidebar, { width: SIDEBAR_WIDTH }, placesChrome && { top: 0 }]}>
       <SidebarPanelBody items={items} activeKey={activeKey} onSelect={onSelect} />
     </View>
   );
