@@ -65,7 +65,7 @@ export default function WebDownloadScreen() {
     <PublicBatch3Shell active="WebDownload">
       <B3Container>
         <View style={{ flexDirection: mobile ? 'column' : 'row', gap: 18, alignItems: mobile ? 'stretch' : 'center' }}>
-          <View style={{ flex: 1, gap: 16, minWidth: 0 }}>
+          <View style={mobile ? { flexShrink: 0, gap: 16, minWidth: 0 } : { flex: 1, gap: 16, minWidth: 0 }}>
             <B3Pill label="NYC only · 18+" tone="tint" />
             <B3Display>Get the Rhome app.</B3Display>
             <B3Lead>Use Rhome on the web today from any phone or computer. Want iOS and Android download links as soon as they open? Leave your email below.</B3Lead>
@@ -109,7 +109,7 @@ export default function WebDownloadScreen() {
               <B3Sub>We'll only email you with the App Store and Google Play links.</B3Sub>
             </B3Card>
           </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={mobile ? { flexShrink: 0, minWidth: 0 } : { flex: 1, minWidth: 0 }}>
             <B3PhotoBox photo={B3_PHOTOS.dinner} height={mobile ? 260 : 420} />
           </View>
         </View>
