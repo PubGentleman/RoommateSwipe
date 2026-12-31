@@ -13,7 +13,19 @@ const MISSING: Array<[string, string]> = [
 ];
 
 export default defineConfig({
-  plugins: [{
+  plugins: [
+    {
+      name: 'test-image-requires',
+      enforce: 'pre' as const,
+      transform(code: string, id: string) {
+        if (!/\.[jt]sx?$/.test(id) || !code.includes('assets/images/editorial/nyc-roommates-living-room.jpg')) return null;
+        return {
+          code: code.replace(/require\(['"][^'"]+\.(?:jpg|jpeg|png|webp|gif)['"]\)/g, '1'),
+          map: null,
+        };
+      },
+    },
+  {
     name: 'local-mocks',
     enforce: 'pre',
     async resolveId(source, importer) {
