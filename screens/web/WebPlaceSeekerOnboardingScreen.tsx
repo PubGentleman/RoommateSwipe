@@ -189,14 +189,10 @@ function WebRoomPlaceSeekerOnboardingScreen() {
     <WebPage bg={WAVE2_D3.canvas}>
       <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <View>
-          <Sub>Step {step + 1} of {STEPS.length}</Sub>
           <H1 style={{ marginTop: 4 }}>{STEPS[step]}</H1>
         </View>
 
-        <View style={{ height: 6, backgroundColor: C.bg3, borderRadius: 6, overflow: 'hidden' }}>
-          <View style={{ width: `${((step + 1) / STEPS.length) * 100}%`, height: 6, backgroundColor: C.primary }} />
-        </View>
-
+        <D3OnboardingProgress currentStep={4} totalSteps={6} stepName="NYC & budget" skippable={false} testID="batch2-step4-progress" />
         <Card>
           {step === 0 && (
             <View style={{ gap: 12 }}>

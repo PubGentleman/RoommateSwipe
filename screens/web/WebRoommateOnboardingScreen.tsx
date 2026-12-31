@@ -218,7 +218,6 @@ export default function WebRoommateOnboardingScreen() {
     <WebPage bg={WAVE2_D3.canvas}>
       <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <View>
-          <Sub>Step {visibleIndex + 1} of {VISIBLE_STEPS.length}</Sub>
           <D3OnboardingProgress
           currentStep={3}
           totalSteps={6}

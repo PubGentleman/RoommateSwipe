@@ -70,7 +70,6 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
         <View style={{ marginBottom: 14 }}>
           <D3OnboardingProgress currentStep={2} totalSteps={6} stepName="Photos & basics" skippable={false} testID="batch2-step2-progress" />
         </View>
-        <Progress done={prog.done} total={prog.total} pct={prog.pct} reduce={p.reduceMotion} onPayoff={onPayoff} />
         {!wide ? <View style={{ marginBottom: 16 }}>{preview}</View> : null}
         <View style={[s.row, !wide && { flexDirection: 'column' }]}>
           <View style={[s.main, wide && { maxWidth: 560 }]}>
