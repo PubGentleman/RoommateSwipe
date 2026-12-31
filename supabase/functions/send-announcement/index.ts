@@ -135,6 +135,15 @@ function makeStore(admin: any): Store {
         updated_at: new Date().toISOString(),
       }).eq('id', id);
     },
+    async getChannelFlags() {
+      const { data, error } = await admin
+        .from('app_feature_flags')
+        .select('key,value_type,value')
+        .in('key', ['announcement_email_ready', 'announcement_sms_enabled']);
+      if (error || !Array.isArray(data)) return { emailReady: false, smsEnabled: false };
+      const isOn = (k: string) => data.some((r: any) => r.key === k && r.value_type === 'boolean' && r.value === true);
+      return { emailReady: isOn('announcement_email_ready'), smsEnabled: isOn('announcement_sms_enabled') };
+    },
   };
 }
 

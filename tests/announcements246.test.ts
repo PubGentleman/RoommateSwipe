@@ -269,6 +269,45 @@ describe('CTO-246 step 2 sender rules', () => {
     expect(res.notes).toContain('SMS_DEFERRED_QUIET_HOURS');
   });
 
+  it('server-side channel flags off: never claims or sends email or SMS', async () => {
+    const w = makeWorld({ channels: ['email', 'sms'] });
+    w.add('ok', 'ok@example.com', {}, consented);
+    const claimSpy = vi.spyOn(w.store, 'claim');
+    w.store.getChannelFlags = async () => ({ emailReady: false, smsEnabled: false });
+    const f = vi.fn();
+    const res = await processAnnouncement('a1', {
+      store: w.store,
+      env: { ...smsEnv, RESEND_API_KEY: 'k' },
+      fetch: f as any,
+      postalAddress: ADDR,
+      now: () => noon,
+    });
+    expect(claimSpy).not.toHaveBeenCalled();
+    expect(f).not.toHaveBeenCalled();
+    expect(res.notes).toContain('EMAIL_FLAG_OFF');
+    expect(res.notes).toContain('SMS_FLAG_OFF');
+    expect(w.rows.every((r) => r.status === 'queued')).toBe(true);
+  });
+
+  it('channel flag read failure fails closed for email and SMS', async () => {
+    const w = makeWorld({ channels: ['email', 'sms'] });
+    w.add('ok', 'ok@example.com', {}, consented);
+    const claimSpy = vi.spyOn(w.store, 'claim');
+    w.store.getChannelFlags = async () => { throw new Error('db down'); };
+    const f = vi.fn();
+    const res = await processAnnouncement('a1', {
+      store: w.store,
+      env: { ...smsEnv, RESEND_API_KEY: 'k' },
+      fetch: f as any,
+      postalAddress: ADDR,
+      now: () => noon,
+    });
+    expect(claimSpy).not.toHaveBeenCalled();
+    expect(f).not.toHaveBeenCalled();
+    expect(res.notes).toContain('EMAIL_FLAG_OFF');
+    expect(res.notes).toContain('SMS_FLAG_OFF');
+  });
+
   it('email button only links to rhomeapp.io', async () => {
     const { safeCtaUrl } = await import('../supabase/functions/_shared/announcementSender');
     expect(safeCtaUrl('rhomeapp.io/places')).toBe('https://rhomeapp.io/places');

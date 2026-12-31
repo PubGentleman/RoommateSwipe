@@ -108,6 +108,8 @@ export interface Store {
   countOpen(announcementId: string): Promise<number>;
   markSent(announcementId: string): Promise<void>;
   refreshCounts(announcementId: string): Promise<void>;
+  /** Reads announcement_email_ready and announcement_sms_enabled from app_feature_flags (fail closed). */
+  getChannelFlags?(): Promise<{ emailReady: boolean; smsEnabled: boolean }>;
 }
 
 export function isTestEmail(email: string | null | undefined): boolean {
@@ -386,6 +388,15 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
     };
   };
 
+  let channelFlags = { emailReady: true, smsEnabled: true };
+  if (store.getChannelFlags) {
+    try {
+      channelFlags = await store.getChannelFlags();
+    } catch {
+      channelFlags = { emailReady: false, smsEnabled: false };
+    }
+  }
+
   let hold = false;
   for (let batch = 0; batch < maxBatches && !hold; batch++) {
     let claimedAny = false;
@@ -411,7 +422,9 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
     }
 
     // ---- email
-    if (a.channels.includes('email')) {
+    if (a.channels.includes('email') && !channelFlags.emailReady) {
+      res.notes.push('EMAIL_FLAG_OFF');
+    } else if (a.channels.includes('email')) {
       const ds = await store.claim(a.id, 'email', RESEND_BATCH_MAX);
       if (ds.length) {
         claimedAny = true;
@@ -548,7 +561,9 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
     // ---- sms (Phase B, disabled by default). Behind ANNOUNCEMENT_SMS_ENABLED.
     // TODO(CTO-246 SMS): inbound STOP/HELP handling is a Twilio webhook, also behind the SMS flag. Not built yet.
     // TODO(CTO-246 SMS): drain public.marketing_sms_outbox welcome texts (SMS_WELCOME_TEXT) under the same flag and window.
-    if (a.channels.includes('sms')) {
+    if (a.channels.includes('sms') && !channelFlags.smsEnabled) {
+      res.notes.push('SMS_FLAG_OFF');
+    } else if (a.channels.includes('sms')) {
       const ds = await store.claim(a.id, 'sms', CLAIM_BATCH);
       if (ds.length) {
         claimedAny = true;
