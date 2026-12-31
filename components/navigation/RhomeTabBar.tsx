@@ -1,3 +1,6 @@
+import { readSafeAreaBottom } from './glassTabBarWeb';
+import { BlurView } from 'expo-blur';
+import { glassBottomDistance } from './glassTabBarLayout';
 /**
  * Rhome glass tab bar — labeled glass capsule (Designer spec "FINAL · Labeled glass bar", Dec 30 2026).
  *
@@ -48,6 +51,9 @@ export interface RhomeTabBarProps {
   testID?: string;
   /** Hide the bar (keyboard open). It is also removed from hit testing and keyboard focus. */
   hidden?: boolean;
+  /** Normal-flow placement on web and native (Pi feed). */
+  inline?: boolean;
+  bottomInset?: number;
 }
 
 const STYLE_ID = 'rhome-glass-tabbar-css';
@@ -57,6 +63,8 @@ export const GLASS_TABBAR_CSS = `
  --fg:#111111;--tint:rgba(255,255,255,.70);--solid:#FFFFFF;--highlight:rgba(17,17,17,.09);--press:rgba(17,17,17,.14);
  --edge:rgba(17,17,17,.13);--inner-edge:rgba(255,255,255,.72);
  --shadow:0 4px 16px rgba(17,17,17,.12),0 1px 3px rgba(17,17,17,.08);--ring:rgba(255,255,255,.95);}
+[data-rgt~="inline"]{position:relative;bottom:auto;}
+[data-rgt~="inline"] [data-rgt~="bar"]{margin:0 auto;}
 [data-rgt~="layer"][data-rgt~="dark"]{--fg:#FFFFFF;--tint:rgba(17,17,17,.76);--solid:#1C1C1C;--highlight:rgba(255,255,255,.13);--press:rgba(255,255,255,.18);
  --edge:rgba(255,255,255,.22);--inner-edge:rgba(255,255,255,.10);--shadow:0 6px 20px rgba(0,0,0,.32);--ring:rgba(17,17,17,.95);}
 [data-rgt~="bar"]{position:relative;margin:0 auto max(12px, env(safe-area-inset-bottom, 0px));height:70px;pointer-events:auto;color:var(--fg);
@@ -146,7 +154,7 @@ const web = Platform.OS === 'web';
 const ds = (...names: Array<string | false | null | undefined>) =>
   web ? ({ dataSet: { rgt: names.filter(Boolean).join(' ') } } as any) : {};
 
-export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = false }: RhomeTabBarProps) {
+export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = false, inline = false, bottomInset = 0 }: RhomeTabBarProps) {
   const { width: winW } = useWindowDimensions();
   const [layerW, setLayerW] = useState(winW);
   const mounted = useRef(false);
@@ -188,7 +196,7 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (!web) return null;
+  if (!web && !inline) return null;
 
   const sliderW = selectedIndex >= 0 ? layout.widths[selectedIndex] - 4 : 0;
   const sliderX = selectedIndex >= 0 ? layout.xs[selectedIndex] + (layout.widths[selectedIndex] - sliderW) / 2 : 0;
@@ -196,8 +204,10 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
 
   return (
     <View
-      {...ds('layer', dark && 'dark', narrow && 'narrow', hidden && 'hidden')}
-      style={{ position: 'fixed' as any, left: 0, right: 0, bottom: 0, zIndex: 320, pointerEvents: 'none' }}
+      {...ds('layer', inline && 'inline', dark && 'dark', narrow && 'narrow', hidden && 'hidden')}
+      style={inline
+        ? { position: 'relative' as any, zIndex: 320, flexShrink: 0, paddingTop: 10, paddingBottom: glassBottomDistance(web ? readSafeAreaBottom() : bottomInset), pointerEvents: 'none' }
+        : { position: 'fixed' as any, left: 0, right: 0, bottom: 0, zIndex: 320, pointerEvents: 'none' }}
       accessibilityRole={'navigation' as any}
       accessibilityLabel={accessibilityLabel}
       {...(web ? ({ role: 'navigation', 'aria-label': accessibilityLabel, 'aria-hidden': hidden ? true : undefined } as any) : {})}
@@ -207,14 +217,16 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
         if (w && Math.abs(w - layerW) > 0.5) setLayerW(w);
       }}
     >
-      <View {...ds('bar')} style={{ width: layout.barWidth, height: GLASS_LABELED.height, alignSelf: 'center', pointerEvents: hidden ? 'none' : 'auto' }} {...(web ? ({ 'data-rhome-glass-bar': '1' } as any) : {})}>
-        <View {...ds('glass')} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 999 }} />
-        <View {...ds('row')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }}>
+      <View {...ds('bar')} style={{ width: layout.barWidth, height: GLASS_LABELED.height, ...(!web ? { borderRadius: 35, backgroundColor: dark ? 'rgba(28,28,28,0.76)' : 'rgba(255,255,255,0.70)', shadowColor: '#111111', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 } : {}), alignSelf: 'center', pointerEvents: hidden ? 'none' : 'auto' }} {...(web ? ({ 'data-rhome-glass-bar': '1' } as any) : {})}>
+        <View {...ds('glass')} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 999, ...(!web ? { overflow: 'hidden' as const, borderWidth: 0.75, borderColor: dark ? 'rgba(255,255,255,0.13)' : 'rgba(17,17,17,0.13)' } : {}) }}>
+          {!web && Platform.OS === 'ios' ? <BlurView intensity={60} tint={dark ? 'dark' : 'light'} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+        </View>
+        <View {...ds('row')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row', ...(!web ? { paddingHorizontal: layout.pad } : {}) }}>
           {selectedIndex >= 0 ? (
             <View
               {...ds('slider')}
               pointerEvents="none"
-              style={{ position: 'absolute', left: 0, top: 4, height: 62, width: sliderW, borderRadius: 999, transform: [{ translateX: sliderX }] }}
+              style={{ position: 'absolute', left: 0, top: 4, height: 62, width: sliderW, borderRadius: 999, ...(!web ? { backgroundColor: dark ? 'rgba(255,255,255,0.13)' : 'rgba(17,17,17,0.09)' } : {}), transform: [{ translateX: sliderX }] }}
             />
           ) : null}
           {items.map((item, i) => {
@@ -239,7 +251,7 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
                       onFocus: () => setSuppressTip(false),
                     } as any)
                   : {})}
-                style={{ width: layout.widths[i], height: '100%' as any, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: layout.widths[i], height: '100%' as any, alignItems: 'center', justifyContent: 'center', ...(!web ? { gap: 2 } : {}) }}
               >
                 <View {...ds('press')} pointerEvents="none" />
                 <View {...ds('icon')} style={{ width: 26, height: 26 }}>
@@ -247,10 +259,10 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
                     {...ds('glyph', popKey === item.key && 'pop')}
                     style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: shift ? [{ translateX: shift }] : undefined }}
                   >
-                    <View {...ds('outline')} style={{ position: 'absolute', top: 0, left: 0, width: 26, height: 26 }}>
+                    <View {...ds('outline')} style={{ position: 'absolute', top: 0, left: 0, width: 26, height: 26, ...(!web ? { opacity: item.selected ? 0 : 1 } : {}) }}>
                       <Glyph name={item.icon} solid={false} color={fg} />
                     </View>
-                    <View {...ds('solid')} style={{ position: 'absolute', top: 0, left: 0, width: 26, height: 26 }}>
+                    <View {...ds('solid')} style={{ position: 'absolute', top: 0, left: 0, width: 26, height: 26, ...(!web ? { opacity: item.selected ? 1 : 0 } : {}) }}>
                       <Glyph name={item.icon} solid color={fg} />
                     </View>
                   </View>
@@ -262,7 +274,7 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
                       accessibilityElementsHidden
                       importantForAccessibility="no-hide-descendants"
                       {...(web ? ({ 'aria-hidden': true, 'data-rgt-badge': badge } as any) : {})}
-                      style={{ position: 'absolute', top: -7, left: glassBadgeLeft(badge) }}
+                      style={{ position: 'absolute', top: -7, left: glassBadgeLeft(badge), ...(!web ? { zIndex: 5, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center' as const, justifyContent: 'center' as const } : {}) }}
                     >
                       <Text style={{ color: '#111111', fontSize: 14, lineHeight: 16, fontWeight: '700', fontFamily: 'Inter, system-ui, sans-serif' }}>{badge}</Text>
                     </View>
@@ -271,13 +283,13 @@ export function RhomeTabBar({ items, accessibilityLabel, dark, testID, hidden = 
                 <Text
                   {...ds('label')}
                   numberOfLines={1}
-                  style={{ fontSize: 14, lineHeight: 18, fontWeight: item.selected ? '700' : '500', color: fg, fontFamily: 'Inter, system-ui, sans-serif' }}
+                  style={{ fontSize: 14, lineHeight: 18, fontWeight: item.selected ? '700' : '500', color: fg, fontFamily: web ? 'Inter, system-ui, sans-serif' : 'Inter-Regular', ...(!web && narrow ? { letterSpacing: -0.2 } : {}) }}
                 >
                   {item.label}
                 </Text>
-                <View {...ds('tooltip')} pointerEvents="none" {...(web ? ({ 'aria-hidden': true } as any) : {})}>
+                {web ? <View {...ds('tooltip')} pointerEvents="none" {...(web ? ({ 'aria-hidden': true } as any) : {})}>
                   <Text style={{ color: dark ? '#111111' : '#FFFFFF', fontSize: 14, lineHeight: 18, fontWeight: '600' }}>{item.label}</Text>
-                </View>
+                </View> : null}
               </Pressable>
             );
           })}
