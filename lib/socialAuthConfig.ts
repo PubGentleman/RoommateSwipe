@@ -118,7 +118,7 @@ export function isSocialProvider(p: unknown): p is SocialProvider {
 // ---------------------------------------------------------------------------
 
 /** Public OAuth Web client ID (not a secret). */
-export const GOOGLE_WEB_CLIENT_ID_FALLBACK = '646977168344-pg6c04lad1o6oqi27gtno0m8s31jjrtq.apps.googleusercontent.com';
+export const GOOGLE_WEB_CLIENT_ID_FALLBACK = '800528845526-2tkk2jnnl7u6pdgrj6aj8sr16l04ab71.apps.googleusercontent.com';
 
 export function googleWebClientId(envValue: string | undefined | null): string {
   const v = String(envValue ?? '').trim();
