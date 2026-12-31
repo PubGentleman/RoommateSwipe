@@ -232,7 +232,7 @@ export default function WebRoommateOnboardingScreen() {
           
         </View>
 
-        <Card>
+        <Card style={{ gap: 20 }}>
           {true && (
             <View style={{ gap: 12 }}>
               <H3>Monthly budget (USD)</H3>
