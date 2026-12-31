@@ -1,3 +1,4 @@
+import { RoleSwitchOverlayHost } from '../components/navigation/RhomeAccountDrawer';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -453,7 +454,7 @@ const MemoCustomTabBar = React.memo(CustomTabBar);
 
 export const RenterTabNavigator = () => {
   const { user } = useAuth();
-  const isDesktop = useIsDesktop();
+  const isDesktop = useIsWideDesktop();
   const isWideDesktop = useIsWideDesktop();
   const { width } = useWindowDimensions();
   const searchType = user?.profileData?.apartment_search_type;
@@ -500,6 +501,7 @@ export const RenterTabNavigator = () => {
 
   return (
     <TabSidebarProvider active={isDesktop}>
+    <RoleSwitchOverlayHost />
     <TabBarVisibilityProvider>
     <View style={{ flex: 1 }}>
     {isDesktop ? <MarketplaceTopBar /> : null}

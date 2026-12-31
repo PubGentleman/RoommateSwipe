@@ -204,12 +204,12 @@ const s = StyleSheet.create({
   padded: { padding: 32 },
 });
 
-export const SIDEBAR_OFFSET = 240;
+export const SIDEBAR_OFFSET = 264;
 /** @deprecated use useSidebarInsets(): kept for callers that only need the wide-screen offset. */
 export function useSidebarOffset() {
   if (Platform.OS !== 'web') return 0;
   if (typeof window === 'undefined') return SIDEBAR_OFFSET;
-  return window.innerWidth >= 768 ? SIDEBAR_OFFSET : 0;
+  return window.innerWidth >= 1024 ? SIDEBAR_OFFSET : 0;
 }
 const AGENT_NAV_ITEMS = [
   { key: 'WebAgentGroups', label: 'Groups' },

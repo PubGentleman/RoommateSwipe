@@ -3,8 +3,8 @@ import { View, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { SidebarPanelBody, SIDEBAR_NARROW_BREAKPOINT } from './web/SidebarPanel';
 import { webVar } from '../constants/webThemeVars';
 
-export const SIDEBAR_WIDTH = 240;
-export const SIDEBAR_COLLAPSED_WIDTH = 240;
+export const SIDEBAR_WIDTH = 264;
+export const SIDEBAR_COLLAPSED_WIDTH = 264;
 
 interface NavItem { key: string; icon: string; label: string }
 
@@ -34,7 +34,7 @@ export function WebSidebarLayout({ children }: { children: React.ReactNode }) {
 const ss = StyleSheet.create({
   sidebar: {
     position: 'fixed' as any,
-    top: 64,
+    top: 0,
     left: 0,
     bottom: 0,
     backgroundColor: webVar('bg'),
