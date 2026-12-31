@@ -1,3 +1,4 @@
+import { useNativeDeckTabBar } from '../components/deck/DeckFit';
 import React, { useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -300,6 +301,7 @@ type HostBarProps = BottomTabBarProps & { order?: readonly string[] };
 function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProps) {
   const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const onDeckTabLayout = useNativeDeckTabBar('host', insets.bottom);
   const { unreadCount, unreadMessageCount } = useNotificationContext();
   const visibility = useTabBarVisibility();
 
@@ -314,7 +316,7 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
   }
 
   return (
-    <Animated.View style={[hostTabStyles.wrapper, { paddingBottom: insets.bottom }, animatedStyle]}>
+    <Animated.View onLayout={onDeckTabLayout} style={[hostTabStyles.wrapper, { paddingBottom: insets.bottom }, animatedStyle]}>
       {Platform.OS === 'ios' ? (
         <BlurView intensity={90} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
       ) : (

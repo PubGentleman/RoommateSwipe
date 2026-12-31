@@ -1,3 +1,4 @@
+import { DeckFit, DeckFitDisabled } from './DeckFit';
 import { DeckKeyboardHint } from './DeckHeader';
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
@@ -159,7 +160,7 @@ export function RenterGroupDeckCard(p: RenterGroupDeckCardProps) {
   };
 
   return (
-    <>
+    <DeckFit>
       {p.group ? (
         (() => { const card = (<>          <GroupCard
             key={g.id}
@@ -198,7 +199,7 @@ export function RenterGroupDeckCard(p: RenterGroupDeckCardProps) {
         </>
       ) : null}
 
-      <DeckProfilePanel
+      <DeckFitDisabled><DeckProfilePanel
         visible={!!selected}
         title={detail.name || 'Group'}
         onClose={close}
@@ -257,9 +258,9 @@ export function RenterGroupDeckCard(p: RenterGroupDeckCardProps) {
             <Text style={[deckPanelStyles.heading, { color: '#C62F28' }]}>Open group page</Text>
           </Pressable>
         ) : null}
-      </DeckProfilePanel>
+      </DeckProfilePanel></DeckFitDisabled>
       {!selected ? composer : null}
-    </>
+    </DeckFit>
   );
 }
 

@@ -1,3 +1,4 @@
+import { DeckFit, DeckScrollView } from '../deck/DeckFit';
 import { DeckToastMessage } from '../deck/DeckToast';
 import { HostDeckControls, HostDeckSelectListing, DeckPageHeader, DeckKeyboardHint } from '../deck/DeckHeader';
 import { HostGroupGenderList } from '../../components/HostRenterGender';
@@ -722,7 +723,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
   }));
 
   const deckColumn = (
-    <View style={[st.deckCol, isDesktop && st.deckColDesktop]}>
+    <DeckFit role="host" style={[st.deckCol, isDesktop && st.deckColDesktop]}>
       <DeckPageHeader title="Groups" />
       <HostDeckControls
         title={selectedListing ? selectedListing.title : 'All my listings'}
@@ -828,7 +829,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           <DeckKeyboardHint kind="group" />
         </>
       ) : null}
-    </View>
+    </DeckFit>
   );
 
   const rightRail = isDesktop ? (
@@ -964,7 +965,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
 
   return (
     <View style={st.page}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}>
+      <DeckScrollView role="host" style={{ flex: 1 }} contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}>
           {likeError ? <DeckToastMessage message={likeError} testID="host-groups-like-error" /> : null}
         <View style={isDesktop ? st.desktopSplit : undefined}>
           <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>
@@ -972,7 +973,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
           </View>
           {rightRail}
         </View>
-      </ScrollView>
+      </DeckScrollView>
 
       <HostDeckSelectListing
         visible={pickerOpen}

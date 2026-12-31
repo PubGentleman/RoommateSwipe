@@ -1,3 +1,4 @@
+import { DeckFitDisabled } from './DeckFit';
 import { DeckToast, DeckToastProfileContext } from './DeckToast';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -232,11 +233,11 @@ export function DeckProfilePanel({ visible, title, onClose, bookmark, menuItems,
           <DeckProfileHeader key={title} title={title} bookmark={bookmark} menuItems={menuItems} onClose={onClose} menuTestID={testID + '-more'} />
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>{children}</ScrollView>
           {footer ? (
-            <DeckToastProfileContext.Provider value={true}>
+            <DeckFitDisabled><DeckToastProfileContext.Provider value={true}>
             <View style={s.footer} testID={testID + '-footer'}>
               {React.isValidElement(footer) ? footer : <DeckActionRow buttonSize={DECK_PROFILE_BUTTON_SIZE} {...(footer as DeckActionRowProps)} style={{ marginTop: 0 }} />}
             </View>
-            </DeckToastProfileContext.Provider>
+            </DeckToastProfileContext.Provider></DeckFitDisabled>
           ) : null}
           {overlay}
         </View>

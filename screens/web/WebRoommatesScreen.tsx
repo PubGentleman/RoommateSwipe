@@ -1,3 +1,4 @@
+import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
 import { DeckPageHeader } from '../../components/deck/DeckHeader';
 import { supabase } from '../../lib/supabase';
 import { BoostedBadge } from '../../components/boost/BoostKit';
@@ -1058,7 +1059,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   return (
     <Wrap>
       <RenterGateArea reason="roommate_swipe" mode="blur">
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: viewMode === 'swipe' && width < 768 ? 12 : 48 }}>
+      <DeckScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: viewMode === 'swipe' && width < 768 ? 12 : 48 }}>
       {!embedded && !mobileDeck && Platform.OS === 'web' && width >= 1024 && viewMode === 'swipe' ? (
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%', paddingHorizontal: 24 }}>
           {cards.length > 0 ? (
@@ -1387,7 +1388,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </DeckScrollView>
       <ReportBlockSheet
         visible={!!reportTarget}
         onClose={() => setReportTarget(null)}

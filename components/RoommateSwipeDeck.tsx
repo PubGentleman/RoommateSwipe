@@ -1,3 +1,4 @@
+import { DeckFit } from './deck/DeckFit';
 import { DeckKeyboardHint } from './deck/DeckHeader';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Animated, PanResponder, Easing } from 'react-native';
@@ -246,7 +247,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   const webCursor = IS_WEB ? ({ cursor: dragging ? 'grabbing' : 'grab', userSelect: dragging ? 'none' : 'auto', touchAction: 'pan-y' } as any) : null;
 
   return (
-    <View style={st.wrap} testID={testID}>
+    <DeckFit style={st.wrap} testID={testID}>
       {dragging && hudLine ? <Text style={st.dragLine} testID="roommate-swipe-drag-signal">{hudLine}</Text> : null}
 
       <View style={st.stage}>
@@ -282,7 +283,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
       <DeckHelperLine />
       <DeckKeyboardHint />
       {renderProfile?.()}
-    </View>
+    </DeckFit>
   );
 }
 
