@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { PrivateRNImage as Image } from '../PrivateImage';
 import { HOST_D3 } from '../../utils/hostTabsD3';
@@ -134,6 +134,66 @@ export function HostDeckSelectListing({
           </ScrollView>
         </Pressable>
       </Pressable>
+    </Modal>
+  );
+}
+
+
+export function RenterGroupsFilterButton({ activeFilterCount, onPress }: { activeFilterCount: number; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button"
+      accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
+      testID="renter-groups-filter-btn"
+      style={[st.listingPill, activeFilterCount > 0 && { borderColor: HOST_D3.coral }]}>
+      <Feather name="sliders" size={18} color={HOST_D3.ink} />
+      <Text style={[st.listingPillTitle, { flex: 1 }]} numberOfLines={1}>
+        {activeFilterCount > 0 ? 'Filters (' + activeFilterCount + ')' : 'Filters'}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function RenterGroupsCompactHeader({ activeFilterCount, onOpenFilters, onOpenShortlist, shortlistCount }: {
+  activeFilterCount: number; onOpenFilters: () => void; onOpenShortlist: () => void; shortlistCount: number;
+}) {
+  return (
+    <View style={[st.selectorRow, { marginBottom: 8 }]} testID="renter-groups-compact-header">
+      <RenterGroupsFilterButton activeFilterCount={activeFilterCount} onPress={onOpenFilters} />
+      <Pressable onPress={onOpenShortlist} accessibilityRole="button" accessibilityLabel={'Shortlist (' + shortlistCount + ')'}
+        testID="renter-groups-shortlist-chip" style={st.shortlistChip}>
+        <Text style={st.shortlistChipText} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function RenterGroupsFilterSheet({ visible, onClose, onReset, children }: {
+  visible: boolean; onClose: () => void; onReset: () => void; children: React.ReactNode;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={[st.modalBackdrop, { justifyContent: 'flex-end', padding: 0 }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close filters" />
+          <View style={[st.modalSheet, { maxWidth: 560, width: '100%', alignSelf: 'center', maxHeight: '90%', padding: 16 }]}
+            accessibilityViewIsModal testID="renter-groups-filter-sheet">
+            <Text style={st.modalTitle} accessibilityRole="header">Filter groups</Text>
+            <ScrollView style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+              {children}
+            </ScrollView>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+              <Pressable accessibilityRole="button" onPress={onReset}
+                style={{ flex: 1, minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: HOST_D3.border, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>Reset</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={onClose} testID="renter-groups-filter-apply"
+                style={{ flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: HOST_D3.coral, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#111111' }}>Apply</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
