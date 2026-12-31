@@ -9,8 +9,6 @@ import {
   orderSwipeDeck,
   extractSmartMatchSignals,
   dragSignalLine,
-  parseSwipeView,
-  DEFAULT_SWIPE_VIEW,
 } from '../utils/roommateSwipe';
 
 describe('roommate swipe decision logic', () => {
@@ -87,12 +85,6 @@ describe('desktop click-or-drag + button/keyboard fallback', () => {
     expect(keyboardSwipeAction('Enter', { tagName: 'BODY' })).toBeNull();
   });
 
-  it('defaults to Swipe view and remembers List', () => {
-    expect(DEFAULT_SWIPE_VIEW).toBe('swipe');
-    expect(parseSwipeView(null)).toBe('swipe');
-    expect(parseSwipeView('list')).toBe('list');
-    expect(parseSwipeView('garbage')).toBe('swipe');
-  });
 });
 
 describe('smart ranking deck order and signal extraction', () => {

@@ -91,13 +91,6 @@ export function keyboardSwipeAction(
   return null;
 }
 
-export type SwipeViewMode = 'swipe' | 'list';
-export const DEFAULT_SWIPE_VIEW: SwipeViewMode = 'swipe';
-
-export function parseSwipeView(raw: string | null | undefined): SwipeViewMode {
-  return raw === 'list' ? 'list' : DEFAULT_SWIPE_VIEW;
-}
-
 export interface RankableDeckCard {
   id: string;
   /** Position in the getSwipeDeck result (smart ranked order: ranker, boost rotation, exploration slots). */

@@ -85,11 +85,11 @@ describe('photo swipe wiring on all four surfaces', () => {
 describe('match percentage on roommate cards and detail', () => {
   it('web roommate card shows the match pill on the front photo', () => {
     const web = read('screens/web/WebRoommatesScreen.tsx');
-    expect(web).toContain("testID={'roommate-match-' + c.id}");
-    expect(web).toContain('s.cardPhotoMatch');
-    expect(web).toContain('{c.match}% Match');
-    expect(web).toContain('>New</Text>');
-    expect(web).toContain('c.matchKnown');
+    expect(web).toContain('match={c.match > 0 && c.matchKnown ? c.match : null}');
+    expect(web).toContain("matchLabel={c.match > 0 && !c.matchKnown ? 'New' : undefined}");
+    const shared = read('components/deck/UnifiedCards.tsx');
+    expect(shared).toContain('<Top match={p.match} matchLabel={p.matchLabel} idChecked={p.idChecked} />');
+    expect(shared).toContain("Math.round(Number(match)) + '% match'");
   });
 
   it('mobile roommate deck can show the match pill on the photo', () => {
@@ -158,11 +158,13 @@ describe('roommate swipe deck auto-loop', () => {
 });
 
 describe('roommate swipe chrome', () => {
-  it('hides the results count and sort dropdown in swipe view, and keeps a Filters button', () => {
+  it('uses only the card deck, without list view, sorting or a view toggle, and keeps a Filters button', () => {
     const web = read('screens/web/WebRoommatesScreen.tsx');
-    expect(web).toContain("{viewMode === 'swipe' ? null : (");
-    expect(web).toContain('Showing <Text');
-    expect(web).toContain('Sort by:');
+    expect(web).toContain('<RoommateSwipeDeck');
+    expect(web).not.toContain('roommate-view-toggle');
+    expect(web).not.toContain('@rhome/roommate_view');
+    expect(web).not.toContain('Sort by:');
+    expect(web).not.toContain('Load More Roommates');
     expect(web).toContain('More Filters');
   });
 

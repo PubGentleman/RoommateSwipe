@@ -58,7 +58,7 @@ import { listMySentSuperMessages } from '../../services/superMessageService';
 import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { cleanlinessWord, noiseWord, isRedundantLookingFor } from '../../utils/roommateCardLabels';
-import { orderSwipeDeck, piOrderSwipeDeck, parseSwipeView, deckLoopCandidates, DECK_LOOP_NOTE, shuffleDeckRestart, applyRestartOrder, type SwipeViewMode } from '../../utils/roommateSwipe';
+import { orderSwipeDeck, piOrderSwipeDeck, deckLoopCandidates, DECK_LOOP_NOTE, shuffleDeckRestart, applyRestartOrder } from '../../utils/roommateSwipe';
 import { loadPiSkipSignals, persistPiSwipeSignal, type PiSwipeSignal } from '../../utils/piMatchmaker';
 import { WebProfileCompletionPrompt } from '../../components/web/WebProfileCompletionPrompt';
 import { useWebProfileGate } from '../../components/web/WebFeatureGateModal';
@@ -225,7 +225,6 @@ function matchTone(score: number): { bg: string; fg: string } {
   return { bg: palette.red, fg: palette.white };
 }
 
-type SortKey = 'match' | 'budget_low' | 'budget_high' | 'recent';
 type MoveInWindow = 'any' | '30' | '60' | '90';
 const MOVE_IN_LABELS: Record<MoveInWindow, string> = {
   any: 'Move-in',
@@ -233,7 +232,6 @@ const MOVE_IN_LABELS: Record<MoveInWindow, string> = {
   '60': 'Within 60 days',
   '90': 'Within 90 days',
 };
-const MOVE_IN_NEXT: Record<MoveInWindow, MoveInWindow> = { any: '30', '30': '60', '60': '90', '90': 'any' };
 
 const PAGE_SIZE = 12;
 
@@ -245,7 +243,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const { user, applyLocalProfileData } = useAuth();
   const { guard: guardProfileGate, gateModal } = useWebProfileGate();
   const { width } = useWindowDimensions();
-  const cols = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
 
   const [cards, setCards] = useState<RoommateCard[]>([]);
   // CTO-66: live profile boosts from the server, for placement and the Boosted badge.
@@ -268,7 +265,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     if (named) { setManualBrowseCity(named); citySearchRef.current = true; }
     else if (citySearchRef.current) { setManualBrowseCity(undefined); citySearchRef.current = false; }
   };
-  const [sort, setSort] = useState<SortKey>('match');
   const [neighborhood, setNeighborhood] = useState<string>('');
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
   const [moveInWindow, setMoveInWindow] = useState<MoveInWindow>('any');
@@ -314,7 +310,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     });
     return () => { cancelled = true; };
   }, [user?.id, cards, genderPref]);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set()); // passed or blocked this session
   // Last like/pass this session, for Undo (server: undo_last_swipe, draft 80).
@@ -347,7 +342,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       // CTO-230: opening on an empty unseen deck starts a restart, in a new random order.
       if (meta.looped && (data || []).length > 0) { if (!restartOrderRef.current) startRestart(data as { id: string }[]); }
       else if (!(meta.looped)) { restartOrderRef.current = null; setRestartOrderIds(null); }
-      setVisibleCount(PAGE_SIZE);
     } catch (e: any) {
       if (seq !== loadSeqRef.current) return;
       if (isInvalidAuthError(e)) {
@@ -417,16 +411,12 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       }
       return true;
     });
-    if (sort === 'match') {
-      // CTO-66: keep the smart deck order from getSwipeDeck (Pi rerank included) instead of re-sorting by score,
-      // then place boosted profiles after it, capped at ~1 in 3 slots. Scores are not changed.
-      list = promotePriority(list, (c) => !!c.priority && !c.boosted);
-      list = placeBoostedFairly(list, (c) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '');
-    }
-    else if (sort === 'budget_low') list = [...list].sort((a, b) => (a.budgetMin || 0) - (b.budgetMin || 0));
-    else if (sort === 'budget_high') list = [...list].sort((a, b) => (b.budgetMax || 0) - (a.budgetMax || 0));
+    // CTO-66: keep the smart deck order from getSwipeDeck (Pi rerank included) instead of re-sorting by score,
+    // then place boosted profiles after it, capped at ~1 in 3 slots. Scores are not changed.
+    list = promotePriority(list, (c) => !!c.priority && !c.boosted);
+    list = placeBoostedFairly(list, (c) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '');
     return list;
-  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, sort, petFilters, scheduleFilters, browseCity, genderAllowedIds, liveBoosts, user?.id]);
+  }, [cards, search, neighborhood, maxBudget, moveInWindow, verifiedOnly, verifiedFilterAllowed, verificationStatuses, withPhotoOnly, budgetCap, petFilters, scheduleFilters, browseCity, genderAllowedIds, liveBoosts, user?.id]);
 
   const advancedActiveCount =
     (verifiedOnly ? 1 : 0) +
@@ -434,7 +424,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     (budgetCap ? 1 : 0) +
     petFilters.length + scheduleFilters.length + (genderPref !== 'any' ? 1 : 0);
 
-  const visible = filtered.filter((c) => !hiddenIds.has(c.id)).slice(0, visibleCount);
+  const visible = filtered.filter((c) => !hiddenIds.has(c.id)).slice(0, PAGE_SIZE);
   // CTO-66: record profile-card views for the cards on screen (server keeps one per viewer per person per ET day).
   const visibleIdsKey = visible.map((c) => c.id).join(',');
   useEffect(() => {
@@ -443,12 +433,10 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       if (id && id !== user.id) recordProfileCardView(id).catch(() => {});
     }
   }, [user?.id, visibleIdsKey]);
-  const hasMore = filtered.length > visibleCount;
 
   const clearFilters = () => {
     setSearch(''); if (citySearchRef.current) { setManualBrowseCity(undefined); citySearchRef.current = false; } setNeighborhood(''); setMaxBudget(null); setMoveInWindow('any');
     setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); setPetFilters([]); setScheduleFilters([]); void handleGenderPrefChange('any');
-    setSort('match'); setVisibleCount(PAGE_SIZE);
   };
 
   const onView = (c: RoommateCard) => {
@@ -526,11 +514,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     setSuperTarget(c);
   };
 
-  // Roommate card swipe deck (Dec 27): Swipe view by default, List keeps the full grid.
-  const [storedViewMode, setViewMode] = useState<SwipeViewMode>('swipe');
-  // List view is retained for desktop and is on hold on mobile.
+  // Roommates uses the card deck only.
   const mobileDeckLayout = Platform.OS !== 'web' || width < 1024;
-  const viewMode: SwipeViewMode = mobileDeckLayout ? 'swipe' : storedViewMode;
   const [swipeDoneIds, setSwipeDoneIds] = useState<Set<string>>(new Set());
   // Undo in Swipe view: the restored card is pinned to the front of the deck until the next swipe.
   const [swipeUndoFrontId, setSwipeUndoFrontId] = useState<string | null>(null);
@@ -544,7 +529,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   const [blockedRoommateIds, setBlockedRoommateIds] = useState<Set<string>>(new Set());
   const deckLoopArmed = useRef(true);
   // CTO-230: stored order of the current restart (null = first pass, best-match ranking). Set once per restart,
-  // so re-renders, refetches and Undo keep the same order. Only the Swipe view uses it; List keeps its sort.
+  // so re-renders, refetches and Undo keep the same order. Used by the card deck.
   const [restartOrderIds, setRestartOrderIds] = useState<string[] | null>(null);
   const restartOrderRef = useRef<string[] | null>(null);
   restartOrderRef.current = restartOrderIds;
@@ -555,16 +540,6 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     const next = shuffleDeckRestart(eligible, { previousIds, lastSwipedId: lastSwipedRef.current }).map((c) => c.id);
     restartOrderRef.current = next;
     setRestartOrderIds(next);
-  };
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    try { setViewMode(parseSwipeView(window.localStorage.getItem('@rhome/roommate_view'))); } catch { /* ignore */ }
-  }, []);
-  const chooseView = (mode: SwipeViewMode) => {
-    setViewMode(mode);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      try { window.localStorage.setItem('@rhome/roommate_view', mode); } catch { /* ignore */ }
-    }
   };
   const mobileDeck = Platform.OS === 'web' && width < 768;
   const desktopWeb = Platform.OS === 'web' && width >= 768;
@@ -610,13 +585,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     return Array.from(new Set([...(hoods.length > 1 ? ['Wants: ' + hoods.slice(0, 3).join(', ')] : []), ...life, ...(c.tags || [])])).map(String).slice(0, 8);
   };
 
-  const renderRoommateCard = (c: RoommateCard, cardWidth: string, inSwipeDeck = false) => {
-                const chips = [
-                  c.work || '',
-                  c.genderLabel || '',
-                ].filter(Boolean);
-                const isLiked = likedIds.has(c.id);
-    if (inSwipeDeck) {
+  const renderRoommateCard = (c: RoommateCard) => {
       const photos = (c.photos?.length ? c.photos : c.photo ? [c.photo] : []) as string[];
       return (
         <SharedRoommateCard
@@ -650,217 +619,13 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           extras={c.alsoHosting ? <Text style={{ fontSize: 14, color: '#5F6368' }} testID="deck-also-hosting">Also hosting</Text> : null}
         />
       );
-    }
-                return (
-                  <View key={c.id} style={[s.card, { width: cardWidth as any, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' }]} testID={`roommate-card-${c.id}`}>
-                    <Pressable
-                      onPress={() => onView(c)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`View ${c.name}'s profile`}
-                    >
-                      <CardPhotoCarousel
-                        photos={c.photos}
-                        fallbackPhoto={c.photo}
-                        style={[s.photoBox, inSwipeDeck ? (desktopWeb ? s.photoBoxSwipeDesktop : s.photoBoxSwipeMobile) : null]}
-                        placeholder={(
-                          <View style={[s.photoFallback, { backgroundColor: '#E8E8E4' }]}>
-                            <Text style={[s.fallbackInitials, { color: '#4A4F55' }]}>{c.name[0]?.toUpperCase() || 'R'}</Text>
-                          </View>
-                        )}
-                        accessibilityLabel={`Photo of ${c.name}`}
-                        testID={'roommate-photos-' + c.id}
-                        imagePosition="center 20%"
-                      >
-                    {/* Match % on the front of the card (Dec 28 2026): color-coded pill on the photo, "New" until enough answers exist. */}
-                    {c.match > 0 ? (
-                      <View style={s.cardPhotoMatch} pointerEvents="none" testID={'roommate-match-' + c.id}>
-                        {c.match > 0 && !c.matchKnown ? (
-                          <View style={[s.cardMatchPill, { backgroundColor: '#FFF0EE' }]}>
-                            <Text style={[s.cardMatchPillText, { color: '#C62F28' }]} accessibilityLabel="Not enough profile answers to score yet">New</Text>
-                          </View>
-                        ) : c.match > 0 && c.matchKnown ? (
-                          <View style={[s.cardMatchPill, { backgroundColor: matchTone(c.match).bg }]}>
-                            <Feather name="heart" size={13} color={matchTone(c.match).fg} />
-                            <Text style={[s.cardMatchPillText, { color: matchTone(c.match).fg }]}>{c.match}% Match</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    ) : null}
-                      </CardPhotoCarousel>
-                    </Pressable>
-                    {/* M4: actions are siblings of the profile button, never nested inside it */}
-                    {/* R1 Clean Profile: ROOMMATE tag, neighborhood pill and 44px more-options button sit on the photo. */}
-                    <View style={s.cardPhotoTopLeft} pointerEvents="none">
-                      <ListingTypeTag label="ROOMMATE" variant="photoDark" />
-                    </View>
-                    {/* CTO-66: Boosted badge, second row top-left (spec 4), rendered once on the photo. */}
-                    {(c.boosted || liveBoosts.has(String(c.id))) ? (
-                      <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 4 }} pointerEvents="none">
-                        <BoostedBadge />
-                      </View>
-                    ) : null}
-                    <View style={s.cardPhotoTopRight} pointerEvents="box-none">
-                      {c.neighborhood ? (
-                        <View style={s.cardHoodPill} pointerEvents="none">
-                          <Text style={s.cardHoodTop} numberOfLines={1}>{c.neighborhood.toUpperCase()}</Text>
-                        </View>
-                      ) : null}
-                      <Pressable
-                        onPress={() => { if (!user?.id) { notify('Please sign in to report or block'); return; } setReportTarget(c); }}
-                        accessibilityRole="button"
-                        accessibilityLabel={`More options for ${c.name}: report or block`}
-                        testID={`more-${c.id}`}
-                        style={s.reportBtn}
-                      >
-                        <Feather name="more-horizontal" size={18} color="#111111" />
-                      </Pressable>
-                    </View>
-                    {/* M4: actions are siblings of the profile button, never nested inside it */}
-                    <View style={s.cardBody}>
-                      <Pressable onPress={() => onView(c)}>
-                        <View style={s.nameBudgetRow}>
-                          <Text style={s.cardName} numberOfLines={1}>{nameWithAge(c.name, renterAgeForViewer(user as any, { id: c.id, age: c.age }))}</Text>
-                          {c.budget ? (
-                            <Text style={s.cardBudget} numberOfLines={1}>{c.budget.replace(/\/mo/i, '')}<Text style={s.cardMo}>/mo</Text></Text>
-                          ) : null}
-                        </View>
-                        {/* R1 identity line: the same neighborhood, status, hosting, work, zodiac, verified and move-in items as one wrapping row. */}
-                        <View style={s.identityLine}>
-                        {/* Neighborhood already sits in the pill on the photo; don't repeat it right below. */}
-                        {c.alsoHosting ? <Text style={s.cardSubLine} testID="deck-also-hosting">Also hosting</Text> : null}
-                        {c.whatIDo ? (
-                          <View style={s.idItem}>
-                            <Feather name="briefcase" size={14} color="#4A4F55" />
-                            <Text style={[s.cardSubLine, { flexShrink: 1 }]}>{c.whatIDo}</Text>
-                          </View>
-                        ) : null}
-                        {c.zodiac ? <Text style={s.cardSubLine} numberOfLines={1}>{c.zodiac.charAt(0).toUpperCase() + c.zodiac.slice(1)}</Text> : null}
-                        {isVerifiedStatus(verificationStatuses[c.id]) ? (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} testID={'roommate-verified-' + c.id} accessibilityLabel="Verified">
-                            <Feather name="check-circle" size={15} color="#15803D" />
-                            <Text style={s.cardSubLine}>Verified</Text>
-                          </View>
-                        ) : null}
-                        {c.moveInDate && formatRoommateMoveIn(c.moveInDate) ? (
-                          <View style={s.idItem}>
-                            <Feather name="calendar" size={14} color="#4A4F55" />
-                            <Text style={s.cardSubLine} testID={'roommate-movein-' + c.id}>{formatRoommateMoveIn(c.moveInDate)}</Text>
-                          </View>
-                        ) : null}
-                        </View>
-                        {c.bio ? <Text style={s.cardBio} numberOfLines={inSwipeDeck ? 1 : 2} testID={'roommate-bio-' + c.id}>{c.bio}</Text> : null}
-                        {c.lookingFor && !isRedundantLookingFor(c.lookingFor) ? <Text style={s.cardSubLine} numberOfLines={1}>{'Looking for: ' + c.lookingFor}</Text> : null}
-                        {c.why && c.why.length && c.why[0] !== c.transitWhy ? (
-                          <View style={s.whyRow}>
-                            <Feather name="star" size={14} color="#4A4F55" style={{ marginTop: 2 } as any} />
-                            <Text style={[s.cardSubLine, { flex: 1 }]} numberOfLines={2} testID={'roommate-why-' + c.id}>{c.why[0]}</Text>
-                          </View>
-                        ) : null}
-                      </Pressable>
-                      {(() => {
-                        const pr: any = c.profileRow || {};
-                        const life: string[] = [];
-                        const add = (label: string, v: any) => { if (v === null || v === undefined || v === '') return; const t = typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v).replace(/_/g, ' '); life.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1)); };
-                        { const w = cleanlinessWord(pr.cleanliness); if (w) life.push(w); }
-                        add('Sleep', pr.sleep_schedule);
-                        { const w = noiseWord(pr.noise_tolerance); if (w) life.push(w); }
-                        add('Smoking', pr.smoking);
-                        add('Pets', pr.pets_okay ?? pr.pets);
-                        add('Guests', pr.guest_policy ?? pr.guests);
-                        const hoods: string[] = Array.isArray(pr.preferred_neighborhoods) ? pr.preferred_neighborhoods.filter((h: any) => typeof h === 'string' && h) : [];
-                        const all = [...(hoods.length > 1 ? ['Wants: ' + hoods.slice(0, 3).join(', ')] : []), ...life, ...(c.tags || [])];
-                        const uniq = Array.from(new Set(all)).slice(0, 8);
-                        if (!uniq.length) return null;
-                        return (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 }} testID={'roommate-tags-' + c.id}>
-                          {uniq.map((t) => (
-                            <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-                              <Feather name={roommateTagIcon(t) as any} size={14} color={t.startsWith('Wants:') ? '#C62F28' : '#4A4F55'} />
-                              <Text style={{ fontSize: 14, fontWeight: t.startsWith('Wants:') ? '700' : '600', color: t.startsWith('Wants:') ? '#111111' : '#1F2937', flexShrink: 1 }}>{t}</Text>
-                            </View>
-                          ))}
-                        </View>
-                        );
-                      })()}
-
-                      {c.trains.length > 0 || c.transitWhy ? (
-                        <SubwayBullets lines={c.trains} commuteText={c.transitWhy || undefined} />
-                      ) : null}
-
-                      {chips.length > 0 ? <AttributeChips items={chips} /> : null}
-
-                      <PiTriggerStrip
-                        title="HOW PI RANKED THIS"
-                        onPress={() => setPiCard(c)}
-                        testID={`why-${c.id}`}
-                        variant="r1"
-                      />
-                    </View>
-
-                    {/* Swipe view uses the single 4-button bar under the deck; List view keeps Pass / Interested. */}
-                    {inSwipeDeck ? null : (
-                    <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#E4E6EB' }}>
-                      <Pressable
-                        onPress={() => onPass(c)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Pass on ${c.name}`}
-                        testID={`pass-${c.id}`}
-                        style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: '#F2F3F5', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' }}
-                      >
-                        <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>Pass</Text>
-                      </Pressable>
-                      {monFlags.superMessageEnabled ? (
-                        <Pressable
-                          onPress={() => onSuperLike(c)}
-                          disabled={sentSuperIds.has(c.id)}
-                          accessibilityRole="button"
-                          accessibilityLabel={sentSuperIds.has(c.id) ? 'Super sent to ' + c.name : 'Super message ' + c.name}
-                          testID={`super-${c.id}`}
-                          style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', opacity: sentSuperIds.has(c.id) ? 0.55 : 1 }}
-                        >
-                          <Text style={{ fontSize: 15, fontWeight: '700', color: '#111111' }}>{sentSuperIds.has(c.id) ? 'Super sent' : 'Super'}</Text>
-                        </Pressable>
-                      ) : null}
-                      <Pressable
-                        onPress={() => { if (!isLiked) onLike(c); }}
-                        disabled={isLiked}
-                        accessibilityRole="button"
-                        accessibilityLabel={isLiked ? `Interested in ${c.name}` : `Interested in ${c.name}`}
-                        testID={`like-${c.id}`}
-                        style={{ flex: 1.6, minHeight: 46, borderRadius: 12, backgroundColor: palette.coral, alignItems: 'center', justifyContent: 'center', opacity: isLiked ? 0.65 : 1 }}
-                      >
-                        <Text style={{ fontSize: 15, fontWeight: '800', color: '#111111' }}>{isLiked ? 'Interested ✓' : 'Interested'}</Text>
-                      </Pressable>
-                    </View>
-                    )}
-                  </View>
-                )  };
-
-
-  // Option H1 browse-before-signup (Dec 27 2026): signed-out visitors can open Discover, and roommate swiping
-  // asks for a free account with contextual copy instead of showing an empty "No roommates found" deck.
-  if (!user?.id) {
-    const goAuth = (key: string) => { try { navigation.navigate(key as any); } catch { /* no-op */ } };
-    return (
-      <Wrap>
-        <View style={{ alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }} testID="roommates-guest-prompt">
-          <Feather name="users" size={40} color={C.ink3} />
-          <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink, textAlign: 'center' }}>Sign up to save rooms and unlock roommate swiping.</Text>
-          <Sub style={{ textAlign: 'center', maxWidth: 420 }}>Create a free account to swipe on compatible NYC roommates and see your Pi matches.</Sub>
-          <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 }}>
-            <Button label="Create free account" onPress={() => goAuth('WebSignUp')} />
-            <Button label="Log in" variant="outline" onPress={() => goAuth('Login')} />
-          </View>
-        </View>
-      </Wrap>
-    );
   }
 
   // Auto-loop the swipe deck (Dec 28 2026): when every card has been swiped and some were only passed on,
   // bring those passed profiles back from the start. Liked, matched and blocked people stay out.
   // If nobody is eligible, the existing empty / clear-filters state stays.
   useEffect(() => {
-    if (viewMode !== 'swipe' || loading) return;
+    if (loading) return;
     if (filtered.length === 0) return;
     const exclude = new Set<string>([...hiddenIds, ...swipeDoneIds]);
     const remaining = filtered.filter((c) => !exclude.has(c.id));
@@ -874,7 +639,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     setHiddenIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
     setSwipeDoneIds((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
     notify(DECK_LOOP_NOTE);
-  }, [viewMode, loading, filtered, hiddenIds, swipeDoneIds, likedIds, blockedRoommateIds]);
+  }, [loading, filtered, hiddenIds, swipeDoneIds, likedIds, blockedRoommateIds]);
 
   if (loading) {
     return (
@@ -1059,8 +824,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   return (
     <Wrap>
       <RenterGateArea reason="roommate_swipe" mode="blur">
-      <DeckScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: viewMode === 'swipe' && width < 768 ? 12 : 48 }}>
-      {!embedded && !mobileDeck && Platform.OS === 'web' && width >= 1024 && viewMode === 'swipe' ? (
+      <DeckScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ paddingBottom: width < 768 ? 12 : 48 }}>
+      {!embedded && !mobileDeck && Platform.OS === 'web' && width >= 1024 ? (
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%', paddingHorizontal: 24 }}>
           {cards.length > 0 ? (
             <View style={deckRailStyles.row}>
@@ -1074,7 +839,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       ) : null}
       <WebProfileCompletionPrompt />
       <QuickMatchQuestionPrompt surface="roommates" />
-{!embedded && !mobileDeck && !(viewMode === 'swipe' && width >= 1024) ? (
+{!embedded && !mobileDeck && !(width >= 1024) ? (
           <View style={[s.hero, { backgroundColor: '#F2F3F5' }]}>
             <Text style={[s.heroTitle, { color: '#111111' }]}>Find roommates in NYC</Text>
             <Text style={[s.heroSub, { color: '#4A4F55' }]}>Browse compatible roommates by budget, neighborhood, move-in date, and lifestyle.</Text>
@@ -1175,44 +940,9 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           </View>
         ) : <>
                 {/* Filter bar */}
-        <View style={[s.filterBarOuter, (width < 1024 && viewMode === 'swipe') && { paddingVertical: 6, paddingHorizontal: 16 }]}>
-          <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null, (width < 1024 && viewMode === 'swipe') && { gap: 6 }]}>
+        <View style={[s.filterBarOuter, width < 1024 && { paddingVertical: 6, paddingHorizontal: 16 }]}>
+          <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null, width < 1024 && { gap: 6 }]}>
             <View style={s.filterChips}>
-              {viewMode === 'swipe' ? null : (
-              <>
-              <FilterChip label="Best Match" active={sort === 'match'} onPress={() => setSort('match')} />
-              <FilterChip
-                label="Budget"
-                icon="dollar-sign"
-                active={sort === 'budget_low' || sort === 'budget_high'}
-                onPress={() => setSort(sort === 'budget_low' ? 'budget_high' : 'budget_low')}
-              />
-              {neighborhoods.length > 0 ? (
-                <FilterChip
-                  label={neighborhood || 'Neighborhood'}
-                  icon="map-pin"
-                  active={!!neighborhood}
-                  onPress={() => {
-                    if (!neighborhood) {
-                      const next = neighborhoods[0];
-                      if (next) setNeighborhood(next);
-                    } else {
-                      const i = neighborhoods.indexOf(neighborhood);
-                      const next = neighborhoods[(i + 1) % neighborhoods.length];
-                      if (i === neighborhoods.length - 1) setNeighborhood('');
-                      else setNeighborhood(next);
-                    }
-                  }}
-                />
-              ) : null}
-              <FilterChip
-                label={MOVE_IN_LABELS[moveInWindow]}
-                icon="calendar"
-                active={moveInWindow !== 'any'}
-                onPress={() => setMoveInWindow(MOVE_IN_NEXT[moveInWindow])}
-              />
-              </>
-              )}
               <FilterChip
                 label={advancedActiveCount > 0 ? `More Filters (${advancedActiveCount})` : 'More Filters'}
                 icon="sliders"
@@ -1306,79 +1036,10 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
 
         </>}
 
-        <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: (width < 1024 && viewMode === 'swipe') ? 16 : 24, paddingTop: (width < 1024 && viewMode === 'swipe') ? 4 : viewMode === 'swipe' ? 10 : 24 }}>
-          {/* Results info */}
+        <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: width < 1024 ? 16 : 24, paddingTop: width < 1024 ? 4 : 10 }}>
           <RenterSwipeCounter />
-          {viewMode === 'swipe' ? null : (
-          <View style={s.resultsInfo}>
-            <Text style={s.resultsCount}>
-              Showing <Text style={{ color: C.ink, fontWeight: '700' }}>{visible.length}</Text> of{' '}
-              <Text style={{ color: C.ink, fontWeight: '700' }}>{filtered.length}</Text> roommates near you
-            </Text>
-            <View style={s.sortWrap}>
-              <Text style={{ fontSize: MIN_TEXT, color: C.ink2 }}>Sort by:</Text>
-              {Platform.OS === 'web' ? (
-                <select
-                  value={sort}
-                  onChange={(e: any) => setSort(e.target.value as SortKey)}
-                  style={{
-                    border: `1px solid ${C.line}`, borderRadius: 6, padding: '6px 12px',
-                    fontSize: MIN_TEXT, background: C.bg, color: C.ink, cursor: 'pointer',
-                  } as any}
-                >
-                  <option value="match">Best Match</option>
-                  <option value="recent">Newest</option>
-                  <option value="budget_low">Budget: Low to High</option>
-                  <option value="budget_high">Budget: High to Low</option>
-                </select>
-              ) : null}
-            </View>
-          </View>
-          )}
 
-          {lastSwipe && viewMode === 'list' ? (
-            <View style={s.undoBar} testID="undo-bar">
-              <Text style={s.undoText} numberOfLines={1}>
-                {lastSwipe.action === 'pass' ? endSentence(`You passed on ${lastSwipe.card.name}`) : endSentence(`You liked ${lastSwipe.card.name}`)}
-              </Text>
-              <Pressable onPress={onUndo} disabled={undoing} style={[s.undoBtn, undoing && { opacity: 0.5 }]}
-                accessibilityRole="button" accessibilityLabel="Undo last swipe" testID="undo-last-swipe">
-                <Feather name="rotate-ccw" size={14} color={C.ink} />
-                <Text style={s.undoBtnText}>{undoing ? 'Undoing…' : 'Undo'}</Text>
-              </Pressable>
-            </View>
-          ) : null}
 
-          {!mobileDeckLayout ? <>
-          <View style={(width < 1024 && viewMode === 'swipe') ? { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 } : undefined}>{cards.length > 0 && viewMode === 'swipe' && width < 1024 ? (
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: 0, marginBottom: 0 }}>
-              <DeckShortlistButton count={renterShortlist.ids.size} onPress={() => renterShortlist.setOpen(true)} testID="renter-roommates-shortlist-chip" />
-            </View>
-          ) : null}
-
-          {cards.length > 0 ? (
-            <View style={[vs.row, viewMode === 'swipe' ? { marginBottom: (width < 1024 && viewMode === 'swipe') ? 0 : 8 } : null]} testID="roommate-view-toggle" accessibilityRole="tablist">
-              {(['swipe', 'list'] as SwipeViewMode[]).map((mode) => {
-                const on = viewMode === mode;
-                return (
-                  <Pressable
-                    key={mode}
-                    onPress={() => chooseView(mode)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    aria-selected={on}
-                    testID={'roommate-view-' + mode}
-                    style={[vs.btn, (width < 1024 && viewMode === 'swipe') && { minHeight: 36, paddingHorizontal: width < 360 ? 10 : 14 }, on ? vs.btnOn : null]}
-                  >
-                    <Feather name={mode === 'swipe' ? 'layers' : 'grid'} size={15} color={on ? '#111111' : '#4A4F55'} />
-                    <Text style={[vs.btnText, on ? vs.btnTextOn : null]}>{mode === 'swipe' ? 'Swipe' : 'List'}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}</View>
-
-          </> : null}
 
           {cards.length === 0 ? (
             <EmptyDeckState
@@ -1391,14 +1052,14 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               onLookAgain={onLookAgain}
               onToggleAlert={onToggleAlert}
             />
-          ) : visible.length === 0 && !(viewMode === 'swipe' && lastSwipe && filtered.some((c) => hiddenIds.has(c.id) || swipeDoneIds.has(c.id))) ? (
+          ) : visible.length === 0 && !(lastSwipe && filtered.some((c) => hiddenIds.has(c.id) || swipeDoneIds.has(c.id))) ? (
             <View style={s.empty}>
               <Feather name="users" size={48} color={C.ink3} />
               <Text style={{ fontSize: 18, fontWeight: '700', color: C.ink, marginTop: 12, marginBottom: 4 }}>No roommates found</Text>
               <Sub style={{ textAlign: 'center', marginBottom: 16 }}>Try adjusting your filters or expanding your budget.</Sub>
               <Button label="Clear filters" onPress={clearFilters} />
             </View>
-          ) : viewMode === 'swipe' ? (
+           ) : (
             (() => {
               const exclude = new Set<string>([...hiddenIds, ...swipeDoneIds]);
               const viewerDb = (user as any)?.profileData?.dealbreakers;
@@ -1412,19 +1073,17 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               const piDeck = piOrderSwipeDeck(filtered, {
                 viewer: piViewer,
                 excludeIds: exclude,
-                keepUserSort: sort !== 'match',
+                keepUserSort: false,
                 frontId: swipeUndoFrontId,
                 skipSignals: piSkipSignals,
                 sessionSeed: piSessionSeedRef.current,
               });
               // CTO-66: boost placement after the Pi ordering, ~1 in 3 slots, only in the default (Best Match) order.
-              const deck = sort === 'match'
-                ? placeBoostedFairly(piDeck, (c: any) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '')
-                : piDeck;
+              const deck = placeBoostedFairly(piDeck, (c: any) => !!c.boosted || liveBoosts.has(String(c.id)), user?.id ?? '');
               const totalInDeck = piOrderSwipeDeck(filtered, {
                 viewer: piViewer,
                 excludeIds: hiddenIds,
-                keepUserSort: sort !== 'match',
+                keepUserSort: false,
                 skipSignals: piSkipSignals,
                 sessionSeed: piSessionSeedRef.current,
               }).length;
@@ -1447,7 +1106,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   onUndo={() => { void onUndo(); }}
                   onPass={(c) => { markDone(c.id); void onPass(c); }}
                   onConnect={(c) => { markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
-                  renderCard={(c) => renderRoommateCard(c, '100%', true)}
+                  renderCard={(c) => renderRoommateCard(c)}
                   onSuperLike={monFlags.superMessageEnabled ? (c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); } : undefined}
                   superSent={!!swipeDeck[0] && sentSuperIds.has(swipeDeck[0].id)}
                   onSave={(c) => toggleSavedRoommate(c.id)}
@@ -1463,28 +1122,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               </View>
               );
             })()
-          ) : (
-            <View style={[s.grid, { gap: 20 }]}>
-              {visible.map((c) => {
-                const cardWidth = cols === 1 ? '100%' : cols === 2 ? 'calc(50% - 10px)' : 'calc(33.333% - 14px)';
-                return renderRoommateCard(c, cardWidth);
-              })}
-            </View>
           )}
 
-          {hasMore ? (
-            <View style={{ alignItems: 'center', marginTop: 32 }}>
-              <Pressable
-                onPress={() => setVisibleCount((n) => n + PAGE_SIZE)}
-                style={({ hovered }: any) => [s.loadMoreBtn, hovered ? { borderColor: C.primary } : null]}
-              >
-                <Text style={s.loadMoreText}>Load More Roommates</Text>
-              </Pressable>
-              <Text style={{ fontSize: MIN_TEXT, color: C.ink3, marginTop: 8 }}>
-                Showing {visible.length} of {filtered.length} matches
-              </Text>
-            </View>
-          ) : null}
         </View>
       </DeckScrollView>
       <ReportBlockSheet
@@ -1766,10 +1405,3 @@ const mrs = StyleSheet.create({
   showText: { fontSize: 15, fontWeight: '700', color: '#111111' },
 });
 
-const vs = StyleSheet.create({
-  row: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: '#F2F3F5', borderRadius: 999, padding: 3, marginBottom: 16, gap: 2 },
-  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 16, borderRadius: 999 },
-  btnOn: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' },
-  btnText: { fontSize: 14, fontWeight: '600', color: '#4A4F55' },
-  btnTextOn: { color: '#111111', fontWeight: '700' },
-});

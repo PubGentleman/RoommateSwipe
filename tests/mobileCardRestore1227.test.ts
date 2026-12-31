@@ -43,10 +43,11 @@ describe('Dec 27 mobile card restore (Errol: cards look like the old app)', () =
     expect(src).toContain("compactMobile ? { width: '100%' }");
   });
 
-  it('mobile web roommates render the original roommate cards with restored info', () => {
+  it('mobile web roommates render the shared roommate card with profile info', () => {
     const src = read('screens/web/WebRoommatesScreen.tsx');
     expect(src).toContain('if (false && mobileDeck) {');
-    for (const needle of ['roommate-bio-', 'roommate-movein-', 'roommate-tags-', 'roommate-verified-', '% Match', '<SubwayBullets']) {
+    expect(src).toContain('<SharedRoommateCard');
+    for (const needle of ['bio={!renterHostViewer ? c.bio : hostSafeText(c.bio)}', 'moveIn={c.moveInDate ? formatRoommateMoveIn(c.moveInDate) : null}', 'tags={!renterHostViewer ? renterTags(c)', 'idChecked={verificationStatuses[c.id]?.id === true}', 'location={c.neighborhood}', 'match={c.match > 0 && c.matchKnown ? c.match : null}']) {
       expect(src, needle).toContain(needle);
     }
   });
