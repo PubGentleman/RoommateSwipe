@@ -1,3 +1,7 @@
+import type { RhomeIconName } from './RhomeGlassTabIcons';
+import { RhomeTabBar } from './RhomeTabBar';
+import { useGlassBarDark, useGlassKeyboardOpen } from './glassTabBarWeb';
+import { Keyboard } from 'react-native';
 import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 /** Designer Batch 4 shell: desktop sidebar + top tabs; mobile logo header and, on Pi, bottom tabs. */
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -32,21 +36,49 @@ export function useBatch4ShellActive(): boolean {
   return useSyncExternalStore(subscribe, () => activeShells.size > 0, () => false);
 }
 
-function TabIcon({ index, active }: { index: number; active: boolean }) {
-  const color = active ? '#FF5A4A' : '#4A4F55';
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-      {index === 0 ? <><Path d="M3 10.5 12 3l9 7.5" /><Path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" /></> : null}
-      {index === 1 ? <><Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><Circle cx={9} cy={7} r={4} /></> : null}
-      {index === 2 ? <><Rect x={3} y={3} width={7} height={7} rx={1} /><Rect x={14} y={3} width={7} height={7} rx={1} /><Rect x={14} y={14} width={7} height={7} rx={1} /><Rect x={3} y={14} width={7} height={7} rx={1} /></> : null}
-      {index === 3 ? <Path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v-.5z" /> : null}
-    </Svg>
-  );
-}
-
 type Destination = { web: string; tab?: string; screen?: string; root?: string; label: string; icon?: SidebarIconName; badge?: number };
 
 export const Batch4ShellContext = React.createContext(false);
+
+function PiGlassTabs({ host, tabs, unreadMessages, go }: {
+  host: boolean;
+  tabs: (Destination & { key: string; index: number })[];
+  unreadMessages: number;
+  go: (d: Destination) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const dark = useGlassBarDark();
+  const webKeyboard = useGlassKeyboardOpen(web);
+  const [nativeKeyboard, setNativeKeyboard] = React.useState(false);
+  React.useEffect(() => {
+    if (web) return;
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setNativeKeyboard(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setNativeKeyboard(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  if (webKeyboard || nativeKeyboard) return null;
+  const icons: RhomeIconName[] = [host ? 'Dashboard' : 'Places', 'Roommates', 'Groups', 'Messages'];
+  return (
+    <RhomeTabBar
+      inline
+      variant="labels"
+      bottomInset={insets.bottom}
+      dark={dark}
+      testID="batch4-bottom-tabs"
+      accessibilityLabel={host ? 'Host main navigation' : 'Renter main navigation'}
+      items={tabs.map((t) => ({
+        key: t.key,
+        label: t.label,
+        icon: icons[t.index],
+        selected: false,
+        badge: t.key === 'Messages' ? unreadMessages : 0,
+        onPress: () => go(t),
+        role: 'tab' as const,
+        testID: 'batch4-tab-' + t.key,
+      }))}
+    />
+  );
+}
 
 export default function Batch4Shell({ children, screen }: { children: React.ReactNode; screen: 'pi' | 'media' }) {
   const navigation = useNavigation<any>();
@@ -207,19 +239,7 @@ export default function Batch4Shell({ children, screen }: { children: React.Reac
           ) : null}
           <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
           {!desktop && screen === 'pi' ? (
-            <View style={{ paddingBottom: web ? 0 : insets.bottom }}>
-              <View style={s.bottom} accessibilityRole="tablist" testID="batch4-bottom-tabs">
-                {tabs.map((t) => (
-                  <Pressable key={t.key} onPress={() => go(t)} accessibilityRole="tab" accessibilityLabel={t.label} style={{ flex: 1, minWidth: 0, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                    <TabIcon index={t.index} active={false} />
-                    <Text style={[body, { fontSize: 14, fontWeight: '500', color: '#4A4F55' }, web ? ({ whiteSpace: 'nowrap' } as any) : null]}>{t.label}</Text>
-                    {t.key === 'Messages' && unreadMessages > 0 ? (
-                      <View style={[s.badge, { position: 'absolute', top: 2, right: 8 }]}><Text style={s.badgeText}>{unreadMessages > 99 ? '99+' : String(unreadMessages)}</Text></View>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </View>
-            </View>
+            <PiGlassTabs host={host} tabs={tabs} unreadMessages={unreadMessages} go={go} />
           ) : null}
           {!desktop && screen === 'media' && !web ? <View style={{ height: insets.bottom, backgroundColor: '#F2F3F5' }} /> : null}
         </View>

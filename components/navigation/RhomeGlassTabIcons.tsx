@@ -2,7 +2,7 @@ import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 
 // Original Rhome icons for the glass tab bar (direction D). 24 x 24 grid.
-// Roommates: two people sharing one roof. Groups: three people, center person leading.
+// Roommates: Feather users, two people. Groups: three people, center person leading.
 export type RhomeIconName = 'Places' | 'Dashboard' | 'Roommates' | 'Groups' | 'Messages';
 export type RhomeIconPath = { d: string; mode: 'stroke' | 'fill'; fillRule?: 'evenodd' | 'nonzero' };
 const s = (d: string): RhomeIconPath => ({ d, mode: 'stroke' });
@@ -32,18 +32,16 @@ export const rhomeGlassTabIcons: Record<RhomeIconName, { outline: RhomeIconPath[
   },
   Roommates: {
     outline: [
-      s('M2.4 9.1L11 2.8Q12 2.1 13 2.8L21.6 9.1'),
-      s('M4.85 10.2a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0Z'),
-      s('M14.649999999999999 10.2a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0Z'),
-      s('M2.6 20.8V18.3C2.6 15.9 4.5 14.3 7.1 14.3C9.7 14.3 11.1 15.9 11.1 18.3V20.1Q11.1 20.8 10.3 20.8Z'),
-      s('M21.4 20.8V18.3C21.4 15.9 19.5 14.3 16.9 14.3C14.3 14.3 12.9 15.9 12.9 18.3V20.1Q12.9 20.8 13.7 20.8Z'),
+      s('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'),
+      s('M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0'),
+      s('M23 21v-2a4 4 0 0 0-3-3.87'),
+      s('M16 3.13a4 4 0 0 1 0 7.75'),
     ],
     solid: [
-      s('M2.4 9.1L11 2.8Q12 2.1 13 2.8L21.6 9.1'),
-      f('M4.3 10.2a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0Z'),
-      f('M14.099999999999998 10.2a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0Z'),
-      f('M2.6 20.8V18.3C2.6 15.9 4.5 14.3 7.1 14.3C9.7 14.3 11.1 15.9 11.1 18.3V20.1Q11.1 20.8 10.3 20.8Z'),
-      f('M21.4 20.8V18.3C21.4 15.9 19.5 14.3 16.9 14.3C14.3 14.3 12.9 15.9 12.9 18.3V20.1Q12.9 20.8 13.7 20.8Z'),
+      s('M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'),
+      s('M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0'),
+      s('M23 21v-2a4 4 0 0 0-3-3.87'),
+      s('M16 3.13a4 4 0 0 1 0 7.75'),
     ],
   },
   Groups: {
