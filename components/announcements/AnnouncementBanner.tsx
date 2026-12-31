@@ -6,9 +6,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Image, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useAuth } from '../contexts/AuthContext';
-import { getMyAnnouncements, setMyAnnouncementState, rhomeLinkPath, type MyAnnouncement } from '../services/announcementService';
-import { ANNOUNCEMENT_STRINGS as S } from '../constants/announcementStrings';
+import { useAuth } from '../../contexts/AuthContext';
+import { getMyAnnouncements, setMyAnnouncementState, rhomeLinkPath, type MyAnnouncement } from '../../services/announcementService';
+import { ANNOUNCEMENT_STRINGS as S } from '../../constants/announcementStrings';
 
 type Ctx = {
   items: MyAnnouncement[];
