@@ -188,154 +188,24 @@ function WebRoomPlaceSeekerOnboardingScreen() {
 
   return (
     <WebPage bg={WAVE2_D3.canvas}>
-      <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
-        <View>
-          <H1 style={{ marginTop: 4 }}>{STEPS[step]}</H1>
-        </View>
-
+      <View style={{ maxWidth: 560, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
         <D3OnboardingProgress currentStep={4} totalSteps={6} stepName="NYC & budget" skippable={false} testID="batch2-step4-progress" />
-        <Card>
-          {step === 0 && (
-            <View style={{ gap: 12 }}>
-              <H3>Monthly budget (USD)</H3>
-              <Sub>Total monthly rent you can afford for the whole place.</Sub>
-              <BudgetRangeSlider
-                minValue={budgetMin.trim() ? Number(budgetMin.replace(/[^0-9]/g, '')) || 0 : 0}
-                maxValue={budgetMax.trim() ? (Number(budgetMax.replace(/[^0-9]/g, '')) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
-                onMinChange={(v) => setBudgetMin(String(v))}
-                onMaxChange={(v) => setBudgetMax(v >= BUDGET_NO_LIMIT ? '' : String(v))}
-              />
-            </View>
-          )}
-          {step === 1 && (
-            <View style={{ gap: 8 }}>
-              <H3>What kind of space?</H3>
-              {ROOMS.map(o => (
-                <Pressable key={o} onPress={() => setRoom(o)} style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: room === o ? C.primary : C.line, backgroundColor: room === o ? C.primaryLight : C.bg, gap: 12 }}>
-                  <Feather name={room === o ? 'check-circle' : 'circle'} size={20} color={room === o ? C.primary : C.ink4} />
-                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: C.ink }}>{o}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          {step === 2 && (
-            <View style={{ gap: 8 }}>
-              <H3>Bedrooms</H3>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                {BEDROOMS.map(b => {
-                  const on = bedrooms === b.v;
-                  return (
-                    <Pressable key={b.v} onPress={() => setBedrooms(b.v)} style={{ paddingHorizontal: 18, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
-                      <Text style={{ fontSize: 15, fontWeight: '700', color: on ? C.primaryDark : C.ink }}>{b.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-          {step === 3 && (
-            <View style={{ gap: 8 }}>
-              <H3>When do you want to move in?</H3>
-              <MoveBasicsFields
-                dateOnly
-                value={{ moveInDate, budgetMax: null, noLimit: false, lease: null, leaseFlexible: null }}
-                onChange={(v) => { setMoveInDate(v.moveInDate); setMoveProblem(null); }}
-                savedMoveIn={savedMoveIn || null}
-                colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }}
-              />
-              {moveProblem ? <Text style={{ color: C.error, fontSize: 14, fontWeight: '600' }}>{moveProblem}</Text> : null}
-              <Sub style={{ marginTop: 4 }}>Or pick a rough timeline:</Sub>
-              {TIMELINES.map(o => {
-                const on = timeline === o.k;
-                return (
-                  <Pressable key={o.k} onPress={() => setTimeline(o.k)} style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg, gap: 12 }}>
-                    <Feather name={on ? 'check-circle' : 'circle'} size={20} color={on ? C.primary : C.ink4} />
-                    <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: C.ink }}>{o.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-          {step === 4 && (
-            <View style={{ gap: 12 }}>
-              <H3>Preferred neighborhoods</H3>
-              <Sub>Pick up to 5. {neighborhoods.length}/5 selected.</Sub>
-              {nbhdGroups.size > 0 ? (
-                <ScrollView style={{ maxHeight: 360 }} nestedScrollEnabled>
-                  {Array.from(nbhdGroups.entries()).map(([borough, list]) => (
-                    <View key={borough} style={{ marginTop: 8 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink3, marginBottom: 6, textTransform: 'uppercase' }}>{borough}</Text>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        {list.map(n => {
-                          const on = neighborhoods.includes(n.label) || neighborhoods.includes(n.id);
-                          return (
-                            <Pressable key={n.id} onPress={() => toggleNbhd(n.label)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
-                              <Text style={{ fontSize: 14, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{n.label}</Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </View>
-                  ))}
-                </ScrollView>
-              ) : (
-                <Sub>No preset list for "{city}". Add neighborhoods below.</Sub>
-              )}
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                <TextInput value={customNbhd} onChangeText={setCustomNbhd} placeholder="Add another neighborhood" placeholderTextColor={C.ink4} style={[fieldStyle, { flex: 1, fontWeight: '500' as any }]} onSubmitEditing={addCustomNbhd} />
-                <Button label="Add" variant="outline" onPress={addCustomNbhd} />
-              </View>
-              {neighborhoods.length > 0 ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                  {neighborhoods.map(n => (
-                    <Pressable key={n} onPress={() => setNeighborhoods(neighborhoods.filter(x => x !== n))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, minHeight: 44, borderRadius: 999, backgroundColor: C.primary }}>
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111' }}>{n}</Text>
-                      <Feather name="x" size={12} color="#111111" />
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          )}
-          {step === 5 && (
-            <View style={{ gap: 8 }}>
-              <H3>Must-have amenities</H3>
-              <Sub>We'll only show listings that have all of these.</Sub>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                {MUST_HAVES.map(a => {
-                  const on = mustHaves.includes(a);
-                  return (
-                    <Pressable key={a} onPress={() => toggleMust(a)} style={{ paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{a}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-          {step === 6 && (
-            <View style={{ gap: 8 }}>
-              <H3>Nice-to-have amenities</H3>
-              <Sub>Optional. We'll prioritize listings that match.</Sub>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                {NICE_TO_HAVES.map(a => {
-                  const on = niceToHaves.includes(a);
-                  return (
-                    <Pressable key={a} onPress={() => toggleNice(a)} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, minHeight: 44, justifyContent: 'center', borderColor: on ? C.primary : C.line, backgroundColor: on ? '#FFE9E6' : C.bg }}>
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#111111' : C.ink }}>{a}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-        </Card>
-
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Button label="Back" variant="outline" onPress={() => step > 0 ? setStep(step - 1) : nav.goBack()} />
-          {isLast
-            ? <Button label={saving ? 'Saving…' : 'Finish'} icon="check" onPress={save} disabled={saving} />
-            : <Button label="Next" icon="arrow-right" onPress={goNext} />}
+        <H1>Where and when are you moving?</H1>
+        <Sub>Pick up to 5 NYC neighborhoods and your monthly budget.</Sub>
+        <ApartmentPrefsForm
+          value={{ budgetMin, budgetMax, moveInDate, neighborhoods, mustHaves }}
+          onChange={(next) => {
+            setBudgetMin(next.budgetMin);
+            setBudgetMax(next.budgetMax);
+            setMoveInDate(next.moveInDate);
+            setNeighborhoods(next.neighborhoods);
+            setMustHaves(next.mustHaves);
+          }}
+          disabled={saving}
+        />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+          <Button label="← Back" variant="outline" onPress={() => nav.goBack()} />
+          <Button label={saving ? 'Saving…' : 'Continue →'} onPress={save} disabled={saving} />
         </View>
       </View>
     </WebPage>
