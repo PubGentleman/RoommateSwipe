@@ -1,3 +1,4 @@
+import { buildPiFeedChips, type PiFeedChip } from '../../utils/piFeedChips';
 import { ThreadMenu, IconButton } from '../messages/MessagesD3';
 import PiHostTopMatch from './PiHostTopMatch';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
@@ -560,6 +561,29 @@ export default function PiDailyFeedView() {
     topDate,
   ].filter(Boolean).join(' · ') : '';
 
+  const feedChips: PiFeedChip[] = (isHost ? [
+    'Who fits my room?',
+    'How should I price my room?',
+    'How do group requests work?',
+  ].map((p) => ({ label: p, question: p })) : buildPiFeedChips({
+    defaults: [
+      'Rooms under $1,700 in Brooklyn',
+      'Near the L or G train',
+      'How do group applications work?',
+    ],
+    cards: visibleCards,
+    ranked: starterPills,
+    audience: starterAudience,
+    frequency: intentFreq,
+    browse: browseCtx,
+  })).slice(0, 3);
+  const pressFeedChip = (chip: PiFeedChip) => {
+    if (chip.intro) { noteIntent('write_intro'); prefillIntro(); return; }
+    if (chip.compareSaved) { chipPress('compare_saved'); return; }
+    if (chip.refineFilters) { chipPress('refine_filters'); return; }
+    void ask(chip.question, undefined, chip.label === chip.question ? undefined : chip.label);
+  };
+
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID="pi-daily-feed">
       <View style={[s.layout, isDesktop ? { flexDirection: 'row', justifyContent: 'center' } : null]}>
@@ -612,20 +636,15 @@ export default function PiDailyFeedView() {
             <View style={d3Card} testID="pi-starter-pills">
               <Text style={[BODY, { fontWeight: '700', fontSize: 15, color: '#111111' }]}>Ask Pi anything about NYC housing</Text>
               <View style={s.pillWrap}>
-                {(isHost ? [
-                  'Who fits my room?',
-                  'How should I price my room?',
-                  'How do group requests work?',
-                ] : [
-                  'Rooms under $1,700 in Brooklyn',
-                  'Near the L or G train',
-                  'How do group applications work?',
-                ]).map((prompt, i) => (
-                  <Pressable key={prompt} onPress={() => ask(prompt)} disabled={asking} accessibilityRole="button" accessibilityLabel={prompt} testID={'pi-chip-d3-' + i}
+                {feedChips.map((chip, i) => {
+                  const prompt = chip.label;
+                  return (
+                  <Pressable key={prompt} onPress={() => pressFeedChip(chip)} disabled={asking} accessibilityRole="button" accessibilityLabel={prompt} testID={'pi-chip-d3-' + i}
                     style={{ minHeight: 36, maxWidth: '100%', paddingHorizontal: width <= 340 ? 10 : 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
                     <Text style={[BODY, { fontSize: 14, fontWeight: '600', color: '#111111' }]}>{prompt}</Text>
                   </Pressable>
-                ))}
+                  );
+                })}
               </View>
             </View>
 

@@ -34,7 +34,8 @@ describe('Pi intelligent starter pills: cap', () => {
   it('Pi feed renders the Designer prompt chips and sends the selected question', () => {
     const v = read('components/pi/PiDailyFeedView.tsx');
     for (const prompt of ['Rooms under $1,700 in Brooklyn', 'Near the L or G train', 'How do group applications work?']) expect(v).toContain(prompt);
-    expect(v).toContain('<Pressable key={prompt} onPress={() => ask(prompt)}');
+    expect(v).toContain('<Pressable key={prompt} onPress={() => pressFeedChip(chip)}');
+    expect(v).toContain('void ask(chip.question');
     expect(v).not.toContain('SPEC_RAIL_PROMPTS');
     // Shared component: native iOS/Android via screens/renter/AIAssistantScreen, web via screens/web/WebAIAssistantScreen.
     expect(read('screens/renter/AIAssistantScreen.tsx')).toContain('<PiDailyFeedView />');
