@@ -4,7 +4,10 @@
 //      forge a "new message" push from any sender to any match.
 // New rules:
 //  - Webhook branch: caller must present the service-role key as Bearer token OR the shared secret header
-//    `x-webhook-secret` equal to env PUSH_WEBHOOK_SECRET. Otherwise 401.
+//    `x-webhook-secret` equal to env PUSH_WEBHOOK_SECRET, or (CTO-248) equal to the DB hook secret created by migration
+//    20261231270000_message_push_triggers (checked via message_push_hook_secret_matches). Otherwise 401.
+//    CTO-248 rules: sender never notified; blocks, messages preference, group mute, restricted accounts and a 60 s
+//    per-conversation throttle are applied by message_push_claim_recipients; push only (no in-app notification row).
 //  - Client branch (user JWT): only these templates, text is fixed server-side (client title/body ignored), and the caller must have a
 //    real relationship with the recipient:
 //       interest_received -> caller has an interest_cards row sender=caller, recipient=userId
@@ -13,7 +16,8 @@
 // Keep verify_jwt = true (as deployed today). Anon-key JWTs pass the gateway, so the function itself decides: webhook branch needs the service-role key or PUSH_WEBHOOK_SECRET; client branch checks the user JWT. Use verify_jwt = false only if a DB webhook must send PUSH_WEBHOOK_SECRET instead of a JWT.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { notifyUser, sendPushToUser } from '../_shared/pushNotifications.ts';
-import { displayNameOf, NAME_COLUMNS } from '../_shared/displayName.ts';
+import { displayNameOf, firstNameOf, NAME_COLUMNS } from '../_shared/displayName.ts';
+import { collapseKey, groupConversationId, messagePushBody } from '../_shared/messagePushLogic.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -129,49 +133,71 @@ Deno.serve(async (req: Request) => {
       return json({ success: true });
     }
 
-    // ---------- webhook branch (DB webhook on messages / group_messages) ----------
-    if (!isServer) return json({ error: 'Unauthorized' }, 401);
+    // ---------- webhook branch (DB trigger on messages / group_messages, CTO-248) ----------
+    // Callers: service-role Bearer, x-webhook-secret = PUSH_WEBHOOK_SECRET, or x-webhook-secret = the random hook secret in
+    // private.message_push_config (checked by message_push_hook_secret_matches, which never returns the secret).
+    let hookOk = isServer;
+    if (!hookOk && sentSecret) {
+      const { data: match } = await admin.rpc('message_push_hook_secret_matches', { p_secret: sentSecret });
+      hookOk = match === true;
+    }
+    if (!hookOk) return json({ error: 'Unauthorized' }, 401);
     const { type, record, table } = payload;
     if (type !== 'INSERT' || !record) return json({ ok: true, skipped: 'not an insert' });
+    if (record.deleted_at) return json({ ok: true, skipped: 'deleted' });
 
-    const preview = (content: string, mt?: string) => {
-      let body = content || '';
-      if (mt === 'image') body = 'Sent a photo';
-      if (mt === 'file') body = 'Sent a file';
-      if (mt === 'visit_request') body = 'Sent a visit request';
-      if (mt === 'booking_offer') body = 'Sent a booking offer';
-      return body.length > 100 ? body.slice(0, 97) + '...' : body;
+    const senderId = String(record.sender_id ?? '');
+    if (!/^[0-9a-f-]{36}$/i.test(senderId)) return json({ ok: true, skipped: 'no sender' });
+    const { data: sender } = await admin.from('users').select(NAME_COLUMNS).eq('id', senderId).maybeSingle();
+    const firstName = firstNameOf(sender, 'Someone');
+
+    const deliver = async (recipients: string[], kind: 'match' | 'group', conversationId: string, title: string, data: Record<string, unknown>) => {
+      if (!recipients.length) return [] as string[];
+      const { data: allowed, error } = await admin.rpc('message_push_claim_recipients', {
+        p_kind: kind, p_conversation: conversationId, p_sender: senderId, p_recipients: recipients,
+      });
+      if (error) {
+        console.error('[message-push] claim failed', error.message);
+        return [] as string[];
+      }
+      const ids: string[] = Array.isArray(allowed) ? allowed : [];
+      const results: Record<string, unknown>[] = [];
+      for (const rid of ids) {
+        const res = await sendPushToUser(admin, rid, 'message', {
+          title,
+          body: messagePushBody(firstName, record.content, record.message_type),
+          data,
+          channelId: 'messages',
+          collapseId: collapseKey(kind, conversationId),
+          threadId: collapseKey(kind, conversationId),
+        });
+        results.push({ recipient: rid, sent: res.sent, skipped: res.skipped });
+      }
+      console.log('[message-push]', JSON.stringify({ table, kind, conversationId, candidates: recipients.length, claimed: ids.length, results }));
+      return ids;
     };
 
     if (table === 'messages') {
-      const { match_id, sender_id, content, message_type } = record;
-      const { data: match } = await admin.from('matches').select('user_id_1, user_id_2').eq('id', match_id).maybeSingle();
-      if (!match || ![match.user_id_1, match.user_id_2].includes(sender_id)) return json({ ok: true, skipped: 'sender not in match' });
-      const recipientId = match.user_id_1 === sender_id ? match.user_id_2 : match.user_id_1;
-      const { data: sender } = await admin.from('users').select(NAME_COLUMNS).eq('id', sender_id).maybeSingle();
-      await sendPushToUser(admin, recipientId, 'message', {
-        title: displayNameOf(sender, 'Someone'),
-        body: preview(content, message_type),
-        data: { type: 'new_message', matchId: match_id, senderId: sender_id },
-        channelId: 'messages',
-      });
+      const matchId = String(record.match_id ?? '');
+      if (!/^[0-9a-f-]{36}$/i.test(matchId)) return json({ ok: true, skipped: 'no match' });
+      const { data: match } = await admin.from('matches').select('user_id_1, user_id_2').eq('id', matchId).maybeSingle();
+      if (!match || ![match.user_id_1, match.user_id_2].includes(senderId)) return json({ ok: true, skipped: 'sender not in match' });
+      const recipientId = match.user_id_1 === senderId ? match.user_id_2 : match.user_id_1;
+      const pushed = await deliver([recipientId], 'match', matchId, 'New message', { type: 'new_message', matchId, senderId });
+      return json({ success: true, pushed: pushed.length });
     } else if (table === 'group_messages') {
-      const { group_id, sender_id, content } = record;
-      const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', group_id).eq('status', 'active').neq('user_id', sender_id);
+      const groupId = String(record.group_id ?? '');
+      if (!/^[0-9a-f-]{36}$/i.test(groupId)) return json({ ok: true, skipped: 'no group' });
+      const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', groupId).eq('status', 'active').neq('user_id', senderId);
       if (!members?.length) return json({ ok: true, skipped: 'no recipients' });
-      const { data: group } = await admin.from('groups').select('name, listing_address').eq('id', group_id).maybeSingle();
-      const { data: sender } = await admin.from('users').select(NAME_COLUMNS).eq('id', sender_id).maybeSingle();
-      const groupName = group?.name || group?.listing_address || 'Group';
-      for (const m of members) {
-        await sendPushToUser(admin, m.user_id, 'message', {
-          title: groupName,
-          body: `${displayNameOf(sender, 'Someone')}: ${preview(content)}`,
-          data: { type: 'new_group_message', groupId: group_id, senderId: sender_id },
-          channelId: 'messages',
-        });
-      }
+      const { data: group } = await admin.from('groups').select('name, listing_address, listing_id, host_id, inquiry_status, type').eq('id', groupId).maybeSingle();
+      const groupName = group?.name || group?.listing_address || 'Group chat';
+      const pushed = await deliver(members.map((m: any) => m.user_id), 'group', groupId, groupName, {
+        type: 'new_group_message', groupId, senderId, conversationId: groupConversationId(group, groupId),
+      });
+      return json({ success: true, pushed: pushed.length });
     }
-    return json({ success: true });
+    return json({ success: true, skipped: 'unknown table' });
   } catch (e) {
     console.error('push error', e);
     return json({ error: 'Internal error' }, 500);
