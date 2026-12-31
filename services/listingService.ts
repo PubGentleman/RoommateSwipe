@@ -470,6 +470,60 @@ export async function applyListingGates(hostId: string, row: Record<string, any>
   return out;
 }
 
+/** Create a separate, unpublished draft from one of the signed-in host's listings. */
+export async function duplicateListingAsDraft(userId: string, listingId: string) {
+  if (!userId) throw new Error('Not authenticated');
+  const source: any = await getListing(listingId);
+  if (!source) throw new Error('Listing not found');
+  if (source.host_id !== userId) throw new Error('Only the listing owner can duplicate this listing.');
+
+  const fields = [
+    'title', 'description', 'rent', 'bedrooms', 'bathrooms', 'sqft', 'property_type',
+    'address', 'city', 'state', 'neighborhood', 'zip_code', 'room_type', 'amenities',
+    'photos', 'available_date', 'coordinates', 'transit_info', 'walk_score', 'walk_score_label',
+    'transit_score', 'transit_score_label', 'host_name', 'host_profile_id',
+    'existing_roommates', 'existing_roommates_count', 'assigned_agent_id', 'host_lives_in',
+    'requires_background_check', 'not_publicly_assisted_attested_at',
+    'not_publicly_assisted_attestation_version', 'live_in_attested', 'preferred_tenant_gender',
+    'pet_policy', 'home_pet_kinds', 'listing_type', 'lease_term', 'unit_number', 'parking_type',
+    'lease_terms_offered', 'ideal_renter_prefs', 'deposit_mode', 'security_deposit',
+  ];
+  const copy: Record<string, any> = {};
+  for (const k of fields) {
+    if (source[k] !== undefined && source[k] !== null) copy[k] = source[k];
+  }
+  if (Array.isArray(source.photos)) copy.photos = [...source.photos];
+  Object.assign(copy, { is_active: false, is_paused: false, is_rented: false, rented_date: null });
+
+  const rooms = await import('./listingRoomsService');
+  const { ROOMS_FOR_RENT_ENABLED } = await import('../constants/roomsForRentFlag');
+  let roomDrafts: any[] = [];
+  if (ROOMS_FOR_RENT_ENABLED) {
+    const { data, error } = await supabase.from('listing_rooms')
+      .select('id, listing_id, position, label, rent, size_sqft, notes, private_bath, available_date, photo_urls, status, rented_at')
+      .eq('listing_id', listingId).order('position', { ascending: true });
+    if (error && !rooms.isMissingRoomsTable(error)) throw new Error(error.message);
+    const utils = await import('../utils/roomsForRent');
+    roomDrafts = utils.sortRooms((data || []).map(utils.normalizeRoom).filter((r): r is NonNullable<typeof r> => !!r))
+      .map((r) => ({ ...utils.roomToDraft(r), id: undefined, status: 'open' as const }));
+  }
+
+  const created: any = await createListing(userId, copy as ListingData);
+  if (roomDrafts.length) {
+    try {
+      await rooms.saveListingRooms(created.id, roomDrafts);
+    } catch (e: any) {
+      try {
+        await deleteListing(created.id, userId);
+      } catch {
+        throw new Error('The draft copy was created, but its rooms could not be copied. Edit the draft before publishing.');
+      }
+      throw new Error(e?.message || 'Could not copy the listing rooms.');
+    }
+  }
+  return created;
+}
+
 export async function updateListing(id: string, updates: Partial<ListingData>, userId?: string) {
   const ALLOWED_UPDATE_FIELDS = [
     'title', 'description', 'rent', 'bedrooms', 'bathrooms', 'sqft', 'property_type',

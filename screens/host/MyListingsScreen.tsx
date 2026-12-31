@@ -1,7 +1,7 @@
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import { hasPassedIdCheck } from '../../constants/verification';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import WebMyListingsScreen from '../web/WebMyListingsScreen';
 import { ListingCard } from '../web/host/_listingCard';
 import { B6, B6_BODY } from '../../components/host/batch6Tokens';
@@ -18,7 +18,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { PaywallSheet } from '../../components/PaywallSheet';
 import { StorageService } from '../../utils/storage';
 import { Property, InterestCard, HostSubscriptionData } from '../../types/models';
-import { getMyListings, mapListingToProperty, updateListing, deleteListing as deleteListingSupa, getCompanyAgents, reassignListingAgent } from '../../services/listingService';
+import { getMyListings, mapListingToProperty, updateListing, duplicateListingAsDraft, deleteListing as deleteListingSupa, getCompanyAgents, reassignListingAgent } from '../../services/listingService';
 import { getReceivedInterestCards } from '../../services/discoverService';
 import { RhomeAISheet } from '../../components/RhomeAISheet';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
@@ -110,6 +110,7 @@ export const MyListingsScreen = () => {
   const [showAISheet, setShowAISheet] = useState(false);
   const [menuFor, setMenuFor] = useState<Property | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const duplicatingRef = useRef(new Set<string>());
   const [hostSub, setHostSub] = useState<HostSubscriptionData | null>(null);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [showOverageModal, setShowOverageModal] = useState(false);
@@ -266,6 +267,37 @@ export const MyListingsScreen = () => {
     await loadData();
   };
 
+  const duplicateListing = async (listing: Property) => {
+    if (!user || duplicatingRef.current.has(listing.id)) return;
+    duplicatingRef.current.add(listing.id);
+    try {
+      await duplicateListingAsDraft(user.id, listing.id);
+      await loadData();
+      await showAlert({ title: 'Draft copy created', message: 'The copy is not visible to renters until you publish it.' });
+    } catch (e) {
+      await failAlert('Could not duplicate listing', e);
+    } finally {
+      duplicatingRef.current.delete(listing.id);
+    }
+  };
+
+  const publishDuplicate = async (listing: Property, skipConfirm = false) => {
+    if (!user) return;
+    if (!skipConfirm && !(await confirm({
+      title: 'Publish listing',
+      message: 'Publish "' + listing.title + '"? It will become visible to renters.',
+      confirmText: 'Publish',
+    }))) return;
+    if (!(await ensureStateTerms({ listingState: listing.state, publishing: true, wasPublished: listingWasPublished(listing) }, () => publishDuplicate(listing, true)))) return;
+    if (!(await capAllowsGoingLive())) return;
+    try {
+      await updateListing(listing.id, { is_active: true, is_paused: false }, user.id);
+      await loadData();
+    } catch (e) {
+      await failAlert('Could not publish listing', e);
+    }
+  };
+
   const archiveListing = async (propertyId: string) => {
     const property = listings.find(p => p.id === propertyId);
     if (!property) return;
@@ -385,6 +417,8 @@ export const MyListingsScreen = () => {
           onTogglePause={() => pauseListing(listing.id)}
           onMarkRented={() => markAsRented(listing.id)}
           onMarkAvailable={() => markAsAvailable(listing.id)}
+          onPublish={() => publishDuplicate(listing)}
+          onDuplicate={() => duplicateListing(listing)}
           onArchive={() => archiveListing(listing.id)}
           onRestore={() => restoreListing(listing.id)}
           onDelete={() => permanentlyDeleteListing(listing.id)}
