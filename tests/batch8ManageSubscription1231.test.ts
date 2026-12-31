@@ -40,4 +40,19 @@ describe('Batch 8 Manage subscription during beta', () => {
     expect(panel).toContain("Platform.OS === 'ios'");
     expect(panel).toContain('Super message usage is unavailable right now.');
   });
+
+  it('keeps redesigned pricing for normal visits and removes the temporary billing link', () => {
+    for (const p of ['screens/web/WebHostPricingScreen.tsx', 'screens/host/HostPricingScreen.tsx']) {
+      const source = read(p);
+      if (source.includes('legacyManagement?: boolean')) {
+        expect(source, p).toContain('<ManageSubscriptionPanel />');
+        expect(source, p).toMatch(/<HostPricingRedesign \/>|<NativeHostPricingRedesign \/>/);
+      }
+    }
+    for (const p of ['screens/web/WebManageSubscriptionScreen.tsx', 'screens/shared/ManageSubscriptionScreen.tsx', 'components/batch8/ManageSubscriptionPanel.tsx']) {
+      expect(read(p), p).not.toContain('Billing cycles and plan options');
+    }
+  });
+
+
 });

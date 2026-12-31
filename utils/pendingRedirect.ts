@@ -15,7 +15,7 @@ export function normalizeGroupInvitePath(raw: string | null | undefined): string
   const qIdx = normalized.indexOf('?');
   const pathname = (qIdx >= 0 ? normalized.slice(0, qIdx) : normalized).replace(/\/+$/, '') || '/';
   const search = qIdx >= 0 ? normalized.slice(qIdx + 1) : '';
-  const joinMatch = pathname.match(/^\/join\/([^/]+)$/i);
+  const joinMatch = pathname.match(/^\/(?:join|groups\/invite)\/([^/]+)$/i);
   if (joinMatch) {
     let code = joinMatch[1];
     try { code = decodeURIComponent(code); } catch { /* keep */ }
