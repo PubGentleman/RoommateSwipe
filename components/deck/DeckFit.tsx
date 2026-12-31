@@ -159,6 +159,8 @@ export function deckMinimumPhotoHeight(viewportHeight: number, photoWidth: numbe
 }
 
 type FitContext = {
+  desktop?: boolean;
+  cardMaxHeight?: number;
   photoHeight: number | undefined;
   compact: number;
   viewportHeight: number;
@@ -202,15 +204,17 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
   const { width, height } = useWindowDimensions();
   const metrics = useDeckTabMetrics(deckRole);
   const scroll = useContext(ScrollContext);
-  const enabled = !(Platform.OS === 'web' && width >= 1024);
+  const desktop = Platform.OS === 'web' && width >= 1024;
+  const enabled = true;
   const root = useRef<any>(null);
   const parts = useRef<Record<Part, any>>({ photo: null, actions: null, helper: null });
   const [photoHeight, setPhotoHeight] = useState<number | undefined>(undefined);
-  const baseCompact = !enabled ? 0 : height >= 800 ? 0 : 2;
+  const baseCompact = desktop ? 0 : !enabled ? 0 : height >= 800 ? 0 : 2;
   const [compactState, setCompact] = useState(baseCompact);
   const compact = !enabled ? 0 : Math.max(baseCompact, compactState);
-  const state = useRef({ enabled, metrics, scroll, photoHeight, compact, height });
-  state.current = { enabled, metrics, scroll, photoHeight, compact, height };
+  const [cardMaxHeight, setCardMaxHeight] = useState<number | undefined>(undefined);
+  const state = useRef({ desktop, enabled, metrics, scroll, photoHeight, compact, height });
+  state.current = { desktop, enabled, metrics, scroll, photoHeight, compact, height };
   const timer = useRef<any>(null);
   const alive = useRef(true);
 
@@ -230,6 +234,33 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
       ? webScroll(photoNode)
       : (s.scroll?.current || 0);
     const bottom = Math.max(end.bottom, actions?.bottom ?? end.bottom) + offset;
+    if (s.desktop) {
+      const desktopMax = Math.floor(photo.width * 3 / 4);
+      const viewport = window.innerHeight;
+      const desktopAvailable = Math.floor(viewport - 24 - bottom + photo.height);
+      const card = photoNode.closest?.('[data-host-roommate-card="true"]') as HTMLElement | null;
+      if (card) {
+        const r = card.getBoundingClientRect();
+        const cap = Math.max(0, Math.floor(viewport - 24 - (r.top + offset) - (bottom - (r.bottom + offset))));
+        setCardMaxHeight((prev) => prev === cap ? prev : cap);
+      }
+      if (desktopAvailable < desktopMax && s.compact < 2) {
+        // First trim bio and tags; if still tight, reduce spacing before shrinking the photo.
+        setCompact(s.compact + 1);
+        return;
+      }
+      if (desktopAvailable < 120 && s.compact === 2) {
+        setCompact(3);
+        return;
+      }
+      const fitted = desktopAvailable < desktopMax ? Math.max(80, desktopAvailable) : undefined;
+      setPhotoHeight((prev) => {
+        if (prev === fitted) return prev;
+        if (prev !== undefined && fitted !== undefined && Math.abs(prev - fitted) < 1) return prev;
+        return fitted;
+      });
+      return;
+    }
     const max = photo.width * 5 / 4;
     const available = Math.floor(s.metrics.top - 16 - bottom + photo.height);
     const minimum = deckMinimumPhotoHeight(s.height, photo.width);
@@ -307,15 +338,15 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
     }
   }, [schedule]);
 
-  const value = useMemo(() => enabled ? { photoHeight, compact, viewportHeight: height, register, schedule } : null,
-    [enabled, photoHeight, compact, height, register, schedule]);
+  const value = useMemo(() => enabled ? { desktop, cardMaxHeight: desktop ? cardMaxHeight : undefined, photoHeight, compact, viewportHeight: height, register, schedule } : null,
+    [desktop, cardMaxHeight, enabled, photoHeight, compact, height, register, schedule]);
 
   return (
     <DeckFitContext.Provider value={value}>
       <View {...props} ref={root} collapsable={false} style={style}
         onLayout={(e) => { props.onLayout?.(e); schedule(); }}
         {...(Platform.OS === 'web' ? ({ dataSet: { deckFit: 'true' } } as any) : {})}>
-        <DeckCompactContext.Provider value={!!value}>{children}</DeckCompactContext.Provider>
+        <DeckCompactContext.Provider value={!!value && !desktop}>{children}</DeckCompactContext.Provider>
       </View>
     </DeckFitContext.Provider>
   );

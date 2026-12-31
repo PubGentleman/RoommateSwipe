@@ -105,6 +105,9 @@ export const deckRailStyles = {
   row: { width: '100%' as const, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'center' as const, gap: 24 },
   main: { flex: 1, maxWidth: 560, minWidth: 0 },
   rail: { width: 320, gap: 16 },
+  desktopRow: { width: 712, maxWidth: '100%' as const, alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'center' as const, gap: 24 },
+  desktopMain: { width: 368, maxWidth: 368, minWidth: 0, flexShrink: 1 },
+  desktopRail: { width: 320, flexShrink: 0, gap: 16 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', gap: 8 },
   person: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 8, minHeight: 44 },
 };

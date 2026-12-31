@@ -27,6 +27,44 @@ export function HostDeckControls({
   const { width, height } = useWindowDimensions();
   const compact = !isDesktop && !(Platform.OS === 'web' && width >= 1024);
   const short = compact && height <= 667;
+  if (isDesktop && Platform.OS === 'web') {
+    return (
+      <View testID="desktop-deck-toolbar"
+        style={[st.selectorRow, { width: 702, flexWrap: 'nowrap', justifyContent: 'space-between', gap: 8 }]}>
+        <Pressable onPress={onOpenFilters} accessibilityRole="button"
+          accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
+          testID={filterTestID}
+          style={[st.shortlistChip, { flexDirection: 'row', gap: 6 }, activeFilterCount > 0 && { borderColor: HOST_D3.coral }]}>
+          <Feather name="sliders" size={18} color={HOST_D3.ink} />
+          <Text style={st.shortlistChipText} numberOfLines={1}>{activeFilterCount > 0 ? 'Filters (' + activeFilterCount + ')' : 'Filters'}</Text>
+        </Pressable>
+      <Pressable
+        onPress={onPickListing}
+        accessibilityRole="button"
+        accessibilityLabel={pickerTestID === 'host-roommates-listing-selector' ? 'Select listing' : 'Select listing, ' + title}
+        testID={pickerTestID}
+        style={[st.listingPill, compact && { minHeight: short ? 40 : 44, paddingVertical: 3, paddingHorizontal: 8, gap: 5 }]}
+      >
+        {compact ? null : photo ? (
+          <Image source={{ uri: photo }} style={st.listingPillThumb} resizeMode="cover" />
+        ) : (
+          <View style={[st.listingPillThumb, { backgroundColor: HOST_D3.tint, alignItems: 'center', justifyContent: 'center' }]}>
+            <Feather name="home" size={14} color={HOST_D3.ink} />
+          </View>
+        )}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={st.listingPillTitle} numberOfLines={compact ? 1 : 2}>{title}</Text>
+          {subtitle && !(compact && height < 667) ? <Text style={st.listingPillOverline} numberOfLines={compact ? 1 : undefined}>{subtitle}</Text> : null}
+        </View>
+        <Feather name="chevron-down" size={18} color={HOST_D3.secondary} />
+      </Pressable>
+        <Pressable onPress={onOpenShortlist} accessibilityRole="button" accessibilityLabel={'Shortlist (' + shortlistCount + ')'}
+          testID={shortlistTestID} style={st.shortlistChip}>
+          <Text style={st.shortlistChipText} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={[st.selectorRow, compact && { flexWrap: 'nowrap', gap: width < 360 ? 5 : 8, marginBottom: short ? 4 : 8 }]}>
       <Pressable
@@ -141,6 +179,56 @@ export function HostDeckSelectListing({
   );
 }
 
+
+export function DesktopDeckToolbar({ activeFilterCount, onOpenFilters, onOpenShortlist, shortlistCount, testIDPrefix }: {
+  activeFilterCount: number; onOpenFilters: () => void; onOpenShortlist: () => void; shortlistCount: number; testIDPrefix: string;
+}) {
+  return (
+    <View testID="desktop-deck-toolbar"
+      style={{ width: 712, maxWidth: '100%', minWidth: 0, alignSelf: 'center', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <Pressable onPress={onOpenFilters} accessibilityRole="button"
+        accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
+        testID={testIDPrefix + '-filter-btn'}
+        style={[st.shortlistChip, { flexDirection: 'row', gap: 6 }, activeFilterCount > 0 && { borderColor: HOST_D3.coral }]}>
+        <Feather name="sliders" size={18} color={HOST_D3.ink} />
+        <Text style={st.shortlistChipText} numberOfLines={1}>{activeFilterCount > 0 ? 'Filters (' + activeFilterCount + ')' : 'Filters'}</Text>
+      </Pressable>
+      <Pressable onPress={onOpenShortlist} accessibilityRole="button" accessibilityLabel={'Shortlist (' + shortlistCount + ')'}
+        testID={testIDPrefix + '-shortlist-chip'} style={st.shortlistChip}>
+        <Text style={st.shortlistChipText} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Keep the host rail below the full-width desktop toolbar, including when the toolbar wraps or changes. */
+export function DesktopHostRail({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
+  const ref = React.useRef<any>(null);
+  const [offset, setOffset] = React.useState(134);
+  React.useEffect(() => {
+    if (!enabled || Platform.OS !== 'web') return;
+    const el = ref.current as HTMLElement | null;
+    if (!el || typeof el.getBoundingClientRect !== 'function') return;
+    const update = () => {
+      const toolbar = el.parentElement?.querySelector<HTMLElement>('[data-testid="desktop-deck-toolbar"]');
+      if (!toolbar) return;
+      const next = Math.max(0, Math.ceil(toolbar.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 12));
+      setOffset((prev) => prev === next ? prev : next);
+    };
+    update();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    if (el.parentElement) {
+      ro?.observe(el.parentElement);
+      Array.from(el.parentElement.children).forEach((child) => ro?.observe(child));
+    }
+    const toolbar = el.parentElement?.querySelector<HTMLElement>('[data-testid="desktop-deck-toolbar"]');
+    if (toolbar) ro?.observe(toolbar);
+    window.addEventListener('resize', update);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', update); };
+  }, [enabled]);
+  if (!enabled) return <>{children}</>;
+  return <View ref={ref} collapsable={false} style={{ paddingTop: offset, flexShrink: 0 }}>{children}</View>;
+}
 
 export function RenterGroupsFilterButton({ activeFilterCount, onPress }: { activeFilterCount: number; onPress: () => void }) {
   const { height } = useWindowDimensions();

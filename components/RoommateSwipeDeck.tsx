@@ -1,7 +1,7 @@
 import { DeckFit } from './deck/DeckFit';
 import { DeckKeyboardHint } from './deck/DeckHeader';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, Animated, PanResponder, Easing } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, Animated, PanResponder, Easing, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { DeckActionRow } from './deck/SharedDeckCard';
 import { DeckHelperLine } from './deck/UnifiedCards';
@@ -216,11 +216,13 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
     return () => window.removeEventListener('keydown', onKey);
   }, [desktop]);
 
+  const viewportWidth = useWindowDimensions().width;
+  const webDesktop = Platform.OS === 'web' && viewportWidth >= 1024;
   if (!active) {
     return (
       <View style={st.empty} testID={testID + '-empty'}>
         <Feather name="check-circle" size={28} color="#4A4F55" />
-        <Text style={st.emptyText}>You've seen everyone in this deck. Switch to List to browse again, or adjust your filters.</Text>
+        <Text style={st.emptyText}>You've seen everyone in this deck. Try adjusting your filters.</Text>
         {onUndo && canUndo ? (
           <Pressable
             onPress={onUndo}
@@ -247,7 +249,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   const webCursor = IS_WEB ? ({ cursor: dragging ? 'grabbing' : 'grab', userSelect: dragging ? 'none' : 'auto', touchAction: 'pan-y' } as any) : null;
 
   return (
-    <DeckFit style={st.wrap} testID={testID}>
+    <DeckFit style={[st.wrap, webDesktop && { maxWidth: 368, alignSelf: 'center' }]} testID={testID}>
       {dragging && hudLine ? <Text style={st.dragLine} testID="roommate-swipe-drag-signal">{hudLine}</Text> : null}
 
       <View style={st.stage}>

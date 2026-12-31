@@ -1,6 +1,6 @@
 import { DeckFit, DeckScrollView } from '../deck/DeckFit';
 import { DeckToastMessage } from '../deck/DeckToast';
-import { HostDeckControls, HostDeckSelectListing, DeckPageHeader, DeckKeyboardHint } from '../deck/DeckHeader';
+import { HostDeckControls, HostDeckSelectListing, DeckPageHeader, DeckKeyboardHint , DesktopHostRail } from '../deck/DeckHeader';
 import { HostGroupGenderList } from '../../components/HostRenterGender';
 import { GroupCard, SharedFitStrip, DeckHelperLine } from '../deck/UnifiedCards';
 import { DeckActionRow, DeckBookmark, type DeckActionRowProps } from '../deck/SharedDeckCard';
@@ -967,11 +967,11 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     <View style={st.page}>
       <DeckScrollView deckRole="host" style={{ flex: 1 }} contentContainerStyle={[st.pageContent, !isDesktop && { paddingTop: 6 }, isDesktop && st.pageContentDesktop]}>
           {likeError ? <DeckToastMessage message={likeError} testID="host-groups-like-error" /> : null}
-        <View style={isDesktop ? st.desktopSplit : undefined}>
-          <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>
+        <View style={isDesktop ? [st.desktopSplit, { justifyContent: 'center' }] : undefined}>
+          <View style={isDesktop ? { width: 368, minWidth: 0, flexShrink: 1, alignItems: 'center' } : undefined}>
             {deckColumn}
           </View>
-          {rightRail}
+            <DesktopHostRail enabled={isDesktop}>{rightRail}</DesktopHostRail>
         </View>
       </DeckScrollView>
 
@@ -1119,7 +1119,7 @@ const st = StyleSheet.create({
   desktopTitle: { ...DISPLAY_FONT, fontSize: 28, fontWeight: '800', color: HOST_D3.ink, marginBottom: 16 },
   desktopSplit: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
   deckCol: { width: '100%' },
-  deckColDesktop: { maxWidth: 520, width: '100%' },
+  deckColDesktop: { maxWidth: 368, width: '100%' },
   topControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
   scopePill: {
     flex: 1,

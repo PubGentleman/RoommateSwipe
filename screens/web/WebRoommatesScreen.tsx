@@ -1,5 +1,5 @@
 import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
-import { DeckPageHeader, RenterGroupsCompactHeader, RenterGroupsFilterSheet } from '../../components/deck/DeckHeader';
+import { DeckPageHeader, DesktopDeckToolbar, RenterGroupsCompactHeader, RenterGroupsFilterSheet } from '../../components/deck/DeckHeader';
 import { supabase } from '../../lib/supabase';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
@@ -850,11 +850,11 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       {!embedded && !mobileDeck && Platform.OS === 'web' && width >= 1024 ? (
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%', paddingHorizontal: 24 }}>
           {cards.length > 0 ? (
-            <View style={deckRailStyles.row}>
-              <View style={deckRailStyles.main}>
-                <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}><DeckPageHeader title="Roommates" /></View>
+            <View style={deckRailStyles.desktopRow}>
+              <View style={deckRailStyles.desktopMain}>
+                <View style={{ width: '100%', maxWidth: 368, alignSelf: 'center' }}><DeckPageHeader title="Roommates" /></View>
               </View>
-              <View style={[deckRailStyles.rail, { marginLeft: 24 }]} />
+              <View style={deckRailStyles.desktopRail} />
             </View>
           ) : <DeckPageHeader title="Roommates" />}
         </View>
@@ -962,30 +962,17 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           </View>
         ) : <>
                 {/* Filter bar */}
-        <View style={[s.filterBarOuter, width < 1024 && { paddingVertical: 6, paddingHorizontal: 16 }]}>
-          <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null, width < 1024 && { gap: 6 }]}>
-            <View style={s.filterChips}>
-              <FilterChip
-                label={advancedActiveCount > 0 ? `More Filters (${advancedActiveCount})` : 'More Filters'}
-                icon="sliders"
-                active={showAdvanced || advancedActiveCount > 0}
-                onPress={() => setShowAdvanced((v) => !v)}
-              />
-            </View>
-            <View style={[s.search, width < 720 ? s.searchNarrow : null]}>
-              <Feather name="search" size={14} color={C.ink3} />
-              <TextInput
-                value={search}
-                onChangeText={onSearchChange}
-                placeholder="Search by name, neighborhood, or city..."
-                placeholderTextColor={C.ink3}
-                style={s.searchInput as any}
-              />
-            </View>
-          </View>
+        <View style={{ width: '100%', paddingHorizontal: 24, paddingVertical: 0, alignItems: 'center' }}>
+          <DesktopDeckToolbar
+            activeFilterCount={advancedActiveCount + (search.trim() ? 1 : 0)}
+            onOpenFilters={() => setShowAdvanced((v) => !v)}
+            onOpenShortlist={() => renterShortlist.setOpen(true)}
+            shortlistCount={renterShortlist.ids.size}
+            testIDPrefix="renter-roommates"
+          />
 
           {showAdvanced ? (
-            <View style={s.advancedPanel}>
+            <View style={[s.advancedPanel, { maxWidth: 712, width: '100%' }]}>
               <View style={{ marginBottom: 12 }}>
                 <RenterGenderPrefControl
                   value={genderPref}
@@ -1117,8 +1104,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               passOrderRef.current = swipeDeck.map((c) => c.id);
               const markDone = (id: string) => { lastSwipedRef.current = id; setSwipeUndoFrontId(null); setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; }); };
               return (
-              <View style={width >= 1024 ? deckRailStyles.row : { width: '100%' }}>
-                <View style={width >= 1024 ? deckRailStyles.main : { width: '100%' }}>
+              <View style={width >= 1024 ? deckRailStyles.desktopRow : { width: '100%' }}>
+                <View style={width >= 1024 ? deckRailStyles.desktopMain : { width: '100%' }}>
                 <RoommateSwipeDeck
                   cards={swipeDeck}
                   desktop={desktopWeb}
@@ -1137,7 +1124,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 />
                 </View>
                {width >= 1024 ? (
-                  <View style={[deckRailStyles.rail, { marginLeft: 24 }]} testID="renter-roommates-right-rail">
+                  <View style={deckRailStyles.desktopRail} testID="renter-roommates-right-rail">
                     {renderRenterRail()}
                   </View>
                 ) : null}
