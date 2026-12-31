@@ -296,7 +296,7 @@ const HOST_TAB_CONFIG: Record<string, { icon: string; label: string }> = {
   Listings: { icon: 'home', label: HOST_TAB_LABELS.Listings },
   Inquiries: { icon: 'inbox', label: HOST_TAB_LABELS.Inquiries },
   Groups: { icon: 'users', label: 'Groups' },
-  Roommates: { icon: 'heart', label: 'Roommates' },
+  Roommates: { icon: 'users', label: 'Roommates' },
   BrowseRenters: { icon: 'search', label: 'Renters' },
   AgentGroups: { icon: 'users', label: 'My Groups' },
   Messages: { icon: 'message-circle', label: 'Messages' },
@@ -377,7 +377,7 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
               style={hostTabStyles.tab}
             >
               <View style={[hostTabStyles.iconPill, isFocused && hostTabStyles.iconPillActive]}>
-                <Feather name={config.icon as any} size={24} color={color} />
+                <Feather name={config.icon as any} size={24} color={route.name === 'Roommates' ? '#111111' : color} />
                 {showBadge ? (
                   <View style={hostTabStyles.badge}>
                     <Text style={hostTabStyles.badgeText}>

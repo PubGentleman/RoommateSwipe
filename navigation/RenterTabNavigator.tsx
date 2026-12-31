@@ -154,7 +154,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
                     <Text style={{ color: '#C62F28', fontWeight: '800', fontSize: 15 }}>π</Text>
                   </View>
                 ) : (
-                <Feather name={config.icon as any} size={22} color={iconColor} />
+                <Feather name={config.icon as any} size={route.name === 'Roommates' ? 24 : 22} color={route.name === 'Roommates' ? '#111111' : iconColor} />
                 )}
                 {showBadge ? (
                   <View style={tabStyles.badge}>
