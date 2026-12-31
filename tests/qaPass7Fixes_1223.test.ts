@@ -55,7 +55,8 @@ describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
 
   it('8. WebHostInquiriesScreen elevates toolbar stacking context above inquiry cards', () => {
     const src = read('screens/web/WebHostInquiriesScreen.tsx');
-    expect(src).toContain("position: 'relative' as any, zIndex: 50");
+    expect(src).toContain('<Modal visible={showListingPicker} transparent');
+    expect(src).toContain('<Modal visible={filtersOpen} transparent');
   });
 
   it('9. Free tier normalization in AuthContext, WebSettingsScreen, and WebManageSubscriptionScreen', () => {

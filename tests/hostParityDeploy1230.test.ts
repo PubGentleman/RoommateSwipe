@@ -12,36 +12,21 @@ const read = (rel: string) => fs.readFileSync(path.resolve(__dirname, '..', rel)
 
 describe('Host dashboard parity after D3 redesign', () => {
   const dash = read('components/host/HostDashboardD3.tsx');
-  const tools = [
-    'host-tool-listings',
-    'host-tool-inquiries',
-    'host-tool-tours',
-    'host-tool-analytics',
-    'host-tool-trends',
-    'host-tool-boosts',
-    'host-tool-plans',
-    'host-tool-reviews',
-    'host-tool-notifications',
-    'host-tool-verification',
-    'host-tool-invite-groups',
-    'host-tool-activity',
-    'host-tool-support',
-  ];
-
-  it('renders Host tools on desktop and mobile with every restored entry point', () => {
-    expect(dash).toContain('testID="host-dashboard-tools"');
-    expect(dash.split('{toolsCard}').length - 1).toBeGreaterThanOrEqual(2);
-    for (const id of tools) {
-      const key = id.replace('host-tool-', '');
-      expect(dash).toContain("tool('" + key + "'");
-    }
+  it('renders the Batch 6 dashboard on desktop and mobile with listings, analytics, and inquiries', () => {
+    expect(dash.split('{listingsCard}').length - 1).toBe(2);
+    expect(dash.split('{inquiriesCard}').length - 1).toBe(2);
+    expect(dash).toContain("go('WebHostAnalytics', 'Analytics')");
+    expect(dash).toContain('testID="host-dashboard-view-analytics"');
+    expect(dash).toContain('testID="host-dashboard-new-listing"');
+    expect(dash.slice(dash.indexOf('if (loading) {'))).not.toContain('{toolsCard}');
   });
 
-  it('keeps first-listing coach mark, verification banner, and reviews', () => {
-    expect(dash).toContain('host-first-listing-coach');
-    expect(dash).toContain('testID="host-dashboard-verify"');
-    expect(dash).toContain('ReviewPromptBanner');
+  it('keeps the Batch 6 MFA banner and reviews modal, without the old extra prompts', () => {
+    expect(dash).toContain('testID="host-dashboard-mfa-banner"');
+    expect(dash).toContain('Add an extra sign-in check to protect your host account.');
     expect(dash).toContain('HostReviewsScreen');
+    expect(dash).not.toContain('host-first-listing-coach');
+    expect(dash).not.toContain('testID="host-dashboard-verify"');
   });
 
   it('points company pipeline at the real company pipeline screen', () => {

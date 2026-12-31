@@ -82,7 +82,9 @@ describe('host analytics tiers', () => {
   it('app and web screens gate the same way', () => {
     const app = read('screens/host/HostAnalyticsScreen.tsx');
     const web = read('screens/web/WebHostAnalyticsScreen.tsx');
-    for (const s of [app, web]) { expect(s).toContain('clientAnalyticsTier(user as any)'); expect(s).toContain('<HostTieredAnalytics'); }
+    for (const s of [app, web]) { expect(s).toContain('clientAnalyticsTier(user as any)'); expect(s).toContain(s === web ? '<HostAnalyticsB6' : '<HostTieredAnalytics'); }
+    expect(web).toMatch(/if \(tier\) \{[\s\S]*<HostAnalyticsB6 \/>/);
+    expect(app).toContain('<WebHostAnalyticsScreen />');
     expect(app).toContain('!canAccessAnalytics(hostPlan)');
     expect(web).toContain('!canAccessAnalytics(getHostPlan())');
     expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('recordListingView(authUser.id, listingId)');

@@ -166,8 +166,8 @@ describe('Pass 9 streamlining quick wins (12/23/2026)', () => {
   it('12. adds Drafts tab, direct Publish action, and renames Available -> Resume on My Listings', () => {
     const card = read('screens/web/host/_listingCard.tsx');
     expect(card).toContain("if (p.isDraft) return 'draft';");
-    expect(card).toContain('>Publish<');
-    expect(card).toContain('>Resume<');
+    expect(card).toContain("menuItem('publish', 'Publish', onPublish)");
+    expect(card).toContain("status === 'rented' ? 'Mark available' : 'Resume', onMarkAvailable");
     expect(card).not.toContain('>Available<');
 
     const ml = read('screens/web/WebMyListingsScreen.tsx');

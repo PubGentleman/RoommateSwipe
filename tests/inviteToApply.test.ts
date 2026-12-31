@@ -56,9 +56,12 @@ describe('Invite to apply: copy', () => {
 
 describe('Invite to apply: wiring', () => {
   it('host screens have the Invite to apply button', () => {
-    for (const f of ['screens/web/WebHostInquiriesScreen.tsx', 'screens/web/WebInterestedUsersScreen.tsx']) {
-      expect(read(f), f).toContain('<InviteToApplyButton');
-    }
+    expect(read('screens/web/WebInterestedUsersScreen.tsx')).toContain('<InviteToApplyButton');
+    const inquiries = read('screens/web/WebHostInquiriesScreen.tsx');
+    expect(inquiries).toContain('onPress={() => setInviteFor(i)}');
+    expect(inquiries).toContain('<InviteToApplySheet');
+    expect(inquiries).toContain('renterId={inviteFor.senderId}');
+    expect(inquiries).toContain('defaultListingId={inviteFor.listingId ?? null}');
     expect(read('components/host/HostDashboardD3.tsx')).toContain('await sendInvite(inq.senderId, targetListingId);');
     const deck = read('components/host/HostRoommatesDeckD3.tsx');
     expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');

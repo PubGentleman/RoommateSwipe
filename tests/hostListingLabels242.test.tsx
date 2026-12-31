@@ -76,25 +76,18 @@ function textOf(node: any): string {
 }
 
 function dashboard(n: number, os = 'web') {
-  const jsx = element(DASH, 'style={st.metricText}>{l.views}', 1);
-  return evaluate(fn(DASH, 'viewsLabel') + '\nreturn (' + jsx + ');', { l: { views: n }, Platform: { OS: os } });
+  const jsx = element(DASH, 'accessibilityLabel={viewsLabel(l.views)}');
+  return evaluate(fn(DASH, 'viewsLabel') + '\nreturn (' + jsx + ');', { l: { views: n }, Platform: { OS: os }, b6: {}, B6: {} });
 }
 
 describe('Designer host listing labels (CTO-242)', () => {
   it.each([[0, '0 views, all time'], [1, '1 view, all time'], [5, '5 views, all time'], [1234, '1234 views, all time']])(
-    'dashboard exposes %i views accessibly and as a web tooltip', (n, label) => {
+    'dashboard exposes %i views as visible text and an accessible label', (n, label) => {
       const node = dashboard(n as number);
       const rendered = html(node);
       expect(rendered).toContain('aria-label="' + label + '"');
       expect(node.props.accessible).toBe(true);
-      expect(textOf(node)).toBe(String(n));
-      const dom: Record<string, any> = {
-        setAttribute(k: string, v: string) { this[k] = v; },
-      };
-      const ref = node.props.ref ?? node.ref;
-      expect(typeof ref).toBe('function');
-      ref(dom);
-      expect(dom.title).toBe(label);
+      expect(textOf(node)).toBe(label);
       expect(label).toBe(node.props.accessibilityLabel);
     });
 
@@ -108,18 +101,24 @@ describe('Designer host listing labels (CTO-242)', () => {
 
   it.each([[0, '0 views, all time', '0 inquiries'], [1, '1 view, all time', '1 inquiry'], [2, '2 views, all time', '2 inquiries']])(
     'My Listings pluralizes %i', (n, viewText, inquiryText) => {
-      const chips = element(CARD, 'style={s.chips}');
-      const sf = parse(CARD);
-      const chip = find(CARD, x => ts.isJsxElement(x) && x.openingElement.tagName.getText(sf) === 'Chip')
-        .concat(find(CARD, x => ts.isJsxSelfClosingElement(x) && x.tagName.getText(sf) === 'Chip'))
-        .filter(x => /\{views\}|\{inquiries\} inquiries|\{inquiries\} \{pluralLabel/.test(x.getText(sf)));
-      expect(chips.length).toBeGreaterThan(0);
-      expect(chip.length).toBe(2);
-      const rendered = chip.map(x => textOf(evaluate(fn(CARD, 'Chip') + '\nreturn (' + x.getText(sf) + ');', {
-        views: n, inquiries: n, H: { bg2: '', ink3: '' },
-      })));
-      expect(rendered.sort()).toEqual([viewText, inquiryText].sort());
+      const tokens = 'components/host/batch6Tokens.ts';
+      const helpers = ['bedsLabelB6', 'bathsLabelB6', 'viewsAllTimeLabel', 'inquiriesLabel'].map(name => fn(tokens, name).replace(/^export /, '')).join('\n');
+      const meta = [
+        helpers,
+        fn(CARD, 'beds'),
+        fn(CARD, 'baths'),
+        fn(CARD, 'meta'),
+        'return (' + element(CARD, '<Text style={b.muted}>{meta}</Text>') + ');',
+      ].join('\n');
+      const rendered = textOf(evaluate(meta, { p: { bedrooms: null, bathrooms: null }, views: n, inquiries: n, b: {} }));
+      expect(rendered).toBe([viewText, inquiryText].join(' · '));
 
+      const nativeSrc = fs.readFileSync(path.resolve(__dirname, '..', NATIVE_CARD), 'utf8');
+      if (nativeSrc.includes("import { ListingCard } from '../web/host/_listingCard'")) {
+        expect(nativeSrc).toContain('<ListingCard');
+        expect(nativeSrc).toContain('inquiries={listingInquiries.length}');
+        return;
+      }
       const native = element(NATIVE_CARD, '<Text style={styles.chipMutedText}>{views}', 0);
       expect(textOf(evaluate('return (' + native + ');', { views: n }))).toBe(n === 1 ? '1 view' : n + ' views');
       const nativeInq = element(NATIVE_CARD, "pluralLabel(listingInquiries.length, 'inquiry'");

@@ -19,7 +19,7 @@ describe('Host Dashboard initial-load race (native + web)', () => {
     expect(src.slice(gate, render)).toContain('<ActivityIndicator');
     expect(src.indexOf('getMyListings(user.id)')).toBeLessThan(gate);
     expect(src).toContain('setLoading(false);');
-    expect(src).toContain('{listings.length === 0 ? (');
+    expect(src).toContain('{dashListings.length === 0 ? (');
   });
 
   it("web WebHostDashboardScreen guards KPIs and empty state with loading state", () => {
@@ -29,7 +29,7 @@ describe('Host Dashboard initial-load race (native + web)', () => {
     expect(src).toContain('const [loading, setLoading] = useState(true);');
     const gate = src.indexOf('if (loading) {');
     expect(gate).toBeGreaterThan(-1);
-    expect(src.indexOf('{statsStrip}', gate)).toBeGreaterThan(gate);
+    expect(src.indexOf('<View style={{ flex: 1.15, minWidth: 0 }}>{listingsCard}</View>', gate)).toBeGreaterThan(gate);
     expect(src.indexOf('{inquiriesCard}', gate)).toBeGreaterThan(gate);
     expect(src.slice(gate)).toContain('<ActivityIndicator size="large"');
   });

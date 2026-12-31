@@ -45,8 +45,10 @@ describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
     expect(wcl).toContain('price each open room separately');
     expect(wcl).toContain('web-rooms-for-rent-hint');
     const card = read('screens/web/host/_listingCard.tsx');
-    expect(card).toContain('openRoomsCount');
-    expect(card).toContain('openRooms >= 2');
+    // Batch 6 listing cards show beds, baths, views, and inquiries.
+    expect(card).toContain('const meta = [beds, baths, viewsAllTimeLabel(views), inquiriesLabel(inquiries)]');
+    expect(card).toContain('bedsLabelB6(p.bedrooms)');
+    expect(card).toContain('<Text style={b.muted}>{meta}</Text>');
   });
 
   it('4. WebCreateListing address autocomplete race guard & stale coords clearing', () => {

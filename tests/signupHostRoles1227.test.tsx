@@ -171,8 +171,8 @@ describe('Agent / Company stay Coming soon in host onboarding (legal hold kept)'
     expect(picker).toContain('HOST_ROLE_COMING_SOON_LABEL');
     expect(picker).toContain('disabled={soon}');
     expect(native).toContain('isHostListingRoleComingSoon(selected)');
-    expect(web).toContain('HOST_ROLE_COMING_SOON_LABEL');
-    expect(web).toContain('disabled={t.comingSoon}');
+    expect(web).toContain('<HostRolePicker');
+    expect(web).toContain('onSelect={(role) => { if (!isHostListingRoleComingSoon(role)) set({ hostType: role }); }}');
     expect(web).toContain('isHostListingRoleComingSoon(s.hostType)');
   });
 });

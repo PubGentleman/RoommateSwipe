@@ -158,7 +158,9 @@ describe('P2 16px card radii and compact mobile signup roles', () => {
   it('host onboarding cards use 16px radius on the D3 canvas', () => {
     const s = read('screens/web/WebHostOnboardingScreen.tsx');
     expect(s).toContain('padding: 18, borderRadius: 16');
-    expect(s).toContain("backgroundColor: '#F2F3F5' }} contentContainerStyle");
+    expect(s).toContain("<ScrollView style={{ flex: 1, backgroundColor: B6.canvas }} contentContainerStyle");
+    expect(s).toContain('card: { backgroundColor: B6.card, borderRadius: 16');
+    expect(require('fs').readFileSync(require('path').join(__dirname, '..', 'components/host/batch6Tokens.ts'), 'utf8')).toContain("canvas: '#F2F3F5'");
   });
   it('create listing sections use 16px radius', () => {
     const s = read('screens/web/WebCreateListingScreen.tsx');

@@ -49,8 +49,9 @@ describe('P0-2 Web host onboarding hero panel', () => {
     expect(src).not.toContain('linear-gradient(135deg, #FF5A4A');
     expect(src).toContain("rTitle: { fontSize: 28, fontWeight: '800', color: '#111111'");
     expect(src).toContain("rSub: { fontSize: 16, color: '#111111'");
-    expect(src).toContain('Share Your Space');
-    expect(src).toContain('List your property and find responsible tenants or roommates quickly');
+    expect(src).toContain('<HostRolePicker');
+    expect(src).toContain("h1: { ...B6_DISPLAY, fontSize: 26, lineHeight: 32, fontWeight: '800', color: B6.ink");
+    expect(require('fs').readFileSync(require('path').join(__dirname, '..', 'components/host/batch6Tokens.ts'), 'utf8')).toContain("ink: '#111111'");
   });
 });
 
