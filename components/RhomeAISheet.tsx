@@ -1097,7 +1097,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
               AI insights are available on Starter and above
             </Text>
             <Pressable
-              onPress={() => { onDismiss(); onNavigate?.('HostSubscription'); }}
+              onPress={() => { onDismiss(); onNavigate?.('ManageSubscription'); }}
               style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,176,0,0.2)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 }}
             >
               <Text style={{ fontSize: 13, fontWeight: '700', color: palette.amber }}>Upgrade</Text>
@@ -1159,7 +1159,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           body={`You're on the ${plan} plan. ${plan === 'starter' ? 'Upgrade to Pro to list up to 5 properties and unlock priority placement.' : plan === 'pro' ? 'Upgrade to Business for unlimited listings and full analytics.' : 'You have access to all host features.'}`}
           id="host-plan"
           onFeedback={handleFeedback}
-          onTap={() => { onDismiss(); onNavigate?.('HostSubscription'); }}
+          onTap={() => { onDismiss(); onNavigate?.('ManageSubscription'); }}
         />
       </>
     );

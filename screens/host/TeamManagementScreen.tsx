@@ -370,7 +370,7 @@ export function TeamManagementScreen() {
           />
         </View>
         {atSeatLimit ? (
-          <Pressable onPress={() => navigation.navigate('HostSubscription')}>
+          <Pressable onPress={() => navigation.navigate('ManageSubscription')}>
             <Text style={styles.upgradeText}>
               Seat limit reached —{' '}
               <Text style={{ fontWeight: '700', color: palette.coral }}>Upgrade Plan</Text>

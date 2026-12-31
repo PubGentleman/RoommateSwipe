@@ -210,8 +210,8 @@ export const ComparativeInsightsScreen = () => {
         <Text style={styles.lockText}>Upgrade to Pro to unlock {title.toLowerCase()} insights</Text>
         <Pressable style={styles.upgradeBtn} onPress={() => {
           const parent = navigation.getParent();
-          if (parent) parent.navigate('Dashboard', { screen: 'HostSubscription' });
-          else navigation.navigate('HostSubscription');
+          if (parent) parent.navigate('Dashboard', { screen: 'ManageSubscription' });
+          else navigation.navigate('ManageSubscription');
         }}>
           <Text style={styles.upgradeBtnText}>Upgrade</Text>
         </Pressable>
@@ -322,8 +322,8 @@ export const ComparativeInsightsScreen = () => {
             </Text>
             <Pressable style={styles.upgradeBtn} onPress={() => {
               const parent = navigation.getParent();
-              if (parent) parent.navigate('Dashboard', { screen: 'HostSubscription' });
-              else navigation.navigate('HostSubscription');
+              if (parent) parent.navigate('Dashboard', { screen: 'ManageSubscription' });
+              else navigation.navigate('ManageSubscription');
             }}>
               <Text style={styles.upgradeBtnText}>Upgrade Plan</Text>
             </Pressable>

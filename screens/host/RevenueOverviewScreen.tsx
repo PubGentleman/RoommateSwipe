@@ -132,8 +132,8 @@ export const RevenueOverviewScreen = () => {
             <Text style={styles.lockText}>Upgrade to Starter or higher to see spending breakdown</Text>
             <Pressable style={styles.upgradeBtn} onPress={() => {
               const parent = navigation.getParent();
-              if (parent) parent.navigate('Dashboard', { screen: 'HostSubscription' });
-              else navigation.navigate('HostSubscription');
+              if (parent) parent.navigate('Dashboard', { screen: 'ManageSubscription' });
+              else navigation.navigate('ManageSubscription');
             }}>
               <Text style={styles.upgradeBtnText}>Upgrade</Text>
             </Pressable>
@@ -175,8 +175,8 @@ export const RevenueOverviewScreen = () => {
             <Text style={styles.lockText}>Upgrade to Pro or higher to see monthly trend charts</Text>
             <Pressable style={styles.upgradeBtn} onPress={() => {
               const parent = navigation.getParent();
-              if (parent) parent.navigate('Dashboard', { screen: 'HostSubscription' });
-              else navigation.navigate('HostSubscription');
+              if (parent) parent.navigate('Dashboard', { screen: 'ManageSubscription' });
+              else navigation.navigate('ManageSubscription');
             }}>
               <Text style={styles.upgradeBtnText}>Upgrade</Text>
             </Pressable>

@@ -201,7 +201,7 @@ export function HostAgentSetupScreen() {
       }
 
       if (isFromSettings) {
-        navigation.replace('HostSubscription');
+        navigation.replace('ManageSubscription');
       } else {
         await completeOnboardingStep('plan');
       }

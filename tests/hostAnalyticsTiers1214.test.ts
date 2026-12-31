@@ -77,7 +77,7 @@ describe('host analytics tiers', () => {
     expect(dash).toContain('loadHostPlanUsage(user)');
     expect(dash).toContain('Group claims · {claimsUsed} of {claimsLimit} used this month');
     expect(dash).toContain("navigation.navigate('WebHostPricing' as any)");
-    expect(dash).toContain("navigation.navigate('HostSubscription' as any)");
+    expect(dash).toContain("navigation.navigate('ManageSubscription' as any)");
   });
   it('app and web screens gate the same way', () => {
     const app = read('screens/host/HostAnalyticsScreen.tsx');

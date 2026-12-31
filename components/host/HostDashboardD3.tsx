@@ -309,7 +309,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
   const navToPlan = () => {
     try {
       if (useWebRoutes) navigation.navigate('WebHostPricing' as any);
-      else navigation.navigate('HostSubscription' as any);
+      else navigation.navigate('ManageSubscription' as any);
     } catch { /* no-op */ }
   };
 

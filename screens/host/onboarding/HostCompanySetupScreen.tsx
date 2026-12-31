@@ -84,7 +84,7 @@ export function HostCompanySetupScreen() {
         hostTypeLockedAt: new Date().toISOString(),
       });
       if (isFromSettings) {
-        navigation.replace('HostSubscription');
+        navigation.replace('ManageSubscription');
       } else {
         await completeOnboardingStep('plan');
       }

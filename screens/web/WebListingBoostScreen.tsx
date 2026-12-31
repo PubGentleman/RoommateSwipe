@@ -225,7 +225,7 @@ export default function WebListingBoostScreen() {
                   Your {hostPlan} plan allows {maxSimultaneous} simultaneous boost{maxSimultaneous === 1 ? '' : 's'}, and you currently have {boostsExcludingThis} active. Wait for one to expire or upgrade your plan.
                 </Text>
                 <View style={{ flexDirection: 'row', marginTop: 12, gap: 8, flexWrap: 'wrap' }}>
-                  <Button label="Upgrade plan" variant="primary" size="sm" onPress={() => { try { navigation.navigate('WebHostSubscription' as any); } catch { /* no-op */ } }} />
+                  <Button label="Upgrade plan" variant="primary" size="sm" onPress={() => { try { navigation.navigate('WebManageSubscription' as any); } catch { /* no-op */ } }} />
                   <Button label="Manage boosts" variant="outline" size="sm" onPress={() => { try { navigation.navigate('WebBoostManagement' as any); } catch { /* no-op */ } }} />
                 </View>
               </Card>

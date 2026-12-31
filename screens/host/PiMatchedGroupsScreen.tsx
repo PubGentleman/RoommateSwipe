@@ -256,7 +256,7 @@ export const PiMatchedGroupsScreen = () => {
         cancelText: 'Not Now',
       });
       if (confirmed) {
-        navigation.navigate('Profile', { screen: 'HostSubscription' });
+        navigation.navigate('Profile', { screen: 'ManageSubscription' });
       }
       return;
     }
@@ -341,7 +341,7 @@ export const PiMatchedGroupsScreen = () => {
           </Text>
           <Pressable
             style={[styles.claimBtn, { marginTop: 24, paddingHorizontal: 32, backgroundColor: palette.amber, borderColor: palette.amber, borderRadius: 10 }]}
-            onPress={() => navigation.navigate('Profile', { screen: 'HostSubscription' })}
+            onPress={() => navigation.navigate('Profile', { screen: 'ManageSubscription' })}
           >
             <Feather name="arrow-up-circle" size={16} color={theme.text} />
             <Text style={[styles.claimBtnText, { color: theme.text }]}>View Plans</Text>

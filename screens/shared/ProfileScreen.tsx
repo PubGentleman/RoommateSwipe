@@ -938,7 +938,7 @@ export const ProfileScreen = () => {
               <Text style={styles.sectionTitle}>Subscription</Text>
             </View>
           </View>
-          <Pressable style={styles.subCard} onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
+          <Pressable style={styles.subCard} onPress={() => navigateToSub(isHost ? 'ManageSubscription' : 'Plans')}>
             <View style={styles.subLeft}>
               <Text style={styles.subLabel}>Current Plan</Text>
               <Text style={styles.subPlan}>
@@ -955,7 +955,7 @@ export const ProfileScreen = () => {
               </Text>
             </View>
             {(isHost ? hostPlanInfo.isFree : (RENTER_PAID_PLANS_ENABLED && user?.subscription?.plan === 'basic')) ? (
-              <Pressable onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
+              <Pressable onPress={() => navigateToSub(isHost ? 'ManageSubscription' : 'Plans')}>
                 <LinearGradient colors={[palette.coral, '#e83a2a']} style={styles.upgradeBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <Text style={styles.upgradeBtnText}>Upgrade</Text>
                 </LinearGradient>
@@ -1007,7 +1007,7 @@ export const ProfileScreen = () => {
                   <Text style={styles.superInterestTrackerText}>
                     Super messages: {getSuperInterestCount()} remaining
                   </Text>
-                  <Pressable onPress={() => navigateToSub(isHost ? 'HostSubscription' : 'Plans')}>
+                  <Pressable onPress={() => navigateToSub(isHost ? 'ManageSubscription' : 'Plans')}>
                     <Text style={{ color: '#4A90E2', fontWeight: '600', fontSize: 14 }}>Buy more</Text>
                   </Pressable>
                 </View>

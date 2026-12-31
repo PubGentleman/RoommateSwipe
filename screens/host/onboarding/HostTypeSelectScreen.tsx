@@ -149,7 +149,7 @@ export function HostTypeSelectScreen() {
           privacySettings: merged as any,
         });
         if (isFromSettings) {
-          navigation.replace('HostSubscription');
+          navigation.replace('ManageSubscription');
         } else if (user?.onboardingStep === 'plan') {
           await completeOnboardingStep('complete');
         } else {

@@ -245,7 +245,7 @@ export default function WebTeamManagementScreen() {
             <View style={[s.progressFill, { width: `${seatFillPercent}%`, backgroundColor: seatBarColor }]} />
           </View>
           {atSeatLimit ? (
-            <Pressable onPress={() => { try { nav.navigate('WebHostSubscription' as any); } catch {} }}>
+            <Pressable onPress={() => { try { nav.navigate('WebManageSubscription' as any); } catch {} }}>
               <Text style={s.upgradeText}>
                 Seat limit reached — <Text style={{ fontWeight: '800', color: C.primary }}>Upgrade plan</Text>
               </Text>
