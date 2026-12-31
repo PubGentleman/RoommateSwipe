@@ -127,7 +127,7 @@ export default function AnnouncementBanner() {
   }, [card?.id]);
   if (!card && !undo) return null;
   return (
-    <View style={[st.wrap, mobileWebTop ? { paddingTop: mobileWebTop } : null, sidebarLeft ? { marginLeft: sidebarLeft, alignSelf: 'stretch', maxWidth: '100%' } : null]}>
+    <View style={[st.wrap, mobileWebTop ? { paddingTop: mobileWebTop } : null, sidebarLeft ? { marginLeft: sidebarLeft, alignSelf: 'stretch', maxWidth: '100%', width: `calc(100% - ${sidebarLeft}px)` as any } : null]}>
       {card ? <AnnouncementCard item={card} onDismiss={() => void a.dismissCard(card.id)} /> : null}
       {!card && undo ? (
         <View style={st.toast} testID="announcement-dismissed-toast" accessibilityLiveRegion="polite">
