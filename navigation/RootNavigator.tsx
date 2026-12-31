@@ -1022,6 +1022,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebProfile" component={WebProfileScreen} />
             <Stack.Screen name="WebMessages" component={WebMessagesScreen} />
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
+            {Platform.OS === 'web' ? <Stack.Screen name="WebPricing" component={WebPricingScreen} /> : null}
             <Stack.Screen name="WebFAQ" component={WebFAQScreen} />
             <Stack.Screen name="WebContact" component={WebContactScreen} />
             <Stack.Screen name="WebCityAreas" component={WebCityAreasScreen} />
