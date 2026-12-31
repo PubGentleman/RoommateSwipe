@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, TextInput, Platform, Pressable, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { a11yState } from '../../../utils/a11y';
 import { A, Badge, Btn, Card, H3, Small, Sub } from './_shell';
 import { describeError, useAdminCtx } from './AdminGate';
 import {
@@ -14,6 +16,75 @@ const ROLE_BADGE: Record<AdminRole, 'amber' | 'info' | 'success' | 'neutral'> = 
   read_only: 'neutral',
 };
 
+const PICKER_DESCRIPTIONS: Record<AdminRole, string> = {
+  super_admin: 'Full access, including admins and billing',
+  moderator: 'Reports, reviews and user actions',
+  support: 'View users and reply to help requests',
+  read_only: 'View only, no changes',
+};
+const inter = (weight: '400' | '600'): any => Platform.OS === 'web'
+  ? { fontFamily: "'Inter', system-ui, sans-serif", fontWeight: weight }
+  : { fontFamily: weight === '600' ? 'Inter-SemiBold' : 'Inter-Regular' };
+
+function RolePicker({ value, onChange }: { value: AdminRole | null; onChange: (r: AdminRole) => void }) {
+  const { width } = useWindowDimensions();
+  const desktop = width >= 1024;
+  const refs = useRef<(View | null)[]>([]);
+
+  const onKey = (e: any, index: number) => {
+    const key = e?.nativeEvent?.key ?? e?.key;
+    let next: number;
+    if (key === 'ArrowRight' || key === 'ArrowDown') next = (index + 1) % ADMIN_ROLES.length;
+    else if (key === 'ArrowLeft' || key === 'ArrowUp') next = (index - 1 + ADMIN_ROLES.length) % ADMIN_ROLES.length;
+    else if (key === 'Home') next = 0;
+    else if (key === 'End') next = ADMIN_ROLES.length - 1;
+    else return;
+    e?.preventDefault?.();
+    onChange(ADMIN_ROLES[next]);
+    refs.current[next]?.focus();
+  };
+
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: desktop ? 'nowrap' : 'wrap', gap: 8 }} testID="team-add-role-picker"
+      {...({ role: 'radiogroup', 'aria-label': 'Role' } as any)} accessibilityRole="radiogroup" accessibilityLabel="Role">
+      {ADMIN_ROLES.map((r, i) => {
+        const selected = value === r;
+        const focusable = value ? selected : i === 0;
+        return (
+          <Pressable key={r} ref={(el) => { refs.current[i] = el; }}
+            onPress={() => onChange(r)}
+            {...({
+              role: 'radio',
+              'aria-checked': selected,
+              ...(Platform.OS === 'web' ? { onKeyDown: (e: any) => onKey(e, i), tabIndex: focusable ? 0 : -1 } : {}),
+            } as any)}
+            accessibilityRole="radio"
+            accessibilityLabel={ROLE_LABELS[r]}
+            accessibilityHint={PICKER_DESCRIPTIONS[r]}
+            {...a11yState({ checked: selected })}
+            testID={'team-role-' + r}
+            style={{
+              flexGrow: 1, flexShrink: 1, flexBasis: desktop ? 0 : '45%',
+              minWidth: 0, minHeight: 64, backgroundColor: '#FFFFFF',
+              borderWidth: selected ? 1.5 : 1,
+              borderColor: selected ? '#111111' : 'rgba(17,17,17,0.16)',
+              borderRadius: 12,
+              padding: selected ? 11.5 : 12,
+              gap: 4,
+              ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+            }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <Text style={[{ fontSize: 16, color: '#111111', flexShrink: 1 }, inter('600')]}>{ROLE_LABELS[r]}</Text>
+              {selected ? <Feather name="check" size={18} color="#111111" /> : null}
+            </View>
+            <Text style={[{ fontSize: 14, lineHeight: 20, color: '#5F6368' }, inter('400')]}>{PICKER_DESCRIPTIONS[r]}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function AdminTeamTab() {
   const { canMutate, write, email: myEmail } = useAdminCtx();
   const canManage = canMutate('team.write');
@@ -26,8 +97,10 @@ export default function AdminTeamTab() {
   // Add staff lookup state
   const [lookupEmail, setLookupEmail] = useState('');
   const [lookupResult, setLookupResult] = useState<{ found: boolean; user: TeamLookupUser | null } | null>(null);
-  const [newRole, setNewRole] = useState<AdminRole>('moderator');
+  // No default role: the Master Admin must pick one before granting access.
+  const [newRole, setNewRole] = useState<AdminRole | null>(null);
   const [newReason, setNewReason] = useState('');
+  const [granting, setGranting] = useState(false);
 
   // Row edit / revoke modal state
   const [editTarget, setEditTarget] = useState<TeamMemberRow | null>(null);
@@ -62,21 +135,23 @@ export default function AdminTeamTab() {
     try {
       const res = await lookupUserForRole(lookupEmail);
       setLookupResult(res);
-      if (res.found && res.user?.existing_role) setNewRole(res.user.existing_role);
-      else setNewRole('moderator');
     } catch (e) { setErr(describeError(e)); }
   };
 
   const doGrant = async () => {
     if (!lookupResult?.user) return;
+    if (!newRole) { setErr('Choose a role: Master Admin, Moderator, Support or Read-only.'); return; }
     if (newReason.trim().length < 3) { setErr('Please enter a reason (at least 3 characters).'); return; }
     setErr(null); setMsg(null);
+    if (granting) return;
+    setGranting(true);
     try {
       await write(() => upsertTeamRole(lookupResult.user!.user_id, newRole, newReason));
       setMsg(`Updated ${lookupResult.user.email} to ${ROLE_LABELS[newRole]}.`);
-      setLookupResult(null); setLookupEmail(''); setNewReason('');
+      setLookupResult(null); setLookupEmail(''); setNewReason(''); setNewRole(null);
       await load();
     } catch (e) { setErr(describeError(e)); }
+    finally { setGranting(false); }
   };
 
   const doUpdateRole = async () => {
@@ -111,10 +186,14 @@ export default function AdminTeamTab() {
       <Card style={{ gap: 12 }}>
         <H3>Add admin or moderator</H3>
         <Sub>They sign up at rhomeapp.io first, then add them here by email. Require MFA for every staff account.</Sub>
+        <View style={{ gap: 8 }}>
+          <Text style={[{ fontSize: 14, color: '#111111' }, inter('600')]}>Role</Text>
+          <RolePicker value={newRole} onChange={setNewRole} />
+        </View>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <TextInput
             value={lookupEmail}
-            onChangeText={setLookupEmail}
+            onChangeText={(t) => { setLookupEmail(t); setLookupResult(null); }}
             placeholder="Exact staff email (e.g. alex@rhomeapp.io)"
             placeholderTextColor={A.ink4}
             autoCapitalize="none"
@@ -138,12 +217,6 @@ export default function AdminTeamTab() {
               </View>
               {lookupResult.user.existing_role ? <Badge variant={ROLE_BADGE[lookupResult.user.existing_role]}>Current: {ROLE_LABELS[lookupResult.user.existing_role]}</Badge> : <Badge variant="neutral">Not staff yet</Badge>}
             </View>
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              {ADMIN_ROLES.map((r) => (
-                <Btn key={r} label={ROLE_LABELS[r]} size="sm" variant={newRole === r ? 'primary' : 'outline'} onPress={() => setNewRole(r)} />
-              ))}
-            </View>
-            <Small>{ROLE_DESCRIPTIONS[newRole]}</Small>
             <TextInput
               value={newReason}
               onChangeText={setNewReason}
@@ -151,12 +224,15 @@ export default function AdminTeamTab() {
               placeholderTextColor={A.ink4}
               style={{ borderWidth: 1, borderColor: A.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: A.ink, backgroundColor: A.bg }}
             />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Btn label={`Grant ${ROLE_LABELS[newRole]}`} size="sm" onPress={doGrant} />
-              <Btn label="Cancel" size="sm" variant="outline" onPress={() => { setLookupResult(null); setNewReason(''); }} />
-            </View>
           </View>
         ) : null}
+        <Text style={[{ fontSize: 14, color: '#5F6368' }, inter('400')]} testID="team-grant-helper">Choose a role and enter an email to grant access.</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Btn label={newRole ? 'Grant ' + ROLE_LABELS[newRole] : 'Grant access'} size="sm"
+            disabled={!newRole || !lookupEmail.trim() || !lookupResult?.found || !lookupResult.user || granting}
+            mutedWhenDisabled onPress={doGrant} />
+          {lookupResult ? <Btn label="Cancel" size="sm" variant="outline" onPress={() => { setLookupResult(null); setNewReason(''); setNewRole(null); }} /> : null}
+        </View>
       </Card>
 
       <Card style={{ gap: 12 }}>

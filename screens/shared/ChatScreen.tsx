@@ -3393,7 +3393,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           onClose={() => setShowReportBlockModal(false)}
           userName={groupName || 'Group'}
           type="group"
-          onReport={async (reason) => { if (user?.id) await reportNativeGroup(user.id, conversationId.replace('group-', ''), reason); }}
+          onReport={async (reason) => { if (!user?.id) throw new Error('Sign in to report.'); await reportNativeGroup(user.id, conversationId.replace('group-', ''), reason); }}
         />
       ) : (otherUser || inquiryGroup?.hostId) ? (
         <ReportBlockModal
@@ -3402,9 +3402,8 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           userName={otherUser?.name || inquiryGroup?.hostName || 'User'}
           onReport={async (reason) => {
             const targetId = otherUser?.id || inquiryGroup?.hostId;
-            if (targetId) {
-              await reportUser(targetId, reason);
-            }
+            if (!targetId) throw new Error('Could not find who to report. Please try again.');
+            await reportUser(targetId, reason);
           }}
           onBlock={async () => {
             const targetId = otherUser?.id || inquiryGroup?.hostId;

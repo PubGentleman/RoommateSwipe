@@ -3,8 +3,9 @@
  * API as the native ReportBlockModal (constants/reportBlock.ts). No browser confirm/alert:
  * block asks inside the sheet, and the result is shown inside the sheet.
  */
-import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, TextInput, ScrollView } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, TextInput, ScrollView, Platform, Alert } from 'react-native';
+import { ReportFailure, REPORT_FAILURE_TITLE, REPORT_FAILURE_BODY } from './ReportFailure';
 import { a11yState } from '../utils/a11y';
 import { getReasonsForType, getLabelsForType, type ReportType } from '../constants/reportBlock';
 import { tokens, palette, MIN_TAP, MIN_TEXT } from '../constants/tokens';
@@ -26,15 +27,42 @@ export function ReportBlockSheet({ visible, onClose, userName, type = 'user', on
   const [doneMsg, setDoneMsg] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reportFailed, setReportFailed] = useState(false);
+  const inFlight = useRef(false);
   if (!visible) return null;
   const reasons = getReasonsForType(type);
   const L = getLabelsForType(type, userName);
-  const close = () => { setStep('menu'); setReason(null); setDetails(''); setError(null); onClose(); };
+  const close = () => { if (inFlight.current) return; setStep('menu'); setReason(null); setDetails(''); setError(null); setReportFailed(false); onClose(); };
   const run = async (fn: () => Promise<void> | void, msg: string) => {
     setBusy(true); setError(null);
     try { await fn(); setDoneMsg(msg); setStep('done'); }
     catch (e: any) { setError(e?.message || 'Something went wrong. Try again.'); }
     finally { setBusy(false); }
+  };
+
+  const submitReport = async () => {
+    if (!reason || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true); setError(null);
+    let failed = false;
+    try {
+      await onReport(reason, details.trim() || undefined);
+      setReportFailed(false);
+      setDoneMsg(L.successMsg);
+      setStep('done');
+    } catch {
+      failed = true;
+      setReportFailed(true);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+    if (failed && Platform.OS !== 'web') {
+      Alert.alert(REPORT_FAILURE_TITLE, REPORT_FAILURE_BODY, [
+        { text: 'Cancel', style: 'cancel', onPress: close },
+        { text: 'Try again', onPress: () => { void submitReport(); } },
+      ]);
+    }
   };
 
   return (
@@ -76,10 +104,14 @@ export function ReportBlockSheet({ visible, onClose, userName, type = 'user', on
             </View>
             <TextInput value={details} onChangeText={setDetails} placeholder="Add details (optional)" placeholderTextColor={tokens.textMuted}
               style={s.input} multiline maxLength={500} accessibilityLabel="Details, optional" />
-            <Pressable disabled={!reason || busy} onPress={() => run(() => onReport(reason!, details.trim() || undefined), L.successMsg)}
-              style={[s.primary, (!reason || busy) && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Submit report" {...a11yState({ disabled: !reason || busy })} testID="report-submit">
-              <Text style={s.primaryText}>Submit report</Text>
-            </Pressable>
+            {reportFailed && Platform.OS === 'web' ? (
+              <ReportFailure onRetry={() => { void submitReport(); }} onCancel={close} busy={busy} />
+            ) : (
+              <Pressable disabled={!reason || busy} onPress={() => { void submitReport(); }}
+                style={[s.primary, (!reason || busy) && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Submit report" {...a11yState({ disabled: !reason || busy })} testID="report-submit">
+                <Text style={s.primaryText}>Submit report</Text>
+              </Pressable>
+            )}
           </ScrollView>
         )}
 

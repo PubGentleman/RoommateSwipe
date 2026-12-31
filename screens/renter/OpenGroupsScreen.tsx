@@ -293,7 +293,7 @@ export default function OpenGroupsScreen() {
         userName={reportGroupTarget?.name || 'Group'}
         type="group"
         onReport={async (reason) => {
-          try { if (reportGroupTarget) await reportGroup(user!.id, reportGroupTarget.id, reason); } catch {}
+          if (!(reportGroupTarget)) throw new Error('Sign in and pick what you are reporting, then try again.'); await reportGroup(user!.id, reportGroupTarget.id, reason);
         }}
       />
     </View>
