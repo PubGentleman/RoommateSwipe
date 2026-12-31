@@ -1,4 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
+import { useAuth } from '../../../contexts/AuthContext';
+import { isHostSide, resolveAppRole } from '../../../utils/roleAccess';
+import { SUPER_MESSAGE_COPY } from '../../../constants/superMessageCopy';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { PublicBatch3Shell } from './_publicBatch3Shell';
@@ -117,15 +120,12 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
   const { mobile } = useB3Width();
-  const [tab, setTab] = useState<'renters' | 'hosts'>(initialTab);
-  const hostRef = useRef<View>(null);
-  const renterRef = useRef<View>(null);
+  const { user } = useAuth();
+  const signedInHost = !!user && isHostSide(resolveAppRole(user as any));
+  const defaultTab: 'renters' | 'hosts' = hostContext || initialTab === 'hosts' || signedInHost ? 'hosts' : 'renters';
+  const [selectedTab, setTab] = useState<'renters' | 'hosts' | null>(null);
+  const tab = selectedTab ?? defaultTab;
   const go = (k: string) => { try { navigation.navigate(k); } catch { /* no-op */ } };
-
-  const scrollTo = (ref: React.RefObject<View | null>) => {
-    if (Platform.OS !== 'web') return;
-    try { (ref.current as any)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); } catch { /* no-op */ }
-  };
 
   const plus = RENTER_PAID_PLANS.renter_plus;
   const elite = RENTER_PAID_PLANS.renter_elite;
@@ -148,14 +148,15 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
         <View style={{ gap: 14, alignItems: 'flex-start' }}>
           <B3Pill label="Paid plans coming soon" tone="tint" testID="pricing-beta-pill" />
           <B3Display>Simple pricing for NYC renters and hosts.</B3Display>
+          <Text testID="pricing-beta-notice" style={[{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: B3.ink }, FONT_BODY]}>{SUPER_MESSAGE_COPY.betaLabel}</Text>
           <B3Lead>Free to start for hosts and renters. Paid upgrades are off during beta — every core browse, match, and direct messaging tool is open today.</B3Lead>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: B3.segBg, borderRadius: 12, padding: 4, gap: 4 }}>
-            <SegButton label="Renters" testID="pricing-tab-renters" on={tab === 'renters'} onPress={() => { setTab('renters'); scrollTo(renterRef); }} />
-            <SegButton label="Hosts" testID="pricing-tab-hosts" on={tab === 'hosts'} onPress={() => { setTab('hosts'); scrollTo(hostRef); }} />
+            <SegButton label="Renters" testID="pricing-tab-renters" on={tab === 'renters'} onPress={() => setTab('renters')} />
+            <SegButton label="Hosts" testID="pricing-tab-hosts" on={tab === 'hosts'} onPress={() => setTab('hosts')} />
           </View>
         </View>
 
-        <View ref={renterRef}>
+        {tab === 'renters' ? (<View testID="pricing-renters-view">
           <B3Grid cols={3}>
             <B3Card style={{ flexGrow: 1 }} testID="pricing-renter-free">
               <B3Pill label="Active today" tone="coral" />
@@ -168,7 +169,7 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
             </B3Card>
             {[plus, elite].map((d) => (
               <B3Card key={d.id} style={d.id === 'renter_plus' ? { flexGrow: 1, borderWidth: 2, borderColor: B3.ink } : { flexGrow: 1 }} testID={`pricing-${d.id}`}>
-                <B3Pill label="Free during beta · Coming soon" tone="tint" />
+                <B3Pill label="Coming soon" tone="tint" />
                 <B3H3>{d.label}</B3H3>
                 <Price amount={usd(d.monthlyCents)} period="/ mo" />
                 <FeatureList items={paidRenterFeatures(d, renterSuper(d.tier))} />
@@ -178,9 +179,9 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
               </B3Card>
             ))}
           </B3Grid>
-        </View>
+        </View>) : null}
 
-        <View ref={hostRef}>
+        {tab === 'hosts' ? (<View testID="pricing-hosts-view">
           <B3Card testID="pricing-host-plans" style={{ gap: 14 }}>
             <B3H2>{hostTitle}</B3H2>
             {hostContext ? (
@@ -197,8 +198,7 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
                 const weekly = superId ? hostSuper(superId) : weeklyAllowanceForPlan(d.accountType, d.id);
                 return (
                   <View key={d.id} testID={`pricing-${d.id}`} style={{ flexGrow: 1, backgroundColor: B3.canvas, borderRadius: 16, borderWidth: 1, borderColor: B3.line, padding: mobile ? 18 : 24, gap: 10 }}>
-                    {current ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : null}
-                    {!free ? <B3Pill label="Free during beta · Coming soon" tone="tint" style={{ height: 'auto' as any, minHeight: 32, maxWidth: '100%', paddingVertical: 4 }} /> : null}
+                    {current ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : !free ? <B3Pill label="Coming soon" tone="tint" /> : null}
                     <B3H3>{d.label}</B3H3>
                     {d.contractOnly ? <Price amount="Custom" /> : <Price amount={usd(d.monthlyCents ?? 0)} period={free ? undefined : '/mo'} />}
                     <FeatureList items={hostFeatures(d, weekly)} size={14} />
@@ -207,7 +207,7 @@ export default function WebPricingScreen({ initialTab = 'renters', hostContext }
               })}
             </B3Grid>
           </B3Card>
-        </View>
+        </View>) : null}
       </B3Container>
     </PublicBatch3Shell>
   );
