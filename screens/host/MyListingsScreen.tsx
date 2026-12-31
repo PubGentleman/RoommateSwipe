@@ -3,6 +3,8 @@ import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useState, useCallback, useRef } from 'react';
 import WebMyListingsScreen from '../web/WebMyListingsScreen';
+import { WebToastHost } from '../../components/WebToastHost';
+import { notify } from '../web/_actions';
 import { ListingCard } from '../web/host/_listingCard';
 import { B6, B6_BODY } from '../../components/host/batch6Tokens';
 import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Platform } from 'react-native';
@@ -271,9 +273,9 @@ export const MyListingsScreen = () => {
     if (!user || duplicatingRef.current.has(listing.id)) return;
     duplicatingRef.current.add(listing.id);
     try {
-      await duplicateListingAsDraft(user.id, listing.id);
+      const draft: any = await duplicateListingAsDraft(user.id, listing.id);
       await loadData();
-      await showAlert({ title: 'Draft copy created', message: 'The copy is not visible to renters until you publish it.' });
+      notify('Draft copy created', draft?.id ? { label: 'Edit draft', onPress: () => navigation.navigate('CreateEditListing', { propertyId: draft.id }) } : undefined);
     } catch (e) {
       await failAlert('Could not duplicate listing', e);
     } finally {
@@ -704,6 +706,7 @@ export const MyListingsScreen = () => {
         </Pressable>
       </Modal>
       {stateTermsModal}
+      <WebToastHost />
     </View>
   );
 };
