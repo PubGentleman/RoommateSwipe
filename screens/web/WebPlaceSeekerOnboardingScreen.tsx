@@ -7,7 +7,18 @@ import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { ApartmentPrefsForm } from '../../components/onboarding/ApartmentPrefsForm';
 import { nextAfterApartmentPrefs } from '../../utils/renterOnboardingFlow';
 import { WAVE2_D3 } from '../../theme/wave2D3';
-import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
+import { D3B2, D3Chip, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
+import { LEASE_WANT_OPTIONS, normalizeLeaseWant, type LeaseWant } from '../../supabase/functions/_shared/matching/moveBasics';
+import { MATCHING_GAPS_ENABLED } from '../../constants/matchingGapsFlags';
+
+const STEP4_ROOMS = ['Private room', 'Shared room', 'Either'];
+const ROOMMATE_COUNTS = [
+  { v: 0, label: 'No preference' },
+  { v: 1, label: '1' },
+  { v: 2, label: '2' },
+  { v: 3, label: '3' },
+  { v: 4, label: '4+' },
+];
 import React, { useCallback, useEffect, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
@@ -76,10 +87,17 @@ function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState(0);
 
-  const [budgetMin, setBudgetMin] = useState(whole ? '' : '1500');
-  const [budgetMax, setBudgetMax] = useState(whole ? '' : '3500');
+  // Never prefill budget defaults (Designer ruling, Dec 31 2026).
+  const [budgetMin, setBudgetMin] = useState('');
+  const [budgetMax, setBudgetMax] = useState('');
+  const [budgetNoLimit, setBudgetNoLimit] = useState(false);
+  const [lease, setLease] = useState<LeaseWant | null>(null);
+  const [leaseFlexible, setLeaseFlexible] = useState<boolean | null>(null);
+  const [roommateCount, setRoommateCount] = useState<number | null>(null);
+  const [roomTouched, setRoomTouched] = useState(false);
+  const loadedAreas = React.useRef(0);
   const wholeProfile = React.useRef<Record<string, any>>({});
-  const [room, setRoom] = useState<string>('Either');
+  const [room, setRoom] = useState<string>('');
   const [bedrooms, setBedrooms] = useState<number>(1);
   const [timeline, setTimeline] = useState<string>('1_2mo');
   const [moveInDate, setMoveInDate] = useState('');
@@ -99,7 +117,7 @@ function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean
       const data: any = await getMyProfile(user.id);
       const p = data?.profile || {};
       const u = data?.user || {};
-      if (Array.isArray(p.preferred_neighborhoods)) setNeighborhoods(p.preferred_neighborhoods);
+      if (Array.isArray(p.preferred_neighborhoods)) { setNeighborhoods(p.preferred_neighborhoods); loadedAreas.current = p.preferred_neighborhoods.length; }
       // onboard-fix-1215: these live in profiles.amenity_must_haves and users.nice_to_have_amenities (must_have_amenities / amenities do not exist).
       wholeProfile.current = p;
       if (Array.isArray(p.amenity_must_haves)) {
@@ -111,6 +129,10 @@ function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean
       if (p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT)) setBudgetMax('');
       else if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
       setSavedNoLimit(p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT));
+      setBudgetNoLimit(p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT));
+      setLease(normalizeLeaseWant(p.lease_duration));
+      setLeaseFlexible(typeof p.lease_flexible === 'boolean' ? p.lease_flexible : null);
+      setRoommateCount(typeof p.desired_roommate_count === 'number' ? p.desired_roommate_count : null);
       if (typeof p.desired_bedroom_count === 'number') setBedrooms(p.desired_bedroom_count);
       if (p.move_in_timeline) setTimeline(p.move_in_timeline);
       const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);
@@ -175,11 +197,12 @@ function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean
     const min = parseMoneyInput(budgetMin) || 0;
     const max = parseMoneyInput(budgetMax) || 0;
     let problem: string | null = null;
-    if (!max && !(savedNoLimit && !budgetMax.trim())) problem = 'Set your monthly budget';
+    if (!max && !budgetNoLimit) problem = 'Set your monthly budget';
     else if (min && max && min > max) problem = 'Min budget must be less than max';
     if (!problem) problem = moveInDateProblem(moveInDate, { savedMoveIn });
     if (!problem && neighborhoods.length === 0) problem = 'Pick at least one neighborhood.';
-    if (!problem && neighborhoods.length > 5) problem = 'Pick up to 5 neighborhoods';
+    // Existing users with more than 5 areas keep them but can't add more.
+    if (!problem && neighborhoods.length > 5 && neighborhoods.length > loadedAreas.current) problem = 'Pick up to 5 neighborhoods';
     setMoveProblem(problem);
     if (problem) return;
     setSaving(true);
@@ -189,14 +212,18 @@ function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean
       await updateProfile(user.id, {
         preferred_neighborhoods: neighborhoods,
         amenity_must_haves: whole ? mustHaves.map((m) => WHOLE_LABEL_TO_KEY[m] || m) : mustHaves,
-        budget_min: min || undefined,
-        budget_max: max || undefined,
+        budget_min: min || null,
+        budget_max: budgetNoLimit ? BUDGET_NO_LIMIT : max,
+        budget_no_limit: budgetNoLimit,
+        lease_duration: lease,
+        ...(leaseFlexible !== null ? { lease_flexible: leaseFlexible } : {}),
         ...(whole ? {
           listing_type_preference: 'entire_apartment',
           apartment_prefs_complete: !!(max > 0 && moveInDate && wholeProfile.current.desired_bedrooms != null && wholeProfile.current.household_size != null),
         } : {
           desired_bedroom_count: bedrooms,
-          ...(roomLabelToProfileRoomType(room) ? { room_type: roomLabelToProfileRoomType(room) } : {}),
+          desired_roommate_count: roommateCount,
+          ...(roomTouched || room ? { room_type: room ? roomLabelToProfileRoomType(room) : null } : {}),
         }),
         ...(moveInDate ? { move_in_date: moveInDate } : {}),
       } as any);
@@ -240,10 +267,11 @@ function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean
       <Batch2Heading title="Where and when are you moving?" lead="Pick up to 5 NYC neighborhoods and your monthly budget." />
       <ApartmentPrefsForm
         sections={['budget', 'areas', 'movein']}
-        value={{ budgetMin, budgetMax, moveInDate, neighborhoods, mustHaves }}
+        value={{ budgetMin, budgetMax, budgetNoLimit, moveInDate, neighborhoods, mustHaves }}
         onChange={(next) => {
           setBudgetMin(next.budgetMin);
           setBudgetMax(next.budgetMax);
+          setBudgetNoLimit(!!next.budgetNoLimit);
           setMoveInDate(next.moveInDate);
           setNeighborhoods(next.neighborhoods);
           setMustHaves(next.mustHaves);
@@ -253,6 +281,48 @@ function WebRoomPlaceSeekerOnboardingScreen({ whole = false }: { whole?: boolean
         mustHaveOptions={Array.from(new Set([...BATCH2_MUST_HAVES.slice(0, 4), ...mustHaves]))}
         disabled={saving}
       />
+      {!whole ? (
+        <>
+          <View style={b2.group}>
+            <Text style={[b2.groupTitle, FONT_SANS]}>Room type</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {STEP4_ROOMS.map((label) => (
+                <D3Chip key={label} label={label} selected={room === label} disabled={saving} testID={'apt-prefs-room-' + label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
+                  onPress={() => { setRoomTouched(true); setRoom(room === label ? '' : label); }} />
+              ))}
+            </View>
+          </View>
+          <View style={b2.group}>
+            <Text style={[b2.groupTitle, FONT_SANS]}>Number of roommates</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {ROOMMATE_COUNTS.map((o) => (
+                <D3Chip key={o.v} label={o.label} selected={roommateCount === o.v} disabled={saving} testID={'apt-prefs-roommates-' + o.v}
+                  onPress={() => setRoommateCount(roommateCount === o.v ? null : o.v)} />
+              ))}
+            </View>
+          </View>
+        </>
+      ) : null}
+      <View style={b2.group}>
+        <Text style={[b2.groupTitle, FONT_SANS]}>Lease length</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {LEASE_WANT_OPTIONS.map((o) => (
+            <D3Chip key={o.value} label={o.label} selected={lease === o.value} disabled={saving} testID={'apt-prefs-lease-' + o.value}
+              onPress={() => setLease(lease === o.value ? null : o.value)} />
+          ))}
+        </View>
+        {MATCHING_GAPS_ENABLED ? (
+          <>
+            <Text style={[b2.label, FONT_SANS]}>Flexible on lease length?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {[{ v: true, label: 'Yes' }, { v: false, label: 'No' }].map((o) => (
+                <D3Chip key={o.label} label={o.label} selected={leaseFlexible === o.v} disabled={saving} testID={'apt-prefs-lease-flexible-' + o.label.toLowerCase()}
+                  onPress={() => setLeaseFlexible(leaseFlexible === o.v ? null : o.v)} />
+              ))}
+            </View>
+          </>
+        ) : null}
+      </View>
       {moveProblem ? <Text accessibilityRole="alert" testID="apt-prefs-error" style={[b2.error, FONT_SANS]}>{moveProblem}</Text> : null}
       <Batch2Actions onBack={back} onContinue={save} loading={saving} continueTestID="apt-prefs-continue" />
     </Batch2OnboardingLayout>

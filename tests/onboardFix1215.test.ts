@@ -25,7 +25,7 @@ describe('onboard-fix-1215 room type', () => {
     for (const f of ['screens/web/WebPlaceSeekerOnboardingScreen.tsx']) {
       const s = read(f);
       expect(s).not.toMatch(/room_preference:/);
-      expect(s).toMatch(/room_type: roomType|room_type: roomLabelToProfileRoomType/);
+      expect(s).toMatch(/room_type: roomType|room_type: roomLabelToProfileRoomType|room_type: room \? roomLabelToProfileRoomType/);
     }
   });
 });
