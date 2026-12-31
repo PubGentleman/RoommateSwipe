@@ -672,7 +672,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
 
 /** One-tap Pi button for the top bar (CTO-168). */
 export function WebPiButton({ onPress }: { onPress: () => void }) {
-  return <MobileHeaderPi onPress={onPress} />;
+  return <MobileHeaderPi onPress={onPress} testID="top-bar-pi-button" accessibilityLabel="Open Pi" />;
 }
 
 /** Map renter tab-navigator route names (mobile web inside Main) onto the marketplace bottom-bar keys. */

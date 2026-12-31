@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View, useWindowDimensions, type ScrollViewProps, type ViewProps, type LayoutChangeEvent } from 'react-native';
+import { DeckCompactContext } from "./DeckCompactContext";
 import * as SafeArea from 'react-native-safe-area-context';
 
 type Role = 'host' | 'renter';
@@ -103,7 +104,8 @@ export function useNativeDeckTabBar(role: Role, bottomInset: number) {
 
 export function useDeckTabMetrics(role: Role): Metrics {
   const { height } = useWindowDimensions();
-  const safeContext = (SafeArea as any).SafeAreaInsetsContext;
+  let safeContext: any = EmptyInsets;
+  try { safeContext = (SafeArea as any).SafeAreaInsetsContext || EmptyInsets; } catch { /* Partial test mocks may omit the context. */ }
   const insets = useContext<any>(safeContext || EmptyInsets);
   const get = () => {
     if (Platform.OS === 'web') {
@@ -298,14 +300,14 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
       <View {...props} ref={root} collapsable={false} style={style}
         onLayout={(e) => { props.onLayout?.(e); schedule(); }}
         {...(Platform.OS === 'web' ? ({ dataSet: { deckFit: 'true' } } as any) : {})}>
-        {children}
+        <DeckCompactContext.Provider value={!!value && value.compact >= 2}>{children}</DeckCompactContext.Provider>
       </View>
     </DeckFitContext.Provider>
   );
 }
 
 export function DeckFitDisabled({ children }: { children: React.ReactNode }) {
-  return <DeckFitContext.Provider value={null}>{children}</DeckFitContext.Provider>;
+  return <DeckFitContext.Provider value={null}><DeckCompactContext.Provider value={false}>{children}</DeckCompactContext.Provider></DeckFitContext.Provider>;
 }
 
 export function useDeckFit() {
