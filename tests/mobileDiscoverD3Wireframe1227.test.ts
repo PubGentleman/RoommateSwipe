@@ -63,7 +63,8 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     expect(sidebar).toContain('tone="onLight" linkHome={false}');
     expect(sidebar).toContain('testID="top-bar-logo-button"');
     expect(sidebar).toContain('testID="top-bar-pi-button"');
-    expect(sidebar).toContain('accessibilityLabel="Open Pi"');
+    expect(sidebar).toContain('<SharedPiPill onPress={onPress} label="Open Pi" testID="top-bar-pi-button" />');
+    expect(read('components/ui/SharedPiPill.tsx')).toContain('accessibilityLabel={label}');
     expect(sidebar).toContain('testID="logo-account-drawer"');
     for (const label of ['Profile', 'Saved / Shortlist', 'Account & Settings', 'Help / FAQ', 'Sign out']) expect(sidebar).toContain(label);
     expect(sidebar).not.toContain('RhomeBrandLockup');
