@@ -138,7 +138,8 @@ describe('Pass 17 pool resilience & bug fixes', () => {
     it('Item 4 & 8: WebExploreScreen retries getMyGroups, preserves myGroupId on error, and adapts Apartments heading/chips', () => {
       const src = read('screens/web/WebExploreScreen.tsx');
       // Pass 19: scope=whole shows "Whole Apartments" and hides Private/Shared Room chips too.
-      expect(src).toContain("hubScope === 'whole' ? 'Whole Apartments' : wholeOrGroupOnly ? 'Apartments' : 'Places'");
+      // DES-66: the Places title is "Places in NYC" on every scope.
+      expect(read('components/web/DiscoverPlacesLayout.tsx')).toContain("DISCOVER_TITLE = 'Places in NYC'");
       // 08-filters (Dec 29): room type is chosen in the shared Places filters sheet.
       expect(src).toContain('<PlacesFiltersPanel');
       expect(src).toContain('1200');
