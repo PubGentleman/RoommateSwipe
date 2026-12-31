@@ -1,4 +1,4 @@
-import { useBatch4ShellActive } from '../navigation/Batch4Shell';
+import { useBatch4ShellActive } from './navigation/Batch4Shell';
 import { useFocusEffect } from '@react-navigation/native';
 import { INVITE_COPY } from '../constants/boostDraftStrings';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';

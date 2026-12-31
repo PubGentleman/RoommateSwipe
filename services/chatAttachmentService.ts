@@ -97,11 +97,14 @@ export async function pickDocument(): Promise<DocumentPicker.DocumentPickerResul
 }
 
 // expo-file-system's legacy API is unavailable in browsers; read the same local URI with fetch.
-async function readAttachmentBytes(uri: string): Promise<Uint8Array> {
+async function readAttachmentBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
   if (Platform.OS === 'web') {
     const response = await fetch(uri);
     if (!response.ok) throw new Error('File not found');
-    return new Uint8Array(await response.arrayBuffer());
+    const incoming = new Uint8Array(await response.arrayBuffer());
+    const copy = new Uint8Array(incoming.byteLength);
+    copy.set(incoming);
+    return copy;
   }
   const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
   const binaryStr = atob(base64);

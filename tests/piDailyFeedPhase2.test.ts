@@ -75,11 +75,14 @@ describe('Pi Daily Feed Phase 2 visual identity', () => {
     expect(read('services/piDailyFeedService.ts')).toContain('if (learningOptIn && savedIds.length > savedListings.length)');
   });
 
-  it('keeps the icebreaker button prefill-only copy and a single CURATED BY PI header, with a state-aware learning label', () => {
+  it('shows one live top pick inside the Batch 4 navigation shell', () => {
     const view = read('components/pi/PiDailyFeedView.tsx');
-    expect(view).toContain("'Use opener in chat'");
     expect(view).not.toContain('Send opener');
-    expect(view.match(/testID="pi-tabs"/g) ?? []).toHaveLength(1);
-    expect(view).toContain("props.learningOptIn ? 'Pi learning is on. Manage in Preferences'");
+    expect(view.match(/testID="pi-top-pick"/g) ?? []).toHaveLength(1);
+    expect(view).toContain('const topPick = areaListing;');
+    expect(view.match(/testID="pi-tabs"/g) ?? []).toHaveLength(0);
+    expect(read('screens/renter/AIAssistantScreen.tsx')).toContain('<Batch4Shell');
+    expect(read('screens/web/WebAIAssistantScreen.tsx')).toContain('<Batch4Shell');
+    expect(read('components/navigation/Batch4Shell.tsx')).toContain('testID="batch4-bottom-tabs"');
   });
 });
