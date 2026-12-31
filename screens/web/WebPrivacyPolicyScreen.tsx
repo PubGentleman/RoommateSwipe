@@ -43,7 +43,10 @@ const SECTIONS = [
   },
   {
     title: 'No sale of data',
-    body: 'We do not sell your personal information. We share information with other users only as the app shows (for example your profile with people you match or message).',
+    body: [
+      'We do not sell your personal information. We share information with other users only as the app shows (for example your profile with people you match or message).',
+      "We don't sell or share your mobile number or text-message consent with third parties for their own marketing.",
+    ],
   },
   {
     title: 'Your choices',

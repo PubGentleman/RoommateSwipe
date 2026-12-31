@@ -26,7 +26,7 @@ function SubLabel({ children }: { children: string }) {
 }
 
 function Section({ num, title, children }: { num: string; title: string; children: React.ReactNode }) {
-  const last = num === '16';
+  const last = num === '17';
   return (
     <LegalAnchor id={'t' + num} style={[legalD3Styles.section, last ? legalD3Styles.sectionLast : null]}>
       <LegalH2 num={num}>{title}</LegalH2>
@@ -41,21 +41,22 @@ function P({ children }: { children: string }) {
 
 const TOC_ITEMS = [
   { num: '01', label: 'Eligibility' },
-  { num: '09', label: 'Third-Party Services' },
+  { num: '10', label: 'Third-Party Services' },
   { num: '02', label: 'Account Registration' },
-  { num: '10', label: 'Termination' },
+  { num: '11', label: 'Termination' },
   { num: '03', label: 'Use of Services' },
-  { num: '11', label: 'Disclaimers' },
+  { num: '12', label: 'Disclaimers' },
   { num: '04', label: 'Messaging & Interactions' },
-  { num: '12', label: 'Limitation of Liability' },
+  { num: '13', label: 'Limitation of Liability' },
   { num: '05', label: 'Location-Based Features' },
-  { num: '13', label: 'Indemnification' },
+  { num: '14', label: 'Indemnification' },
   { num: '06', label: 'Paid Features & Subscriptions' },
-  { num: '14', label: 'Governing Law' },
-  { num: '07', label: 'User Content' },
-  { num: '15', label: 'Changes to Terms' },
-  { num: '08', label: 'No Guarantees or Housing Liability' },
-  { num: '16', label: 'Contact Us' },
+  { num: '15', label: 'Governing Law' },
+  { num: '07', label: 'Gifts and offer links' },
+  { num: '16', label: 'Changes to Terms' },
+  { num: '08', label: 'User Content' },
+  { num: '17', label: 'Contact Us' },
+  { num: '09', label: 'No Guarantees or Housing Liability' },
 ];
 
 export default function TermsOfServiceScreen() {
@@ -184,7 +185,11 @@ export default function TermsOfServiceScreen() {
                   <P>{TERMS_REFERRAL_BOOSTS}</P>
         </Section>
 
-        <Section num="07" title="User Content">
+        <Section num="07" title="Gifts and offer links">
+          <P>Rhome may offer free plan time through gift or offer links. A gift gives you free use of the stated plan for the stated time. During beta, that time starts when paid plans launch. Gifts have no cash value, can't be sold, transferred or exchanged for money, and don't renew into a paid plan. When a gift ends, your account returns to the free plan. Offer links may have claim limits, expiry dates or eligibility rules shown on the link. Rhome may remove a gift claimed by mistake, through misuse, fraud or a violation of these Terms. A gift ends if your account is deleted or permanently banned.</P>
+        </Section>
+
+        <Section num="08" title="User Content">
           <P>You retain ownership of content you upload, such as:</P>
           <BulletItem>Photos</BulletItem>
           <BulletItem>Profile descriptions</BulletItem>
@@ -198,7 +203,7 @@ export default function TermsOfServiceScreen() {
           <BulletItem>We deem inappropriate</BulletItem>
         </Section>
 
-        <Section num="08" title="No Guarantees or Housing Liability">
+        <Section num="09" title="No Guarantees or Housing Liability">
           <P>Rhome is not a real estate broker, housing agency, or property manager. We do not verify:</P>
           <BulletItem>The accuracy of user profiles</BulletItem>
           <BulletItem>The safety of potential roommates</BulletItem>
@@ -215,12 +220,12 @@ export default function TermsOfServiceScreen() {
         <P>Every host, agent, broker, and company using Rhome is responsible for ensuring their listings, criteria, and messages comply with all applicable federal, state, and local fair housing laws. Where applicable law permits narrow shared-living exceptions (such as optional roommate preferences for someone sharing a home), those exceptions apply only to the extent allowed by law—never to brokers, agents, companies, or whole-unit rentals. Rhome does not provide legal advice; report suspected violations to support@rhomeapp.io.</P>
         </Section>
 
-        <Section num="09" title="Third-Party Services">
+        <Section num="10" title="Third-Party Services">
           <P>Rhome may integrate with third-party tools (e.g., analytics, payment processors, location services). Your use of such services is subject to their terms and privacy policies.</P>
           <P>Rhome is not responsible for third-party actions or data handling.</P>
         </Section>
 
-        <Section num="10" title="Termination">
+        <Section num="11" title="Termination">
           <P>We may suspend or terminate your account at any time if:</P>
           <BulletItem>You violate these Terms</BulletItem>
           <BulletItem>Your behavior is harmful or unsafe</BulletItem>
@@ -230,7 +235,7 @@ export default function TermsOfServiceScreen() {
           <P>Termination does not relieve you of any owed payments.</P>
         </Section>
 
-        <Section num="11" title="Disclaimers">
+        <Section num="12" title="Disclaimers">
           <P>The Services are provided "as is" and "as available," without warranties of any kind.</P>
           <P>Rhome does not guarantee:</P>
           <BulletItem>Matches</BulletItem>
@@ -242,7 +247,7 @@ export default function TermsOfServiceScreen() {
           <P>Use Rhome at your own risk.</P>
         </Section>
 
-        <Section num="12" title="Limitation of Liability">
+        <Section num="13" title="Limitation of Liability">
           <P>To the maximum extent permitted by law, Rhome and its owners, employees, and affiliates are not liable for:</P>
           <BulletItem>Damages resulting from user interactions</BulletItem>
           <BulletItem>Housing disputes</BulletItem>
@@ -253,25 +258,25 @@ export default function TermsOfServiceScreen() {
           <HighlightBox>Our total liability to you will not exceed $100 or the amount you paid to Rhome in the past 12 months, whichever is lower.</HighlightBox>
         </Section>
 
-        <Section num="13" title="Indemnification">
+        <Section num="14" title="Indemnification">
           <P>You agree to indemnify and hold Rhome harmless from any claims, losses, damages, liabilities, or expenses arising from:</P>
           <BulletItem>Your use of the Services</BulletItem>
           <BulletItem>Your interactions with other users</BulletItem>
           <BulletItem>Your violation of these Terms</BulletItem>
         </Section>
 
-        <Section num="14" title="Governing Law">
+        <Section num="15" title="Governing Law">
           <P>These Terms are governed by the laws of the State of New York, without regard to conflicts of law principles.</P>
           <P>Any dispute must be resolved in New York courts.</P>
         </Section>
 
-        <Section num="15" title="Changes to These Terms">
+        <Section num="16" title="Changes to These Terms">
           <P>We may update these Terms occasionally. If material changes occur, we will notify you via the app or email.</P>
           <P>Continued use of Rhome means you accept the updated Terms.</P>
         </Section>
 
         <PiUpcomingTermsSection />
-        <Section num="16" title="Contact Us">
+        <Section num="17" title="Contact Us">
           <P>For questions about these Terms, contact:</P>
           <LegalContactCard name="Rhome Support" email="hello@rhomeapp.io" />
         </Section>

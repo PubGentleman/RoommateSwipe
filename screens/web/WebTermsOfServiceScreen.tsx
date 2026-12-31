@@ -60,6 +60,10 @@ const SECTIONS = [
     ],
   },
   {
+    title: 'Gifts and offer links',
+    body: "Rhome may offer free plan time through gift or offer links. A gift gives you free use of the stated plan for the stated time. During beta, that time starts when paid plans launch. Gifts have no cash value, can't be sold, transferred or exchanged for money, and don't renew into a paid plan. When a gift ends, your account returns to the free plan. Offer links may have claim limits, expiry dates or eligibility rules shown on the link. Rhome may remove a gift claimed by mistake, through misuse, fraud or a violation of these Terms. A gift ends if your account is deleted or permanently banned.",
+  },
+  {
     title: 'Your data and deleting your account',
     body: 'You can edit your profile, download a copy of your data, and delete your account in Settings. You can also email support@rhomeapp.io. The Privacy Policy explains how to delete your account and data.',
   },
