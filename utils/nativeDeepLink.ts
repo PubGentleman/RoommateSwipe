@@ -87,7 +87,7 @@ export function parseNativeDeepLink(raw: string | null | undefined): NativeDeepL
   }
 
   // Short join link: rhome://join/:code
-  const joinMatch = pathname.match(/^\/join\/([^/]+)$/i);
+  const joinMatch = pathname.match(/^\/(?:join|groups\/invite)\/([^/]+)$/i);
   if (joinMatch) {
     const code = safeDecode(joinMatch[1]).trim().toUpperCase();
     if (code) return { kind: 'group_invite', code };
