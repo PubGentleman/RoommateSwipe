@@ -166,6 +166,7 @@ export const DECK_PROFILE_BUTTON_SIZE = {
 export interface DeckActionRowProps {
   /** Size and spacing shared by Pass, Undo, Super and Like. */
   buttonSize?: typeof DECK_ACTION_BUTTON_SIZE | typeof DECK_PROFILE_BUTTON_SIZE;
+  hideLabels?: boolean;
   name?: string;
   firstName?: string;
   disabled?: boolean;
@@ -186,7 +187,7 @@ export interface DeckActionRowProps {
 export function DeckActionRow({
   name, firstName, disabled = false, busy = false, canUndo,
   onPass, onUndo, onLike, onSuper, superState = 'hidden',
-  testIDPrefix = 'deck', rowTestID, style, accessibilityLabels, superDisabled = false, buttonSize = DECK_ACTION_BUTTON_SIZE,
+  testIDPrefix = 'deck', rowTestID, style, accessibilityLabels, superDisabled = false, buttonSize = DECK_ACTION_BUTTON_SIZE, hideLabels = false,
 }: DeckActionRowProps) {
   const { width } = useWindowDimensions();
   const showSuper = superState !== 'hidden';
@@ -214,7 +215,7 @@ export function DeckActionRow({
           {...controlAttr} style={target}>
           <View style={[st.passCircle, circle]}><Feather name="x" size={iconSize} color="#111111" /></View>
         </Pressable>
-        <Text style={st.actionLabel}>Pass</Text>
+        <Text style={[st.actionLabel, hideLabels && { display: 'none' }]}>Pass</Text>
       </View>
 
       <View style={column}>
@@ -225,7 +226,7 @@ export function DeckActionRow({
             <Feather name="rotate-ccw" size={iconSize} color={undoDisabled ? '#9AA0A6' : '#111111'} />
           </View>
         </Pressable>
-        <Text style={[st.actionLabel, undoDisabled && { color: '#9AA0A6' }]} numberOfLines={1}>Undo</Text>
+        <Text style={[st.actionLabel, hideLabels && { display: 'none' }, undoDisabled && { color: '#9AA0A6' }]} numberOfLines={1}>Undo</Text>
       </View>
 
       {showSuper ? (
@@ -240,7 +241,7 @@ export function DeckActionRow({
                 : <Feather name="star" size={iconSize} color={superUnavailable ? '#9AA0A6' : '#C62F28'} />}
             </View>
           </Pressable>
-          <Text style={[st.actionLabel, st.middleLabel, superUnavailable && { color: '#9AA0A6' }]} numberOfLines={1}>
+          <Text style={[st.actionLabel, hideLabels && { display: 'none' }, st.middleLabel, superUnavailable && { color: '#9AA0A6' }]} numberOfLines={1}>
             {superSent ? 'Super sent' : 'Super'}
           </Text>
         </View>
@@ -252,7 +253,7 @@ export function DeckActionRow({
           {...controlAttr} style={target}>
           <View style={[st.likeCircle, circle]}><Feather name="heart" size={iconSize} color="#111111" /></View>
         </Pressable>
-        <Text style={st.actionLabel} numberOfLines={1}>Like</Text>
+        <Text style={[st.actionLabel, hideLabels && { display: 'none' }]} numberOfLines={1}>Like</Text>
       </View>
     </View>
   );

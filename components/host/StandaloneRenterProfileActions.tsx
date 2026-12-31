@@ -23,7 +23,8 @@ import { B6, B6_BODY } from './batch6Tokens';
 type Action = 'like' | 'pass';
 type Last = { action: Action; id?: string; mutual?: boolean };
 
-export function StandaloneRenterProfileActions({ hostId, renterId, listingId, name, firstName, avatar, budgetMax, score }: {
+export function StandaloneRenterProfileActions({ hostId, renterId, listingId, name, firstName, avatar, budgetMax, score, footerRef }: {
+  footerRef?: React.RefObject<View | null>;
   hostId: string;
   renterId: string;
   listingId?: string;
@@ -35,7 +36,7 @@ export function StandaloneRenterProfileActions({ hostId, renterId, listingId, na
 }) {
   const navigation = useNavigation<any>();
   const sidebarMode = useSidebarMode();
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const flags = useMonetizationFlags();
   const [ready, setReady] = useState(false);
   const [listings, setListings] = useState<DeckListingChoice[]>([]);
@@ -208,7 +209,7 @@ export function StandaloneRenterProfileActions({ hostId, renterId, listingId, na
   };
 
   return (
-    <View style={[s.footer, {
+    <View ref={footerRef} collapsable={false} style={[s.footer, windowHeight < 667 && { paddingBottom: 6 }, {
       backgroundColor: Platform.OS === 'web' && width >= 1024 ? B6.card : B6.canvas,
       ...(Platform.OS === 'web' ? {
         position: 'sticky',
@@ -217,6 +218,7 @@ export function StandaloneRenterProfileActions({ hostId, renterId, listingId, na
       } : { paddingBottom: 12 }),
     } as any]} testID="host-standalone-profile-footer">
       <DeckActionRow
+        hideLabels={windowHeight < 667}
         name={name}
         firstName={firstName}
         disabled={!ready || done}
@@ -233,7 +235,7 @@ export function StandaloneRenterProfileActions({ hostId, renterId, listingId, na
         style={{ marginTop: 0 }}
       />
       {notice ? <Text style={s.notice} accessibilityLiveRegion="polite" testID="host-standalone-profile-notice">{notice}</Text> : null}
-      <DeckHelperLine testID="host-standalone-profile-helper" />
+      {windowHeight < 667 ? null : <DeckHelperLine testID="host-standalone-profile-helper" />}
       <DeckChooseListing
         visible={!!choose}
         name={firstName}
