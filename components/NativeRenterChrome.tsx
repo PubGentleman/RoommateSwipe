@@ -15,6 +15,7 @@ import { ownNameParts, safeInitials } from '../utils/displayName';
 import { resolveAppRole } from '../utils/roleAccess';
 import { useNativeDiscoverSearch } from './NativeDiscoverChrome';
 import { getCityMarket } from '../constants/cityAreas';
+import { RhomeAccountDrawer, RoleSwitchOverlayHost } from './navigation/RhomeAccountDrawer';
 
 /**
  * CTO-168 (Errol, Dec 27 2026): native iOS/Android renter chrome.
@@ -65,7 +66,8 @@ export function NativeRenterShellProvider({ routeName, children, hideTopBar = fa
         {hideTopBar || chatFocused ? null : <NativeRenterTopBar />}
         <View style={{ flex: 1 }}>{children}</View>
       </View>
-      <NativeAccountDrawer open={open} onClose={() => setOpen(false)} />
+      <RhomeAccountDrawer open={open} onClose={() => setOpen(false)} />
+      <RoleSwitchOverlayHost />
     </NativeRenterShellContext.Provider>
   );
 }

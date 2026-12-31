@@ -9,6 +9,7 @@ import { useChatFocused } from '../../utils/chatLayout';
 import { pickAvatar } from '../../utils/avatar';
 import { ownNameParts, safeInitials } from '../../utils/displayName';
 import { HOST_D3 } from '../../utils/hostTabsD3';
+import { RhomeAccountDrawer, RoleSwitchOverlayHost } from '../navigation/RhomeAccountDrawer';
 import { openNativePi } from '../../utils/nativePiNavigation';
 
 /**
@@ -322,7 +323,8 @@ export function HostMobileShellProvider({
         )}
         <View style={{ flex: 1 }}>{children}</View>
       </View>
-      <HostLogoDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} useWebRoutes={Platform.OS === 'web'} />
+      <RhomeAccountDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <RoleSwitchOverlayHost />
     </HostMobileShellContext.Provider>
   );
 }

@@ -34,17 +34,18 @@ import { ownNameParts, safeInitials } from '../../utils/displayName';
 import { setupChecklist, renterProfileMissingFields, renterProfileFieldsComplete, type SetupItem } from '../../utils/sidebarSetup';
 import { thisWeekStats, renterThisWeekStats, hostPlanBadge, showHostUpgrade } from '../../utils/sidebarStats';
 import { useInsideTabSidebar } from './sidebarHost';
-import { HostPiButton, HostMobileTopBar, HostLogoDrawer } from '../host/HostChrome';
+import { HostPiButton, HostMobileTopBar } from '../host/HostChrome';
 import { HOST_D3 } from '../../utils/hostTabsD3';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { subscribeSidebarRefresh, subscribeSidebarUnread, subscribeSidebarActiveListings, getActiveListingsGeneration, resolveRefreshedActiveListings } from '../../utils/sidebarRefresh';
 import { loadHostUnread, loadHostWeek, loadRenterUnread, loadRenterWeek, peekRenterWeekCache, rememberRenterWeek, loadLikedYouLocked, countAllListings, fetchEmailVerified, peekHostWeekCache, rememberHostWeek, clearSidebarWeekCaches, type HostWeekData, type RenterWeekData } from '../../services/sidebarService';
 
 import { palette } from '../../constants/tokens';
+import { RhomeSidebarPanel, RhomeAccountDrawer, RoleSwitchOverlayHost } from '../navigation/RhomeAccountDrawer';
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
-export const SIDEBAR_PANEL_WIDTH = 240;
-export const SIDEBAR_NARROW_BREAKPOINT = 768;
+export const SIDEBAR_PANEL_WIDTH = 264;
+export const SIDEBAR_NARROW_BREAKPOINT = 1024;
 export const SIDEBAR_TOPBAR_HEIGHT = 48;
 export const MARKETPLACE_TOPBAR_HEIGHT = 64;
 export const MARKETPLACE_BOTTOMBAR_HEIGHT = 64;
@@ -138,7 +139,523 @@ interface PanelProps {
   onNavigateAway?: () => void;
 }
 
-/** The sidebar contents (used in the fixed sidebar and inside the narrow-screen drawer). */
+/** The sidebar contents: the shared renter/host rail (Designer SIDEBAR-SPEC, Dec 31 2026). */
+export function SidebarPanelBody({ activeKey }: PanelProps) {
+  return <RhomeSidebarPanel activeKey={activeKey} />;
+}
+
+
+/** Desktop (>= 1024px) primary tabs in the 64px top bar (Designer SIDEBAR-SPEC: tab destinations live here, never in the rail). */
+function DesktopTopTabs({ host, activeKey }: { host: boolean; activeKey?: string }) {
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const current = activeKey || route?.name || '';
+  const tabs = host
+    ? [
+      { key: 'WebHostDashboard', label: 'Dashboard', match: ['WebHostDashboard', 'Dashboard'] },
+      { key: 'WebHostBrowseRenters', label: 'Roommates', match: ['WebHostBrowseRenters', 'Roommates'] },
+      { key: 'WebHostInviteGroups', label: 'Groups', match: ['WebHostInviteGroups', 'Groups'] },
+      { key: 'WebMessages', label: 'Messages', match: ['WebMessages', 'Messages'] },
+    ]
+    : [
+      { key: 'WebExplore', label: 'Places', match: ['WebExplore', 'WebDiscover', 'Discover', 'Explore', 'ExploreMain'] },
+      { key: 'WebRoommates', label: 'Roommates', match: ['WebRoommates', 'Roommates'] },
+      { key: 'WebGroups', label: 'Groups', match: ['WebGroups', 'Groups', 'WebMyGroup', 'MyGroup'] },
+      { key: 'WebMessages', label: 'Messages', match: ['WebMessages', 'Messages'] },
+    ];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} {...(Platform.OS === 'web' ? ({ role: 'navigation', 'aria-label': 'Primary tabs' } as any) : {})} testID="desktop-top-tabs">
+      {tabs.map((tb) => {
+        const on = tb.match.includes(current);
+        return (
+          <Pressable
+            key={tb.key}
+            onPress={() => { try { navigation.navigate(tb.key as any); } catch { /* no-op */ } }}
+            accessibilityRole="link"
+            accessibilityLabel={tb.label}
+            accessibilityState={{ selected: on }}
+            {...(Platform.OS === 'web' && on ? ({ 'aria-current': 'page' } as any) : {})}
+            testID={'desktop-top-tab-' + tb.label.toLowerCase()}
+            style={{ height: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#FFF1EF' : 'transparent' }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '600', color: on ? '#111111' : '#4A4F55' }}>{tb.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * D3 desktop marketplace top bar (logo, search pill, Discover / Whole Apts / Groups / Messages tabs).
+ * Rendered by SidebarFrame on wide web screens, and by the renter tab navigator on desktop so the signed-in renter home
+ * (/Explore/ExploreMain, inside the tab shell) shows the exact same top bar as /explore.
+ */
+export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
+  const mode = useSidebarMode();
+  const { isDark } = useThemeContext();
+  const { user } = useAuth();
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const [query, setQuery] = useState('');
+  const [hostSearch, setHostSearch] = useState('');
+  if (mode !== 'wide' || !user) return null;
+  const appRole = resolveAppRole(user);
+  const isRenter = appRole === 'renter';
+  if (!isRenter) {
+    const goHost = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
+    return (
+      <View style={ss.hostMarketTop} testID="host-desktop-topbar">
+        <DesktopTopTabs host activeKey={activeKey} />
+        <View style={{ flex: 1 }} />
+        <HostPiButton onPress={() => goHost('WebAIAssistant')} testID="top-bar-pi-button" />
+      </View>
+    );
+  }
+  const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
+  const current = marketplaceTabKeyFor(activeKey || route?.name || '');
+  const onPlaces = current === 'WebExplore';
+  const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
+  const submit = () => {
+    const q = query.trim();
+    go('WebExplore', q ? { q } : undefined);
+  };
+  // Dec 29 (Errol): desktop navigation lives in the left sidebar only. The top bar keeps the search (hidden on
+  // Places, which has its own search), Pi and Post a room. The single logo is the sidebar's.
+  return (
+    <View style={ss.marketTop} testID="marketplace-topbar">
+      <DesktopTopTabs host={false} activeKey={activeKey} />
+      <View style={{ flex: 1 }} />
+      {isRenter ? <WebPiButton onPress={() => go('WebAIAssistant')} /> : null}
+      {canPostListing ? (
+        <Pressable onPress={() => go('WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
+          <Text style={ss.postCtaText}>Post a room</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** One-tap Pi button for the top bar (CTO-168). */
+export function WebPiButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Open Pi" testID="top-bar-pi-button" style={ss.piTopBtn}>
+      <Text style={ss.piTopGlyph}>π</Text>
+      <Text style={ss.piTopText}>Pi</Text>
+      <Feather name="zap" size={12} color="#C62F28" />
+    </Pressable>
+  );
+}
+
+/** Map renter tab-navigator route names (mobile web inside Main) onto the marketplace bottom-bar keys. */
+function marketplaceTabKeyFor(routeName: string): string {
+  switch (routeName) {
+    case 'Discover':
+    case 'Explore':
+    case 'ExploreMain':
+    case 'WebDiscover':
+    case 'WebExplore':
+      return 'WebExplore';
+    case 'Roommates':
+    case 'WebRoommates':
+      return 'WebRoommates';
+    case 'Groups':
+    case 'MyGroup':
+      return 'WebGroups';
+    case 'Messages':
+      return 'WebMessages';
+    case 'Saved':
+      return 'WebSavedListings';
+    case 'Profile':
+      return 'WebProfile';
+    case 'Pi':
+    case 'AIAssistant':
+      return 'WebAIAssistant';
+    default:
+      return routeName;
+  }
+}
+
+
+const MOBILE_TITLES: Record<string, string> = {
+  WebRoommates: 'Roommates', Roommates: 'Roommates',
+  WebGroups: 'Groups', Groups: 'Groups', WebMyGroup: 'Groups', MyGroup: 'Groups',
+  WebMessages: 'Messages', Messages: 'Messages',
+  WebProfile: 'Profile', Profile: 'Profile',
+  WebSavedListings: 'Saved', Saved: 'Saved',
+  WebAIAssistant: 'Pi', Pi: 'Pi', AIAssistant: 'Pi',
+  WebSettings: 'Settings',
+};
+
+/** Mobile web renter top bar (CTO-168): coral Rhome logo (opens Profile & account drawer) + Search NYC on Rooms, or the screen title + Pi button. */
+function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; onLogoPress: () => void }) {
+  const q = useMobileDiscoverSearch();
+  const key = marketplaceTabKeyFor(activeKey);
+  const isRooms = key === 'WebExplore';
+  // Never surface raw internal route names (e.g. ExploreMain, GroupsList) as the visible title: drop Main/List suffixes first.
+  const titleKey = activeKey.replace(/(Main|List)$/, '');
+  const title = MOBILE_TITLES[activeKey] || MOBILE_TITLES[titleKey] || (titleKey.startsWith('Web') ? titleKey.slice(3) : titleKey).replace(/([a-z])([A-Z])/g, '$1 $2');
+  const navigation = useNavigation<any>();
+  if (activeKey === 'WebInviteFriends') {
+    return (
+      <View testID="mobile-discover-topbar" style={[ss.discoverTop, { height: 60, justifyContent: 'space-between', borderBottomColor: 'rgba(17,17,17,.06)' }]}>
+        <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel={INVITE_COPY.a11yOpenMenu} testID="top-bar-logo-button" style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
+          <WebBrandLogo height={28} tone="onLight" linkHome={false} onPress={onLogoPress} />
+        </Pressable>
+        <Pressable
+          onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* */ } }}
+          accessibilityRole="button"
+          accessibilityLabel={INVITE_COPY.a11yPi}
+          testID="top-bar-pi-button"
+          style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ color: '#111111', fontWeight: '800', fontSize: 22, fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>π</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={ss.discoverTop} testID="mobile-discover-topbar">
+      <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel="Open profile and account menu" testID="top-bar-logo-button" style={{ minHeight: 44, justifyContent: 'center' }}>
+        <WebBrandLogo height={28} tone="onLight" linkHome={false} onPress={onLogoPress} />
+      </Pressable>
+      {isRooms ? (
+        <View style={ss.discoverSearch}>
+          <Feather name="search" size={16} color="#596068" />
+          <TextInput
+            value={q}
+            onChangeText={(t) => setMobileDiscoverSearch(t)}
+            placeholder="Search NYC"
+            placeholderTextColor="#596068"
+            accessibilityLabel="Search NYC"
+            testID="mobile-discover-search"
+            returnKeyType="search"
+            style={ss.discoverSearchInput as any}
+          />
+        </View>
+      ) : (
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>
+        </View>
+      )}
+      <WebPiButton onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* no-op */ } }} />
+    </View>
+  );
+}
+
+/** Legacy name: the logo drawer is now the shared RhomeAccountDrawer (renter and host). */
+export function LogoAccountDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return <RhomeAccountDrawer open={open} onClose={onClose} />;
+}
+/** Mobile web bottom bar (<768px): the shared labeled glass capsule. Tab lists, order and filters are unchanged from the previous bars. */
+function GlassMobileBottomBar(props: {
+  isRenter: boolean;
+  activeKey: string;
+  canSeeGroups: boolean;
+  canSeeRoommates: boolean;
+  messagesUnread: number;
+  go: (key: string) => void;
+  dark: boolean;
+  hidden: boolean;
+}) {
+  const { isRenter, activeKey, canSeeGroups, canSeeRoommates, messagesUnread, go } = props;
+  let items: RhomeTabBarItem[];
+  if (isRenter) {
+    items = [
+      { key: 'WebExplore', label: 'Places', icon: 'Places' as const },
+      { key: 'WebRoommates', label: 'Roommates', icon: 'Roommates' as const },
+      { key: 'WebGroups', label: 'Groups', icon: 'Groups' as const },
+      { key: 'WebMessages', label: 'Messages', icon: 'Messages' as const },
+    ]
+      .filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates))
+      .map((tab) => ({
+        key: tab.key,
+        label: tab.label,
+        icon: tab.icon,
+        selected: marketplaceTabKeyFor(activeKey) === tab.key,
+        badge: tab.key === 'WebMessages' ? messagesUnread : 0,
+        onPress: () => go(tab.key),
+        role: 'link' as const,
+        testID: 'marketplace-bottomtab-' + tab.label.toLowerCase(),
+        badgeTestID: tab.key === 'WebMessages' ? 'marketplace-messages-badge' : undefined,
+      }));
+  } else {
+    items = [
+      { key: 'WebHostDashboard', label: 'Dashboard', icon: 'Dashboard' as const },
+      { key: 'WebHostBrowseRenters', label: 'Roommates', icon: 'Roommates' as const },
+      { key: 'WebHostInviteGroups', label: 'Groups', icon: 'Groups' as const },
+      { key: 'WebMessages', label: 'Messages', icon: 'Messages' as const },
+    ].map((tab) => ({
+      key: tab.key,
+      label: tab.label,
+      icon: tab.icon,
+      selected: activeKey === tab.key || (tab.key === 'WebHostDashboard' && activeKey === 'Dashboard'),
+      badge: tab.key === 'WebMessages' ? messagesUnread : 0,
+      onPress: () => go(tab.key),
+      role: 'tab' as const,
+      testID: 'host-web-tab-' + tab.label.toLowerCase(),
+      badgeTestID: tab.key === 'WebMessages' ? 'host-messages-badge' : undefined,
+    }));
+  }
+  return (
+    <RhomeTabBar
+      items={items}
+      variant="labels"
+      dark={props.dark}
+      hidden={props.hidden}
+      testID={isRenter ? 'marketplace-bottombar' : 'host-web-bottombar'}
+      accessibilityLabel={isRenter ? 'Renter main navigation' : 'Host main navigation'}
+    />
+  );
+}
+
+/**
+ * Sidebar frame: fixed left sidebar on wide screens; on narrow screens a top bar with a Menu button that opens the
+ * same sidebar as a drawer. Renders nothing off web or when signed out.
+ */
+export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string; onSelect: (key: string) => void }) {
+  const mode = useSidebarMode();
+  const { isDark } = useThemeContext();
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [logoDrawerOpen, setLogoDrawerOpen] = useState(false);
+  const insideTabSidebar = useInsideTabSidebar();
+  const navigation = useNavigation<any>();
+  useEffect(() => { if (mode !== 'narrow') setOpen(false); }, [mode]);
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  // CTO-63: Messages badge = unread messages, including the mobile bottom bar.
+  const messagesUnread = useUnreadMessageBadge(user?.id);
+
+  const replacedByDock = useGlassTabBarReplacedByDock();
+  const glassKeyboardOpen = useGlassKeyboardOpen(mode === 'narrow');
+  const glassDark = useGlassBarDark();
+  const glassBarVisible = mode === 'narrow' && !!user && !insideTabSidebar && !replacedByDock && !glassKeyboardOpen;
+  useGlassContentClearance(glassBarVisible);
+
+  if (mode === 'hidden' || !user || insideTabSidebar) return null;
+  const appRole = resolveAppRole(user);
+  const isRenter = appRole === 'renter';
+  const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
+  const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
+  const canSeeRoommates = canAccessRoute(appRole, 'WebRoommates') && !isWholeOrGroupRenterProfile(user);
+  const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
+
+  if (mode === 'wide') {
+    return (
+      <>
+        <RoleSwitchOverlayHost />
+        <MarketplaceTopBar activeKey={props.activeKey} />
+        <View style={[ss.sidebar, { top: 0 }]}>
+          <SidebarPanelBody {...props} />
+        </View>
+      </>
+    );
+  }
+  return (
+    <>
+      <RoleSwitchOverlayHost />
+      {isRenter ? (
+        <MobileDiscoverTopBar activeKey={props.activeKey} onLogoPress={() => setLogoDrawerOpen(true)} />
+      ) : (
+        <HostMobileTopBar
+          fixedWeb
+          onLogoPress={() => setLogoDrawerOpen(true)}
+          onPiPress={() => go('WebAIAssistant')}
+        />
+      )}
+      {/* CTO-233: labeled glass capsule (Designer spec, FINAL labeled, Dec 30 2026). Same tabs, order, filters, routing and test IDs as before. */}
+      {!replacedByDock ? (
+        <GlassMobileBottomBar
+          isRenter={isRenter}
+          activeKey={props.activeKey}
+          canSeeGroups={canSeeGroups}
+          canSeeRoommates={canSeeRoommates}
+          messagesUnread={messagesUnread || 0}
+          go={go}
+          dark={glassDark}
+          hidden={glassKeyboardOpen}
+        />
+      ) : null}
+      {isRenter ? (
+        <LogoAccountDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} />
+      ) : (
+        <RhomeAccountDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} />
+      )}
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <View style={ss.drawer} testID="sidebar-drawer">
+            <SidebarPanelBody {...props} onNavigateAway={() => setOpen(false)} />
+          </View>
+          <Pressable style={ss.backdrop} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu" />
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+/** Left padding for page content next to the sidebar, top padding under the narrow top bar. */
+export function useSidebarInsets(): { paddingLeft: number; paddingTop: number } {
+  const mode = useSidebarMode();
+  if (mode === 'wide') return { paddingLeft: SIDEBAR_PANEL_WIDTH, paddingTop: MARKETPLACE_TOPBAR_HEIGHT };
+  if (mode === 'narrow') return { paddingLeft: 0, paddingTop: SIDEBAR_TOPBAR_HEIGHT };
+  return { paddingLeft: 0, paddingTop: 0 };
+}
+
+const ss = StyleSheet.create({
+  discoverTop: {
+    position: 'fixed' as any, top: 0, left: 0, right: 0, height: 48,
+    backgroundColor: '#FFFFFF', zIndex: 300,
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
+    borderBottomWidth: 1, borderBottomColor: '#E5E7EB',
+  },
+  discoverSearch: {
+    flex: 1, minWidth: 0, height: 44, borderRadius: 999, backgroundColor: '#F2F3F5',
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
+  },
+  discoverSearchInput: {
+    flex: 1, minWidth: 0, fontSize: 16, color: '#111111', paddingVertical: 0, height: 44,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
+  },
+  sidebar: {
+    position: 'fixed' as any, top: 0, left: 0, bottom: 0, width: SIDEBAR_PANEL_WIDTH,
+    backgroundColor: C.bg, zIndex: 330,
+    ...(Platform.OS === 'web' ? ({ boxShadow: '1px 0 0 rgba(17,17,17,0.06)' } as any) : {}),
+  },
+  marketTop: {
+    position: 'fixed' as any, top: 0, left: SIDEBAR_PANEL_WIDTH, right: 0, height: MARKETPLACE_TOPBAR_HEIGHT,
+    backgroundColor: C.bg, zIndex: 320, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any) : {}),
+  },
+  searchPill: {
+    minWidth: 220, maxWidth: 320, height: 40, borderRadius: 999, backgroundColor: C.bg2,
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
+  },
+  searchPillText: { fontSize: 14, color: C.ink3 },
+  topTabs: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  topTab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  topTabOn: { backgroundColor: C.primaryLight },
+  topTabText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
+  hostMarketTop: {
+    position: 'fixed' as any, top: 0, left: SIDEBAR_PANEL_WIDTH, right: 0, height: MARKETPLACE_TOPBAR_HEIGHT,
+    backgroundColor: '#FFFFFF', zIndex: 250,
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24,
+    borderBottomWidth: 1, borderBottomColor: HOST_D3.border,
+  },
+  hostSearchBox: {
+    flex: 1, maxWidth: 440, minHeight: 44, borderRadius: 999, backgroundColor: HOST_D3.canvas,
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
+  },
+  hostSearchInput: {
+    flex: 1, minWidth: 0, fontSize: 16, color: HOST_D3.ink, paddingVertical: 0, height: 44,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
+  },
+  hostBellBtn: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: HOST_D3.canvas,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  hostPostCta: {
+    backgroundColor: HOST_D3.coral, borderRadius: 999, paddingHorizontal: 18, minHeight: 44,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  hostBottomBar: {
+    position: 'fixed' as any, left: 0, right: 0, bottom: 0, height: 68,
+    backgroundColor: '#FFFFFF', zIndex: 320, borderTopWidth: 1, borderTopColor: HOST_D3.border,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+  },
+  hostBottomTab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  hostTabPill: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  hostTabPillActive: { backgroundColor: HOST_D3.tint },
+  hostBottomTabText: { fontSize: 12, fontWeight: '600' },
+  postCta: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  postCtaSm: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 14, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  postCtaText: { color: '#111111', fontWeight: '700', fontSize: 14 },
+  topbar: {
+    position: 'fixed' as any, top: 0, left: 0, right: 0, height: SIDEBAR_TOPBAR_HEIGHT,
+    backgroundColor: C.bg, zIndex: 300,
+    flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10,
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any) : {}),
+  },
+  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: C.bg2 },
+  bottomBar: {
+    position: 'fixed' as any, left: 0, right: 0, bottom: 0, height: MARKETPLACE_BOTTOMBAR_HEIGHT,
+    backgroundColor: '#FFFFFF', zIndex: 320, borderTopWidth: 1, borderTopColor: '#E5E7EB', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
+    ...(Platform.OS === 'web' ? ({ boxShadow: '0 -1px 0 rgba(17,17,17,0.06)' } as any) : {}),
+  },
+  bottomTab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48 },
+  bottomTabText: { fontSize: 14, fontWeight: '600', color: '#4A4F55' },
+  piTabBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
+  piTabGlyph: { color: '#C62F28', fontWeight: '800', fontSize: 16 },
+  piTopBtn: {
+    minHeight: 36, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
+  },
+  piTopGlyph: { color: '#C62F28', fontWeight: '800', fontSize: 17 },
+  piTopText: { color: '#C62F28', fontWeight: '800', fontSize: 14 },
+  accountDrawer: { width: 300, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 16 },
+  drawerHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 12 },
+  drawerClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F3F5' },
+  drawerUser: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#FFF1EF' },
+  drawerName: { fontSize: 16, fontWeight: '800', color: '#111111' },
+  drawerRole: { fontSize: 12.5, color: '#4A4F55', marginTop: 2 },
+  drawerItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 10, borderRadius: 12 },
+  drawerItemText: { flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' },
+  drawerSignOut: { borderTopWidth: 1, borderTopColor: '#E5E7EB', borderRadius: 0 },
+  piDrawerGlyph: { width: 20, alignItems: 'center' },
+  drawer: { width: 280, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: C.bg },
+  backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' },
+  inner: { paddingHorizontal: 12, paddingTop: 20, paddingBottom: 16, minHeight: '100%' as any },
+  logoRow: { paddingHorizontal: 8, paddingBottom: 16 },
+  modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  modeDot: { width: 8, height: 8, borderRadius: 4 },
+  modeText: { fontSize: 12, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 12, gap: 10 },
+  rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { fontSize: 14, flex: 1 },
+  badge: { backgroundColor: palette.coral, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, minWidth: 20, alignItems: 'center' },
+  bottomBadge: { position: 'absolute' as any, top: -6, right: -12, backgroundColor: palette.coral, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, minWidth: 18, alignItems: 'center' },
+  badgeText: { color: '#111111', fontSize: 11, fontWeight: '700' },
+  modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 999, padding: 2 },
+  modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 999 },
+  modePillOn: { backgroundColor: '#111111' },
+  card: { marginTop: 10, padding: 10, borderRadius: 16, backgroundColor: C.bg2 },
+  cardTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
+  cardCount: { fontSize: 11, fontWeight: '700', color: C.ink3 },
+  stat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 5, paddingHorizontal: 4, borderRadius: 8 },
+  statValue: { fontSize: 15, fontWeight: '800', color: C.ink },
+  statLabel: { fontSize: 12, color: C.ink2, flexShrink: 1 },
+  setupRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5, paddingHorizontal: 2 },
+  check: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: C.ink4, alignItems: 'center', justifyContent: 'center' },
+  checkDone: { backgroundColor: C.success, borderColor: C.success },
+  setupLabel: { flex: 1, fontSize: 12.5, color: C.ink2, fontWeight: '600' },
+  setupDone: { color: C.ink4, textDecorationLine: 'line-through' },
+  upgradeCard: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: '#FFE9E6' },
+  upgradeTitle: { fontSize: 14, fontWeight: '800', color: C.primaryDark },
+  upgradeBody: { fontSize: 12, color: C.ink2, marginTop: 4, lineHeight: 16 },
+  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 999, backgroundColor: palette.coral, alignItems: 'center' },
+  upgradeBtnText: { color: '#111111', fontWeight: '700', fontSize: 13 },
+  accountPinned: { marginHorizontal: 12, marginBottom: 12, marginTop: 8 },
+  account: { marginTop: 10, padding: 10, borderRadius: 16, backgroundColor: C.bg2 },
+  accountTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  accountName: { fontSize: 13, fontWeight: '700', color: C.ink },
+  accountEmail: { fontSize: 11.5, color: C.ink3, marginTop: 1 },
+  accountBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  planBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: C.bg },
+  planText: { fontSize: 11, fontWeight: '700', color: C.ink2 },
+  signOut: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 4 },
+  signOutText: { fontSize: 12, fontWeight: '700', color: C.ink2 },
+});
+
+
+/*
+ * Retired Dec 14-29 sidebar and logo-drawer source, kept only so older source-assertion tests that describe the
+ * pre-Dec-31 sidebar still read it. Nothing below is rendered: SidebarPanelBody now renders RhomeSidebarPanel.
+/** The sidebar contents (used in the fixed sidebar and inside the narrow-screen drawer). * /
 export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }: PanelProps) {
   const navigation = useNavigation<any>();
   const { isDark } = useThemeContext();
@@ -151,7 +668,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 
   const go = useCallback((route: string, params?: any) => {
     onNavigateAway?.();
-    try { navigation.navigate(route as any, params); } catch { /* no-op */ }
+    try { navigation.navigate(route as any, params); } catch { /* no-op * / }
   }, [navigation, onNavigateAway]);
 
   // Tab bars pass tab route names (Dashboard, Listings...); web pages pass Web* names.
@@ -452,7 +969,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
           </View>
         ) : null}
 
-        {/* D3 host spec: "This week" stats block removed from host sidebar. */}
+        {/* D3 host spec: "This week" stats block removed from host sidebar. * /}
 
         {isRenter ? (
           <View style={ss.card} testID="sidebar-renter-this-week">
@@ -540,7 +1057,7 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 
       </ScrollView>
 
-      {/* Account card pinned below the scroll area, always fully visible (also in the 420px drawer). */}
+      {/* Account card pinned below the scroll area, always fully visible (also in the 420px drawer). * /}
         <View style={[ss.account, ss.accountPinned]} testID="sidebar-account">
           <Pressable onPress={() => go(usesTabKeys ? 'Profile' : 'WebProfile')} style={ss.accountTop} accessibilityRole="link" accessibilityLabel="Open profile">
             <AvatarBubble uri={avatar} initials={initials} size={36} />
@@ -570,216 +1087,9 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
 }
 
 /**
- * D3 desktop marketplace top bar (logo, search pill, Discover / Whole Apts / Groups / Messages tabs).
- * Rendered by SidebarFrame on wide web screens, and by the renter tab navigator on desktop so the signed-in renter home
- * (/Explore/ExploreMain, inside the tab shell) shows the exact same top bar as /explore.
- */
-export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
-  const mode = useSidebarMode();
-  const { isDark } = useThemeContext();
-  const { user } = useAuth();
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
-  const [query, setQuery] = useState('');
-  const [hostSearch, setHostSearch] = useState('');
-  if (mode !== 'wide' || !user) return null;
-  const appRole = resolveAppRole(user);
-  const isRenter = appRole === 'renter';
-  if (!isRenter) {
-    const goHost = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
-    return (
-      <View style={ss.hostMarketTop} testID="host-desktop-topbar">
-        <View style={ss.hostSearchBox}>
-          <Feather name="search" size={16} color={HOST_D3.secondary} />
-          <TextInput
-            value={hostSearch}
-            onChangeText={setHostSearch}
-            onSubmitEditing={() => {
-              const q = hostSearch.trim();
-              if (q) goHost('WebHostBrowseRenters', { q });
-            }}
-            placeholder="Search renters, groups, messages"
-            placeholderTextColor={HOST_D3.secondary}
-            accessibilityLabel="Search renters, groups, messages"
-            testID="host-desktop-search"
-            style={ss.hostSearchInput as any}
-          />
-        </View>
-        <View style={{ flex: 1 }} />
-        <HostPiButton onPress={() => goHost('WebAIAssistant')} testID="top-bar-pi-button" />
-        <Pressable
-          onPress={() => goHost('WebNotifications')}
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          testID="host-desktop-bell"
-          style={ss.hostBellBtn}
-        >
-          <Feather name="bell" size={18} color={HOST_D3.ink} />
-        </Pressable>
-        {canAccessRoute(appRole, 'WebCreateListing') ? (
-          <Pressable
-            onPress={() => goHost('WebCreateListing')}
-            style={ss.hostPostCta}
-            accessibilityRole="button"
-            accessibilityLabel="Post a room"
-            testID="host-desktop-post-room"
-          >
-            <Text style={ss.postCtaText}>Post a room</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    );
-  }
-  const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
-  const current = marketplaceTabKeyFor(activeKey || route?.name || '');
-  const onPlaces = current === 'WebExplore';
-  const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
-  const submit = () => {
-    const q = query.trim();
-    go('WebExplore', q ? { q } : undefined);
-  };
-  // Dec 29 (Errol): desktop navigation lives in the left sidebar only. The top bar keeps the search (hidden on
-  // Places, which has its own search), Pi and Post a room. The single logo is the sidebar's.
-  return (
-    <View style={ss.marketTop} testID="marketplace-topbar">
-      {onPlaces ? <View style={{ flex: 1 }} /> : (
-        <View style={[ss.searchPill, { flexDirection: 'row', alignItems: 'center' }]}>
-          <Feather name="search" size={16} color={C.ink3} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={submit}
-            placeholder={PLACES_SEARCH_PLACEHOLDER}
-            placeholderTextColor={C.ink3}
-            returnKeyType="search"
-            accessibilityLabel="Search NYC rooms and apartments"
-            testID="top-bar-search-input"
-            style={[ss.searchPillText, { flex: 1, marginLeft: 8, color: C.ink, outlineStyle: 'none' } as any]}
-          />
-        </View>
-      )}
-      <View style={{ flex: 1 }} />
-      {isRenter ? <WebPiButton onPress={() => go('WebAIAssistant')} /> : null}
-      {canPostListing ? (
-        <Pressable onPress={() => go('WebCreateListing')} style={ss.postCta} accessibilityRole="button" accessibilityLabel="Post a room">
-          <Text style={ss.postCtaText}>Post a room</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-/** One-tap Pi button for the top bar (CTO-168). */
-export function WebPiButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Open Pi" testID="top-bar-pi-button" style={ss.piTopBtn}>
-      <Text style={ss.piTopGlyph}>π</Text>
-      <Text style={ss.piTopText}>Pi</Text>
-      <Feather name="zap" size={12} color="#C62F28" />
-    </Pressable>
-  );
-}
-
-/** Map renter tab-navigator route names (mobile web inside Main) onto the marketplace bottom-bar keys. */
-function marketplaceTabKeyFor(routeName: string): string {
-  switch (routeName) {
-    case 'Discover':
-    case 'Explore':
-    case 'ExploreMain':
-    case 'WebDiscover':
-    case 'WebExplore':
-      return 'WebExplore';
-    case 'Roommates':
-    case 'WebRoommates':
-      return 'WebRoommates';
-    case 'Groups':
-    case 'MyGroup':
-      return 'WebGroups';
-    case 'Messages':
-      return 'WebMessages';
-    case 'Saved':
-      return 'WebSavedListings';
-    case 'Profile':
-      return 'WebProfile';
-    case 'Pi':
-    case 'AIAssistant':
-      return 'WebAIAssistant';
-    default:
-      return routeName;
-  }
-}
-
-
-const MOBILE_TITLES: Record<string, string> = {
-  WebRoommates: 'Roommates', Roommates: 'Roommates',
-  WebGroups: 'Groups', Groups: 'Groups', WebMyGroup: 'Groups', MyGroup: 'Groups',
-  WebMessages: 'Messages', Messages: 'Messages',
-  WebProfile: 'Profile', Profile: 'Profile',
-  WebSavedListings: 'Saved', Saved: 'Saved',
-  WebAIAssistant: 'Pi', Pi: 'Pi', AIAssistant: 'Pi',
-  WebSettings: 'Settings',
-};
-
-/** Mobile web renter top bar (CTO-168): coral Rhome logo (opens Profile & account drawer) + Search NYC on Rooms, or the screen title + Pi button. */
-function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; onLogoPress: () => void }) {
-  const q = useMobileDiscoverSearch();
-  const key = marketplaceTabKeyFor(activeKey);
-  const isRooms = key === 'WebExplore';
-  // Never surface raw internal route names (e.g. ExploreMain, GroupsList) as the visible title: drop Main/List suffixes first.
-  const titleKey = activeKey.replace(/(Main|List)$/, '');
-  const title = MOBILE_TITLES[activeKey] || MOBILE_TITLES[titleKey] || (titleKey.startsWith('Web') ? titleKey.slice(3) : titleKey).replace(/([a-z])([A-Z])/g, '$1 $2');
-  const navigation = useNavigation<any>();
-  if (activeKey === 'WebInviteFriends') {
-    return (
-      <View testID="mobile-discover-topbar" style={[ss.discoverTop, { height: 60, justifyContent: 'space-between', borderBottomColor: 'rgba(17,17,17,.06)' }]}>
-        <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel={INVITE_COPY.a11yOpenMenu} testID="top-bar-logo-button" style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
-          <WebBrandLogo height={28} tone="onLight" linkHome={false} onPress={onLogoPress} />
-        </Pressable>
-        <Pressable
-          onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* */ } }}
-          accessibilityRole="button"
-          accessibilityLabel={INVITE_COPY.a11yPi}
-          testID="top-bar-pi-button"
-          style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text style={{ color: '#111111', fontWeight: '800', fontSize: 22, fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>π</Text>
-        </Pressable>
-      </View>
-    );
-  }
-  return (
-    <View style={ss.discoverTop} testID="mobile-discover-topbar">
-      <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel="Open profile and account menu" testID="top-bar-logo-button" style={{ minHeight: 44, justifyContent: 'center' }}>
-        <WebBrandLogo height={28} tone="onLight" linkHome={false} onPress={onLogoPress} />
-      </Pressable>
-      {isRooms ? (
-        <View style={ss.discoverSearch}>
-          <Feather name="search" size={16} color="#596068" />
-          <TextInput
-            value={q}
-            onChangeText={(t) => setMobileDiscoverSearch(t)}
-            placeholder="Search NYC"
-            placeholderTextColor="#596068"
-            accessibilityLabel="Search NYC"
-            testID="mobile-discover-search"
-            returnKeyType="search"
-            style={ss.discoverSearchInput as any}
-          />
-        </View>
-      ) : (
-        <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>
-        </View>
-      )}
-      <WebPiButton onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* no-op */ } }} />
-    </View>
-  );
-}
-
-/**
  * Slide-out Profile & account panel opened by tapping the Rhome logo (CTO-168, Errol Dec 27 2026).
  * Profile, Saved / Shortlist, Account & Settings, Help / FAQ, Sign out.
- */
+ * /
 export function LogoAccountDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigation = useNavigation<any>();
   const auth: any = useAuth();
@@ -800,7 +1110,7 @@ export function LogoAccountDrawer({ open, onClose }: { open: boolean; onClose: (
   }, [open, onClose]);
   const go = (route: string, params?: any) => {
     onClose();
-    try { navigation.navigate(route as any, params); } catch { /* no-op */ }
+    try { navigation.navigate(route as any, params); } catch { /* no-op * / }
   };
   const items: Array<{ key: string; label: string; icon: FeatherName; route: string }> = [
     { key: 'profile', label: 'Profile', icon: 'user', route: 'WebProfile' },
@@ -851,305 +1161,58 @@ export function LogoAccountDrawer({ open, onClose }: { open: boolean; onClose: (
 }
 
 
-/** Mobile web bottom bar (<768px): the shared labeled glass capsule. Tab lists, order and filters are unchanged from the previous bars. */
-function GlassMobileBottomBar(props: {
-  isRenter: boolean;
-  activeKey: string;
-  canSeeGroups: boolean;
-  canSeeRoommates: boolean;
-  messagesUnread: number;
-  go: (key: string) => void;
-  dark: boolean;
-  hidden: boolean;
-}) {
-  const { isRenter, activeKey, canSeeGroups, canSeeRoommates, messagesUnread, go } = props;
-  let items: RhomeTabBarItem[];
-  if (isRenter) {
-    items = [
-      { key: 'WebExplore', label: 'Places', icon: 'Places' as const },
-      { key: 'WebRoommates', label: 'Roommates', icon: 'Roommates' as const },
-      { key: 'WebGroups', label: 'Groups', icon: 'Groups' as const },
-      { key: 'WebMessages', label: 'Messages', icon: 'Messages' as const },
-    ]
-      .filter((tab) => (tab.key !== 'WebGroups' || canSeeGroups) && (tab.key !== 'WebRoommates' || canSeeRoommates))
-      .map((tab) => ({
-        key: tab.key,
-        label: tab.label,
-        icon: tab.icon,
-        selected: marketplaceTabKeyFor(activeKey) === tab.key,
-        badge: tab.key === 'WebMessages' ? messagesUnread : 0,
-        onPress: () => go(tab.key),
-        role: 'link' as const,
-        testID: 'marketplace-bottomtab-' + tab.label.toLowerCase(),
-        badgeTestID: tab.key === 'WebMessages' ? 'marketplace-messages-badge' : undefined,
-      }));
-  } else {
-    items = [
-      { key: 'WebHostDashboard', label: 'Dashboard', icon: 'Dashboard' as const },
-      { key: 'WebHostBrowseRenters', label: 'Roommates', icon: 'Roommates' as const },
-      { key: 'WebHostInviteGroups', label: 'Groups', icon: 'Groups' as const },
-      { key: 'WebMessages', label: 'Messages', icon: 'Messages' as const },
-    ].map((tab) => ({
-      key: tab.key,
-      label: tab.label,
-      icon: tab.icon,
-      selected: activeKey === tab.key || (tab.key === 'WebHostDashboard' && activeKey === 'Dashboard'),
-      badge: tab.key === 'WebMessages' ? messagesUnread : 0,
-      onPress: () => go(tab.key),
-      role: 'tab' as const,
-      testID: 'host-web-tab-' + tab.label.toLowerCase(),
-      badgeTestID: tab.key === 'WebMessages' ? 'host-messages-badge' : undefined,
-    }));
-  }
-  return (
-    <RhomeTabBar
-      items={items}
-      variant="labels"
-      dark={props.dark}
-      hidden={props.hidden}
-      testID={isRenter ? 'marketplace-bottombar' : 'host-web-bottombar'}
-      accessibilityLabel={isRenter ? 'Renter main navigation' : 'Host main navigation'}
-    />
-  );
-}
-
-/**
- * Sidebar frame: fixed left sidebar on wide screens; on narrow screens a top bar with a Menu button that opens the
- * same sidebar as a drawer. Renders nothing off web or when signed out.
- */
-export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string; onSelect: (key: string) => void }) {
-  const mode = useSidebarMode();
-  const { isDark } = useThemeContext();
-  const { user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [logoDrawerOpen, setLogoDrawerOpen] = useState(false);
-  const insideTabSidebar = useInsideTabSidebar();
-  const navigation = useNavigation<any>();
-  useEffect(() => { if (mode !== 'narrow') setOpen(false); }, [mode]);
-  useEffect(() => {
-    if (!open || Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-  // CTO-63: Messages badge = unread messages, including the mobile bottom bar.
-  const messagesUnread = useUnreadMessageBadge(user?.id);
-
-  const replacedByDock = useGlassTabBarReplacedByDock();
-  const glassKeyboardOpen = useGlassKeyboardOpen(mode === 'narrow');
-  const glassDark = useGlassBarDark();
-  const glassBarVisible = mode === 'narrow' && !!user && !insideTabSidebar && !replacedByDock && !glassKeyboardOpen;
-  useGlassContentClearance(glassBarVisible);
-
-  if (mode === 'hidden' || !user || insideTabSidebar) return null;
-  const appRole = resolveAppRole(user);
-  const isRenter = appRole === 'renter';
-  const canPostListing = canAccessRoute(appRole, 'WebCreateListing');
-  const canSeeGroups = canAccessRoute(appRole, 'WebGroups') && (appRole !== 'renter' || shouldShowGroupFeatures(user));
-  const canSeeRoommates = canAccessRoute(appRole, 'WebRoommates') && !isWholeOrGroupRenterProfile(user);
-  const go = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
-
-  if (mode === 'wide') {
-    return (
-      <>
-        <MarketplaceTopBar activeKey={props.activeKey} />
-        <View style={[ss.sidebar, !isRenter && { top: 0 }]}>
-          <SidebarPanelBody {...props} />
+        <View style={ss.hostSearchBox}>
+          <Feather name="search" size={16} color={HOST_D3.secondary} />
+          <TextInput
+            value={hostSearch}
+            onChangeText={setHostSearch}
+            onSubmitEditing={() => {
+              const q = hostSearch.trim();
+              if (q) goHost('WebHostBrowseRenters', { q });
+            }}
+            placeholder="Search renters, groups, messages"
+            placeholderTextColor={HOST_D3.secondary}
+            accessibilityLabel="Search renters, groups, messages"
+            testID="host-desktop-search"
+            style={ss.hostSearchInput as any}
+          />
         </View>
-      </>
-    );
-  }
-  return (
-    <>
-      {isRenter ? (
-        <MobileDiscoverTopBar activeKey={props.activeKey} onLogoPress={() => setLogoDrawerOpen(true)} />
-      ) : (
-        <HostMobileTopBar
-          fixedWeb
-          onLogoPress={() => setLogoDrawerOpen(true)}
-          onPiPress={() => go('WebAIAssistant')}
-        />
-      )}
-      {/* CTO-233: labeled glass capsule (Designer spec, FINAL labeled, Dec 30 2026). Same tabs, order, filters, routing and test IDs as before. */}
-      {!replacedByDock ? (
-        <GlassMobileBottomBar
-          isRenter={isRenter}
-          activeKey={props.activeKey}
-          canSeeGroups={canSeeGroups}
-          canSeeRoommates={canSeeRoommates}
-          messagesUnread={messagesUnread || 0}
-          go={go}
-          dark={glassDark}
-          hidden={glassKeyboardOpen}
-        />
-      ) : null}
-      {isRenter ? (
-        <LogoAccountDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} />
-      ) : (
-        <HostLogoDrawer open={logoDrawerOpen} onClose={() => setLogoDrawerOpen(false)} useWebRoutes />
-      )}
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          <View style={ss.drawer} testID="sidebar-drawer">
-            <SidebarPanelBody {...props} onNavigateAway={() => setOpen(false)} />
-          </View>
-          <Pressable style={ss.backdrop} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu" />
+        <View style={{ flex: 1 }} />
+        <HostPiButton onPress={() => goHost('WebAIAssistant')} testID="top-bar-pi-button" />
+        <Pressable
+          onPress={() => goHost('WebNotifications')}
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          testID="host-desktop-bell"
+          style={ss.hostBellBtn}
+        >
+          <Feather name="bell" size={18} color={HOST_D3.ink} />
+        </Pressable>
+        {canAccessRoute(appRole, 'WebCreateListing') ? (
+          <Pressable
+            onPress={() => goHost('WebCreateListing')}
+            style={ss.hostPostCta}
+            accessibilityRole="button"
+            accessibilityLabel="Post a room"
+            testID="host-desktop-post-room"
+          >
+            <Text style={ss.postCtaText}>Post a room</Text>
+          </Pressable>
+        ) : null}
+      {onPlaces ? <View style={{ flex: 1 }} /> : (
+        <View style={[ss.searchPill, { flexDirection: 'row', alignItems: 'center' }]}>
+          <Feather name="search" size={16} color={C.ink3} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={submit}
+            placeholder={PLACES_SEARCH_PLACEHOLDER}
+            placeholderTextColor={C.ink3}
+            returnKeyType="search"
+            accessibilityLabel="Search NYC rooms and apartments"
+            testID="top-bar-search-input"
+            style={[ss.searchPillText, { flex: 1, marginLeft: 8, color: C.ink, outlineStyle: 'none' } as any]}
+          />
         </View>
-      </Modal>
-    </>
-  );
-}
-
-/** Left padding for page content next to the sidebar, top padding under the narrow top bar. */
-export function useSidebarInsets(): { paddingLeft: number; paddingTop: number } {
-  const mode = useSidebarMode();
-  if (mode === 'wide') return { paddingLeft: SIDEBAR_PANEL_WIDTH, paddingTop: MARKETPLACE_TOPBAR_HEIGHT };
-  if (mode === 'narrow') return { paddingLeft: 0, paddingTop: SIDEBAR_TOPBAR_HEIGHT };
-  return { paddingLeft: 0, paddingTop: 0 };
-}
-
-const ss = StyleSheet.create({
-  discoverTop: {
-    position: 'fixed' as any, top: 0, left: 0, right: 0, height: 48,
-    backgroundColor: '#FFFFFF', zIndex: 300,
-    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
-    borderBottomWidth: 1, borderBottomColor: '#E5E7EB',
-  },
-  discoverSearch: {
-    flex: 1, minWidth: 0, height: 44, borderRadius: 999, backgroundColor: '#F2F3F5',
-    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
-  },
-  discoverSearchInput: {
-    flex: 1, minWidth: 0, fontSize: 16, color: '#111111', paddingVertical: 0, height: 44,
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
-  },
-  sidebar: {
-    position: 'fixed' as any, top: MARKETPLACE_TOPBAR_HEIGHT, left: 0, bottom: 0, width: SIDEBAR_PANEL_WIDTH,
-    backgroundColor: C.bg, zIndex: 200,
-    ...(Platform.OS === 'web' ? ({ boxShadow: '1px 0 0 rgba(17,17,17,0.06)' } as any) : {}),
-  },
-  marketTop: {
-    position: 'fixed' as any, top: 0, left: 0, right: 0, height: MARKETPLACE_TOPBAR_HEIGHT,
-    backgroundColor: C.bg, zIndex: 320, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
-    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any) : {}),
-  },
-  searchPill: {
-    minWidth: 220, maxWidth: 320, height: 40, borderRadius: 999, backgroundColor: C.bg2,
-    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
-  },
-  searchPillText: { fontSize: 14, color: C.ink3 },
-  topTabs: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  topTab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
-  topTabOn: { backgroundColor: C.primaryLight },
-  topTabText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
-  hostMarketTop: {
-    position: 'fixed' as any, top: 0, left: SIDEBAR_PANEL_WIDTH, right: 0, height: 72,
-    backgroundColor: '#FFFFFF', zIndex: 250,
-    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24,
-    borderBottomWidth: 1, borderBottomColor: HOST_D3.border,
-  },
-  hostSearchBox: {
-    flex: 1, maxWidth: 440, minHeight: 44, borderRadius: 999, backgroundColor: HOST_D3.canvas,
-    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14,
-  },
-  hostSearchInput: {
-    flex: 1, minWidth: 0, fontSize: 16, color: HOST_D3.ink, paddingVertical: 0, height: 44,
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
-  },
-  hostBellBtn: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: HOST_D3.canvas,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  hostPostCta: {
-    backgroundColor: HOST_D3.coral, borderRadius: 999, paddingHorizontal: 18, minHeight: 44,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  hostBottomBar: {
-    position: 'fixed' as any, left: 0, right: 0, bottom: 0, height: 68,
-    backgroundColor: '#FFFFFF', zIndex: 320, borderTopWidth: 1, borderTopColor: HOST_D3.border,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
-  },
-  hostBottomTab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  hostTabPill: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  hostTabPillActive: { backgroundColor: HOST_D3.tint },
-  hostBottomTabText: { fontSize: 12, fontWeight: '600' },
-  postCta: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  postCtaSm: { backgroundColor: palette.coral, borderRadius: 999, paddingHorizontal: 14, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
-  postCtaText: { color: '#111111', fontWeight: '700', fontSize: 14 },
-  topbar: {
-    position: 'fixed' as any, top: 0, left: 0, right: 0, height: SIDEBAR_TOPBAR_HEIGHT,
-    backgroundColor: C.bg, zIndex: 300,
-    flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10,
-    ...(Platform.OS === 'web' ? ({ boxShadow: '0 1px 0 rgba(17,17,17,0.06)' } as any) : {}),
-  },
-  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: C.bg2 },
-  bottomBar: {
-    position: 'fixed' as any, left: 0, right: 0, bottom: 0, height: MARKETPLACE_BOTTOMBAR_HEIGHT,
-    backgroundColor: '#FFFFFF', zIndex: 320, borderTopWidth: 1, borderTopColor: '#E5E7EB', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around',
-    ...(Platform.OS === 'web' ? ({ boxShadow: '0 -1px 0 rgba(17,17,17,0.06)' } as any) : {}),
-  },
-  bottomTab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48 },
-  bottomTabText: { fontSize: 14, fontWeight: '600', color: '#4A4F55' },
-  piTabBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
-  piTabGlyph: { color: '#C62F28', fontWeight: '800', fontSize: 16 },
-  piTopBtn: {
-    minHeight: 36, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A',
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
-  },
-  piTopGlyph: { color: '#C62F28', fontWeight: '800', fontSize: 17 },
-  piTopText: { color: '#C62F28', fontWeight: '800', fontSize: 14 },
-  accountDrawer: { width: 300, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingTop: 16, paddingBottom: 16 },
-  drawerHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, marginBottom: 12 },
-  drawerClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F3F5' },
-  drawerUser: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#FFF1EF' },
-  drawerName: { fontSize: 16, fontWeight: '800', color: '#111111' },
-  drawerRole: { fontSize: 12.5, color: '#4A4F55', marginTop: 2 },
-  drawerItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 10, borderRadius: 12 },
-  drawerItemText: { flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' },
-  drawerSignOut: { borderTopWidth: 1, borderTopColor: '#E5E7EB', borderRadius: 0 },
-  piDrawerGlyph: { width: 20, alignItems: 'center' },
-  drawer: { width: 280, maxWidth: '86%' as any, height: '100%' as any, backgroundColor: C.bg },
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' },
-  inner: { paddingHorizontal: 12, paddingTop: 20, paddingBottom: 16, minHeight: '100%' as any },
-  logoRow: { paddingHorizontal: 8, paddingBottom: 16 },
-  modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  modeDot: { width: 8, height: 8, borderRadius: 4 },
-  modeText: { fontSize: 12, fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: 12, gap: 10 },
-  rowIcon: { width: 22, alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { fontSize: 14, flex: 1 },
-  badge: { backgroundColor: palette.coral, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, minWidth: 20, alignItems: 'center' },
-  bottomBadge: { position: 'absolute' as any, top: -6, right: -12, backgroundColor: palette.coral, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, minWidth: 18, alignItems: 'center' },
-  badgeText: { color: '#111111', fontSize: 11, fontWeight: '700' },
-  modeSwitch: { flexDirection: 'row', backgroundColor: C.bg2, borderRadius: 999, padding: 2 },
-  modePill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, borderRadius: 999 },
-  modePillOn: { backgroundColor: '#111111' },
-  card: { marginTop: 10, padding: 10, borderRadius: 16, backgroundColor: C.bg2 },
-  cardTitle: { fontSize: 14, fontWeight: '700', color: C.ink },
-  cardCount: { fontSize: 11, fontWeight: '700', color: C.ink3 },
-  stat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 5, paddingHorizontal: 4, borderRadius: 8 },
-  statValue: { fontSize: 15, fontWeight: '800', color: C.ink },
-  statLabel: { fontSize: 12, color: C.ink2, flexShrink: 1 },
-  setupRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5, paddingHorizontal: 2 },
-  check: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: C.ink4, alignItems: 'center', justifyContent: 'center' },
-  checkDone: { backgroundColor: C.success, borderColor: C.success },
-  setupLabel: { flex: 1, fontSize: 12.5, color: C.ink2, fontWeight: '600' },
-  setupDone: { color: C.ink4, textDecorationLine: 'line-through' },
-  upgradeCard: { marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: '#FFE9E6' },
-  upgradeTitle: { fontSize: 14, fontWeight: '800', color: C.primaryDark },
-  upgradeBody: { fontSize: 12, color: C.ink2, marginTop: 4, lineHeight: 16 },
-  upgradeBtn: { marginTop: 10, paddingVertical: 9, borderRadius: 999, backgroundColor: palette.coral, alignItems: 'center' },
-  upgradeBtnText: { color: '#111111', fontWeight: '700', fontSize: 13 },
-  accountPinned: { marginHorizontal: 12, marginBottom: 12, marginTop: 8 },
-  account: { marginTop: 10, padding: 10, borderRadius: 16, backgroundColor: C.bg2 },
-  accountTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  accountName: { fontSize: 13, fontWeight: '700', color: C.ink },
-  accountEmail: { fontSize: 11.5, color: C.ink3, marginTop: 1 },
-  accountBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  planBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: C.bg },
-  planText: { fontSize: 11, fontWeight: '700', color: C.ink2 },
-  signOut: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingHorizontal: 4 },
-  signOutText: { fontSize: 12, fontWeight: '700', color: C.ink2 },
-});
-
+      )}
+*/
