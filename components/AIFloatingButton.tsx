@@ -1,5 +1,6 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from './ui/SharedPiPill';
 import React from 'react';
-import { Pressable, Text, StyleSheet, ViewStyle } from 'react-native';
+import { Pressable, Text, StyleSheet, View, ViewStyle } from 'react-native';
 import { palette, MIN_TEXT } from '../constants/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from './VectorIcons';
@@ -31,15 +32,9 @@ export const AIFloatingButton = ({ onPress, top = 16, position = 'floating', siz
         onPress();
       }}
     >
-      <LinearGradient
-        colors={['#FFE9E6', '#FFE9E6']} // Dec 29 2026: same coral pill as the top-right Pi button.
-        style={styles.gradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <Feather name="cpu" size={iconSize} color="#C62F28" />
-        <Text style={styles.label}>Pi</Text>
-      </LinearGradient>
+      <View style={sharedPiPillStyle}>
+        <SharedPiContent />
+      </View>
     </Pressable>
   );
 };

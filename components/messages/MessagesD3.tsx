@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 /**
  * CTO-63 Phase B: Messages UI pieces built to Designer spec 09-messages (MESSAGES-SPEC.md, messages.css).
  * Shared by mobile web, desktop web, iOS and Android.
@@ -52,21 +53,8 @@ export function VerifiedIcon({ verified, size = 16 }: { verified?: boolean; size
   );
 }
 
-export function PiPill({ onPress, compact }: { onPress: () => void; compact?: boolean }) {
-  const { width } = useWindowDimensions();
-  const circle = compact || width <= 359;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={MSG_PI_A11Y}
-      testID="chat-pi-pill"
-      style={({ focused }: any) => [d.piPill, circle ? d.piPillCircle : null, focused ? d.focus : null]}
-    >
-      <Text style={d.piGlyph}>π</Text>
-      {circle ? null : <Text style={d.piLabel}>Pi</Text>}
-    </Pressable>
-  );
+export function PiPill({ onPress }: { onPress: () => void; compact?: boolean }) {
+  return <SharedPiPill onPress={onPress} label={MSG_PI_A11Y} testID="chat-pi-pill" />;
 }
 
 export function IconButton({ icon, label, onPress, testID, expanded }: { icon: any; label: string; onPress: () => void; testID?: string; expanded?: boolean }) {

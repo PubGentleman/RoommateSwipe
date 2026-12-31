@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 /**
  * Pi Daily Feed (Phase 2) — shared by iOS (screens/renter/AIAssistantScreen.tsx) and Web
  * (screens/web/WebAIAssistantScreen.tsx). Dedicated feed with Today's Picks, Proactive One-Tap Action Cards,
@@ -657,7 +658,7 @@ export default function PiDailyFeedView() {
 }
 
 function PiD3Mark() {
-  return <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#111111" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" /></Svg>;
+  return <SharedPiMark size={16} />;
 }
 
 function InlineCard({ pick, onOpen }: { pick: PiDailyPick; onOpen: () => void }) {

@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, useWindowDimensions } from 'react-native';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -58,12 +59,7 @@ export function discoverSortLabel(k: DiscoverSortKey) {
 }
 
 function PiAskButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Ask Pi" testID="discover-ask-pi" style={[d.btn40, d.piBtn]}>
-      <Text style={d.piGlyph}>π</Text>
-      <Text style={d.piText}>Ask Pi</Text>
-    </Pressable>
-  );
+  return <SharedPiPill onPress={onPress} label="Ask Pi" testID="discover-ask-pi" />;
 }
 
 export function DiscoverMapButton({ mapOpen, onPress, height = 40 }: { mapOpen: boolean; onPress: () => void; height?: number }) {
