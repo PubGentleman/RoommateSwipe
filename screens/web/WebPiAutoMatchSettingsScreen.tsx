@@ -397,7 +397,7 @@ const s = StyleSheet.create({
 
   prefLabel: { fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, justifyContent: 'center', minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
+  chip: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
   chipText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
 
   saveBtn: { minHeight: 44, paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, alignItems: 'center', marginTop: 6 },
