@@ -50,7 +50,7 @@ export interface CreateOfferLinkInput {
 }
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await withTimeout(supabase.rpc(fn, args ?? {}), 10000);
+  const { data, error } = await withTimeout(Promise.resolve(supabase.rpc(fn, args ?? {})), 10000, fn);
   if (error) throw new Error(error.message);
   return data as T;
 }
