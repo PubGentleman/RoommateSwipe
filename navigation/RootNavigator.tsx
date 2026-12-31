@@ -129,6 +129,7 @@ import WebReferralInviteScreen from '../screens/web/WebReferralInviteScreen';
 import WebOfferLinkScreen from '../screens/web/WebOfferLinkScreen';
 import { offerCodeFromUrl, savePendingOfferCode, loadPendingOfferCode, clearPendingOfferCode } from '../utils/offerLink';
 import { redeemOfferLink } from '../services/offerLinkService';
+import WebUnsubscribeScreen from '../screens/web/WebUnsubscribeScreen';
 import WebSignedOutGateScreen from '../screens/web/WebSignedOutGateScreen';
 import { isSignedOutPublicRoute } from './signedOutRoutes';
 import WelcomeHeroScreen from '../screens/welcome/WelcomeHeroScreen';
@@ -233,6 +234,7 @@ export type RootStackParamList = {
   NotFound: undefined;
   WebReferralInvite: { code: string } | undefined;
   WebOfferLink: { code: string } | undefined;
+  WebUnsubscribe: undefined;
   Main: undefined;
   OnboardingProfile: undefined;
   ConsentGate: undefined;
@@ -654,6 +656,8 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebReferralInvite" component={WebReferralInviteScreen} />
             {/* CTO-245: offer links /offer/:code */}
             <Stack.Screen name="WebOfferLink" component={WebOfferLinkScreen} />
+            {/* CTO-246: /unsubscribe?t=token */}
+            <Stack.Screen name="WebUnsubscribe" component={WebUnsubscribeScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={signedOutScreen('WebBackgroundCheck', WebBackgroundCheckScreen)} />
             <Stack.Screen name="WebBlockedUsers" component={signedOutScreen('WebBlockedUsers', WebBlockedUsersScreen)} />
             <Stack.Screen name="WebBoostManagement" component={signedOutScreen('WebBoostManagement', WebBoostManagementScreen)} />
@@ -1001,6 +1005,8 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebReferralInvite" component={WebReferralInviteScreen} />
             {/* CTO-245: offer links /offer/:code */}
             <Stack.Screen name="WebOfferLink" component={WebOfferLinkScreen} />
+            {/* CTO-246: /unsubscribe?t=token */}
+            <Stack.Screen name="WebUnsubscribe" component={WebUnsubscribeScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={roleScreen('WebBoostManagement', WebBoostManagementScreen)} />

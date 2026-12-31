@@ -198,6 +198,8 @@ export interface Deps {
   sleep?: (ms: number) => Promise<void>;
   log?: (msg: string, extra?: Record<string, unknown>) => void;
   now?: () => number;
+  /** Test-only override of POSTAL_ADDRESS. Production uses the constant. */
+  postalAddress?: string;
 }
 
 export interface RunResult {
@@ -247,7 +249,8 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
     };
   };
 
-  for (let batch = 0; batch < maxBatches; batch++) {
+  let hold = false;
+  for (let batch = 0; batch < maxBatches && !hold; batch++) {
     let claimedAny = false;
 
     // ---- in-app
@@ -276,15 +279,17 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
       if (ds.length) {
         claimedAny = true;
         ds.forEach(() => bump(res.processed, 'email'));
-        if (!postalAddressReady()) {
+        if (!postalAddressReady(deps.postalAddress ?? POSTAL_ADDRESS)) {
           // Not a failure: release back to queued so it can go out once the address is set.
           for (const d of ds) await store.finish(d.id, { status: 'queued', last_error: 'ADDRESS_PENDING' });
           res.notes.push('ADDRESS_PENDING');
           res.ok = false;
           res.status = 'ADDRESS_PENDING';
+          hold = true;
         } else if (!env.RESEND_API_KEY) {
           for (const d of ds) await store.finish(d.id, { status: 'queued', last_error: 'RESEND_API_KEY missing' });
           res.notes.push('email_not_configured');
+          hold = true;
         } else {
           const { r, p } = await loadContext(ds);
           const sendable: { d: Delivery; email: string; token: string }[] = [];
@@ -316,13 +321,14 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
           if (optOutUnavailable) {
             log('marketing opt-out check unavailable (' + MARKETING_OPTOUT_RPC + '); marketing email held, nothing sent');
             res.notes.push('OPTOUT_CHECK_UNAVAILABLE');
+            hold = true;
           }
           if (sendable.length) {
             const gap = RESEND_MIN_REQUEST_GAP_MS - ((deps.now ?? Date.now)() - lastResendAt);
             if (lastResendAt && gap > 0) await sleep(gap);
             lastResendAt = (deps.now ?? Date.now)();
-            const payload = sendable.map((s) => ({ to: [s.email], ...buildEmail(a, s.token, supabaseUrl) }));
-            const idem = 'announcement-' + a.id + '-' + sendable.map((s) => s.d.id).sort().join('.').slice(0, 200);
+            const payload = sendable.map((s) => ({ to: [s.email], ...buildEmail(a, s.token, supabaseUrl, deps.postalAddress ?? POSTAL_ADDRESS) }));
+            const idem = 'announcement-' + a.id + '-' + (await sha256Hex(sendable.map((s) => s.d.id + ':' + s.d.attempts).sort().join('.')));
             let resp: Awaited<ReturnType<FetchLike>> | null = null;
             try {
               resp = await deps.fetch('https://api.resend.com/emails/batch', {
@@ -447,4 +453,9 @@ async function retryOrFail(store: Store, d: Delivery, err: string, res: RunResul
     await store.finish(d.id, { status: 'failed', last_error: err.slice(0, 300) });
     bump(res.failed, d.channel);
   }
+}
+
+export async function sha256Hex(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

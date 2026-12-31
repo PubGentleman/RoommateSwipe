@@ -299,6 +299,8 @@ function ThemedNavigation() {
             WebReferralInvite: 'invite/:code',
             // CTO-245: admin offer links /offer/:code
             WebOfferLink: 'offer/:code',
+            // CTO-246: one-click email unsubscribe link from announcement emails.
+            WebUnsubscribe: 'unsubscribe',
             WebAgentDashboard: 'agent',
             WebAgentGroups: 'agent/groups',
             WebAgentBuildGroup: 'agent/build-group',
