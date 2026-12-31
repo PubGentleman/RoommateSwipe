@@ -1082,8 +1082,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
         ) : null}
 
                 {/* Filter bar */}
-        <View style={s.filterBarOuter}>
-          <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null]}>
+        <View style={[s.filterBarOuter, (width < 1024 && viewMode === 'swipe') && { paddingVertical: 6, paddingHorizontal: 16 }]}>
+          <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null, (width < 1024 && viewMode === 'swipe') && { gap: 6 }]}>
             <View style={s.filterChips}>
               {viewMode === 'swipe' ? null : (
               <>
@@ -1211,7 +1211,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           ) : null}
         </View>
 
-        <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: 24, paddingTop: viewMode === 'swipe' ? 10 : 24 }}>
+        <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: (width < 1024 && viewMode === 'swipe') ? 16 : 24, paddingTop: (width < 1024 && viewMode === 'swipe') ? 4 : viewMode === 'swipe' ? 10 : 24 }}>
           {/* Results info */}
           <RenterSwipeCounter />
           {viewMode === 'swipe' ? null : (
@@ -1254,14 +1254,14 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
             </View>
           ) : null}
 
-          {cards.length > 0 && viewMode === 'swipe' && width < 1024 ? (
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: width < 360 ? 8 : 16, marginBottom: 8 }}>
+          <View style={(width < 1024 && viewMode === 'swipe') ? { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 } : undefined}>{cards.length > 0 && viewMode === 'swipe' && width < 1024 ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: 0, marginBottom: 0 }}>
               <DeckShortlistButton count={renterShortlist.ids.size} onPress={() => renterShortlist.setOpen(true)} testID="renter-roommates-shortlist-chip" />
             </View>
           ) : null}
 
           {cards.length > 0 ? (
-            <View style={[vs.row, viewMode === 'swipe' ? { marginBottom: 8 } : null]} testID="roommate-view-toggle" accessibilityRole="tablist">
+            <View style={[vs.row, viewMode === 'swipe' ? { marginBottom: (width < 1024 && viewMode === 'swipe') ? 0 : 8 } : null]} testID="roommate-view-toggle" accessibilityRole="tablist">
               {(['swipe', 'list'] as SwipeViewMode[]).map((mode) => {
                 const on = viewMode === mode;
                 return (
@@ -1272,7 +1272,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                     accessibilityState={{ selected: on }}
                     aria-selected={on}
                     testID={'roommate-view-' + mode}
-                    style={[vs.btn, on ? vs.btnOn : null]}
+                    style={[vs.btn, (width < 1024 && viewMode === 'swipe') && { minHeight: 36, paddingHorizontal: width < 360 ? 10 : 14 }, on ? vs.btnOn : null]}
                   >
                     <Feather name={mode === 'swipe' ? 'layers' : 'grid'} size={15} color={on ? '#111111' : '#4A4F55'} />
                     <Text style={[vs.btnText, on ? vs.btnTextOn : null]}>{mode === 'swipe' ? 'Swipe' : 'List'}</Text>
@@ -1280,7 +1280,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 );
               })}
             </View>
-          ) : null}
+          ) : null}</View>
 
           {cards.length === 0 ? (
             <EmptyDeckState
