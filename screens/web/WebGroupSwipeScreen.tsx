@@ -1,5 +1,5 @@
 import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
-import { DeckPageHeader, RenterGroupsCompactHeader, RenterGroupsFilterSheet } from '../../components/deck/DeckHeader';
+import { DeckPageHeader, RenterGroupsCompactHeader, RenterGroupsFilterSheet , DesktopDeckToolbar } from '../../components/deck/DeckHeader';
 /**
  * Web group swipe deck (Errol, Dec 7 2026). Same behavior as the native screens/renter/GroupsScreen.tsx deck:
  *   Like  -> group_likes row (draft 94 notifies the group's admins; liking a full group or a group with a block is refused)
@@ -182,52 +182,33 @@ export default function WebGroupSwipeScreen() {
     <WebPage>
       <DeckScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: width < 520 ? 16 : 24, paddingTop: wide ? 0 : 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
         <DeckPageHeader title="Groups" />
-        {!wide ? (
-          <>
+        {wide ? (
+          <View style={{ width: 712, maxWidth: '100%' }}>
+            <DesktopDeckToolbar
+              activeFilterCount={(area ? 1 : 0) + (maxBudget.trim() ? 1 : 0)}
+              onOpenFilters={() => setFiltersOpen(true)}
+              onOpenShortlist={() => shortlist.setOpen(true)}
+              shortlistCount={shortlist.ids.size}
+              testIDPrefix="renter-groups"
+            />
+          </View>
+        ) : (
             <RenterGroupsCompactHeader
               activeFilterCount={(area ? 1 : 0) + (maxBudget.trim() ? 1 : 0)}
               onOpenFilters={() => setFiltersOpen(true)}
               onOpenShortlist={() => shortlist.setOpen(true)}
               shortlistCount={shortlist.ids.size}
             />
+        )}
             <RenterGroupsFilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}
               onReset={() => { setArea(''); setMaxBudget(''); }}>
               <View style={[s.filterRow, { marginTop: 0, flexDirection: 'column', flexWrap: 'nowrap' }]}>{filterFields}</View>
               <Button label="Search & filters" variant="outline"
                 onPress={() => { setFiltersOpen(false); navigation.navigate('WebOpenGroups' as any); }} />
             </RenterGroupsFilterSheet>
-          </>
-        ) : (
-          <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-          <Button label="Search & filters" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
-        </View>
 
-        <View style={s.filterRow}>
-          <View style={{ flex: 1, minWidth: 200 }}>
-            <Text style={s.label}>Area</Text>
-            <select aria-label="Deck area" value={area} onChange={(e: any) => setArea(e.target.value)} style={selStyle as any}>
-              <option value="">Any area</option>
-              {areaOptions(rows).map((a) => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </View>
-          <View style={{ flex: 1, minWidth: 220 }} accessibilityLabel="Deck max budget">
-            <Text style={s.label}>My max budget</Text>
-            <BudgetRangeSlider
-              hideMin
-              showDisplay={false}
-              minValue={0}
-              maxValue={maxBudget.trim() ? (Number(maxBudget.replace(/[^0-9]/g, '')) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
-              onMaxChange={(v) => setMaxBudget(v >= BUDGET_NO_LIMIT ? '' : String(v))}
-            />
-          </View>
-        </View>
-
-          </>
-        )}
-
-        <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start', marginTop: 20 }  : { marginTop: 0 }}>
-        <View style={wide ? { width: 460 } : { width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+        <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start', marginTop: 12, width: 712, maxWidth: '100%' }  : { marginTop: 0 }}>
+        <View style={wide ? { width: 368, flexShrink: 1, minWidth: 0 } : { width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         {loading ? (
           <View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : current ? (
@@ -270,7 +251,7 @@ export default function WebGroupSwipeScreen() {
         ) : null}
         </View>
 
-        <View style={wide ? { flex: 1, minWidth: 0, gap: 16 } : { marginTop: 28, gap: 16 }}>
+        <View style={wide ? { flex: 1, minWidth: 0, maxWidth: 320, gap: 16 } : { marginTop: 28, gap: 16 }}>
         {wide ? <DeckShortlistRail entries={shortlistEntries} onSeeAll={() => shortlist.setOpen(true)} testIDPrefix="renter-groups" /> : null}
         <Text style={s.section}>Your likes ({likedRows.filter((g) => !mutual.has(g.id)).length})</Text>
         {likedRows.filter((g) => !mutual.has(g.id)).length === 0 ? <Sub>None yet.</Sub> : likedRows.filter((g) => !mutual.has(g.id)).map((g) => (

@@ -1,6 +1,6 @@
 import { DeckFit, DeckScrollView } from '../deck/DeckFit';
 import { DeckToast, DeckToastMessage } from '../deck/DeckToast';
-import { HostDeckControls, DeckPageHeader, DeckKeyboardHint } from '../deck/DeckHeader';
+import { HostDeckControls, DeckPageHeader, DeckKeyboardHint , DesktopHostRail } from '../deck/DeckHeader';
 import { RoommateCard, SharedFitStrip, DeckHelperLine } from '../deck/UnifiedCards';
 import { useDeckProfileMenu, DeckChooseListing, listingRoomCount, pluralRooms } from '../deck/DeckMenus';
 import { deckPanelStyles } from '../deck/DeckPanels';
@@ -1172,42 +1172,6 @@ export function HostRoommatesDeckD3({ useWebRoutes = false, initialListingId }: 
         filterTestID="host-roommates-filter-btn"
       />
 
-      {isDesktop ? <>
-      <View style={[st.parityTools, !isDesktop && { flexWrap: 'nowrap', marginBottom: height <= 600 ? 4 : 8 }]} testID="host-roommates-parity-tools">
-        <View style={[st.searchBox, !isDesktop && { minWidth: 0, flexBasis: 0 }, !isDesktop && height <= 600 && { minHeight: 36 }]}>
-          <Feather name="search" size={16} color={HOST_D3.secondary} />
-          <TextInput
-            value={filters.search}
-            onChangeText={(t) => setFilters((f) => ({ ...f, search: t }))}
-            placeholder="Search renters"
-            placeholderTextColor={HOST_D3.secondary}
-            accessibilityLabel="Search renters"
-            testID="host-roommates-search"
-            style={[st.searchInput, Platform.OS === 'web' && { fontSize: 16 }]}
-          />
-        </View>
-        {isDesktop ? (<>{HOST_PI_RANKING_ENABLED ? (
-          <Pressable
-            onPress={() => void togglePi()}
-            accessibilityRole="button"
-            accessibilityLabel={piActive ? 'Pi order on, tap for default order' : 'Pi order'}
-            testID="host-roommates-pi-order"
-            style={[st.parityChip, piActive && st.parityChipOn]}
-          >
-            <Text style={[st.parityChipText, piActive && st.parityChipTextOn]}>{piLoading ? 'Pi…' : piActive ? 'Pi order: ON' : 'Pi order'}</Text>
-          </Pressable>
-        ) : null}</>) : null}
-        {isDesktop ? (<><Pressable
-          onPress={() => setFilters((f) => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
-          accessibilityRole="button"
-          accessibilityLabel="ID checked only"
-          testID="host-roommates-verified-only"
-          style={[st.parityChip, filters.verifiedOnly && st.parityChipOn]}
-        >
-          <Text style={[st.parityChipText, filters.verifiedOnly && st.parityChipTextOn]}>ID checked only</Text>
-        </Pressable></>) : null}
-      </View>
-      </> : null}
       {deckNotice && !profileCard ? <DeckToastMessage message={deckNotice} testID="host-roommates-notice" /> : null}
       {piActive ? <Text style={st.deckNotice}>Pi suggestions first, all renters shown</Text> : null}
 
@@ -1623,11 +1587,11 @@ export function HostRoommatesDeckD3({ useWebRoutes = false, initialListingId }: 
         contentContainerStyle={[st.pageContent, !isDesktop && { paddingTop: 6 }, isDesktop && st.pageContentDesktop]}
       >
 
-        <View style={isDesktop ? st.desktopSplit : undefined}>
-          <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>
+        <View style={isDesktop ? [st.desktopSplit, { justifyContent: 'center' }] : undefined}>
+          <View style={isDesktop ? { width: 368, minWidth: 0, flexShrink: 1, alignItems: 'center' } : undefined}>
             {deckColumn}
           </View>
-          {rightRail}
+            <DesktopHostRail enabled={isDesktop}>{rightRail}</DesktopHostRail>
         </View>
       </DeckScrollView>
 
@@ -1693,7 +1657,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false, initialListingId }: 
                 />
               </View>
             ) : null}
-            {!isDesktop && HOST_PI_RANKING_ENABLED ? <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+            {HOST_PI_RANKING_ENABLED ? <View style={{ flexDirection: 'row', marginBottom: 12 }}>
           <Pressable
             onPress={() => void togglePi()}
             accessibilityRole="button"
@@ -1844,7 +1808,7 @@ const st = StyleSheet.create({
   desktopTitle: { ...DISPLAY_FONT, fontSize: 28, fontWeight: '800', color: HOST_D3.ink, marginBottom: 16 },
   desktopSplit: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
   deckCol: { width: '100%' },
-  deckColDesktop: { maxWidth: 480, width: '100%' },
+  deckColDesktop: { maxWidth: 368, width: '100%' },
   selectorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   listingPill: {
     flex: 1,

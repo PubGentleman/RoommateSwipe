@@ -42,7 +42,8 @@ export function DeckCardShell({
   photoHeight?: number;
   photoAspectRatio?: number;
 }) {
-  const deckCompact = useDeckFit()?.compact ?? 0;
+  const shellFit = useDeckFit();
+  const deckCompact = shellFit?.desktop ? 0 : shellFit?.compact ?? 0;
   const photoHeight = photoHeightProp ?? (photoAspectRatio ? undefined : 320);
   return (
     <>
@@ -57,6 +58,7 @@ export function DeckCardShell({
         style={({ focused }: any) => [
           st.card,
           typeof style === 'function' ? (style as any)({ focused }) : style,
+          shellFit?.desktop && shellFit.cardMaxHeight != null ? { maxHeight: shellFit.cardMaxHeight } : null,
           focused && Platform.OS === 'web' ? ({ outlineWidth: 3, outlineStyle: 'solid', outlineColor: '#111111', outlineOffset: 2 } as any) : null,
         ]}
       >
@@ -89,7 +91,7 @@ export function DeckViewFullProfile({ testID, label = 'View full profile', inset
   const deckFit = useDeckFit();
   const compact = deckFit?.compact ?? 0;
   return (
-    <View style={[st.viewFullProfileRow, inset && { paddingHorizontal: 16 }, deckFit && { height: 34 }, compact >= 1 && { height: 30 }, compact >= 3 && { height: 24 }]} testID={testID}>
+    <View style={[st.viewFullProfileRow, inset && { paddingHorizontal: 16 }, deckFit?.desktop ? (compact >= 2 ? { height: 34 } : null) : [deckFit && { height: 34 }, compact >= 1 && { height: 30 }, compact >= 3 && { height: 24 }]]} testID={testID}>
       <Text style={st.viewFullProfileText}>{label}</Text>
       <Feather name="chevron-right" size={18} color="#C62F28" />
     </View>
@@ -215,7 +217,7 @@ export function DeckActionRow({
   return (
     <View ref={deckFit ? deckRef : toastAnchor.ref} collapsable={false} onLayout={deckFit?.schedule}
       {...(deckFit && Platform.OS === 'web' ? ({ dataSet: { deckActions: 'true' } } as any) : {})}
-      style={[st.actionsRow, { columnGap: gap }, deckFit ? { marginTop: deckFit.compact >= 3 ? 4 : 8 } : null, style,
+      style={[st.actionsRow, { columnGap: gap }, deckFit?.desktop ? (deckFit.compact >= 2 ? { marginTop: 8 } : null) : deckFit ? { marginTop: deckFit.compact >= 3 ? 4 : 8 } : null, style,
       deckFit && deckFit.compact >= 3 ? { marginTop: 4 } : null, !!toastAnchor.toast ? { zIndex: 40 } : null]} testID={rowTestID}
 >
       {toastAnchor.toast}

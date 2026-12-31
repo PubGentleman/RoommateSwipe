@@ -93,7 +93,7 @@ export function SharedFitStrip({ role, fit, testID }: { role: DeckRole; fit?: st
 
 function usePhotoAspect() {
   const { width } = useWindowDimensions();
-  return Platform.OS === 'web' && width >= 1024 ? 1 : 4 / 5;
+  return Platform.OS === 'web' && width >= 1024 ? 4 / 3 : 4 / 5;
 }
 
 function usePhotoLayout() {
@@ -178,7 +178,7 @@ function CardDetails(p: SharedCardCommon & {
   const { width } = useWindowDimensions();
   const narrowCard = width < 360;
   const deckFit = useDeckFit();
-  const mobile = !!deckFit;
+  const mobile = !!deckFit && !deckFit.desktop;
   const compact = deckFit?.compact ?? 0;
   const viewportHeight = deckFit?.viewportHeight ?? 844;
   const showDetails = !mobile || (viewportHeight >= 800 && compact < 2);
@@ -240,14 +240,14 @@ function CardDetails(p: SharedCardCommon & {
   return (
     <>
       <SharedFitStrip role={p.role} fit={p.fit} testID={p.testID + '-fit'} />
-      <View style={st.body}>
+      <View style={[st.body, deckFit?.desktop && compact >= 2 && { paddingTop: 6, paddingBottom: 3, gap: 3 }]}>
         <View style={[st.head, { flexWrap: 'nowrap' }]}>
           <View style={[st.nameWrap, { flex: 1, minWidth: 0 }]}>
             <Text style={[st.name, narrowCard && { fontSize: 20 }]} numberOfLines={2} testID={p.nameTestID}>{p.title}</Text>
           </View>
           {p.budget ? <Text style={[st.budget, narrowCard && { fontSize: 15 }, { flexShrink: 0 }]} testID={p.testID + '-price'}>{p.budget}</Text> : null}
         </View>
-        <View style={[st.meta, { flexWrap: 'nowrap', columnGap: 8 }]} testID={p.testID + '-meta'}>
+        <View style={[st.meta, { flexWrap: deckFit?.desktop ? 'wrap' : 'nowrap', columnGap: deckFit?.desktop ? 8 : 8, rowGap: 2 }]} testID={p.testID + '-meta'}>
           {gender}
           {p.personal ? <Text style={st.metaText}>{p.personal}</Text> : null}
           {moveIn ? (
@@ -258,11 +258,12 @@ function CardDetails(p: SharedCardCommon & {
           ) : null}
           {p.side}
         </View>
-        {p.bio ? <Text style={st.bio} numberOfLines={2}>{p.bio}</Text> : null}
-        {p.tags && p.tags.length > 0 ? (
+        {p.bio && !(deckFit?.desktop && compact >= 3) ? <Text style={st.bio} numberOfLines={deckFit?.desktop && compact >= 1 ? 1 : 2}>{p.bio}</Text> : null}
+        {p.tags && p.tags.length > 0 && !(deckFit?.desktop && compact >= 3) ? (
+          deckFit?.desktop && compact >= 1 ? <OneRowTags tags={p.tags.filter(Boolean)} /> : (
           <View style={st.tags}>
             {p.tags.slice(0, 8).map((t, i) => <View key={i + t} style={st.tag}><Text style={st.tagText}>{t}</Text></View>)}
-          </View>
+          </View>)
         ) : null}
         {p.extras}
       </View>
@@ -427,9 +428,9 @@ export function GroupCard(p: GroupCardProps) {
 
 export function DeckHelperLine({ testID }: { testID?: string }) {
   const { fit, ref } = useDeckFitPart('helper');
-  if (fit && fit.viewportHeight < 667) return null;
+  if (fit && !fit.desktop && fit.viewportHeight < 667) return null;
   return (
-    <View ref={ref} collapsable={false} onLayout={fit?.schedule} style={[st.helper, fit ? { marginTop: fit.compact >= 3 ? 2 : 4 } : null]} testID={testID}
+    <View ref={ref} collapsable={false} onLayout={fit?.schedule} style={[st.helper, fit?.desktop ? (fit.compact >= 2 ? { marginTop: 6 } : null) : fit ? { marginTop: fit.compact >= 3 ? 2 : 4 } : null]} testID={testID}
       {...(fit && Platform.OS === 'web' ? ({ dataSet: { deckHelper: 'true' } } as any) : {})}>
       <Feather name="lock" size={14} color="#5F6368" />
       <Text style={[st.helperText, fit && fit.viewportHeight < 800 ? { fontSize: 12, textAlign: 'center', flexShrink: 1 } : null]}>Likes stay private until they're mutual.</Text>
