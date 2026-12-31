@@ -249,6 +249,12 @@ export type RootStackParamList = {
   Payment: undefined;
   Notifications: undefined;
   OccupationPicker: undefined;
+  WebRoommateOnboarding: undefined;
+  WebPlaceSeekerOnboarding: undefined;
+  WebOccupationPicker: undefined;
+  WebProfileQuestionnaire: undefined;
+  WebProfile: undefined;
+  WebSettings: undefined;
   LifestyleQuestions: undefined;
   JoinTeam: { inviteId: string };
   WebDiscover: { tab?: 'rooms' | 'roommates' } | undefined;
