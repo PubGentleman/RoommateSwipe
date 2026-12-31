@@ -1,3 +1,4 @@
+import { RoleSwitchOverlayHost } from './components/navigation/RhomeAccountDrawer';
 import { AnnouncementsProvider } from "./components/announcements/AnnouncementBanner";
 import { isInviteOptoutPath } from "./utils/inviteOptoutPath";
 import React, { useEffect, useRef } from "react";
@@ -619,6 +620,7 @@ function App() {
                           <TourProvider>
                           <ThemedNavigation />
                           <SaveDestinationHost />
+                          <RoleSwitchOverlayHost />
                           <ThemedStatusBar />
                           </TourProvider>
                         </RevenueCatProvider>
