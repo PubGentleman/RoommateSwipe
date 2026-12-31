@@ -237,13 +237,21 @@ export function DeckFit({ deckRole = 'renter', style, children, ...props }: View
     if (s.desktop) {
       const desktopMax = Math.floor(photo.width * 3 / 4);
       const viewport = window.innerHeight;
-      const desktopAvailable = Math.floor(viewport - 24 - bottom + photo.height);
       const card = photoNode.closest?.('[data-host-roommate-card="true"]') as HTMLElement | null;
+      // Measure the natural content without the cap so clipped content is never mistaken for a fit.
+      let naturalBottom = bottom;
       if (card) {
-        const r = card.getBoundingClientRect();
-        const cap = Math.max(0, Math.floor(viewport - 24 - (r.top + offset) - (bottom - (r.bottom + offset))));
+        const previous = card.style.maxHeight;
+        card.style.maxHeight = '';
+        const natural = card.getBoundingClientRect();
+        const helperRect = endNode.getBoundingClientRect();
+        const actionRect = parts.current.actions?.getBoundingClientRect();
+        naturalBottom = Math.max(helperRect.bottom, actionRect?.bottom ?? helperRect.bottom) + offset;
+        card.style.maxHeight = previous;
+        const cap = Math.max(0, Math.floor(viewport - 24 - (natural.top + offset) - (naturalBottom - (natural.bottom + offset))));
         setCardMaxHeight((prev) => prev === cap ? prev : cap);
       }
+      const desktopAvailable = Math.floor(viewport - 24 - naturalBottom + photo.height);
       if (desktopAvailable < desktopMax && s.compact < 2) {
         // First trim bio and tags; if still tight, reduce spacing before shrinking the photo.
         setCompact(s.compact + 1);
