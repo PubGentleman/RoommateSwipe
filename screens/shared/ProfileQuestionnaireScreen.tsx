@@ -403,9 +403,15 @@ function MilestoneToast({ text }: { text: string }) {
   );
 }
 
-export const ProfileQuestionnaireScreen = () => {
+function NativeProfileEntry() {
+  const { user } = useAuthForWebEntry();
+  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : <ProfileQuestionnaireScreenNative />;
+}
+
+const ProfileQuestionnaireScreenNative = () => {
   // Web: a renter's FIRST profile uses the one-question-per-screen wizard; later edits (and hosts) keep the Edit profile screen.
   if (Platform.OS === 'web') return <WebProfileEntry />;
+  return <NativeProfileEntry />;
   const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user, updateUser, completeOnboardingStep, logout, abandonSignup } = useAuth();
@@ -2693,3 +2699,5 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
 });
+
+export const ProfileQuestionnaireScreen = () => <NativeProfileEntry />;

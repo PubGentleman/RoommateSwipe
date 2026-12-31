@@ -878,6 +878,10 @@ const RootNavigatorInner = () => {
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="OnboardingProfile" component={ProfileQuestionnaireScreen} />
+        <Stack.Screen name="WebRoommateOnboarding" component={WebRoommateOnboardingScreen} />
+        <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
+        <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
+        <Stack.Screen name="WebProfileQuestionnaire" component={WebProfileQuestionnaireScreen} />
         {/* Pass 14 polish: Terms and Privacy stay readable while onboarding is unfinished. */}
         {Platform.OS === 'web' ? (
           <>

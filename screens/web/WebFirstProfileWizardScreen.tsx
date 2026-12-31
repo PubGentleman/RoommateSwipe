@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
@@ -13,6 +14,7 @@ import { navigationRef } from '../../navigation/navigationRef';
 import { navigateWhenReady } from '../../utils/navigateWhenReady';
 import { readPendingRedirect, savePendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
 import { nextStepAfterProfile } from '../../utils/onboardingGate';
+import { nextAfterProfileWizard } from '../../utils/renterOnboardingFlow';
 import { namePartsFromStored, cleanNamePart, joinNameParts } from '../../utils/signupValidation';
 import { useCommuteDraft } from '../../components/TransitInputs';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
@@ -235,8 +237,17 @@ export default function WebFirstProfileWizardScreen() {
     }
   };
 
-  const onPick = () => {
-    if (Platform.OS !== 'web') { notify('Photo upload is available on web here'); return; }
+  const onPick = async () => {
+    if (Platform.OS !== 'web') {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissionResult.granted) { setError('Photo library access is required to add photos.'); return; }
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.7 });
+      if (!result.canceled && result.assets[0]) {
+        const asset = result.assets[0];
+        await addPhotoFromUri(asset.uri, asset.fileName || `photo_${Date.now()}.jpg`);
+      }
+      return;
+    }
     fileRef.current?.click();
   };
   const onFile = async (e: any) => {
@@ -268,11 +279,11 @@ export default function WebFirstProfileWizardScreen() {
         savePendingRedirect(pendingBefore!);
       }
       await refreshAuthUser();
-      await completeOnboardingStep(nextStepAfterProfile(user));
       if (pendingCode) {
+        await completeOnboardingStep(nextStepAfterProfile(user));
         await navigateWhenReady(navigationRef as any, 'WebAcceptGroupInvite', { params: { code: pendingCode } });
-      } else if (target === 'boost' && !isPendingGroupInviteRedirect(readPendingRedirect())) {
-        const ok = await navigateWhenReady(navigationRef as any, boostRouteFor(searchType));
+      } else if (!isPendingGroupInviteRedirect(readPendingRedirect())) {
+        const ok = await navigateWhenReady(navigationRef as any, nextAfterProfileWizard(searchType));
         if (!ok) notify('Your profile is saved.');
       }
     } catch (e: any) {

@@ -1,3 +1,4 @@
+import { nextAfterApartmentPrefs } from '../../utils/renterOnboardingFlow';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -161,7 +162,7 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       try { await updateUser(user.id, { nice_to_have_amenities: niceToHaves, move_in_timeline: timeline } as any); } catch { /* nice-to-haves are optional */ }
       await draft.clear();
       notify('Place preferences saved.');
-      nav.navigate('WebExplore' as any);
+      nav.navigate((user?.onboardingStep === 'profile' ? nextAfterApartmentPrefs() : 'WebExplore') as any);
     } catch (e: any) {
       notify(e?.message || 'Could not save');
     }
@@ -348,7 +349,7 @@ export default function WebPlaceSeekerOnboardingScreen() {
   const nav = useNavigation<any>();
   const { user } = useAuth();
   if (user?.id && isWholeRenterProfile(user?.profileData)) {
-    const done = () => nav.navigate('WebExplore' as any);
+    const done = () => nav.navigate((user?.onboardingStep === 'profile' ? nextAfterApartmentPrefs() : 'WebExplore') as any);
     return (
       <WebPage bg={WAVE2_D3.canvas}>
         <ScrollView contentContainerStyle={{ padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
