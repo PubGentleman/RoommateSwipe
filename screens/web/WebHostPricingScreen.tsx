@@ -1,6 +1,5 @@
 import { B3 } from './marketing/_batch3';
 import { resolveAccountPlan, resolvePlanId } from '../../supabase/functions/_shared/pricing.ts';
-import { WAVE2_D3 } from '../../theme/wave2D3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -176,8 +175,8 @@ function HostPricingManagementScreen() {
   const showRenterBundleBanner = subscriptionSource === 'renter' && renterTier !== 'free';
 
   return (
-    <WebPage bg={WAVE2_D3.canvas}>
-      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+    <WebPage bg={B3.canvas}>
+      <ScrollView style={{ flex: 1, backgroundColor: B3.canvas }} contentContainerStyle={{ padding: 24, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', marginBottom: 24 }}>
           <H2 style={{ color: B3.ink }}>Host plans</H2>
           <Sub style={{ marginTop: 4, fontSize: 14, color: B3.ink2 }}>Plans for {HOST_TYPE_LABELS[hostType] ?? 'Hosts'} · cancel anytime</Sub>
@@ -198,7 +197,7 @@ function HostPricingManagementScreen() {
 
         {showRenterBundleBanner ? (
           <View style={s.bundleBanner}>
-            <Feather name="info" size={16} color="#C62F28" />
+            <Feather name="info" size={16} color={B3.link} />
             <Text style={s.bundleBannerText}>
               Your Renter {renterTier === 'elite' ? 'Elite' : 'Plus'} subscription will be cancelled automatically when your host plan activates. All renter features are included in every host plan.
             </Text>
@@ -228,7 +227,7 @@ function HostPricingManagementScreen() {
 
                   {meta ? (
                     <View style={[s.badge, { backgroundColor: B3.canvas, borderColor: B3.line }]}>
-                      <Feather name={meta.icon as any} size={14} color="#C62F28" />
+                      <Feather name={meta.icon as any} size={14} color={B3.link} />
                       <Text style={[s.badgeText, { color: B3.ink }]}>{meta.badge}</Text>
                     </View>
                   ) : null}
@@ -296,9 +295,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(255,90,74,0.08)',
+    backgroundColor: B3.tint,
     borderWidth: 1,
-    borderColor: 'rgba(255,90,74,0.2)',
+    borderColor: B3.coral,
     borderRadius: 14,
     padding: 14,
     marginBottom: 20,
@@ -318,7 +317,7 @@ const s = StyleSheet.create({
     position: 'relative' as any,
   },
   planActive: { borderColor: B3.coral },
-  planRec: { borderColor: 'rgba(255,90,74,0.4)' },
+  planRec: { borderColor: B3.coral },
   popular: {
     position: 'absolute' as any,
     top: -10,

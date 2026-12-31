@@ -1,5 +1,4 @@
 import { B3 } from '../web/marketing/_batch3';
-import { WAVE2_D3 } from '../../theme/wave2D3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { Wave2D3Shadow } from '../../components/Wave2D3Card';
@@ -187,7 +186,7 @@ export const HostPricingScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas }]}>
+    <View style={[styles.container, { backgroundColor: B3.canvas }]}>
       <AppHeader title="Subscription" mode="back" role="host" />
 
       <ScrollView
@@ -197,7 +196,7 @@ export const HostPricingScreen = () => {
       >
         {entSubscriptionSource === 'renter' && entRenterTier !== 'free' ? (
           <View style={styles.subWarningBanner}>
-            <Feather name="info" size={16} color="#C62F28" />
+            <Feather name="info" size={16} color={B3.link} />
             <Text style={styles.subWarningText}>
               Your Renter {entRenterTier === 'elite' ? 'Elite' : 'Plus'} subscription will be cancelled automatically when your host plan activates. All renter features are included in every host plan.
             </Text>
@@ -278,7 +277,7 @@ export const HostPricingScreen = () => {
                     </LinearGradient>
                   ) : plan.id === 'business' ? (
                     <View style={styles.planBadgeValue}>
-                      <Feather name="award" size={12} color="#7A4B00" />
+                      <Feather name="award" size={12} color={B3.ink} />
                       <Text style={styles.planBadgeValueText}>BEST VALUE</Text>
                     </View>
                   ) : null}
@@ -305,7 +304,7 @@ export const HostPricingScreen = () => {
                 ))}
                 {hostType === 'individual' && BUNDLE_LABELS[plan.id] ? (
                   <View style={styles.bundleBadge}>
-                    <Feather name="gift" size={11} color="#C62F28" />
+                    <Feather name="gift" size={11} color={B3.link} />
                     <Text style={styles.bundleBadgeText}>{BUNDLE_LABELS[plan.id]}</Text>
                   </View>
                 ) : null}
@@ -440,9 +439,9 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   hostBadge: {
     marginLeft: 'auto',
-    backgroundColor: 'rgba(255,90,74,0.12)',
+    backgroundColor: B3.tint,
     borderWidth: 1,
-    borderColor: 'rgba(255,90,74,0.22)',
+    borderColor: B3.coral,
     borderRadius: 8,
     paddingVertical: 3,
     paddingHorizontal: 9,
@@ -587,9 +586,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 2,
   },
   saveBadgeOff: {
-    backgroundColor: 'rgba(255,90,74,0.13)',
+    backgroundColor: B3.tint,
     borderWidth: 1,
-    borderColor: 'rgba(255,90,74,0.22)',
+    borderColor: B3.coral,
     borderRadius: 5,
     paddingVertical: 1,
     paddingHorizontal: 5,
@@ -628,7 +627,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingBottom: 11,
   },
   planBandRec: {
-    backgroundColor: 'rgba(255,90,74,0.06)',
+    backgroundColor: B3.tint,
   },
   planTopRow: {
     flexDirection: 'row',
@@ -710,7 +709,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginHorizontal: 15,
   },
   planDividerCoral: {
-    backgroundColor: 'rgba(255,90,74,0.1)',
+    backgroundColor: B3.tint,
   },
   planFeatures: {
     padding: 11,
@@ -731,7 +730,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   featIconOn: {
-    backgroundColor: 'rgba(255,90,74,0.14)',
+    backgroundColor: B3.tint,
   },
   featIconOff: {
     backgroundColor: B3.line,
@@ -880,9 +879,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,90,74,0.08)',
+    backgroundColor: B3.tint,
     borderWidth: 1,
-    borderColor: 'rgba(255,90,74,0.18)',
+    borderColor: B3.coral,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
