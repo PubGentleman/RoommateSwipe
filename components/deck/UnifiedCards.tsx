@@ -196,7 +196,7 @@ function CardDetails(p: SharedCardCommon & {
     return (
       <>
         {compact >= 4 ? null : <SharedFitStrip role={p.role} fit={p.fit} testID={p.testID + '-fit'} />}
-        <View style={[st.body, tight && { paddingTop: tightest ? 3 : 6, paddingBottom: tightest ? 2 : 4, gap: tightest ? 1 : 3 }]}>
+        <View style={[st.body, tight && { paddingTop: tightest ? 3 : 6, paddingBottom: tightest ? 2 : 4, gap: tightest ? 1 : 3 }, p.group && { paddingHorizontal: 8 }]}>
           <View style={[st.head, { flexWrap: 'nowrap', gap: 6 }]}>
             <View style={[st.nameWrap, { flex: 1, minWidth: 0, flexWrap: 'nowrap' }]}>
               <Text style={[st.name, { flexShrink: 1 }, narrowCard && { fontSize: 18 }, tight && { fontSize: narrowCard ? 18 : 20, lineHeight: narrowCard ? 21 : 24 }, tightest && { lineHeight: 20 }]}
@@ -207,12 +207,24 @@ function CardDetails(p: SharedCardCommon & {
                 testID={p.testID + '-price'}>{p.budget}</Text>
             ) : null}
           </View>
-          <View style={[st.meta, { flexWrap: 'nowrap', columnGap: 5, rowGap: 0, minWidth: 0 }]} testID={p.testID + '-meta'}>
+          <View style={[st.meta, { flexWrap: 'nowrap', columnGap: p.group ? 3 : 5, rowGap: 0, minWidth: 0 }]} testID={p.testID + '-meta'}>
             <DeckMetaGenderContext.Provider value={!!(moveIn || p.location)}>{gender}</DeckMetaGenderContext.Provider>
-            {moveIn ? <Text style={[st.metaText, metaStyle, { flexShrink: 1 }]} numberOfLines={1}>{moveIn}</Text> : null}
+            {moveIn ? (p.group ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1, minWidth: 0 }} accessible accessibilityLabel={moveIn}>
+                <Feather name="calendar" size={narrowCard ? 11 : 12} color="#4B5563" />
+                <Text style={[st.metaText, metaStyle, { fontSize: narrowCard ? 11 : 12, flexShrink: 1 }]} numberOfLines={1}>
+                  {moveIn.replace(/^move-in\s*/i, '').replace(/^([A-Za-z]{3,9}\s+\d{1,2}),?\s+\d{4}$/, '$1')}
+                </Text>
+              </View>
+            ) : <Text style={[st.metaText, metaStyle, { flexShrink: 1 }]} numberOfLines={1}>{moveIn}</Text>) : null}
             {moveIn && p.location ? separator : null}
-            {p.location ? <Text style={[st.metaText, metaStyle, { flexShrink: 0.3, minWidth: 0 }]} numberOfLines={1} testID={p.testID + '-area'}>{p.location}</Text> : null}
-            {p.side}
+            {p.location ? <Text style={[st.metaText, metaStyle, p.group && { fontSize: narrowCard ? 11 : 12 }, { flexShrink: 0.3, minWidth: 0 }]} numberOfLines={1} testID={p.testID + '-area'}>{p.location}</Text> : null}
+            {mobile && React.isValidElement(p.side) ? React.cloneElement(p.side as React.ReactElement<any>, {
+              style: [st.spot, { flexShrink: 0, paddingHorizontal: narrowCard ? 5 : 6 }],
+              children: React.isValidElement((p.side as any).props.children)
+                ? React.cloneElement((p.side as any).props.children, { style: [st.openText, { fontSize: narrowCard ? 11 : 12, lineHeight: 16 }] })
+                : (p.side as any).props.children,
+            }) : p.side}
           </View>
           {p.bio && showDetails ? <Text style={st.bio} numberOfLines={1}>{p.bio}</Text> : null}
           {p.tags && p.tags.length > 0 && showDetails ? <OneRowTags tags={p.tags.filter(Boolean)} /> : null}

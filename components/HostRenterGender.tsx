@@ -176,6 +176,13 @@ function LiveInGroupGenderLine({ members, listing }: {
   const inMeta = React.useContext(DeckMetaGenderContext);
   const { width } = useWindowDimensions();
   if (!allowed || !loaded || loaded.key !== key || loaded.values.length === 0) return null;
+  if (inMeta !== null) {
+    const counts = new Map<string, number>();
+    loaded.values.forEach((v) => counts.set(v, (counts.get(v) || 0) + 1));
+    const summary = Array.from(counts.entries()).map(([v, n]) => n === 1 ? v : n + ' ' + (v === 'Woman' ? 'women' : v === 'Man' ? 'men' : v.toLowerCase())).join(', ');
+    return <Text testID="host-group-gender" accessibilityLabel={'Members: ' + loaded.values.join(', ')} numberOfLines={1}
+      style={[liveInStyle, { fontSize: width < 360 ? 11 : 12, lineHeight: 18, flexShrink: 1 }]}>{summary + (inMeta ? ' ·' : '')}</Text>;
+  }
   return <Text testID="host-group-gender" numberOfLines={deckCompact >= 2 ? 1 : undefined} style={[liveInStyle, inMeta !== null && { fontSize: width < 360 ? 12 : 13, lineHeight: 18, flexShrink: 1 }]}>{'Members: ' + loaded.values.join(', ') + (inMeta ? ' ·' : '')}</Text>;
 }
 

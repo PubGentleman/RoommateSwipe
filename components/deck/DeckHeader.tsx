@@ -56,7 +56,7 @@ export function HostDeckControls({
         testID={filterTestID}
         style={[st.filterBtn, compact && { width: 'auto', paddingHorizontal: width < 360 ? 7 : 10, flexDirection: 'row', gap: 5, flexShrink: 0 }, compact && short && { height: 40 }, activeFilterCount > 0 && st.filterBtnActive]}
       >
-        {compact && width < 390 ? null : <Feather name="sliders" size={18} color={HOST_D3.ink} />}
+        {compact ? null : <Feather name="sliders" size={18} color={HOST_D3.ink} />}
         {compact ? <Text style={[st.shortlistChipText, width < 360 && { fontSize: 12 }]} numberOfLines={1}>Filters</Text> : null}
         {activeFilterCount > 0 ? (
           <View style={st.filterCountDot}>
