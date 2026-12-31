@@ -73,7 +73,8 @@ export function getProfileGateStatus(user: User | null): ProfileGateStatus {
     completedItems: completed,
     nextItems: itemsNeededForNext.map(i => i.label),
     nextTier,
-    canSwipe: tierIndex >= 1,
+    // Swiping has no profile-completeness requirement for signed-in users.
+    canSwipe: true,
     canSave: tierIndex >= 1,
     canMessage: tierIndex >= 2,
     canJoinGroups: tierIndex >= 2,

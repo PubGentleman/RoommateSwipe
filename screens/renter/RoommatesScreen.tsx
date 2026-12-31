@@ -1050,10 +1050,6 @@ const RoommatesScreenInner = () => {
       return;
     }
 
-    if (!gateStatus.canSwipe) {
-      setGateModal({ visible: true, feature: 'Swiping', requiredTier: 'silver' });
-      return;
-    }
     recordQuickMatchSwipe();
 
     if (action === 'superlike' && !gateStatus.canSuperLike) {
