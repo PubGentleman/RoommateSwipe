@@ -1,3 +1,4 @@
+import { RoleSwitchOverlayHost } from '../components/navigation/RhomeAccountDrawer';
 import React, { useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -12,7 +13,8 @@ import { VerificationBanner } from '../components/VerificationBanner';
 import { WebNavBar } from '../components/WebNavBar';
 import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
 import { TabSidebarProvider } from '../components/web/sidebarHost';
-import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
+import { useIsWideDesktop } from '../components/WebLayout';
+import { MarketplaceTopBar, MARKETPLACE_TOPBAR_HEIGHT } from '../components/web/SidebarPanel';
 import { HostDashboardScreen } from '../screens/host/HostDashboardScreen';
 import HostGroupInvitesScreen from '../screens/host/HostGroupInvitesScreen';
 import { HostMobileShellProvider } from '../components/host/HostChrome';
@@ -517,7 +519,7 @@ const HOST_SCREEN_OPTIONS = {
 
 export const HostTabNavigator = () => {
   const { user } = useAuth();
-  const isDesktop = useIsDesktop();
+  const isDesktop = useIsWideDesktop();
   const { width } = useWindowDimensions();
   const hostType = user?.hostType;
 
@@ -531,13 +533,14 @@ export const HostTabNavigator = () => {
     [isDesktop, order]);
 
   const sceneStyle = useMemo(
-    () => (isDesktop ? { marginLeft: sidebarW } : undefined),
+    () => (isDesktop ? { marginLeft: sidebarW, paddingTop: MARKETPLACE_TOPBAR_HEIGHT } : undefined),
     [isDesktop, sidebarW]
   );
 
   if (hostType === 'agent') {
     return (
       <TabSidebarProvider active={isDesktop}>
+    <RoleSwitchOverlayHost />
     <TabBarVisibilityProvider>
       <VerificationBanner />
       <Tab.Navigator
@@ -589,8 +592,10 @@ export const HostTabNavigator = () => {
 
   return (
     <TabSidebarProvider active={isDesktop}>
+    <RoleSwitchOverlayHost />
     <TabBarVisibilityProvider>
     <HostMobileShellProvider enabled={!isDesktop}>
+    {isDesktop && Platform.OS === 'web' ? <MarketplaceTopBar /> : null}
     <VerificationBanner />
     <Tab.Navigator
       initialRouteName="Dashboard"
