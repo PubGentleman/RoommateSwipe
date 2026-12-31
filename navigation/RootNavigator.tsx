@@ -184,7 +184,7 @@ import WebPrivacyPolicyScreen from '../screens/web/WebPrivacyPolicyScreen';
 import WebProfileQuestionnaireScreen from '../screens/web/WebProfileQuestionnaireScreen';
 import WebProfileViewsScreen from '../screens/web/WebProfileViewsScreen';
 import WebPropertyReviewsScreen from '../screens/web/WebPropertyReviewsScreen';
-import OfferRedeemRedirectScreen from '../screens/shared/OfferRedeemRedirectScreen';
+import OfferRedeemRedirectScreen from '../screens/shared/RedeemOfferB8Screen';
 import WebRenterProfileDetailScreenImpl from '../screens/web/WebRenterProfileDetailScreen';
 import WebRoommateDetailScreen from '../screens/web/WebRoommateDetailScreen';
 import WebHostPricingScreen from '../screens/web/WebHostPricingScreen';
