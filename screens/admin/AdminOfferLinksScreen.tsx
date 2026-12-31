@@ -343,8 +343,8 @@ function ListView(p: any) {
 }
 
 function colStyle(i: number) {
-  const flex = [2.4, 1.6, 1.2, 1.4, 1.6, 0.8, 0.9, 1, 0.5, 0.5][i];
-  return { flex, minWidth: 0 } as any;
+  const flex = [1.8, 1.35, 1.35, 1.5, 1.85, 0.8, 1, 1.1, 0.55, 0.5][i];
+  return { flex, minWidth: 0, justifyContent: i >= 8 ? 'center' : undefined } as any;
 }
 
 function SettingsCard({ settings, onChanged }: any) {
@@ -652,7 +652,7 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
             {preview}
             <View style={[s.card, { gap: 8, marginTop: 12 }]}>
               <Text style={s.cardTitle}>{T.summaryTitle}</Text>
-              {summaryRows.map(([k, v]) => <View key={k} style={s.rowBetween}><Text style={s.sub}>{k}</Text><Text style={s.cell}>{v}</Text></View>)}
+              {summaryRows.map(([k, v]) => <View key={k} style={s.rowBetween}><Text style={[s.sub, { flexShrink: 1 }]}>{k}</Text><Text style={[s.cell, { flex: 1, textAlign: 'right' }]}>{v}</Text></View>)}
             </View>
           </View>
         </View>
@@ -757,7 +757,7 @@ function CreatedView({ link, desktop, narrow, beta, onShare, onView, onDone }: a
         {manual ? <Text style={s.sub} selectable>{shown} · {desktop ? T.copyManualDesktop : T.copyManualMobile}</Text> : null}
         <Btn label={T.share} icon="share-2" kind="outline" onPress={() => onShare(() => setShareOpen(true))} style={{ alignSelf: 'stretch' }} testID="offer-share" />
         <View style={[s.card, { alignSelf: 'stretch', gap: 8 }]}>
-          {rows.map(([k, v]) => <View key={k} style={s.rowBetween}><Text style={s.sub}>{k}</Text><Text style={s.cell}>{v}</Text></View>)}
+          {rows.map(([k, v]) => <View key={k} style={s.rowBetween}><Text style={[s.sub, { flexShrink: 1 }]}>{k}</Text><Text style={[s.cell, { flex: 1, textAlign: 'right' }]}>{v}</Text></View>)}
         </View>
         <Btn label={T.viewLink} kind="outline" onPress={onView} style={{ alignSelf: 'stretch' }} />
         <Btn label={T.done} kind="text" onPress={onDone} />
@@ -830,7 +830,7 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
           <Text style={s.cardTitle}>{T.confirmTitle}</Text>
           <Text style={s.cell}>{T.confirmBody(displayUrl(l.path), reds.length)}</Text>
           <View style={{ flexDirection: desktop ? 'row' : 'column-reverse', gap: 10, justifyContent: 'flex-end' }}>
-            <Btn label={T.keepOn} kind="outline" onPress={() => setConfirm(false)} style={{ flex: desktop ? 0 : undefined }} {...({ autoFocus: true } as any)} />
+            <Btn label={T.keepOn} kind="outline" onPress={() => setConfirm(false)} style={desktop ? { flexShrink: 0, minWidth: 120 } : undefined} {...({ autoFocus: true } as any)} />
             <Btn label={T.turnOff} kind="danger" onPress={() => setActive(false)} disabled={busy} />
           </View>
         </Pressable>
@@ -847,7 +847,7 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
       <View style={[s.card, { gap: 8 }]}>
         <View style={s.rowBetween}><Text accessibilityRole="header" style={[s.pageTitle, { fontSize: 22, flex: 1 }]}>{l.label || T.untitled}</Text><Pill status={st} /></View>
         <Text style={s.mono}>{codeText(l, false)}</Text>
-        {info.map(([k, v]) => <View key={k} style={s.rowBetween}><Text style={s.sub}>{k}</Text><Text style={s.cell}>{v}</Text></View>)}
+        {info.map(([k, v]) => <View key={k} style={s.rowBetween}><Text style={[s.sub, { flexShrink: 1 }]}>{k}</Text><Text style={[s.cell, { flex: 1, textAlign: 'right' }]}>{v}</Text></View>)}
       </View>
       <View style={[s.card, s.rowBetween]}>
         <Text style={[s.mono, { flex: 1, fontSize: 15 }]} selectable>{narrow ? displayUrl(l.path).replace(/\/(?=[^/]*$)/, '/\n') : displayUrl(l.path)}</Text>
@@ -857,7 +857,7 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         {[[l.clicks, T.clicks, ''], [l.signups, T.signups, desktop ? T.ofClicks(pct(l.signups, l.clicks)) : ''], [l.redemptions, T.redeemed, desktop ? T.ofSignups(pct(l.redemptions, l.signups)) : ''],
           ...(desktop && left != null ? [[left, T.usesLeft, '']] : [])].map(([v, lab, note], i) => (
-          <View key={i} style={[s.card, { flex: 1, minWidth: 100, gap: 2 }]}>
+          <View key={i} style={[s.card, { flex: 1, minWidth: 0, gap: 2 }, narrow && !desktop ? { paddingHorizontal: 8 } : null]}>
             <Text style={[s.statVal, { fontSize: 24 }]}>{v as any}</Text>
             <Text style={s.sub}>{lab as any}</Text>
             {note ? <Text style={s.sub}>{note as any}</Text> : null}
