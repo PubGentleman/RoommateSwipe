@@ -106,7 +106,8 @@ describe('P2 Android shadow / overflow split', () => {
     const i = s.indexOf('  ' + clip + ': {');
     expect(i).toBeGreaterThan(-1);
     expect(s.slice(i, s.indexOf('},', i))).toContain("overflow: 'hidden'");
-    expect(s).toContain('styles.' + clip);
+    expect(s).toContain(f.includes('GroupsScreen') ? '<RenterGroupDeckCard' : '<SharedRoommateCard');
+    expect(read('components/deck/SharedDeckCard.tsx')).toMatch(/card: \{ backgroundColor: HOST_D3.card, borderRadius: 16,.*overflow: 'hidden'/);
   });
   it('roommate swipe deck keeps its gesture detector and swipe card ref', () => {
     const s = read('screens/renter/RoommatesScreen.tsx');

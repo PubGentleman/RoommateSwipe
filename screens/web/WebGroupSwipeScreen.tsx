@@ -11,7 +11,8 @@ import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, TextInput, useWindowDimensions } from 'react-native';
-import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { RenterGroupDeckCard, groupShortlistEntry } from '../../components/deck/RenterGroupDeckCard';
+import { DeckShortlistButton, DeckShortlistRail, DeckShortlistUI, useLocalDeckShortlist } from '../../components/deck/DeckPanels';
 import { G1, fromGroupRow } from '../../utils/groupG1';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -47,7 +48,7 @@ export default function WebGroupSwipeScreen() {
   const { user, hasActiveUndoPass } = useAuth() as any;
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const wide = width >= 1100;
+  const wide = width >= 1024;
   const openDetail = (id: string) => navigation.navigate('WebRoommateGroupDetail' as any, { id, groupId: id });
   const [rows, setRows] = useState<OpenGroupRow[]>([]);
   const [liked, setLiked] = useState<Set<string>>(new Set());
@@ -58,6 +59,8 @@ export default function WebGroupSwipeScreen() {
   const [busy, setBusy] = useState(false);
   const [area, setArea] = useState('');
   const [maxBudget, setMaxBudget] = useState('');
+  const [savedDetail, setSavedDetail] = useState<OpenGroupRow | null>(null);
+  const shortlist = useLocalDeckShortlist(user?.id, 'renter-groups');
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -82,19 +85,20 @@ export default function WebGroupSwipeScreen() {
   const current = deck[0];
   const likedRows = useMemo(() => rows.filter((g) => liked.has(g.id) && !g.is_member), [rows, liked]);
 
-  const swipe = async (action: 'like' | 'skip') => {
+  const swipe = async (action: 'like' | 'skip', target: OpenGroupRow | undefined = current, allowUndo = true) => {
+    const current = target;
     if (!current || !user || busy) return;
     setBusy(true);
+    setSavedDetail(null);
     try {
       if (action === 'like') {
         await likeGroupServer(user.id, current.id);
         setLiked((p) => new Set(p).add(current.id));
-        notify(`${endSentence(`You liked ${current.name}`)} The admin will see it.`);
       } else {
         const s = new Set(skipped).add(current.id);
         setSkipped(s); writeSkipped(s);
       }
-      setLast({ group: current, action });
+      setLast(allowUndo ? { group: current, action } : null);
     } catch (e: any) {
       notify(e?.message || 'Could not save that');
       if (/full|not available/i.test(String(e?.message))) {
@@ -141,6 +145,12 @@ export default function WebGroupSwipeScreen() {
     }
   };
 
+  const models = useMemo(() => new Map(rows.map((g) => [g.id, fromGroupRow(g)])), [rows]);
+  const modelFor = (g: OpenGroupRow) => models.get(g.id) || fromGroupRow(g);
+  const openSaved = (g: OpenGroupRow) => setSavedDetail(g);
+  const shortlistEntries = rows.filter((g) => shortlist.ids.has(g.id)).map((g) =>
+    groupShortlistEntry(modelFor(g), () => openSaved(g), () => void swipe('like', g), liked.has(g.id)));
+
   const resetSkips = () => { const s = new Set<string>(); setSkipped(s); writeSkipped(s); };
 
   return (
@@ -174,25 +184,16 @@ export default function WebGroupSwipeScreen() {
           </View>
         </View>
 
+        <View style={{ marginTop: 16, flexDirection: 'row', justifyContent: 'flex-end' }}>
+          {!wide ? <DeckShortlistButton count={shortlist.ids.size} onPress={() => shortlist.setOpen(true)} testID="renter-groups-shortlist-chip" /> : null}
+        </View>
         <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start', marginTop: 20 } : { marginTop: 20 }}>
         <View style={wide ? { width: 460 } : { width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         {loading ? (
           <View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : current ? (
           <View>
-            <LiveG1Card
-              key={current.id}
-              group={fromGroupRow(current)}
-              variant="swipe"
-              testID={`group-card-${current.id}`}
-              onOpen={() => openDetail(current.id)}
-              actions={[
-                { key: 'undo', icon: 'rotate-ccw', a11y: 'Undo last swipe', disabled: !last || busy, onPress: undo },
-                { key: 'skip', label: 'Pass', icon: 'x', a11y: 'Skip group', disabled: busy, onPress: () => swipe('skip') },
-                { key: 'like', label: 'Like', icon: 'heart', kind: 'primary', a11y: 'Like group', disabled: busy, onPress: () => swipe('like') },
-              ]}
-            />
-            <Text style={s.count}>{deck.length} group{deck.length === 1 ? '' : 's'} left</Text>
+
           </View>
         ) : (
           <Card style={[s.card, { alignItems: 'center' }]}>
@@ -203,16 +204,55 @@ export default function WebGroupSwipeScreen() {
             </Sub>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
               {skipped.size > 0 ? <Button label={`Show ${skipped.size} skipped`} variant="outline" onPress={resetSkips} /> : null}
-              {last ? <Button label="Undo last swipe" variant="outline" onPress={undo} /> : null}
               <Button label="+ Create group" onPress={() => navigation.navigate('WebGroupSetup' as any)} />
             </View>
           </Card>
         )}
+        {!loading ? (
+          <View style={{ marginBottom: 0 }}>
+            <RenterGroupDeckCard
+              group={current ? modelFor(current) : null}
+              remaining={deck.length}
+              busy={busy}
+              canUndo={!!last}
+              onPass={() => void swipe('skip')}
+              onLike={() => void swipe('like')}
+              onPassSpecific={() => void swipe('skip', current, false)}
+              onBlocked={() => void swipe('skip', current, false)}
+              onUndo={() => void undo()}
+              onOpenFull={openDetail}
+              mutual={!!current && mutual.has(current.id)}
+              onJoin={current ? () => void join(current) : undefined}
+              detailGroup={savedDetail ? modelFor(savedDetail) : null}
+              onCloseExternalDetail={() => setSavedDetail(null)}
+              externalActions={savedDetail ? { liked: liked.has(savedDetail.id), onLike: () => void swipe('like', savedDetail) } : null}
+            />
+            {current ? <Text style={s.count}>{deck.length} group{deck.length === 1 ? '' : 's'} left</Text> : null}
+          </View>
+        ) : null}
         </View>
 
-        <View style={wide ? { flex: 1, minWidth: 0 } : { marginTop: 28 }}>
-        <Text style={s.section}>Groups you liked ({likedRows.length})</Text>
-        {likedRows.length === 0 ? <Sub>None yet.</Sub> : likedRows.map((g) => (
+        <View style={wide ? { flex: 1, minWidth: 0, gap: 16 } : { marginTop: 28, gap: 16 }}>
+        {wide ? <DeckShortlistRail entries={shortlistEntries} onSeeAll={() => shortlist.setOpen(true)} testIDPrefix="renter-groups" /> : null}
+        <Text style={s.section}>Your likes ({likedRows.filter((g) => !mutual.has(g.id)).length})</Text>
+        {likedRows.filter((g) => !mutual.has(g.id)).length === 0 ? <Sub>None yet.</Sub> : likedRows.filter((g) => !mutual.has(g.id)).map((g) => (
+          <Card key={g.id} style={s.likedRow}>
+            <Pressable onPress={() => openDetail(g.id)} accessibilityRole="button" accessibilityLabel={`View ${g.name}`} style={{ flex: 1, minWidth: 160, minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ fontWeight: '700', color: G1.ink, fontSize: 15 }}>{g.name}</Text>
+              <Text style={{ color: G1.muted, fontSize: 14 }}>{[g.city, g.state].filter(Boolean).join(', ')} · {g.member_count ?? 0}/{g.max_members || 4}</Text>
+            </Pressable>
+            {mutual.has(g.id) ? (
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Badge variant="success">Liked you back</Badge>
+                <Button label="Join" onPress={() => join(g)} disabled={busy || openSpots(g) === 0} />
+              </View>
+            ) : (
+              <Badge variant="neutral">{openSpots(g) === 0 ? 'Full' : 'Waiting for the admin'}</Badge>
+            )}
+          </Card>
+        ))}
+        <Text style={s.section}>Matches ({likedRows.filter((g) => mutual.has(g.id)).length})</Text>
+        {likedRows.filter((g) => mutual.has(g.id)).length === 0 ? <Sub>None yet.</Sub> : likedRows.filter((g) => mutual.has(g.id)).map((g) => (
           <Card key={g.id} style={s.likedRow}>
             <Pressable onPress={() => openDetail(g.id)} accessibilityRole="button" accessibilityLabel={`View ${g.name}`} style={{ flex: 1, minWidth: 160, minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ fontWeight: '700', color: G1.ink, fontSize: 15 }}>{g.name}</Text>
@@ -231,6 +271,8 @@ export default function WebGroupSwipeScreen() {
         </View>
         </View>
       </ScrollView>
+      <DeckShortlistUI state={shortlist} entries={shortlistEntries} desktop={wide} testIDPrefix="renter-groups"
+        empty="Save groups you want to come back to. Tap the bookmark on any card." />
     </WebPage>
   );
 }

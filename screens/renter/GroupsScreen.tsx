@@ -6,6 +6,8 @@ import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { whatIDoLine } from '../../utils/matchingCore';
 import WebGroupsScreen from '../web/WebGroupsScreen';
 import { LiveG1Card } from '../../components/groups/LiveG1Card';
+import { RenterGroupDeckCard, groupShortlistEntry } from '../../components/deck/RenterGroupDeckCard';
+import { DeckShortlistButton, DeckShortlistUI, useLocalDeckShortlist } from '../../components/deck/DeckPanels';
 import { G1Actions, type G1Status } from '../../components/groups/G1GroupCard';
 import { fromGroupRow, toMember, type G1Group } from '../../utils/groupG1';
 import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
@@ -765,7 +767,7 @@ export const GroupsScreen = () => {
       }
     });
 
-  const cardGesture = Gesture.Race(pan, tap);
+  const cardGesture = pan;
 
   const animatedCardStyle = useAnimatedStyle(() => {
     const rotate = `${rotation.value}deg`;
@@ -1036,6 +1038,13 @@ export const GroupsScreen = () => {
       </LiveG1Card>
     );
   };
+
+  const groupShortlist = useLocalDeckShortlist(user?.id, 'renter-groups');
+  const [savedGroupDetail, setSavedGroupDetail] = useState<Group | null>(null);
+  const savedGroupModel = useMemo(() => savedGroupDetail ? toG1(savedGroupDetail) : null, [savedGroupDetail, nativeCardMembers, profileCache]);
+  const groupShortlistEntries = allGroups
+    .filter((g, i) => groupShortlist.ids.has(String(g.id)) && allGroups.findIndex((x) => x.id === g.id) === i)
+    .map((g) => groupShortlistEntry({ ...toG1(g), id: String(g.id) }, () => setSavedGroupDetail(g)));
 
   const renderTabContent = () => {
     if (isLoading) {
@@ -1340,6 +1349,24 @@ export const GroupsScreen = () => {
                 ? 'Try browsing All Cities or switch to a different city'
                 : "You've seen all available groups.\nCheck back later for new groups!"}
             </ThemedText>
+            <DeckShortlistButton count={groupShortlist.ids.size} onPress={() => groupShortlist.setOpen(true)} testID="renter-groups-shortlist-chip" />
+            <View style={{ width: '100%' }}>
+              <RenterGroupDeckCard
+                group={null}
+                remaining={0}
+                canUndo={!!lastSwipedGroup}
+                onPass={() => undefined}
+                onLike={() => undefined}
+                onUndo={handleUndo}
+                onOpenFull={(id) => (navigation as any).navigate('RoommateGroupDetail', { groupId: id })}
+                detailGroup={savedGroupModel}
+                onCloseExternalDetail={() => setSavedGroupDetail(null)}
+                externalActions={savedGroupDetail ? {
+                  liked: likedGroupIds.has(savedGroupDetail.id),
+                  onLike: () => void handleLikeGroup(savedGroupDetail),
+                } : null}
+              />
+            </View>
           </View>
         );
       }
@@ -1353,58 +1380,35 @@ export const GroupsScreen = () => {
       };
       const mutualNow = mutualGroupIds.has(currentGroup?.id ?? '');
 
+
       return (
-        <View style={styles.cardContainer}>
-          <GestureDetector gesture={cardGesture}>
-            <Animated.View style={[styles.card, animatedCardStyle]}>
-            <View style={styles.cardClip}>
-              <ScrollView
-                style={{ flex: 1 }}
-                contentContainerStyle={styles.cardContent}
-                showsVerticalScrollIndicator={false}
-              >
-                <LiveG1Card key={currentGroup.id} group={deckModel} variant="swipe" testID={`group-card-${currentGroup.id}`} onMembers={openGroupDetail} />
-              </ScrollView>
-            </View>
-            </Animated.View>
-          </GestureDetector>
-
-          <View style={{ width: '100%' }}>
-            <G1Actions actions={[
-              { key: 'undo', icon: 'rotate-ccw', a11y: 'Undo last swipe', disabled: !lastSwipedGroup, onPress: handleUndo },
-              { key: 'skip', label: 'Pass', icon: 'x', a11y: 'Skip group', onPress: () => handleSwipeAction('skip') },
-              {
-                key: 'like', label: mutualNow ? 'Join group' : 'Like', icon: mutualNow ? 'user-plus' : 'heart', kind: 'primary',
-                a11y: mutualGroupIds.has(currentGroup?.id ?? '') ? 'Join group' : 'Like group',
-                onPress: () => {
-                  if (currentGroup && mutualGroupIds.has(currentGroup.id)) {
-                    handleRequestToJoin(currentGroup);
-                  } else {
-                    handleSwipeAction('like');
-                  }
-                },
-              },
-            ]} />
+        <ScrollView style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
+            <DeckShortlistButton count={groupShortlist.ids.size} onPress={() => groupShortlist.setOpen(true)} testID="renter-groups-shortlist-chip" />
           </View>
-
-          <View style={styles.swipeHint}>
-            <View style={styles.swipeHintItem}>
-              <Feather name="arrow-left" size={12} color={theme.textSecondary} />
-              <Text style={styles.dkHintText}>Skip</Text>
-            </View>
-            {mutualGroupIds.has(currentGroup?.id ?? '') ? (
-              <Pressable style={styles.swipeHintItem} onPress={() => currentGroup && handleRequestToJoin(currentGroup)}>
-                <Text style={[styles.dkHintText, { color: palette.coral, fontWeight: '700' }]}>Join group</Text>
-                <Feather name="arrow-right" size={12} color={palette.coral} />
-              </Pressable>
-            ) : (
-              <View style={styles.swipeHintItem}>
-                <Text style={styles.dkHintText}>Like</Text>
-                <Feather name="arrow-right" size={12} color={theme.textSecondary} />
-              </View>
+          <RenterGroupDeckCard
+            wrapCard={(card) => (
+              <GestureDetector gesture={cardGesture}>
+                <Animated.View style={[{ width: '100%' }, animatedCardStyle]}>{card}</Animated.View>
+              </GestureDetector>
             )}
-          </View>
-        </View>
+            group={deckModel}
+            remaining={allGroups.length - currentIndex}
+            canUndo={!!lastSwipedGroup}
+            onPass={() => void handleSwipeAction('skip')}
+            onLike={() => void handleSwipeAction('like')}
+            onUndo={handleUndo}
+            onOpenFull={(id) => (navigation as any).navigate('RoommateGroupDetail', { groupId: id })}
+            mutual={mutualNow}
+            onJoin={() => void handleRequestToJoin(currentGroup)}
+            detailGroup={savedGroupDetail ? savedGroupModel : null}
+            onCloseExternalDetail={() => setSavedGroupDetail(null)}
+            externalActions={savedGroupDetail ? {
+              liked: likedGroupIds.has(savedGroupDetail.id),
+              onLike: () => void handleLikeGroup(savedGroupDetail),
+            } : null}
+          />
+        </ScrollView>
       );
     }
 
@@ -1466,7 +1470,7 @@ export const GroupsScreen = () => {
         {renderTabContent()}
       </View>
 
-      {showLikedNotification ? (
+      {false && showLikedNotification ? (
         <View style={styles.likedToast}>
           <Feather name="heart" size={16} color="#fff" />
           <Text style={styles.likedToastText}>
@@ -1759,7 +1763,7 @@ export const GroupsScreen = () => {
         userName={reportMemberTarget?.name || 'User'}
         type="user"
         onReport={async (reason) => {
-          try { if (reportMemberTarget) await reportUser(user!.id, reportMemberTarget.id, reason); } catch {}
+          if (!(reportMemberTarget)) throw new Error('Sign in and pick what you are reporting, then try again.'); await reportUser(user!.id, reportMemberTarget.id, reason);
         }}
         onBlock={async () => {
           try {
@@ -1789,6 +1793,10 @@ export const GroupsScreen = () => {
           },
         } : undefined}
       />
+        {activeTab === 'discover' ? (
+          <DeckShortlistUI state={groupShortlist} entries={groupShortlistEntries} testIDPrefix="renter-groups"
+            empty="Save groups you want to come back to. Tap the bookmark on any card." />
+        ) : null}
     </View>
     </KeyboardAvoidingView>
   );

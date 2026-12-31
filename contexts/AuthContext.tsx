@@ -16,6 +16,7 @@ import { Alert, AppState, AppStateStatus, Linking, Platform } from 'react-native
 import { parseNativeRecoveryLink, resolveNativeRecoveryLink, exchangePkceCodeWithoutSaving, requestNativePasswordReset, revokeUnusedRecoverySession } from '../utils/nativePasswordRecovery';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../utils/storage';
+import { reportUser as moderationReportUser } from '../services/moderationService';
 import { getDailyColdMessageLimit, getDailyColdMessageCount } from '../utils/messagingUtils';
 import { User, Notification, TeamMember } from '../types/models';
 import { supabase, isSupabaseConfigured, consumeInitialPasswordRecovery } from '../lib/supabase';
@@ -2720,8 +2721,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const reportUserAction = async (reportedUserId: string, reason: string) => {
-    if (!user) return;
-    await StorageService.reportUser(user.id, reportedUserId, reason);
+    if (!user) throw new Error('Sign in to report.');
+    // Reports must reach public.reports so they show in the admin Moderation queue. This used to write only to
+    // on-device storage, so native roommate and chat reports never reached moderators.
+    await moderationReportUser(user.id, reportedUserId, reason);
+    await StorageService.reportUser(user.id, reportedUserId, reason).catch(() => {});
     const updatedReportedUsers = [...(user.reportedUsers || []), { userId: reportedUserId, reason, reportedAt: new Date().toISOString() }];
     const updatedUser: User = { ...user, reportedUsers: updatedReportedUsers };
     await StorageService.setCurrentUser(updatedUser);

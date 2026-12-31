@@ -53,6 +53,7 @@ export interface SuperMessageComposerProps {
   chargingEnabled?: boolean;
   onSent?: (result: SendSuperMessageResult) => void;
   onOpenPlans?: () => void;
+  openPacksWhenNoCredits?: boolean;
 }
 
 const CORAL = '#FF5A4A';
@@ -77,6 +78,7 @@ export function SuperMessageComposerModal({
   chargingEnabled: chargingProp,
   onSent,
   onOpenPlans,
+  openPacksWhenNoCredits = false,
 }: SuperMessageComposerProps) {
   const { width } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && width >= 768;
@@ -107,7 +109,13 @@ export function SuperMessageComposerModal({
     setLoadingBalance(true);
     getMySuperMessageBalance()
       .then((b) => {
-        if (!cancelled) setBalance(b);
+        if (cancelled) return;
+        setBalance(b);
+        if (openPacksWhenNoCredits && b) {
+          const canCharge = (chargingProp ?? b.chargingEnabled ?? false) === true && b.chargingEnabled === true;
+          const dailyLeft = b.dailyRemaining ?? SUPER_MESSAGE_DAILY_LIMIT;
+          if (dailyLeft > 0 && canCharge && (b.totalRemaining ?? 0) <= 0) setSubView('packs');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingBalance(false);

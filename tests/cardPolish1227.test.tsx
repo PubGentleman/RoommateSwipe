@@ -117,7 +117,8 @@ describe('multi-photo carousel', () => {
     expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('<CardPhotoCarousel');
     expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('photos: normalizeCardPhotos(photos');
     for (const f of ['screens/web/WebExploreScreen.tsx', 'components/MarketplaceGridCard.tsx', 'screens/renter/ExploreScreen.tsx']) expect(read(f), f).toContain('<A1ApartmentCard');
-    expect(read('screens/renter/RoommatesScreen.tsx')).toContain('native-roommate-photo-count');
+    expect(read('screens/renter/RoommatesScreen.tsx')).toContain('<SharedRoommateCard');
+    expect(read('components/deck/UnifiedCards.tsx')).toContain('index + 1}/{photos.length');
   });
 });
 

@@ -70,7 +70,8 @@ describe('host group detail member pills', () => {
     expect(modal).toContain("<HostScorePill label={memberLabel}");
   });
   it('keeps the group card badge and routes both pills through the one shared component', () => {
-    expect(deck).toContain('<HostScorePill label={currentScoreLabel} testID="host-group-score-badge" />');
+    expect(deck).toContain('matchLabel={currentScoreLabel || undefined}');
+    expect(deck).toContain('testID="host-group-detail-average-pill"');
     expect(pill).toContain('export const HOST_SCORE_PILL');
     // Designer spec host-score-pill-1229: neutral white / #111 overlay chip, never coral.
     expect(pill).toContain("overlayBg: '#FFFFFF'");
