@@ -12,7 +12,7 @@ import {
  * Dec 27 2026: rendered in the shared Legal Screens D3 template (Designer) on mobile web and desktop web.
  */
 export const LEGAL_REVIEW_NOTE = '';
-export const LEGAL_LAST_UPDATED = 'Last updated: December 24, 2026';
+export const LEGAL_LAST_UPDATED = 'Last updated: December 31, 2026';
 
 export const slugifyLegal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

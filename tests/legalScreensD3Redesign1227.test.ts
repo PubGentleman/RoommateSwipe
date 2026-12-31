@@ -155,7 +155,7 @@ describe('100% verbatim legal copy parity with origin/main 7acac010', () => {
   ];
   for (const [now, base] of pairs) {
     it(now + ' keeps every legal text node from ' + BASE + ', in order', () => {
-      const before = legalCopy(baseRead(base));
+      const before = legalCopy(baseRead(base)).map((t) => (now === N_TERMS || now === N_PRIVACY) && t === 'Last Updated: December 24, 2026' ? 'Last Updated: December 31, 2026' : t);
       const afterSrc = norm(read(now));
       expect(before.length).toBeGreaterThan(15);
       // Ordered subsequence check on the normalized current source.
@@ -177,10 +177,10 @@ describe('100% verbatim legal copy parity with origin/main 7acac010', () => {
     }
   });
   it('web date line and native date lines stay verbatim, and shared copy constants only add the approved Super message notice', () => {
-    expect(read(WEB_LAYOUT)).toContain("export const LEGAL_LAST_UPDATED = 'Last updated: December 24, 2026';");
+    expect(read(WEB_LAYOUT)).toContain("export const LEGAL_LAST_UPDATED = 'Last updated: December 31, 2026';");
     expect(read(WEB_LAYOUT)).toContain("export const LEGAL_REVIEW_NOTE = '';");
-    expect(read(N_TERMS)).toContain('Last Updated: December 24, 2026');
-    expect(read(N_PRIVACY)).toContain('Last Updated: December 24, 2026');
+    expect(read(N_TERMS)).toContain('Last Updated: December 31, 2026');
+    expect(read(N_PRIVACY)).toContain('Last Updated: December 31, 2026');
     const deletion = read('constants/deletionCopy.ts');
     const notice = "const SUPER_MSG_END = 'Unused Super messages end when you delete your account.';";
     expect(deletion).toContain(notice);

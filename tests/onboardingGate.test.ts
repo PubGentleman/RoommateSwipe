@@ -203,7 +203,7 @@ describe('Privacy page (draft) carries the birthday sentence and stays a draft',
     expect(layout).not.toContain('pending attorney review');
     expect(layout).not.toContain('#FFF4E5');
     expect(page).toContain('LEGAL_LAST_UPDATED');
-    expect(layout).toContain("'Last updated: December 24, 2026'");
+    expect(layout).toContain("'Last updated: December 31, 2026'");
     expect(page).not.toMatch(/reviewed by|attorney[- ]approved|approved by counsel/i);
   });
 });

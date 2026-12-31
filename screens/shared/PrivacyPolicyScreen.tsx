@@ -26,7 +26,7 @@ export default function PrivacyPolicyScreen() {
   if (Platform.OS === 'web') return <WebPrivacyPolicyScreen />;
 
   return (
-    <LegalD3Page doc="privacy" title="Privacy Policy" date="Last Updated: December 24, 2026" toc={TOC}>
+    <LegalD3Page doc="privacy" title="Privacy Policy" date="Last Updated: December 31, 2026" toc={TOC}>
       <LegalP style={{ marginTop: 18 }}>
         Rhome provides a roommate-matching, housing-connection, and profile-based discovery platform. This Privacy Policy explains how we collect, use, disclose, and protect your information when you use our website, mobile app, and services.
       </LegalP>

@@ -66,7 +66,7 @@ describe('Pi profiles upcoming policy text (Legal EDITED.md, effective Jan 13 20
         .filter((t) => !t.startsWith('Upcoming update') && !t.startsWith('The Privacy Policy above'));
       expect(got, f).toEqual(want);
       // current policy stays: the upcoming block comes after the current content and before Contact
-      expect(html.indexOf('Last updated: December 24, 2026'), f).toBeLessThan(html.indexOf('pi-profiles-upcoming'));
+      expect(html.indexOf('Last updated: December 31, 2026'), f).toBeLessThan(html.indexOf('pi-profiles-upcoming'));
       expect(html.indexOf('pi-profiles-upcoming'), f).toBeLessThan(html.indexOf('<h2>Contact</h2>'));
     }
   });

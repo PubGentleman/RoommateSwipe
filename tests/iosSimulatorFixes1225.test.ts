@@ -158,14 +158,14 @@ describe('4. accept_agent_offers defaults OFF', () => {
 });
 
 describe('5. Native legal dates', () => {
-  it('Privacy Policy says December 24, 2026 and keeps the xAI wording', () => {
+  it('Privacy Policy says December 31, 2026 and keeps the xAI wording', () => {
     const src = read('screens/shared/PrivacyPolicyScreen.tsx');
-    expect(src).toContain('Last Updated: December 24, 2026');
+    expect(src).toContain('Last Updated: December 31, 2026');
     expect(src).not.toContain('November 23, 2025');
     expect(src).toMatch(/Zero Data Retention/);
   });
-  it('Terms shows Last Updated: December 24, 2026', () => {
-    expect(read('screens/shared/TermsOfServiceScreen.tsx')).toContain('Last Updated: December 24, 2026');
+  it('Terms shows Last Updated: December 31, 2026', () => {
+    expect(read('screens/shared/TermsOfServiceScreen.tsx')).toContain('Last Updated: December 31, 2026');
     expect(read('utils/legalConsent.ts')).toContain("TERMS_VERSION = '2026-12-24'");
   });
 });
