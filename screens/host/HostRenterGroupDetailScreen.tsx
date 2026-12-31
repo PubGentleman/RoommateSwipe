@@ -456,7 +456,7 @@ export const HostRenterGroupDetailScreen = () => {
         userName={reportMemberTarget?.name || 'User'}
         type="user"
         onReport={async (reason) => {
-          try { if (reportMemberTarget) await reportUser(user!.id, reportMemberTarget.id, reason); } catch {}
+          if (!(reportMemberTarget)) throw new Error('Sign in and pick what you are reporting, then try again.'); await reportUser(user!.id, reportMemberTarget.id, reason);
         }}
         onBlock={async () => {
           try {

@@ -120,9 +120,11 @@ describe('CTO-129 Part A: Pass 15 bugs', () => {
   it('Explore Rooms unifies FitReasonLine score with FitWithHostRow and exposes Price/Newest sort', () => {
     const src = read('screens/web/WebExploreScreen.tsx');
     expect(src).toContain('unifiedScore');
-    expect(src).toContain("key: 'price_asc'");
-    expect(src).toContain("key: 'price_desc'");
-    expect(src).toContain("key: 'default'");
+    // DES-66: one Sort dropdown (Fit / Newest / Price low-high / Price high-low) replaces the sort chips.
+    const layout = read('components/web/DiscoverPlacesLayout.tsx');
+    expect(layout).toContain("key: 'price_asc'");
+    expect(layout).toContain("key: 'price_desc'");
+    expect(src).toContain("setSortMode(k === 'newest' ? 'default' : k)");
   });
 
   it("Host Roommates uses one host-safe match score for the card and sorting", () => {
