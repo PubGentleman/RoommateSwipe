@@ -110,14 +110,53 @@ export function B3Sub({ children, style, color }: { children: React.ReactNode; s
   return <Text style={[{ fontSize: 14, lineHeight: 20, color: color ?? B3.ink2 }, FONT_BODY, style]}>{children}</Text>;
 }
 
+function B3WrappingPill({ label, bg, tone, style, testID }: { label: string; bg: string; tone: 'tint' | 'coral' | 'white'; style?: ViewStyle; testID?: string }) {
+  const [available, setAvailable] = React.useState(0);
+  const [natural, setNatural] = React.useState(0);
+  const separator = label.indexOf(' · ');
+  const first = separator >= 0 ? label.slice(0, separator) : label;
+  const second = separator >= 0 ? label.slice(separator + 3) : '';
+  const wrapped = separator >= 0 && available > 0 && natural > 0 && natural + 24 > available;
+  const textStyle = [{ fontSize: 14, lineHeight: 18, fontWeight: '700' as const, color: B3.ink, textAlign: 'center' as const, flexShrink: 0 }, FONT_BODY];
+  const webText = Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as any) : null;
+  return (
+    <View
+      style={[{ alignSelf: 'stretch', alignItems: 'center', maxWidth: '100%' }, style ? { marginTop: style.marginTop, marginBottom: style.marginBottom } : null]}
+      onLayout={(e) => setAvailable(e.nativeEvent.layout.width)}
+    >
+      <View
+        testID={testID}
+        style={{ minHeight: 32, maxWidth: '100%', alignSelf: 'center', flexShrink: 1, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: bg, flexDirection: wrapped ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', ...(tone === 'white' ? { borderWidth: 1, borderColor: B3.line } : null) }}
+      >
+        {separator >= 0 ? (
+          <>
+            <Text numberOfLines={1} style={[textStyle, webText]}>{first}</Text>
+            {!wrapped ? <Text style={[textStyle, { paddingHorizontal: 4 }, webText]}>·</Text> : null}
+            <Text numberOfLines={1} style={[textStyle, webText]}>{second}</Text>
+          </>
+        ) : <Text style={textStyle}>{label}</Text>}
+      </View>
+      <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden' }}>
+        <View style={{ flexDirection: 'row', width: 1000 }}>
+          <View style={{ flexDirection: 'row', alignSelf: 'flex-start', flexShrink: 0 }} onLayout={(e) => setNatural(e.nativeEvent.layout.width)}>
+            <Text numberOfLines={1} style={[textStyle, webText]}>{first}</Text>
+            {separator >= 0 ? (
+              <>
+                <Text style={[textStyle, { paddingHorizontal: 4 }, webText]}>·</Text>
+                <Text numberOfLines={1} style={[textStyle, webText]}>{second}</Text>
+              </>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function B3Pill({ label, tone = 'tint', style, testID, wrap = false }: { label: string; tone?: 'tint' | 'coral' | 'white'; style?: ViewStyle; testID?: string; wrap?: boolean }) {
   const bg = tone === 'coral' ? B3.coral : tone === 'white' ? B3.surface : B3.tint;
   if (wrap) {
-    return (
-      <View testID={testID} style={[{ minHeight: 32, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: bg, alignSelf: 'center', flexShrink: 1, alignItems: 'center', justifyContent: 'center', ...(tone === 'white' ? { borderWidth: 1, borderColor: B3.line } : null) }, style]}>
-        <Text style={[{ fontSize: 14, lineHeight: 18, fontWeight: '700', color: B3.ink, textAlign: 'center', maxWidth: '100%' }, FONT_BODY, Platform.OS === 'web' ? ({ whiteSpace: 'normal', textWrap: 'balance' } as any) : null]}>{label}</Text>
-      </View>
-    );
+    return <B3WrappingPill label={label} bg={bg} tone={tone} style={style} testID={testID} />;
   }
   return (
     <View testID={testID} style={[{ height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: bg, alignSelf: 'flex-start', flexShrink: 0, justifyContent: 'center', ...(tone === 'white' ? { borderWidth: 1, borderColor: B3.line } : null) }, style]}>
