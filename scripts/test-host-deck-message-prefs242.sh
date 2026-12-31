@@ -5,7 +5,7 @@ PGBIN=/usr/lib/postgresql/17/bin
 DIR=$(mktemp -d /tmp/cto242-prefs-XXXX)
 PORT=55442
 W=$(cd "$(dirname "$0")/.." && pwd)
-[ -f "$W/tests/fixtures/sweep1230ProductionSchema.sql" ] || W=/workspace/cto242-sweep-fixes/web
+if [ -n "${PGBIN_OVERRIDE:-}" ]; then PGBIN="$PGBIN_OVERRIDE"; fi
 $PGBIN/initdb -D $DIR/data -U postgres -A trust --no-locale -E UTF8 >/dev/null
 $PGBIN/pg_ctl -D $DIR/data -l $DIR/log -o "-k $DIR -p $PORT -c listen_addresses='' -c fsync=off" -w start >/dev/null
 trap '$PGBIN/pg_ctl -D $DIR/data -m immediate -w stop >/dev/null; rm -rf $DIR' EXIT
