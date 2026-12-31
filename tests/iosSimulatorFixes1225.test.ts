@@ -184,7 +184,7 @@ describe('7. Pricing renter subtitle', () => {
     const src = read('screens/web/marketing/WebPricingScreen.tsx');
     // Dec 27 2026: the single renter card became three renter cards; the beta note now sits under the grid.
     expect(src).toContain('Paid upgrades are turned off during beta.');
-    expect(src).toContain('sub="Free during beta · Coming soon"');
+    expect(src).toContain('sub="Coming soon"');
     expect(src).not.toContain('sub="Optional paid upgrades are available"');
   });
 });
