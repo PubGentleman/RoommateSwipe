@@ -1,3 +1,4 @@
+import { SharedThreadHeader } from './SharedThread';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useVerificationStatus } from '../../hooks/useVerificationStatuses';
@@ -54,32 +55,18 @@ export function NativeThreadHeader({
 
   const sub = { fontSize: 14, lineHeight: 20, color: M3.secondary };
   return (
-    <View testID="chat-header" style={{ backgroundColor: '#FFFFFF', paddingTop: topInset, borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: showListing ? 56 : 64, paddingHorizontal: 8 }}>
-        <IconButton icon="chevron-left" label="Back" testID="chat-back" onPress={() => navigation.goBack()} />
-        <Pressable
-          onPress={openProfile}
-          accessibilityRole="button"
-          accessibilityLabel={isGroup ? 'View group info: ' + name : 'View profile of ' + name}
-          testID="chat-view-profile"
-          style={{ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
-        >
-          <MessagesAvatar uri={photo} name={name} size={36} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: 17, fontWeight: '700', color: M3.ink, flexShrink: 1 }}>{name}</Text>
-              <VerifiedIcon verified={!isGroup && isVerifiedStatus(verification as any)} />
-            </View>
+    <SharedThreadHeader
+  name={name}
+  avatarUrl={photo}
+  verified={!!(!isGroup && isVerifiedStatus(verification as any))}
+  subtitle={<>
             {!showListing ? <Text numberOfLines={1} ellipsizeMode="tail" style={sub}>{subtitle}</Text> : null}
-          </View>
-        </Pressable>
-        <PiPill onPress={onPi} />
-        <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" onPress={onMore} />
-      </View>
+          
+
       {!isGroup ? (
         <ThreadContextLines
-          mode="stack"
-          indent={100}
+          mode="desktop"
+          subRow={false}
           listingText={showListing ? 'Listing: ' + (listingTitle || 'View listing') : null}
           onListingPress={showListing ? () => {
             const tabNav = navigation.getParent?.() || navigation;
@@ -90,6 +77,19 @@ export function NativeThreadHeader({
           renterId={otherUser?.id || null}
         />
       ) : null}
-    </View>
+    
+</>}
+  onProfile={openProfile}
+  profileLabel={isGroup ? 'View group info: ' + name : 'View profile of ' + name}
+  showBack={true}
+  onBack={() => navigation.goBack()}
+  backTestID={"chat-back"}
+  onPi={onPi}
+  onMenu={onMore}
+  menuLabel={MC.MSG_MORE_A11Y}
+  menuTestID={"chat-more-options"}
+  topInset={topInset}
+/>
+
   );
 }
