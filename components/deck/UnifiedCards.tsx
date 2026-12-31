@@ -190,7 +190,8 @@ function CardDetails(p: SharedCardCommon & {
     lineHeight: tightest ? 16 : 18,
     includeFontPadding: false,
   } : null;
-  const separator = <Text style={[st.metaText, metaStyle, { color: '#5F6368' }]} aria-hidden>·</Text>;
+  const renterGroupMeta = mobile && !!p.group && p.role === 'renter' && viewportHeight >= 667 && viewportHeight < 800;
+  const separator = <Text style={[st.metaText, metaStyle, renterGroupMeta && { fontSize: 14, lineHeight: 18 }, { color: '#5F6368' }]} aria-hidden>·</Text>;
 
   if (mobile) {
     return (
@@ -207,22 +208,22 @@ function CardDetails(p: SharedCardCommon & {
                 testID={p.testID + '-price'}>{p.budget}</Text>
             ) : null}
           </View>
-          <View style={[st.meta, { flexWrap: 'nowrap', columnGap: p.group ? (narrowCard ? 2 : 3) : 5, rowGap: 0, minWidth: 0 }]} testID={p.testID + '-meta'}>
+          <View style={[st.meta, { flexWrap: renterGroupMeta ? 'wrap' : 'nowrap', columnGap: p.group ? (narrowCard ? 2 : 3) : 5, rowGap: 0, minWidth: 0 }]} testID={p.testID + '-meta'}>
             <DeckMetaGenderContext.Provider value={!!(moveIn || p.location)}>{gender}</DeckMetaGenderContext.Provider>
             {moveIn ? (p.group ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1, minWidth: 0 }} accessible accessibilityLabel={moveIn}>
                 <Feather name="calendar" size={narrowCard ? 11 : 12} color="#4B5563" />
-                <Text style={[st.metaText, metaStyle, { fontSize: narrowCard ? 11 : 12, flexShrink: 1 }]} numberOfLines={1}>
+                <Text style={[st.metaText, metaStyle, { fontSize: renterGroupMeta ? 14 : narrowCard ? 11 : 12, flexShrink: 1 }, renterGroupMeta && { lineHeight: 18 }]} numberOfLines={renterGroupMeta ? 2 : 1}>
                   {moveIn.replace(/^move-in\s*/i, '').replace(/^([A-Za-z]{3,9}\s+\d{1,2}),?\s+\d{4}$/, '$1')}
                 </Text>
               </View>
             ) : <Text style={[st.metaText, metaStyle, { flexShrink: 1 }]} numberOfLines={1}>{moveIn}</Text>) : null}
             {moveIn && p.location ? separator : null}
-            {p.location ? <Text style={[st.metaText, metaStyle, p.group && { fontSize: narrowCard ? 11 : 12 }, { flexShrink: 0.1, minWidth: 0 }]} numberOfLines={1} testID={p.testID + '-area'}>{p.location}</Text> : null}
+            {p.location ? <Text style={[st.metaText, metaStyle, p.group && { fontSize: renterGroupMeta ? 14 : narrowCard ? 11 : 12 }, renterGroupMeta && { lineHeight: 18, maxWidth: '100%' }, { flexShrink: 0.1, minWidth: 0 }]} numberOfLines={renterGroupMeta ? 2 : 1} testID={p.testID + '-area'}>{p.location}</Text> : null}
             {mobile && React.isValidElement(p.side) ? React.cloneElement(p.side as React.ReactElement<any>, {
               style: [st.spot, { flexShrink: 0, paddingHorizontal: narrowCard ? 4 : 6 }],
               children: React.isValidElement((p.side as any).props.children)
-                ? React.cloneElement((p.side as any).props.children, { style: [st.openText, { fontSize: narrowCard ? 11 : 12, lineHeight: 16 }] })
+                ? React.cloneElement((p.side as any).props.children, { style: [st.openText, { fontSize: renterGroupMeta ? 14 : narrowCard ? 11 : 12, lineHeight: renterGroupMeta ? 18 : 16 }] })
                 : (p.side as any).props.children,
             }) : p.side}
           </View>
