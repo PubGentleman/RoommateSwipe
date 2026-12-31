@@ -52,10 +52,15 @@ describe('report reuses the existing reports flow', () => {
 });
 
 describe('every web chat screen shows the banner; report access exists on each', () => {
-  const screens = ['screens/web/WebChatScreen.tsx', 'screens/web/WebMessagesScreen.tsx', 'screens/web/agent/WebAgentChatScreen.tsx', 'screens/web/company/WebCompanyMessagesScreen.tsx'];
+  const screens = ['screens/web/agent/WebAgentChatScreen.tsx', 'screens/web/company/WebCompanyMessagesScreen.tsx'];
   for (const f of screens) {
     it(`${f} has the safe-chat banner`, () => {
       expect(strip(read(f))).toMatch(/<WebSafeChatBanner conversationId=/);
+    });
+  }
+  for (const f of ['screens/web/WebChatScreen.tsx', 'screens/web/WebMessagesScreen.tsx']) {
+    it(f + ' omits the safe-chat banner (Batch 4 thread spec)', () => {
+      expect(strip(read(f))).not.toMatch(/<WebSafeChatBanner conversationId=/);
     });
   }
   it('renter web chats keep their existing Report or block button and sheet', () => {
