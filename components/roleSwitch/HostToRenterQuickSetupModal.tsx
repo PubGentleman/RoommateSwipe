@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { B1, D3Button, D3Card, D3ErrorBanner, focusRingWeb } from '../d3/batch1Tokens';
-import { updateProfile, updateUser } from '../../services/profileService';
 import { setMyHostSetup } from '../../services/accountSetupService';
 
 export const NYC_QUICK_AREAS = [
@@ -100,6 +99,8 @@ export function HostToRenterQuickSetupModal({
     setError(null);
     try {
       // Write renter profile strictly through existing services; abort before switching if server fails.
+      // Imported on demand so the sidebar drawer can host this modal without pulling Sentry/react-native into web tests.
+      const { updateProfile, updateUser } = await import('../../services/profileService');
       await updateProfile(userId, {
         budget_min: minNum,
         budget_max: maxNum,

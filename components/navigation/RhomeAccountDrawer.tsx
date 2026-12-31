@@ -25,7 +25,6 @@ import { resolveAppRole } from '../../utils/roleAccess';
 import { getUnreadCount } from '../../services/notificationService';
 import { countApartmentUpdates, subscribeApartmentUpdates } from '../../services/apartmentUpdatesService';
 import { loadHostWeek } from '../../services/sidebarService';
-import { getMyProfile } from '../../services/profileService';
 import { hasRenterQuickProfile } from '../../utils/batch1Helpers';
 import { HostToRenterQuickSetupModal } from '../roleSwitch/HostToRenterQuickSetupModal';
 
@@ -446,6 +445,8 @@ export function RhomeSidebarContent({
       let profile: any = null;
       let loaded = false;
       try {
+        // Loaded on demand: a static import pulls errorLogger -> Sentry -> real react-native into web test suites.
+        const { getMyProfile } = await import('../../services/profileService');
         const me = await getMyProfile(user.id);
         profile = me?.profile ?? null;
         loaded = true;
