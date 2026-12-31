@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Platform } from 'react-native';
+import { View, Text, Platform, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { requestWebPasswordReset } from '../../utils/webPasswordReset';
 import { updateProfile } from '../../services/profileService';
-import { DELETION_COPY } from '../../constants/deletionCopy';
+import { DELETION_COPY, deleteConfirmText } from '../../constants/deletionCopy';
 import { getMySuperMessageBalance, setAcceptSuperMessages } from '../../services/superMessageService';
 import { getBlockedUsers } from '../../services/moderationService';
 import { getMyReports } from '../../services/moderationService';
@@ -33,6 +33,19 @@ export default function PrivacyBlockingScreen() {
   const [reportCount, setReportCount] = useState<number | null>(null);
   const [mfaOn, setMfaOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const show = (title: string, message: string) => {
+    if (isWeb) notify(message);
+    else Alert.alert(title, message);
+  };
+  const confirm = (title: string, message: string, destructive = false): Promise<boolean> => {
+    if (isWeb) return confirmAction(message);
+    return new Promise<boolean>((resolve) => Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: title, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
+    ], { onDismiss: () => resolve(false) }));
+  };
 
   useEffect(() => {
     AsyncStorage.getItem(PI_SUMMARY_CHOICE_KEY).then((v) => setPiAllow(v === 'allow')).catch(() => undefined);
@@ -56,7 +69,7 @@ export default function PrivacyBlockingScreen() {
     setReceiveSuper(v);
     setSuperBusy(true);
     try { await setAcceptSuperMessages(v); notify(v ? 'You can now receive Super messages.' : "You won't receive new Super messages."); }
-    catch (e: any) { setReceiveSuper(!v); notify(e?.message || 'Could not update Super message preference.'); }
+    catch (e: any) { setReceiveSuper(!v); show('Privacy & blocking', e?.message || 'Could not update Super message preference.'); }
     finally { setSuperBusy(false); }
   };
 
@@ -65,34 +78,42 @@ export default function PrivacyBlockingScreen() {
       if (!(await confirmAction('Send a password reset link to ' + user.email + '?'))) return;
       const redirectTo = typeof window !== 'undefined' ? window.location.origin + '/auth/new-password' : undefined;
       requestWebPasswordReset(supabase.auth, user.email, redirectTo ? { redirectTo } : undefined).then(({ error }: any) => {
-        if (error) notify('Error: ' + error.message); else go('WebResetEmailSent', 'ForgotPassword');
+        if (error) show('Privacy & blocking', 'Error: ' + error.message); else go('WebResetEmailSent', 'ForgotPassword');
       });
     } else go('WebForgotPassword', 'ForgotPassword');
   };
   const onSignOutOthers = async () => {
-    if (isWeb && !(await confirmAction('Sign out of all other devices?'))) return;
+    if (!(await confirm('Sign out other devices', 'Sign out of all other devices?'))) return;
     try {
       const { error } = await supabase.auth.signOut({ scope: 'others' });
-      notify(error ? (error.message || 'Could not sign out other devices.') : 'Signed out of other sessions');
-    } catch (e: any) { notify(e?.message || 'Could not sign out other devices.'); }
+      show('Privacy & blocking', error ? (error.message || 'Could not sign out other devices.') : 'Signed out of other sessions');
+    } catch (e: any) { show('Privacy & blocking', e?.message || 'Could not sign out other devices.'); }
   };
   const onPause = async () => {
-    if (!user) { notify('Please log in'); return; }
-    if (isWeb && !(await confirmAction('Pause your account? Your profile will be hidden from search and matches until you reactivate.'))) return;
+    if (!user) { show('Privacy & blocking', 'Please log in'); return; }
+    if (!(await confirm('Pause account', 'Pause your account? Your profile will be hidden from search and matches until you reactivate.'))) return;
     setBusy(true);
-    try { await updateProfile(user.id, { search_paused: true, search_paused_at: new Date().toISOString() } as any); notify('Account paused. You can reactivate from Settings any time.'); }
-    catch (e: any) { notify(e?.message || 'Could not pause account'); }
+    try { await updateProfile(user.id, { search_paused: true, search_paused_at: new Date().toISOString() } as any); show('Privacy & blocking', 'Account paused. You can reactivate from Settings any time.'); }
+    catch (e: any) { show('Privacy & blocking', e?.message || 'Could not pause account'); }
     finally { setBusy(false); }
   };
   const onDelete = async () => {
-    if (isWeb && !(await confirmAction(DELETION_COPY.confirmMessage))) return;
+    if (busy) return;
+    const ok = isWeb
+      ? await confirmAction(DELETION_COPY.confirmMessage)
+      : await confirm('Delete account', deleteConfirmText(Platform.OS, 'modalBody'), true);
+    if (!ok) return;
+    setActionError(null);
     setBusy(true);
     try {
       await softDeleteAccount();
       const notice = storeAccountDeletedNotice();
-      notify(notice);
+      if (isWeb) notify(notice);
       finishAccountDeletion(() => { navigation.navigate('Login' as any, { deletedNotice: notice }); });
-    } catch (e: any) { notify(e?.message || 'Could not delete account. Your account was not deleted.'); }
+    } catch (e: any) {
+      const msg = e?.message || 'Could not delete account. Your account was not deleted.';
+      setActionError(msg);
+    }
     finally { setBusy(false); }
   };
 
@@ -122,6 +143,7 @@ export default function PrivacyBlockingScreen() {
       </B8Grid>
       <B8Card title="Account controls" testID="privacy-account-controls">
         <B8LinkRow title="Pause my account" sub="Hide your profile temporarily. Reactivate any time." action={busy ? '…' : 'Pause'} onPress={onPause} testID="privacy-pause" />
+        {actionError ? <Text accessibilityRole="alert" testID="privacy-delete-error" style={{ color: '#B91C1C', fontSize: 14, paddingVertical: 8 }}>{actionError}</Text> : null}
         <B8LinkRow title="Delete my account" sub="Hides your profile now; sign in within 30 days to restore it." action={busy ? '…' : 'Delete'} destructive onPress={onDelete} testID="privacy-delete" last />
       </B8Card>
       <B8Text muted style={{ textAlign: 'center' }}>Questions? Read our privacy policy or contact us.</B8Text>
