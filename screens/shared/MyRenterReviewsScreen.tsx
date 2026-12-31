@@ -346,7 +346,7 @@ export const MyRenterReviewsScreen: React.FC = () => {
 <Text style={[styles.reviewCountText, { flexShrink: 1, maxWidth: 150 }]} testID="reviews-not-enough">Not enough reviews for an average yet.</Text>
 )}
                     <View>
-                      {renderStars(Math.round(summary.averageRating || 0), 18)}
+                      {summary.reviewCount >= 3 ? renderStars(Math.round(summary.averageRating || 0), 18) : null}
                       <Text style={styles.reviewCountText}>
                         {summary.reviewCount} review{summary.reviewCount !== 1 ? 's' : ''}
                       </Text>
@@ -613,7 +613,7 @@ export const MyRenterReviewsScreen: React.FC = () => {
                                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
                                 >
                                   <Feather name="flag" size={12} color={theme.textFaint} />
-                                  <Text style={[styles.actionBtnText, { fontSize: 11 }]}>Report</Text>
+                                  <Text style={[styles.actionBtnText, { fontSize: 14 }]}>Report</Text>
                                 </Pressable>
                               </View>
                               <Text style={styles.replyBoxText}>{r.host_reply}</Text>
@@ -673,20 +673,20 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 9 },
   tabActive: { backgroundColor: theme.background },
-  tabText: { fontSize: 13, fontWeight: '600', color: theme.textMuted },
+  tabText: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
   tabTextActive: { color: ACCENT },
 
   summaryCard: { backgroundColor: theme.borderFaint, borderRadius: 16, padding: 18, marginBottom: 16 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   avgRating: { fontSize: 40, fontWeight: '800', color: theme.text },
-  reviewCountText: { fontSize: 13, color: theme.textMuted, marginTop: 4 },
+  reviewCountText: { fontSize: 14, color: theme.textMuted, marginTop: 4 },
 
   emptyCard: {
     backgroundColor: theme.borderFaint, borderRadius: 16, padding: 28,
     alignItems: 'center', gap: 6, marginBottom: 16,
   },
   emptyText: { fontSize: 15, fontWeight: '700', color: theme.text },
-  emptySubtext: { fontSize: 13, color: theme.textMuted, textAlign: 'center' },
+  emptySubtext: { fontSize: 14, color: theme.textMuted, textAlign: 'center' },
 
   reviewCard: { backgroundColor: theme.borderFaint, borderRadius: 14, padding: 16, marginBottom: 12 },
   reviewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
@@ -696,7 +696,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   },
   avatarInitial: { fontSize: 14, fontWeight: '700', color: ACCENT },
   reviewerName: { fontSize: 15, fontWeight: '600', color: theme.text },
-  reviewDate: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
+  reviewDate: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
   reviewText: { fontSize: 14, color: theme.text, lineHeight: 20, marginBottom: 10 },
 
   tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
@@ -704,19 +704,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
     backgroundColor: 'rgba(62,207,142,0.12)', borderWidth: 1, borderColor: 'rgba(62,207,142,0.2)',
   },
-  tagPillText: { fontSize: 12, color: ACCENT },
+  tagPillText: { fontSize: 14, color: ACCENT },
 
   replyBox: {
     marginTop: 4, padding: 12, borderRadius: 10,
     backgroundColor: 'rgba(62,207,142,0.08)', borderLeftWidth: 3, borderLeftColor: ACCENT,
     marginBottom: 10,
   },
-  replyLabel: { fontSize: 12, fontWeight: '700', color: ACCENT, marginBottom: 4 },
-  replyBoxText: { fontSize: 13, color: theme.text, lineHeight: 18 },
+  replyLabel: { fontSize: 14, fontWeight: '700', color: ACCENT, marginBottom: 4 },
+  replyBoxText: { fontSize: 14, color: theme.text, lineHeight: 18 },
 
   actionsRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 6 },
   actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  actionBtnText: { fontSize: 13, color: theme.textFaint, fontWeight: '500' },
+  actionBtnText: { fontSize: 14, color: theme.textFaint, fontWeight: '500' },
 
   replyInputWrap: { marginTop: 10 },
   input: {
@@ -731,7 +731,7 @@ const createStyles = (theme: any) => StyleSheet.create({
 
   eligibleCard: { backgroundColor: theme.borderFaint, borderRadius: 16, padding: 16, marginBottom: 16 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: theme.text, marginBottom: 4 },
-  sectionSub: { fontSize: 13, color: theme.textMuted, marginBottom: 12, lineHeight: 18 },
+  sectionSub: { fontSize: 14, color: theme.textMuted, marginBottom: 12, lineHeight: 18 },
   eligibleRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingVertical: 10,
@@ -741,14 +741,14 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999,
     backgroundColor: 'rgba(62,207,142,0.15)',
   },
-  basisBadgeText: { fontSize: 10, fontWeight: '700', color: ACCENT, letterSpacing: 0.3 },
+  basisBadgeText: { fontSize: 14, fontWeight: '700', color: ACCENT, letterSpacing: 0.3 },
   smallBtn: {
     backgroundColor: ACCENT, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9,
   },
   smallBtnOutline: {
     backgroundColor: 'transparent', borderWidth: 1, borderColor: ACCENT,
   },
-  smallBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  smallBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
 
   composer: {
     marginTop: 14, padding: 14, borderRadius: 12,
@@ -762,5 +762,5 @@ const createStyles = (theme: any) => StyleSheet.create({
   tagChipActive: {
     borderColor: ACCENT, backgroundColor: 'rgba(62,207,142,0.12)',
   },
-  tagChipText: { fontSize: 12, fontWeight: '600', color: theme.textMuted },
+  tagChipText: { fontSize: 14, fontWeight: '600', color: theme.textMuted },
 });

@@ -220,7 +220,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
 <Text style={[styles.reviewCountText, { flexShrink: 1, maxWidth: 150 }]} testID="reviews-not-enough">Not enough reviews for an average yet.</Text>
 )}
               <View>
-                <View style={styles.avgStars}>
+                {summary.reviewCount >= 3 ? (<View style={styles.avgStars}>
                   {[1, 2, 3, 4, 5].map(star => (
                     <Feather
                       key={star}
@@ -229,7 +229,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                       color={star <= Math.round(summary.averageRating || 0) ? ACCENT : theme.surface3}
                     />
                   ))}
-                </View>
+                </View>) : null}
                 <Text style={styles.reviewCountText}>{summary.reviewCount} review{summary.reviewCount !== 1 ? 's' : ''}</Text>
               </View>
             </View>
@@ -401,7 +401,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(62,207,142,0.1)', borderRadius: 12, padding: 12, marginBottom: 16,
     borderWidth: 1, borderColor: 'rgba(62,207,142,0.2)',
   },
-  typeBannerText: { fontSize: 12, color: ACCENT, flex: 1, lineHeight: 17 },
+  typeBannerText: { fontSize: 14, color: ACCENT, flex: 1, lineHeight: 17 },
   summaryCard: { backgroundColor: theme.borderFaint, borderRadius: 16, padding: 20, marginBottom: 16 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
   avgRating: { fontSize: 48, fontWeight: '800', color: theme.text },
@@ -409,26 +409,26 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewCountText: { fontSize: 14, color: theme.textMuted },
   starBars: { gap: 6 },
   starBarRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  starBarLabel: { fontSize: 13, color: theme.textMuted, width: 12, textAlign: 'right' },
+  starBarLabel: { fontSize: 14, color: theme.textMuted, width: 12, textAlign: 'right' },
   starBarTrack: { flex: 1, height: 8, backgroundColor: theme.surface2, borderRadius: 4, overflow: 'hidden' },
   starBarFill: { height: '100%', backgroundColor: ACCENT, borderRadius: 4 },
-  starBarCount: { fontSize: 12, color: theme.textFaint, width: 24, textAlign: 'right' },
+  starBarCount: { fontSize: 14, color: theme.textFaint, width: 24, textAlign: 'right' },
   emptyCard: {
     backgroundColor: theme.borderFaint, borderRadius: 16, padding: 32,
     alignItems: 'center', gap: 8, marginBottom: 16,
   },
   emptyText: { fontSize: 16, fontWeight: '600', color: theme.textMuted },
-  emptySubtext: { fontSize: 13, color: theme.textFaint, textAlign: 'center' },
+  emptySubtext: { fontSize: 14, color: theme.textFaint, textAlign: 'center' },
   tagCloudCard: {
     backgroundColor: theme.borderFaint, borderRadius: 14, padding: 14, marginBottom: 16,
   },
-  tagCloudLabel: { fontSize: 13, fontWeight: '600', color: theme.textMuted, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
+  tagCloudLabel: { fontSize: 14, fontWeight: '600', color: theme.textMuted, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
   tagCloudRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tagCloudChip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12,
     backgroundColor: 'rgba(62,207,142,0.12)', borderWidth: 1, borderColor: 'rgba(62,207,142,0.2)',
   },
-  tagCloudText: { fontSize: 13, color: ACCENT },
+  tagCloudText: { fontSize: 14, color: ACCENT },
   writeBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 14, borderRadius: 14, borderWidth: 1,
@@ -444,7 +444,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   reviewerInitial: { fontSize: 16, fontWeight: '700', color: ACCENT },
   reviewerInfo: { flex: 1 },
   reviewerName: { fontSize: 15, fontWeight: '600', color: theme.text },
-  reviewDate: { fontSize: 12, color: theme.textFaint, marginTop: 2 },
+  reviewDate: { fontSize: 14, color: theme.textFaint, marginTop: 2 },
   reviewStars: { flexDirection: 'row', gap: 3, marginBottom: 10 },
   reviewText: { fontSize: 14, color: theme.text, lineHeight: 20, marginBottom: 10 },
   reviewTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
@@ -452,19 +452,19 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12,
     backgroundColor: 'rgba(62,207,142,0.12)', borderWidth: 1, borderColor: 'rgba(62,207,142,0.2)',
   },
-  reviewTagText: { fontSize: 12, color: ACCENT },
+  reviewTagText: { fontSize: 14, color: ACCENT },
   reviewActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   helpfulBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   helpfulBtnActive: {},
-  helpfulText: { fontSize: 13, color: theme.textFaint },
+  helpfulText: { fontSize: 14, color: theme.textFaint },
   reportBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  reportText: { fontSize: 13, color: theme.textFaint },
+  reportText: { fontSize: 14, color: theme.textFaint },
   replyBox: {
     marginTop: 12, padding: 12, borderRadius: 10,
     backgroundColor: 'rgba(62,207,142,0.08)', borderLeftWidth: 3, borderLeftColor: ACCENT,
   },
-  replyLabel: { fontSize: 12, fontWeight: '700', color: ACCENT, marginBottom: 4 },
-  replyBoxText: { fontSize: 13, color: theme.text, lineHeight: 18 },
+  replyLabel: { fontSize: 14, fontWeight: '700', color: ACCENT, marginBottom: 4 },
+  replyBoxText: { fontSize: 14, color: theme.text, lineHeight: 18 },
   replyInputWrap: { marginTop: 10 },
   replyInput: {
     backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.surface3,
@@ -475,5 +475,5 @@ const createStyles = (theme: any) => StyleSheet.create({
   replySendBtn: { backgroundColor: ACCENT, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
   replySendText: { fontSize: 14, fontWeight: '600', color: theme.text },
   addReplyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingVertical: 4 },
-  addReplyText: { fontSize: 13, color: ACCENT, fontWeight: '500' },
+  addReplyText: { fontSize: 14, color: ACCENT, fontWeight: '500' },
 });

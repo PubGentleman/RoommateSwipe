@@ -268,16 +268,16 @@ export default function WebRenterReviewsScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 980, alignSelf: 'center', width: '100%' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 16, maxWidth: 980, alignSelf: 'center', width: '100%' }}>
         <H2>Renter reviews</H2>
         <Sub style={{ marginTop: 6, marginBottom: 20 }}>How past hosts have rated you as a renter</Sub>
 
         <View style={s.summary}>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={{ fontSize: 38, fontWeight: '800', color: C.ink }}>{summary.reviewCount >= 3 && avg ? avg.toFixed(1) : 'Not enough reviews for an average yet.'}</Text>
-            <Stars value={Math.round(avg)} />
-            <Sub style={{ fontSize: 12, marginTop: 4 }}>
-              {totalCount > 0 ? `Avg rating · ${totalCount} review${totalCount === 1 ? '' : 's'}` : 'No reviews yet'}
+            <Text style={{ fontSize: summary.reviewCount >= 3 && avg ? 38 : 16, fontWeight: '800', color: C.ink, textAlign: 'center' }}>{summary.reviewCount >= 3 && avg ? avg.toFixed(1) : 'Not enough reviews for an average yet.'}</Text>
+            {summary.reviewCount >= 3 ? <Stars value={Math.round(avg)} /> : null}
+            <Sub style={{ fontSize: 14, marginTop: 4 }}>
+              {totalCount > 0 ? `${summary.reviewCount >= 3 ? 'Avg rating · ' : ''}${totalCount} review${totalCount === 1 ? '' : 's'}` : 'No reviews yet'}
             </Sub>
           </View>
           <View style={{ flex: 2, gap: 6 }}>
@@ -286,11 +286,11 @@ export default function WebRenterReviewsScreen() {
               const pct = totalCount > 0 ? Math.round((count / maxBreakdown) * 100) : 0;
               return (
                 <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={{ width: 16, fontSize: 12, color: C.ink3 }}>{n}★</Text>
+                  <Text style={{ width: 16, fontSize: 14, color: C.ink3 }}>{n}★</Text>
                   <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: C.bg3 }}>
                     <View style={{ height: '100%', borderRadius: 3, backgroundColor: '#111111', width: `${pct}%` as any }} />
                   </View>
-                  <Text style={{ width: 24, fontSize: 12, color: C.ink3, textAlign: 'right' }}>{count}</Text>
+                  <Text style={{ width: 24, fontSize: 14, color: C.ink3, textAlign: 'right' }}>{count}</Text>
                 </View>
               );
             })}
@@ -327,7 +327,7 @@ export default function WebRenterReviewsScreen() {
                     <Avatar initials={initialsOf(r.reviewer_name)} size={48} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontWeight: '700', color: C.ink }}>{r.reviewer_name || 'Verified host'}</Text>
-                      <Sub style={{ fontSize: 12 }}>{timeAgo(r.created_at)}</Sub>
+                      <Sub style={{ fontSize: 14 }}>{timeAgo(r.created_at)}</Sub>
                       <View style={{ marginTop: 6 }}><Stars value={r.rating} /></View>
                       {r.review_text ? (
                         <Sub style={{ marginTop: 12, color: C.ink2, lineHeight: 21 }}>{r.review_text}</Sub>
@@ -336,14 +336,14 @@ export default function WebRenterReviewsScreen() {
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                           {r.tags.map((t: string) => (
                             <View key={t} style={s.tag}>
-                              <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{t}</Text>
+                              <Text style={{ fontSize: 14, color: C.ink2, fontWeight: '600' }}>{t}</Text>
                             </View>
                           ))}
                         </View>
                       ) : null}
                       {r.renter_reply ? (
                         <View style={s.replyBox}>
-                          <Text style={{ fontWeight: '700', color: C.ink, fontSize: 12 }}>Your reply</Text>
+                          <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>Your reply</Text>
                           <Sub style={{ marginTop: 4, color: C.ink2 }}>{r.renter_reply}</Sub>
                         </View>
                       ) : null}
@@ -495,9 +495,9 @@ function WrittenTab(props: {
                     </View>
                   </View>
                   {h.listingTitle ? (
-                    <Sub style={{ fontSize: 12 }}>{basisLabel} {h.listingTitle}</Sub>
+                    <Sub style={{ fontSize: 14 }}>{basisLabel} {h.listingTitle}</Sub>
                   ) : (
-                    <Sub style={{ fontSize: 12 }}>
+                    <Sub style={{ fontSize: 14 }}>
                       {h.basis === 'booking' ? 'Past confirmed stay' : h.basis === 'showing' ? 'Confirmed showing' : 'Accepted inquiry'}
                     </Sub>
                   )}
@@ -544,7 +544,7 @@ function WrittenTab(props: {
                     onPress={() => onToggleTag(t)}
                     style={[s.tagChip, active && s.tagChipActive]}
                   >
-                    <Text style={{ fontSize: 12, fontWeight: '600', color: active ? C.primary : C.ink2 }}>{t}</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: active ? C.primary : C.ink2 }}>{t}</Text>
                   </Pressable>
                 );
               })}
@@ -583,7 +583,7 @@ function WrittenTab(props: {
                   <Avatar initials={initialsOf(r.host_name)} size={44} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: '700', color: C.ink }}>About {r.host_name || 'host'}</Text>
-                    <Sub style={{ fontSize: 12 }}>{timeAgo(r.created_at)}</Sub>
+                    <Sub style={{ fontSize: 14 }}>{timeAgo(r.created_at)}</Sub>
 
                     {isEditing ? (
                       <View style={s.composer}>
@@ -612,7 +612,7 @@ function WrittenTab(props: {
                                 onPress={() => onToggleEditTag(t)}
                                 style={[s.tagChip, active && s.tagChipActive]}
                               >
-                                <Text style={{ fontSize: 12, fontWeight: '600', color: active ? C.primary : C.ink2 }}>{t}</Text>
+                                <Text style={{ fontSize: 14, fontWeight: '600', color: active ? C.primary : C.ink2 }}>{t}</Text>
                               </Pressable>
                             );
                           })}
@@ -636,7 +636,7 @@ function WrittenTab(props: {
                           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                             {r.tags.map((t: string) => (
                               <View key={t} style={s.tag}>
-                                <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{t}</Text>
+                                <Text style={{ fontSize: 14, color: C.ink2, fontWeight: '600' }}>{t}</Text>
                               </View>
                             ))}
                           </View>
@@ -644,11 +644,11 @@ function WrittenTab(props: {
                         {r.host_reply ? (
                           <View style={s.replyBox}>
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text style={{ fontWeight: '700', color: C.ink, fontSize: 12 }}>Host reply</Text>
+                              <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>Host reply</Text>
                               {reportedReplyIds.has(r.id) ? (
                                 <View style={s.replyReportedBadge}>
                                   <Feather name="flag" size={12} color={C.ink3} />
-                                  <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '700' }}>Reported</Text>
+                                  <Text style={{ fontSize: 14, color: C.ink3, fontWeight: '700' }}>Reported</Text>
                                 </View>
                               ) : (
                                 <Pressable
@@ -658,7 +658,7 @@ function WrittenTab(props: {
                                   style={[s.replyReportBtn, reportingReplyId === r.id && { opacity: 0.5 }]}
                                 >
                                   <Feather name="flag" size={12} color={C.ink3} />
-                                  <Text style={{ fontSize: 11, color: C.ink3, fontWeight: '600' }}>
+                                  <Text style={{ fontSize: 14, color: C.ink3, fontWeight: '600' }}>
                                     {reportingReplyId === r.id ? 'Reporting…' : 'Report'}
                                   </Text>
                                 </Pressable>
@@ -682,7 +682,7 @@ function WrittenTab(props: {
                           />
                         ) : (
                           <View style={s.confirmRow}>
-                            <Text style={{ fontSize: 12, color: C.ink2, fontWeight: '600' }}>Delete this review?</Text>
+                            <Text style={{ fontSize: 14, color: C.ink2, fontWeight: '600' }}>Delete this review?</Text>
                             <Button
                               label={isDeleting ? 'Deleting…' : 'Yes, delete'}
                               size="sm"
@@ -748,7 +748,7 @@ const s = StyleSheet.create({
   tagChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
   tagChipActive: { borderColor: C.primary, backgroundColor: C.primaryLight },
   basisBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, borderWidth: 1 },
-  basisBadgeText: { fontSize: 10, fontWeight: '700', color: C.ink2, letterSpacing: 0.3 },
+  basisBadgeText: { fontSize: 14, fontWeight: '700', color: C.ink2, letterSpacing: 0.3 },
   badgeStay: { backgroundColor: C.primaryLight, borderColor: C.primary },
   badgeShowing: { backgroundColor: C.bg, borderColor: '#111111' },
   badgeInquiry: { backgroundColor: C.bg2, borderColor: C.line },

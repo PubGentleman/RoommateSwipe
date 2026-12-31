@@ -244,7 +244,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
 <Text style={[styles.reviewCountText, { flexShrink: 1, maxWidth: 150 }]} testID="reviews-not-enough">Not enough reviews for an average yet.</Text>
 )}
               <View>
-                <View style={styles.avgStars}>
+                {summary.reviewCount >= 3 ? (<View style={styles.avgStars}>
                   {[1, 2, 3, 4, 5].map(star => (
                     <Feather
                       key={star}
@@ -253,7 +253,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
                       color={star <= Math.round(summary.averageRating || 0) ? palette.coral : theme.surface3}
                     />
                   ))}
-                </View>
+                </View>) : null}
                 <Text style={styles.reviewCountText}>{summary.reviewCount} review{summary.reviewCount !== 1 ? 's' : ''}</Text>
               </View>
             </View>
@@ -320,7 +320,7 @@ export const PropertyReviewsScreen: React.FC<PropertyReviewsScreenProps> = ({ li
               <View style={styles.reviewActions}>
                 {isHost ? (
                   <Pressable style={styles.appealBtn} onPress={() => handleAppealReview(review)}>
-                    <Feather name="alert-circle" size={14} color="#f59e0b" />
+                    <Feather name="alert-circle" size={14} color="#5F6368" />
                     <Text style={styles.appealText}>Appeal Review</Text>
                   </Pressable>
                 ) : (
@@ -466,7 +466,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     gap: 6,
   },
   starBarLabel: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textMuted,
     width: 12,
     textAlign: 'right',
@@ -484,7 +484,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderRadius: 4,
   },
   starBarCount: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     width: 24,
     textAlign: 'right',
@@ -503,7 +503,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.textMuted,
   },
   emptySubtext: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
   },
   writeBtn: {
@@ -557,7 +557,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     color: theme.text,
   },
   reviewDate: {
-    fontSize: 12,
+    fontSize: 14,
     color: theme.textFaint,
     marginTop: 2,
   },
@@ -585,7 +585,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: theme.surface2,
   },
   reviewTagText: {
-    fontSize: 11,
+    fontSize: 14,
     color: theme.textMuted,
     fontWeight: '500',
   },
@@ -603,7 +603,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     opacity: 1,
   },
   helpfulText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
   },
   reportBtn: {
@@ -613,7 +613,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   reportText: {
-    fontSize: 13,
+    fontSize: 14,
     color: theme.textFaint,
   },
   appealBtn: {
@@ -623,8 +623,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   appealText: {
-    fontSize: 13,
-    color: '#f59e0b',
+    fontSize: 14,
+    color: '#5F6368',
     fontWeight: '500',
   },
   hostReplyBox: {
@@ -639,7 +639,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     borderBottomLeftRadius: 0,
   },
   hostReplyLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
     color: palette.coral,
     marginBottom: 4,
@@ -647,7 +647,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     letterSpacing: 0.5,
   },
   hostReplyText: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: theme.text,
   },
@@ -659,7 +659,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingVertical: 4,
   },
   addReplyText: {
-    fontSize: 13,
+    fontSize: 14,
     color: palette.coral,
     fontWeight: '500',
   },

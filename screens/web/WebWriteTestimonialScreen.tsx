@@ -113,19 +113,19 @@ export default function WebWriteTestimonialScreen() {
         <Sub>Help others know what it's like to live with this person</Sub>
 
         <Card style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar initials={initialsOf(displayNameOf(recipient, ''))} size={48} gradient={[palette.coral, '#FFA500']} />
+          <Avatar initials={initialsOf(displayNameOf(recipient, ''))} size={48} gradient={[palette.coral, '#FF5A4A']} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{displayNameOf(recipient, 'This person')}</Text>
             {allowed === false ? (
               <Badge variant="warning">You can't write a testimonial for this user</Badge>
             ) : (
-              <Text style={{ fontSize: 12, color: C.ink3 }}>Your testimonial will be sent for their approval</Text>
+              <Text style={{ fontSize: 14, color: C.ink3 }}>Your testimonial will be sent for their approval</Text>
             )}
           </View>
         </Card>
 
         <Card style={{ marginTop: 16 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>Relationship</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }}>Relationship</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
             {RELATIONSHIPS.map(r => (
               <Pressable key={r.v} onPress={() => setRelationship(r.v)}>
@@ -136,7 +136,7 @@ export default function WebWriteTestimonialScreen() {
         </Card>
 
         <Card style={{ marginTop: 16 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>Rating</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }}>Rating</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             {[1, 2, 3, 4, 5].map(n => (
               <Pressable key={n} onPress={() => setRating(n)}>
@@ -147,7 +147,7 @@ export default function WebWriteTestimonialScreen() {
         </Card>
 
         <Card style={{ marginTop: 16 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>Highlights</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }}>Highlights</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
             {TAGS.map(t => (
               <Pressable key={t} onPress={() => toggle(t)}>
@@ -158,7 +158,7 @@ export default function WebWriteTestimonialScreen() {
         </Card>
 
         <Card style={{ marginTop: 16 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink2 }}>Your testimonial</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.ink2 }}>Your testimonial</Text>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -170,7 +170,7 @@ export default function WebWriteTestimonialScreen() {
             maxLength={500}
             editable={!submitting}
           />
-          <Text style={{ fontSize: 11, color: C.ink4, marginTop: 6, textAlign: 'right' }}>{text.length}/500</Text>
+          <Text style={{ fontSize: 14, color: C.ink4, marginTop: 6, textAlign: 'right' }}>{text.length}/500</Text>
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, alignItems: 'center' }}>
@@ -185,6 +185,6 @@ export default function WebWriteTestimonialScreen() {
 }
 
 const s = StyleSheet.create({
-  area: { height: 140, paddingHorizontal: 12, paddingTop: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 14, color: C.ink, textAlignVertical: 'top', marginTop: 8, ...(({ outlineStyle: 'none' } as any)) },
+  area: { height: 140, paddingHorizontal: 12, paddingTop: 12, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, fontSize: 16, color: C.ink, textAlignVertical: 'top', marginTop: 8, ...(({ outlineStyle: 'none' } as any)) },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 60, gap: 8 },
 });
