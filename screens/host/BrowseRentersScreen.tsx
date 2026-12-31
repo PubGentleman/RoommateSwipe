@@ -224,7 +224,6 @@ export const BrowseRentersScreen = () => {
     () => (verifiedRentersOnly ? filteredRenters.filter((r) => isVerifiedStatus(verificationStatuses[r.id])) : filteredRenters),
     [filteredRenters, verifiedRentersOnly, verificationStatuses],
   );
-  const [viewMode, setViewMode] = useState<'cards' | 'compact'>('cards');
   const [sortBy, setSortBy] = useState<'recent' | 'budget' | 'moveIn' | 'name'>('recent');
   const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -958,60 +957,6 @@ export const BrowseRentersScreen = () => {
     setSendingNow(false);
   };
 
-  const renderCompactRow = (item: AgentRenter) => {
-    const inGroup = selectedForGroup.has(item.id);
-    const inMatrix = matrixRenters.has(item.id);
-    const photo = item.photos?.[0];
-    const wantsEntire = isEntireSeeker(item);
-
-    return (
-      <View key={item.id} style={st.compactRow}>
-        <Pressable onPress={() => toggleGroup(item.id)} style={[st.checkbox, inGroup ? st.checkboxActive : null]}
-          hitSlop={hitSlopFor(22)} accessibilityRole="checkbox" {...a11yState({ checked: inGroup })}
-          accessibilityLabel={`Select ${item.name} for group`}>
-          {inGroup ? <Feather name="check" size={14} color={tokens.onHostAccent} /> : null}
-        </Pressable>
-        {photo ? (
-          <Image source={{ uri: photo }} style={st.compactAvatar} />
-        ) : (
-          <View style={[st.compactAvatar, { backgroundColor: theme.backgroundDefault, alignItems: 'center', justifyContent: 'center' }]}>
-            <Feather name="user" size={18} color={theme.textFaint} />
-          </View>
-        )}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontWeight: '600', fontSize: 14, color: theme.text }}>{item.name?.split(' ')[0]}</Text>
-            {item.adultVerified ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>18+ verified</Text> : null}
-          </View>
-          <HostRenterGender renterId={item.id} />
-          <VerificationStatusChips status={verificationStatuses[item.id]} compact />
-          <Text style={{ fontSize: MIN_TEXT, color: GREEN, fontWeight: '600' }}>
-            {item.budgetMin != null && item.budgetMax != null
-              ? `$${item.budgetMin.toLocaleString()} - $${item.budgetMax.toLocaleString()}`
-              : ''}
-          </Text>
-        </View>
-        {wantsEntire ? (
-          item.desiredBedrooms ? (
-            <View style={{ backgroundColor: 'rgba(59,130,246,0.1)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Text style={{ fontSize: MIN_TEXT, fontWeight: '600', color: theme.info }}>{item.desiredBedrooms}BR+</Text>
-            </View>
-          ) : null
-        ) : (
-          <Pressable
-            onPress={() => toggleMatrix(item.id)}
-            style={[st.matrixToggle, inMatrix ? st.matrixToggleActive : null]}
-          >
-            <Feather name="grid" size={14} color={inMatrix ? GREEN : MUTED} />
-            <Text style={{ fontSize: MIN_TEXT, color: inMatrix ? GREEN : MUTED, fontWeight: '600' }}>
-              {inMatrix ? 'In Matrix' : 'Match'}
-            </Text>
-          </Pressable>
-        )}
-      </View>
-    );
-  };
-
   const renderRenterCard = ({ item }: { item: AgentRenter }) => {
     const inMatrix = matrixRenters.has(item.id);
     const photo = item.photos?.[0];
@@ -1022,7 +967,6 @@ export const BrowseRentersScreen = () => {
     const tags = getQuickTags(item, theme.info);
     const lastActive = getLastActiveLabel(item.lastActiveAt);
 
-    if (viewMode === 'compact') return renderCompactRow(item);
 
     return (
       <View style={[st.card, inGroup ? { borderColor: ACCENT + '40' } : null, optedOut ? { opacity: 0.5 } : null]}>
@@ -1480,14 +1424,6 @@ export const BrowseRentersScreen = () => {
           </Text>
         </Pressable>
 
-        <View style={st.viewToggle}>
-          <Pressable onPress={() => setViewMode('cards')} style={[st.viewToggleBtn, viewMode === 'cards' ? st.viewToggleBtnActive : null]}>
-            <Feather name="grid" size={14} color={viewMode === 'cards' ? '#fff' : MUTED} />
-          </Pressable>
-          <Pressable onPress={() => setViewMode('compact')} style={[st.viewToggleBtn, viewMode === 'compact' ? st.viewToggleBtnActive : null]}>
-            <Feather name="list" size={14} color={viewMode === 'compact' ? '#fff' : MUTED} />
-          </Pressable>
-        </View>
       </View>
 
       {showSortDropdown ? (
@@ -1987,9 +1923,6 @@ const createSt = (theme: any) => StyleSheet.create({
   roomToggleBtnText: { fontSize: MIN_TEXT, fontWeight: '600', color: MUTED },
   roomToggleBtnTextActive: { color: tokens.onHostAccent },
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  viewToggle: { flexDirection: 'row', backgroundColor: theme.card, borderRadius: 8, padding: 2 },
-  viewToggleBtn: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },
-  viewToggleBtnActive: { backgroundColor: theme.border },
 
   sortDropdown: { backgroundColor: theme.card, borderRadius: 10, borderWidth: 1, borderColor: theme.border, overflow: 'hidden', marginBottom: 12 },
   sortOption: { padding: 12, borderBottomWidth: 1, borderBottomColor: theme.cardElevated },
