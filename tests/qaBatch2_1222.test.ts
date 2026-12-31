@@ -38,9 +38,10 @@ describe('QA batch 2 (Dec 22 2026)', () => {
 
   it('onboarding profile requires photos and separate first and last names', () => {
     const src = read('screens/web/WebProfileQuestionnaireScreen.tsx');
-    expect(src).toContain("Add at least 2 clear photos of yourself.");
-    expect(src).toContain("'First name'");
-    expect(src).toContain("'Last name'");
+    // Edit profile addendum (Dec 31 2026): one Name field, saved to the existing first/last columns; photos minimum 2.
+    expect(src).toContain("Add at least 2 photos.");
+    expect(src).toContain('accessibilityLabel="Name"');
+    expect(src).toContain('first_name = cleanNamePart(parts.firstName)');
   });
 
   it('first-profile wizard saves photos and bio and skips the removed name step', () => {

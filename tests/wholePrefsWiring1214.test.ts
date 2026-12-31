@@ -26,8 +26,9 @@ describe('WholeApartmentPrefsForm wiring (CTO-55)', () => {
     expect(o).toContain('<ApartmentPrefsForm');
     expect(o).toContain("sections={['budget', 'areas', 'movein']}");
     const e = read('screens/web/WebProfileQuestionnaireScreen.tsx');
-    expect(e).toContain("sec !== 'Apartment' || isWhole");
-    expect(e).toContain("section === 'Apartment' && user?.id");
+    // Edit profile addendum: whole-apartment renters get the whole-apartment Move details card.
+    expect(e).toContain("tag: isWhole ? 'A whole apartment' : undefined");
+    expect(e).toContain('profileUpdates.desired_bedrooms = bedrooms;');
     expect(read('screens/web/WebApartmentPreferencesScreen.tsx')).toContain('return <WebRoomApartmentPreferencesScreen />');
   });
 });

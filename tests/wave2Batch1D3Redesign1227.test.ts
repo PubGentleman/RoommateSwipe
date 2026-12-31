@@ -264,7 +264,8 @@ describe('P1/P2 polish', () => {
   });
   it('frames desktop content', () => {
     expect(read('screens/web/host/_shell.tsx')).toContain("maxWidth: 1200, width: '100%', alignSelf: 'center'");
-    expect(read('screens/web/WebProfileQuestionnaireScreen.tsx')).toContain('<Batch2OnboardingLayout');
+    // Edit profile addendum: centered column, max-width 1040px on desktop.
+    expect(read('screens/web/WebProfileQuestionnaireScreen.tsx')).toContain('maxWidth: desktop ? 1040 : 640');
     expect(read('components/d3/batch2Tokens.tsx')).toContain("narrowWrap: { width: '100%', maxWidth: 520");
   });
   it.each(['screens/renter/SavedSearchesScreen.tsx', 'screens/renter/ProfileViewsScreen.tsx', 'screens/host/ApplicationsScreen.tsx', 'screens/shared/NotificationPreferencesScreen.tsx'])('%s handles safe areas', (f) => {
