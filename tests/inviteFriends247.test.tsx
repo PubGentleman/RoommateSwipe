@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   platform: 'web',
   width: 390,
+  bottom: 0,
   user: { id: 'u1' } as any,
   rpc: null as any,
   clipboard: null as any,
@@ -113,7 +114,7 @@ vi.mock('react-native', async () => {
   };
   return { ...RN, default: RN };
 });
-vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: h.bottom, left: 0, right: 0 }) }));
 vi.mock('@react-navigation/native', async () => {
   const React: any = await import('react');
   return {
@@ -128,7 +129,12 @@ vi.mock('../components/boost/InviteQr', () => ({ default: () => null }));
 
 vi.mock('../assets/images/editorial/nyc-roommates-living-room.jpg', () => ({ default: 1 }));
 
+vi.mock('../components/NativeRenterChrome', () => ({ useNativeInviteHeader: () => {} }));
+vi.mock('../screens/web/_shell', () => ({ WebPage: ({ children }: any) => children }));
+vi.mock('@expo/vector-icons', () => ({ Feather: 'Feather' }));
+
 import React from 'react';
+import { InviteFriendsFrame } from '../screens/web/BoostWebFrame';
 import { supabase } from '../lib/supabase';
 import { getMyReferralsOverview } from '../services/profileBoostGrantsService';
 import { InviteFriendsBody } from '../components/boost/InviteFriendsBody';
@@ -257,6 +263,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   h.platform = 'web';
   h.width = 390;
+  h.bottom = 0;
   h.user = { id: 'u1' };
   h.rpc = vi.fn(async () => ({ data: DATA, error: null }));
   h.clipboard = vi.fn(async () => true);
@@ -511,5 +518,77 @@ describe('Invite friends screen', () => {
     await press('invite-more-ways');
     expect(text()).toContain(INVITE_COPY.shareFailedTitle);
     expect(h.clipboard).not.toHaveBeenCalled();
+  });
+});
+
+describe('Invite friends Designer fixes', () => {
+  it('desktop code card shows only the code and Copy code; the QR card copies the full link', async () => {
+    nav.userAgent = DESKTOP; h.width = 1440;
+    await mount();
+    const card = get('invite-code').parent!.parent!.parent!;
+    expect(text(card.children)).toContain(INVITE_COPY.backupTitle);
+    expect(text(card.children)).toContain(DATA.code);
+    expect(text(card.children)).not.toContain('rhomeapp.io/invite/');
+    expect(all(card.children).filter(n => n.type === 'Pressable').map(n => n.props.testID)).toEqual(['invite-copy-code']);
+    expect(find('invite-copy-link')).toBeUndefined();
+    await press(byLabel(INVITE_COPY.a11yCopyLink));
+    expect(h.clipboard).toHaveBeenLastCalledWith('https://rhomeapp.io/invite/' + DATA.code);
+  });
+
+  it.each([
+    ['web', IPHONE, 320],
+    ['web', ANDROID, 390],
+    ['web', IPHONE, 1440],
+    ['ios', IPHONE, 320],
+    ['android', ANDROID, 320],
+  ] as const)('%s mobile at %s / %i keeps both copy actions and copies the full link', async (platform, ua, width) => {
+    h.platform = platform; nav.userAgent = ua; h.width = width;
+    await mount();
+    expect(get('invite-copy-code')).toBeTruthy();
+    expect(get('invite-copy-link')).toBeTruthy();
+    const full = 'https://rhomeapp.io/invite/' + DATA.code;
+    if (width < 1024) {
+      const shown = get('invite-mobile-link');
+      expect(shown.props.accessibilityLabel).toContain('rhomeapp.io/invite/' + DATA.code);
+      const parts = platform === 'web' ? all(shown.children).filter(n => n.type === 'Text') : [shown];
+      expect(parts.length).toBeGreaterThan(0);
+      for (const part of parts) expect(part.props.numberOfLines).toBe(1);
+      if (platform !== 'web') expect(shown.props.ellipsizeMode).toBe('middle');
+      else {
+        expect(Object.assign({}, ...parts[0].props.style)).toMatchObject({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' });
+        expect(parts.map(part => part.children.join('')).join('')).toBe(full.replace('https://', ''));
+      }
+    }
+    await press('invite-copy-link');
+    expect(h.clipboard).toHaveBeenLastCalledWith(full);
+  });
+
+  it.each([
+    ['ios', 0, 98],
+    ['ios', 34, 120],
+    ['android', 0, 98],
+    ['android', 34, 120],
+    ['web', 0, 98],
+    ['web', 34, 120],
+  ] as const)('%s frame with bottom inset %i has %i bottom padding', async (platform, bottom, expected) => {
+    h.platform = platform; h.width = 390; h.bottom = bottom;
+    rt.root = React.createElement(InviteFriendsFrame, { title: 'Invite friends', testID: 'invite-friends-screen' },
+      React.createElement(InviteFriendsBody));
+    await flush();
+    const padding = get('invite-friends-screen').props.contentContainerStyle.paddingBottom;
+    if (platform === 'web') {
+      expect(padding).toBe('calc(86px + max(12px, ' + bottom + 'px, env(safe-area-inset-bottom, 0px)))');
+      const m = /calc\(([\d.]+)px \+ max\(([\d.]+)px, ([\d.]+)px/.exec(padding)!;
+      expect(Number(m[1]) + Math.max(Number(m[2]), Number(m[3]), bottom)).toBe(expected);
+    } else {
+      expect(padding).toBe(expected);
+    }
+  });
+
+  it('desktop frame keeps its original bottom padding', async () => {
+    nav.userAgent = DESKTOP; h.width = 1440;
+    rt.root = React.createElement(InviteFriendsFrame, { title: 'Invite friends', testID: 'invite-friends-screen' }, null);
+    await flush();
+    expect(get('invite-friends-screen').props.contentContainerStyle.paddingBottom).toBe(32);
   });
 });
