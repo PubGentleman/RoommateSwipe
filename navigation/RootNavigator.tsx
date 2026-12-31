@@ -183,7 +183,7 @@ import WebPrivacyPolicyScreen from '../screens/web/WebPrivacyPolicyScreen';
 import WebProfileQuestionnaireScreen from '../screens/web/WebProfileQuestionnaireScreen';
 import WebProfileViewsScreen from '../screens/web/WebProfileViewsScreen';
 import WebPropertyReviewsScreen from '../screens/web/WebPropertyReviewsScreen';
-import WebRedeemPromoScreen from '../screens/web/WebRedeemPromoScreen';
+import OfferRedeemRedirectScreen from '../screens/shared/OfferRedeemRedirectScreen';
 import WebRenterProfileDetailScreenImpl from '../screens/web/WebRenterProfileDetailScreen';
 import WebRoommateDetailScreen from '../screens/web/WebRoommateDetailScreen';
 import WebHostPricingScreen from '../screens/web/WebHostPricingScreen';
@@ -733,7 +733,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebPropertyReviews" component={signedOutScreen('WebPropertyReviews', WebPropertyReviewsScreen)} />
             <Stack.Screen name="WebMoveInCheckIn" component={signedOutScreen('WebMoveInCheckIn', WebMoveInCheckInScreen)} />
             <Stack.Screen name="WebMoveInSuccess" component={signedOutScreen('WebMoveInSuccess', WebMoveInSuccessScreen)} />
-            <Stack.Screen name="WebRedeemPromo" component={signedOutScreen('WebRedeemPromo', WebRedeemPromoScreen)} />
+            <Stack.Screen name="WebRedeemPromo" component={signedOutScreen('WebRedeemPromo', OfferRedeemRedirectScreen)} />
             <Stack.Screen name="WebRenterProfileDetail" component={signedOutScreen('WebRenterProfileDetail', WebRenterProfileDetailScreen)} />
             <Stack.Screen name="WebRoommateDetail" component={signedOutScreen('WebRoommateDetail', WebRoommateDetailScreen)} />
             <Stack.Screen name="WebHostPricing" component={signedOutScreen('WebHostPricing', WebHostPricingScreen)} />
@@ -1078,7 +1078,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebPropertyReviews" component={WebPropertyReviewsScreen} />
             <Stack.Screen name="WebMoveInCheckIn" component={WebMoveInCheckInScreen} />
             <Stack.Screen name="WebMoveInSuccess" component={WebMoveInSuccessScreen} />
-            <Stack.Screen name="WebRedeemPromo" component={WebRedeemPromoScreen} />
+            <Stack.Screen name="WebRedeemPromo" component={OfferRedeemRedirectScreen} />
             <Stack.Screen name="WebRenterProfileDetail" component={WebRenterProfileDetailScreen} />
             <Stack.Screen name="WebRoommateDetail" component={roleScreen('WebRoommateDetail', WebRoommateDetailScreen)} />
             <Stack.Screen name="WebHostPricing" component={WebHostPricingScreen} />

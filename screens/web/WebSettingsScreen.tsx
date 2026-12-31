@@ -1,4 +1,5 @@
 import { BOOST_COPY } from '../../constants/boostDraftStrings';
+import OfferGiftLine from '../../components/OfferGiftLine';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { a11yState } from '../../utils/a11y';
 import React from 'react';
@@ -348,6 +349,8 @@ export default function WebSettingsScreen() {
               </View>
             ) : null}
           </View>
+          {/* CTO-245: gift line from offer links, inside the Subscription card. */}
+          <OfferGiftLine audience={isHostMode ? 'host' : 'renter'} />
         </Card>
 
         {/* Support */}

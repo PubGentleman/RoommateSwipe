@@ -68,6 +68,9 @@ import WebProfileScreen from '../web/WebProfileScreen';
 import { DELETION_COPY, deleteConfirmText, APPLE_MANAGE_SUBSCRIPTIONS_URL } from '../../constants/deletionCopy';
 import { nameWithAge, ownAgeOf } from '../../utils/ageDisplay';
 import { pluralLabel } from '../../utils/pluralize';
+import OfferGiftLine from '../../components/OfferGiftLine';
+import { OFFER_COPY } from '../../constants/offerLinksCopy';
+import { planLabel as offerPlanLabel } from '../../utils/offerLinksFormat';
 export const ProfileScreen = () => {
   const monetization = useMonetizationFlags();
   if (Platform.OS === 'web') return <WebProfileScreen />;
@@ -958,6 +961,8 @@ export const ProfileScreen = () => {
               </Pressable>
             ) : null}
           </Pressable>
+          {/* CTO-245: gift line from offer links, inside the Subscription card. */}
+          <OfferGiftLine audience={isHost ? 'host' : 'renter'} />
           {user?.subscription?.status === 'cancelling' ? (
             <View style={styles.cancellingBanner}>
               <Feather name="info" size={14} color={palette.coral} />

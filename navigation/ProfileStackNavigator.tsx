@@ -20,8 +20,8 @@ import { DownloadDataScreen } from '../screens/shared/DownloadDataScreen';
 import { BlockedUsersScreen } from '../screens/shared/BlockedUsersScreen';
 import { MyReportsScreen } from '../screens/shared/MyReportsScreen';
 import { ModerationQueueScreen } from '../screens/admin/ModerationQueueScreen';
-import { PromotionsScreen } from '../screens/admin/PromotionsScreen';
-import { RedeemPromoScreen } from '../screens/shared/RedeemPromoScreen';
+import AdminOfferLinksScreen from '../screens/admin/AdminOfferLinksScreen';
+import OfferRedeemRedirectScreen from '../screens/shared/OfferRedeemRedirectScreen';
 import { NotificationPreferencesScreen } from '../screens/shared/NotificationPreferencesScreen';
 import { VerificationScreen } from '../screens/shared/VerificationScreen';
 import { BackgroundCheckScreen } from '../screens/shared/BackgroundCheckScreen';
@@ -389,14 +389,14 @@ export const ProfileStackNavigator = () => {
       />
       <Stack.Screen 
         name="Promotions" 
-        component={PromotionsScreen}
+        component={AdminOfferLinksScreen}
         options={{
           headerShown: false,
         }}
       />
       <Stack.Screen 
         name="RedeemPromo" 
-        component={RedeemPromoScreen}
+        component={OfferRedeemRedirectScreen}
         options={{
           headerShown: false,
         }}

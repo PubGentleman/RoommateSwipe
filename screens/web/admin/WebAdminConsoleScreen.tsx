@@ -13,6 +13,8 @@ import AdminAuditTab from './AdminAuditTab';
 import AdminTeamTab from './AdminTeamTab';
 import AdminProductsPricingTab from './AdminProductsPricingTab';
 import { AdminRole, AdminTabKey, ROLE_DESCRIPTIONS, ROLE_LABELS } from '../../../utils/adminPermissions';
+import AdminOfferLinksScreen from '../../admin/AdminOfferLinksScreen';
+import { Platform, useWindowDimensions } from 'react-native';
 
 const ALL_TABS: [AdminTabKey, string][] = [
   ['overview', 'Overview'],
@@ -22,6 +24,7 @@ const ALL_TABS: [AdminTabKey, string][] = [
   ['listings', 'Listings & Groups'],
   ['controls', 'Controls'],
   ['products', 'Products & Pricing'],
+  ['offers', 'Offer links'],
   ['audit', 'Audit log'],
   ['team', 'Team'],
 ];
@@ -39,7 +42,10 @@ const ROLE_BADGE_VARIANT: Record<AdminRole, 'amber' | 'info' | 'success' | 'neut
  */
 export default function WebAdminConsoleScreen() {
   const nav = useNavigation<any>();
-  const [tab, setTab] = useState<AdminTabKey>('overview');
+  const initialTab: AdminTabKey = Platform.OS === 'web' && typeof window !== 'undefined' && /\/panel\/(promotions|offer-links)\/?$/.test(window.location.pathname) ? 'offers' : 'overview';
+  const [tab, setTab] = useState<AdminTabKey>(initialTab);
+  const { width: winW } = useWindowDimensions();
+  const mobileWeb = winW < 1024;
   const [userSearchPreset, setUserSearchPreset] = useState('');
   const [listingSearchPreset, setListingSearchPreset] = useState('');
 
@@ -82,6 +88,7 @@ export default function WebAdminConsoleScreen() {
             {activeTab === 'controls' ? <AdminControlsTab /> : null}
             {activeTab === 'products' ? <AdminProductsPricingTab /> : null}
             {activeTab === 'audit' ? <AdminAuditTab /> : null}
+            {activeTab === 'offers' ? <AdminOfferLinksScreen embedded /> : null}
             {activeTab === 'team' ? <AdminTeamTab /> : null}
           </ScrollView>
         );

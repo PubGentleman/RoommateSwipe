@@ -113,3 +113,38 @@ export async function adminListOfferLinks(limit = 100, offset = 0): Promise<any>
 export async function adminOfferLinkRedemptions(linkId: string): Promise<any> {
   return rpc('admin_offer_link_redemptions', { p_link_id: linkId });
 }
+
+// ---- CTO-245 step 2: admin settings, billing launch, revoke, and the user's own gifts ----
+export interface OfferLinkSettings {
+  status: string;
+  gift_start_mode: 'billing_launch' | 'immediate';
+  billing_launched_at: string | null;
+  new_account_days: number;
+}
+export async function adminGetOfferLinkSettings(): Promise<OfferLinkSettings> {
+  return rpc<OfferLinkSettings>('admin_get_offer_link_settings');
+}
+export async function adminSetBillingLaunchedAt(at: string | null): Promise<any> {
+  return rpc('admin_set_billing_launched_at', { p_at: at });
+}
+export async function adminSetOfferNewAccountDays(days: number): Promise<any> {
+  return rpc('admin_set_offer_new_account_days', { p_days: days });
+}
+export async function adminRevokePlanGrant(grantId: string, reason?: string | null): Promise<any> {
+  return rpc('admin_revoke_plan_grant', { p_grant_id: grantId, p_reason: reason ?? null });
+}
+export interface MyOfferGift {
+  grant_id: string;
+  plan: OfferPlan;
+  audience: 'renter' | 'host';
+  duration_value: number;
+  duration_unit: OfferDurationUnit;
+  starts_at: string | null;
+  ends_at: string | null;
+  pending: boolean;
+  revoked_at: string | null;
+  created_at: string;
+}
+export async function getMyOfferGifts(): Promise<{ status: string; gifts: MyOfferGift[]; billing_launched_at: string | null; gift_start_mode: string }> {
+  return rpc('get_my_offer_gifts');
+}
