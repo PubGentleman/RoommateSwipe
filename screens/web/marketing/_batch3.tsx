@@ -2,7 +2,11 @@ import React from 'react';
 import { View, Text, Pressable, Platform, useWindowDimensions, type ViewStyle, type TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { FONT_BODY, FONT_DISPLAY } from './_shell';
+import { FONT_BODY as WEB_BODY, FONT_DISPLAY as WEB_DISPLAY } from './_shell';
+
+// Native: use the font families registered in App.tsx. Only Plus Jakarta Sans Bold is bundled natively.
+const FONT_BODY = Platform.OS === 'web' ? WEB_BODY : { fontFamily: 'Inter-Regular' };
+const FONT_DISPLAY = Platform.OS === 'web' ? WEB_DISPLAY : { fontFamily: 'PlusJakartaSans-Bold' };
 
 /**
  * Redesign Batch 3 (public signed-out pages) — shared pieces built from

@@ -44,7 +44,7 @@ export default function CityAreaGuide({ slug, nav, native }: { slug?: string | n
     return (
       <B3Container>
         <B3Link label={`← All ${market.cityShortName} ${market.areaTermPlural.toLowerCase()}`} href={cityAreaPath()} onPress={nav.openHub} testID="borough-back" />
-        <B3Hero photo={{ src: heroPhoto.src, alt: `${name} ${heroPhoto.alt.replace(/^.*?, /, '')}` }} testID="borough-hero">
+        <B3Hero photo={{ src: heroPhoto.src, alt: area.slug === Object.keys(BOROUGH_DETAIL_NEIGHBORHOODS)[0] ? B3_PHOTOS.brownstoneStreet.alt : heroPhoto.alt }} testID="borough-hero">
           <B3Pill label={`${name} · ${market.cityShortName}`} tone="coral" />
           <B3Display color="#FFFFFF">{`${name} rooms, apartments & roommates.`}</B3Display>
           <B3Lead color="rgba(255,255,255,0.92)" style={{ maxWidth: 620 }}>{`Browse open spaces or connect with roommates searching in ${name}. Free to start for hosts and renters.`}</B3Lead>
@@ -90,7 +90,7 @@ export default function CityAreaGuide({ slug, nav, native }: { slug?: string | n
         <B3Lead color="rgba(255,255,255,0.92)" style={{ maxWidth: 620 }}>Pick a borough or jump straight into a neighborhood to see open rooms, apartments, and roommates.</B3Lead>
       </B3Hero>
       <B3Grid cols={3}>
-        {market.areas.map((a: CityAreaConfig) => {
+        {[...market.areas].sort((x, y) => Object.keys(BOROUGH_INDEX_NEIGHBORHOODS).indexOf(x.slug) - Object.keys(BOROUGH_INDEX_NEIGHBORHOODS).indexOf(y.slug)).map((a: CityAreaConfig) => {
           const photo = BOROUGH_CARD_PHOTOS[a.slug];
           const hoods = BOROUGH_INDEX_NEIGHBORHOODS[a.slug] ?? a.neighborhoods.slice(0, 5);
           return (

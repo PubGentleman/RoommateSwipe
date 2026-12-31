@@ -5,8 +5,9 @@ import { PublicBatch3Shell } from './_publicBatch3Shell';
 import { B3, B3Container, B3Display, B3Lead, B3Sub, B3H2, B3H3, B3Pill, B3Button, B3Card, B3Grid, useB3Width } from './_batch3';
 import { FONT_BODY, FONT_DISPLAY } from './_shell';
 import { PLANS, RENTER_PAID_PLANS, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
-import { RENTER_SUPER_MESSAGE_PLANS, HOST_SUPER_MESSAGE_PLANS } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
+import { RENTER_SUPER_MESSAGE_PLANS, HOST_SUPER_MESSAGE_PLANS, SUPER_MESSAGE_DAILY_LIMIT } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
 import { BETA_MODE } from '../../../constants/betaConfig';
+import { RENTER_PLAN_LIMITS } from '../../../constants/renterPlanLimits';
 
 /**
  * /pricing — Redesign Batch 3 (P03). Layout and styling from BATCH-3-SPEC.md.
@@ -24,15 +25,17 @@ const superWeek = (n: number) => `${plural(n, 'Super message', 'Super messages')
 const renterSuper = (id: string) => RENTER_SUPER_MESSAGE_PLANS.find((p) => p.id === id)?.weekly ?? 0;
 const hostSuper = (id: string) => HOST_SUPER_MESSAGE_PLANS.find((p) => p.id === id)?.weekly ?? 0;
 
-// Renter Free: the live page's approved free-card bullets, with the weekly Super allowance from the catalog.
+const FREE_RENTER = RENTER_PLAN_LIMITS.free;
+
+// Free renter bullets come from constants/renterPlanLimits.ts (raw tier, not the beta entitlement override).
 const RENTER_FREE_FEATURES: string[] = [
-  'Browse listings',
-  '"I\'m Interested" and host messaging included',
-  'Blurred Roommates preview',
-  'Join unlimited roommate groups',
-  `${PLANS.renter_free.aiChatPerDay} Pi AI messages/day`,
+  FREE_RENTER.dailySwipes === -1 ? 'Unlimited roommate swipes' : plural(FREE_RENTER.dailySwipes, 'roommate swipe', 'roommate swipes') + '/day',
+  FREE_RENTER.maxGroups === -1 ? 'Unlimited created roommate groups' : 'Create ' + plural(FREE_RENTER.maxGroups, 'roommate group', 'roommate groups'),
+  FREE_RENTER.piMessagesPerDay + ' Pi AI messages/day',
+  ...(FREE_RENTER.savedSearchLimit > 0 ? [plural(FREE_RENTER.savedSearchLimit, 'saved search', 'saved searches')] : []),
+  ...(FREE_RENTER.hasApartmentPreferences ? ['Apartment preferences'] : []),
   superWeek(renterSuper('free')),
-  'Up to 5 free Super messages/day during beta',
+  'Up to ' + SUPER_MESSAGE_DAILY_LIMIT + ' free Super messages/day during beta',
 ];
 
 // Paid renter bullets, same rules as the live page (paidRenterFeatures), minus "See who liked you" (unconfirmed).
@@ -43,9 +46,9 @@ function paidRenterFeatures(d: RenterPaidPlanDef, weeklySuper: number): string[]
     out.push(`${d.dailyRoommateSwipes} roommate swipes/day`);
     if (d.undoLastSwipe) out.push('Undo last swipe');
   }
-  out.push('Unlimited matches & 1:1 roommate chats');
   out.push(d.activeRoommateGroups === -1 ? 'Unlimited created roommate groups' : `Create ${plural(d.activeRoommateGroups, 'roommate group', 'roommate groups')}`);
   out.push(`${d.piPerDay} Pi AI messages/day with ${d.piInsight === 'full' ? 'full insights' : 'highlights'}`);
+  if (d.compatibilityBreakdown) out.push('Compatibility breakdown');
   if (d.priority) out.push('Priority deck placement');
   if (d.freeBoostsPerMonth > 0) out.push(`${d.freeBoostsPerMonth} free ${d.freeBoostHours}h profile boost/mo`);
   out.push(d.filters === 'advanced' ? (d.readReceipts ? 'Advanced filters & read receipts' : 'Advanced filters') : (d.readReceipts ? 'Basic filters & read receipts' : 'Basic filters'));
@@ -103,11 +106,11 @@ function SegButton({ label, on, onPress, testID }: { label: string; on: boolean;
   );
 }
 
-export default function WebPricingScreen() {
+export default function WebPricingScreen({ initialTab = 'renters' }: { initialTab?: 'renters' | 'hosts' } = {}) {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
   const { mobile } = useB3Width();
-  const [tab, setTab] = useState<'renters' | 'hosts'>('renters');
+  const [tab, setTab] = useState<'renters' | 'hosts'>(initialTab);
   const hostRef = useRef<View>(null);
   const renterRef = useRef<View>(null);
   const go = (k: string) => { try { navigation.navigate(k); } catch { /* no-op */ } };
@@ -144,8 +147,8 @@ export default function WebPricingScreen() {
           <B3Grid cols={3}>
             <B3Card style={{ flexGrow: 1 }} testID="pricing-renter-free">
               <B3Pill label="Active today" tone="coral" />
-              <B3H3>Renter Free</B3H3>
-              <Price amount="$0" period="/ mo" />
+              <B3H3>Renter {FREE_RENTER.label}</B3H3>
+              <Price amount={FREE_RENTER.price} period="/ mo" />
               <FeatureList items={RENTER_FREE_FEATURES} />
               <View style={{ marginTop: 'auto' as any }}>
                 <B3Button label="Get started free" full onPress={() => go('WebSignUp')} href="/signup" />

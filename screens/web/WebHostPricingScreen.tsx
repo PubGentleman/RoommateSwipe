@@ -8,6 +8,8 @@ import { Feather } from '@expo/vector-icons';
 import { C, R, H2, Sub, WebPage, Button } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import WebPricingScreen from './marketing/WebPricingScreen';
+import { PublicBatch3Shell } from './marketing/_publicBatch3Shell';
 import { SuperMessagePlanChart } from '../../components/superMessage/SuperMessagePlanChart';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
 import { useEntitlements } from '../../hooks/useEntitlements';
@@ -44,7 +46,35 @@ function planOrder(id: string) {
   return PLAN_ORDER[id] ?? 0;
 }
 
+// Redesign Batch 3 (P03): individual hosts in beta see the redesigned public pricing.
+// Agents/companies and hosts with an existing subscription keep the previous management screen.
 export default function WebHostPricingScreen() {
+  const { user } = useAuth();
+  const type = (user?.hostType as HostType) ?? 'individual';
+  if (Platform.OS === 'web' && BETA_MODE && type === 'individual') {
+    return <HostPricingRedesign />;
+  }
+  return <HostPricingManagementScreen />;
+}
+
+function HostPricingRedesign() {
+  const { user } = useAuth();
+  const [hasSubscription, setHasSubscription] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!user?.id) { setHasSubscription(false); return; }
+    getSubscription(user.id)
+      .then((sub) => { if (live) setHasSubscription(!!sub && sub.plan !== 'free'); })
+      .catch(() => { if (live) setHasSubscription(true); });
+    return () => { live = false; };
+  }, [user?.id]);
+  if (hasSubscription === null) {
+    return <PublicBatch3Shell active="WebPricing"><View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color="#111111" /></View></PublicBatch3Shell>;
+  }
+  return hasSubscription ? <HostPricingManagementScreen /> : <WebPricingScreen initialTab="hosts" />;
+}
+
+function HostPricingManagementScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const monFlags = useMonetizationFlags();
