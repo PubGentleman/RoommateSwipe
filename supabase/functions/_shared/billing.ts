@@ -87,7 +87,7 @@ export class PurchaseError extends Error {
 /** Renter a-la-carte purchase-type names (aliases). Live types: 'undo_pass' (24-Hour Pass) and 'message_credit'. */
 export const DAY_PASS_PURCHASE_TYPES: readonly string[] = ['undo_pass', 'undo', '24hr_pass', '24h_pass', '24_hour_undo_pass', 'day_pass'];
 export const MESSAGE_CREDIT_PURCHASE_TYPES: readonly string[] = ['message_credit', 'message_credits', 'message_pack', 'chat_pack'];
-/** Old single Super Interest SKU: replaced by super_interest_pack (draft 75). Always refused. */
+/** Old single Super message SKU: replaced by super_interest_pack (draft 75). Always refused. */
 export const LEGACY_SUPER_INTEREST_TYPES: readonly string[] = ['super_interest', 'super_interests'];
 export const RENTER_ONE_OFF_PURCHASE_TYPES: readonly string[] = [...DAY_PASS_PURCHASE_TYPES, ...LEGACY_SUPER_INTEREST_TYPES, ...MESSAGE_CREDIT_PURCHASE_TYPES];
 
@@ -105,10 +105,10 @@ export function canonicalRenterPurchaseType(type: string | null | undefined): st
   return String(type ?? '');
 }
 
-/** 403 for a renter a-la-carte type that is not on sale (switched off, or the retired single Super Interest); otherwise null. */
+/** 403 for a renter a-la-carte type that is not on sale (switched off, or the retired single Super message); otherwise null. */
 export function refuseRenterOneOffPurchase(type: string | null | undefined): PurchaseError | null {
   const t = norm(type);
-  if (LEGACY_SUPER_INTEREST_TYPES.includes(t)) return new PurchaseError('Buy Super Interest packs under Boost your profile.', 403);
+  if (LEGACY_SUPER_INTEREST_TYPES.includes(t)) return new PurchaseError('View Super message packs in Settings › Super messages.', 403);
   if (DAY_PASS_PURCHASE_TYPES.includes(t)) return renterDayPassEnabled() ? null : new PurchaseError('The 24-Hour Pass is not on sale right now.', 403);
   if (MESSAGE_CREDIT_PURCHASE_TYPES.includes(t)) return messageCreditsEnabled() ? null : new PurchaseError('Message credits are not on sale right now.', 403);
   return null;

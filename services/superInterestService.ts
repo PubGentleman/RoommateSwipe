@@ -8,8 +8,8 @@ import { BETA_MODE } from '../constants/betaConfig';
  * credit atomically and inserts the card; a DB trigger (draft 76) creates the recipient's notification.
  * Nothing here writes interest_cards, notifications or usage_tracking from the client.
  */
-export const SUPER_LIKE_OUT_OF_QUOTA_MESSAGE = "You've used your Super Likes for today — check back tomorrow.";
-export const SUPER_INTEREST_BUY_MORE_MESSAGE = 'No Super messages left. Buy more at Boost your profile.';
+export const SUPER_LIKE_OUT_OF_QUOTA_MESSAGE = "You've used your Super messages for today — check back tomorrow.";
+export const SUPER_INTEREST_BUY_MORE_MESSAGE = 'No Super messages left. View Super message packs in Settings › Super messages.';
 
 /**
  * Out-of-quota copy for web Super Like / Super message. While renters are free (RENTER_PAYWALL_ENABLED OFF or

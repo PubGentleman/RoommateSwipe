@@ -153,7 +153,9 @@ export default function WebPaymentSuccessScreen() {
 
   const goManage = () => {
     try {
-      if (params.kind === 'profile_boost' || params.kind === 'super_interest_pack') {
+      if (params.kind === 'super_interest_pack') {
+        navigation.navigate('WebSuperMessages' as any);
+      } else if (params.kind === 'profile_boost') {
         navigation.navigate('WebProfileBoost' as any);
       } else if (params.kind === 'boost_pack' || params.kind === 'boost') {
         navigation.navigate('WebHostDashboard' as any);
@@ -244,7 +246,7 @@ export default function WebPaymentSuccessScreen() {
             onPress={goManage}
             style={{ flex: 1, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: '#fff' }}
           >
-            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 14 }}>{params.kind === 'profile_boost' || params.kind === 'super_interest_pack' ? 'Boost options' : params.kind === 'boost' ? 'View dashboard' : 'Manage subscription'}</Text>
+            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 14 }}>{params.kind === 'super_interest_pack' ? 'View Super messages' : params.kind === 'profile_boost' ? 'View Boosts' : params.kind === 'boost' ? 'View dashboard' : 'Manage subscription'}</Text>
           </Pressable>
           <Pressable
             onPress={goPrimary}

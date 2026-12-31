@@ -1,12 +1,12 @@
 /**
- * Renter paid upgrades: renter profile boosts and Super Interests.
+ * Renter paid upgrades: renter profile boosts and Super messages.
  * ONE catalog shared by the app and the Edge Functions (create-checkout-session, stripe-webhook).
  *
  * Errol, Dec 7 2026:
  *  - 6:07 PM ET: renter profile boosts 24 hours $1.99, 3 days $3.99, 7 days $5.99.
  *  - 6:09 PM ET: "make renters live" -> renter profile boosts ON in production.
- *  - 6:18 PM ET: Super Interests 1 $0.99, 3 $1.99, 10 $4.99, ON.
- *  - Dec 14-15 2026 (final pricing): included Super Interests are Free 0/month, Plus 2/month, Elite 5/month;
+ *  - 6:18 PM ET: Super messages 1 $0.99, 3 $1.99, 10 $4.99, ON.
+ *  - Dec 14-15 2026 (final pricing): included Super messages are Free 0/month, Plus 2/month, Elite 5/month;
  *    monthly reset, no rollover; paid packs never expire.
  *  - 9:02 PM ET: 24-Hour Pass $2.99 and message credits (1 $0.99, 3 $1.99, 10 $4.99), ON. See RENTER_DAY_PASS below.
  *  - Dec 24 2026: 24-Hour Pass and message credits OFF by default for the beta.
@@ -36,7 +36,7 @@ function flag(envValue: string | undefined, dflt: boolean): boolean {
 
 /** Production switch for renter profile boosts. OFF for free invite-only beta (QA Pass 14 Bug #2; matches /terms & app_feature_flags). Set env var to 'true' to enable. */
 export const RENTER_PROFILE_BOOST_PRODUCTION_DEFAULT = false;
-/** Production switch for Super Interests. OFF for free invite-only beta (QA Pass 14 Bug #2; matches /terms & app_feature_flags). Set env var to 'true' to enable. */
+/** Production switch for Super messages. OFF for free invite-only beta (QA Pass 14 Bug #2; matches /terms & app_feature_flags). Set env var to 'true' to enable. */
 export const SUPER_INTEREST_PRODUCTION_DEFAULT = false;
 
 export function renterProfileBoostEnabled(envValue?: string | null): boolean {
@@ -73,18 +73,18 @@ export const PROFILE_BOOST_COPY =
 export interface SuperInterestPack { id: string; quantity: number; cents: number; stripeName: string }
 
 export const SUPER_INTEREST_PACKS: Record<string, SuperInterestPack> = {
-  si_1:  { id: 'si_1',  quantity: 1,  cents: 99,  stripeName: '1 Super Interest' },
-  si_3:  { id: 'si_3',  quantity: 3,  cents: 199, stripeName: '3 Super Interests' },
-  si_10: { id: 'si_10', quantity: 10, cents: 499, stripeName: '10 Super Interests' },
+  si_1:  { id: 'si_1',  quantity: 1,  cents: 99,  stripeName: '1 Super message' },
+  si_3:  { id: 'si_3',  quantity: 3,  cents: 199, stripeName: '3 Super messages' },
+  si_10: { id: 'si_10', quantity: 10, cents: 499, stripeName: '10 Super messages' },
 };
 
-/** Included Super Interests per month (Dec 14-15 2026 final pricing). Must match the draft migration
+/** Included Super messages per month (Dec 14-15 2026 final pricing). Must match the draft migration
  *  supabase/migrations/20261225010000_super_interest_monthly_allowance.sql (live in production). */
 export const SUPER_INTEREST_FREE = { freePerMonth: 0, plusPerMonth: 2, elitePerMonth: 5, reset: 'monthly', rollover: false } as const;
 
 export const formatUsd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-/** Copy for renter upgrade mentions once profile boosts / Super Interests are live. */
+/** Copy for renter upgrade mentions once profile boosts / Super messages are live. */
 export const RENTER_UPGRADES_LIVE_COPY =
   'Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.';
 export const RENTER_UPGRADES_LIVE_SHORT = 'Profile boosts available';
@@ -107,8 +107,8 @@ export function messageCreditsEnabled(envValue?: string | null): boolean {
 
 /**
  * 24-Hour Pass (Errol, Dec 7 2026 9:02 PM ET). One-time, $2.99. For 24 hours from purchase: unlimited undos,
- * 5 Super Interests credited at purchase (unused ones expire with the pass), and messaging people you haven't matched
- * with, up to 20 new conversations during the pass. A pass bought while one is active adds 24 hours, 5 Super Interests
+ * 5 Super messages credited at purchase (unused ones expire with the pass), and messaging people you haven't matched
+ * with, up to 20 new conversations during the pass. A pass bought while one is active adds 24 hours, 5 Super messages
  * and 20 conversations. The CONTENTS are enforced by the database from private.renter_addon_config (draft 98); keep
  * these numbers equal to that row. The price is charged from here.
  */
@@ -124,12 +124,12 @@ export const RENTER_DAY_PASS = {
 
 export const RENTER_DAY_PASS_INCLUDES: readonly string[] = [
   `Unlimited undos for ${RENTER_DAY_PASS.hours} hours`,
-  `${RENTER_DAY_PASS.superInterests} Super Interests (unused ones expire with the pass)`,
+  `${RENTER_DAY_PASS.superInterests} Super messages (unused ones expire with the pass)`,
   `Message people you haven't matched with: up to ${RENTER_DAY_PASS.conversationCap} new conversations`,
 ];
 
 export const RENTER_DAY_PASS_SUMMARY =
-  `For ${RENTER_DAY_PASS.hours} hours from purchase: unlimited undos, ${RENTER_DAY_PASS.superInterests} Super Interests, and messaging people you haven't matched with (up to ${RENTER_DAY_PASS.conversationCap} new conversations). Block and report rules still apply.`;
+  `For ${RENTER_DAY_PASS.hours} hours from purchase: unlimited undos, ${RENTER_DAY_PASS.superInterests} Super messages, and messaging people you haven't matched with (up to ${RENTER_DAY_PASS.conversationCap} new conversations). Block and report rules still apply.`;
 
 export interface MessageCreditPack { id: string; quantity: number; cents: number; stripeName: string }
 

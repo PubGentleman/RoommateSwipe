@@ -23,7 +23,7 @@ export interface AdminFlagDef {
 
 export const ADMIN_FLAG_DEFINITIONS: readonly AdminFlagDef[] = [
   { key: 'groups_enabled', category: 'kill_switch', value_type: 'boolean', defaultValue: true, label: 'Roommate groups', description: 'Allow creating and joining roommate groups.', high_risk: false },
-  { key: 'super_interests_enabled', category: 'kill_switch', value_type: 'boolean', defaultValue: true, label: 'Super Interests', description: 'Allow sending Super Interests in discovery.', high_risk: false },
+  { key: 'super_interests_enabled', category: 'kill_switch', value_type: 'boolean', defaultValue: true, label: 'Super messages', description: 'Allow sending Super messages in discovery.', high_risk: false },
   { key: 'matching_enabled', category: 'kill_switch', value_type: 'boolean', defaultValue: true, label: 'Matching & swiping', description: 'Master switch for renter and host matching.', high_risk: true },
   { key: 'support_chat_enabled', category: 'kill_switch', value_type: 'boolean', defaultValue: true, label: 'In-app support chat', description: 'Allow users to open in-app support threads.', high_risk: false },
   { key: 'maintenance_mode', category: 'kill_switch', value_type: 'boolean', defaultValue: false, label: 'Maintenance mode', description: 'Shows maintenance notice and pauses non-admin activity.', high_risk: true },
@@ -33,7 +33,7 @@ export const ADMIN_FLAG_DEFINITIONS: readonly AdminFlagDef[] = [
   { key: 'listing_publishing_enabled', category: 'kill_switch', value_type: 'boolean', defaultValue: true, label: 'Listing publishing', description: 'Allow hosts to publish new listings.', high_risk: false },
   { key: 'paywall_enabled', category: 'monetization', value_type: 'boolean', defaultValue: false, label: 'Subscription paywall', description: 'Keep OFF for free beta. Turns on Plus/Elite paywall gates.', high_risk: true },
   { key: 'paid_boosts_enabled', category: 'monetization', value_type: 'boolean', defaultValue: false, label: 'Paid listing boosts', description: 'Keep OFF for free beta. Turns on host boost checkout.', high_risk: true },
-  { key: 'paid_addons_enabled', category: 'monetization', value_type: 'boolean', defaultValue: false, label: 'Paid add-on packs', description: 'Keep OFF for free beta. Turns on paid Super Interest packs.', high_risk: true },
+  { key: 'paid_addons_enabled', category: 'monetization', value_type: 'boolean', defaultValue: false, label: 'Paid add-on packs', description: 'Keep OFF for free beta. Turns on paid Super message packs.', high_risk: true },
   { key: 'invite_only_beta', category: 'beta_rule', value_type: 'boolean', defaultValue: false, label: 'Invite-only beta', description: 'Require a beta invite code for new signups.', high_risk: false },
   { key: 'nyc_only_beta', category: 'beta_rule', value_type: 'boolean', defaultValue: true, label: 'NYC-only beta', description: 'Restrict discovery and publishing to NYC beta area.', high_risk: false },
   { key: 'min_age', category: 'beta_rule', value_type: 'integer', defaultValue: 18, label: 'Minimum age', description: 'Legal floor: must stay >= 18.', high_risk: true },

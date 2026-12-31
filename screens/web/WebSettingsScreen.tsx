@@ -1,4 +1,13 @@
-import { BOOST_COPY } from '../../constants/boostDraftStrings';
+import {
+  BOOST_SUPER_NAV_COPY, BOOST_EXPLAINER_PROFILE, SUPER_EXPLAINER, EXPLAINER_COLOR,
+  SUPER_STAR_COLOR, SUPER_BORDER_COLOR,
+} from '../../constants/boostVsSuperCopy';
+import { BoostedBadge, BoostTile, BODY, BODY_600, BODY_700, T as BT } from '../../components/boost/BoostKit';
+import { useProfileBoostStatus } from '../../hooks/useProfileBoost';
+import { getMySuperMessageBalance } from '../../services/superMessageService';
+import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
+import { BETA_MODE } from '../../constants/betaConfig';
+import { Feather } from '@expo/vector-icons';
 import OfferGiftLine from '../../components/OfferGiftLine';
 import { OFFER_COPY } from '../../constants/offerLinksCopy';
 import { planLabel as offerPlanLabel } from '../../utils/offerLinksFormat';
@@ -56,6 +65,38 @@ function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; labe
   );
 }
 
+
+/** Boost vs Super spec, surface 10: one accessible link row per feature, at least 44px tall. */
+function BoostSuperSettingsRow({ kind, title, explainer, status, onPress, testID }: {
+  kind: 'boost' | 'super'; title: string; explainer: string; status?: React.ReactNode; onPress: () => void; testID: string;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={`${title}. ${explainer}`}
+      style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', padding: 16, marginBottom: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+    >
+      {kind === 'boost' ? (
+        <BoostTile />
+      ) : (
+        <View aria-hidden style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: SUPER_BORDER_COLOR, alignItems: 'center', justifyContent: 'center' }}>
+          <Feather name="star" size={22} color={SUPER_STAR_COLOR} />
+        </View>
+      )}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <Text style={[BODY_700, { fontSize: 17, lineHeight: 22, color: BT.ink }]}>{title}</Text>
+          {status}
+        </View>
+        <Text style={[BODY, { fontSize: 14, lineHeight: 20, color: EXPLAINER_COLOR, marginTop: 4 }]}>{explainer}</Text>
+      </View>
+      <Feather name="chevron-right" size={22} color={BT.sub} />
+    </Pressable>
+  );
+}
+
 function Row({ title, subtitle, action, last }: { title: string; subtitle?: string; action: React.ReactNode; last?: boolean }) {
   return (
     <View style={[s.row, last ? null : s.rowDivider]}>
@@ -83,6 +124,20 @@ export default function WebSettingsScreen() {
   const { user, logout, updateUser, canSwitchMode, switchMode, softDeleteAccount, cancelSubscriptionAtPeriodEnd } = useAuth();
   const monetization = useMonetizationFlags();
   const profileBoostLive = monetization.profileBoostLive;
+  const boostStatus = useProfileBoostStatus();
+  const [superBal, setSuperBal] = React.useState<Awaited<ReturnType<typeof getMySuperMessageBalance>>>(null);
+  React.useEffect(() => { let alive = true; getMySuperMessageBalance().then((b) => { if (alive) setSuperBal(b); }).catch(() => {}); return () => { alive = false; }; }, [user?.id]);
+  const boostActive = !!boostStatus.status?.isBoosted && boostStatus.secondsLeft > 0;
+  const boostPill = boostActive ? <BoostedBadge msLeft={boostStatus.secondsLeft * 1000} /> : null;
+  const superLeftLine = superBal
+    ? (
+      <Text testID="settings-super-left" style={[BODY_600, { fontSize: 14, color: BT.sub }]}>
+        {BETA_MODE || !superBal.chargingEnabled || !(superBal.weeklyAllowance > 0)
+          ? SUPER_MESSAGE_COPY.dailyLeftLine(superBal.dailyRemaining, superBal.dailyLimit)
+          : `${superBal.weeklyRemaining} of ${superBal.weeklyAllowance} left this week`}
+      </Text>
+    )
+    : null;
   const notifPrefs = { ...NOTIF_DEFAULTS, ...(user?.notificationPreferences || {}) };
   const [savingNotif, setSavingNotif] = React.useState<NotifKey | null>(null);
   // bugfix-batch-1222: host "Strong renter matches" switch, same rule and storage as the phone (Notification preferences).
@@ -270,18 +325,25 @@ export default function WebSettingsScreen() {
           </Card>
         ) : null}
 
-        {/* Renter profile boost + Super messages — fail-closed behind env + live server flags */}
+        {/* Boost vs Super spec (surface 10): separate Boosts and Super messages rows. Boosts: renters only, as before. */}
         {isRenter ? (
-          <Card style={{ marginBottom: 18 }}>
-            <H3 style={{ marginBottom: 8 }}>Boosts & Super messages</H3>
-            <Row
-              title="Boost your profile"
-              subtitle={BOOST_COPY.heroFreeSub}
-              action={<Button label="See options" variant="outline" size="sm" onPress={() => go('WebProfileBoost')} />}
-              last
-            />
-          </Card>
+          <BoostSuperSettingsRow
+            kind="boost"
+            title={BOOST_SUPER_NAV_COPY.boostsRow}
+            explainer={BOOST_EXPLAINER_PROFILE}
+            status={boostPill}
+            onPress={() => go('WebProfileBoost')}
+            testID="settings-boosts-row"
+          />
         ) : null}
+        <BoostSuperSettingsRow
+          kind="super"
+          title={BOOST_SUPER_NAV_COPY.superRow}
+          explainer={SUPER_EXPLAINER}
+          status={superLeftLine}
+          onPress={() => go('WebSuperMessages')}
+          testID="settings-super-messages-row"
+        />
 
         {/* Notifications */}
         <Card style={{ marginBottom: 18 }}>

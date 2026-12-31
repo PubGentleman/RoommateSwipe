@@ -139,13 +139,13 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ url: session.url, sessionId: session.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Super Interest packs (Errol, Dec 7 2026 6:18 PM ET). Flag SUPER_INTEREST_ENABLED (production default ON). Renter accounts only.
+    // Super message packs (Errol, Dec 7 2026 6:18 PM ET). Flag SUPER_INTEREST_ENABLED (production default ON). Renter accounts only.
     if (purchaseType === 'super_interest_pack') {
       if (!superInterestEnabled(Deno.env.get('SUPER_INTEREST_ENABLED'))) {
-        return jsonError('Super Interests are coming soon.', 403);
+        return jsonError('Super messages are coming soon.', 403);
       }
       const { data: role, error: roleErr } = await supabase.rpc('current_app_role');
-      if (roleErr || role !== 'renter') return jsonError('Super Interests are for renter accounts.', 403);
+      if (roleErr || role !== 'renter') return jsonError('Super messages are for renter accounts.', 403);
       const packId = String(body.packId || '');
       const pack = Object.prototype.hasOwnProperty.call(SUPER_INTEREST_PACKS, packId) ? SUPER_INTEREST_PACKS[packId] : undefined;
       if (!pack) return jsonError(`Unknown packId: ${packId}`);

@@ -378,7 +378,7 @@ export const rhomeTokens = {
     ],
     "save": "Circular bookmark button in the top-right corner of the photo/header, outline when unsaved, filled when saved",
     "messaging": "Message host",
-    "superInterest": "Not in the footer. Paid Super Interest packs are OFF in beta."
+    "superInterest": "Not in the footer. Paid Super message packs are OFF in beta."
   },
   "contrastRules": {
     "bodyTextMin": 4.5,

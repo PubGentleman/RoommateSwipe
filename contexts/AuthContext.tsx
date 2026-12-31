@@ -2375,7 +2375,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       current,
       reason: userPlan === 'basic'
         ? 'Basic users can have 3 active chats at once. Close a chat to start a new one.'
-        : `You've reached your active chat limit (${current}/${limit}). Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.`,
+        : `You've reached your active chat limit (${current}/${limit}). Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.`,
     };
   };
 
@@ -2441,7 +2441,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           canRewind: false, 
           remaining: 0, 
           limit,
-          message: 'Daily rewind limit reached (5/5). Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99. You can also wait until tomorrow.'
+          message: 'Daily rewind limit reached (5/5). Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99. You can also wait until tomorrow.'
         };
       }
     }
@@ -2480,7 +2480,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canRewind: false, 
         remaining: 0, 
         limit,
-        message: 'Daily rewinds used (3/3). Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'
+        message: 'Daily rewinds used (3/3). Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.'
       };
     }
 
@@ -2618,7 +2618,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canSuperLike: false, 
       remaining: 0, 
       limit,
-      message: `You've used all ${limit} Super Interest${limit > 1 ? 's' : ''} today. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.` 
+      message: `You've used all ${limit} Super message${limit > 1 ? 's' : ''} today. Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.` 
     };
   };
 
@@ -2741,7 +2741,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       canView: false,
       remaining: 0,
       limit,
-      message: `You've reached your daily listing view limit (${limit}/${limit}). Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.`,
+      message: `You've reached your daily listing view limit (${limit}/${limit}). Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.`,
     };
   };
 
@@ -2781,7 +2781,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { canSend: true, remaining: -1 };
   };
 
-  // Super Interests: the balance lives on the server (draft 75 super_interest_balances, read via get_my_super_interest_balance).
+  // Super messages: the balance lives on the server (draft 75 super_interest_balances, read via get_my_super_interest_balance).
   // Dec 14-15 2026 pricing: Free 0/month, Plus 2/month, Elite 5/month; monthly reset, no rollover; bought packs are paid credits that never expire.
   // These helpers only mirror the server for display. Sending always goes through send_super_interest.
   const [superInterestServerBalance, setSuperInterestServerBalance] = useState<SuperInterestBalance | null>(null);
@@ -2805,7 +2805,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const remaining = serverSuperInterestRemaining(b);
     if (remaining <= 0) {
-      return { canSend: false, remaining: 0, reason: 'No Super Interests left. Buy a Super Interest pack or upgrade to Plus.' };
+      return { canSend: false, remaining: 0, reason: 'No Super messages left. Buy a Super message pack or upgrade to Plus.' };
     }
     return { canSend: true, remaining };
   };
@@ -2816,7 +2816,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   /**
-   * @deprecated Super Interest credits are spent by the server when a Super Interest is sent
+   * @deprecated Super message credits are spent by the server when a Super message is sent
    * (send_super_interest). This no longer changes any stored balance; it only refreshes the server balance.
    */
   const useSuperInterestCredit = async (): Promise<void> => {
@@ -2896,7 +2896,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 10 daily Pi questions. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99. You can also check back tomorrow.",
+        message: "You've used your 10 daily Pi questions. Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99. You can also check back tomorrow.",
       };
     }
 
@@ -2926,7 +2926,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canAsk: false,
         remaining: 0,
         limit: DAILY_LIMIT,
-        message: "You've used your 3 daily compatibility checks. Free includes 0 Super Interests a month. Plus ($14.99/mo) includes 2 Super Interests a month, and Elite ($29.99/mo) includes 5 Super Interests a month. Included Super Interests reset each month and do not roll over. Paid Super Interest packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.",
+        message: "You've used your 3 daily compatibility checks. Free includes 0 Super messages a month. Plus ($14.99/mo) includes 2 Super messages a month, and Elite ($29.99/mo) includes 5 Super messages a month. Included Super messages reset each month and do not roll over. Paid Super message packs never expire: 1 for $0.99, 3 for $1.99, or 10 for $4.99.",
       };
     }
 
@@ -3142,12 +3142,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   /**
-   * Buying Super Interests happens through Stripe Checkout on the web (WebProfileBoost: Super Interest packs,
+   * Buying Super messages happens through Stripe Checkout on the web (WebProfileBoost: Super message packs,
    * purchaseType 'super_interest_pack'). Credits are added by the Stripe webhook on the server. This browser-storage
    * purchase is removed.
    */
   const purchaseSuperInterest = async (): Promise<{ success: boolean; message: string }> => {
-    return { success: false, message: 'Super Interest packs are not available in the app yet. The free plan includes 0 Super Interests a month.' };
+    return { success: false, message: 'Super message packs are not available in the app yet. The free plan includes 0 Super messages a month.' };
   };
 
   const hostType = user?.hostType as 'individual' | 'agent' | 'company' | null | undefined;
