@@ -124,7 +124,8 @@ describe('1. P1 — iOS renter Messages sync (cold / listing-intro threads)', ()
     expect(src).toContain('filterVisibleConversations(');
     expect(src).toContain('getConversationCategory(');
     expect(src).toContain('listingTitle: sc.listingTitle || undefined');
-    expect(src).toContain('Unable to load messages');
+    expect(src).toContain('InboxErrorCard');
+    expect(src).toContain('loadError');
   });
 });
 

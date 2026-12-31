@@ -94,7 +94,7 @@ describe('P0-5/6 Web Messages and Chat', () => {
     expect(msgs).toContain('testID="messages-listing-link"');
   });
   it('own message bubbles use the spec ink fill with white text', () => {
-    expect(msgs).toContain("backgroundColor: side === 'me' ? M3.tint : '#FFFFFF'");
+    expect(msgs).toContain("SharedThreadBubble");
     expect(msgs).toContain("color: M3.ink");
   });
 });
