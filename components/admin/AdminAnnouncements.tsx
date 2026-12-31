@@ -12,6 +12,8 @@ import {
   isRhomeLink,
   type Announcement, type AnnouncementAudience, type AnnouncementChannel, type ChannelStats,
 } from '../../services/announcementService';
+import EmailHtmlFrame from './EmailHtmlFrame';
+import { buildEmail, type Announcement as SenderAnnouncement } from '../../supabase/functions/_shared/announcementSender';
 import { ANNOUNCEMENT_STRINGS as S, ANNOUNCEMENT_LIMITS as L, tooLongText } from '../../constants/announcementStrings';
 
 const C = {
@@ -85,12 +87,13 @@ function History({ onNew, onOpen }: { onNew: () => void; onOpen: (a: Announcemen
   }, []);
   return (
     <View style={{ gap: 14 }} testID="announcements-history">
-      <View style={st.rowBetween}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <H>{S.historyTitle}</H>
+      <View style={width <= 430 ? { flexDirection: 'column', alignItems: 'stretch', gap: 12 } : st.rowBetween} testID="announcements-history-header">
+        <View style={width <= 430 ? { width: '100%', gap: 4 } : { flex: 1, gap: 4 }}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} testID="announcements-history-title"
+            style={[st.h, Platform.OS === 'web' ? ({ whiteSpace: 'nowrap', wordBreak: 'normal', overflowWrap: 'normal', hyphens: 'manual' } as any) : null]}>{S.historyTitle}</Text>
           <Sub>{S.historyIntro}</Sub>
         </View>
-        <Btn label={S.adminNew} onPress={onNew} testID="announcements-new" />
+        <Btn label={S.adminNew} onPress={onNew} testID="announcements-new" style={width <= 430 ? { width: '100%', alignSelf: 'stretch' } : undefined} />
       </View>
       {items === null ? (
         <Card testID="announcements-loading">
@@ -422,41 +425,21 @@ function PushPreview({ d, os }: { d: Draft; os: 'ios' | 'android' }) {
 }
 
 function emailHtmlFor(d: Draft): string {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const img = d.imageUrl && /^https:\/\//.test(d.imageUrl) ? '<tr><td style="padding:16px 32px 0"><img src="' + esc(d.imageUrl) + '" width="536" alt="" style="display:block;width:100%;max-width:536px;border-radius:12px"></td></tr>' : '';
-  const cta = d.ctaLabel ? '<tr><td style="padding:24px 32px 32px"><span style="display:inline-block;background:#FF5A4A;border-radius:999px;padding:15px 28px;font:bold 16px Arial;color:#111111">' + esc(d.ctaLabel) + '</span></td></tr>' : '<tr><td style="height:32px"></td></tr>';
-  const body = esc(d.body).split(/\n{2,}/).map((p) => '<p style="margin:0 0 12px">' + p.replace(/\n/g, '<br>') + '</p>').join('');
-  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#F2F3F5;font-family:Arial,Helvetica,sans-serif">'
-    + '<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px">'
-    + '<tr><td style="padding:28px 32px 8px;font:bold 22px Arial;color:#FF5A4A">Rhome</td></tr>' + img
-    + '<tr><td style="padding:24px 32px 0;font:bold 30px/36px Arial;color:#111">' + esc(d.title) + '</td></tr>'
-    + '<tr><td style="padding:14px 32px 0;font:16px/25px Arial;color:#3C4043">' + body + '</td></tr>' + cta
-    + '<tr><td style="padding:0 32px"><div style="border-top:1px solid #E1E3E7"></div></td></tr>'
-    + '<tr><td style="padding:18px 32px 28px;font:14px/21px Arial;color:#55595E">This is a marketing email from Rhome.<br><a href="https://rhomeapp.io/invite-optout" style="color:#C62F28;font-weight:bold">Stop marketing email from Rhome</a><br>Always Rhome Inc., [address]<br>Account and security emails will still be sent.</td></tr>'
-    + '</table></td></tr></table></body></html>';
+  const a: SenderAnnouncement = {
+    id: 'preview', title: d.title, body_markdown: d.body,
+    audience: d.audience,
+    channels: d.channels.filter((c): c is SenderAnnouncement['channels'][number] => c === 'email' || c === 'in_app' || c === 'push'),
+    status: 'draft', is_test: false, created_by: null,
+    cta_label: d.ctaLabel, cta_url: d.ctaUrl, image_url: d.imageUrl,
+  };
+  return buildEmail(a, 'preview', '').html;
 }
 
 function EmailPreview({ d, mode }: { d: Draft; mode: 'mobile' | 'desktop' }) {
-  const html = useMemo(() => emailHtmlFor(d), [d.title, d.body, d.ctaLabel, d.imageUrl]);
-  if (Platform.OS === 'web') {
-    return (
-      <View style={{ alignItems: 'center' }}>
-        {React.createElement('iframe', { title: 'Email preview', srcDoc: html, sandbox: '', style: { width: mode === 'mobile' ? 390 : '100%', maxWidth: '100%', height: 640, border: '1px solid rgba(17,17,17,0.08)', borderRadius: 12, background: '#F2F3F5' } })}
-      </View>
-    );
-  }
+  const html = useMemo(() => emailHtmlFor(d), [d.title, d.body, d.ctaLabel, d.ctaUrl, d.imageUrl]);
   return (
-    <View style={st.emailNative}>
-      <Text style={{ color: C.coral, fontWeight: '800', fontSize: 22 }}>Rhome</Text>
-      <Text style={st.cardTitle}>{d.title}</Text>
-      <Text style={st.cardBody}>{d.body}</Text>
-      {d.ctaLabel ? <View style={st.cardCta}><Text style={st.cardCtaText}>{d.ctaLabel}</Text></View> : null}
-      <View style={{ borderTopWidth: 1, borderTopColor: '#E1E3E7', paddingTop: 12, gap: 2 }}>
-        <Sub>This is a marketing email from Rhome.</Sub>
-        <Text style={{ color: C.link, textDecorationLine: 'underline', fontWeight: '700', fontSize: 14 }}>Stop marketing email from Rhome</Text>
-        <Sub>Always Rhome Inc., [address]</Sub>
-        <Sub>Account and security emails will still be sent.</Sub>
-      </View>
+    <View style={{ alignItems: 'center' }} testID="announcement-email-preview">
+      <EmailHtmlFrame html={html} mobile={mode === 'mobile'} />
     </View>
   );
 }

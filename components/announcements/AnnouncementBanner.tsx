@@ -149,8 +149,13 @@ export function AnnouncementCard({ item, onDismiss, onOpen }: { item: MyAnnounce
   );
 }
 
+export function useHasAnnouncementBanner(): boolean {
+  const ctx = useContext(AnnCtx);
+  return !!ctx && (ctx.items.some((x) => !x.card_dismissed) || !!ctx.undoId);
+}
+
 /** Place at the top of Places (renter) or the host Dashboard. Renders nothing when there is no announcement. */
-export default function AnnouncementBanner() {
+export default function AnnouncementBanner({ embedded = false }: { embedded?: boolean }) {
   const a = useAnnouncements();
   const { width } = useWindowDimensions();
   // Mobile web: the fixed logo/search header overlays the top of the page content.
@@ -165,7 +170,7 @@ export default function AnnouncementBanner() {
   }, [card?.id]);
   if (!card && !undo) return null;
   return (
-    <View style={[st.wrap, mobileWebTop ? { paddingTop: mobileWebTop } : null, sidebarLeft ? { marginLeft: sidebarLeft, alignSelf: 'stretch', maxWidth: '100%', width: `calc(100% - ${sidebarLeft}px)` as any } : null]}>
+    <View style={[st.wrap, embedded ? { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 14, maxWidth: '100%', alignSelf: 'stretch' } : [mobileWebTop ? { paddingTop: mobileWebTop } : null, sidebarLeft ? { marginLeft: sidebarLeft, alignSelf: 'stretch', maxWidth: '100%', width: `calc(100% - ${sidebarLeft}px)` as any } : null]]}>
       {card ? <AnnouncementCard item={card} onDismiss={() => void a.dismissCard(card.id)} /> : null}
       {!card && undo ? (
         <View style={st.toast} testID="announcement-dismissed-toast" accessibilityLiveRegion="polite">

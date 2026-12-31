@@ -161,8 +161,8 @@ export function AdminGate({ children }: { children: (ctx: AdminCtx) => React.Rea
     <Ctx.Provider value={ctx}>
       <View style={{ flex: 1 }}>
         {!mfaEnrolled ? (
-          <View testID="admin-mfa-warning" style={{ backgroundColor: A.warningLight, borderBottomWidth: 1, borderBottomColor: A.warning, paddingHorizontal: 20, paddingVertical: 10 }}>
-            <Text style={{ color: '#9C5500', fontSize: 13, fontWeight: '700', textAlign: 'center' }}>
+          <View testID="admin-mfa-warning" style={{ backgroundColor: '#FFF1EF', borderWidth: 1, borderColor: 'rgba(198,47,40,0.25)', paddingHorizontal: 20, paddingVertical: 10 }}>
+            <Text style={{ color: '#111111', fontSize: 13, fontWeight: '700', textAlign: 'center' }}>
               Two-factor authentication (MFA) is not enrolled on this staff account. Enroll MFA before using live feature switches, pricing, or team role changes.
             </Text>
           </View>

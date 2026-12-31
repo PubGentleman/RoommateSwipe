@@ -108,7 +108,7 @@ function Row({ label, help, value, onChange, testID }: { label: string; help?: s
         {help ? <Text style={st.help}>{help}</Text> : null}
       </View>
       <View style={st.switchHit}>
-        <Switch value={value} onValueChange={onChange} trackColor={{ false: '#D5D8DD', true: '#FF5A4A' }} thumbColor="#FFFFFF" accessibilityLabel={label} testID={testID} />
+        <Switch value={value} onValueChange={onChange} trackColor={{ false: '#D1D5DB', true: '#111111' }} thumbColor="#FFFFFF" ios_backgroundColor="#D1D5DB" {...({ activeThumbColor: '#FFFFFF' } as any)} accessibilityLabel={label} testID={testID} />
       </View>
     </View>
   );

@@ -143,8 +143,8 @@ export default function AdminProductsPricingTab() {
       {role === 'super_admin' ? <OfferBillingLaunchCard write={write} /> : null}
 
       {!mfaEnrolled && canEdit ? (
-        <View style={{ borderWidth: 1, borderColor: D.warnFg, backgroundColor: D.warnBg, padding: 12 }}>
-          <Text style={{ color: D.warnFg, fontWeight: '700', fontSize: 13 }}>
+        <View style={{ borderWidth: 1, borderColor: 'rgba(198,47,40,0.25)', backgroundColor: '#FFF1EF', padding: 12 }}>
+          <Text style={{ color: '#111111', fontWeight: '700', fontSize: 13 }}>
             Enroll MFA on your Master Admin account before changing monetization in production.
           </Text>
         </View>

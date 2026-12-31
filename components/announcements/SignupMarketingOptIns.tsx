@@ -44,16 +44,16 @@ export default function SignupMarketingOptIns() {
       <Text style={st.heading}>{S.prefsSection} <Text style={st.optional}>({S.optional})</Text></Text>
       <View style={st.row}>
         <Text style={st.label}>{S.pushToggle}</Text>
-        <View style={st.hit}><Switch value={p.push} onValueChange={(v) => update({ push: v })} trackColor={{ false: '#D5D8DD', true: '#FF5A4A' }} thumbColor="#FFFFFF" accessibilityLabel={S.pushToggle} testID="signup-push-marketing" /></View>
+        <View style={st.hit}><Switch value={p.push} onValueChange={(v) => update({ push: v })} trackColor={{ false: '#D1D5DB', true: '#111111' }} thumbColor="#FFFFFF" ios_backgroundColor="#D1D5DB" {...({ activeThumbColor: '#FFFFFF' } as any)} accessibilityLabel={S.pushToggle} testID="signup-push-marketing" /></View>
       </View>
       <Pressable onPress={() => update({ sms: !p.sms })} accessibilityRole="checkbox" accessibilityState={{ checked: p.sms }} aria-checked={p.sms} accessibilityLabel={SMS_MARKETING_CONSENT_TEXT} style={st.checkRow} testID="signup-sms-marketing">
         <View style={[st.check, p.sms && st.checkOn]}>{p.sms ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}</View>
         <Text style={st.consent}>{SMS_MARKETING_CONSENT_TEXT}</Text>
       </Pressable>
       {p.sms ? (
-        <View style={{ gap: 6 }}>
-          <Text style={st.label}>{S.mobileNumber} <Text style={st.req}>({S.required})</Text></Text>
-          <TextInput value={p.phone} onChangeText={(v) => update({ phone: v })} onBlur={() => setTouched(true)} placeholder={S.mobilePlaceholder} placeholderTextColor="#8A8F98" keyboardType="phone-pad" accessibilityLabel={S.mobileNumber} style={[st.input, touched && phoneBad && st.inputBad]} testID="signup-sms-phone" />
+        <View style={st.phoneBox} testID="signup-sms-phone-field">
+          <Text style={st.phoneLabel} testID="signup-sms-phone-label">{S.mobileNumber} ({S.required})</Text>
+          <TextInput value={p.phone} onChangeText={(v) => update({ phone: v })} onBlur={() => setTouched(true)} placeholder={S.mobilePlaceholder} placeholderTextColor="#8A8F98" keyboardType="phone-pad" accessibilityLabel={S.mobileNumber + ' (' + S.required + ')'} style={[st.input, touched && phoneBad && st.inputBad]} testID="signup-sms-phone" />
           {touched && phoneBad ? <Text style={st.err} testID="signup-sms-phone-error">{S.smsPhoneRequired}</Text> : <Text style={st.help}>{S.needNumber}</Text>}
         </View>
       ) : null}
@@ -68,7 +68,9 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   hit: { minHeight: 44, justifyContent: 'center' },
   label: { flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' },
-  consent: { fontSize: 14, lineHeight: 20, color: '#55595E', minHeight: 60 },
+  consent: { flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: '#55595E' },
+  phoneBox: { width: '100%', alignSelf: 'stretch', gap: 6, marginTop: 4, flexShrink: 0 },
+  phoneLabel: { alignSelf: 'stretch', fontSize: 16, lineHeight: 22, fontWeight: '600', color: '#111111' },
   help: { fontSize: 14, color: '#55595E' },
   checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 4 },
   check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#8A8F98', alignItems: 'center', justifyContent: 'center', marginTop: 0 },

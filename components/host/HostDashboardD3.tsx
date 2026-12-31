@@ -1,4 +1,4 @@
-import AnnouncementBanner from '../announcements/AnnouncementBanner';
+import AnnouncementBanner, { useHasAnnouncementBanner } from '../announcements/AnnouncementBanner';
 import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal } from 'react-native';
@@ -110,6 +110,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
   const { user } = useAuth();
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
+  const announcementShown = useHasAnnouncementBanner();
   const isDesktop = Platform.OS === 'web' && width >= 960;
   const isNarrow320 = width < 360;
   const isNative = Platform.OS !== 'web';
@@ -794,9 +795,8 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
         <RefreshControl refreshing={refreshing} onRefresh={() => void loadData(true)} tintColor={HOST_D3.coral} />
       }
     >
-      <AnnouncementBanner />
       {/* Page title & subtitle on all 4 surfaces */}
-      <View style={[st.headerBlock, isNative && { marginBottom: 10 }]}>
+      <View style={[st.headerBlock, isNative && { marginBottom: 10 }, Platform.OS === 'web' && width < 768 && announcementShown ? { paddingTop: 56 } : null]}>
         <Text style={st.pageTitle} accessibilityRole="header" testID="host-dashboard-title">Dashboard</Text>
         <Text style={st.pageSub}>Welcome back, {firstName}</Text>
       </View>
@@ -810,6 +810,8 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
           }
         }}
       />
+
+      <AnnouncementBanner embedded />
 
       {!identityVerified ? (
         <Pressable

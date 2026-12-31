@@ -59,8 +59,8 @@ export default function AdminControlsTab() {
   return (
     <View style={{ gap: 16 }}>
       {!mfaEnrolled ? (
-        <Card style={{ padding: 14, borderColor: A.warning, backgroundColor: A.warningLight }}>
-          <Text style={{ color: '#9C5500', fontWeight: '700', fontSize: 13 }}>
+        <Card style={{ padding: 14, borderWidth: 1, borderColor: 'rgba(198,47,40,0.25)', backgroundColor: '#FFF1EF' }}>
+          <Text style={{ color: '#111111', fontWeight: '700', fontSize: 13 }}>
             Enroll MFA on your Master Admin account before flipping live switches or monetization gates in production.
           </Text>
         </Card>
