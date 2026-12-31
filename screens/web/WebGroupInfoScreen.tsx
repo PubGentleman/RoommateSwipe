@@ -1,4 +1,6 @@
-import { WAVE2_D3 } from '../../theme/wave2D3';
+import { B5Page, B5TwoCol } from '../../components/groups/batch5/Batch5Page';
+import { B5, B5Avatar, B5Badge, B5Button, B5Card, B5Divider, B5H2, B5H3, B5Input, B5Link, B5MemberRow, B5Muted, B5RowBetween, B5RowStart, B5SectionLabel, B5Strong, B5Switch, useB5Desktop } from '../../components/groups/batch5/Batch5UI';
+import { b5MoveIn } from '../../components/groups/batch5/groupSummary';
 import { safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
@@ -67,6 +69,7 @@ export default function WebGroupInfoScreen() {
   const verificationStatuses = useVerificationStatuses(useMemo(() => (details?.members ?? []).map((m: any) => m.id), [details]));
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [bans, setBans] = useState<{ userId: string; name: string; bannedAt: string | null }[]>([]);
+  const desktopInfo = useB5Desktop();
   const [memberBusy, setMemberBusy] = useState<string | null>(null);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
@@ -191,27 +194,23 @@ export default function WebGroupInfoScreen() {
 
   if (loading) {
     return (
-      <WebPage bg={WAVE2_D3.canvas}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
-          <ActivityIndicator color={C.primary} />
-        </View>
-      </WebPage>
+      <B5Page subTitle="Group info" desktopTitle="Group info & settings" testID="group-info-loading">
+        <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={B5.coral} /></View>
+      </B5Page>
     );
   }
 
   if (!details) {
     return (
-      <WebPage bg={WAVE2_D3.canvas}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64, gap: 12 }}>
-          <Feather name="users" size={28} color={C.ink3} />
-          <Text style={{ color: C.ink, fontWeight: '700', fontSize: 16 }}>Group not found</Text>
-        </View>
-      </WebPage>
+      <B5Page subTitle="Group info" desktopTitle="Group info & settings">
+        <B5Card style={{ alignItems: 'center', padding: 32 }}>
+          <B5H3>Group not found</B5H3>
+        </B5Card>
+      </B5Page>
     );
   }
 
   if (details.isPreview) {
-    // B-3: not a member of this open group: public preview only (no member list, no description), with a Join button.
     const pc = details.memberCount ?? 0;
     const pl = details.memberLimit ?? pc;
     const onJoin = async () => {
@@ -228,257 +227,171 @@ export default function WebGroupInfoScreen() {
       }
     };
     return (
-      <WebPage bg={WAVE2_D3.canvas}>
-        <ScrollView
-          style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
-        >
-          <Pressable onPress={back} style={s.back}>
-            <Text style={{ color: C.ink2, fontSize: 14 }}>← Back</Text>
-          </Pressable>
-          <View style={s.card} testID="group-preview">
-            <Text style={s.groupTitle}>{details.name}</Text>
-            <View style={s.metaRow}>
-              <View style={s.meta}><Feather name="users" size={13} color={C.ink2} /><Text style={s.metaText}>{pc}/{pl} members</Text></View>
-              {details.targetNeighborhood ? (
-                <View style={s.meta}><Feather name="map-pin" size={13} color={C.ink2} /><Text style={s.metaText}>{details.targetNeighborhood}</Text></View>
-              ) : null}
-              {details.minBudget ? (
-                <View style={s.meta}><Feather name="dollar-sign" size={13} color={C.ink2} /><Text style={s.metaText}>${details.minBudget.toLocaleString()}+/mo</Text></View>
-              ) : null}
-            </View>
-            <Text style={[s.groupSubtitle, { marginTop: 12 }]}>This is an open group. Join to chat with the members.</Text>
-            <View style={s.metaRow}>
-              <View style={s.meta}><Feather name="check-circle" size={13} color={C.ink2} /><Text style={s.metaText}>{spotsFilledLabel(pc, pl)}</Text></View>
-            </View>
-            {groupId ? <GroupMembersDetailList groupId={groupId} /> : null}
-            <Pressable onPress={() => navigation.navigate('WebRoommateGroupDetail' as any, { id: groupId, groupId })} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ color: '#C62F28', fontSize: 14, fontWeight: '800' }}>See full group profile ›</Text>
-            </Pressable>
-            <Pressable
-              onPress={onJoin}
-              disabled={busy || pc >= pl}
-              style={{ marginTop: 16, backgroundColor: C.primary, borderRadius: 10, paddingVertical: 12, alignItems: 'center', opacity: busy || pc >= pl ? 0.6 : 1 }}
-            >
-              <Text style={{ color: '#111111', fontWeight: '700' }}>{pc >= pl ? 'Group is full' : busy ? 'Joining…' : 'Join group'}</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </WebPage>
+      <B5Page subTitle="Group info" desktopTitle="Group info" testID="group-preview">
+        <B5Card>
+          <B5H2>{details.name}</B5H2>
+          <B5Muted>{`${pc} of ${pl} members`}{details.targetNeighborhood ? ' · ' + details.targetNeighborhood : ''}</B5Muted>
+          <B5Muted>This is an open group. Join to chat with the members.</B5Muted>
+          {groupId ? <GroupMembersDetailList groupId={groupId} /> : null}
+          <B5Link label="See full group profile ›" onPress={() => navigation.navigate('WebRoommateGroupDetail' as any, { id: groupId, groupId })} />
+          <B5Button label={pc >= pl ? 'Group is full' : busy ? 'Joining…' : 'Join group'} onPress={onJoin} disabled={busy || pc >= pl} full />
+        </B5Card>
+      </B5Page>
     );
   }
 
   const memberCount = details.memberCount ?? details.members.length;
   const memberLimit = details.memberLimit ?? memberCount;
-  const healthPct = memberLimit > 0 ? Math.min(100, Math.round((memberCount / memberLimit) * 100)) : 100;
+  const moveIn = b5MoveIn((details as any).moveInDate || (details as any).move_in_date);
+  const ll: any = details.linkedListing;
+  const llPhoto = ll && Array.isArray(ll.photos) && ll.photos.length ? ll.photos[0] : null;
+  const others = details.members.filter((m: any) => m.id && m.id !== user?.id && !m.isHost).length;
 
-  return (
-    <WebPage bg={WAVE2_D3.canvas}>
-      <ScrollView
-        style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
-      >
-        <Pressable onPress={back} style={s.back}>
-          <Text style={{ color: C.ink2, fontSize: 14 }}>← Back</Text>
-        </Pressable>
-
-        {/* Header */}
-        <View style={s.card}>
-          <Text style={s.groupTitle}>{details.name}</Text>
-          {details.description ? <Text style={s.groupSubtitle}>{details.description}</Text> : null}
-          <View style={s.metaRow}>
-            <View style={s.meta}><Feather name="users" size={13} color={C.ink2} /><Text style={s.metaText}>{memberCount}/{memberLimit} members</Text></View>
-            {details.targetNeighborhood ? (
-              <View style={s.meta}><Feather name="map-pin" size={13} color={C.ink2} /><Text style={s.metaText}>{details.targetNeighborhood}</Text></View>
-            ) : null}
-            {details.minBudget ? (
-              <View style={s.meta}><Feather name="dollar-sign" size={13} color={C.ink2} /><Text style={s.metaText}>${details.minBudget.toLocaleString()}+/mo</Text></View>
-            ) : null}
-          </View>
+  const summaryCard = (
+    <B5Card>
+      <B5RowBetween>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <B5H2>{details.name}</B5H2>
+          <B5Muted>{`${memberCount} of ${memberLimit} members`}{moveIn ? ' · Move-in ' + moveIn : ''}</B5Muted>
         </View>
-
-        {details.type !== 'listing_inquiry' ? <WebGroupExtras groupId={details.id} isAdmin={isAdmin} /> : null}
-
-        {/* Health */}
-        <View style={[s.card, { padding: 16, marginBottom: 16 }]}>
-          <View style={s.healthHeader}>
-            <Feather name="heart" size={14} color={GREEN} />
-            <Text style={s.healthTitle}>Group Capacity: {healthPct}%</Text>
-          </View>
-          <View style={s.healthBarWrap}>
-            <View style={[s.healthBar, { width: `${healthPct}%`, backgroundColor: healthPct >= 100 ? GREEN : C.primary }]} />
-          </View>
-          <Text style={s.healthLabel}>
-            {healthPct >= 100 ? 'Group is full' : `Add ${memberLimit - memberCount} more member${memberLimit - memberCount === 1 ? '' : 's'} to fill the group`}
-          </Text>
-        </View>
-
-        {/* Linked Listing */}
-        {details.linkedListing ? (
-          <>
-            <Text style={s.sectionLabel}>LINKED LISTING</Text>
-            <View style={s.linkedListing}>
-              <View
-                style={[
-                  s.listingThumb,
-                  null,
-                ]}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={s.listingTitle}>{details.linkedListing.title}</Text>
-                <Text style={s.listingAddr}>{details.linkedListing.address}{details.linkedListing.city ? `, ${details.linkedListing.city}` : ''}</Text>
-                <Text style={[s.listingPrice, { color: '#C62F28' }]}>${details.linkedListing.rent?.toLocaleString()}/mo · {details.linkedListing.bedrooms} BR</Text>
+        <B5Link label="Full profile ›" onPress={() => { try { navigation.navigate('WebRoommateGroupDetail' as any, { id: groupId, groupId }); } catch { /* no-op */ } }} />
+      </B5RowBetween>
+      {ll ? (
+        <>
+          <B5Divider />
+          <B5SectionLabel>Linked listing</B5SectionLabel>
+          <Pressable onPress={() => { try { navigation.navigate('WebListingDetail' as any, { listingId: ll.id }); } catch { /* no-op */ } }} accessibilityRole="button">
+            <B5RowStart>
+              {llPhoto ? (
+                <Image source={{ uri: llPhoto }} style={[{ width: 64, height: 64, borderRadius: 12 }, Platform.OS === 'web' ? ({ objectFit: 'cover', objectPosition: 'center 25%' } as any) : null]} resizeMode="cover" accessibilityLabel="Linked apartment" />
+              ) : (
+                <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: B5.bg }} />
+              )}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <B5Strong style={{ fontWeight: '700' }}>{ll.title}</B5Strong>
+                <B5Muted>{ll.rent ? '$' + Number(ll.rent).toLocaleString() + '/mo' : ''}{ll.rent && memberLimit ? ' · $' + Math.round(Number(ll.rent) / memberLimit).toLocaleString() + '/person' : ''}</B5Muted>
               </View>
-            </View>
-          </>
-        ) : null}
+            </B5RowStart>
+          </Pressable>
+        </>
+      ) : null}
+    </B5Card>
+  );
 
-        {/* Members */}
-        <View style={s.sectionHeader}>
-          <Text style={s.sectionLabel}>MEMBERS ({memberCount}/{memberLimit})</Text>
-          {isAdmin ? (
-            <Pressable
-              style={[s.sectionAction, { backgroundColor: C.primary }]}
-              onPress={() => { try { navigation.navigate('WebInviteRoommates' as any, { groupId }); } catch { /* no-op */ } }}
-              testID="group-info-invite"
-            >
-              <Feather name="user-plus" size={13} color="#111111" />
-              <Text style={s.sectionActionText}>Invite</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        {groupId && !isAdmin ? <GroupMembersDetailList groupId={groupId} fallbackMembers={details.members} /> : null}
-        {(isAdmin ? details.members : []).map((m: any, i: number) => (
+  const membersCard = (
+    <B5Card>
+      <B5RowBetween>
+        <B5SectionLabel>{`Members (${memberCount}/${memberLimit})`}</B5SectionLabel>
+        <B5Link label="+ Invite" onPress={() => { try { navigation.navigate('WebGroupInvite' as any, { groupId }); } catch { /* no-op */ } }} testID="group-info-invite" />
+      </B5RowBetween>
+      {details.members.map((m: any, i: number) => (
+        <B5MemberRow key={m.id || i} last={i === details.members.length - 1}>
           <Pressable
-            key={m.id || i}
-            style={[s.memberCard, Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null]}
+            style={{ flex: 1, minWidth: 0 }}
             accessibilityRole="button"
             accessibilityLabel={`View ${m.name || 'member'}'s profile`}
             testID={`group-detail-member-${m.id}`}
             onPress={() => { if (m.id) { try { navigation.navigate('WebRoommateDetail' as any, { userId: m.id }); } catch { /* no-op */ } } }}
           >
-            {m.photo ? (
-              <Image
-                source={{ uri: m.photo }}
-                style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E2E8F0' }}
-                resizeMode="cover"
-                accessibilityLabel={`${m.name || 'Member'} photo`}
-                testID={`group-member-photo-${m.id || i}`}
-              />
-            ) : (
-              <GradientCircle initial={safeInitials(m.name).charAt(0)} gradIdx={i} />
-            )}
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={s.memberName}>{m.name || 'Member'}</Text>
-                <VerificationStatusChips status={verificationStatuses[m.id]} compact />
-                {m.isAdmin ? (
-                  <View style={[s.adminBadge, { backgroundColor: 'rgba(255,90,74,0.10)' }]}>
-                    <Text style={[s.adminBadgeText, { color: '#C62F28' }]}>Admin</Text>
-                  </View>
-                ) : null}
-                {m.isHost ? (
-                  <View style={[s.adminBadge, { backgroundColor: '#F2F3F5' }]}>
-                    <Text style={[s.adminBadgeText, { color: '#111111' }]}>Host</Text>
-                  </View>
-                ) : null}
+            <B5RowStart>
+              <B5Avatar initials={safeInitials(m.name)} tone={(i % 3) as any} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <B5Strong numberOfLines={1}>{(m.name || 'Member') + (m.id === user?.id ? ' (You)' : '')}</B5Strong>
+                {m.neighborhood || m.budget ? <B5Muted numberOfLines={1}>{[m.neighborhood, m.budget ? '$' + Number(m.budget).toLocaleString() : null].filter(Boolean).join(' · ')}</B5Muted> : null}
               </View>
-              {/* Pass 21 (P2-6): never show member ages on the group page (hosts/agents attached to the group can open it). */}
-              <Text style={s.memberRole}>{m.role || 'renter'}</Text>
-            </View>
-            {canManageMember({ viewerIsAdmin: isAdmin, viewerId: user?.id, member: m, groupType: details.type }) ? (
-              <Pressable
-                onPress={(e: any) => { try { e?.stopPropagation?.(); } catch { /* no-op */ } onRemoveMember(m.id, m.name || 'this member'); }}
-                disabled={memberBusy === m.id}
-                style={[s.removeBtn, memberBusy === m.id && { opacity: 0.5 }]}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${m.name || 'member'} from group`}
-                testID="group-member-remove"
-              >
-                <Feather name="user-minus" size={13} color={RED} />
-                <Text style={s.removeBtnText}>{memberBusy === m.id ? 'Removing…' : 'Remove'}</Text>
-              </Pressable>
-            ) : null}
+            </B5RowStart>
           </Pressable>
-        ))}
-        {isAdmin && groupId ? <GroupMembersDetailList groupId={groupId} fallbackMembers={details.members} title="Member profiles" /> : null}
-
-        {isAdmin && bans.length > 0 ? (
-          <View style={{ marginTop: 8 }} testID="group-removed-list">
-            <Text style={s.sectionLabel}>REMOVED ({bans.length})</Text>
-            {bans.map((b) => (
-              <View key={b.userId} style={s.memberCard}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.memberName}>{b.name}</Text>
-                  <Text style={s.memberRole}>Can't rejoin unless you allow it</Text>
-                </View>
-                <Pressable
-                  onPress={() => onAllowBack(b.userId, b.name)}
-                  disabled={memberBusy === b.userId}
-                  style={[s.allowBtn, memberBusy === b.userId && { opacity: 0.5 }]}
-                  accessibilityRole="button"
-                  testID="group-member-allow-back"
-                >
-                  <Text style={s.allowBtnText}>Allow back</Text>
-                </Pressable>
+          {m.isAdmin ? <B5Badge label="Admin" tone="tint" /> : m.isHost ? <B5Badge label="Host" tone="neutral" /> : <B5Muted>Member</B5Muted>}
+          {canManageMember({ viewerIsAdmin: isAdmin, viewerId: user?.id, member: m, groupType: details.type }) ? (
+            <B5Link label={memberBusy === m.id ? 'Removing…' : 'Remove'} onPress={() => onRemoveMember(m.id, m.name || 'this member')} testID="group-member-remove" />
+          ) : null}
+        </B5MemberRow>
+      ))}
+      {isAdmin && bans.length > 0 ? (
+        <View style={{ gap: 0 }} testID="group-removed-list">
+          <B5Divider />
+          <B5SectionLabel style={{ marginTop: 12 }}>{`Removed (${bans.length})`}</B5SectionLabel>
+          {bans.map((b, i) => (
+            <B5MemberRow key={b.userId} last={i === bans.length - 1}>
+              <View style={{ flex: 1 }}>
+                <B5Strong>{b.name}</B5Strong>
+                <B5Muted>Can't rejoin unless you allow it</B5Muted>
               </View>
-            ))}
-          </View>
-        ) : null}
-
-        {isAdmin && groupId ? <WebGroupInvitesAdmin groupId={groupId} activeMemberIds={(details.members || []).map((m: any) => m.id).filter(Boolean)} /> : null}
-
-        {/* Invite Link */}
-        <View style={[s.card, { padding: 14, marginTop: 16, marginBottom: 16 }]}>
-          <Text style={s.inviteLabel}>Invite Link</Text>
-          {inviteUrl ? (
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TextInput value={inviteUrl} editable={false} style={s.inviteCode} />
-              <Pressable style={[s.copyBtn, { backgroundColor: C.primary }]} onPress={onCopy}>
-                <Text style={s.copyBtnText}>Copy</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text style={{ fontSize: 14, color: C.ink3 }}>Only the group admin can see and share the invite link.</Text>
-          )}
+              <B5Link label="Allow back" onPress={() => onAllowBack(b.userId, b.name)} testID="group-member-allow-back" />
+            </B5MemberRow>
+          ))}
         </View>
+      ) : null}
+    </B5Card>
+  );
 
-        {/* Settings */}
-        <Text style={s.sectionLabel}>SETTINGS</Text>
-        {details.isMember !== false && groupId ? <ShareAllLikesSwitch groupId={groupId} /> : null}
-        <View style={s.settingRow}>
-          <View style={[s.settingIcon, { backgroundColor: 'rgba(255,90,74,0.10)' }]}>
-            <Feather name="search" size={16} color={C.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.settingLabel}>Discoverable to hosts</Text>
-            <Text style={s.settingDesc}>{isAdmin ? 'Let hosts find this group and let other renters join it' : 'Only the group admin can change this'}</Text>
-          </View>
-          <Toggle value={discoverable} onChange={onToggleDiscoverable} disabled={!isAdmin} />
+  const inviteCard = isAdmin ? (
+    <B5Card>
+      <B5SectionLabel>Invite link (Admin only)</B5SectionLabel>
+      <B5Muted>Only the group admin can view and share this link.</B5Muted>
+      {inviteUrl ? (
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <B5Input value={inviteUrl.replace(/^https?:\/\//, '')} editable={false} style={{ flex: 1 }} accessibilityLabel="Invite link" />
+          <B5Button label="Copy" onPress={onCopy} />
         </View>
+      ) : (
+        <B5Muted>No invite link yet.</B5Muted>
+      )}
+    </B5Card>
+  ) : null;
 
-        {isAdmin && details.isMember !== false && details.members.filter((m: any) => m.id && m.id !== user?.id && !m.isHost).length > 0 ? (
-          <Pressable
-            style={[s.dangerBtn, { borderColor: C.line, marginTop: 24, marginBottom: -12 }]}
-            onPress={() => { try { navigation.navigate('WebPromoteAdmin' as any, { id: groupId, groupId }); } catch { /* no-op */ } }}
-            accessibilityRole="button"
-            testID="group-info-transfer-admin"
-          >
-            <Text style={{ color: C.ink, fontSize: 14, fontWeight: '600' }}>Transfer admin</Text>
+  const settingsCard = (
+    <B5Card>
+      <B5SectionLabel>Settings</B5SectionLabel>
+      <B5RowBetween>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <B5Strong>Discoverable to hosts</B5Strong>
+          <B5Muted>{isAdmin ? 'Let NYC hosts with matching listings see your group' : 'Only the group admin can change this'}</B5Muted>
+        </View>
+        <B5Switch value={discoverable} onValueChange={onToggleDiscoverable} disabled={!isAdmin} accessibilityLabel="Discoverable to hosts" />
+      </B5RowBetween>
+      {isAdmin && details.isMember !== false && others > 0 ? (
+        <>
+          <B5Divider />
+          <Pressable onPress={() => { try { navigation.navigate('WebPromoteAdmin' as any, { id: groupId, groupId }); } catch { /* no-op */ } }} accessibilityRole="button" testID="group-info-transfer-admin" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <B5RowBetween>
+              <B5Strong>Transfer admin</B5Strong>
+              <B5Link label="Choose member ›" onPress={() => { try { navigation.navigate('WebPromoteAdmin' as any, { id: groupId, groupId }); } catch { /* no-op */ } }} />
+            </B5RowBetween>
           </Pressable>
-        ) : null}
+        </>
+      ) : null}
+      <B5Divider />
+      <B5Button
+        label={busy ? 'Leaving…' : isAdmin && details.members.filter((m: any) => !m.isHost).length <= 1 ? 'Dissolve group' : 'Leave group'}
+        variant="danger"
+        onPress={onLeave}
+        disabled={busy}
+        full
+        testID="group-info-leave"
+      />
+    </B5Card>
+  );
 
-        <Pressable
-          style={[s.dangerBtn, { borderColor: '#B91C1C', backgroundColor: '#B91C1C', opacity: busy ? 0.6 : 1 }]}
-          onPress={onLeave}
-          disabled={busy}
-          accessibilityRole="button"
-          testID="group-info-leave"
-        >
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>{busy ? 'Leaving…' : isAdmin && details.members.filter((m: any) => !m.isHost).length <= 1 ? 'Dissolve Group' : 'Leave Group'}</Text>
-        </Pressable>
-      </ScrollView>
-    </WebPage>
+  const extras = (
+    <>
+      {details.type !== 'listing_inquiry' ? <WebGroupExtras groupId={details.id} isAdmin={isAdmin} /> : null}
+      {isAdmin && groupId ? <WebGroupInvitesAdmin groupId={groupId} activeMemberIds={(details.members || []).map((m: any) => m.id).filter(Boolean)} /> : null}
+      {details.isMember !== false && groupId ? <ShareAllLikesSwitch groupId={groupId} /> : null}
+    </>
+  );
+
+  return (
+    <B5Page subTitle="Group info" desktopTitle="Group info & settings" testID="group-info">
+      {desktopInfo ? (
+        <B5TwoCol
+          left={<View style={{ gap: 16 }}>{summaryCard}{membersCard}</View>}
+          right={<View style={{ gap: 16 }}>{inviteCard}{settingsCard}{extras}</View>}
+        />
+      ) : (
+        <View style={{ gap: 14 }}>{summaryCard}{membersCard}{inviteCard}{settingsCard}{extras}</View>
+      )}
+    </B5Page>
   );
 }
 

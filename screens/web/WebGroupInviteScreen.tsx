@@ -1,15 +1,19 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { Feather } from '@expo/vector-icons';
-import { C, R, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getMyPendingInvites, respondToInvite, joinGroupByCode } from '../../services/groupService';
-import { WebBrandLogo } from '../../components/WebBrandLogo';
+import { getMyPendingInvites, respondToInvite, joinGroupByCode, getGroup } from '../../services/groupService';
+import { getMyGroupsForActions, inviteToGroup, suggestMember } from '../../services/groupInviteService';
+import { getMatchedRoommates, getGroupInviteState, type MatchedRoommate } from '../../services/matchedRoommateInviteService';
+import { pickerGroups, pickerRowState, type PickerGroup } from '../../utils/matchedRoommatePicker';
+import { safeInitials } from '../../utils/displayName';
+import { B5Page } from '../../components/groups/batch5/Batch5Page';
+import {
+  B5, B5Avatar, B5Badge, B5Button, B5ButtonRow, B5Card, B5Chip, B5Chips, B5Flex, B5H2, B5H3, B5Input, B5MemberRow, B5Muted, B5RowBetween, B5RowStart, B5SectionLabel, B5Strong,
+} from '../../components/groups/batch5/Batch5UI';
 
-const GREEN = '#22C55E';
-
+/** R13 — Group invite, send & receive (Batch 5). */
 export default function WebGroupInviteScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -17,11 +21,21 @@ export default function WebGroupInviteScreen() {
 
   const inviteId: string | undefined = route.params?.inviteId;
   const code: string | undefined = route.params?.code;
+  const routeGroupId: string | undefined = route.params?.groupId;
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState<any>(null);
   const [otherInvites, setOtherInvites] = useState<any[]>([]);
+
+  const [mates, setMates] = useState<MatchedRoommate[]>([]);
+  const [myGroups, setMyGroups] = useState<PickerGroup[]>([]);
+  const [targetGroup, setTargetGroup] = useState<string | null>(routeGroupId || null);
+  const [groupName, setGroupName] = useState<string>('');
+  const [groupState, setGroupState] = useState<{ memberIds: Set<string>; invitedIds: Set<string> }>({ memberIds: new Set(), invitedIds: new Set() });
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [sentIds, setSentIds] = useState<Record<string, 'invited' | 'suggested'>>({});
+  const [query, setQuery] = useState('');
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
@@ -41,6 +55,52 @@ export default function WebGroupInviteScreen() {
   }, [user?.id, inviteId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    Promise.all([
+      getMatchedRoommates(user.id).catch(() => [] as MatchedRoommate[]),
+      getMyGroupsForActions(user.id).catch(() => []),
+    ]).then(([list, groups]) => {
+      if (cancelled) return;
+      setMates(list || []);
+      const pg = pickerGroups(groups as any, user.id);
+      setMyGroups(pg);
+      setTargetGroup((cur) => cur || routeGroupId || (pg.length ? pg[0].id : null));
+    });
+    return () => { cancelled = true; };
+  }, [user?.id, routeGroupId]);
+
+  useEffect(() => {
+    if (!targetGroup) return;
+    let cancelled = false;
+    getGroupInviteState(targetGroup).then((st) => { if (!cancelled) setGroupState(st); }).catch(() => {});
+    getGroup(targetGroup).then((g: any) => { if (!cancelled && g?.name) setGroupName(g.name); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [targetGroup]);
+
+  const targetIsAdmin = !!targetGroup && (myGroups.find((g) => g.id === targetGroup)?.isAdmin ?? !!routeGroupId);
+
+  const onPickMate = async (mate: MatchedRoommate) => {
+    if (!targetGroup || busyId) return;
+    setBusyId(mate.id);
+    try {
+      if (targetIsAdmin) {
+        await inviteToGroup(targetGroup, mate.id);
+        setSentIds((cur) => ({ ...cur, [mate.id]: 'invited' }));
+        notify(`Invite sent to ${mate.name}`);
+      } else {
+        await suggestMember(targetGroup, mate.id);
+        setSentIds((cur) => ({ ...cur, [mate.id]: 'suggested' }));
+        notify(`Suggested ${mate.name} to the group admin`);
+      }
+    } catch (e: any) {
+      notify(e?.message || 'Could not send the invite');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const onAccept = async () => {
     if (!user) { notify('Please log in'); return; }
@@ -70,7 +130,7 @@ export default function WebGroupInviteScreen() {
     try {
       await respondToInvite(user.id, invite.id, 'declined');
       notify('Invite declined');
-      back();
+      await load();
     } catch (e: any) {
       notify(e?.message || 'Could not decline');
     } finally {
@@ -78,116 +138,91 @@ export default function WebGroupInviteScreen() {
     }
   };
 
+  const shownMates = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? mates.filter((m) => String(m.name || '').toLowerCase().includes(q)) : mates;
+  }, [mates, query]);
+
   if (loading) {
     return (
-      <WebPage>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
-          <ActivityIndicator color={C.primary} />
+      <B5Page subTitle="Group invites" desktopTitle="Group invites">
+        <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={B5.coral} /></View>
+      </B5Page>
+    );
+  }
+
+  const pending = invite || code ? (
+    <B5Card testID="group-invite-pending">
+      <B5RowBetween>
+        <B5SectionLabel>Pending invite</B5SectionLabel>
+        <B5Badge label="New" tone="coral" />
+      </B5RowBetween>
+      <B5H2>{`You've been invited to ${invite?.groupName || 'a group'}`}</B5H2>
+      <B5Muted>{[invite?.invitedByName ? `${invite.invitedByName} invited you` : null, invite?.listingTitle || null, code ? 'Code: ' + code : null].filter(Boolean).join(' · ')}</B5Muted>
+      <B5ButtonRow>
+        <B5Flex><B5Button label={busy ? 'Joining…' : 'Accept invite'} onPress={onAccept} disabled={busy} full /></B5Flex>
+        {invite ? <B5Flex><B5Button label="Decline" variant="outline" onPress={onDecline} disabled={busy} full /></B5Flex> : null}
+      </B5ButtonRow>
+      {otherInvites.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <B5SectionLabel>Other invites</B5SectionLabel>
+          {otherInvites.map((i) => (
+            <Pressable key={i.id} onPress={() => navigation.setParams({ inviteId: i.id } as any)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+              <B5Strong>{i.groupName}</B5Strong>
+            </Pressable>
+          ))}
         </View>
-      </WebPage>
-    );
-  }
+      ) : null}
+    </B5Card>
+  ) : (
+    <B5Card testID="group-invite-empty" style={{ alignItems: 'center' }}>
+      <B5H3>No pending invites — You're all caught up.</B5H3>
+    </B5Card>
+  );
 
-  if (!invite && !code) {
-    return (
-      <WebPage>
-        <ScrollView contentContainerStyle={{ padding: 48, alignItems: 'center' }}>
-          <Feather name="mail" size={32} color={C.ink3} />
-          <Text style={{ marginTop: 12, fontSize: 16, fontWeight: '700', color: C.ink }}>No pending invites</Text>
-          <Text style={{ marginTop: 4, color: C.ink2, fontSize: 13 }}>You're all caught up.</Text>
-          <Pressable onPress={back} style={{ marginTop: 16, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ color: C.ink2, fontWeight: '700' }}>Back</Text>
-          </Pressable>
-        </ScrollView>
-      </WebPage>
-    );
-  }
-
-  const groupName = invite?.groupName || 'Group invite';
-  const inviterName = invite?.invitedByName || 'Someone';
-  const listingTitle = invite?.listingTitle;
+  const send = targetGroup ? (
+    <B5Card testID="matched-roommate-picker">
+      <B5H2>{groupName ? `Invite renters to ${groupName}` : 'Invite renters'}</B5H2>
+      {!routeGroupId && myGroups.length > 1 ? (
+        <B5Chips>
+          {myGroups.map((g) => <B5Chip key={g.id} label={g.name} active={targetGroup === g.id} onPress={() => setTargetGroup(g.id)} />)}
+        </B5Chips>
+      ) : null}
+      <B5Input value={query} onChangeText={setQuery} placeholder="Search Rhome renters by name or area" accessibilityLabel="Search Rhome renters by name or area" />
+      {shownMates.length === 0 ? (
+        <B5Muted>No matched roommates yet. When you match with someone in Roommates, they'll show up here.</B5Muted>
+      ) : shownMates.map((m, i) => {
+        const sent = sentIds[m.id];
+        const state = sent ? 'invited' : pickerRowState({ inGroup: groupState.memberIds.has(m.id), invited: groupState.invitedIds.has(m.id), isAdmin: targetIsAdmin });
+        const label = sent === 'suggested' ? 'Suggested' : state === 'invited' ? 'Invited' : state === 'in_group' ? 'In group' : state === 'suggest' ? 'Suggest' : 'Invite';
+        const actionable = (state === 'invite' || state === 'suggest') && busyId !== m.id;
+        return (
+          <B5MemberRow key={m.id} last={i === shownMates.length - 1} testID={'matched-roommate-' + m.id}>
+            <B5RowStart style={{ flex: 1, minWidth: 0 }}>
+              <B5Avatar initials={safeInitials(m.name)} tone={(i % 3) as any} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <B5Strong numberOfLines={1}>{m.name}</B5Strong>
+              </View>
+            </B5RowStart>
+            {actionable ? (
+              <B5Button label={label} onPress={() => onPickMate(m)} />
+            ) : state === 'in_group' ? (
+              <B5Badge label="In group" tone="ok" />
+            ) : (
+              <B5Badge label={busyId === m.id ? 'Sending…' : label} tone="neutral" />
+            )}
+          </B5MemberRow>
+        );
+      })}
+    </B5Card>
+  ) : null;
 
   return (
-    <WebPage>
-      <ScrollView
-        style={{ flex: 1, backgroundColor: C.bg2 }}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 60, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 480, alignItems: 'center' }}
-      >
-        <View style={s.logo}><WebBrandLogo height={34} /></View>
-
-        <View style={s.card}>
-          <View style={s.iconCircle}>
-            <Feather name="users" size={28} color={GREEN} />
-          </View>
-          <Text style={s.headline}>You've been invited!</Text>
-          <Text style={[s.groupName, { color: GREEN }]}>{groupName}</Text>
-          <Text style={s.lead}>Invited by {inviterName}</Text>
-
-          {listingTitle ? (
-            <View style={s.detailRow}>
-              <Feather name="home" size={14} color={C.ink2} />
-              <Text style={s.detailText}>{listingTitle}</Text>
-            </View>
-          ) : null}
-          {code ? (
-            <View style={s.detailRow}>
-              <Feather name="key" size={14} color={C.ink2} />
-              <Text style={s.detailText}>Code: {code}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        <Pressable
-          style={[s.acceptBtn, { backgroundColor: GREEN }, busy && { opacity: 0.7 }]}
-          onPress={onAccept}
-          disabled={busy}
-        >
-          <Feather name="check" size={18} color="#fff" />
-          <Text style={s.acceptText}>{busy ? 'Joining…' : 'Join group'}</Text>
-        </Pressable>
-        {invite ? (
-          <Pressable style={s.declineBtn} onPress={onDecline} disabled={busy}>
-            <Text style={s.declineText}>Decline</Text>
-          </Pressable>
-        ) : null}
-
-        {otherInvites.length > 0 ? (
-          <View style={{ marginTop: 16, width: '100%' }}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', marginBottom: 8 }}>Other invites</Text>
-            {otherInvites.map((i) => (
-              <Pressable
-                key={i.id}
-                onPress={() => navigation.setParams({ inviteId: i.id } as any)}
-                style={{ padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}
-              >
-                <Feather name="mail" size={14} color={C.ink3} />
-                <Text style={{ color: C.ink, fontWeight: '700', flex: 1 }}>{i.groupName}</Text>
-                <Feather name="chevron-right" size={16} color={C.ink3} />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-      </ScrollView>
-    </WebPage>
+    <B5Page subTitle="Group invites" desktopTitle="Group invites" testID="group-invites">
+      <View style={{ gap: 14, width: '100%', maxWidth: 720 }}>
+        {pending}
+        {send}
+      </View>
+    </B5Page>
   );
 }
-
-const s = StyleSheet.create({
-  logo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24 },
-  logoDot: { width: 10, height: 10, borderRadius: 5 },
-  logoText: { fontSize: 18, fontWeight: '800', color: C.ink },
-
-  card: { width: '100%', backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 28 },
-  iconCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(34,197,94,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  headline: { fontSize: 22, fontWeight: '800', color: C.ink, marginBottom: 4, textAlign: 'center' },
-  groupName: { fontSize: 16, fontWeight: '700', marginBottom: 8 },
-  lead: { fontSize: 13, color: C.ink2, marginBottom: 16 },
-
-  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  detailText: { fontSize: 13, color: C.ink2 },
-
-  acceptBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: R.lg, marginBottom: 12 },
-  acceptText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  declineBtn: { paddingVertical: 12, alignItems: 'center' },
-  declineText: { color: C.ink3, fontSize: 14 },
-});

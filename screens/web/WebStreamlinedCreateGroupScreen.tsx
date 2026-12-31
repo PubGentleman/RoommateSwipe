@@ -2,10 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Platform, ActivityIndicator, Image } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
-import { WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { createGroup, friendlyGroupCreateError, sendGroupInvites, GroupData } from '../../services/groupService';
+import { createGroup, friendlyGroupCreateError, sendGroupInvites, GroupData, getInviteCode, groupSupportsInviteCode } from '../../services/groupService';
 import { inviteToGroup } from '../../services/groupInviteService';
 import { getGroupRenterCandidates, getDiscoverableGroupRenters } from '../../services/groupRenterCandidatesService';
 import { GroupRenterPickerModal } from '../../components/GroupRenterPickerModal';
@@ -14,6 +13,12 @@ import {
 } from '../../utils/createGroupDraft';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
 import { safeInitials } from '../../utils/displayName';
+import { B5Page, B5TwoCol } from '../../components/groups/batch5/Batch5Page';
+import {
+  B5, B5Avatar, B5Badge, B5Button, B5Card, B5Chip, B5Chips, B5Divider, B5Field, B5H2, B5Input, B5Link, B5MemberRow, B5Muted,
+  B5RowBetween, B5RowStart, B5Strong, useB5Desktop,
+} from '../../components/groups/batch5/Batch5UI';
+import { GroupCreatedHandoff } from '../../components/groups/batch5/GroupCreatedHandoff';
 import {
   GROUP_SIZE_CHOICES, GROUP_VIBE_OPTIONS, budgetSummary, buildGroupDescription, candidateBudget, candidateNeighborhoods,
   createButtonLabel, dispatchGroupInvites, effectiveMaxMembers, filterCandidates, initialSelection, inviteResultMessage,
@@ -251,7 +256,9 @@ export default function WebStreamlinedCreateGroupScreen() {
         await clearCreateGroupDraft(user.id);
         setDraftRestored(false);
         notify(inviteResultMessage(groupName, result, nameOf, split.others));
-        navigation.navigate('WebMyGroup' as any, { groupId: created.id, newlyCreated: true });
+        let code: string | null = created.invite_code || null;
+        if (!code && groupSupportsInviteCode(created)) { try { code = await getInviteCode(created.id); } catch { code = null; } }
+        setCreatedGroup({ id: created.id, name: groupName, inviteCode: code });
       } else {
         createdDoneRef.current = true;
         await clearCreateGroupDraft(user.id);
@@ -266,254 +273,158 @@ export default function WebStreamlinedCreateGroupScreen() {
     }
   };
 
-  const cta = createButtonLabel(selected.length);
+
+  const [createdGroup, setCreatedGroup] = useState<{ id: string; name: string; inviteCode: string | null } | null>(null);
+  const [addingArea, setAddingArea] = useState(false);
+  const [areaDraft, setAreaDraft] = useState('');
+  const desktopB5 = useB5Desktop();
+  const shownNeighborhoods = editingBasics ? parseNeighborhoodInput(neighborhoodText) : basics.neighborhoods;
+  const commitNeighborhoods = (list: string[]) => {
+    basicsTouched.current = true;
+    setBasics((b) => ({ ...b, neighborhoods: list }));
+    setNeighborhoodText(list.join(', '));
+    setEditingBasics(false);
+  };
+  const addArea = () => {
+    const v = areaDraft.trim();
+    if (v && !shownNeighborhoods.some((n) => n.toLowerCase() === v.toLowerCase())) commitNeighborhoods([...shownNeighborhoods, v]);
+    setAreaDraft('');
+    setAddingArea(false);
+  };
+
+  if (createdGroup) {
+    return (
+      <GroupCreatedHandoff
+        groupId={createdGroup.id}
+        groupName={createdGroup.name}
+        inviteCode={createdGroup.inviteCode}
+        onInvite={() => { try { navigation.navigate('WebGroupInvite' as any, { groupId: createdGroup.id }); } catch { /* no-op */ } }}
+        onDone={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: createdGroup.id }); } catch { /* no-op */ } }}
+      />
+    );
+  }
+
+  const basicsCard = (
+    <B5Card testID="create-group-basics">
+      <B5RowBetween>
+        <B5H2>Group basics</B5H2>
+        <B5Muted>Pre-filled from profile</B5Muted>
+      </B5RowBetween>
+      <B5Field label="Group name (required)">
+        <B5Input value={name} onChangeText={(t: string) => setName(t.slice(0, NAME_MAX))} placeholder={previewName} maxLength={NAME_MAX} accessibilityLabel="Group name" testID="create-group-name" />
+        <B5Muted>{name.length} / {NAME_MAX} characters</B5Muted>
+      </B5Field>
+      <B5Field label="Group size (total people)">
+        <B5Chips>
+          {GROUP_SIZE_CHOICES.map((o) => (
+            <B5Chip key={o.value} label={o.label} active={size === o.value} onPress={() => { sizeTouched.current = true; setSize(o.value); }} testID={`create-group-size-${o.value}`} />
+          ))}
+        </B5Chips>
+      </B5Field>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <B5Field label="Min budget / person" style={{ flex: 1 }}>
+          <B5Input value={basics.budgetMin} onChangeText={(t: string) => updateBasics({ budgetMin: t })} placeholder="$ min" keyboardType="numeric" accessibilityLabel="Min budget per person" />
+        </B5Field>
+        <B5Field label="Max budget / person" style={{ flex: 1 }}>
+          <B5Input value={basics.budgetMax} onChangeText={(t: string) => updateBasics({ budgetMax: t })} placeholder="$ max" keyboardType="numeric" accessibilityLabel="Max budget per person" />
+        </B5Field>
+      </View>
+      <B5Field label="Target neighborhoods">
+        <B5Chips>
+          {shownNeighborhoods.map((n) => (
+            <B5Chip key={n} label={n + ' ×'} coral onPress={() => commitNeighborhoods(shownNeighborhoods.filter((x) => x !== n))} testID={`create-group-area-${n}`} />
+          ))}
+          {addingArea ? (
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', width: '100%' }}>
+              <B5Input value={areaDraft} onChangeText={setAreaDraft} placeholder="Neighborhood" onSubmitEditing={addArea} autoFocus style={{ flex: 1 }} accessibilityLabel="Add neighborhood" testID="create-group-area-input" />
+              <B5Button label="Add" variant="outline" onPress={addArea} />
+            </View>
+          ) : (
+            <B5Chip label="+ Add area" onPress={() => setAddingArea(true)} testID="create-group-add-area" />
+          )}
+        </B5Chips>
+      </B5Field>
+      <B5Field label="Description or house vibes (optional)">
+        <B5Input value={description} onChangeText={(t: string) => setDescription(t.slice(0, DESC_MAX))} placeholder="What is this group looking for?" multiline maxLength={DESC_MAX} accessibilityLabel="Description or house vibes" />
+      </B5Field>
+    </B5Card>
+  );
+
+  const selectedRows = selected.map((id, i) => {
+    const c = knownWithSources.find((x) => x.id === id);
+    const nm = nameOf(id);
+    return (
+      <B5MemberRow key={id} last={i === selected.length - 1}>
+        <B5RowStart style={{ flex: 1, minWidth: 0 }}>
+          <B5Avatar initials={safeInitials(nm)} tone={1} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <B5Strong numberOfLines={1}>{nm}</B5Strong>
+            {c ? <B5Muted numberOfLines={1}>{candidateNeighborhoods(c)} · {candidateBudget(c)}</B5Muted> : null}
+          </View>
+        </B5RowStart>
+        <Pressable onPress={() => setSelected((cur) => cur.filter((x) => x !== id))} accessibilityRole="button" accessibilityLabel={'Remove ' + nm} hitSlop={6}>
+          <B5Badge label="Selected" tone="ok" />
+        </Pressable>
+      </B5MemberRow>
+    );
+  });
+
+  const crewCard = (
+    <B5Card testID="create-group-renters">
+      <B5H2>Add your crew</B5H2>
+      <B5Muted>Add renters already on Rhome or invite friends by email or phone.</B5Muted>
+      {matchedUserId ? (
+        <B5Muted testID="new-group-starting-with">{`Starting with ${matchedUserName || 'your match'}. They'll get an invite when you create the group.`}</B5Muted>
+      ) : null}
+      {selectedRows.length ? <View testID="create-group-selected-renters">{selectedRows}</View> : null}
+      {split.others.length ? (
+        <B5Muted testID="create-group-share-link-note">
+          Renters marked "share link" aren't a match or chat yet, so they can't get an in-app invite. Share your invite link with them after you create the group.
+        </B5Muted>
+      ) : null}
+      <B5Button label="Browse Rhome renters" variant="outline" full onPress={openPicker} testID="create-group-open-picker" />
+      <B5Divider />
+      <B5Field label="Invite friends outside Rhome">
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <B5Input
+            value={externalInput}
+            onChangeText={(t: string) => { setExternalInput(t); setExternalError(null); }}
+            onSubmitEditing={addExternal}
+            placeholder="Email or mobile number"
+            style={{ flex: 1 }}
+            autoCapitalize="none"
+            accessibilityLabel="Email or mobile number"
+          />
+          <B5Button label="Add" variant="outline" onPress={addExternal} />
+        </View>
+      </B5Field>
+      {externalError ? <B5Muted style={{ color: B5.link }}>{externalError}</B5Muted> : null}
+      {external.map((x) => (
+        <B5RowBetween key={x.id}>
+          <B5Strong style={{ flex: 1 }}>{x.value}</B5Strong>
+          <B5Link label="Remove" onPress={() => setExternal((cur) => cur.filter((y) => y.id !== x.id))} />
+        </B5RowBetween>
+      ))}
+      {error ? <B5Muted style={{ color: B5.link }} testID="create-group-error">{error}</B5Muted> : null}
+      <B5Button label={saving ? 'Creating…' : 'Create group'} onPress={onCreate} disabled={saving} full testID="create-group-submit" />
+    </B5Card>
+  );
 
   return (
-    <WebPage bg={D.canvas}>
-      <ScrollView style={{ flex: 1, backgroundColor: D.canvas }} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
-        <View style={s.header}>
-          <Pressable onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Back">
-            <Feather name="arrow-left" size={16} color={D.muted} />
-            <Text style={s.backText}>Back</Text>
-          </Pressable>
-        </View>
-        <Text style={s.title}>Create a group</Text>
-        <Text style={s.subtitle}>Confirm the basics and create your group. Adding renters is optional — you'll get a shareable invite link right after.</Text>
-
+    <B5Page subTitle="Create a group" desktopTitle="Create a group" testID="create-group">
+      <View style={{ gap: 14 }}>
         {draftRestored ? (
-          <View style={s.draftBanner} testID="create-group-draft-restored">
-            <Feather name="rotate-ccw" size={14} color={D.muted} />
-            <Text style={s.draftText}>Draft restored</Text>
-            <Pressable onPress={clearDraft} accessibilityRole="button" testID="create-group-clear-draft" hitSlop={8}>
-              <Text style={s.linkText}>Clear draft</Text>
-            </Pressable>
+          <View style={b5draft} testID="create-group-draft-restored">
+            <B5Strong>Draft restored from earlier</B5Strong>
+            <B5Link label="Clear draft" onPress={clearDraft} testID="create-group-clear-draft" />
           </View>
         ) : null}
-
-        {/* Section 1: renters on Rhome */}
-        <View style={s.card} testID="create-group-renters">
-          <View style={s.sectionHead}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.sectionTitle}>Add renters from Rhome <Text style={s.optional}>(optional)</Text></Text>
-              <Text style={s.sectionHint}>Optional — create your group now and share your invite link right after. Or pick matches, chats, and other Rhome renters here.</Text>
-            </View>
-            {selected.length ? (
-              <View style={s.countPill}><Text style={s.countPillText}>{selected.length} selected</Text></View>
-            ) : null}
-          </View>
-
-          {matchedUserId ? (
-            <Text testID="new-group-starting-with" style={s.startingWith}>
-              {`Starting with ${matchedUserName || 'your match'}. They'll get an invite when you create the group.`}
-            </Text>
-          ) : null}
-
-          {candidates.length > 0 ? (
-            <View style={s.searchRow}>
-              <Feather name="search" size={15} color={D.faint} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search by name or neighborhood"
-                placeholderTextColor={D.faint}
-                style={[s.searchInput, noOutline]}
-                testID="create-group-renter-search"
-              />
-            </View>
-          ) : null}
-
-          {loadingRenters ? (
-            <View style={{ paddingVertical: 20, alignItems: 'center' }}><ActivityIndicator color={D.coral} /></View>
-          ) : candidates.length === 0 ? (
-            <View style={s.empty} testID="create-group-no-renters">
-              <Feather name="users" size={22} color={D.muted} />
-              <Text style={s.emptyTitle}>{rentersError ? "Couldn't load your matches" : 'No roommate matches yet'}</Text>
-              <Text style={s.emptyText}>No matches yet? Browse other Rhome renters right here, or create your group now and share your invite link.</Text>
-              <Pressable onPress={openPicker} style={s.outlineBtn} accessibilityRole="button" testID="create-group-browse-roommates">
-                <Text style={s.outlineBtnText}>Browse Rhome renters</Text>
-              </Pressable>
-            </View>
-          ) : visible.length === 0 ? (
-            <Text style={[s.sectionHint, { paddingVertical: 12 }]}>No renters match “{query}”.</Text>
-          ) : (
-            <View style={{ marginTop: 4 }}>
-              {visible.map((c) => {
-                const on = selected.includes(c.id);
-                return (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => setSelected((cur) => toggleSelection(cur, c.id))}
-                    style={[s.renterRow, on && s.renterRowOn]}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    testID={`create-group-renter-${c.id}`}
-                  >
-                    {c.photo ? (
-                      <Image source={{ uri: c.photo }} style={s.avatar} />
-                    ) : (
-                      <View style={[s.avatar, s.avatarFallback]}><Text style={s.avatarText}>{safeInitials(c.name)}</Text></View>
-                    )}
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={s.renterName} numberOfLines={1}>{c.name}</Text>
-                        <Text style={s.sourceTag}>{c.source === 'match' ? 'Match' : 'Chat'}</Text>
-                      </View>
-                      <Text style={s.renterMeta} numberOfLines={1}>{candidateBudget(c)} · {candidateNeighborhoods(c)}</Text>
-                    </View>
-                    <View style={[s.selectChip, on && s.selectChipOn]}>
-                      <Text style={[s.selectChipText, on && s.selectChipTextOn]}>{on ? 'Added ✓' : 'Add'}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-          {candidates.length > 0 ? (
-            <Pressable onPress={openPicker} style={[s.outlineBtn, { alignSelf: 'flex-start', marginTop: 10 }]} accessibilityRole="button" testID="create-group-open-picker">
-              <Text style={s.outlineBtnText}>Browse more Rhome renters</Text>
-            </Pressable>
-          ) : null}
-
-          {selected.length ? (
-            <View style={s.selectedWrap} testID="create-group-selected-renters">
-              {selected.map((id) => {
-                const other = split.others.includes(id);
-                return (
-                  <View key={id} style={s.selectedChip}>
-                    <Text style={s.selectedChipText} numberOfLines={1}>{nameOf(id)}{other ? ' · share link' : ''}</Text>
-                    <Pressable onPress={() => setSelected((cur) => cur.filter((x) => x !== id))} accessibilityRole="button" accessibilityLabel={'Remove ' + nameOf(id)} hitSlop={6}>
-                      <Feather name="x" size={13} color={D.muted} />
-                    </Pressable>
-                  </View>
-                );
-              })}
-              {split.others.length ? (
-                <Text style={s.helper} testID="create-group-share-link-note">
-                  Renters marked “share link” aren't a match or chat yet, so they can't get an in-app invite. Share your invite link with them after you create the group.
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-
-        {/* Section 2: quick basics */}
-        <View style={s.card} testID="create-group-basics">
-          <View style={s.sectionHead}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.sectionTitle}>Group basics</Text>
-              <Text style={s.sectionHint}>Pre-filled from your profile</Text>
-            </View>
-            <Pressable onPress={() => { if (editingBasics) updateBasics({ neighborhoods: parseNeighborhoodInput(neighborhoodText) }); setEditingBasics((v) => !v); }} accessibilityRole="button" testID="create-group-edit-details">
-              <Text style={s.linkText}>{editingBasics ? 'Done' : 'Edit details'}</Text>
-            </Pressable>
-          </View>
-
-          {!editingBasics ? (
-            <View style={s.summary} testID="create-group-summary">
-              <SummaryRow label="City" value={basics.city || 'Not set'} />
-              <SummaryRow label="Budget" value={budgetSummary(basics)} />
-              <SummaryRow label="Neighborhoods" value={basics.neighborhoods.length ? basics.neighborhoods.join(', ') : 'Flexible'} />
-              <SummaryRow label="Move-in" value={formatFriendlyMoveInDate(basics.moveIn) || 'Flexible'} last />
-            </View>
-          ) : (
-            <View style={{ marginTop: 8 }}>
-              <Field label="City" value={basics.city} onChangeText={(t: string) => updateBasics({ city: t })} placeholder="New York" />
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={{ flex: 1 }}><Field label="Min budget" value={basics.budgetMin} onChangeText={(t: string) => updateBasics({ budgetMin: t })} placeholder="1200" keyboardType="numeric" /></View>
-                <View style={{ flex: 1 }}><Field label="Max budget" value={basics.budgetMax} onChangeText={(t: string) => updateBasics({ budgetMax: t })} placeholder="1800" keyboardType="numeric" /></View>
-              </View>
-              <Field label="Neighborhoods (comma separated)" value={neighborhoodText} onChangeText={(t: string) => { basicsTouched.current = true; setNeighborhoodText(t); }} placeholder="Williamsburg, Bushwick" />
-              <Field label="Move-in date (YYYY-MM-DD)" value={basics.moveIn} onChangeText={(t: string) => updateBasics({ moveIn: t })} placeholder="2027-02-01" />
-            </View>
-          )}
-
-          <Text style={s.fieldLabel}>Group size</Text>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {GROUP_SIZE_CHOICES.map((o) => {
-              const on = size === o.value;
-              return (
-                <Pressable key={o.value} onPress={() => { sizeTouched.current = true; setSize(o.value); }} style={[s.pill, on && s.pillOn]} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`create-group-size-${o.value}`}>
-                  <Text style={[s.pillText, on && s.pillTextOn]}>{o.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Field label="Group name (optional)" value={name} onChangeText={(t: string) => setName(t.slice(0, NAME_MAX))} placeholder={previewName} />
-          {!name.trim() ? <Text style={s.helper}>We'll call it “{previewName}”.</Text> : null}
-
-          <Pressable onPress={() => setShowExtras((v) => !v)} style={s.collapseRow} accessibilityRole="button" testID="create-group-toggle-extras">
-            <Feather name={showExtras ? 'chevron-up' : 'chevron-down'} size={16} color={D.muted} />
-            <Text style={s.collapseText}>Add description or vibes</Text>
-            <Text style={s.optional}>Optional</Text>
-          </Pressable>
-          {showExtras ? (
-            <View>
-              <TextInput
-                value={description}
-                onChangeText={(t) => setDescription(t.slice(0, DESC_MAX))}
-                placeholder="What is this group looking for?"
-                placeholderTextColor={D.faint}
-                multiline
-                style={[s.input, { minHeight: 72, textAlignVertical: 'top' }, noOutline]}
-              />
-              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-                {GROUP_VIBE_OPTIONS.map((v) => {
-                  const on = vibes.includes(v);
-                  return (
-                    <Pressable key={v} onPress={() => setVibes((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]))} style={[s.pill, s.pillSm, on && s.pillOn]} accessibilityRole="button">
-                      <Text style={[s.pillText, on && s.pillTextOn]}>{v}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
-        </View>
-
-        {/* Section 3: outside Rhome */}
-        <View style={s.card} testID="create-group-external">
-          <Pressable onPress={() => setShowExternal((v) => !v)} style={s.sectionHead} accessibilityRole="button">
-            <View style={{ flex: 1 }}>
-              <Text style={s.sectionTitle}>Invite friends outside Rhome</Text>
-              <Text style={s.sectionHint}>Optional · by email or phone. You'll also get a shareable invite link right after creating.</Text>
-            </View>
-            <Feather name={showExternal ? 'chevron-up' : 'chevron-down'} size={18} color={D.muted} />
-          </Pressable>
-          {showExternal ? (
-            <View style={{ marginTop: 12 }}>
-              <View style={s.externalRow}>
-                <TextInput
-                  value={externalInput}
-                  onChangeText={(t) => { setExternalInput(t); setExternalError(null); }}
-                  onSubmitEditing={addExternal}
-                  placeholder="Email or phone number"
-                  placeholderTextColor={D.faint}
-                  style={[s.input, { flex: 1 }, noOutline]}
-                  autoCapitalize="none"
-                />
-                <Pressable onPress={addExternal} style={s.outlineBtn} accessibilityRole="button"><Text style={s.outlineBtnText}>Add</Text></Pressable>
-              </View>
-              {externalError ? <Text style={s.errorText}>{externalError}</Text> : null}
-              {external.map((x) => (
-                <View key={x.id} style={s.externalItem}>
-                  <Feather name={x.type === 'email' ? 'mail' : 'phone'} size={14} color={D.muted} />
-                  <Text style={{ flex: 1, fontSize: 13, color: D.ink }}>{x.value}</Text>
-                  <Pressable onPress={() => setExternal((cur) => cur.filter((y) => y.id !== x.id))} accessibilityRole="button" accessibilityLabel={`Remove ${x.value}`}>
-                    <Feather name="x" size={16} color={D.muted} />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </View>
-
-        {error ? <Text style={[s.errorText, { marginBottom: 8 }]} testID="create-group-error">{error}</Text> : null}
-
-        <Pressable onPress={onCreate} disabled={saving} style={[s.cta, { opacity: saving ? 0.7 : 1 }]} accessibilityRole="button" testID="create-group-submit">
-          {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.ctaText}>{cta}</Text>}
-        </Pressable>
-      </ScrollView>
+        {desktopB5 ? (
+          <B5TwoCol left={basicsCard} right={crewCard} style={draftRestored ? { marginTop: 16 } : undefined} />
+        ) : (
+          <View style={{ gap: 14 }}>{basicsCard}{crewCard}</View>
+        )}
+      </View>
       <GroupRenterPickerModal
         visible={pickerOpen}
         connected={candidates}
@@ -523,9 +434,14 @@ export default function WebStreamlinedCreateGroupScreen() {
         onToggle={(id) => setSelected((cur) => toggleSelection(cur, id))}
         onDone={() => setPickerOpen(false)}
       />
-    </WebPage>
+    </B5Page>
   );
 }
+
+const b5draft = {
+  backgroundColor: B5.coralTint, borderWidth: 1, borderColor: B5.bannerLine, borderRadius: 12,
+  paddingVertical: 4, paddingHorizontal: 14, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 10,
+};
 
 function SummaryRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
   return (
