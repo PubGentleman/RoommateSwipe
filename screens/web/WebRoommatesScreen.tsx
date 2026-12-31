@@ -155,7 +155,7 @@ function mapToCard(p: any): RoommateCard {
   const name = displayNameOf(p, '') || p.name || 'Roommate';
   const age = p.age ?? profile.age ?? null;
   const hoods = profile.preferred_neighborhoods || p.preferred_neighborhoods || [];
-  const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.city || profile.city || '';
+  const neighborhood = (Array.isArray(hoods) && hoods[0]) || p.neighborhood || profile.neighborhood || p.city || profile.city || '';
   const city = p.city || profile.city || null;
   const min = profile.budget_min, max = profile.budget_max;
   const budget = formatBudgetDisplay({

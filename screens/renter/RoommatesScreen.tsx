@@ -2238,7 +2238,7 @@ const RoommatesScreenInner = () => {
                     matchLabel={!known ? 'New' : undefined}
                     idChecked={nativeVerification?.id === true}
                     moveIn={mv ? formatRoommateMoveIn(mv) : null}
-                    location={Array.isArray(cp.preferred_neighborhoods) && cp.preferred_neighborhoods.length ? cp.preferred_neighborhoods.slice(0, 2).join(', ') : cp.preferences?.location || null}
+                    location={(Array.isArray(cp.preferred_neighborhoods) && cp.preferred_neighborhoods[0]) || ((cp as any).neighborhood as string | undefined) || ((cp as any)._deckRow as any)?.neighborhood || ((cp as any)._deckRow as any)?.profile?.neighborhood || cp.profileData?.neighborhood || cp.preferences?.location || ((cp as any).city as string | undefined) || null}
                     bio={hostViewer ? sharedHostSafeText(currentProfile.bio) : currentProfile.bio}
                     tags={Array.from(new Set(hostViewer ? tags.filter((t) => !!sharedHostSafeText(t)) : tags))}
                     budget={currentProfile.budget ? '$' + currentProfile.budget + '/mo' : null}
