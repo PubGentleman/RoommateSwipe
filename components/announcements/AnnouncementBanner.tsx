@@ -4,7 +4,7 @@
  * Announcements never appear in Messages.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Image, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Image, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyAnnouncements, setMyAnnouncementState, rhomeLinkPath, type MyAnnouncement } from '../../services/announcementService';
@@ -113,6 +113,9 @@ export function AnnouncementCard({ item, onDismiss, onOpen }: { item: MyAnnounce
 /** Place at the top of Places (renter) or the host Dashboard. Renders nothing when there is no announcement. */
 export default function AnnouncementBanner() {
   const a = useAnnouncements();
+  const { width } = useWindowDimensions();
+  // Mobile web: the fixed logo/search header overlays the top of the page content.
+  const mobileWebTop = Platform.OS === 'web' && width < 768 ? 56 : 0;
   const card = a.items.find((x) => !x.card_dismissed);
   const undo = a.undoId ? a.items.find((x) => x.id === a.undoId) : null;
   useEffect(() => {
@@ -121,7 +124,7 @@ export default function AnnouncementBanner() {
   }, [card?.id]);
   if (!card && !undo) return null;
   return (
-    <View style={st.wrap}>
+    <View style={[st.wrap, mobileWebTop ? { paddingTop: mobileWebTop } : null]}>
       {card ? <AnnouncementCard item={card} onDismiss={() => void a.dismissCard(card.id)} /> : null}
       {!card && undo ? (
         <View style={st.toast} testID="announcement-dismissed-toast" accessibilityLiveRegion="polite">
