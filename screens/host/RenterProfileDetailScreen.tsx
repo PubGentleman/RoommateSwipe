@@ -21,7 +21,8 @@ const GREEN = '#2ecc71';
 const BLUE = '#3b82f6';
 
 export const RenterProfileDetailScreen = () => {
-  if (Platform.OS === 'web') return <WebRenterProfileDetailScreen />;
+  // Batch 6: phone uses the same host screen as web so all four surfaces match.
+  return <WebRenterProfileDetailScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const navigation = useNavigation<any>();

@@ -63,7 +63,7 @@ const getListingStatus = (listing: Property): 'active' | 'paused' | 'rented' | '
 
 const getStatusColor = (status: string) => {
   if (status === 'active') return '#E7F6EE';
-  if (status === 'paused') return '#FFF1D6';
+  if (status === 'paused') return '#F2F3F5';
   if (status === 'archived') return '#E4E6EB';
   return '#F2F3F5';
 };
@@ -821,9 +821,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
-    backgroundColor: '#FFF1D6',
+    backgroundColor: '#F2F3F5',
     borderWidth: 1,
-    borderColor: '#FFB000',
+    borderColor: '#111111',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -840,9 +840,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     position: 'absolute',
     top: 46,
     left: 12,
-    backgroundColor: '#FFF1D6',
+    backgroundColor: '#F2F3F5',
     borderWidth: 1,
-    borderColor: '#FFB000',
+    borderColor: '#111111',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,

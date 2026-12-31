@@ -39,7 +39,8 @@ import { palette } from '../../constants/tokens';
 type FilterStatus = 'all' | 'pending' | 'accepted' | 'passed';
 
 export const HostInquiriesScreen = () => {
-  if (Platform.OS === 'web') return <WebHostInquiriesScreen />;
+  // Batch 6: phone uses the same host screen as web so all four surfaces match.
+  return <WebHostInquiriesScreen />;
   const { theme, isDark } = useTheme();
   const styles = createStyles(theme);
   const { user, canRespondToInquiry, useInquiryResponse, getHostPlan } = useAuth();

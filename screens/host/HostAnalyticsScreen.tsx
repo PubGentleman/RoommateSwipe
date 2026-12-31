@@ -31,7 +31,8 @@ const ACCENT2 = '#5B7FFF';
 const GREEN   = '#3ECF8E';
 const AMBER   = '#f59e0b';
 export const HostAnalyticsScreen = () => {
-  if (Platform.OS === 'web') return <WebHostAnalyticsScreen />;
+  // Batch 6: phone uses the same host screen as web so all four surfaces match.
+  return <WebHostAnalyticsScreen />;
   return <PhoneHostAnalytics />;
 };
 
