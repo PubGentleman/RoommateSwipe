@@ -205,7 +205,7 @@ export default function WebOpenGroupsScreen() {
         onClose={() => setReportTarget(null)}
         userName={reportTarget?.name || 'Group'}
         type="group"
-        onReport={async (reason: string) => { try { if (reportTarget && user) await reportGroup(user.id, reportTarget.id, reason); } catch { /* no-op */ } }}
+        onReport={async (reason: string) => { if (!(reportTarget && user)) throw new Error('Sign in and pick what you are reporting, then try again.'); await reportGroup(user.id, reportTarget.id, reason); }}
       />
     </WebPage>
   );

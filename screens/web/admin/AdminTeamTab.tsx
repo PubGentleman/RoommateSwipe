@@ -26,7 +26,8 @@ export default function AdminTeamTab() {
   // Add staff lookup state
   const [lookupEmail, setLookupEmail] = useState('');
   const [lookupResult, setLookupResult] = useState<{ found: boolean; user: TeamLookupUser | null } | null>(null);
-  const [newRole, setNewRole] = useState<AdminRole>('moderator');
+  // No default role: the Master Admin must pick one before granting access.
+  const [newRole, setNewRole] = useState<AdminRole | null>(null);
   const [newReason, setNewReason] = useState('');
 
   // Row edit / revoke modal state
@@ -62,19 +63,20 @@ export default function AdminTeamTab() {
     try {
       const res = await lookupUserForRole(lookupEmail);
       setLookupResult(res);
-      if (res.found && res.user?.existing_role) setNewRole(res.user.existing_role);
-      else setNewRole('moderator');
+      // Keep a role already picked before the lookup; otherwise start from their current role, if any.
+      setNewRole((prev) => prev ?? (res.found && res.user?.existing_role ? res.user.existing_role : null));
     } catch (e) { setErr(describeError(e)); }
   };
 
   const doGrant = async () => {
     if (!lookupResult?.user) return;
+    if (!newRole) { setErr('Choose a role: Master Admin, Moderator, Support or Read-only.'); return; }
     if (newReason.trim().length < 3) { setErr('Please enter a reason (at least 3 characters).'); return; }
     setErr(null); setMsg(null);
     try {
       await write(() => upsertTeamRole(lookupResult.user!.user_id, newRole, newReason));
       setMsg(`Updated ${lookupResult.user.email} to ${ROLE_LABELS[newRole]}.`);
-      setLookupResult(null); setLookupEmail(''); setNewReason('');
+      setLookupResult(null); setLookupEmail(''); setNewReason(''); setNewRole(null);
       await load();
     } catch (e) { setErr(describeError(e)); }
   };
@@ -111,6 +113,13 @@ export default function AdminTeamTab() {
       <Card style={{ gap: 12 }}>
         <H3>Add admin or moderator</H3>
         <Sub>They sign up at rhomeapp.io first, then add them here by email. Require MFA for every staff account.</Sub>
+        <Small>Role for the new team member (required)</Small>
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }} testID="team-add-role-picker">
+          {ADMIN_ROLES.map((r) => (
+            <Btn key={r} label={ROLE_LABELS[r]} size="sm" variant={newRole === r ? 'primary' : 'outline'} onPress={() => setNewRole(r)} />
+          ))}
+        </View>
+        {newRole ? <Small>{ROLE_DESCRIPTIONS[newRole]}</Small> : null}
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <TextInput
             value={lookupEmail}
@@ -138,12 +147,7 @@ export default function AdminTeamTab() {
               </View>
               {lookupResult.user.existing_role ? <Badge variant={ROLE_BADGE[lookupResult.user.existing_role]}>Current: {ROLE_LABELS[lookupResult.user.existing_role]}</Badge> : <Badge variant="neutral">Not staff yet</Badge>}
             </View>
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              {ADMIN_ROLES.map((r) => (
-                <Btn key={r} label={ROLE_LABELS[r]} size="sm" variant={newRole === r ? 'primary' : 'outline'} onPress={() => setNewRole(r)} />
-              ))}
-            </View>
-            <Small>{ROLE_DESCRIPTIONS[newRole]}</Small>
+            <Small>{newRole ? `Role: ${ROLE_LABELS[newRole]}. ${ROLE_DESCRIPTIONS[newRole]}` : 'No role chosen yet. Pick one above.'}</Small>
             <TextInput
               value={newReason}
               onChangeText={setNewReason}
@@ -152,8 +156,8 @@ export default function AdminTeamTab() {
               style={{ borderWidth: 1, borderColor: A.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: A.ink, backgroundColor: A.bg }}
             />
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Btn label={`Grant ${ROLE_LABELS[newRole]}`} size="sm" onPress={doGrant} />
-              <Btn label="Cancel" size="sm" variant="outline" onPress={() => { setLookupResult(null); setNewReason(''); }} />
+              <Btn label={newRole ? `Grant ${ROLE_LABELS[newRole]}` : 'Choose a role'} size="sm" disabled={!newRole} onPress={doGrant} />
+              <Btn label="Cancel" size="sm" variant="outline" onPress={() => { setLookupResult(null); setNewReason(''); setNewRole(null); }} />
             </View>
           </View>
         ) : null}

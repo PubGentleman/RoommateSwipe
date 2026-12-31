@@ -16,7 +16,7 @@ interface ReportBlockModalProps {
   visible: boolean;
   onClose: () => void;
   userName: string;
-  onReport: (reason: string, evidenceUris?: string[]) => void;
+  onReport: (reason: string, evidenceUris?: string[]) => void | Promise<unknown>;
   onBlock?: () => void;
   type?: ReportType;
 }
@@ -27,6 +27,7 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
   const [showReportSection, setShowReportSection] = useState(false);
   const [evidencePhotos, setEvidencePhotos] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
 
   const reasons = getReasonsForType(type);
   const labels = getLabelsForType(type, userName);
@@ -51,7 +52,16 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
       await showAlert({ title: 'Select a Reason', message: 'Please select a reason for your report.', variant: 'warning' });
       return;
     }
-    onReport(selectedReason, evidencePhotos.length > 0 ? evidencePhotos : undefined);
+    // Wait for the report to save before saying it was submitted; a failed save must not look like success.
+    setSubmitting(true);
+    try {
+      await onReport(selectedReason, evidencePhotos.length > 0 ? evidencePhotos : undefined);
+    } catch (e: any) {
+      setSubmitting(false);
+      await showAlert({ title: 'Report not sent', message: e?.message || 'Your report could not be sent. Please try again.', variant: 'warning' });
+      return;
+    }
+    setSubmitting(false);
     setSelectedReason(null);
     setShowReportSection(false);
     setEvidencePhotos([]);
@@ -220,7 +230,7 @@ export const ReportBlockModal = ({ visible, onClose, userName, onReport, onBlock
                     { backgroundColor: selectedReason ? theme.primary : theme.backgroundDefault },
                   ]}
                   onPress={handleReport}
-                  disabled={!selectedReason}
+                  disabled={!selectedReason || submitting}
                 >
                   <ThemedText style={[Typography.body, { color: selectedReason ? '#FFFFFF' : theme.textSecondary, fontWeight: '600' }]}>
                     Submit Report
