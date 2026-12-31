@@ -4,7 +4,9 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useMonetizationFlags } from '../../hooks/useMonetizationFlags';
-import { AppearancePicker } from '../../components/AppearancePicker';
+import { useThemeContext } from '@/contexts/ThemeContext';
+import { THEME_OPTIONS } from '@/contexts/themePreference';
+import OfferGiftLine from '../../components/OfferGiftLine';
 import { RoommateGenderSettingsToggle } from '../../components/RoommateGenderSettingsToggle';
 import { PiLearningSettingsToggle } from '../../components/PiLearningSettingsToggle';
 import { MatchingExtrasSettingsCard } from '../../components/MatchingExtrasSettingsCard';
@@ -38,7 +40,7 @@ import { HostToRenterQuickSetupModal, hasRenterQuickProfile } from '../../compon
 
 export type SettingsSectionKey = 'account' | 'notifications' | 'privacy' | 'plan' | 'support';
 
-type NotifKey = 'messages' | 'hostMatchAlerts';
+type NotifKey = 'matches' | 'messages' | 'groupUpdates' | 'hostMatchAlerts';
 const NOTIF_DEFAULTS = {
   matches: true,
   superLikes: true,
@@ -60,6 +62,31 @@ export function parseSettingsSection(searchOrParam?: string | null): SettingsSec
     val = (new URLSearchParams(q).get('section') || '').trim().toLowerCase();
   }
   return (VALID_SECTIONS as string[]).includes(val) ? (val as SettingsSectionKey) : null;
+}
+
+/** Batch 1 spec: Light | Dark | System segmented control. Same saved-per-device preference as AppearancePicker. */
+function AppearanceSegmented() {
+  const { themePreference, setThemePreference } = useThemeContext();
+  return (
+    <View style={s.seg} accessibilityRole="radiogroup" accessibilityLabel="Appearance" testID="appearance-segmented">
+      {THEME_OPTIONS.map((o) => {
+        const on = themePreference === o.value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => setThemePreference(o.value)}
+            testID={`appearance-${o.value}`}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on, selected: on }}
+            accessibilityLabel={o.label}
+            style={({ focused }: any) => [s.segItem, on && s.segItemActive, focused && focusRingWeb]}
+          >
+            <Text style={[s.segText, on && s.segTextActive]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 function SettingsSwitch({
@@ -226,6 +253,7 @@ export function D3SettingsCards({
     setSavingKey(k);
     setNotifError(null);
     const next = { ...notifPrefs, [k]: !notifOn(k) };
+    if (k === 'groupUpdates') next.groupInvites = next.groupUpdates;
     try {
       await updateUser({ notificationPreferences: next });
       flashSaved();
@@ -467,8 +495,20 @@ export function D3SettingsCards({
           </View>
           {notifError ? <D3ErrorBanner message={notifError} onRetry={() => setNotifError(null)} /> : null}
           <View style={s.appearanceWrap}>
-            <AppearancePicker />
+            <AppearanceSegmented />
           </View>
+          <SectionRow
+            title="New matches"
+            action={
+              <SettingsSwitch
+                label="New matches"
+                checked={notifOn('matches')}
+                disabled={savingKey === 'matches'}
+                onToggle={() => { void flipNotif('matches'); }}
+                testID="toggle-new-matches"
+              />
+            }
+          />
           <SectionRow
             title="Messages & inquiries"
             subtitle="Push and email for new replies"
@@ -479,6 +519,18 @@ export function D3SettingsCards({
                 disabled={savingKey === 'messages'}
                 onToggle={() => { void flipNotif('messages'); }}
                 testID="toggle-messages-inquiries"
+              />
+            }
+          />
+          <SectionRow
+            title="Group activity"
+            action={
+              <SettingsSwitch
+                label="Group activity"
+                checked={notifOn('groupUpdates')}
+                disabled={savingKey === 'groupUpdates'}
+                onToggle={() => { void flipNotif('groupUpdates'); }}
+                testID="toggle-group-activity"
               />
             }
           />
@@ -595,19 +647,15 @@ export function D3SettingsCards({
               ? 'Free to start ($0). Starter $19.99, Pro $39.99, Business $79.99 are off during beta.'
               : 'Free to start for hosts and renters. Paid plans (Plus $14.99/mo, Elite $29.99/mo) are off during beta.'}
           </Text>
-          {offerGiftPlan ? (
-            <View style={s.giftCallout} testID="settings-gift-callout">
-              <Text style={s.giftTitle}>
-                Gift active · {OFFER_COPY.currentPlanGift(offerPlanLabel(offerGiftPlan, 'short'))}
-              </Text>
-              <Text style={s.giftSub}>Starts when paid plans launch.</Text>
-            </View>
-          ) : null}
+          {/* CTO-245 gift line: loads the account's real offer gifts (same component as before). */}
+          <View testID="settings-gift-callout" style={s.giftWrap}>
+            <OfferGiftLine audience={isHost ? 'host' : 'renter'} />
+          </View>
           <View style={s.planActions}>
             <D3Button
               label="Manage subscription"
               variant="outline"
-              onPress={() => onNavigate(isHost ? 'WebHostSubscription' : 'WebPricing', isHost ? 'HostSubscription' : 'Pricing')}
+              onPress={() => onNavigate(isHost ? 'WebHostSubscription' : 'WebManageSubscription', isHost ? 'HostSubscription' : 'ManageSubscription')}
               testID="settings-manage-subscription"
             />
             <D3Button
@@ -628,12 +676,12 @@ export function D3SettingsCards({
           style={highlightedSection === 'support' ? s.highlightCard : undefined}
         >
           <Text style={s.cardTitle} accessibilityRole="header">Support &amp; legal</Text>
-          <ChevronRow title="Help center" onPress={() => onNavigate('WebHelp', 'SupportChat')} testID="settings-help" />
+          <ChevronRow title="Help center" onPress={() => onNavigate('WebContact', 'SupportChat', { isSupportChat: true })} testID="settings-help" />
           <ChevronRow title="Report a bug" onPress={() => onNavigate('WebContact', 'SupportChat', { subject: 'Report a bug' })} testID="settings-report-bug" />
           <ChevronRow title="Terms of Service" onPress={() => onNavigate('WebTermsOfService', 'TermsOfService')} testID="settings-terms" />
           <ChevronRow title="Privacy Policy" onPress={() => onNavigate('WebPrivacyPolicy', 'PrivacyPolicy')} testID="settings-privacy-policy" />
-          <ChevronRow title="Fair Housing notice" onPress={() => onNavigate('WebFairHousing', 'FairHousing')} testID="settings-fair-housing" />
-          <ChevronRow title="About Rhome" onPress={() => onNavigate('WebAboutInApp', 'AboutRhome')} testID="settings-about" last />
+          <ChevronRow title="Fair Housing notice" onPress={() => onNavigate('WebFairHousing', 'FairHousing', { section: 'fair-housing' })} testID="settings-fair-housing" />
+          <ChevronRow title="About Rhome" onPress={() => onNavigate('WebAboutInApp', 'About')} testID="settings-about" last />
         </D3Card>
       </View>
 
@@ -887,6 +935,12 @@ const s = StyleSheet.create({
   switchThumbOn: {
     alignSelf: 'flex-end',
   },
+  seg: { flexDirection: 'row', backgroundColor: B1.canvas, borderRadius: 12, padding: 4, gap: 4 },
+  segItem: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  segItemActive: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: B1.border },
+  segText: { fontSize: 14, fontWeight: '600', color: B1.inkSecondary, fontFamily: B1.fontBody },
+  segTextActive: { color: B1.ink, fontWeight: '700' },
+  giftWrap: { marginTop: 8 },
   appearanceWrap: {
     paddingBottom: 12,
     borderBottomWidth: 1,
