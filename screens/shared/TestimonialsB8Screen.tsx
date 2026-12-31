@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { notify } from '../web/_actions';
+import { notify } from '../../components/batch8/b8notify';
 import { useAuth } from '../../contexts/AuthContext';
 import { getReceivedTestimonials, getTestimonialsWrittenByMe, updateTestimonialStatus } from '../../services/socialProfileService';
 import { displayNameOf } from '../../utils/displayName';

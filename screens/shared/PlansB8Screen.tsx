@@ -7,7 +7,7 @@ import { plansFor, RENTER_PAID_PLANS, type PlanDef } from '../../supabase/functi
 import { RENTER_PLAN_LIMITS } from '../../constants/renterPlanLimits';
 import { RENTER_SUPER_MESSAGE_PLANS, SUPER_MESSAGE_DAILY_LIMIT, weeklyAllowanceForPlan } from '../../supabase/functions/_shared/superMessageCatalog.ts';
 import { getSubscription } from '../../services/subscriptionService';
-import { notify } from '../web/_actions';
+import { notify } from '../../components/batch8/b8notify';
 import {
   B8, B8Page, B8Card, B8Pill, B8Button, B8Notice, B8Text, BETA_LINE, BETA_PILL, FREE_TO_START, BODY, DISPLAY, useB8Wide,
 } from '../../components/batch8/b8ui';

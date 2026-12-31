@@ -33,7 +33,8 @@ import { useStripePayment } from '../../hooks/useStripePayment';
 import { createBillingPortalUrl, openBillingPortal } from '../../services/billingPortalService';
 import { configForCycle } from '../../utils/hostPlanPriceDisplay';
 import { HOST_PLAN_CONFIGS, HOST_DOWNGRADE_CONFIG } from '../../constants/purchaseConfig';
-import { confirmAction, notify } from '../../screens/web/_actions';
+import { confirmAction } from '../../screens/web/_actions';
+import { notify } from './b8notify';
 import {
   B8, B8Page, B8Grid, B8Card, B8Divider, B8Text, B8LinkRow, B8Button, B8Pill, B8Notice,
   BETA_LINE, BETA_PILL, BODY, DISPLAY, useB8Wide,

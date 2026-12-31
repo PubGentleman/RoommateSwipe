@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, ActivityIndicator, Platform, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { notify } from '../web/_actions';
+import { notify } from '../../components/batch8/b8notify';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { invokeEdge } from '../../lib/invokeEdge';

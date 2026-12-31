@@ -6,7 +6,7 @@ import { BETA_MODE } from '../../constants/betaConfig';
 import { PlanSelectionScreen as PostBetaPlanSelectionScreen } from './PlanSelectionScreen';
 import { RENTER_PAID_PLANS, PLANS } from '../../supabase/functions/_shared/pricing.ts';
 import { SUPER_MESSAGE_DAILY_LIMIT, weeklyAllowanceForPlan } from '../../supabase/functions/_shared/superMessageCatalog.ts';
-import { notify } from '../web/_actions';
+import { notify } from '../../components/batch8/b8notify';
 import {
   B8, B8Page, B8Grid, B8Card, B8Text, B8Button, B8Notice, B8Pill,
   BETA_LINE, BETA_PILL, FREE_TO_START, DISPLAY,
