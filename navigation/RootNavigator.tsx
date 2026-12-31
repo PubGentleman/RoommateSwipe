@@ -316,6 +316,26 @@ function MainScreen() {
     }
   }, [activeMode, user?.role, user?.hostType]);
 
+  // Open the invited group right after sign-in instead of waiting for the user to visit Groups.
+  useEffect(() => {
+    if (!user?.id || Platform.OS === 'web' || route !== 'RenterTabs' || stableRoute !== 'RenterTabs') return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const raw = await AsyncStorage.getItem('rhome.group_invite_auto_join');
+        if (!raw || !active) return;
+        const pending = JSON.parse(raw) as { code?: string; at?: number };
+        if (!pending?.code || !pending.at || Date.now() - pending.at >= 24 * 60 * 60 * 1000) {
+          await AsyncStorage.removeItem('rhome.group_invite_auto_join');
+          return;
+        }
+        if (!active) return;
+        navigation.navigate('Main', { screen: 'Groups', params: { screen: 'GroupInviteAccept', params: { inviteCode: pending.code }, initial: false } });
+      } catch { /* The existing Groups handoff remains available. */ }
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
+  }, [user?.id, route, stableRoute]);
+
   const isDesktopWebHost = Platform.OS === 'web'
     && stableRoute === 'HostTabs'
     && typeof window !== 'undefined'

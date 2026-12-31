@@ -211,6 +211,11 @@ export default function GroupInviteAcceptScreen() {
         const pending = JSON.parse(raw) as { code?: string; at?: number };
         await AsyncStorage.removeItem(NATIVE_AUTO_JOIN_KEY);
         if (pending?.code && pending.at && Date.now() - pending.at < 24 * 60 * 60 * 1000 && pending.code === inviteCode) {
+          // Clear the handoff too, so returning to Groups doesn't open the same invite again.
+          for (const key of ['pending_invite_code', 'pending_group_join_code']) {
+            const stored = await AsyncStorage.getItem(key);
+            if (stored && stored.trim().toUpperCase() === inviteCode) await AsyncStorage.removeItem(key);
+          }
           await handleAccept();
         }
       } catch { /* The manual Join group button remains available. */ }
