@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Platform, Pressable } from 'react-native';
-import { DatePickerModal } from '../DatePickerModal';
 import { formatDate } from '../../utils/dateUtils';
+import { NYC_AREA_OPTIONS } from '../../utils/firstProfileWizard';
 import { todayIso } from '../../supabase/functions/_shared/matching/moveBasics';
 import { formatMoney, parseMoneyInput } from '../../utils/money';
 import { View, Text, TextInput, StyleSheet, useWindowDimensions } from 'react-native';
-import { D3B2, D3Chip, FONT_SANS } from '../d3/batch2Tokens';
+import { D3B2, D3Chip, FONT_SANS, st } from '../d3/batch2Tokens';
 
 export const BATCH2_NYC_NEIGHBORHOODS = [
   'Williamsburg',
@@ -38,6 +38,10 @@ export const BATCH2_MUST_HAVES = [
   'Outdoor space',
 ] as const;
 
+export type ApartmentPrefsSection = 'budget' | 'areas' | 'movein';
+const ALL_SECTIONS: readonly ApartmentPrefsSection[] = ['budget', 'areas', 'movein'];
+const ALL_NYC_NEIGHBORHOODS: readonly string[] = Array.from(new Set([...BATCH2_NYC_NEIGHBORHOODS, ...NYC_AREA_OPTIONS.map((n) => n.label)]));
+
 export interface ApartmentPrefsValue {
   budgetMin: string;
   budgetMax: string;
@@ -54,9 +58,10 @@ export function ApartmentPrefsForm({
   value,
   onChange,
   maxNeighborhoods = 5,
-  neighborhoodOptions = BATCH2_NYC_NEIGHBORHOODS,
+  neighborhoodOptions = ALL_NYC_NEIGHBORHOODS,
   mustHaveOptions = BATCH2_MUST_HAVES,
-  showMustHaves = true,
+  sections = ALL_SECTIONS,
+  showMustHaves,
   disabled = false,
 }: {
   value: ApartmentPrefsValue;
@@ -64,12 +69,22 @@ export function ApartmentPrefsForm({
   maxNeighborhoods?: number;
   neighborhoodOptions?: readonly string[];
   mustHaveOptions?: readonly string[];
+  /** Sections to render. Defaults to budget, areas and move-in. */
+  sections?: readonly ApartmentPrefsSection[];
   showMustHaves?: boolean;
   disabled?: boolean;
 }) {
   const { width } = useWindowDimensions();
   const stackTwoCol = width <= 340;
   const [dateOpen, setDateOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const show = (section: ApartmentPrefsSection) => sections.includes(section);
+  const includeMustHaves = showMustHaves ?? ALL_SECTIONS.every((section) => sections.includes(section));
+  const initialAreas = neighborhoodOptions.slice(0, 8);
+  // Keep previously selected neighborhoods visible so they can still be removed.
+  const visibleAreas = [...initialAreas, ...value.neighborhoods.filter((area) => !initialAreas.includes(area))];
+  const matches = neighborhoodOptions.filter((area) => area.toLowerCase().includes(query.trim().toLowerCase()));
 
   const toggleArea = (area: string) => {
     const exists = value.neighborhoods.includes(area);
@@ -90,10 +105,36 @@ export function ApartmentPrefsForm({
     });
   };
 
+  const chip = (area: string, search = false) => {
+    const on = value.neighborhoods.includes(area);
+    const capped = !on && value.neighborhoods.length >= maxNeighborhoods;
+    return (
+      <D3Chip
+        key={area}
+        label={area}
+        selected={on}
+        disabled={disabled || capped}
+        onPress={() => toggleArea(area)}
+        testID={`apt-prefs-${search ? 'search-' : ''}area-${area.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+      />
+    );
+  };
+
+  const parseDay = (v: string): Date | null => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) : null;
+  };
+  const DateTimePicker = Platform.OS === 'web' || !dateOpen ? null : require('@react-native-community/datetimepicker').default;
+  const today = parseDay(todayIso())!;
+  const selectedDay = parseDay(value.moveInDate);
+  const minimumDay = selectedDay && selectedDay < today ? selectedDay : today;
+  const maximumDay = new Date(today);
+  maximumDay.setFullYear(maximumDay.getFullYear() + 2);
+
   return (
     <View style={s.wrap} testID="apartment-prefs-form">
-      <View style={[s.grid2, stackTwoCol ? s.grid1 : null]}>
-        <View style={s.field}>
+      {show('budget') ? <><View style={[s.grid2, stackTwoCol ? s.grid1 : null]}>
+        <View style={[s.field, stackTwoCol ? s.stacked : null]}>
           <Text style={[s.lbl, FONT_SANS]}>Min budget / mo</Text>
           <TextInput
             value={value.budgetMin && parseMoneyInput(value.budgetMin) != null ? formatMoney(parseMoneyInput(value.budgetMin)) : value.budgetMin}
@@ -107,7 +148,7 @@ export function ApartmentPrefsForm({
             testID="apt-prefs-budget-min"
           />
         </View>
-        <View style={s.field}>
+        <View style={[s.field, stackTwoCol ? s.stacked : null]}>
           <Text style={[s.lbl, FONT_SANS]}>Max budget / mo</Text>
           <TextInput
             value={value.budgetMax && parseMoneyInput(value.budgetMax) != null ? formatMoney(parseMoneyInput(value.budgetMax)) : value.budgetMax}
@@ -121,9 +162,9 @@ export function ApartmentPrefsForm({
             testID="apt-prefs-budget-max"
           />
         </View>
-      </View>
+      </View></> : null}
 
-      <View style={s.field}>
+      {show('movein') ? <View style={[s.field, s.stacked]}>
         <Text style={[s.lbl, FONT_SANS]}>Target move-in date</Text>
         {Platform.OS === 'web' ? (
           React.createElement('input', {
@@ -149,36 +190,74 @@ export function ApartmentPrefsForm({
                 {value.moveInDate ? formatDate(value.moveInDate) : 'Pick a date'}
               </Text>
             </Pressable>
-            <DatePickerModal visible={dateOpen} onClose={() => setDateOpen(false)}
-              onConfirm={(d) => { onChange({ ...value, moveInDate: d.slice(0, 10) }); setDateOpen(false); }}
-              mode="general" title="Target move-in date" initialDate={value.moveInDate || undefined} minDate={todayIso()} />
+            {dateOpen && DateTimePicker ? (
+              <View>
+                <DateTimePicker
+                  value={selectedDay ?? today}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  minimumDate={minimumDay}
+                  maximumDate={maximumDay}
+                  themeVariant="light"
+                  onChange={(event: any, d?: Date) => {
+                    if (Platform.OS !== 'ios') setDateOpen(false);
+                    if (event?.type === 'dismissed' || !d) return;
+                    const pad = (n: number) => String(n).padStart(2, '0');
+                    onChange({ ...value, moveInDate: [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-') });
+                  }}
+                />
+                {Platform.OS === 'ios' ? (
+                  <Pressable accessibilityRole="button" onPress={() => setDateOpen(false)} style={{ minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 16, fontWeight: '600', color: D3B2.link }}>Done</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
           </>
         )}
-      </View>
+      </View> : null}
 
-      <View style={s.section}>
+      {show('areas') ? <View style={s.section}>
         <Text style={[s.sectionTitle, FONT_SANS]}>
           Preferred NYC neighborhoods ({value.neighborhoods.length} / {maxNeighborhoods})
         </Text>
         <View style={s.chips}>
-          {neighborhoodOptions.map((area) => {
-            const on = value.neighborhoods.includes(area);
-            const capped = !on && value.neighborhoods.length >= maxNeighborhoods;
-            return (
-              <D3Chip
-                key={area}
-                label={area}
-                selected={on}
-                disabled={disabled || capped}
-                onPress={() => toggleArea(area)}
-                testID={`apt-prefs-area-${area.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-              />
-            );
-          })}
+          {visibleAreas.map((area) => chip(area))}
+          {neighborhoodOptions.length > 8 ? (
+            <Pressable
+              disabled={disabled}
+              onPress={() => { setSearchOpen(!searchOpen); setQuery(''); }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: searchOpen, disabled }}
+              testID="apt-prefs-more-neighborhoods"
+              style={st.chip}
+            >
+              <Text style={[st.chipText, FONT_SANS]}>More neighborhoods</Text>
+            </Pressable>
+          ) : null}
         </View>
-      </View>
+        {searchOpen ? (
+          <View style={s.section} testID="apt-prefs-neighborhood-search-panel">
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search neighborhoods"
+              placeholderTextColor={D3B2.ink2}
+              editable={!disabled}
+              accessibilityLabel="Search neighborhoods"
+              autoFocus
+              style={[s.input, FONT_SANS]}
+              testID="apt-prefs-neighborhood-search"
+            />
+            <View style={s.chips}>
+              {matches.map((area) => chip(area, true))}
+            </View>
+            {matches.length === 0 ? <Text style={[{ fontSize: 14, color: D3B2.ink2 }, FONT_SANS]}>No neighborhoods found.</Text> : null}
+          </View>
+        ) : null}
+      </View> : null}
 
-      {showMustHaves ? (
+      {includeMustHaves ? (
         <View style={s.section}>
           <Text style={[s.sectionTitle, FONT_SANS]}>Must-haves (optional)</Text>
           <View style={s.chips}>
@@ -204,6 +283,7 @@ const s = StyleSheet.create({
   grid2: { flexDirection: 'row', gap: 10 },
   grid1: { flexDirection: 'column' },
   field: { flex: 1, gap: 6 },
+  stacked: { flex: 0 },
   lbl: { fontSize: 14, fontWeight: '600', color: D3B2.ink },
   input: {
     width: '100%',
