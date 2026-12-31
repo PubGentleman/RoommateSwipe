@@ -202,7 +202,7 @@ let renderedToasts = new Set<string>();
 function expand(node: any, root: any[]): any {
   if (Array.isArray(node)) return node.map((n) => expand(n, root));
   if (!node || typeof node !== 'object') return node;
-  if (typeof node.type === 'function' && /^(Deck|HostDeck|ReportBlockModal$|ReportFailure$|RoommateCard$|GroupCard$|SharedFitStrip$|CardDetails$|Top$|Stack$)/.test(node.type.name)) {
+  if (typeof node.type === 'function' && /^(Deck|HostDeck|ReportBlockModal$|RoommateCard$|GroupCard$|SharedFitStrip$|CardDetails$|Top$|Stack$)/.test(node.type.name)) {
     let stores = childStores.get(root);
     if (!stores) { stores = new Map(); childStores.set(root, stores); }
     const id = [node.type.name, node.props?.testID, node.props?.rowTestID, node.props?.direction, node.key].join(':');
@@ -718,19 +718,9 @@ describe('Host profile report', () => {
     else resolve();
     await pending;
     await flush();
-    if (mode === 'failure') {
-      // Web Batch B keeps the report open and shows an inline failure with retry.
-      footerReport();
-      expect(reportMock.alert).not.toHaveBeenCalled();
-      const failure = find('report-failure');
-      expect(failure).toBeTruthy();
-      expect(text(failure)).toContain('Report not sent');
-      expect(find('report-retry')).toBeTruthy();
-      expect(find('report-retry').props['aria-disabled']).toBe(false);
-    } else {
-      expect(reportMock.alert).toHaveBeenCalledTimes(1);
-      expect(reportMock.alert.mock.calls[0][0].title).toBe('Report Submitted');
-      expect(submit()).toBeUndefined();
-    }
+    expect(reportMock.alert).toHaveBeenCalledTimes(1);
+    expect(reportMock.alert.mock.calls[0][0].title).toBe(mode === 'failure' ? 'Report not sent' : 'Report Submitted');
+    if (mode === 'failure') expect(submit()).toBeTruthy();
+    else expect(submit()).toBeUndefined();
   });
 });
