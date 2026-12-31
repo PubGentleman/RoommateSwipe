@@ -224,9 +224,9 @@ export default function WebProfileQuestionnaireScreen() {
     const moveErr = showMove ? moveBasicsProblem(moveBasics, { savedMoveIn }) : null;
     setMoveProblem(moveErr);
     if (!problem && moveErr) { setSection('Your move'); notify(moveErr); return; }
-    if (isOnboarding && photos.length === 0) {
+    if (isOnboarding && photos.length < 2) {
       setSection('Photos');
-      notify('Add at least one photo to continue.');
+      notify('Add at least 2 clear photos of yourself.');
       return;
     }
     if (problem) {
