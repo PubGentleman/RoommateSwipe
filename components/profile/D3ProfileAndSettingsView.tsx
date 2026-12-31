@@ -69,9 +69,7 @@ export function D3ProfileAndSettingsView({
   const initials = ((first[0] || '?') + (last[0] || '')).toUpperCase();
 
   const photoUrl = !avatarErr ? (photos[0] || (user as any)?.avatarUrl || (user as any)?.avatar_url || null) : null;
-  const locationLine = isHost
-    ? [user?.email, formatProfileLocation(profile) || 'NYC'].filter(Boolean).join(' · ')
-    : (formatProfileLocation(profile) || 'New York, NY');
+  const locationLine = formatProfileLocation(profile) || (isHost ? 'NYC' : 'New York, NY');
 
   const comp = !isHost && completionRows
     ? completenessFromRows(completionRows.user, completionRows.profile)
@@ -130,14 +128,28 @@ export function D3ProfileAndSettingsView({
             <Text style={s.avatarInitials}>{initials}</Text>
           </View>
         )}
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <View style={s.nameRow}>
             <Text style={s.profileName} numberOfLines={1}>{fullName}</Text>
             <View style={s.rolePill}>
               <Text style={s.rolePillText}>{isHost ? 'Host' : 'Renter'}</Text>
             </View>
           </View>
-          <Text style={s.locationText} numberOfLines={2}>{locationLine}</Text>
+          {isHost ? (
+            <View style={{ alignSelf: 'stretch', minWidth: 0 }}>
+              {user?.email ? (
+                <Text
+                  testID="profile-host-email"
+                  style={[s.locationText, Platform.OS === 'web' ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', wordBreak: 'normal', overflowWrap: 'normal' } as any : null]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {user.email}
+                </Text>
+              ) : null}
+              <Text testID="profile-host-location" style={s.locationText}>{locationLine}</Text>
+            </View>
+          ) : <Text style={s.locationText} numberOfLines={2}>{locationLine}</Text>}
         </View>
       </View>
       <View style={s.headerCtas}>
