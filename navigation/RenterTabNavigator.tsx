@@ -1,3 +1,4 @@
+import { useBatch4ShellActive } from '../components/navigation/Batch4Shell';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -83,7 +84,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const roommatesHidden = !tabOrder.includes('Roommates');
   const focusedTab = state.routes[state.index]?.name;
   const chatFocused = useChatFocused();
-  const inChat = chatFocused || isChatTabRoute(state.routes[state.index]);
+  const batch4Shell = useBatch4ShellActive();
+  const inChat = chatFocused || batch4Shell || isChatTabRoute(state.routes[state.index]);
   useEffect(() => {
     if (roommatesHidden && focusedTab === 'Roommates') {
       try { navigation.navigate('Discover' as any); } catch { /* ignore */ }

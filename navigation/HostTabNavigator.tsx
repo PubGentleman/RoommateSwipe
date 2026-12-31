@@ -1,3 +1,4 @@
+import { useBatch4ShellActive } from '../components/navigation/Batch4Shell';
 import React, { useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -308,8 +309,9 @@ function HostCustomTabBar({ state, descriptors, navigation, order }: HostBarProp
   }));
 
   const focusedRoute = state.routes[state.index];
+  const batch4Shell = useBatch4ShellActive();
   const focusedChildName = getFocusedRouteNameFromRoute(focusedRoute) ?? '';
-  if (SCREENS_HIDE_TAB_BAR.includes(focusedChildName)) {
+  if (batch4Shell || SCREENS_HIDE_TAB_BAR.includes(focusedChildName)) {
     return null;
   }
 

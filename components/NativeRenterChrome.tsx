@@ -1,3 +1,4 @@
+import { useBatch4ShellActive } from '../navigation/Batch4Shell';
 import { useFocusEffect } from '@react-navigation/native';
 import { INVITE_COPY } from '../constants/boostDraftStrings';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
@@ -57,12 +58,13 @@ export function NativeRenterShellProvider({ routeName, children, hideTopBar = fa
   const [open, setOpen] = useState(false);
   const [inviteHeader, setInviteHeader] = useState(false);
   const chatFocused = useChatFocused();
+  const batch4Shell = useBatch4ShellActive();
   const value = useMemo(() => ({ active: Platform.OS !== 'web', routeName, openDrawer: () => setOpen(true), inviteHeader, setInviteHeader }), [routeName, inviteHeader]);
   if (Platform.OS === 'web') return <>{children}</>;
   return (
     <NativeRenterShellContext.Provider value={value}>
       <View style={{ flex: 1 }}>
-        {hideTopBar || chatFocused ? null : <NativeRenterTopBar />}
+        {hideTopBar || chatFocused || batch4Shell ? null : <NativeRenterTopBar />}
         <View style={{ flex: 1 }}>{children}</View>
       </View>
       <NativeAccountDrawer open={open} onClose={() => setOpen(false)} />
