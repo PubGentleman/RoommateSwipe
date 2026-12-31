@@ -101,15 +101,26 @@ describe('M4 web roommate card', () => {
     expect(s).not.toMatch(/>Save</);
   });
   it('has Pass (sendPass), Why? panel, Like, More', () => {
-    for (const id of ['pass-', 'why-', 'why-panel-', 'like-', 'more-']) expect(s).toContain(`testID={\`${id}`);
+    const deck = src('components/RoommateSwipeDeck.tsx');
+    const shared = src('components/deck/SharedDeckCard.tsx');
+    for (const id of ['pass', 'undo', 'super', 'like']) expect(shared).toContain("testIDPrefix + '-" + id + "-btn'");
+    expect(deck).toContain('<DeckActionRow');
+    expect(s).toContain("testID={`why-panel-${piCard?.id ?? 'none'}`}");
+    expect(s).toContain('menuItems={renterMenu.menuItems}');
     expect(s).toContain('sendPass(user.id, c.id, c.match, undefined, undefined, c.matchKnown ? c.match : null)');
   });
   it('actions are siblings of the profile button, not nested in it', () => {
-    const open = s.indexOf("accessibilityLabel={`View ${c.name}'s profile");
-    const close = s.indexOf('</Pressable>\n                    {/* M4', open);
-    const inner = s.slice(open, close);
+    const shared = src('components/deck/SharedDeckCard.tsx');
+    const shell = shared.slice(shared.indexOf('export function DeckCardShell('), shared.indexOf('export function DeckPhotoArrow('));
+    const open = shell.indexOf('<Pressable\n');
+    const close = shell.indexOf('</Pressable>', open);
     expect(open).toBeGreaterThan(0);
-    expect(inner).not.toContain('<Pressable');
+    expect(close).toBeGreaterThan(open);
+    expect(shell.slice(open + 1, close)).not.toContain('<Pressable');
+    expect(shell.indexOf('{photoOverlay')).toBeGreaterThan(close);
+    expect(shell.indexOf('{bookmark ?')).toBeGreaterThan(close);
+    const deck = src('components/RoommateSwipeDeck.tsx');
+    expect(deck.indexOf('<DeckActionRow')).toBeGreaterThan(deck.indexOf('{renderCard(active)}'));
   });
   it('no window.confirm for report; uses the shared sheet', () => {
     expect(s).not.toContain('confirmAction(');
