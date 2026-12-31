@@ -620,7 +620,7 @@ function App() {
                           <TourProvider>
                           <ThemedNavigation />
                           <SaveDestinationHost />
-                          <RoleSwitchOverlayHost />
+                          <RoleSwitchOverlayHost primary />
                           <ThemedStatusBar />
                           </TourProvider>
                         </RevenueCatProvider>

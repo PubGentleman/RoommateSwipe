@@ -194,7 +194,7 @@ function setOverlay(next: OverlayState) {
 
 // Batch 1 (Designer ruling, Dec 31 2026): a host switching to renting without a renter profile gets the
 // 2-step quick setup instead of the full renter onboarding. The request lives in a module store so the
-// modal survives the drawer closing; RoleSwitchOverlayHost (mounted once in App) renders it.
+// modal survives the drawer closing; only the primary RoleSwitchOverlayHost in App renders it.
 type QuickSetupRequest = {
   userId: string;
   surface: Surface;
@@ -236,7 +236,7 @@ function HostToRenterQuickSetupHost() {
   );
 }
 
-export function RoleSwitchOverlayHost() {
+export function RoleSwitchOverlayHost({ primary = false }: { primary?: boolean }) {
   const [s, setS] = useState(overlayState);
   const spin = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(1)).current;
@@ -266,7 +266,7 @@ export function RoleSwitchOverlayHost() {
     loop.start();
     return () => loop.stop();
   }, [s.visible, reduced, spin, fade]);
-  if (!s.visible) return <HostToRenterQuickSetupHost />;
+  if (!s.visible) return primary ? <HostToRenterQuickSetupHost /> : null;
   const hosting = s.target === 'host';
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const node = (

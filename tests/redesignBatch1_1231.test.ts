@@ -101,6 +101,12 @@ describe('Batch 1 D3 Redesign (CTO-255)', () => {
     expect(drawer).toContain('<HostToRenterQuickSetupHost />');
     expect(drawer).toContain("req.navigation.navigate('WebDiscover' as any)");
     expect(drawer).toContain("req.navigation.navigate('Main' as any, { screen: 'Discover' } as any)");
+    // Multiple chrome components mount overlay hosts; only the stable App host may show the modal.
+    expect(read('App.tsx')).toContain('<RoleSwitchOverlayHost primary />');
+    expect(drawer).toContain('if (!s.visible) return primary ? <HostToRenterQuickSetupHost /> : null;');
+    for (const f of ['components/NativeRenterChrome.tsx', 'components/host/HostChrome.tsx', 'components/web/SidebarPanel.tsx', 'navigation/HostTabNavigator.tsx', 'navigation/RenterTabNavigator.tsx']) {
+      expect(read(f), f).not.toContain('<RoleSwitchOverlayHost primary');
+    }
     // Quick setup is checked before the fallback that opens full renter onboarding.
     const idx = drawer.indexOf("role === 'host' && target === 'renter'");
     expect(idx).toBeLessThan(drawer.indexOf('if (!hasRole(user, target)) {'));
