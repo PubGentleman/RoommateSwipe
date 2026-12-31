@@ -969,6 +969,7 @@ export default function WebCreateListingScreen() {
         const id = (listing as any)?.id || editingId || null;
         leaveListingWizardAfterPublish(navigation, { listingId: id });
       } catch { /* the listing is published; navigation trouble must not look like a failure */ }
+      }
     } catch (e: any) {
       if (publishedRef.current) {
         console.warn('[CreateListing] post-publish step failed (listing is published)', e);
