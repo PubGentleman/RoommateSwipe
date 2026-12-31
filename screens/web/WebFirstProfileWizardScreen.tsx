@@ -149,6 +149,7 @@ export default function WebFirstProfileWizardScreen() {
     switch (id) {
       case 'photo':
         await updateProfile(user.id, { photos: d.photos });
+        await updateUser(user.id, { bio: d.bio.trim() });
         if (d.photos[0]) setAvatarUrl(d.photos[0]); // updateProfile keeps users.avatar_url in sync with photos[0]
         return;
       case 'name': {
@@ -195,6 +196,7 @@ export default function WebFirstProfileWizardScreen() {
       // Name was collected at signup: don't ask again when it is already saved.
       let next = index + 1;
       if (WIZARD_STEPS[next]?.id === 'name' && stepComplete('name', d)) next += 1;
+      if (WIZARD_STEPS[next]?.id === 'bio') next += 1;
       setIndex(next);
     } catch (e: any) {
       setError(e?.message ? `Couldn't save: ${e.message}` : "Couldn't save. Check your connection and try again.");
@@ -210,7 +212,8 @@ export default function WebFirstProfileWizardScreen() {
     // Gender skip is unchanged: clear the choice and save that (nothing chosen).
     const d = { ...draft, gender: undefined }; setDraft(d); advance(d);
   };
-  const onBack = () => { if (index > 0 && !saving) { setError(null); setMilestone(null); let prev = index - 1; if (WIZARD_STEPS[prev]?.id === 'name' && stepComplete('name', draft) && prev > 0) prev -= 1; setIndex(prev); } };
+  const onBack = () => { if (index > 0 && !saving) { setError(null); setMilestone(null); let prev = index - 1; if (WIZARD_STEPS[prev]?.id === 'bio' && prev > 0) prev -= 1;
+    if (WIZARD_STEPS[prev]?.id === 'name' && stepComplete('name', draft) && prev > 0) prev -= 1; setIndex(prev); } };
 
   const addPhotoFromUri = async (uri: string, name: string) => {
     if (!user?.id) return;

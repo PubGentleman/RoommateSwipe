@@ -90,10 +90,22 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
                   <Text style={s.title} accessibilityRole="header">{step!.id === 'gender' ? GENDER_FIELD.label : step!.id === 'photo' ? 'Add your photos' : step!.title}</Text>
                   <Text style={s.subtitle}>{step!.id === 'gender' ? GENDER_FIELD.help : step!.id === 'photo' ? 'Add at least 2 clear photos of yourself. Your progress saves automatically.' : step!.subtitle}</Text>
                   <View style={{ marginTop: 20 }}>
-                    {step!.id === 'photo' ? <PhotoStep {...p} /> : null}
+                    {step!.id === 'photo' ? (
+                      <View style={{ gap: 18 }}>
+                        <PhotoStep {...p} />
+                        <View style={{ gap: 8 }}>
+                          <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>Short bio (optional)</Text>
+                          <TextInput value={p.draft.bio} onChangeText={(v) => p.onChange({ bio: v.slice(0, BIO_MAX_CHARS) })} multiline
+                            placeholder="A couple of sentences about how you live." placeholderTextColor={C.ink4}
+                            accessibilityLabel="Short bio" testID="bio-input"
+                            style={[s.input, { minHeight: 110, textAlignVertical: 'top', paddingTop: 12, lineHeight: 21 }]} />
+                          <Text style={{ fontSize: 14, color: C.ink3 }}>{p.draft.bio.length} / {BIO_MAX_CHARS} characters · Skippable</Text>
+                        </View>
+                      </View>
+                    ) : null}
                     {step!.id === 'name' ? <NameStep {...p} /> : null}
                     {step!.id === 'gender' ? <GenderStep {...p} /> : null}
-                    {step!.id === 'bio' ? <BioStep {...p} /> : null}
+                    {null}
                     {step!.id === 'areas' ? <AreasStep {...p} /> : null}
                     {step!.id === 'transit' ? <TransitStep {...p} /> : null}
                   </View>
