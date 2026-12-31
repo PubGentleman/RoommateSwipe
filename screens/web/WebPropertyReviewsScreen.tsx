@@ -13,7 +13,7 @@ import { palette } from '../../constants/tokens';
 const GRADIENTS: [string, string][] = [
   [palette.coral, '#FFA500'],
   ['#4ECDC4', '#5B7FFF'],
-  [palette.amber, palette.coral],
+  ['#111111', palette.coral],
   ['#3ECF8E', '#4ECDC4'],
 ];
 
@@ -116,8 +116,8 @@ export default function WebPropertyReviewsScreen() {
         ) : (
           <>
             <Card style={{ marginTop: 16, alignItems: 'center', paddingVertical: 24 }}>
-              <Text style={{ fontSize: 48, fontWeight: '900', color: C.ink }}>{summary.averageRating != null ? summary.averageRating.toFixed(1) : '—'}</Text>
-              <Text style={{ fontSize: 18, color: C.warning }}>{stars(summary.averageRating ?? 0)}</Text>
+              <Text style={{ fontSize: 48, fontWeight: '900', color: C.ink }}>{summary.reviewCount >= 3 && summary.averageRating != null ? summary.averageRating.toFixed(1) : 'Not enough reviews for an average yet.'}</Text>
+              <Text style={{ fontSize: 18, color: '#111111' }}>{stars(summary.averageRating ?? 0)}</Text>
               <Text style={{ fontSize: 13, color: C.ink3, marginTop: 4 }}>
                 {summary.reviewCount === 0 ? 'No reviews yet' : `Based on ${summary.reviewCount} review${summary.reviewCount === 1 ? '' : 's'}`}
               </Text>
@@ -162,7 +162,7 @@ export default function WebPropertyReviewsScreen() {
                         <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink }}>{r.reviewer_name || 'Renter'}</Text>
                         <Text style={{ fontSize: 11, color: C.ink3 }}>{timeAgo(r.created_at)}</Text>
                       </View>
-                      <Text style={{ fontSize: 14, color: C.warning }}>{stars(r.rating)}</Text>
+                      <Text style={{ fontSize: 14, color: '#111111' }}>{stars(r.rating)}</Text>
                     </View>
                     {r.review_text ? <Text style={{ fontSize: 14, color: C.ink2, lineHeight: 22, marginTop: 12 }}>{r.review_text}</Text> : null}
                     {r.host_reply ? (
@@ -185,6 +185,6 @@ export default function WebPropertyReviewsScreen() {
 const s = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.bg2, overflow: 'hidden' },
-  barFill: { height: '100%' as any, backgroundColor: C.warning, borderRadius: 4 },
+  barFill: { height: '100%' as any, backgroundColor: '#111111', borderRadius: 4 },
   replyBox: { marginTop: 12, padding: 12, backgroundColor: C.bg2, borderRadius: 10 },
 });

@@ -274,7 +274,7 @@ export default function WebRenterReviewsScreen() {
 
         <View style={s.summary}>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={{ fontSize: 38, fontWeight: '800', color: C.ink }}>{avg ? avg.toFixed(1) : '—'}</Text>
+            <Text style={{ fontSize: 38, fontWeight: '800', color: C.ink }}>{summary.reviewCount >= 3 && avg ? avg.toFixed(1) : 'Not enough reviews for an average yet.'}</Text>
             <Stars value={Math.round(avg)} />
             <Sub style={{ fontSize: 12, marginTop: 4 }}>
               {totalCount > 0 ? `Avg rating · ${totalCount} review${totalCount === 1 ? '' : 's'}` : 'No reviews yet'}
@@ -288,7 +288,7 @@ export default function WebRenterReviewsScreen() {
                 <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text style={{ width: 16, fontSize: 12, color: C.ink3 }}>{n}★</Text>
                   <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: C.bg3 }}>
-                    <View style={{ height: '100%', borderRadius: 3, backgroundColor: C.warning, width: `${pct}%` as any }} />
+                    <View style={{ height: '100%', borderRadius: 3, backgroundColor: '#111111', width: `${pct}%` as any }} />
                   </View>
                   <Text style={{ width: 24, fontSize: 12, color: C.ink3, textAlign: 'right' }}>{count}</Text>
                 </View>
@@ -522,7 +522,7 @@ function WrittenTab(props: {
             <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} onPress={() => onSetRating(n)} hitSlop={6}>
-                  <Feather name="star" size={28} color={n <= composeRating ? C.warning : C.bg3} />
+                  <Feather name="star" size={28} color={n <= composeRating ? '#111111' : C.bg3} />
                 </Pressable>
               ))}
             </View>
@@ -590,7 +590,7 @@ function WrittenTab(props: {
                         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
                           {[1, 2, 3, 4, 5].map((n) => (
                             <Pressable key={n} onPress={() => onSetEditRating(n)} hitSlop={6}>
-                              <Feather name="star" size={26} color={n <= editRating ? C.warning : C.bg3} />
+                              <Feather name="star" size={26} color={n <= editRating ? '#111111' : C.bg3} />
                             </Pressable>
                           ))}
                         </View>
@@ -727,7 +727,7 @@ function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 2 }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Feather key={n} name="star" size={size} color={n <= value ? C.warning : C.bg3} />
+        <Feather key={n} name="star" size={size} color={n <= value ? '#111111' : C.bg3} />
       ))}
     </View>
   );
@@ -750,7 +750,7 @@ const s = StyleSheet.create({
   basisBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, borderWidth: 1 },
   basisBadgeText: { fontSize: 10, fontWeight: '700', color: C.ink2, letterSpacing: 0.3 },
   badgeStay: { backgroundColor: C.primaryLight, borderColor: C.primary },
-  badgeShowing: { backgroundColor: C.bg, borderColor: C.warning },
+  badgeShowing: { backgroundColor: C.bg, borderColor: '#111111' },
   badgeInquiry: { backgroundColor: C.bg2, borderColor: C.line },
   replyReportBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   replyReportedBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },

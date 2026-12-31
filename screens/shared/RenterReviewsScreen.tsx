@@ -214,7 +214,11 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
         {summary && summary.reviewCount > 0 ? (
           <View style={styles.summaryCard}>
             <View style={styles.summaryTop}>
-              <Text style={styles.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
+              {summary.reviewCount >= 3 ? (
+<Text style={styles.avgRating}>{summary.averageRating?.toFixed(1)}</Text>
+) : (
+<Text style={[styles.reviewCountText, { flexShrink: 1, maxWidth: 150 }]} testID="reviews-not-enough">Not enough reviews for an average yet.</Text>
+)}
               <View>
                 <View style={styles.avgStars}>
                   {[1, 2, 3, 4, 5].map(star => (
@@ -226,7 +230,7 @@ export const RenterReviewsScreen: React.FC<RenterReviewsScreenProps> = ({ renter
                     />
                   ))}
                 </View>
-                <Text style={styles.reviewCountText}>{summary.reviewCount} review{summary.reviewCount !== 1 ? 'styles' : ''}</Text>
+                <Text style={styles.reviewCountText}>{summary.reviewCount} review{summary.reviewCount !== 1 ? 's' : ''}</Text>
               </View>
             </View>
             <View style={styles.starBars}>
