@@ -6,7 +6,9 @@
  * Saves only the six age/zodiac columns through saveOwnProfileRow, same mapping as onboarding (matchingExtrasToProfileUpdates).
  */
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Modal, Platform, ScrollView, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { B1, D3Button, D3Card } from './d3/batch1Tokens';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { fetchMyProfileRow, saveOwnProfileRow } from '../lib/publicColumns';
@@ -23,6 +25,10 @@ export function MatchingExtrasSettingsCard() {
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const { width } = useWindowDimensions();
+  const desktop = width >= 1024;
+  const insets = useSafeAreaInsets();
   const isRenter = (user as any)?.role === 'renter';
 
   useEffect(() => {
@@ -52,11 +58,19 @@ export function MatchingExtrasSettingsCard() {
       setSaved(next);
       setValue(next);
       setNote('Saved.');
+      setEditing(false);
     } catch {
       setNote('Could not save these settings. Please try again.');
     } finally {
       setSaving(false);
     }
+  };
+
+  const cancel = () => {
+    if (saving) return;
+    setValue(saved);
+    setNote(null);
+    setEditing(false);
   };
 
   return (
@@ -65,20 +79,44 @@ export function MatchingExtrasSettingsCard() {
       <Text style={{ fontSize: 14, color: theme.textSecondary, lineHeight: 20 }}>
         Age range and zodiac for roommate matching. Both are optional and stay off unless you turn them on.
       </Text>
-      {loaded ? <MatchingExtrasOptIn value={value} onChange={(v) => { setValue(v); setNote(null); }} /> : null}
-      {loaded ? (
-        <Pressable
-          testID="settings-matching-extras-save"
-          accessibilityRole="button"
-          accessibilityLabel="Save age range and zodiac settings"
-          disabled={!dirty || saving}
-          onPress={() => { void save(); }}
-          style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#FF5A4A', opacity: !dirty || saving ? 0.5 : 1 }}
+      <D3Button
+        label="Edit matching extras"
+        variant="outline"
+        disabled={!loaded}
+        onPress={() => { setValue(saved); setNote(null); setEditing(true); }}
+        testID="settings-matching-extras-edit"
+        style={{ alignSelf: 'flex-start' }}
+      />
+      {!editing && note ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: note === 'Saved.' ? theme.textSecondary : '#B91C1C' }}>{note}</Text> : null}
+      <Modal visible={editing} transparent animationType={desktop ? 'fade' : 'slide'} onRequestClose={cancel}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          enabled={!desktop}
+          style={{ flex: 1, backgroundColor: 'rgba(17, 17, 17, 0.44)', justifyContent: desktop ? 'center' : 'flex-end', alignItems: desktop ? 'center' : 'stretch', padding: desktop ? 16 : 0, paddingTop: desktop ? 16 : 24 }}
         >
-          <Text style={{ color: '#111111', fontWeight: '700', fontSize: 14 }}>{saving ? 'Saving…' : 'Save'}</Text>
-        </Pressable>
-      ) : null}
-      {note ? <Text style={{ fontSize: 14, color: note === 'Saved.' ? theme.textSecondary : '#B91C1C' }}>{note}</Text> : null}
+          <D3Card
+            testID="settings-matching-extras-editor"
+            style={{ width: desktop ? 480 : '100%', maxWidth: desktop ? 480 : '100%', maxHeight: '100%', flexShrink: 1, minHeight: 0, padding: 0, overflow: 'hidden', ...(desktop ? {} : { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24 }) }}
+          >
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1, minHeight: 0 }} contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
+              <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: B1.ink, fontFamily: B1.fontHeading }}>Optional roommate matching extras</Text>
+              <MatchingExtrasOptIn value={value} onChange={(v) => { if (!saving) { setValue(v); setNote(null); } }} />
+              {editing && note ? <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: B1.link }}>{note}</Text> : null}
+            </ScrollView>
+            <View style={{ flexDirection: 'row', flexShrink: 0, gap: 12, alignItems: 'center', paddingTop: 12, paddingBottom: desktop ? 20 : 16 + insets.bottom, paddingHorizontal: desktop ? 20 : 16, borderTopWidth: 1, borderTopColor: B1.hairline, backgroundColor: B1.card }}>
+              <D3Button label="Cancel" variant="outline" onPress={cancel} disabled={saving} testID="settings-matching-extras-cancel" style={{ minHeight: 48 }} />
+              <D3Button
+                label={saving ? 'Saving…' : 'Save'}
+                onPress={() => { void save(); }}
+                disabled={!dirty || saving}
+                testID="settings-matching-extras-save"
+                accessibilityLabel="Save age range and zodiac settings"
+                style={{ flex: 1, minHeight: 48 }}
+              />
+            </View>
+          </D3Card>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }

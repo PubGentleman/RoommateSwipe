@@ -451,7 +451,7 @@ export default function WebProfileQuestionnaireScreen() {
 
           {section === 'Apartment' && user?.id ? (
             <View style={{ marginTop: 16 }}>
-              <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} onSaved={() => notify('Apartment preferences saved')} />
+              <WholeApartmentPrefsForm userId={user.id} p={WEB_WHOLE_PALETTE} secondarySave={!isOnboarding} onSaved={() => notify('Apartment preferences saved')} />
             </View>
           ) : null}
 

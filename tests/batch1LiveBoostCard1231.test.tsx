@@ -133,7 +133,7 @@ describe('Batch 1 live renter boost card', () => {
     expect(how).toBeGreaterThan(activate);
     expect(invite).toBeGreaterThan(how);
     const card = fs.readFileSync(path.resolve(__dirname, '../components/profile/Batch1ProfileBoostCard.tsx'), 'utf8');
-    expect(card).toMatch(/label="Activate free boost"\s+onPress=\{\(\) => setConfirm\(true\)\}/);
+    expect(card).toMatch(/label="Activate free boost"\s+variant=\{profileComplete \? 'primary' : 'outline'\}\s+onPress=\{\(\) => setConfirm\(true\)\}/);
     expect(card).toContain('<BoostConfirmSheet visible={confirm}');
     expect(card).toMatch(/onPress=\{onOpenBoost\}\s+accessibilityRole="link"\s+style=\{s.boostInviteBtn\}\s+testID="profile-boost-how"/);
   });

@@ -42,7 +42,7 @@ export function batch1BoostCardState(status: ProfileBoostStatus | null, secondsL
   };
 }
 
-export function Batch1ProfileBoostCard({ onOpenBoost, onInvite, onFinishProfile }: { onOpenBoost: () => void; onInvite: () => void; onFinishProfile: () => void }) {
+export function Batch1ProfileBoostCard({ onOpenBoost, onInvite, onFinishProfile, profileComplete = true }: { onOpenBoost: () => void; onInvite: () => void; onFinishProfile: () => void; profileComplete?: boolean }) {
   const { status, loading, secondsLeft, refresh, activate } = useProfileBoostStatus();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -135,6 +135,7 @@ export function Batch1ProfileBoostCard({ onOpenBoost, onInvite, onFinishProfile 
         <>
           <D3Button
             label="Activate free boost"
+            variant={profileComplete ? 'primary' : 'outline'}
             onPress={() => setConfirm(true)}
             style={{ marginTop: 12, width: '100%' }}
             testID="profile-activate-boost"
