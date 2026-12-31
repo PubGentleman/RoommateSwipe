@@ -1,3 +1,4 @@
+import { RenterGroupsCompactHeader } from '../../components/deck/DeckHeader';
 import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
 import { PrivateImage as NativeProfileImage } from '../../components/PrivateImage';
 import { nativeProfileStyles } from '../../components/deck/NativeProfileStyles';
@@ -21,7 +22,7 @@ import { useVerificationStatus } from '../../hooks/useVerificationStatuses';
 import { viewerIsHostSide as sharedViewerIsHostSide } from '../../utils/ageDisplay';
 import { hostSafeText as sharedHostSafeText } from '../../utils/groupG1';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Image, Pressable, Dimensions, Modal, TextInput, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { extractSmartMatchSignals, deckLoopCandidates, DECK_LOOP_NOTE, piOrderSwipeDeck, shuffleDeckRestart, applyRestartOrder } from '../../utils/roommateSwipe';
@@ -238,6 +239,21 @@ const createInsightStyles = (theme: any) => StyleSheet.create({
   barPct: { fontSize: 14, color: theme.textSecondary, width: 28, textAlign: 'right' },
 });
 
+function matchesNativeRoommateSearch(profile: RoommateProfile, q: string): boolean {
+  const p = profile as any;
+  return [
+    String(p.name || '').trim().split(/\s+/)[0],
+    ...(Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods : []),
+    p.neighborhood,
+    p._deckRow?.neighborhood,
+    p._deckRow?.profile?.neighborhood,
+    p.profileData?.neighborhood,
+    p.preferences?.location,
+    p.city,
+    p._deckRow?.city,
+  ].filter((v) => typeof v === 'string').join(' ').toLowerCase().includes(q);
+}
+
 const RoommatesScreenInner = () => {
   const roommatesEmbedded = useDiscoverEmbedded();
   const [nativeSavedRoommates, setNativeSavedRoommates] = useState<Set<string>>(new Set());
@@ -266,7 +282,14 @@ const RoommatesScreenInner = () => {
   const { confirm, alert: showAlert } = useConfirm();
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
   const renterLimits = getRenterPlanLimits(renterPlan);
-  const [profiles, setProfiles] = useState<RoommateProfile[]>([]);
+  const [storedProfiles, setProfiles] = useState<RoommateProfile[]>([]);
+  const [nativeRoommatesSearch, setNativeRoommatesSearch] = useState('');
+  const [nativeRoommatesSearchDraft, setNativeRoommatesSearchDraft] = useState('');
+  const profiles = useMemo(() => {
+    const q = nativeRoommatesSearch.trim().toLowerCase();
+    if (!q) return storedProfiles;
+    return storedProfiles.filter((profile) => matchesNativeRoommateSearch(profile, q));
+  }, [storedProfiles, nativeRoommatesSearch]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showMatch, setShowMatch] = useState(false);
   const [swipedIds, setSwipedIds] = useState<Set<string>>(new Set());
@@ -1373,6 +1396,11 @@ const RoommatesScreenInner = () => {
   }, [user?.id]);
 
   const handleApplyFilters = async (newFilters: MatchFilters) => {
+    if (nativeRoommatesSearchDraft.trim() !== nativeRoommatesSearch) {
+      setNativeRoommatesSearch(nativeRoommatesSearchDraft.trim());
+      setCurrentIndex(0);
+      setCurrentPhotoIndex(0);
+    }
     setMatchFilters(newFilters);
     setShowFilterSheet(false);
     await saveFilters(newFilters);
@@ -1387,6 +1415,9 @@ const RoommatesScreenInner = () => {
   };
 
   const handleRelaxFilters = async () => {
+    setNativeRoommatesSearch('');
+    setNativeRoommatesSearchDraft('');
+    setCurrentIndex(0);
     setMatchFilters({ ...DEFAULT_FILTERS });
     await saveFilters({ ...DEFAULT_FILTERS });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -1419,6 +1450,39 @@ const RoommatesScreenInner = () => {
           </View>
         ) : null}
       </Pressable>
+    </View>
+  );
+
+  const renderCompactRoommatesHeader = () => (
+    <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+      <RenterGroupsCompactHeader
+        roommates
+        activeFilterCount={getActiveFilterCount(matchFilters) + (nativeRoommatesSearch ? 1 : 0)}
+        onOpenFilters={() => { setNativeRoommatesSearchDraft(nativeRoommatesSearch); setShowFilterSheet(true); }}
+        onOpenShortlist={() => nativeShortlist.setOpen(true)}
+        shortlistCount={nativeShortlist.ids.size}
+      />
+    </View>
+  );
+
+  const renderRoommatesFilterSearch = () => (
+    <View style={{ gap: 8, marginBottom: 16 }}>
+      <TextInput
+        value={nativeRoommatesSearchDraft}
+        onChangeText={setNativeRoommatesSearchDraft}
+        placeholder="Search by name, neighborhood, or city..."
+        placeholderTextColor="#5F6368"
+        accessibilityLabel="Search roommates"
+        testID="native-roommates-filter-search"
+        returnKeyType="search"
+        style={{ minHeight: 44, borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 14, paddingHorizontal: 14, backgroundColor: '#FFFFFF', color: '#111111', fontSize: 16 }}
+      />
+      <View style={{ alignItems: 'flex-start' }}>
+        <CityPillButton activeCity={activeCity} activeSubArea={activeSubArea} onPress={() => {
+          setShowFilterSheet(false);
+          setTimeout(() => setShowCityPicker(true), 350);
+        }} />
+      </View>
     </View>
   );
 
@@ -1689,11 +1753,16 @@ const RoommatesScreenInner = () => {
     if (!loop.length) return;
     nativeLoopArmed.current = false;
     // CTO-230: every restart is a new random order.
-    setProfiles(nativeRestartRestart(loop, profiles.map((p) => p.id)) as typeof profiles);
+      const restarted = nativeRestartRestart(loop, profiles.map((p) => p.id)) as typeof profiles;
+      setProfiles((prev) => {
+        const q = nativeRoommatesSearch.trim().toLowerCase();
+        if (!q) return restarted as RoommateProfile[];
+        return [...(restarted as RoommateProfile[]), ...prev.filter((profile) => !matchesNativeRoommateSearch(profile, q))];
+      });
     setCurrentIndex(0);
     setCurrentPhotoIndex(0);
     setDeckLoopNote(true);
-  }, [isLoading, profiles, currentIndex, nativePassedIds, nativeLikedIds, nativeBlockedIds]);
+  }, [isLoading, profiles, currentIndex, nativePassedIds, nativeLikedIds, nativeBlockedIds, nativeRoommatesSearch]);
 
   useEffect(() => {
     if (!deckLoopNote) return;
@@ -1705,7 +1774,7 @@ const RoommatesScreenInner = () => {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <AppHeader title="Roommates" role="renter" hideSeparator />
-        {roommatesEmbedded ? null : renderCitySelector()} {/* CTO-168: no duplicate city row under the D3 Filters strip */}
+        {renderCompactRoommatesHeader()}
         <View style={styles.emptyState}>
           <Feather name="loader" size={64} color="rgba(255,255,255,0.35)" />
           <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>Loading...</ThemedText>
@@ -1754,7 +1823,7 @@ const RoommatesScreenInner = () => {
             </>
           }
         />
-        {roommatesEmbedded ? null : renderCitySelector()} {/* CTO-168: no duplicate city row under the D3 Filters strip */}
+        {renderCompactRoommatesHeader()}
         <AIInsightBanner
           onPress={() => (navigation as any).navigate('AIAssistant')}
           rightSwipeCount={rightSwipeCount}
@@ -1763,7 +1832,7 @@ const RoommatesScreenInner = () => {
         <View style={styles.emptyState}>
           <Feather name={getActiveFilterCount(matchFilters) > 0 ? 'filter' : 'users'} size={64} color="rgba(255,255,255,0.35)" />
           <ThemedText style={[Typography.h2, styles.emptyTitle, { color: theme.text }]}>
-            {getActiveFilterCount(matchFilters) > 0
+            {getActiveFilterCount(matchFilters) > 0 || nativeRoommatesSearch
               ? 'No matches with these filters'
               : activeCity ? `No Profiles in ${activeCity}` : 'No More Profiles'}
           </ThemedText>
@@ -1774,7 +1843,7 @@ const RoommatesScreenInner = () => {
                 ? 'Try browsing All Cities or switch to a different city'
                 : "No roommates to show right now"}
           </ThemedText>
-          {getActiveFilterCount(matchFilters) > 0 ? (
+          {getActiveFilterCount(matchFilters) > 0 || nativeRoommatesSearch ? (
             <Pressable
               style={[styles.resetButton, { backgroundColor: palette.coral }]}
               onPress={handleRelaxFilters}
@@ -1825,6 +1894,7 @@ const RoommatesScreenInner = () => {
           onClose={() => setShowCityPicker(false)}
         />
         <RoommateFilterSheet
+          leadingContent={renderRoommatesFilterSearch()}
         genderPref={genderPref}
         onGenderPrefChange={handleGenderPrefChange}
         userId={user?.id}
@@ -1998,15 +2068,7 @@ const RoommatesScreenInner = () => {
 
   return (
     <DeckFit style={[styles.container, { backgroundColor: theme.background, paddingBottom: deckTabMetrics.bottomPadding }]}>
-      {roommatesEmbedded ? (
-        <View testID="native-discover-roommates-chrome">
-          <NativeDiscoverFilterStrip
-            count={activeFilterChips.length}
-            onOpenFilters={() => setShowFilterSheet(true)}
-            chips={[]}
-          />
-        </View>
-      ) : (
+      {roommatesEmbedded ? null : (
       <AppHeader
         title="Roommates"
         role="renter"
@@ -2035,7 +2097,7 @@ const RoommatesScreenInner = () => {
       />
       )}
 
-      {roommatesEmbedded ? null : renderCitySelector()} {/* CTO-168: no duplicate city row under the D3 Filters strip */}
+      {renderCompactRoommatesHeader()}
 
       {profileCompletion < 100 && !bannerDismissed ? (
         <Pressable
@@ -2172,9 +2234,6 @@ const RoommatesScreenInner = () => {
       ) : null}
 
 
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingVertical: 6 }}>
-        <DeckShortlistButton count={nativeShortlist.ids.size} onPress={() => nativeShortlist.setOpen(true)} testID="native-roommates-shortlist-chip" />
-      </View>
 
 
       <View style={styles.cardArea}>
@@ -3295,6 +3354,7 @@ const RoommatesScreenInner = () => {
       />
 
       <RoommateFilterSheet
+          leadingContent={renderRoommatesFilterSearch()}
         visible={showFilterSheet}
         onClose={() => setShowFilterSheet(false)}
         onApply={handleApplyFilters}
