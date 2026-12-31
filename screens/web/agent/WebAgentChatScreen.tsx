@@ -444,7 +444,7 @@ export default function WebAgentChatScreen() {
                     <View key={m.id}>
                     {showDay ? <DayDivider label={dayDividerLabel(m.created_at)} /> : null}
                     <View style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 8, marginBottom: lastInRun ? 12 : 4 }}>
-                      {!isMe ? (
+                      {!isMe && activeKind === 'group' ? (
                         showDay || !prevM || prevM.sender_id !== m.sender_id
                           ? <MessagesAvatar uri={(m as any).sender_avatar_url || (activeKind !== 'group' ? activeConv.participant?.avatar_url : undefined)} name={(m as any).sender_name || displayNameOf(activeConv.participant, 'Member')} size={28} />
                           : <View style={{ width: 28 }} />

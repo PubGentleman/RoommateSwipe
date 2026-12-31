@@ -1097,7 +1097,7 @@ onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selec
                       side={isMe ? 'me' : 'them'}
                       isNarrow={isNarrow}
                       lastInRun={lastInRun}
-                      avatar={!isMe ? (
+                      avatar={!isMe && activeGroupId ? (
                         showDay || !prevM || prevM.sender_id !== m.sender_id ? (
                           <MessagesAvatar
                             uri={(m as any).sender_avatar_url || (!senderLabel ? activeConv.participant?.avatar_url : undefined)}
@@ -1111,7 +1111,7 @@ onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selec
                       {imagesOfMessage(m).length ? (
                         <ChatPhoto images={imagesOfMessage(m)} label={isMe ? 'Photo shared by you' : 'Photo shared by ' + otherName} />
                       ) : hasListingLink(m.content) ? (
-                        <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? '#FFFFFF' : M3.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                        <ListingLinkText segments={splitListingLinks(m.content)} color={M3.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
                       ) : m.content}
                     </Bubble>
                     </View>

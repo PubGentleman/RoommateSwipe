@@ -645,7 +645,7 @@ export default function WebChatScreen() {
               <View key={m.id}>
               {dayNode}
               <View style={{ flexDirection: 'row', justifyContent: isMe ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 8, marginBottom: lastInRun ? 12 : 4, width: '100%', minWidth: 0 }}>
-                {!isMe && !(chatGroupId && sharedListingIdOf(m)) ? (
+                {!isMe && !!chatGroupId && !sharedListingIdOf(m) ? (
                   showDay || !prevM || prevM.sender_id !== m.sender_id
                     ? <MessagesAvatar uri={(m as any).sender_avatar_url || (!chatGroupId ? conv?.participant?.avatar_url : undefined)} name={(m as any).sender_name || name} size={28} />
                     : <View style={{ width: 28, flexShrink: 0 }} />

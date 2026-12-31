@@ -2,6 +2,7 @@
  * Shared Media (Batch 4 Spec — R23: Photos, Files, Links).
  * Shared across mobile web, desktop web, iOS, and Android.
  */
+import Svg, { Path, Polyline } from 'react-native-svg';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -140,7 +141,7 @@ function SharedMediaContent() {
           onPress={back}
           accessibilityRole="button"
           accessibilityLabel={backLabel}
-          testID="shared-media-back"
+          testID="shared-media-back" hitSlop={{ top: 12, bottom: 12, left: 0, right: 0 }}
           style={({ focused }: any) => [s.backLink, focused ? s.focus : null]}
         >
           <Text style={s.backLinkText}>{backLabel}</Text>
@@ -237,9 +238,9 @@ function SharedMediaContent() {
                     key={`${f.messageId}-${idx}`}
                     style={[s.fileRow, idx > 0 ? s.fileRowBorder : null]}
                   >
-                    <Feather name="file-text" size={20} color="#111111" />
+                    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#111111" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><Polyline points="14,2 14,8 20,8" /></Svg>
                     <View style={s.fileMeta}>
-                      <Text style={s.fileName} numberOfLines={1}>
+                      <Text style={s.fileName}>
                         {f.name}
                       </Text>
                       <Text style={s.fileSub}>
@@ -272,9 +273,9 @@ function SharedMediaContent() {
                   key={`${f.messageId}-${idx}`}
                   style={[s.fileRow, idx > 0 ? s.fileRowBorder : null]}
                 >
-                  <Feather name="file-text" size={20} color="#111111" />
+                  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#111111" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><Polyline points="14,2 14,8 20,8" /></Svg>
                   <View style={s.fileMeta}>
-                    <Text style={s.fileName} numberOfLines={1}>
+                    <Text style={s.fileName}>
                       {f.name}
                     </Text>
                     <Text style={s.fileSub}>
@@ -409,7 +410,6 @@ const s = StyleSheet.create({
   },
   backLink: {
     alignSelf: 'flex-start',
-    minHeight: 44,
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
   },
@@ -419,7 +419,7 @@ const s = StyleSheet.create({
     color: '#C62F28',
     fontFamily: BODY,
   },
-  titleBlock: { gap: 4 },
+  titleBlock: { gap: 0 },
   title: {
     fontSize: 24,
     fontWeight: '800',
@@ -486,8 +486,8 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(17,17,17,0.08)',
-    padding: 16,
-    gap: 4,
+    padding: 18,
+    gap: 12,
   },
   cardHeading: {
     fontSize: 16,
@@ -499,8 +499,8 @@ const s = StyleSheet.create({
   fileRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
+    gap: 10,
+    paddingVertical: 8,
   },
   fileRowBorder: {
     borderTopWidth: 1,
@@ -512,8 +512,8 @@ const s = StyleSheet.create({
     gap: 2,
   },
   fileName: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     color: '#111111',
     fontFamily: BODY,
   },
@@ -524,7 +524,7 @@ const s = StyleSheet.create({
   },
   actionLink: {
     minHeight: 44,
-    paddingHorizontal: 8,
+    paddingHorizontal: 0,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
