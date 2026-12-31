@@ -13,7 +13,9 @@ describe('admin console wiring 1231: team roles', () => {
     expect(picker).toBeLessThan(email);
     expect(t).toContain('useState<AdminRole | null>(null)');
     expect(t).toContain('if (!newRole)');
-    expect(t).toContain('disabled={!newRole}');
+    expect(t).toContain('disabled={!newRole || !lookupEmail.trim()');
+    expect(t).toContain("role: 'radiogroup'");
+    expect(t).toContain("key === 'ArrowRight' || key === 'ArrowDown'");
   });
   it('keeps change role and revoke, and locks the last Master Admin in the UI', () => {
     expect(t).toContain('Change role');
@@ -38,7 +40,11 @@ describe('admin console wiring 1231: user reports reach Moderation', () => {
   it('ReportBlockModal waits for the save and does not claim success on failure', () => {
     const m = read('components/ReportBlockModal.tsx');
     expect(m).toContain('await onReport(selectedReason');
-    expect(m).toContain("'Report not sent'");
+    expect(m).toContain("title: REPORT_FAILURE_TITLE");
+    expect(m).toContain("confirmText: 'Try again'");
+    expect(m).toContain("cancelText: 'Cancel'");
+    expect(read('components/ReportFailure.tsx')).toContain("REPORT_FAILURE_TITLE = 'Report not sent'");
+    expect(read('components/ReportBlockSheet.tsx')).toContain('<ReportFailure');
     expect(m.indexOf('await onReport(selectedReason')).toBeLessThan(m.indexOf("'Report Submitted'"));
   });
   it('report handlers no longer swallow failures', () => {

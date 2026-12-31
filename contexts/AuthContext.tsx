@@ -2689,10 +2689,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Reports must reach public.reports so they show in the admin Moderation queue. This used to write only to
     // on-device storage, so native roommate and chat reports never reached moderators.
     await moderationReportUser(user.id, reportedUserId, reason);
+    // The server has saved the report. A local cache failure must not turn this into a failed report.
     await StorageService.reportUser(user.id, reportedUserId, reason).catch(() => {});
     const updatedReportedUsers = [...(user.reportedUsers || []), { userId: reportedUserId, reason, reportedAt: new Date().toISOString() }];
     const updatedUser: User = { ...user, reportedUsers: updatedReportedUsers };
-    await StorageService.setCurrentUser(updatedUser);
+    await StorageService.setCurrentUser(updatedUser).catch(() => {});
     setUser(updatedUser);
   };
 

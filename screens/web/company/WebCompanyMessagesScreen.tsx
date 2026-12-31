@@ -539,7 +539,7 @@ export default function WebCompanyMessagesScreen() {
           userName={displayNameOf(activeConv?.participant, '') || 'this group'}
           type="group"
           initialStep="report"
-          onReport={async (reason, details) => { if (user?.id) await reportGroup(user.id, (activeConv as any).groupId, reason, details); }}
+          onReport={async (reason, details) => { if (!user?.id) throw new Error('Sign in to report.'); await reportGroup(user.id, (activeConv as any).groupId, reason, details); }}
         />
       ) : user?.id && activeConv?.participant?.id ? (
         <ReportBlockSheet
@@ -548,7 +548,7 @@ export default function WebCompanyMessagesScreen() {
           userName={displayNameOf(activeConv.participant, '') || activeConv.participant.full_name || 'this person'}
           type="user"
           initialStep="report"
-          onReport={async (reason, details) => { if (user?.id && activeConv.participant?.id) await reportUser(user.id, activeConv.participant.id, reason, chatReportDetails(activeConv.matchId, details)); }}
+          onReport={async (reason, details) => { if (!user?.id || !activeConv.participant?.id) throw new Error('Sign in to report.'); await reportUser(user.id, activeConv.participant.id, reason, chatReportDetails(activeConv.matchId, details)); }}
         />
       ) : null}
     </CompanyShell>
