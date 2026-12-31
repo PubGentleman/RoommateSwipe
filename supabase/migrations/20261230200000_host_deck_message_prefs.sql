@@ -69,7 +69,7 @@ BEGIN
          SELECT 1 FROM public.listing_interactions li
          JOIN public.listings l ON l.id = li.listing_id
          WHERE li.user_id = u.id
-           AND li.action IN ('like', 'save', 'super_interest', 'inquire')
+           AND li.interaction_type IN ('save', 'inquiry')
            AND (l.host_id = v_uid OR l.assigned_agent_id = v_uid)
        )
      );
