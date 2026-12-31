@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   getMyMarketingPreferencesV2, setMyMarketingPreferences, setMyMarketingPush, setMyMarketingSmsPhone,
 } from '../../services/marketingPrefsService';
+import { useAnnouncementSmsEnabled } from '../../services/announcementSmsFlag';
 import { ANNOUNCEMENT_STRINGS as S, SMS_MARKETING_CONSENT_TEXT, SMS_MARKETING_CONSENT_VERSION } from '../../constants/announcementStrings';
 
 export function formatPhone(e164: string | null | undefined): string {
@@ -66,12 +67,14 @@ export default function MarketingUpdatesPreferences({ source = 'settings' }: { s
     }
   };
 
+  const smsEnabled = useAnnouncementSmsEnabled();
   const showPhoneField = sms && (!phone || editingPhone);
   return (
     <View style={st.section} testID="marketing-updates-prefs">
       <Text style={st.heading} accessibilityRole="header">{S.prefsSection}</Text>
       <View style={st.card}>
         <Row label={S.pushToggle} help={S.pushToggleHelp} value={push} onChange={onPush} testID="pref-push-marketing" />
+        {smsEnabled ? (<>
         <View style={st.divider} />
         <Pressable onPress={() => onSms(!sms)} accessibilityRole="checkbox" accessibilityState={{ checked: sms }} aria-checked={sms} accessibilityLabel={SMS_MARKETING_CONSENT_TEXT} style={st.checkRow} testID="pref-sms-marketing">
           <View style={[st.check, sms && st.checkOn]}>{sms ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}</View>
@@ -91,6 +94,7 @@ export default function MarketingUpdatesPreferences({ source = 'settings' }: { s
             <Pressable onPress={() => { setPhoneInput(''); setEditingPhone(true); setMsg(S.consentCleared); }} accessibilityRole="button" style={st.changeBtn}><Text style={st.changeText}>{S.change}</Text></Pressable>
           </View>
         ) : null}
+        </>) : null}
         {msg ? <Text style={st.help}>{msg}</Text> : null}
         {err ? <Text accessibilityRole="alert" style={st.err}>{err}</Text> : null}
         <View style={st.divider} />

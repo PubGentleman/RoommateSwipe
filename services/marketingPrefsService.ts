@@ -2,6 +2,7 @@
  * CTO-246: per-user marketing preferences and public email unsubscribe.
  */
 import { supabase } from '../lib/supabase';
+import { fetchAnnouncementSmsEnabled } from './announcementSmsFlag';
 
 export interface MarketingPreferences {
   email_marketing: boolean;
@@ -24,6 +25,7 @@ export async function setMyMarketingPreferences(patch: {
   smsConsentSource?: string;
   smsConsentTextVersion?: string;
 }): Promise<(MarketingPreferences & { ok: boolean; status: string }) | { ok: false; status: string }> {
+  if (patch.smsMarketing === true && !(await fetchAnnouncementSmsEnabled())) return { ok: false, status: 'sms_disabled' };
   const { data, error } = await supabase.rpc('set_my_marketing_preferences', {
     p_email_marketing: patch.emailMarketing ?? null,
     p_sms_marketing: patch.smsMarketing ?? null,
@@ -61,6 +63,7 @@ export async function getMyMarketingPreferencesV2(): Promise<MarketingPreference
 }
 
 export async function setMyMarketingSmsPhone(phone: string): Promise<(MarketingPreferencesV2 & { ok: boolean; status: string }) | { ok: false; status: string }> {
+  if (phone.trim() && !(await fetchAnnouncementSmsEnabled())) return { ok: false, status: 'sms_disabled' };
   const { data, error } = await supabase.rpc('set_my_marketing_sms_phone', { p_phone: phone });
   if (error) return { ok: false, status: 'error' };
   return data;

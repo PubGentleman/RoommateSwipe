@@ -3,9 +3,10 @@
  * Both are off by default and never required. Choices are kept on the device and applied to the
  * new account the first time it is signed in (see applyPendingSignupMarketingChoices).
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { fetchAnnouncementSmsEnabled, useAnnouncementSmsEnabled } from '../../services/announcementSmsFlag';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ANNOUNCEMENT_STRINGS as S, SMS_MARKETING_CONSENT_TEXT } from '../../constants/announcementStrings';
 
@@ -37,7 +38,28 @@ async function store(p: PendingSignupMarketing) {
 export default function SignupMarketingOptIns() {
   const [p, setP] = useState<PendingSignupMarketing>({ push: false, sms: false, phone: '' });
   const [touched, setTouched] = useState(false);
-  const update = (n: Partial<PendingSignupMarketing>) => setP((x) => { const y = { ...x, ...n }; current = y; void store(y); return y; });
+  const smsEnabled = useAnnouncementSmsEnabled();
+  const update = (n: Partial<PendingSignupMarketing>) => setP((x) => {
+    const y = { ...x, ...n };
+    if (!smsEnabled) { y.sms = false; y.phone = ''; }
+    current = y; void store(y); return y;
+  });
+  useEffect(() => {
+    if (!smsEnabled && (current.sms || current.phone)) {
+      current = { ...current, sms: false, phone: '' };
+      setP(current);
+      void store(current);
+    }
+    if (!smsEnabled) {
+      void AsyncStorage.getItem(PENDING_SIGNUP_MARKETING_KEY).then((raw) => {
+        if (!raw) return;
+        try {
+          const saved = JSON.parse(raw) as PendingSignupMarketing;
+          if (saved.sms || saved.phone) return store({ ...saved, sms: false, phone: '' });
+        } catch { /* ignore malformed saved choice */ }
+      }).catch(() => {});
+    }
+  }, [smsEnabled]);
   const phoneBad = p.sms && !usPhoneDigits(p.phone);
   return (
     <View style={st.box} testID="signup-marketing-optins">
@@ -46,6 +68,7 @@ export default function SignupMarketingOptIns() {
         <Text style={st.label}>{S.pushToggle}</Text>
         <View style={st.hit}><Switch value={p.push} onValueChange={(v) => update({ push: v })} trackColor={{ false: '#D1D5DB', true: '#111111' }} thumbColor="#FFFFFF" ios_backgroundColor="#D1D5DB" {...({ activeThumbColor: '#FFFFFF' } as any)} accessibilityLabel={S.pushToggle} testID="signup-push-marketing" /></View>
       </View>
+      {smsEnabled ? (<>
       <Pressable onPress={() => update({ sms: !p.sms })} accessibilityRole="checkbox" accessibilityState={{ checked: p.sms }} aria-checked={p.sms} accessibilityLabel={SMS_MARKETING_CONSENT_TEXT} style={st.checkRow} testID="signup-sms-marketing">
         <View style={[st.check, p.sms && st.checkOn]}>{p.sms ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}</View>
         <Text style={st.consent}>{SMS_MARKETING_CONSENT_TEXT}</Text>
@@ -57,6 +80,7 @@ export default function SignupMarketingOptIns() {
           {touched && phoneBad ? <Text style={st.err} testID="signup-sms-phone-error">{S.smsPhoneRequired}</Text> : <Text style={st.help}>{S.needNumber}</Text>}
         </View>
       ) : null}
+      </>) : null}
     </View>
   );
 }
@@ -91,6 +115,10 @@ export async function applyPendingSignupMarketingChoices(): Promise<void> {
   const svc = await import('../../services/marketingPrefsService');
   const { SMS_MARKETING_CONSENT_VERSION } = await import('../../constants/announcementStrings');
   let keep = false;
+  if (p.sms && !(await fetchAnnouncementSmsEnabled())) {
+    // SMS consent must not be collected while the public flag is off.
+    p = { ...p, sms: false, phone: '' };
+  }
   if (p.push) { const r: any = await svc.setMyMarketingPush(true, 'signup'); if (r && r.ok === false) keep = true; }
   if (p.sms) {
     // Never drop the choice silently: if the number is missing or a save fails, keep it on the device

@@ -77,10 +77,20 @@ try:
               "supabase/migrations/20261230261000_announcements_rpcs.sql",
               "supabase/migrations/20261230262000_announcements_worker.sql",
               "supabase/migrations/20261230263000_announcements_step2.sql",
-              "supabase/migrations/20261230264000_announcement_stats.sql"]:
+              "supabase/migrations/20261230264000_announcement_stats.sql",
+              "supabase/migrations/20261230265000_announcement_sms_flag.sql"]:
         p = run(psql_args() + ["-f", str(W/f) if not f.startswith("/") else f])
         if p.returncode: raise RuntimeError(f + ": " + p.stderr)
 
+    check("SMS flag seeded false", db("select value::text from public.app_feature_flags where key='announcement_sms_enabled'"), "false")
+    sms_off_user = user("renter")
+    check("SMS phone rejected while flag off", sql("select public.set_my_marketing_sms_phone('2125550123')", user=sms_off_user, error=True).startswith("42501"), True)
+    db("insert into public.marketing_preferences(user_id) values ('%s') on conflict do nothing" % sms_off_user)
+    check("SMS consent rejected while flag off", sql("update public.marketing_preferences set sms_marketing=true where user_id='%s'" % sms_off_user, error=True).startswith("42501"), True)
+    db("delete from public.marketing_preferences where user_id='%s'" % sms_off_user)
+    db("delete from public.users where id='%s'" % sms_off_user)
+    # Existing consent tests exercise the future enabled state.
+    db("update public.app_feature_flags set value='true'::jsonb where key='announcement_sms_enabled'")
     admin = user(admin="super_admin")
     support = user(admin="support")
     r = [user("renter") for _ in range(4)]
@@ -297,6 +307,10 @@ try:
     check("delivered not claimed", ia["delivered"], None)
     ls = j(sql("select public.admin_list_announcements(100, 0)", user=admin))
     check("list carries in-app seen", [x for x in ls["items"] if x["id"] == eid][0]["in_app_seen"], 2)
+    p = run(psql_args() + ["-f", str(W/"supabase/migrations/rollbacks/20261230265000_announcement_sms_flag.rollback.sql")])
+    check("rollback 20261230265000_announcement_sms_flag.rollback.sql", p.returncode, 0)
+    if p.returncode: print(p.stderr)
+    check("SMS flag removed by rollback", db("select count(*) from public.app_feature_flags where key='announcement_sms_enabled'"), "0")
     p = run(psql_args() + ["-f", str(W/"supabase/migrations/rollbacks/20261230264000_announcement_stats.rollback.sql")])
     check("rollback 20261230264000_announcement_stats.rollback.sql", p.returncode, 0)
     if p.returncode: print(p.stderr)
