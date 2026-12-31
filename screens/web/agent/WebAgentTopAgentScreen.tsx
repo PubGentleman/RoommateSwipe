@@ -1,3 +1,4 @@
+import { attachListingReviewCounts } from '../../../lib/listingVisibility';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Platform, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -55,7 +56,7 @@ export default function WebAgentTopAgentScreen() {
         supabase.from('users').select('created_at, host_type, response_rate, license_verification_status, agent_plan').eq('id', user.id).maybeSingle(),
         supabase.from('interest_cards').select('id', { count: 'exact', head: true }).eq('recipient_id', user.id),
         supabase.from('agent_group_completions').select('id').eq('agent_id', user.id),
-        supabase.from('listings').select('id, average_rating, review_count').eq('host_id', user.id),
+        supabase.from('listings').select('id, average_rating').eq('host_id', user.id),
       ]);
       if (reqId !== reqRef.current) return;
 
@@ -63,7 +64,7 @@ export default function WebAgentTopAgentScreen() {
       const inquiryCount = inquiryRes.count || 0;
       const placements = placementsRes.data || [];
       const chargedCount = placements.length; // completed groups (fees removed, migration 0960)
-      const listings = listingsRes.data || [];
+      const listings = await attachListingReviewCounts<any>(listingsRes.data || []);
       const totalReviews = listings.reduce((s: number, l: any) => s + (l.review_count || 0), 0);
       const weightedSum = listings.reduce((s: number, l: any) => s + (l.average_rating || 0) * (l.review_count || 0), 0);
       const weightedRating = totalReviews > 0 ? weightedSum / totalReviews : 0;

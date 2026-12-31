@@ -324,7 +324,6 @@ async function recalculateRating(listingId: string): Promise<void> {
       .from('listings')
       .update({
         average_rating: Math.round(avg * 10) / 10,
-        review_count: reviews.length,
       })
       .eq('id', listingId);
   } catch {}

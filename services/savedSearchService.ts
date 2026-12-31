@@ -1,3 +1,4 @@
+import { filterVisibleListings, isVisibleListing } from '../lib/listingVisibility';
 import { supabase } from '../lib/supabase';
 import { validateAndSanitize } from '../utils/inputValidation';
 
@@ -116,10 +117,9 @@ export async function checkForNewMatches(
   searchId: string,
   filters: SavedSearchFilters
 ): Promise<{ newCount: number; newListingIds: string[] }> {
-  let query = supabase
+  let query = filterVisibleListings(supabase
     .from('listings')
-    .select('id, created_at')
-    .eq('status', 'active');
+    .select('id, created_at, is_active, is_rented, is_paused, auto_hidden, is_archived, hidden_by_account_deletion'));
 
   if (filters.city) query = query.eq('city', filters.city);
   if (filters.minPrice) query = query.gte('rent', filters.minPrice);
@@ -130,9 +130,7 @@ export async function checkForNewMatches(
     query = query.in('listing_type', filters.listingTypes);
   }
   if (filters.neighborhood) query = query.eq('neighborhood', filters.neighborhood);
-  if (filters.verifiedOnly) query = query.eq('is_verified', true);
   if (filters.petFriendly) query = query.contains('amenities', ['Pet Friendly']);
-  if (filters.noFee) query = query.eq('no_fee', true);
   if (filters.amenities && filters.amenities.length > 0) {
     query = query.contains('amenities', filters.amenities);
   }
@@ -140,7 +138,10 @@ export async function checkForNewMatches(
   const { data: allMatches, error: matchError } = await query;
   if (matchError) throw matchError;
 
-  const allMatchIds = (allMatches || []).map((l: any) => l.id);
+  // Legacy noFee (removed Dec 29, 2026) and verifiedOnly are ignored.
+  // Do not read host verification columns from users on the client.
+  const visibleMatches: any[] = (allMatches || []).filter(isVisibleListing);
+  const allMatchIds = visibleMatches.map((l: any) => l.id);
 
   const { data: seenData, error: seenError } = await supabase
     .from('saved_search_seen_listings')

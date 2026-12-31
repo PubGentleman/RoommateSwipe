@@ -1,3 +1,4 @@
+import { skipUserAIMemoryWrite } from '../../../lib/aiMemoryWrites';
 import { WAVE2_D3 } from '../../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
 import {
@@ -416,18 +417,7 @@ export default function PlaceSeekerOnboardingScreen() {
         console.warn('Profiles sync failed:', syncErr);
       }
 
-      try {
-        await supabase.from('user_ai_memory').upsert({
-          user_id: user.id,
-          budget_stated: budgetMax,
-          move_in_timeline: moveInDate || 'flexible',
-          must_haves: selectedAmenities,
-          preferred_neighborhoods: selectedNeighborhoods,
-          last_updated: new Date().toISOString(),
-        }, { onConflict: 'user_id' });
-      } catch (memErr) {
-        console.warn('AI memory sync failed:', memErr);
-      }
+      await skipUserAIMemoryWrite();
     } catch (err) {
       console.error('Error saving place seeker preferences:', err);
       const ok = await confirm({

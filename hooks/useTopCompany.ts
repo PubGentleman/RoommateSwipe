@@ -1,3 +1,4 @@
+import { attachListingReviewCounts, isVisibleListing } from '../lib/listingVisibility';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
@@ -58,14 +59,15 @@ export async function checkTopCompany(companyId: string): Promise<boolean> {
 
     if ((company.response_rate || 0) < MIN_RESPONSE_RATE) return false;
 
-    const { data: listings } = await supabase
+    const { data: listingRows } = await supabase
       .from('listings')
-      .select('id, average_rating, review_count, status')
+      .select('id, average_rating, is_active, is_rented, is_paused, auto_hidden, is_archived, hidden_by_account_deletion')
       .eq('host_id', companyId);
 
-    if (!listings) return false;
+    if (!listingRows) return false;
+    const listings = await attachListingReviewCounts<any>(listingRows);
 
-    const activeListings = listings.filter(l => l.status === 'active' || l.status === 'published');
+    const activeListings = listings.filter(isVisibleListing);
     if (activeListings.length < MIN_ACTIVE_LISTINGS) return false;
 
     const totalReviews = listings.reduce((sum, l) => sum + (l.review_count || 0), 0);

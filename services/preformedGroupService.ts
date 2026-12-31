@@ -434,7 +434,7 @@ export async function addToShortlist(userId: string, groupId: string, listingId:
       listing_id: listingId,
       added_by: userId,
       notes: notes || null,
-    }, { onConflict: 'preformed_group_id,listing_id' });
+    }, { onConflict: 'preformed_group_id,listing_id', ignoreDuplicates: true });
 
   return !error;
 }

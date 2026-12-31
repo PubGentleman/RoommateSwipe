@@ -2003,9 +2003,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (updates.licenseDocumentUrl !== undefined) supabaseFields.license_document_url = updates.licenseDocumentUrl;
         if (updates.agencyName !== undefined) supabaseFields.agency_name = updates.agencyName;
         if (updates.companyName !== undefined) supabaseFields.company_name = updates.companyName;
-        if (updates.brokerageLicense !== undefined) supabaseFields.brokerage_license = updates.brokerageLicense;
-        if (updates.licensingState !== undefined) supabaseFields.licensing_state = updates.licensingState;
-        if (updates.unitsManaged !== undefined) supabaseFields.units_managed = updates.unitsManaged;
+        // brokerage_license, licensing_state and units_managed do not exist in production; keep these only in local user data.
 
         // Role, host type, its 24h lock and the license 'pending' status are server-controlled: they go through
         // set_my_host_setup. Verification flags (license_verified, identity_verified, verification, ...) are

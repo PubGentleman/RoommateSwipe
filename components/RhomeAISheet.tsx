@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { getAuthUser } from '../lib/authUser';
+import { skipUserAIMemoryWrite } from '../lib/aiMemoryWrites';
 import { View, StyleSheet, Pressable, Modal, ScrollView, Dimensions, Text, Animated as RNAnimated } from 'react-native';
 import { Feather } from './VectorIcons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -434,41 +434,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
           },
         } as any);
 
-        const { data: { user: authUser } } = await getAuthUser();
-        if (authUser) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('personality_answers')
-            .eq('user_id', authUser.id)
-            .single();
-
-          const currentAnswers = profile?.personality_answers || {};
-          const mergedAnswers = { ...currentAnswers, [question.profileField]: value };
-
-          await supabase
-            .from('profiles')
-            .update({ personality_answers: mergedAnswers })
-            .eq('user_id', authUser.id);
-
-          if (question.profileField === 'commuteTime' || question.profileField === 'roommateRelationship' || question.profileField === 'priorityFactor') {
-            const memoryUpdate: Record<string, unknown> = { user_id: authUser.id, last_updated: new Date().toISOString() };
-            if (question.profileField === 'roommateRelationship') memoryUpdate.social_preference = value;
-            // user_ai_memory has no commute_preference / priority_factor columns: keep these answers as memory_notes
-            // (one note per question, replaced on re-answer; other notes are preserved). Dec 24 2026, cleanup 1224f.
-            if (question.profileField === 'commuteTime' || question.profileField === 'priorityFactor') {
-              const label = question.profileField === 'commuteTime' ? 'Commute preference' : 'Top roommate priority';
-              const optionLabel = question.options.find(o => o.value === value)?.label || value;
-              const { data: existingMemory } = await supabase
-                .from('user_ai_memory')
-                .select('memory_notes')
-                .eq('user_id', authUser.id)
-                .maybeSingle();
-              const keptNotes = ((existingMemory?.memory_notes as string[] | null) || []).filter(n => !n.startsWith(label + ':'));
-              memoryUpdate.memory_notes = [...keptNotes.slice(-10), label + ': ' + optionLabel];
-            }
-            await supabase.from('user_ai_memory').upsert(memoryUpdate, { onConflict: 'user_id' });
-          }
-        }
+        await skipUserAIMemoryWrite();
 
         await markQuestionAsked(question.id);
         onRefinementAnswered?.();

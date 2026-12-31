@@ -877,66 +877,8 @@ export async function getInterestCardsForHost(userId: string) {
   return data || [];
 }
 
-/** Refinement questions that may no longer be stored (Legal memo §4 item 3). */
-const RETIRED_REFINEMENT_QUESTIONS = new Set(['culturalOpenness']);
-
-export async function saveRefinementAnswer(userId: string, questionId: string, value: string): Promise<{ success: boolean }> {
-  if (!userId) return { success: false };
-  if (RETIRED_REFINEMENT_QUESTIONS.has(questionId)) return { success: false };
-
-  const { data: profile, error: fetchError } = await supabase
-    .from('profiles')
-    .select('personality_answers')
-    .eq('user_id', userId)
-    .single();
-
-  const columnMissing = (err: { message?: string; code?: string } | null | undefined) =>
-    !!err && (err.code === '42703' || /personality_answers.*does not exist/i.test(err.message || ''));
-
-  if (fetchError && !columnMissing(fetchError)) {
-    console.error('[saveRefinementAnswer] Failed to fetch profile:', fetchError.message);
-    return { success: false };
-  }
-
-  if (!columnMissing(fetchError)) {
-    const updated = {
-      ...(profile?.personality_answers || {}),
-      [questionId]: value,
-      [`${questionId}_source`]: 'ai_refinement',
-      [`${questionId}_collectedAt`]: new Date().toISOString(),
-    };
-
-    const { error: updateError } = await supabase
-      .from('profiles')
-      .update({ personality_answers: updated })
-      .eq('user_id', userId);
-
-    if (updateError && !columnMissing(updateError)) {
-      console.error('[saveRefinementAnswer] Failed to update profile:', updateError.message);
-      return { success: false };
-    }
-  }
-
-  // user_ai_memory has one row per user (UNIQUE user_id) and stores notes in memory_notes text[];
-  // prod has no memory_text / memory_type columns. Append like ai-assistant / ai-match-assistant (keep last 10).
-  const note = `Refinement answer: ${questionId} = ${value}`;
-  const { data: existingMemory } = await supabase
-    .from('user_ai_memory')
-    .select('memory_notes')
-    .eq('user_id', userId)
-    .maybeSingle();
-  const { error: memoryError } = await supabase
-    .from('user_ai_memory')
-    .upsert({
-      user_id: userId,
-      memory_notes: [...(existingMemory?.memory_notes || []).slice(-10), note],
-      last_updated: new Date().toISOString(),
-    }, { onConflict: 'user_id' });
-
-  if (memoryError) {
-    console.warn('[saveRefinementAnswer] AI memory insert failed:', memoryError.message);
-  }
-
+// Pi refinement answers are not stored until the Pi profile work ships with its own approval.
+export async function saveRefinementAnswer(_userId: string, _questionId: string, _value: string): Promise<{ success: boolean }> {
   return { success: true };
 }
 

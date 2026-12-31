@@ -1,3 +1,4 @@
+import { filterVisibleListings, attachListingReviewCounts, isVisibleListing } from '../lib/listingVisibility';
 import { supabase } from '../lib/supabase';
 import { calculateListingMatchScore, listingPetBlockedForUser, ListingMatchInput } from '../utils/listingMatchScore';
 import { Property } from '../types/models';
@@ -139,11 +140,11 @@ export async function getForYouListings(
 
   if (cached && cached.length > 0) {
     const listingIds = cached.map(c => c.listing_id);
-    const { data: listings } = await supabase
+    const { data: cachedListings } = await filterVisibleListings(supabase
       .from('listings')
       .select('*')
-      .in('id', listingIds)
-      .eq('status', 'active');
+      .in('id', listingIds));
+    const listings = (cachedListings || []).filter(isVisibleListing);
 
     if (listings && listings.length > 0) {
       const results = cached
@@ -174,12 +175,15 @@ export async function getForYouListings(
 
   const excludeIds = new Set((seenIds || []).map((s: any) => s.listing_id));
 
-  const { data: listings, error } = await supabase
+  const { data: listingRows, error } = await filterVisibleListings(supabase
     .from('listings')
-    .select('*')
-    .eq('status', 'active')
+    .select('*'))
     .order('created_at', { ascending: false })
     .limit(200);
+  const visibleListings = listingRows ? listingRows.filter(isVisibleListing) : listingRows;
+  const listings: any[] | null = error || !visibleListings
+    ? null
+    : await attachListingReviewCounts<any>(visibleListings);
 
   if (error || !listings) return [];
 

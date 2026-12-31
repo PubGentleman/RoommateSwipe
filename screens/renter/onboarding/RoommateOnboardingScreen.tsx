@@ -1,3 +1,4 @@
+import { skipUserAIMemoryWrite } from '../../../lib/aiMemoryWrites';
 import { WAVE2_D3 } from '../../../theme/wave2D3';
 import { GENDER_PREFERENCES_ENABLED } from '../../../constants/featureFlags';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../../components/RoommateGenderOptIn';
@@ -519,15 +520,7 @@ export default function RoommateOnboardingScreen() {
       }
       await updateUser(userUpdates);
 
-      try {
-        await supabase.from('user_ai_memory').upsert({
-          user_id: user.id,
-          dealbreakers: dealbreakers,
-          last_updated: new Date().toISOString(),
-        }, { onConflict: 'user_id' });
-      } catch (memErr) {
-        console.warn('AI memory sync failed:', memErr);
-      }
+      await skipUserAIMemoryWrite();
     } catch (err) {
       console.error('Error saving roommate preferences:', err);
       const ok = await confirm({
