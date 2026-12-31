@@ -93,7 +93,8 @@ export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
   onBackToLogin: () => void;
   onExistingAccount?: (email: string, destination: 'login' | 'forgot') => void;
 }) => {
-  if (Platform.OS === 'web') return <WebSignUpScreen />;
+  // Native sign-up uses the same Batch 2 single-page form as web (Designer screen 1).
+  return <WebSignUpScreen onBackToLogin={onBackToLogin} />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const licenseStyles = createLicenseStyles(theme);
