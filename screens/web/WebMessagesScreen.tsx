@@ -67,6 +67,7 @@ import { SharedThreadBubble } from '../../components/messages/SharedThread';
 import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import ChatFileMessage from '../../components/ChatFileMessage';
+import { WebChatAttachmentButton } from '../../components/messages/WebChatAttachmentButton';
 import { ChatPhoto, imagesOfMessage } from '../../components/messages/ChatPhoto';
 import * as MC from '../../constants/messagesCopy';
 import { getLeaveCapabilities, leaveConversation, myHiddenConversationIds } from '../../services/chatLeaveService';
@@ -1065,7 +1066,7 @@ export default function WebMessagesScreen() {
                             path={fm.path}
                             filename={fm.name || fm.fileName || fm.filename || 'Attachment'}
                             mimeType={fm.mimeType || fm.mime_type || 'application/octet-stream'}
-                            sizeBytes={Number(fm.size || fm.fileSize || 0)}
+                            sizeBytes={Number(fm.size || fm.fileSize || fm.sizeBytes || 0)}
                             isMine={isMe}
                             timestamp={m.created_at}
                           />
@@ -1153,6 +1154,19 @@ export default function WebMessagesScreen() {
               />
             ) : null}
             <View testID="chat-composer" style={s.composer}>
+<WebChatAttachmentButton
+                userId={user?.id}
+                matchId={activeMatchId}
+                groupId={activeGroupId}
+                disabled={sending}
+                onShareListing={() => setListingPickerOpen(true)}
+                onError={(message) => notify(message)}
+                onReloadGroup={(gid, tid) => { reloadGroupMessages(gid, tid).catch(() => {}); }}
+                onSent={(saved, tid) => {
+                  if (activeMatchRef.current === tid) setMessages((curr) => curr.some((m) => m.id === saved.id) ? curr : [...curr, saved as any]);
+                  setConversations((curr) => curr.map((c) => (c.matchId === tid ? { ...c, lastMessage: saved.content, lastMessageAt: saved.created_at } : c)));
+                }}
+              />
               <TextInput
                 ref={inputRef}
                 value={draft}

@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
+import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { resolveMediaUrls } from './signedMediaService';
 
@@ -95,6 +96,20 @@ export async function pickDocument(): Promise<DocumentPicker.DocumentPickerResul
   return result;
 }
 
+// expo-file-system's legacy API is unavailable in browsers; read the same local URI with fetch.
+async function readAttachmentBytes(uri: string): Promise<Uint8Array> {
+  if (Platform.OS === 'web') {
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error('File not found');
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+  const binaryStr = atob(base64);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+  return bytes;
+}
+
 export async function uploadChatAttachment(
   userId: string,
   localUri: string,
@@ -116,7 +131,8 @@ export async function uploadChatAttachment(
     height = compressed.height;
   }
 
-  const fileInfo = await FileSystem.getInfoAsync(uploadUri);
+  const webBytes = Platform.OS === 'web' ? await readAttachmentBytes(uploadUri) : null;
+  const fileInfo: any = webBytes ? { exists: webBytes.byteLength > 0, size: webBytes.byteLength } : await FileSystem.getInfoAsync(uploadUri);
   if (!fileInfo.exists) throw new Error('File not found');
 
   const sizeBytes = (fileInfo as any).size || 0;
@@ -131,15 +147,7 @@ export async function uploadChatAttachment(
   const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
   const storagePath = `${userId}/${timestamp}-${safeName}`;
 
-  const base64 = await FileSystem.readAsStringAsync(uploadUri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-
-  const binaryStr = atob(base64);
-  const bytes = new Uint8Array(binaryStr.length);
-  for (let i = 0; i < binaryStr.length; i++) {
-    bytes[i] = binaryStr.charCodeAt(i);
-  }
+  const bytes = webBytes || await readAttachmentBytes(uploadUri);
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
@@ -158,14 +166,8 @@ export async function uploadChatAttachment(
     try {
       const thumbUri = await generateThumbnail(localUri);
       const thumbPath = `${userId}/thumbnails/${timestamp}-thumb_${safeName}`;   // first folder = uploader id (storage policy, draft 27)
-      const thumbBase64 = await FileSystem.readAsStringAsync(thumbUri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      const thumbBinary = atob(thumbBase64);
-      const thumbBytes = new Uint8Array(thumbBinary.length);
-      for (let i = 0; i < thumbBinary.length; i++) {
-        thumbBytes[i] = thumbBinary.charCodeAt(i);
-      }
+      const thumbBytes = await readAttachmentBytes(thumbUri);
+
       const { error: thumbErr } = await supabase.storage
         .from(BUCKET)
         .upload(thumbPath, thumbBytes.buffer, { contentType: 'image/jpeg', upsert: false });
