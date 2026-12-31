@@ -128,6 +128,7 @@ export function HostDeckSelectListing({
 }
 
 const st = StyleSheet.create({
+  modalTitle: { fontSize: 18, fontWeight: '700', color: '#111111', marginBottom: 8 },
   b6Wrap: { gap: 10, marginBottom: 12 },
   b6Picker: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)' },
   b6PickerTitle: { ...BODY_FONT, fontSize: 16, fontWeight: '700', color: '#111111' },
