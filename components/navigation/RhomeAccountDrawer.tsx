@@ -23,6 +23,7 @@ import { ownNameParts, safeInitials } from '../../utils/displayName';
 import { hasRole, persistRoleSwitch, type SwitchRole } from '../../services/roleSwitchService';
 import { resolveAppRole } from '../../utils/roleAccess';
 import { getUnreadCount } from '../../services/notificationService';
+import { countApartmentUpdates, subscribeApartmentUpdates } from '../../services/apartmentUpdatesService';
 import { loadHostWeek } from '../../services/sidebarService';
 import { getMyProfile } from '../../services/profileService';
 import { hasRenterQuickProfile } from '../../utils/batch1Helpers';
@@ -79,7 +80,7 @@ export function sidebarRows(role: SwitchRole, surface: Surface): { primary: RowD
       : { key: 'saved', label: 'Saved places', icon: 'home', route: web ? 'WebSavedListings' : 'Saved' },
     host
       ? { key: 'inquiries', label: 'Inquiries', icon: 'inbox', route: web ? 'WebHostInquiries' : 'Inquiries', badgeNoun: 'unread' }
-      : { key: 'applications', label: 'Applications', icon: 'inbox', route: web ? 'WebMyApartments' : 'MyApartments', badgeNoun: 'unread' },
+      : { key: 'applications', label: 'My apartments', icon: 'inbox', route: web ? 'WebMyApartments' : 'MyApartments', badgeNoun: 'unread' },
     { key: 'notifications', label: 'Notifications', icon: 'bell', route: web ? 'WebNotifications' : 'Notifications', badgeNoun: 'unread' },
     { key: 'boroughs', label: 'NYC boroughs', icon: 'map', route: web ? 'WebCityAreas' : 'CityAreas' },
   ];
@@ -126,16 +127,28 @@ function useSidebarData(role: SwitchRole) {
   const user = auth?.user;
   const [notif, setNotif] = useState(0);
   const [inquiries, setInquiries] = useState(0);
+  const [apartmentData, setApartmentData] = useState<{ userId: string; count: number }>({ userId: '', count: 0 });
+  const apartmentLoad = useRef(0);
+  const notifLoad = useRef(0);
   const load = useCallback(() => {
     if (!user?.id) return;
-    getUnreadCount(user.id).then((n) => setNotif(n || 0)).catch(() => {});
+    const nn = ++notifLoad.current;
+    getUnreadCount(user.id).then((n) => { if (nn === notifLoad.current) setNotif(n || 0); }).catch(() => {});
     if (role === 'host') {
       loadHostWeek(user).then((d) => setInquiries(d?.newApplications || 0)).catch(() => {});
+    } else {
+      const an = ++apartmentLoad.current;
+      const userId = user.id;
+      countApartmentUpdates(userId)
+        .then((count) => { if (an === apartmentLoad.current) setApartmentData({ userId, count }); })
+        .catch(() => { if (an === apartmentLoad.current) setApartmentData({ userId, count: 0 }); });
     }
   }, [user?.id, role]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  return { notif, inquiries };
+  useEffect(() => subscribeApartmentUpdates(load), [load]);
+  const apartments = role !== 'host' && apartmentData.userId === user?.id ? apartmentData.count : 0;
+  return { notif, inquiries, apartments };
 }
 
 function navigateRow(navigation: any, surface: Surface, role: SwitchRole, row: RowDef) {
@@ -308,7 +321,8 @@ function NavRow({ row, active, onPress }: { row: RowDef; active: boolean; onPres
   const [hover, setHover] = useState(false);
   const fv = useFocusVisible();
   const badge = row.badge && row.badge > 0 ? row.badge : 0;
-  const badgeText = badge > 99 ? '99+' : String(badge);
+  const badgeCap = row.key === 'applications' ? 9 : 99;
+  const badgeText = badge > badgeCap ? String(badgeCap) + '+' : String(badge);
   const a11y = badge ? `${row.label}, ${badgeText} ${row.badgeNoun || 'unread'}` : row.label;
   return (
     <Pressable
@@ -332,8 +346,8 @@ function NavRow({ row, active, onPress }: { row: RowDef; active: boolean; onPres
       <Feather name={row.icon} size={22} color={T.ink} />
       <Text style={st.rowLabel} numberOfLines={1}>{row.label}</Text>
       {badge ? (
-        <View style={st.badge} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={st.badgeText}>{badgeText}</Text>
+        <View style={[st.badge, row.key === 'applications' && { backgroundColor: '#FF5A4A' }]} testID={'sidebar-badge-' + row.key} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={[st.badgeText, row.key === 'applications' && { color: '#111111' }]}>{badgeText}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -376,7 +390,7 @@ export function RhomeSidebarContent({
   const appRole = resolveAppRole(user);
   const role: SwitchRole = appRole === 'renter' ? 'renter' : 'host';
   const names = useCurrentNames(activeKey);
-  const { notif, inquiries } = useSidebarData(role);
+  const { notif, inquiries, apartments } = useSidebarData(role);
   const switching = useRef(false);
   const closeFocus = useFocusVisible();
   const profileFocus = useFocusVisible();
@@ -393,10 +407,10 @@ export function RhomeSidebarContent({
     const r = sidebarRows(role, surface);
     r.primary = r.primary.map((row) => ({
       ...row,
-      badge: row.key === 'notifications' ? notif : row.key === 'inquiries' ? inquiries : 0,
+      badge: row.key === 'notifications' ? notif : row.key === 'inquiries' ? inquiries : row.key === 'applications' ? apartments : 0,
     }));
     return r;
-  }, [role, surface, notif, inquiries]);
+  }, [role, surface, notif, inquiries, apartments]);
 
   const isActive = (key: string) => (ACTIVE_ALIASES[key] || []).some((n) => names.includes(n));
 

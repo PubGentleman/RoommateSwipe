@@ -3,6 +3,7 @@
  * Opened from the Messages header. Wraps components/wholeApartment/MyApartmentInquiries.
  */
 import React from 'react';
+import { useClearApartmentUpdates } from '../../hooks/useClearApartmentUpdates';
 import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AppHeader } from '../../components/AppHeader';
@@ -13,6 +14,7 @@ import { LIGHT, DARK } from '../../components/wholeApartment/ui';
 import { chatParamsForMatch } from '../../utils/chatRoute';
 
 export default function MyApartmentsScreen() {
+  useClearApartmentUpdates();
   const navigation = useNavigation<any>();
   const { theme, isDark } = useTheme();
   const { confirm } = useConfirm();
