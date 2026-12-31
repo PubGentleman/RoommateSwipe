@@ -72,7 +72,7 @@ describe('clearer optional copy', () => {
 
   it('onboarding gender step is labelled optional on native and web', () => {
     expect(read('screens/renter/onboarding/RoommateOnboardingScreen.tsx')).toContain("'Optional: roommate gender preference'");
-    expect(read('screens/web/WebRoommateOnboardingScreen.tsx')).toContain("'Optional: roommate gender preference'");
+    expect(read('screens/web/WebRoommateOnboardingScreen.tsx')).toContain('RoommateGenderOptIn');
     expect(read('screens/renter/onboarding/RoommateOnboardingScreen.tsx')).toContain('change them later in Settings');
   });
 

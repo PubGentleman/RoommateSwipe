@@ -38,7 +38,7 @@ describe('QA batch 2 (Dec 22 2026)', () => {
 
   it('onboarding profile requires a photo and collapses the name from signup', () => {
     const src = read('screens/web/WebProfileQuestionnaireScreen.tsx');
-    expect(src).toContain("notify('Add at least one photo to continue.')");
+    expect(src).toContain("Add at least 2 clear photos of yourself.");
     expect(src).toContain('onboarding-name-summary');
   });
 

@@ -161,7 +161,7 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
     expect(w).toContain('D3ChoiceCard');
     expect(w).toContain('D3OnboardingProgress');
     // Dec 27 2026 (CTO-159): the group card merged into Find a whole apartment + household question.
-    for (const id of ['roommates', 'solo', 'entire_apartment']) expect(w).toContain(`id: '${id}'`);
+    for (const id of ['roommates', 'roommate_for_my_place', 'entire_apartment']) expect(w).toContain(`id: '${id}'`);
     expect(w).not.toContain(`id: 'have_group'`);
     expect(w).toContain('intent-whole-followup');
     expect(w).not.toContain("id: 'with_partner'");

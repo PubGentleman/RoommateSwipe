@@ -35,7 +35,7 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
   { id: 'photo', required: true, title: 'First impressions matter', subtitle: 'Add at least one photo. Your first photo is the one people see first.' },
   { id: 'name', required: true, title: 'What should people call you?', subtitle: 'Other renters see your first name on your card.' },
   { id: 'gender', required: false, title: 'Gender', subtitle: 'Optional. Skip it if you like.' },
-  { id: 'bio', required: true, title: 'Tell roommates about you', subtitle: 'A couple of sentences is plenty. Tap a starter to get going.' },
+  { id: 'bio', required: false, title: 'Tell roommates about you', subtitle: 'A couple of sentences is plenty. Tap a starter to get going.' },
   { id: 'areas', required: true, title: 'Where in New York?', subtitle: `Pick up to ${MAX_AREAS} neighborhoods. Rhome is NYC-only during the beta.` },
   { id: 'transit', required: false, title: 'Trains and commute', subtitle: "Optional. Pick the lines you want to be near and, if you like, where you work or study. You can skip this if you're not sure yet." },
 ] as const;
