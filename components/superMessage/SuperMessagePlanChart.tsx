@@ -281,7 +281,7 @@ const st = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: CORAL,
   },
-  recBadgeText: { fontSize: 12, fontWeight: '700', color: INK },
+  recBadgeText: { fontSize: 14, fontWeight: '700', color: INK },
   primaryBtn: {
     minHeight: 44,
     paddingHorizontal: 14,

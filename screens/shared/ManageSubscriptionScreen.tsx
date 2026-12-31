@@ -52,6 +52,17 @@ export const ManageSubscriptionScreen = () => {
     setProcessing(false);
   };
 
+  // TODO(Batch 8): move the remaining Host pricing actions into Settings › Plans & billing › Manage subscription (S17).
+  const previousHostPricing = (
+    user?.hostType || user?.role === 'host' ? (
+      <Pressable accessibilityRole="button" testID="manage-previous-host-pricing"
+        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, marginBottom: 12 }}
+        onPress={() => navigation.navigate('HostPricing', { legacyManagement: true })}>
+        <Text style={{ fontSize: 15, fontWeight: '600', color: '#C62F28' }}>Billing cycles and plan options</Text>
+      </Pressable>
+    ) : null
+  );
+
   if (plan === 'basic') {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -66,6 +77,7 @@ export const ManageSubscriptionScreen = () => {
           <Text style={styles.emptyText}>No active subscription</Text>
           <Text style={styles.emptySub}>You are on the free plan. Super messages are free during beta: every renter and host can send up to 5 a day (2 a day during the first 24 hours of a new account). Planned paid options — Free during beta · Coming soon: Plus $14.99/mo (3 a week), Elite $29.99/mo (7 a week), and packs of 3 for $2.99 or 10 for $7.99.</Text>
         </View>
+        {previousHostPricing}
       </View>
     );
   }
@@ -171,6 +183,8 @@ export const ManageSubscriptionScreen = () => {
             <Text style={styles.cancelBtnText}>{processing ? 'Processing...' : 'Cancel Plan'}</Text>
           </Pressable>
         ) : null}
+
+        {previousHostPricing}
 
         <Text style={styles.finePrint}>
           Changes take effect at the end of your billing period.{'\n'}
