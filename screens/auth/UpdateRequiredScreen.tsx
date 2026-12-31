@@ -5,8 +5,10 @@ import { RhomeLogo } from '../../components/RhomeLogo';
 import { UPDATE_REQUIRED_COPY as COPY } from '../../constants/updateRequiredCopy';
 import { D3B2, FONT_DISPLAY, FONT_SANS } from '../../components/d3/batch2Tokens';
 
-const APP_STORE_URL = 'https://apps.apple.com/us/app/rhome';
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.alwaysrhome.app';
+// App Store Connect app id from eas.json submit.production.ios.ascAppId.
+const APP_STORE_URL = 'https://apps.apple.com/app/id6760971183';
+// Android package from app.json expo.android.package.
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.rhome.app';
 
 /**
  * Shown instead of the app when this build is older than the server minimum (hooks/useUpdateRequired).

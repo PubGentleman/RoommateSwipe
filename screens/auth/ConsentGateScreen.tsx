@@ -134,10 +134,10 @@ export default function ConsentGateScreen() {
           <View style={st.xaiSection} testID="consent-xai-group">
             <Text style={[st.xaiHeading, FONT_DISPLAY]}>Let Pi use AI to summarize your preferences?</Text>
             <Text style={[st.xaiBody, FONT_SANS]}>
-              If you allow this, Rhome may send your profile answers and activity summary to our AI provider (xAI) so Pi can give more relevant NYC roommate and listing suggestions.
+              {COPY.piPromptBody1}
             </Text>
             <Text style={[st.xaiBody, FONT_SANS]}>
-              This is separate from agreeing to the Terms. You can change your choice any time in Settings.
+              {COPY.piPromptBody2}
             </Text>
 
             <View
