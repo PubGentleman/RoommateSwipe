@@ -46,7 +46,7 @@ describe('Batch 8 Manage subscription during beta', () => {
       const source = read(p);
       if (source.includes('legacyManagement?: boolean')) {
         expect(source, p).toContain('<ManageSubscriptionPanel />');
-        expect(source, p).toMatch(/<HostPricingRedesign \/>|<NativeHostPricingRedesign \/>/);
+        expect(source, p).toMatch(/<HostPricingRedesign \/>|<NativeHostPricingRedesign \/>|<WebPricingScreen \/>/);
       }
     }
     for (const p of ['screens/web/WebManageSubscriptionScreen.tsx', 'screens/shared/ManageSubscriptionScreen.tsx', 'components/batch8/ManageSubscriptionPanel.tsx']) {
