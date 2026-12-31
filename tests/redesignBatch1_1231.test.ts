@@ -66,7 +66,7 @@ describe('Batch 1 D3 Redesign (CTO-255)', () => {
     expect(modal).toContain('updateProfile(');
     expect(modal).toContain('setMyHostSetup(');
     expect(modal).toContain('updateUser(');
-    expect(modal).toContain("onboarding_step: nextStep");
+    expect(modal).toContain("onboarding_step: 'complete'");
   });
 
   it('Screen 5 host listing wizard has 7-step progress bar, Live preview, and Edit Save changes toast', () => {
@@ -91,5 +91,23 @@ describe('Batch 1 D3 Redesign (CTO-255)', () => {
     expect(unsub).toContain('This unsubscribe link is invalid or expired');
     expect(unsub).toContain('/settings?section=notifications');
     expect(unsub).toContain('/invite-optout');
+  });
+
+  it('Sidebar Switch to renting opens the 2-step quick setup when the host has no renter profile, then lands on Places', () => {
+    const drawer = read('components/navigation/RhomeAccountDrawer.tsx');
+    expect(drawer).toContain("role === 'host' && target === 'renter'");
+    expect(drawer).toContain('!hasRenterQuickProfile(profile)');
+    expect(drawer).toContain('setQuickSetupRequest({');
+    expect(drawer).toContain('<HostToRenterQuickSetupHost />');
+    expect(drawer).toContain("req.navigation.navigate('WebDiscover' as any)");
+    expect(drawer).toContain("req.navigation.navigate('Main' as any, { screen: 'Discover' } as any)");
+    // Quick setup is checked before the fallback that opens full renter onboarding.
+    const idx = drawer.indexOf("role === 'host' && target === 'renter'");
+    expect(idx).toBeLessThan(drawer.indexOf('if (!hasRole(user, target)) {'));
+  });
+
+  it('Merged Profile & settings keeps the role profile menu destinations', () => {
+    expect(read('screens/web/WebProfileScreen.tsx')).toContain('<ProfileMenu />');
+    expect(read('screens/shared/D3NativeProfileScreen.tsx')).toContain('<ProfileMenu />');
   });
 });
