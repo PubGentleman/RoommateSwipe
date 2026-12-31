@@ -20,6 +20,7 @@ import { BoltTile, BODY, BODY_600, BODY_700, DISPLAY, T } from './BoostKit';
 import { DISPLAY_INVITE, InviteButton, InviteIcon, SECONDARY, heading, useInviteReducedMotion, webData } from './InviteKit';
 import { InviteDialog } from './InviteDialog';
 import InviteQr from './InviteQr';
+import { InviteMobileLink } from './InviteMobileLink';
 import { ReferralCelebration } from './ReferralCelebration';
 import { BOOST_ROUTES, goTo } from './boostNav';
 import { InviteOverlayContext } from './inviteOverlay';
@@ -312,6 +313,8 @@ function InviteFriendsContent({ userId, authLoading }: { userId: string | null; 
             <Text selectable testID="invite-code" accessibilityLabel={INVITE_COPY.a11yCode(code)} aria-label={INVITE_COPY.a11yCode(code)}
               {...webData({ inviteWrap: 'true' })}
               style={[BODY_700, wrap, { fontSize: 16, lineHeight: 22, letterSpacing: 0.5, color: T.ink }]}>{code}</Text>
+          ) : !wide ? (
+            <InviteMobileLink link={link} label={INVITE_COPY.a11yLink + ' ' + link.replace(/^https:\/\//, '')} />
           ) : (
             <Text selectable accessibilityLabel={INVITE_COPY.a11yLink + ' ' + link.replace(/^https:\/\//, '')}
               aria-label={INVITE_COPY.a11yLink + ' ' + link.replace(/^https:\/\//, '')}
@@ -472,7 +475,8 @@ function InviteFriendsContent({ userId, authLoading }: { userId: string | null; 
           }]}>
             <Text {...heading(2)} style={[DISPLAY, { fontSize: 16, lineHeight: 22, fontWeight: '700', letterSpacing: 0, color: T.ink, marginBottom: 6 }]}>{INVITE_COPY.backupTitle}</Text>
             {backupRow('code')}
-            {backupRow('link')}
+            {/* The desktop QR card already offers Copy link. */}
+            {desktopDevice ? null : backupRow('link')}
           </View>
         </View>
 

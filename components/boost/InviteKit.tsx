@@ -62,6 +62,7 @@ const CSS = [
   '[data-invite-control]:focus-visible:hover{box-shadow:0 0 0 2px #fff!important}',
   '}',
   '[data-invite-wrap]{overflow-wrap:anywhere;word-break:normal}',
+  '[data-invite-link-part]{display:block;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}',
   '[data-invite-pretty]{text-wrap:pretty}',
   '@media (prefers-reduced-motion:reduce){[data-invite-control]{transition:none!important;transform:none!important}}',
 ].join('\n');
