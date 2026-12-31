@@ -105,7 +105,7 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
 
   const done = badge?.status === 'approved';
   const pending = badge?.status === 'pending' || badge?.status === 'processing';
-  const label = done ? 'Completed' : pending ? 'In progress' : badge?.status === 'declined' || badge?.status === 'failed' ? 'Action needed' : 'Not started';
+  const label = done ? 'Completed' : pending ? 'In progress' : ['declined', 'failed'].includes(String(badge?.status || '')) ? 'Action needed' : 'Not started';
   return (
     <B8Page title="Verification & screening" testID="background-check-b8">
       {loading ? <ActivityIndicator color={B8.ink} /> : (
