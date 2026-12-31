@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BETA_MODE } from '../constants/betaConfig';
-import { BETA_LINE } from '../components/batch8/b8ui';
+import { BETA_LINE } from '../components/batch8/b8primitives';
 import { PLANS, RENTER_PAID_PLANS } from '../supabase/functions/_shared/pricing.ts';
 
 const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
@@ -24,6 +24,8 @@ describe('Batch 8 Manage subscription during beta', () => {
       'screens/web/WebHostPricingScreen.tsx',
       'screens/host/HostSubscriptionScreen.tsx',
       'screens/host/HostPricingScreen.tsx',
+      'screens/shared/ManageSubscriptionScreen.tsx',
+      'screens/web/WebManageSubscriptionScreen.tsx',
     ]) {
       expect(read(p)).toContain('<ManageSubscriptionPanel />');
     }

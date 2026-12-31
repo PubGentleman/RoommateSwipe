@@ -3,7 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWind
 import { Feather } from '@expo/vector-icons';
 import { BETA_MODE } from '../../constants/betaConfig';
 import { SUPER_MESSAGE_PACKS, SUPER_MESSAGE_DAILY_LIMIT, SUPER_MESSAGE_NEW_ACCOUNT_DAILY_LIMIT } from '../../supabase/functions/_shared/superMessageCatalog.ts';
-import { B8, B8Pill, B8Text, B8Button, B8Notice, BETA_LINE, BETA_PILL, BODY, DISPLAY } from './b8ui';
+import { B8, B8Pill, B8Text, B8Button, B8Notice, BETA_LINE, BETA_PILL, BODY, DISPLAY } from './b8primitives';
 
 export type UpgradeSummary = { title: string; price: string; lines: string[] };
 

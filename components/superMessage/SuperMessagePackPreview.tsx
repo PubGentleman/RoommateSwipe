@@ -2,7 +2,7 @@ import React, { useContext, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/core';
 import UpgradeB8Sheet, { UpgradeB8Content } from '../batch8/UpgradeB8Sheet';
-import { B8 } from '../batch8/b8ui';
+import { B8 } from '../batch8/b8primitives';
 
 export function SuperMessagePackPreview({ onClose, inModal = false }: { onClose: () => void; inModal?: boolean }) {
   const navigation = useContext(NavigationContext) as any;
