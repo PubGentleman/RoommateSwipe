@@ -15,6 +15,8 @@ import { joinNameParts, nameFieldErrors, NAME_PART_MAX_CHARS } from './signupVal
 export { NAME_PART_MAX_CHARS };
 
 export const MIN_PROFILE_PHOTOS = 1;
+/** Onboarding photo step only. Existing users with one photo are not blocked elsewhere. */
+export const ONBOARDING_MIN_PROFILE_PHOTOS = 2;
 export const MAX_PROFILE_PHOTOS = 6;
 export const BIO_MIN_CHARS = 20;
 export const BIO_MAX_CHARS = 500;
@@ -90,7 +92,7 @@ export function sanitizeAreas(stored: unknown): string[] {
 
 export function stepComplete(id: WizardStepId, d: WizardDraft): boolean {
   switch (id) {
-    case 'photo': return d.photos.length >= MIN_PROFILE_PHOTOS;
+    case 'photo': return d.photos.length >= ONBOARDING_MIN_PROFILE_PHOTOS;
     case 'name': { const e = nameFieldErrors(d.firstName, d.lastName); return !e.firstName && !e.lastName; }
     case 'gender': return true; // optional: a skip is a complete answer
     case 'bio': return d.bio.trim().length >= BIO_MIN_CHARS;
@@ -109,7 +111,7 @@ export function canContinue(id: WizardStepId, d: WizardDraft): boolean {
 export function continueHint(id: WizardStepId, d: WizardDraft): string | null {
   if (canContinue(id, d)) return null;
   switch (id) {
-    case 'photo': return 'Add one photo to continue.';
+    case 'photo': return 'Add at least 2 clear photos of yourself.';
     case 'name': { const e = nameFieldErrors(d.firstName, d.lastName); return e.firstName && e.lastName ? 'Enter your first and last name to continue.' : e.firstName ? 'Enter your first name to continue.' : 'Enter your last name to continue.'; }
     case 'bio': { const left = BIO_MIN_CHARS - d.bio.trim().length; return `${left} more character${left === 1 ? '' : 's'} to go.`; }
     case 'areas': return 'Pick at least one neighborhood.';

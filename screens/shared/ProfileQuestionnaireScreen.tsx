@@ -760,7 +760,7 @@ export const ProfileQuestionnaireScreen = () => {
   const validateCurrentStep = async (): Promise<boolean> => {
     switch (currentStepId) {
       case 'photos':
-        if (photos.length === 0) { await showAlert({ title: 'Required', message: 'Please add at least one photo', variant: 'warning' }); return false; }
+        if (isOnboarding ? photos.length < 2 : photos.length === 0) { await showAlert({ title: 'Required', message: isOnboarding ? 'Add at least 2 clear photos of yourself.' : 'Please add at least one photo', variant: 'warning' }); return false; }
         return true;
       case 'basicInfo': {
         if (!name.trim()) {
