@@ -1,194 +1,107 @@
-import { nextAfterLifestyle } from '../../utils/renterOnboardingFlow';
-import { WAVE2_D3 } from '../../theme/wave2D3';
-import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
-import { isWholeRenterProfile } from '../../utils/wholeApartment';
-import React, { useCallback, useEffect, useState } from 'react';
-import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
-import { BUDGET_NO_LIMIT } from '../../utils/money';
-import { View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Feather } from '@expo/vector-icons';
-import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
-import { notify } from './_actions';
-import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
-import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
-import { gateGenderPreferenceChange } from '../../utils/genderPreferenceConfirm';
-import { genderPreferenceConfirmStore } from '../../utils/genderPreferenceConfirmStore';
-import { useConfirm } from '../../contexts/ConfirmContext';
+import { D3B2, D3Chip, D3OnboardingProgress, D3_PHOTOS } from '../../components/d3/batch2Tokens';
+import { Batch2OnboardingLayout, Batch2Actions, Batch2Heading, b2 } from '../../components/onboarding/Batch2Layout';
+import { petsFormFromRow, petsFormToSave } from '../../components/PetsFields';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { updateProfile, getMyProfile } from '../../services/profileService';
-// onboard-fix-1215: room type is saved to profiles.room_type (it was written to users.room_preference, which does not exist),
-// the wizard keeps its answers + step across a reload, and renters are asked for their move-in date.
-import { roomLabelToProfileRoomType, profileRoomTypeToLabel } from '../../utils/onboardingRoomType';
-import { useWizardDraft } from '../../hooks/useWizardDraft';
-import { moveInDateProblem } from '../../utils/onboardingMoveIn';
-import MoveBasicsFields from '../../components/MoveBasicsFields';
-import { budgetAnswerOf } from '../../supabase/functions/_shared/matching/moveBasics';
+import { isWholeRenterProfile } from '../../utils/wholeApartment';
+import { nextAfterLifestyle } from '../../utils/renterOnboardingFlow';
+import { WAVE2_D3 } from '../../theme/wave2D3';
+import { C, Button, H2, WebPage } from './_shell';
+import { notify } from './_actions';
 
-const GENDER_STEP = 4; // index of 'Gender' in STEPS
-const MOVE_IN_STEP = 2;
-const STEPS = ['Budget', 'Room', 'Move-in', 'Roommates', 'Gender', 'Dealbreakers', 'Sleep', 'Cleanliness', 'Noise', 'Ideal roommate'];
-const DRAFT_VERSION = 1;
-
-type RoommateDraft = {
-  budgetMin: string; budgetMax: string; gender: string; room: string; roommateCount: number;
-  dealbreakers: string[]; sleep: string; clean: number; noise: number; idealRoommate: string; moveInDate: string;
-};
-
-
-const GENDER_PREF: Array<{ k: string; label: string }> = [
-  { k: 'any', label: 'Any gender' },
-  { k: 'same_gender', label: 'Same gender as me' },
-  { k: 'female_only', label: 'Female only' },
-  { k: 'male_only', label: 'Male only' },
-];
-const ROOMS = ['Private room', 'Shared room', 'Either'];
-const DEALBREAKERS = ['No smoking', 'No pets', 'No overnight guests', 'No loud parties', 'No drugs', 'No drinking'];
 const SLEEP = [
-  { k: 'early_bird', label: 'Early bird (before 10pm)' },
-  { k: 'normal', label: 'Normal (10pm – midnight)' },
-  { k: 'night_owl', label: 'Night owl (after midnight)' },
+  { k: 'early_bird', label: 'Early riser (before 8am)' },
+  { k: 'flexible', label: 'Flexible' },
+  { k: 'night_owl', label: 'Night owl' },
 ];
-const ROOMMATE_COUNTS = [1, 2, 3, 4];
+// Existing scale: 1 = relaxed, 5 = spotless.
+const CLEAN = [
+  { v: 5, label: 'Very tidy' },
+  { v: 3, label: 'Clean enough' },
+  { v: 1, label: 'Relaxed' },
+];
+
+function cleanBucket(v: unknown): number | null {
+  if (typeof v !== 'number') return null;
+  if (v >= 4) return 5;
+  if (v <= 2) return 1;
+  return 3;
+}
 
 export default function WebRoommateOnboardingScreen() {
   const nav = useNavigation<any>();
   const { user, refreshSession } = useAuth();
-  const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sleep, setSleep] = useState<string | null>(null);
+  const [clean, setClean] = useState<number | null>(null);
+  const [guests, setGuests] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const [nonSmoker, setNonSmoker] = useState(false);
+  const [pets, setPets] = useState(false);
+  const initialProfile = useRef<Record<string, any>>({});
+  const changed = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (isWholeRenterProfile(user?.profileData)) {
       try { nav.navigate('WebPlaceSeekerOnboarding' as any); } catch { /* no-op */ }
     }
   }, [user?.profileData, nav]);
-  const [saving, setSaving] = useState(false);
-  const [step, setStep] = useState(0);
-
-  const [budgetMin, setBudgetMin] = useState('1000');
-  const [budgetMax, setBudgetMax] = useState('2500');
-  const [gender, setGender] = useState<string>('any');
-  // Dec 24 2026: explicit opt-in toggle, OFF by default.
-  const [genderOptIn, setGenderOptIn] = useState<boolean>(false);
-  const [room, setRoom] = useState<string>('Either');
-  const [roommateCount, setRoommateCount] = useState<number>(1);
-  const [dealbreakers, setDealbreakers] = useState<string[]>([]);
-  const [sleep, setSleep] = useState<string>('normal');
-  const [clean, setClean] = useState<number>(3);
-  const [noise, setNoise] = useState<number>(3);
-  const [idealRoommate, setIdealRoommate] = useState('');
-  const [moveInDate, setMoveInDate] = useState('');
-  const [savedMoveIn, setSavedMoveIn] = useState('');
-  const [moveProblem, setMoveProblem] = useState<string | null>(null);
-  // Answers already given in "Your move": those steps are not asked again (pre-filled, skipped).
-  const [answeredBefore, setAnsweredBefore] = useState<{ budget: boolean; moveIn: boolean }>({ budget: false, moveIn: false });
-  const skippedInitial = React.useRef(false);
 
   const load = useCallback(async () => {
     if (!user?.id) { setLoading(false); return; }
     try {
       const data: any = await getMyProfile(user.id);
       const p = data?.profile || {};
-      const u = data?.user || {};
-      if (p.household_gender_preference) setGender(p.household_gender_preference);
-      setGenderOptIn(p.gender_filter_opt_in === true);
-      if (Array.isArray(p.dealbreakers)) setDealbreakers(p.dealbreakers);
-      if (p.sleep_schedule) setSleep(p.sleep_schedule);
-      if (typeof p.cleanliness === 'number') setClean(p.cleanliness);
-      if (typeof p.noise_tolerance === 'number') setNoise(p.noise_tolerance);
-      if (typeof p.budget_min === 'number') setBudgetMin(String(p.budget_min));
-      if (p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT)) setBudgetMax('');
-      else if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
-      if (typeof p.desired_roommate_count === 'number') setRoommateCount(p.desired_roommate_count);
-      if (p.ideal_roommate_text) setIdealRoommate(p.ideal_roommate_text);
-      const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);
-      if (savedRoom) setRoom(savedRoom);
-      if (typeof p.move_in_date === 'string' && p.move_in_date) { setMoveInDate(p.move_in_date.slice(0, 10)); setSavedMoveIn(p.move_in_date.slice(0, 10)); }
-      setAnsweredBefore({ budget: !!budgetAnswerOf(p), moveIn: typeof p.move_in_date === 'string' && !!p.move_in_date });
-    } catch {}
+      initialProfile.current = p;
+      const s = p.sleep_schedule || null;
+      setSleep(s === 'normal' ? 'flexible' : s === 'Early bird' || s === 'early_sleeper' ? 'early_bird' : s === 'Night owl' || s === 'late_sleeper' ? 'night_owl' : s === 'Flexible' ? 'flexible' : s);
+      setClean(cleanBucket(p.cleanliness));
+      setGuests(p.guests === 'occasionally');
+      setQuiet(typeof p.noise_tolerance === 'number' && p.noise_tolerance <= 2);
+      setNonSmoker(p.smoking === false || p.smoking === 'no');
+      setPets(petsFormFromRow(p).okay === 'yes');
+    } catch (e: any) {
+      setError(e?.message || 'Could not load your profile. Check your connection and try again.');
+    }
     setLoading(false);
   }, [user?.id]);
 
   useEffect(() => { load(); }, [load]);
 
-  const draftData: RoommateDraft = { budgetMin, budgetMax, gender, room, roommateCount, dealbreakers, sleep, clean, noise, idealRoommate, moveInDate };
-  const draft = useWizardDraft<RoommateDraft>({
-    name: 'roommate-prefs', userId: user?.id, version: DRAFT_VERSION, maxStep: STEPS.length - 1, ready: !loading && !!user?.id,
-    step, data: draftData,
-    onRestore: (d) => {
-      const v = d.data;
-      if (typeof v.budgetMin === 'string') setBudgetMin(v.budgetMin);
-      if (typeof v.budgetMax === 'string') setBudgetMax(v.budgetMax);
-      if (typeof v.gender === 'string') setGender(v.gender);
-      if (typeof v.room === 'string' && ROOMS.includes(v.room)) setRoom(v.room);
-      if (typeof v.roommateCount === 'number') setRoommateCount(v.roommateCount);
-      if (Array.isArray(v.dealbreakers)) setDealbreakers(v.dealbreakers);
-      if (typeof v.sleep === 'string') setSleep(v.sleep);
-      if (typeof v.clean === 'number') setClean(v.clean);
-      if (typeof v.noise === 'number') setNoise(v.noise);
-      if (typeof v.idealRoommate === 'string') setIdealRoommate(v.idealRoommate);
-      if (typeof v.moveInDate === 'string') setMoveInDate(v.moveInDate);
-      let st = d.step;
-      if (st === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) st = GENDER_STEP + 1;
-      setStep(st);
-    },
-  });
-
-  const goNext = () => {
-    if (step === MOVE_IN_STEP) {
-      const problem = moveInDateProblem(moveInDate, { savedMoveIn });
-      if (problem) { setMoveProblem(problem); return; }
-    }
-    setStep(stepForward(step));
-  };
-
-  const isAnsweredStep = (i: number) => (i === 0 && answeredBefore.budget) || (i === MOVE_IN_STEP && answeredBefore.moveIn);
-  const stepForward = (from: number) => { let n = from + 1; if (n === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) n += 1; while (n < STEPS.length - 1 && isAnsweredStep(n)) n += 1; return n; };
-  const stepBack = (from: number) => { let n = from - 1; if (n === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) n -= 1; while (n > 0 && isAnsweredStep(n)) n -= 1; return n; };
-  useEffect(() => {
-    if (loading || skippedInitial.current) return;
-    skippedInitial.current = true;
-    // Open on the first step that still needs an answer when budget / move-in were already saved.
-    setStep((cur) => { let n = cur; while (n < STEPS.length - 1 && isAnsweredStep(n)) n += 1; return n; });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, answeredBefore]);
-
-  const toggleDealbreaker = (d: string) => {
-    setDealbreakers(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
-  };
+  const destination = () => user?.onboardingStep === 'profile' ? nextAfterLifestyle() : 'WebExplore';
 
   const save = async () => {
-    if (!user?.id) return;
-    const moveIssue = moveInDateProblem(moveInDate, { savedMoveIn });
-    if (moveIssue) { setMoveProblem(moveIssue); setStep(MOVE_IN_STEP); return; }
-    const min = Number(budgetMin) || 0;
-    const max = Number(budgetMax) || 0;
-    if (min && max && min > max) { notify('Min budget must be less than max'); return; }
-    setSaving(true);
+    if (!user?.id || saving) return;
+    setSaving(true); setError(null);
     try {
-      const roomType = roomLabelToProfileRoomType(room);
-      await updateProfile(user.id, {
-        ...(roomType ? { room_type: roomType } : {}),
-        ...(moveInDate ? { move_in_date: moveInDate } : {}),
-        ...(GENDER_PREFERENCES_ENABLED ? genderOptInSavedFields({ optedIn: genderOptIn, preference: gender }) : {}),
-        dealbreakers,
-        sleep_schedule: sleep,
-        cleanliness: clean,
-        noise_tolerance: noise,
-        budget_min: min || undefined,
-        budget_max: max || undefined,
-        desired_roommate_count: roommateCount,
-        ideal_roommate_text: idealRoommate.trim() || undefined,
-      } as any);
+      const updates: Record<string, any> = {};
+      const c = changed.current;
+      if (c.has('sleep')) updates.sleep_schedule = sleep;
+      if (c.has('clean')) updates.cleanliness = clean;
+      if (c.has('guests')) updates.guests = guests ? 'occasionally' : null;
+      if (c.has('quiet')) updates.noise_tolerance = quiet ? 1 : null;
+      if (c.has('smoking')) updates.smoking = nonSmoker ? false : null;
+      if (c.has('pets')) {
+        const form = petsFormFromRow(initialProfile.current);
+        Object.assign(updates, petsFormToSave({ ...form, okay: pets ? 'yes' : null }));
+        updates.pets_okay = pets ? 'yes' : null;
+        if (initialProfile.current.has_pets === false && !pets) updates.pets = null;
+        if (initialProfile.current.pets_needs_review != null) updates.pets_needs_review = initialProfile.current.pets_needs_review;
+      }
+      if (Object.keys(updates).length) await updateProfile(user.id, updates as any);
       try {
         const { data } = await supabase.auth.getSession();
         if (data?.session) await refreshSession(data.session);
       } catch { /* non-blocking */ }
-      await draft.clear();
-      notify('Roommate preferences saved.');
-      nav.navigate((user?.onboardingStep === 'profile' ? nextAfterLifestyle() : 'WebExplore') as any);
+      nav.navigate(destination() as any);
     } catch (e: any) {
-      notify(e?.message || 'Could not save');
+      setError(e?.message || 'Could not save');
     }
     setSaving(false);
   };
@@ -207,179 +120,51 @@ export default function WebRoommateOnboardingScreen() {
   }
   if (loading) return <WebPage bg={WAVE2_D3.canvas}><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
 
-  const isLast = step === STEPS.length - 1;
-  const VISIBLE_STEPS = STEPS.filter((_, i) => {
-    if (i === GENDER_STEP && !GENDER_PREFERENCES_ENABLED) return false;
-    if (i !== step && isAnsweredStep(i)) return false;
-    return true;
-  });
-  const visibleIndex = Math.max(0, VISIBLE_STEPS.indexOf(STEPS[step]));
+  const chips = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 };
+  const third = [
+    { k: 'guests', label: 'Occasional guests', on: guests, set: setGuests },
+    { k: 'quiet', label: 'Quiet home', on: quiet, set: setQuiet },
+    { k: 'smoking', label: 'Non-smoker', on: nonSmoker, set: setNonSmoker },
+    { k: 'pets', label: 'Pets ok', on: pets, set: setPets },
+  ];
 
   return (
-    <WebPage bg={WAVE2_D3.canvas}>
-      <View style={{ maxWidth: 720, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
-        <View>
-          <D3OnboardingProgress
-          currentStep={3}
-          totalSteps={6}
-          stepName="Lifestyle"
-          skippable
-          onSkip={() => { try { nav.navigate('WebPlaceSeekerOnboarding' as any); } catch { /* no-op */ } }}
-          testID="batch2-step3-progress"
-        />
-        <H1 style={{ marginTop: 4 }}>How do you live day to day?</H1>
-          <Sub style={{ marginTop: 4 }}>Answer what matters most to you — optional questions can be skipped.</Sub>
-          
-        </View>
-
-        <Card style={{ gap: 20 }}>
-          {true && (
-            <View style={{ gap: 12 }}>
-              <H3>Monthly budget (USD)</H3>
-              <Sub>Your share of rent each month — we'll match you with places and roommates in range.</Sub>
-              <BudgetRangeSlider
-                minValue={budgetMin.trim() ? Number(budgetMin.replace(/[^0-9]/g, '')) || 0 : 0}
-                maxValue={budgetMax.trim() ? (Number(budgetMax.replace(/[^0-9]/g, '')) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
-                onMinChange={(v) => setBudgetMin(String(v))}
-                onMaxChange={(v) => setBudgetMax(v >= BUDGET_NO_LIMIT ? '' : String(v))}
-              />
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <H3>Room type</H3>
-              {ROOMS.map(o => (
-                <ChoiceRow key={o} label={o} active={room === o} onPress={() => setRoom(o)} />
-              ))}
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <Sub>We use this to show you places and roommates that fit your timing.</Sub>
-              <MoveBasicsFields
-                dateOnly
-                value={{ moveInDate, budgetMax: null, noLimit: false, lease: null, leaseFlexible: null }}
-                onChange={(v) => { setMoveInDate(v.moveInDate); setMoveProblem(null); }}
-                savedMoveIn={savedMoveIn || null}
-                colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }}
-              />
-              {moveProblem ? <Text style={{ color: C.error, fontSize: 14, fontWeight: '600' }}>{moveProblem}</Text> : null}
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <H3>How many roommates do you want?</H3>
-              <Sub>Not counting yourself.</Sub>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                {ROOMMATE_COUNTS.map(n => {
-                  const on = roommateCount === n;
-                  return (
-                    <Pressable key={n} onPress={() => setRoommateCount(n)} style={{ flex: 1, paddingVertical: 16, borderRadius: 12, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg, alignItems: 'center' }}>
-                      <Text style={{ fontSize: 18, fontWeight: '800', color: on ? C.primaryDark : C.ink }}>{n === 4 ? '4+' : n}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <RoommateGenderOptIn
-                value={{ optedIn: genderOptIn, preference: gender }}
-                onChange={(next) => { setGenderOptIn(next.optedIn); setGender(next.preference); }}
-                userId={user?.id}
-                ask={(o) => confirm(o)}
-              />
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <H3>Dealbreakers</H3>
-              <Sub>Pick anything that's a no-go for you.</Sub>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                {DEALBREAKERS.map(d => {
-                  const on = dealbreakers.includes(d);
-                  return (
-                    <Pressable key={d} onPress={() => toggleDealbreaker(d)} style={{ paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: on ? C.primary : C.line, backgroundColor: on ? C.primaryLight : C.bg }}>
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: on ? C.primaryDark : C.ink }}>{d}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <H3>Sleep schedule</H3>
-              {SLEEP.map(o => (
-                <ChoiceRow key={o.k} label={o.label} active={sleep === o.k} onPress={() => setSleep(o.k)} />
-              ))}
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <H3>Cleanliness — {clean} of 5</H3>
-              <Sub>1 = relaxed · 5 = spotless</Sub>
-              <Stars value={clean} onChange={setClean} />
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 8 }}>
-              <H3>Noise tolerance — {noise} of 5</H3>
-              <Sub>1 = need quiet · 5 = anything goes</Sub>
-              <Stars value={noise} onChange={setNoise} />
-            </View>
-          )}
-          {true && (
-            <View style={{ gap: 10 }}>
-              <H3>Describe your ideal roommate</H3>
-              <Sub>Optional — Pi uses this to surface better matches. Up to 500 characters.</Sub>
-              <TextInput
-                value={idealRoommate}
-                onChangeText={(v) => setIdealRoommate(v.slice(0, 500))}
-                multiline
-                placeholder="Easygoing, respectful of quiet hours, into cooking and the occasional movie night..."
-                placeholderTextColor={C.ink4}
-                style={{ marginTop: 4, padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 16, color: C.ink, minHeight: 140, textAlignVertical: 'top' }}
-              />
-              <Text style={{ fontSize: 14, color: C.ink3, alignSelf: 'flex-end' }}>{idealRoommate.length}/500</Text>
-            </View>
-          )}
-        </Card>
-
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Button label={visibleIndex === 0 ? 'Exit' : 'Back'} variant="outline" onPress={() => {
-            const b = step > 0 ? stepBack(step) : -1;
-            if (b >= 0 && !isAnsweredStep(b)) setStep(b);
-            else if (nav.canGoBack?.()) nav.goBack();
-            else nav.navigate('WebExplore' as any);
-          }} />
-          <Button label={saving ? 'Saving…' : 'Continue →'} onPress={save} disabled={saving} />
+    <Batch2OnboardingLayout heroImage={D3_PHOTOS.dinner} heroHeading="Match on how you actually live."
+      heroSubheading="Sleep schedules, tidiness, and guest habits — skip any question you'd rather leave open.">
+      <D3OnboardingProgress currentStep={3} totalSteps={6} stepName="Lifestyle" skippable
+        onSkip={() => { if (!saving) nav.navigate('WebPlaceSeekerOnboarding' as any); }} testID="batch2-step3-progress" />
+      <Batch2Heading title="How do you live day to day?" lead="Answer what matters most to you — optional questions can be skipped." />
+      <View style={b2.group}>
+        <Text style={b2.groupTitle}>Sleep schedule</Text>
+        <View style={chips}>
+          {SLEEP.map((o) => <D3Chip key={o.k} label={o.label} selected={sleep === o.k} disabled={saving}
+            testID={'lifestyle-sleep-' + o.k}
+            onPress={() => { changed.current.add('sleep'); setSleep(sleep === o.k ? null : o.k); }} />)}
         </View>
       </View>
-    </WebPage>
+      <View style={b2.group}>
+        <Text style={b2.groupTitle}>Kitchen & common areas</Text>
+        <View style={chips}>
+          {CLEAN.map((o) => <D3Chip key={o.v} label={o.label} selected={clean === o.v} disabled={saving}
+            testID={'lifestyle-clean-' + o.v}
+            onPress={() => { changed.current.add('clean'); setClean(clean === o.v ? null : o.v); }} />)}
+        </View>
+      </View>
+      <View style={b2.group}>
+        <Text style={b2.groupTitle}>Guests & smoking</Text>
+        <View style={chips}>
+          {third.map((o) => <D3Chip key={o.k} label={o.label} selected={o.on} disabled={saving}
+            testID={'lifestyle-' + o.k}
+            onPress={() => { changed.current.add(o.k); o.set(!o.on); }} />)}
+        </View>
+      </View>
+      {error ? <Text accessibilityRole="alert" style={b2.error}>{error}</Text> : null}
+      <Batch2Actions
+        onBack={() => {
+          if (nav.canGoBack?.()) nav.goBack();
+          else nav.navigate((user.onboardingStep === 'profile' ? 'OnboardingProfile' : 'WebProfileQuestionnaire') as any);
+        }}
+        onContinue={save} loading={saving} backTestID="lifestyle-back" continueTestID="lifestyle-continue" />
+    </Batch2OnboardingLayout>
   );
 }
-
-function ChoiceRow({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: active ? C.primary : C.line, backgroundColor: active ? C.primaryLight : C.bg, gap: 12 }}>
-      <Feather name={active ? 'check-circle' : 'circle'} size={20} color={active ? C.primary : C.ink4} />
-      <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: C.ink }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function Stars({ value, onChange }: { value: number; onChange: (n: number) => void }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-      {[1, 2, 3, 4, 5].map(n => (
-        <Pressable key={n} onPress={() => onChange(n)} style={{ flex: 1, maxWidth: 56, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: n <= value ? C.primary : C.bg2, borderWidth: 1, borderColor: n <= value ? C.primary : C.line }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: n <= value ? '#111111' : C.ink3 }}>{n}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-const fieldStyle = { padding: 14, borderWidth: 1, borderColor: C.line, borderRadius: 12, fontSize: 16, color: C.ink, fontWeight: '700' as const };

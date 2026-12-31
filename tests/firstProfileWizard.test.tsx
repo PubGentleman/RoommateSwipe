@@ -254,7 +254,8 @@ describe('wiring', () => {
     expect(read('screens/web/WebFirstProfileWizardScreen.tsx')).toMatch(/!ONBOARDING_AREA_COUNTS_ENABLED/);
   });
   it('boost tours keep the one-time gender-preference confirm and Legal help unchanged', () => {
-    const src = read('screens/web/WebRoommateOnboardingScreen.tsx');
+    expect(read('screens/web/WebRoommateOnboardingScreen.tsx')).not.toMatch(/RoommateGenderOptIn|household_gender_preference|gender_filter_opt_in/);
+    const src = read('components/RoommateGenderSettingsToggle.tsx');
     // Dec 24 2026: the boost tour renders the shared opt-in toggle, which keeps the one-time confirm and Legal help.
     expect(src).toMatch(/<RoommateGenderOptIn/);
     const shared = read('components/RoommateGenderOptIn.tsx');

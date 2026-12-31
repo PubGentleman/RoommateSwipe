@@ -22,7 +22,7 @@ describe('onboard-fix-1215 room type', () => {
     expect(profileRoomTypeToLabel('', ROOMS)).toBeNull();
   });
   it('web wizards no longer write users.room_preference', () => {
-    for (const f of ['screens/web/WebRoommateOnboardingScreen.tsx', 'screens/web/WebPlaceSeekerOnboardingScreen.tsx']) {
+    for (const f of ['screens/web/WebPlaceSeekerOnboardingScreen.tsx']) {
       const s = read(f);
       expect(s).not.toMatch(/room_preference:/);
       expect(s).toMatch(/room_type: roomType|room_type: roomLabelToProfileRoomType/);
@@ -45,7 +45,7 @@ describe('onboard-fix-1215 wizard drafts', () => {
     expect(parseWizardDraft(serializeWizardDraft(99, { a: 1 }, 1, now), { version: 1, maxStep: 5, now })?.step).toBe(5);
   });
   it('both web preference wizards restore and clear drafts', () => {
-    for (const f of ['screens/web/WebRoommateOnboardingScreen.tsx', 'screens/web/WebPlaceSeekerOnboardingScreen.tsx']) {
+    for (const f of ['screens/web/WebPlaceSeekerOnboardingScreen.tsx']) {
       const s = read(f);
       expect(s).toMatch(/useWizardDraft</);
       expect(s).toMatch(/await draft\.clear\(\)/);

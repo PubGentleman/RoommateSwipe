@@ -279,7 +279,7 @@ describe('P1/P2 polish', () => {
     }
   });
   it('web inputs are 16px', () => {
-    expect(read('screens/web/WebRoommateOnboardingScreen.tsx')).toContain('fontSize: 16, color: C.ink, minHeight: 140');
+    expect(read('components/onboarding/Batch2Layout.tsx')).toContain('fontSize: 16');
     expect(read('components/EmailSettingsSheet.tsx')).toContain('fontSize: 16, minHeight: 44');
   });
   it('onboarding budget slider meets the D3 type floor', () => {

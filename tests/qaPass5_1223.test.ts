@@ -87,7 +87,7 @@ describe('QA Pass 5 remaining bug fixes (Dec 23 2026)', () => {
       expect(read(file)).toContain('formatBudgetDisplay(');
     }
     expect(read('screens/web/WebExploreScreen.tsx')).toContain('raw.maxPrice < BUDGET_NO_LIMIT');
-    expect(read('screens/web/WebRoommateOnboardingScreen.tsx')).toContain('p.budget_max >= BUDGET_NO_LIMIT');
+    expect(read('screens/web/WebRoommateOnboardingScreen.tsx')).not.toContain('budget_max');
     expect(read('screens/web/WebPlaceSeekerOnboardingScreen.tsx')).toContain('p.budget_max >= BUDGET_NO_LIMIT');
   });
 
