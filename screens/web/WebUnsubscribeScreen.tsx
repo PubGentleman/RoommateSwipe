@@ -299,6 +299,8 @@ const s = StyleSheet.create({
     color: B1.ink,
     letterSpacing: -0.4,
     fontFamily: B1.fontHeading,
+    // Programmatic focus target for screen readers; no visible focus box on the heading.
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as any : null),
   },
   body: {
     fontSize: 16,
