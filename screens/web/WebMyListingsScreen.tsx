@@ -244,8 +244,8 @@ export default function WebMyListingsScreen() {
     if (duplicatingRef.current.has(p.id)) return;
     duplicatingRef.current.add(p.id);
     try {
-      await duplicateListingAsDraft(user.id, p.id);
-      notify('Draft copy created');
+      const draft: any = await duplicateListingAsDraft(user.id, p.id);
+      notify('Draft copy created', draft?.id ? { label: 'Edit draft', onPress: () => go('WebCreateListing', { listingId: draft.id }) } : undefined);
       await load();
     } catch (e: any) {
       notify('Could not duplicate listing: ' + (e?.message || 'unknown error'));

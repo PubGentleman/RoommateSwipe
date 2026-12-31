@@ -6,16 +6,17 @@ import { Platform } from 'react-native';
  * subscribes; if none is mounted, falls back to window.alert so nothing is silently lost.
  */
 import { palette } from '../../constants/tokens';
-type ToastListener = (t: { id: number; message: string }) => void;
+export type ToastItem = { id: number; message: string; action?: { label: string; onPress: () => void } };
+type ToastListener = (t: ToastItem) => void;
 const toastListeners = new Set<ToastListener>();
 let toastSeq = 0;
 export function subscribeToasts(fn: ToastListener): () => void {
   toastListeners.add(fn);
   return () => { toastListeners.delete(fn); };
 }
-export function notify(message: string) {
+export function notify(message: string, action?: ToastItem['action']) {
   if (toastListeners.size > 0) {
-    const t = { id: ++toastSeq, message };
+    const t: ToastItem = action ? { id: ++toastSeq, message, action } : { id: ++toastSeq, message };
     toastListeners.forEach((fn) => fn(t));
     return;
   }
