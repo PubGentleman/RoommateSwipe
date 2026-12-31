@@ -1,3 +1,4 @@
+import { MobileHeaderPi } from "./MobileHeaderPi";
 import { useFocusEffect } from '@react-navigation/native';
 import { INVITE_COPY } from '../constants/boostDraftStrings';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
@@ -71,19 +72,7 @@ export function NativeRenterShellProvider({ routeName, children, hideTopBar = fa
 }
 
 export function NativePiButton() {
-  return (
-    <Pressable
-      onPress={() => { openNativePi(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Open Pi"
-      testID="top-bar-pi-button"
-      hitSlop={6}
-      style={ns.piBtn}
-    >
-      <Text style={ns.piGlyph}>π</Text>
-      <Feather name="zap" size={12} color="#C62F28" />
-    </Pressable>
-  );
+  return <MobileHeaderPi onPress={() => { openNativePi(); }} />;
 }
 
 function NativeRenterTopBar() {
@@ -138,9 +127,11 @@ function NativeRenterTopBar() {
         <NativeRoomsSearch />
       ) : (
         <View style={ns.titleWrap}>
-          <Text style={[ns.title, { color: isDark ? theme.text : '#111111' }]} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">
-            {TITLES[routeName] || routeName}
-          </Text>
+          {['Roommates', 'Groups', 'GroupSwipe', 'Group Swipe'].includes(routeName) ? null : (
+            <Text style={[ns.title, { color: isDark ? theme.text : '#111111' }]} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">
+              {TITLES[routeName] || routeName}
+            </Text>
+          )}
         </View>
       )}
       <NativePiButton />

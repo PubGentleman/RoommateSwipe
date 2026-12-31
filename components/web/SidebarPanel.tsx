@@ -1,3 +1,4 @@
+import { MobileHeaderPi } from "../MobileHeaderPi";
 import { INVITE_COPY } from '../../constants/boostDraftStrings';
 import { useUnreadMessageBadge } from '../../hooks/useUnreadMessageBadge';
 import { RhomeTabBar, type RhomeTabBarItem } from '../navigation/RhomeTabBar';
@@ -671,13 +672,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
 
 /** One-tap Pi button for the top bar (CTO-168). */
 export function WebPiButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Open Pi" testID="top-bar-pi-button" style={ss.piTopBtn}>
-      <Text style={ss.piTopGlyph}>π</Text>
-      <Text style={ss.piTopText}>Pi</Text>
-      <Feather name="zap" size={12} color="#C62F28" />
-    </Pressable>
-  );
+  return <MobileHeaderPi onPress={onPress} />;
 }
 
 /** Map renter tab-navigator route names (mobile web inside Main) onto the marketplace bottom-bar keys. */
@@ -768,7 +763,9 @@ function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; o
         </View>
       ) : (
         <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>
+          {['WebRoommates', 'Roommates', 'WebGroupSwipe', 'GroupSwipe', 'WebGroups', 'Groups', 'Group Swipe'].includes(activeKey) || ['Roommates', 'Group Swipe'].includes(title)
+            ? null
+            : <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>}
         </View>
       )}
       <WebPiButton onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* no-op */ } }} />

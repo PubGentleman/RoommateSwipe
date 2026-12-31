@@ -1,3 +1,4 @@
+import { MobileHeaderPi } from "../MobileHeaderPi";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Modal, ScrollView, Image, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -86,7 +87,7 @@ export function HostMobileTopBar({
         />
       </Pressable>
       <View style={{ flex: 1 }} />
-      <HostPiButton onPress={onPiPress} testID="top-bar-pi-button" />
+      <MobileHeaderPi onPress={onPiPress} testID="top-bar-pi-button" accessibilityLabel="Open Pi assistant" />
     </View>
   );
 }
