@@ -231,9 +231,10 @@ interface Props {
   onGenderPrefChange?: (next: string) => void;
   userId?: string | null;
   onSelfGenderSaved?: (gender: string | null) => void | Promise<void>;
+  leadingContent?: React.ReactNode;
 }
 
-export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress, genderPref = 'any', onGenderPrefChange, userId, onSelfGenderSaved }) => {
+export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply, currentFilters, allProfiles, userPlan = 'basic', onUpgradePress, genderPref = 'any', onGenderPrefChange, userId, onSelfGenderSaved, leadingContent }) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   // CTO-65: renters are free; every filter is open. Paid renter plans (RENTER_PAYWALL_ENABLED, default OFF): the lifestyle
@@ -277,8 +278,9 @@ export const RoommateFilterSheet: React.FC<Props> = ({ visible, onClose, onApply
       <Pressable style={styles.overlay} onPress={onClose} />
       <View style={styles.sheet}>
         <View style={styles.handle} />
-        <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollContent} nestedScrollEnabled>
+        <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollContent} nestedScrollEnabled keyboardShouldPersistTaps="handled">
           <ThemedText style={styles.title}>Filters</ThemedText>
+          {leadingContent}
 
           <View style={styles.filterCountBar}>
             <Feather name="users" size={14} color={ACCENT} />
