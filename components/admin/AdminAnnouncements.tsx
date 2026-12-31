@@ -137,7 +137,7 @@ function History({ onNew, onOpen }: { onNew: () => void; onOpen: (a: Announcemen
                 <Sub>{fmtDate(a.sent_at ?? a.created_at)} · {audienceName(a.audience)} · {a.channels.map(channelName).join(', ')}</Sub>
                 {a.status !== 'draft' ? (
                   <View style={{ flexDirection: 'row', gap: 18 }}>
-                    [[S.colSent, String(a.sent_count)], [S.colSeenInApp, a.channels.includes('in_app') ? String((a as any).in_app_seen ?? 0) : S.notTracked]] as string[][]).map(([k, v]) => (
+                    {([[S.colSent, String(a.sent_count)], [S.colSeenInApp, a.channels.includes('in_app') ? String((a as any).in_app_seen ?? 0) : S.notTracked]] as string[][]).map(([k, v]) => (
                       <View key={k}><Text style={st.statNum}>{v}</Text><Sub>{k}</Sub></View>
                     ))}
                   </View>
@@ -640,7 +640,7 @@ function Detail({ id, onBack, onEdit }: { id: string; onBack: () => void; onEdit
         </View>
         <Sub>{fmtDate(a.sent_at ?? a.send_requested_at ?? a.created_at, true)} · {audienceName(a.audience)}</Sub>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
-          ([[S.colSent, String(a.sent_count)], ...(a.channels.includes('in_app') ? [[S.colSeenInApp, String((a as any).in_app_seen ?? 0)], [S.colClicks, String((a as any).in_app_clicks ?? 0)]] : [])] as string[][]).map(([k, v]) => (
+          {([[S.colSent, String(a.sent_count)], ...(a.channels.includes('in_app') ? [[S.colSeenInApp, String((a as any).in_app_seen ?? 0)], [S.colClicks, String((a as any).in_app_clicks ?? 0)]] : [])] as string[][]).map(([k, v]) => (
             <View key={k}><Text style={st.statNum}>{v}</Text><Sub>{k}</Sub></View>
           ))}
         </View>
@@ -653,7 +653,7 @@ function Detail({ id, onBack, onEdit }: { id: string; onBack: () => void; onEdit
         {chs.map((c) => (
           <View key={c.channel} style={[st.tr, narrow && { flexWrap: 'wrap' }]}>
             <Text style={[st.tdStrong, { flex: 1.2, fontSize: 15 }]}>{channelName(c.channel)}</Text>
-            ([[S.colSent, String(c.sent)], ...(c.channel === 'in_app' ? [[S.colSeenInApp, String(c.opened ?? 0)], [S.colClicks, String(c.clicks ?? 0)]] : [])] as string[][]).map(([k, v]) => (
+            {([[S.colSent, String(c.sent)], ...(c.channel === 'in_app' ? [[S.colSeenInApp, String(c.opened ?? 0)], [S.colClicks, String(c.clicks ?? 0)]] : [])] as string[][]).map(([k, v]) => (
               <View key={String(k)} style={{ flex: 1 }}><Text style={st.tdStrong}>{String(v)}</Text>{narrow ? <Sub>{k}</Sub> : null}</View>
             ))}
             <View style={{ flex: 1 }}><Pill text={c.failed > 0 ? c.failed + ' failed' : c.queued > 0 ? S.statusSending : S.done} tone={c.failed > 0 ? 'warn' : 'ok'} /></View>
