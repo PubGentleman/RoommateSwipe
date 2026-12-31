@@ -1703,6 +1703,9 @@ export function HostRoommatesDeckD3({ useWebRoutes = false, initialListingId }: 
               <Feather name={filters.petFriendlyOnly ? 'check-square' : 'square'} size={20} color={HOST_D3.ink} />
             </Pressable>
             <Pressable
+              testID="host-roommates-verified-only"
+              accessibilityRole="checkbox"
+              aria-checked={filters.verifiedOnly}
               onPress={() => setFilters((f) => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
               style={st.toggleRow}
             >

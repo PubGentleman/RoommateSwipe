@@ -165,7 +165,9 @@ describe('roommate swipe chrome', () => {
     expect(web).not.toContain('@rhome/roommate_view');
     expect(web).not.toContain('Sort by:');
     expect(web).not.toContain('Load More Roommates');
-    expect(web).toContain('More Filters');
+    expect(web).toContain('<DesktopDeckToolbar');
+    expect(web).toContain('onOpenFilters={() => setShowAdvanced((v) => !v)}');
+    expect(read('components/deck/DeckHeader.tsx')).toContain("'Filters (' + activeFilterCount + ')' : 'Filters'");
   });
 
   it('native roommates strip keeps Filters and drops the neighborhood, budget and move-in chips', () => {

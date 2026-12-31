@@ -90,11 +90,16 @@ describe('Explore header layout', () => {
 });
 
 describe('mobile web Roommates filter bar', () => {
-  it('stacks the search below the chips on narrow screens', () => {
+  it('keeps the mobile search inside the filter sheet and uses one desktop toolbar row', () => {
     const w = read('screens/web/WebRoommatesScreen.tsx');
-    expect(w).toContain('width < 720 ? s.filterBarNarrow : null');
-    expect(w).toContain('width < 720 ? s.searchNarrow : null');
-    expect(w).toContain("filterBarNarrow: { flexDirection: 'column', alignItems: 'stretch' }");
+    const sheet = w.indexOf('<RenterGroupsFilterSheet roommates');
+    const search = w.indexOf('testID="renter-roommates-filter-search"');
+    expect(sheet).toBeGreaterThan(-1);
+    expect(search).toBeGreaterThan(sheet);
+    expect(search).toBeLessThan(w.indexOf('</RenterGroupsFilterSheet>', sheet));
+    expect(w).toContain('<View style={[s.search, s.searchNarrow]}>');
+    expect(w).not.toContain('<View style={[s.search, width < 720 ? s.searchNarrow : null]}>');
+    expect(w).toContain('<DesktopDeckToolbar');
   });
 });
 
