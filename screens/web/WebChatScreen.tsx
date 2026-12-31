@@ -580,7 +580,7 @@ export default function WebChatScreen() {
                       data={sharedProfile}
                       onPress={(d) => {
                         try {
-                          if (d.kind === 'group') navigation.navigate('WebGroupDetail' as any, { groupId: d.id });
+                          if (d.kind === 'group') navigation.navigate('WebRoommateGroupDetail' as any, { groupId: d.id });
                           else navigation.navigate('WebRoommateDetail' as any, { userId: d.id });
                         } catch { /* no-op */ }
                       }}

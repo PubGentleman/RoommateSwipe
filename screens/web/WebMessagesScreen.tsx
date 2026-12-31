@@ -63,6 +63,7 @@ import {
   InboxSkeletonRows, InboxEmptyCard, InboxErrorCard, type ThreadMenuItem,
 } from '../../components/messages/MessagesD3';
 import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
+import { SharedThreadBubble } from '../../components/messages/SharedThread';
 import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import ChatFileMessage from '../../components/ChatFileMessage';
@@ -1039,7 +1040,7 @@ export default function WebMessagesScreen() {
                             data={sharedProfile}
                             onPress={(d) => {
                               try {
-                                if (d.kind === 'group') nav.navigate('WebGroupDetail' as any, { groupId: d.id });
+                                if (d.kind === 'group') nav.navigate('WebRoommateGroupDetail' as any, { groupId: d.id });
                                 else nav.navigate('WebRoommateDetail' as any, { userId: d.id });
                               } catch { /* no-op */ }
                             }}
@@ -1289,17 +1290,9 @@ const Bubble = ({ side, children, avatar, footer, isNarrow, lastInRun }: { side:
   <View style={{ flexDirection: 'row', justifyContent: side === 'me' ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: lastInRun ? 12 : 4, gap: 8 }}>
     {side === 'them' && avatar ? avatar : null}
     <View style={{ maxWidth: (isNarrow ? '76%' : '62%') as any }}>
-      <View style={{
-        backgroundColor: side === 'me' ? M3.tint : '#FFFFFF',
-        paddingHorizontal: 14, paddingVertical: 10,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: side === 'me' ? M3.outgoingBorder : M3.hairlineStrong,
-        borderBottomRightRadius: side === 'me' && lastInRun ? 6 : 18,
-        borderBottomLeftRadius: side === 'them' && lastInRun ? 6 : 18,
-      }}>
+      <SharedThreadBubble mine={side === 'me'} lastInRun={lastInRun}>
         <Text style={{ color: M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>
-      </View>
+      </SharedThreadBubble>
       {footer ?? null}
     </View>
   </View>

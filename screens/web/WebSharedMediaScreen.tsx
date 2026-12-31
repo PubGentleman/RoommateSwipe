@@ -49,7 +49,7 @@ export default function WebSharedMediaScreen() {
   const { width } = useWindowDimensions();
   const matchId: string | undefined = route?.params?.id || route?.params?.matchId;
   const groupId: string | undefined = route?.params?.groupId;
-  const conversationName: string = String(route?.params?.conversationName || route?.params?.name || '').trim();
+  const conversationName: string = String(route?.params?.conversationName || route?.params?.name || route?.params?.title || '').trim().replace(/^Media with\s+/i, '');
 
   const [tab, setTab] = useState<MediaTab>('photos');
   const [photos, setPhotos] = useState<PhotoItem[]>([]);

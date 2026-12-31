@@ -964,29 +964,21 @@ export const MessagesScreen = () => {
   };
 
   const renderEmptyState = () => (
-    <View style={styles.chatEmptyWrap}>
-      <View style={styles.chatEmptyIcon}>
-        <Feather name="message-circle" size={30} color="rgba(255,107,91,0.5)" />
+    loadError ? (
+      <InboxErrorCard message={loadError} onRetry={() => { void loadConversationsFromSupabase(); }} />
+    ) : searchQuery.trim() ? (
+      <View style={styles.noSearchResults} testID="messages-no-results">
+        <Text style={styles.noSearchText}>No messages found for "{searchQuery}"</Text>
+        <Pressable onPress={() => handleSearchChange('')} accessibilityRole="button" accessibilityLabel="Clear search" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ fontSize: 15, fontWeight: '600', color: '#C62F28', textDecorationLine: 'underline' }}>Clear search</Text>
+        </Pressable>
       </View>
-      <Text style={styles.chatEmptyTitle}>{loadError ? 'Unable to load messages' : 'No conversations yet'}</Text>
-      <Text style={styles.chatEmptySubtitle}>
-        {loadError
-          ? loadError
-          : chatFilter === 'people'
-          ? 'Match with someone to start chatting'
-          : chatFilter === 'direct'
-          ? 'No listing conversations yet'
-          : chatFilter === 'groups'
-          ? 'Join or create a group to start a group chat'
-          : isHostMode
-          ? "Accept renters' inquiries to start a conversation"
-          : 'Message a host for free or match with a roommate to start chatting.'}
-      </Text>
-      <Pressable style={styles.chatEmptyCta} onPress={() => (navigation as any).navigate('Explore')}>
-        <Text style={styles.chatEmptyCtaText}>Browse Listings</Text>
-        <Feather name="arrow-right" size={14} color={palette.coral} />
-      </Pressable>
-    </View>
+    ) : (
+      <InboxEmptyCard
+        ctaLabel={isHostMode ? 'Browse listings' : 'Browse roommates'}
+        onCta={() => (navigation as any).navigate(isHostMode ? 'MyListings' : 'Roommates')}
+      />
+    )
   );
 
   const handleSearchToggle = () => {
