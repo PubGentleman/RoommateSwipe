@@ -1215,8 +1215,8 @@ export const ProfileScreen = () => {
           <View style={styles.settingsCard}>
             <View style={styles.themeToggleRow}>
               <View style={styles.themeToggleHeader}>
-                <View style={[styles.themeToggleIconBox, { backgroundColor: 'rgba(124,92,255,0.12)', borderColor: 'rgba(124,92,255,0.18)' }]}>
-                  <Feather name="sun" size={16} color="#7c5cff" />
+                <View style={[styles.themeToggleIconBox, { backgroundColor: '#F2F3F5', borderColor: 'rgba(17,17,17,0.08)' }]}>
+                  <Feather name="sun" size={16} color="#111111" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.themeToggleTitle}>Appearance</Text>
@@ -2521,13 +2521,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 4,
   },
-  themeToggleRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: theme.border,
-  },
+  themeToggleRow: { margin: 12, padding: 12, gap: 8, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)', backgroundColor: theme.card },
   themeToggleHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2541,45 +2535,18 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
   },
-  themeToggleTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: theme.text,
-  },
-  themeToggleSubtitle: {
-    fontSize: 14,
-    color: theme.textSecondary,
-    marginTop: 2,
-  },
+  themeToggleTitle: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: theme.text },
+  themeToggleSubtitle: { fontSize: 14, lineHeight: 20, color: theme.textSecondary, marginTop: 2 },
   themeSegment: {
     flexDirection: 'row',
     backgroundColor: theme.inputBackground,
     borderRadius: 10,
     padding: 3,
   },
-  themeSegmentBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  themeSegmentBtnActive: {
-    backgroundColor: palette.coral,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  themeSegmentText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: theme.textSecondary,
-  },
-  themeSegmentTextActive: {
-    color: '#111111',
-    fontWeight: '700',
-  },
+  themeSegmentBtn: { flex: 1, minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', backgroundColor: '#FFFFFF' },
+  themeSegmentBtnActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  themeSegmentText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  themeSegmentTextActive: { color: '#FFFFFF' },
   settingsItem: {
     flexDirection: 'row',
     alignItems: 'center',

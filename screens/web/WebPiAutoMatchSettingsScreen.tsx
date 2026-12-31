@@ -1,3 +1,5 @@
+import PiAutoMatchCard from '../../components/batch8/PiAutoMatchCard';
+import { useB8Wide, DISPLAY } from '../../components/batch8/b8ui';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
@@ -25,10 +27,10 @@ import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { RenterGateArea } from '../../components/renterPaywall/RenterGate';
 
 import { palette } from '../../constants/tokens';
-const PI_AMBER = '#7A4B00';
+const PI_AMBER = '#5F6368';
 const BLUE = '#111111';
 const GREEN = '#166534';
-const GOLD = '#7A4B00';
+const GOLD = '#5F6368';
 
 const ROOMMATE_OPTIONS = ['No preference', '1 roommate', '2 roommates', '3 roommates', '4+ roommates'];
 const BEDROOM_OPTIONS = ['No preference', 'Studio', '1 bedroom', '2 bedrooms', '3 bedrooms', '4+ bedrooms'];
@@ -45,9 +47,9 @@ const GENDER_KEYS: Record<string, string> = {
 };
 
 const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
-  forming: { bg: 'rgba(251,191,36,0.15)', color: GOLD, label: 'Forming' },
+  forming: { bg: '#F2F3F5', color: GOLD, label: 'Forming' },
   ready: { bg: 'rgba(74,222,128,0.15)', color: GREEN, label: 'Ready' },
-  claimed: { bg: 'rgba(255,176,0,0.15)', color: PI_AMBER, label: 'Claimed' },
+  claimed: { bg: '#F2F3F5', color: PI_AMBER, label: 'Claimed' },
   dissolved: { bg: 'rgba(148,163,184,0.18)', color: '#4B5563', label: 'Dissolved' },
 };
 
@@ -59,8 +61,8 @@ function ChipGroup({ label, options, value, onChange }: { label: string; options
         {options.map((o) => {
           const active = value === o;
           return (
-            <Pressable key={o} onPress={() => onChange(o)} style={[s.chip, active && { borderColor: C.primary, backgroundColor: 'rgba(255,90,74,0.08)' }]}>
-              <Text style={[s.chipText, active && { color: '#C62F28' }]}>{o}</Text>
+            <Pressable key={o} onPress={() => onChange(o)} style={[s.chip, active && { borderColor: '#111111', backgroundColor: '#111111' }]}>
+              <Text style={[s.chipText, active && { color: '#FFFFFF' }]}>{o}</Text>
             </Pressable>
           );
         })}
@@ -108,6 +110,7 @@ const PRIORITY_LABEL: Record<string, string> = {
 
 export default function WebPiAutoMatchSettingsScreen() {
   const navigation = useNavigation<any>();
+  const wide = useB8Wide();
   const { user } = useAuth();
   const { confirm } = useConfirm();
   const [loading, setLoading] = useState(true);
@@ -202,7 +205,7 @@ export default function WebPiAutoMatchSettingsScreen() {
       <RenterGateArea reason="pi" mode="lock">
       <ScrollView
         style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }}
-        contentContainerStyle={{ paddingHorizontal: 32, paddingTop: 28, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
+        contentContainerStyle={{ paddingHorizontal: wide ? 28 : 16, paddingTop: wide ? 28 : 16, paddingBottom: 40, alignSelf: 'center', width: '100%', maxWidth: 760 }}
       >
         <Pressable onPress={back} style={s.backLink}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -211,15 +214,7 @@ export default function WebPiAutoMatchSettingsScreen() {
           </View>
         </Pressable>
 
-        <View style={s.hero}>
-          <View style={s.heroIcon}>
-            <Text style={{ fontSize: 28, color: '#C62F28', fontWeight: '800' }}>π</Text>
-          </View>
-          <Text style={s.heroTitle}>Pi Auto-Match</Text>
-          <Text style={s.heroSub}>
-            Let Pi automatically find and group you with compatible roommates based on your profile and preferences.
-          </Text>
-        </View>
+        <Text accessibilityRole="header" style={[{ fontSize: 24, fontWeight: '800', color: '#111111', marginBottom: 16 }, DISPLAY]}>Pi auto-match</Text>
 
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
@@ -248,22 +243,25 @@ export default function WebPiAutoMatchSettingsScreen() {
               <Text style={[s.statusText, { color: enabled ? BLUE : C.ink3 }]}>{enabled ? 'Pi is searching for matches' : 'Auto-match is paused'}</Text>
             </View>
 
-            <View style={s.card}>
-              <View style={s.settingRow}>
-                <View style={{ flex: 1, marginRight: 16 }}>
-                  <Text style={s.settingLabel}>Enable auto-match</Text>
-                  <Text style={s.settingDesc}>Pi will scan for compatible roommates and invite you to groups automatically.</Text>
-                </View>
-                <Toggle on={enabled} onPress={onToggle} />
-              </View>
-            </View>
+            <PiAutoMatchCard
+              enabled={enabled}
+              onToggle={() => { void onToggle(); }}
+              roommates={ROOMMATE_NUMS[roommates] ?? 0}
+              onRoommates={async (count) => {
+                if (!user) return;
+                const prev = roommates;
+                setRoommates(ROOMMATE_LABEL_BY_NUM[count]);
+                const ok = await updateAutoMatchPreferences(user.id, { desired_roommate_count: count });
+                if (!ok) { setRoommates(prev); notify('Could not save preferences'); }
+              }}
+            />
 
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <Feather name="settings" size={16} color={C.primary} />
                 <Text style={s.cardHeaderText}>Matching preferences</Text>
               </View>
-              <ChipGroup label="Desired roommates" options={ROOMMATE_OPTIONS} value={roommates} onChange={setRoommates} />
+              <ChipGroup label="Other group size options" options={[ROOMMATE_OPTIONS[0], ROOMMATE_OPTIONS[4]]} value={roommates} onChange={setRoommates} />
               <ChipGroup label="Desired bedrooms" options={BEDROOM_OPTIONS} value={bedrooms} onChange={setBedrooms} />
               {GENDER_PREFERENCES_ENABLED ? (
                 <RoommateGenderOptIn
@@ -399,7 +397,7 @@ const s = StyleSheet.create({
 
   prefLabel: { fontSize: 14, fontWeight: '600', color: C.ink2, marginBottom: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
+  chip: { minHeight: 44, justifyContent: 'center', minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: 'transparent' },
   chipText: { fontSize: 14, fontWeight: '600', color: C.ink2 },
 
   saveBtn: { minHeight: 44, paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, alignItems: 'center', marginTop: 6 },
@@ -408,7 +406,7 @@ const s = StyleSheet.create({
   planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
   planLabel: { fontSize: 14, color: C.ink2 },
   planValue: { fontSize: 14, fontWeight: '700', color: C.ink },
-  upgradeBtn: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, backgroundColor: C.primary, borderRadius: R.md, marginTop: 14 },
+  upgradeBtn: { borderWidth: 1.5, borderColor: '#111111', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, backgroundColor: '#FFFFFF', borderRadius: R.md, marginTop: 14 },
   upgradeBtnText: { fontSize: 14, fontWeight: '700', color: '#111111' },
 
   statsGrid: { flexDirection: 'row', gap: 12 },
