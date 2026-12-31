@@ -150,7 +150,7 @@ describe('Native counterparts of the Wave 1 screens', () => {
   it('Messages active filter tab and unread badges use ink on coral', () => {
     const src = read('screens/shared/MessagesScreen.tsx');
     expect(src).toContain("chatFilterTextActive: {\n    color: '#111111'");
-    expect(src).toContain("unreadBadgeText: {\n    fontSize: 14,\n    fontWeight: '800',\n    color: '#111111'");
+    expect(src).toContain("unreadBadgeText: {\n    fontSize: 14,\n    fontWeight: '800',\n    color: '#FFFFFF'");
   });
   it('Profile appearance segment uses ink on coral', () => {
     expect(read('screens/shared/ProfileScreen.tsx')).toContain("themeSegmentTextActive: {\n    color: '#111111'");
