@@ -6,6 +6,7 @@ import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCa
 import { sendStructuredMessage } from '../../services/messageService';
 import { VisitRequestModal } from '../../components/VisitRequestModal';
 import ChatFileMessage from '../../components/ChatFileMessage';
+import { WebChatAttachmentButton } from '../../components/messages/WebChatAttachmentButton';
 import { useVerificationStatus as useThreadVerification } from '../../hooks/useVerificationStatuses';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
@@ -629,7 +630,7 @@ export default function WebChatScreen() {
                       path={fm.path}
                       filename={fm.name || fm.fileName || fm.filename || 'Attachment'}
                       mimeType={fm.mimeType || fm.mime_type || 'application/octet-stream'}
-                      sizeBytes={Number(fm.size || fm.fileSize || 0)}
+                      sizeBytes={Number(fm.size || fm.fileSize || fm.sizeBytes || 0)}
                       isMine={m.sender_id === user.id}
                       timestamp={m.created_at}
                     />
@@ -713,6 +714,16 @@ export default function WebChatScreen() {
           onPrefill={(text) => fillIfComposerEmpty(setDraft, text)}
         />
         <View testID="chat-composer" style={s.composer}>
+<WebChatAttachmentButton
+            userId={user?.id}
+            matchId={matchId}
+            groupId={chatGroupId}
+            disabled={sending || isBlocked}
+            onShareListing={chatGroupId && !route?.params?.inquiryGroup ? () => setListingPickerOpen(true) : undefined}
+            onError={(message) => setError(message)}
+            onReloadGroup={(gid) => { getGroupMessages(gid, { limit: 100 }).then(rows => setMessages(rows.map(groupRowToDB))).catch(() => {}); }}
+            onSent={(saved) => setMessages((curr) => curr.some((m) => m.id === saved.id) ? curr : [...curr, saved as any])}
+          />
           <TextInput
             ref={inputRef}
             value={draft}

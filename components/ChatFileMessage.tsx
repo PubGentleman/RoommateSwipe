@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Linking, Platform } from 'react-native';
-import { Feather } from './VectorIcons';
+import Svg, { Path, Polyline } from 'react-native-svg';
 import { createErrorHandler } from '../utils/errorLogger';
 import { pathOfRef, resolveMediaUrls } from '../services/signedMediaService';
 
@@ -34,13 +34,6 @@ function shortTypeLabel(mimeType: string, filename: string): string {
   return ext && ext.length <= 5 ? ext.toUpperCase() : 'FILE';
 }
 
-function getFileIcon(mimeType: string): string {
-  if ((mimeType || '').includes('pdf')) return 'file-text';
-  if ((mimeType || '').includes('word') || (mimeType || '').includes('document')) return 'file-text';
-  if ((mimeType || '').includes('image')) return 'image';
-  return 'file';
-}
-
 const ChatFileMessage: React.FC<ChatFileMessageProps> = ({
   url, path, filename, mimeType, sizeBytes, isMine,
 }) => {
@@ -58,9 +51,10 @@ const ChatFileMessage: React.FC<ChatFileMessageProps> = ({
 
   return (
     <View style={[styles.container, isMine ? styles.mine : styles.theirs]} testID="chat-file-card">
-      <View style={styles.iconBox}>
-        <Feather name={getFileIcon(mimeType) as any} size={20} color="#111111" />
-      </View>
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" testID="chat-file-icon">
+        <Path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="#111111" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+        <Polyline points="14,2 14,8 20,8" stroke="#111111" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
       <View style={styles.info}>
         <Text style={styles.filename} numberOfLines={1}>{filename}</Text>
         <Text style={styles.meta}>
@@ -85,7 +79,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(17,17,17,0.08)',
     paddingHorizontal: 14,
@@ -100,15 +94,6 @@ const styles = StyleSheet.create({
   theirs: {
     backgroundColor: '#FFFFFF',
     borderColor: 'rgba(17,17,17,0.08)',
-  },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#F2F3F5',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
   },
   info: {
     flex: 1,
