@@ -7,7 +7,11 @@ import {
   Pressable,
   ActivityIndicator,
   ScrollView,
+  TextInput,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { B3, B3Button, B3Card, B3H1, B3Lead, B3Pill, B3Sub } from '../web/marketing/_batch3';
+import { FONT_BODY } from '../web/marketing/_shell';
 import { LiveG1Card } from '../../components/groups/LiveG1Card';
 import { G1Actions } from '../../components/groups/G1GroupCard';
 import { G1, fromGroupRow, fromPreformed } from '../../utils/groupG1';
@@ -29,6 +33,65 @@ import { useTheme } from '@/hooks/useTheme';
 type RouteParams = {
   GroupInviteAccept: { inviteCode?: string; code?: string };
 };
+
+/** Redesign Batch 3 (P21): native signed-out invite card. Uses the existing pending_invite_code handoff. */
+function SignedOutGroupInvite({ initialCode, invalid }: { initialCode: string; invalid: boolean }) {
+  const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
+  const [code, setCode] = useState(initialCode);
+  const [showError, setShowError] = useState(invalid);
+
+  const goAuth = async (mode: 'login' | 'signup') => {
+    const clean = code.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{4,32}$/.test(clean) || (invalid && clean === initialCode)) {
+      setShowError(true);
+      return;
+    }
+    try {
+      await AsyncStorage.setItem('pending_invite_code', clean);
+      navigation.navigate('Login', mode === 'signup' ? { mode: 'signup' } : undefined);
+    } catch {
+      setShowError(true);
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: B3.canvas, paddingTop: insets.top }}>
+      <View style={{ height: 60, paddingHorizontal: 16, backgroundColor: B3.surface, borderBottomWidth: 1, borderBottomColor: B3.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <RhomeLogo variant="horizontal" size="sm" />
+        <Text style={[{ fontSize: 15, fontWeight: '700', color: B3.ink }, FONT_BODY]}>NYC only · 18+</Text>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 24, paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}>
+        <B3Card testID="native-group-invite-signed-out-card" style={{ maxWidth: 500, width: '100%', paddingVertical: 28, paddingHorizontal: 24 }}>
+          <B3Pill label="Group invite" tone="coral" />
+          <B3H1>You're invited to join a NYC roommate group</B3H1>
+          <B3Lead style={{ fontSize: 16, lineHeight: 25 }}>Team up to shortlist apartments, align on budget and neighborhoods, and message hosts together.</B3Lead>
+          {showError ? (
+            <View accessibilityRole="alert" style={{ backgroundColor: B3.tint, borderWidth: 1, borderColor: 'rgba(198,47,40,0.3)', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 }}>
+              <Text style={[{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: B3.link }, FONT_BODY]}>This invite code is invalid or expired. Ask your friend for a fresh group link.</Text>
+            </View>
+          ) : null}
+          <View style={{ gap: 6 }}>
+            <Text style={[{ fontSize: 14, fontWeight: '600', color: B3.ink }, FONT_BODY]}>Invite code</Text>
+            <TextInput
+              accessibilityLabel="Invite code"
+              value={code}
+              onChangeText={(v) => { setCode(v.toUpperCase()); setShowError(false); }}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              style={[{ width: '100%', height: 48, borderRadius: 12, borderWidth: 1, borderColor: showError ? B3.link : B3.inputBorder, backgroundColor: B3.surface, color: B3.ink, fontSize: 16, fontWeight: '700', letterSpacing: 0.96, paddingHorizontal: 14 }, FONT_BODY]}
+            />
+          </View>
+          <View style={{ gap: 10, marginTop: 4 }}>
+            <B3Button label="Create account to join group" full onPress={() => goAuth('signup')} />
+            <B3Button label="Log in to join" variant="outline" full onPress={() => goAuth('login')} />
+          </View>
+          <B3Sub style={{ textAlign: 'center' }}>Free to start for hosts and renters. NYC only · 18+.</B3Sub>
+        </B3Card>
+      </ScrollView>
+    </View>
+  );
+}
 
 export default function GroupInviteAcceptScreen() {
   const { theme } = useTheme();
@@ -141,6 +204,10 @@ export default function GroupInviteAcceptScreen() {
     navigation.goBack();
   };
 
+  if (!user && !loading) {
+    return <SignedOutGroupInvite initialCode={inviteCode} invalid={!!error && !!inviteCode} />;
+  }
+
   if (loading) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + 60 }]}>
@@ -152,12 +219,14 @@ export default function GroupInviteAcceptScreen() {
 
   if (error) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top + 60 }]}>
-        <Feather name="alert-circle" size={48} color="#EF4444" />
-        <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>Go Back</Text>
-        </Pressable>
+      <View style={{ flex: 1, backgroundColor: B3.canvas, paddingTop: insets.top + 24, paddingHorizontal: 16, justifyContent: 'center' }}>
+        <B3Card>
+          <B3Pill label="Group invite" tone="coral" />
+          <View accessibilityRole="alert" style={{ backgroundColor: B3.tint, borderWidth: 1, borderColor: 'rgba(198,47,40,0.3)', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 }}>
+            <Text style={[{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: B3.link }, FONT_BODY]}>{error}</Text>
+          </View>
+          <B3Button label="Go Back" variant="outline" full onPress={() => navigation.goBack()} />
+        </B3Card>
       </View>
     );
   }

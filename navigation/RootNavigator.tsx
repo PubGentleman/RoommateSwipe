@@ -1,3 +1,6 @@
+import { parseNativeDeepLink } from '../utils/nativeDeepLink';
+import { Linking } from 'react-native';
+import NativeGroupInviteAcceptScreen from '../screens/renter/GroupInviteAcceptScreen';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
@@ -278,6 +281,25 @@ const LegacyWebApplicationsRedirect: React.ComponentType<any> = () => {
   }, [navigation]);
   return <WebHostInquiriesScreen />;
 };
+
+function NativeWelcomeWithInvite(props: any) {
+  const { navigation } = props;
+  useEffect(() => {
+    let alive = true;
+    const open = (code: string | null | undefined) => {
+      if (alive && code) navigation.navigate('GroupInviteAccept', { inviteCode: code });
+    };
+    const first = setTimeout(() => {
+      AsyncStorage.getItem('pending_invite_code').then(open).catch(() => {});
+    }, 300);
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      const target = parseNativeDeepLink(url);
+      if (target?.kind === 'group_invite') open(target.code);
+    });
+    return () => { alive = false; clearTimeout(first); sub.remove(); };
+  }, [navigation]);
+  return <WelcomeHeroScreen {...props} />;
+}
 
 const signedOutScreen = (name: string, C: React.ComponentType<any>): React.ComponentType<any> =>
   isSignedOutPublicRoute(name) ? C : WebSignedOutGateScreen;
@@ -768,7 +790,8 @@ const RootNavigatorInner = () => {
           </>
         ) : null}
         {/* Option H1 (Dec 27 2026): native signed-out users land on the H1 welcome hero before Login. */}
-        {Platform.OS !== 'web' ? <Stack.Screen name="WelcomeHero" component={WelcomeHeroScreen} /> : null}
+        {Platform.OS !== 'web' ? <Stack.Screen name="WelcomeHero" component={NativeWelcomeWithInvite} /> : null}
+        {Platform.OS !== 'web' ? <Stack.Screen name={"GroupInviteAccept" as any} component={NativeGroupInviteAcceptScreen} /> : null}
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={nativeLegalScreenOptions('Terms of Service')} />
         <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={nativeLegalScreenOptions('Privacy Policy')} />
