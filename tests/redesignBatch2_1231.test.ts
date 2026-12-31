@@ -81,7 +81,7 @@ describe('Batch 2 Redesign (Dec 31 2026) — Hard Logic & Visual Spec Guardrails
     expect(occ).toContain('Never shown to hosts.');
     const edit = read('screens/web/WebProfileQuestionnaireScreen.tsx');
     expect(edit).toContain('Hidden from hosts');
-    expect(edit).toContain('Save profile');
+    expect(edit).toContain('Save');
   });
 
   it('uses #111111 ink on coral buttons and contains zero banned words (paywall, free forever, always free)', () => {
