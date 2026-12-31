@@ -1,3 +1,4 @@
+import { WebChatAttachmentButton, ChatUploadBubbles } from '../../../components/messages/WebChatAttachmentButton';
 import { ThreadListingMessage } from '../../../components/messages/ThreadListingPreview';
 import { openListing as openPreviewListing } from '../../../components/groupShare/GroupListingMessageCard';
 import { hasListingLink as hasListingLink, splitListingLinks } from '../../../utils/groupListingShare';
@@ -466,6 +467,7 @@ export default function WebAgentChatScreen() {
                     </View>
                   );
                 })}
+                <ChatUploadBubbles userId={user?.id} matchId={active} />
                 {typing.otherTyping ? <SharedThreadTyping name={displayNameOf(activeConv.participant, 'Someone')} /> : null}
                 {leftThreads[activeConv.matchId] === 'inquiry' ? <SystemRow text={MC.MSG_LEFT_ROW} /> : null}
               </ScrollView>
@@ -477,6 +479,14 @@ export default function WebAgentChatScreen() {
                 <NoticeBar text={MC.MSG_LEFT_COMPOSER} testID="chat-left-notice" />
               ) : (
               <SharedThreadComposer>
+                <WebChatAttachmentButton
+                  userId={user?.id}
+                  matchId={active}
+                  disabled={sending}
+                  onSent={(saved, tid) => {
+                    if (tid === active) setMessages((curr) => curr.some((m) => m.id === saved.id) ? curr : [...curr, saved as DBMessage]);
+                  }}
+                />
                 <SharedThreadInput
                   value={draft}
                   onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}

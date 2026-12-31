@@ -1,3 +1,4 @@
+import { ChatUploadBubbles } from '../../components/messages/WebChatAttachmentButton';
 import { SharedThread, SharedThreadHeader, SharedThreadBubble, SharedThreadComposer, SharedThreadInput, SharedThreadSendButton, SharedThreadSendIcon, SharedThreadReceiptText } from '../../components/messages/SharedThread';
 import { ThreadContextLines, dayDividerLabel, sameDay } from '../../components/messages/ThreadContextLines';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +16,6 @@ import { M3, MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, Confi
 import * as MC from '../../constants/messagesCopy';
 import { getLeaveCapabilities, leaveConversation } from '../../services/chatLeaveService';
 import { leaveInquiry, leaveGroup } from '../../services/groupService';
-import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
@@ -533,7 +533,6 @@ export default function WebChatScreen() {
           </View>
         ) : null}
 
-        {chatGroupId && !route?.params?.inquiryGroup ? <GroupChatShareBar onPress={() => setListingPickerOpen(true)} /> : null}
 
         <ScrollView
           ref={scrollRef}
@@ -667,6 +666,7 @@ export default function WebChatScreen() {
               </View>
             );
           })}
+          <ChatUploadBubbles userId={user?.id} matchId={matchId} groupId={chatGroupId} disabled={isBlocked} />
         </ScrollView>
 
         {isBlocked ? (
