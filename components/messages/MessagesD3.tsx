@@ -4,7 +4,7 @@ import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '
  * Shared by mobile web, desktop web, iOS and Android.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, Image, StyleSheet, Modal, Platform, Animated, Easing, AccessibilityInfo, useWindowDimensions } from 'react-native';
+import { View, ScrollView, Text, Pressable, Image, StyleSheet, Modal, Platform, Animated, Easing, AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { Feather } from '../VectorIcons';
 import {
   MSG_PI_A11Y, MSG_VERIFIED_A11Y, MSG_OPTIONS, MSG_CANCEL, MSG_LEAVING, MSG_LEAVE, MSG_ADD_LISTING,
@@ -255,7 +255,9 @@ export function FilterChips({ value, onChange, superCount }: { value: string; on
     { key: 'super', label: 'Super', star: true },
   ];
   return (
-    <View style={d.chips} accessibilityRole={'tablist' as any} accessibilityLabel="Filter conversations" testID="messages-filter-chips">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={d.chips}
+      accessibilityRole={'tablist' as any} accessibilityLabel="Filter conversations" testID="messages-filter-chips"
+      {...(Platform.OS === 'web' ? ({ role: 'tablist' } as any) : {})}>
       {chips.map((c) => {
         const on = value === c.key;
         return (
@@ -268,8 +270,8 @@ export function FilterChips({ value, onChange, superCount }: { value: string; on
             testID={'messages-filter-' + c.key}
             style={({ focused }: any) => [d.chip, on ? d.chipOn : null, focused ? d.focus : null]}
           >
-            {c.star ? <Text style={d.star}>★</Text> : null}
-            <Text style={[d.chipText, on ? d.chipTextOn : null]}>{c.label}</Text>
+            {c.star ? <Feather name="star" size={16} color="#C62F28" /> : null}
+            <Text numberOfLines={1} style={[d.chipText, on ? d.chipTextOn : null]}>{c.label}</Text>
             {c.star && superCount > 0 ? (
               <View style={[d.ubadge, on ? { backgroundColor: '#FFFFFF' } : null]}>
                 <Text style={[d.ubadgeText, on ? { color: M3.ink } : null]}>{superCount}</Text>
@@ -278,7 +280,7 @@ export function FilterChips({ value, onChange, superCount }: { value: string; on
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -469,8 +471,8 @@ const d = StyleSheet.create({
   typingLabel: { color: M3.secondary, fontSize: 14, fontFamily: BODY },
   ubadge: { minWidth: 24, height: 24, borderRadius: 999, backgroundColor: M3.coral, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   ubadgeText: { color: M3.ink, fontSize: 14, fontWeight: '800', fontFamily: BODY },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  chip: { minHeight: 44, borderRadius: 999, paddingHorizontal: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.chipBorder, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'nowrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  chip: { minHeight: 44, flexShrink: 0, borderRadius: 999, paddingHorizontal: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.chipBorder, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipOn: { backgroundColor: M3.ink, borderColor: M3.ink },
   chipText: { fontSize: 15, fontWeight: '600', color: M3.ink, fontFamily: BODY },
   chipTextOn: { color: '#FFFFFF' },
