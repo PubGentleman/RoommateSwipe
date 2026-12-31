@@ -27,6 +27,7 @@ import {
   subscribeToMessages,
   markMessagesAsRead,
   subscribeToMessageReads,
+  updateMessageMetadata,
 } from '../../services/messageService';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
 import { RENTER_PAYWALL_ENABLED } from '../../constants/renterPaywall';
