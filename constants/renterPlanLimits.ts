@@ -1,3 +1,5 @@
+import { BETA_MODE } from './betaConfig';
+
 export type RenterPlan = 'free' | 'plus' | 'elite';
 
 /**
@@ -13,7 +15,6 @@ const renterPrice = (cents: number) => '$' + (cents / 100).toFixed(2);
 
 /** Free beta access and disabled renter purchases use the existing switches, never the listed price. */
 export function isRenterBillingOff(): boolean {
-  const { BETA_MODE } = require('./betaConfig');
   return BETA_MODE || !RENTER_PAYMENTS_ENABLED || !RENTER_PAID_PLANS_ENABLED;
 }
 
@@ -159,7 +160,6 @@ export function normalizeRenterPlan(plan: string | null | undefined): RenterPlan
 }
 
 export function getRenterPlanLimits(plan: RenterPlan): RenterPlanLimits {
-  const { BETA_MODE } = require('./betaConfig');
   if (BETA_MODE) return { ...RENTER_PLAN_LIMITS.elite, plan, label: RENTER_PLAN_LIMITS[plan]?.label ?? 'Free', price: '$0 (Beta)' };
   return RENTER_PLAN_LIMITS[plan] ?? RENTER_PLAN_LIMITS.free;
 }
