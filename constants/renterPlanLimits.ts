@@ -6,7 +6,16 @@ export type RenterPlan = 'free' | 'plus' | 'elite';
  * so existing rows still load; nothing renter-facing can be bought (checkout rejects it).
  */
 export { RENTER_PAID_PLANS_ENABLED } from '../supabase/functions/_shared/pricing.ts';
-import { RENTER_PI_PER_DAY } from '../supabase/functions/_shared/pricing.ts';
+import { RENTER_PI_PER_DAY, RENTER_PAID_PLANS, RENTER_PAYMENTS_ENABLED, RENTER_PAID_PLANS_ENABLED } from '../supabase/functions/_shared/pricing.ts';
+
+// Listed prices only. Actual charging is controlled by the beta and billing switches below.
+const renterPrice = (cents: number) => '$' + (cents / 100).toFixed(2);
+
+/** Free beta access and disabled renter purchases use the existing switches, never the listed price. */
+export function isRenterBillingOff(): boolean {
+  const { BETA_MODE } = require('./betaConfig');
+  return BETA_MODE || !RENTER_PAYMENTS_ENABLED || !RENTER_PAID_PLANS_ENABLED;
+}
 
 export type AutoMatchPriority = 'standard' | 'priority' | 'highest';
 
@@ -77,7 +86,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
   plus: {
     plan: 'plus',
     label: 'Plus',
-    price: '$0 (not sold)',
+    price: renterPrice(RENTER_PAID_PLANS.renter_plus.monthlyCents),
     dailySwipes: 50,   // FINAL Plus / Elite split (Dec 14 2026 11:31 PM ET)
     maxGroups: 1,
     hasAdvancedFilters: false,
@@ -97,7 +106,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
     hasConflictDetection: false,
     hasCompatibilityBreakdown: false,
     canSeeContactInfo: true,
-    piMessagesPerDay: RENTER_PI_PER_DAY.plus,
+    piMessagesPerDay: RENTER_PAID_PLANS.renter_plus.piPerDay,
     piInsightLevel: 'highlights',
     hasPiDeckReranking: true,
     maxPendingAutoGroups: 2,
@@ -108,7 +117,7 @@ export const RENTER_PLAN_LIMITS: Record<RenterPlan, RenterPlanLimits> = {
   elite: {
     plan: 'elite',
     label: 'Elite',
-    price: '$0 (not sold)',
+    price: renterPrice(RENTER_PAID_PLANS.renter_elite.monthlyCents),
     dailySwipes: -1,
     maxGroups: -1,
     hasAdvancedFilters: true,

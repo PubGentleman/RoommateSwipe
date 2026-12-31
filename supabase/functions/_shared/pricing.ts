@@ -83,7 +83,9 @@ export const PLANS: Record<PlanId, PlanDef> = {
  * Renter payments stay off; legacy 'plus'/'elite' rows (beta grants, no money) keep their old caps until
  * they lapse. One copy here instead of four in the Edge Functions.
  */
-export const RENTER_PI_PER_DAY: Record<string, number> = { free: 5, basic: 5, renter_free: 5, plus: 50, elite: 200 };
+export const RENTER_PI_PER_DAY: Record<string, number> = { free: 5, basic: 5, renter_free: 5, plus: 25, elite: 200 };
+// Preserve existing access for Plus accounts while beta is on or renter billing is off.
+export const RENTER_PI_PLUS_UNBILLED_PER_DAY = 50;
 /**
  * Paid renter plans (Errol, Dec 14 2026 11:19 PM ET: "keep the old prices", Plus $14.99 / Elite $29.99 a month).
  * Kept OUT of PLANS on purpose: renter accounts still resolve to renter_free everywhere PLANS is used, and these are only
@@ -128,7 +130,11 @@ export function renterPaidPlanFor(raw: string | null | undefined): RenterPaidPla
 }
 
 export function renterPiDailyLimit(rawPlan: string | null | undefined): number {
-  return RENTER_PI_PER_DAY[(rawPlan ?? 'free').toLowerCase()] ?? 5;
+  const key = (rawPlan ?? 'free').toLowerCase();
+  if (key === 'plus' && (!RENTER_PAYMENTS_ENABLED || !RENTER_PAID_PLANS_ENABLED)) {
+    return RENTER_PI_PLUS_UNBILLED_PER_DAY;
+  }
+  return RENTER_PI_PER_DAY[key] ?? 5;
 }
 
 /**
