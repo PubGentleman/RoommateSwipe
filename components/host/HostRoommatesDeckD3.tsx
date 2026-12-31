@@ -1,3 +1,5 @@
+import { SuperStarIcon } from '../superMessage/SuperStarIcon';
+import { SUPER_BORDER_COLOR, SUPER_SENT_BG, SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
 import { HostRenterGender } from '../../components/HostRenterGender';
 import { BoostedBadge } from '../boost/BoostKit';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,7 +27,7 @@ import { getReceivedInterestCards, recordSwipeAction } from '../../services/disc
 import { sendInvite } from '../../services/inviteToApplyService';
 import { getHostRecommendations } from '../../services/piMatchingService';
 import { reorderWithPiFirst } from '../../utils/piReorder';
-import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { fetchLiveProfileBoostUserIds, fetchLiveProfileBoostExpiries, boostMsLeft } from '../../services/profileBoostService';
 import { placeBoostedFairly } from '../../utils/boostRotation';
 import { getShortlistedRenterIds, addToShortlist, removeFromShortlist } from '../../services/agentMatchmakerService';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
@@ -376,9 +378,10 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
   }, [selectedListing?.id, selectedListing?.listingType, selectedListing?.liveInAttested, selectedListing?.hostLivesIn, selectedListing?.liveInPrefSuspended, selectedListing?.sharedHomeGenderPref, allCards]);
   // CTO-66: live renter profile boosts (server-filtered: is_active AND expires_at > now()).
   const [liveBoostIds, setLiveBoostIds] = useState<Set<string>>(new Set());
+  const [liveBoostEnds, setLiveBoostEnds] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     let alive = true;
-    fetchLiveProfileBoostUserIds().then((ids) => { if (alive) setLiveBoostIds(ids); }).catch(() => {});
+    fetchLiveProfileBoostExpiries().then((m) => { if (alive) { setLiveBoostEnds(m); setLiveBoostIds(new Set(m.keys())); } }).catch(() => {});
     return () => { alive = false; };
   }, [allCards]);
 
@@ -831,7 +834,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
             {/* CTO-66: Boosted badge, bottom-left on host cards (spec 4). */}
             {liveBoostIds.has(String(currentCard.id)) ? (
               <View style={{ position: 'absolute', bottom: 12, left: 12, zIndex: 3 }} pointerEvents="none">
-                <BoostedBadge />
+                <BoostedBadge msLeft={boostMsLeft(liveBoostEnds.get(String(currentCard.id)))} />
               </View>
             ) : null}
 
@@ -1018,9 +1021,9 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
                   accessibilityRole="button"
                   accessibilityLabel={sentSuperIds.has(currentCard.id) ? 'Super sent to ' + currentCard.displayName : 'Super message ' + currentCard.displayName}
                   testID="host-deck-super-btn"
-                  style={[st.profileCircle, { borderColor: HOST_D3.coral, opacity: sentSuperIds.has(currentCard.id) ? 0.55 : 1 }]}
+                  style={[st.profileCircle, { borderColor: SUPER_BORDER_COLOR }, sentSuperIds.has(currentCard.id) ? { backgroundColor: SUPER_SENT_BG } : null]}
                 >
-                  <Feather name={sentSuperIds.has(currentCard.id) ? 'check' : 'star'} size={20} color={sentSuperIds.has(currentCard.id) ? '#5F6368' : HOST_D3.coral} />
+                  <SuperStarIcon size={20} filled={sentSuperIds.has(currentCard.id)} />
                 </Pressable>
                 <Text style={st.actionLabel}>{sentSuperIds.has(currentCard.id) ? 'Super sent' : 'Super'}</Text>
               </View>
@@ -1039,6 +1042,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
               <Text style={st.actionLabel}>Like</Text>
             </View>
           </View>
+          <Text testID="super-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', textAlign: 'center', marginTop: 8, paddingHorizontal: 16 }}>{SUPER_EXPLAINER}</Text>
 
           <View style={st.helperRow}>
             <Feather name="lock" size={14} color={HOST_D3.secondary} />

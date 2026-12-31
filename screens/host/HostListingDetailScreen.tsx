@@ -459,8 +459,10 @@ export function HostListingDetailScreen() {
         <Pressable
           style={[styles.quickAction, { borderColor: theme.border }]}
           onPress={() => navigation.navigate('ListingBoost', { listingId: property.id })}
+          accessibilityRole="button"
+          accessibilityLabel="Boost this listing"
         >
-          <Feather name="zap" size={16} color={palette.amber} />
+          <Feather name="trending-up" size={16} color={'#111111'} />
         </Pressable>
       </View>
 

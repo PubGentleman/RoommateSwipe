@@ -202,7 +202,7 @@ export const ListingPerformanceScreen = () => {
             {data.boostImpact && canSeeBoostImpact ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Feather name="zap" size={16} color={palette.amber} />
+                  <Feather name="trending-up" size={16} color={palette.amber} />
                   <Text style={styles.sectionTitle}>Boost Impact</Text>
                 </View>
                 <View style={styles.card}>
@@ -244,7 +244,7 @@ export const ListingPerformanceScreen = () => {
               style={styles.boostCta}
               onPress={() => navigation.navigate('ListingBoost', { listingId })}
             >
-              <Feather name="zap" size={16} color={theme.text} />
+              <Feather name="trending-up" size={16} color={theme.text} />
               <Text style={styles.boostCtaText}>Boost This Listing</Text>
             </Pressable>
 

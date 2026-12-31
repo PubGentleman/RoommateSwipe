@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../../../components/boost/BoostKit';
 import { Wave2D3Shadow } from '../../../components/Wave2D3Card';
 import React from 'react';
 import WebWalkScoreRow from '../../../components/web/WebWalkScoreRow';
@@ -113,14 +114,12 @@ export function ListingCard({
           <Text style={s.priceText}>${p.price?.toLocaleString()}<Text style={s.pricePeriod}>/mo</Text></Text>
         </View>
         {boosted ? (
-          <View style={s.boostedPill}>
-            <Feather name="zap" size={10} color={COLORS.amber} />
-            <Text style={s.boostedPillText}>Boosted</Text>
+          <View style={{ position: 'absolute', top: 12, right: 12 }} pointerEvents="none">
+            <BoostedBadge msLeft={p.listingBoost?.expiresAt ? new Date(p.listingBoost.expiresAt).getTime() - Date.now() : null} />
           </View>
         ) : featured ? (
-          <View style={[s.boostedPill, { backgroundColor: '#FFF1D6', borderColor: '#FFB000' }]}>
-            <Feather name="star" size={10} color={COLORS.gold} />
-            <Text style={[s.boostedPillText, { color: COLORS.gold }]}>Featured</Text>
+          <View style={[s.boostedPill, { backgroundColor: '#F2F3F5', borderColor: 'rgba(17,17,17,0.08)' }]}>
+            <Text style={[s.boostedPillText, { color: '#111111' }]}>Featured</Text>
           </View>
         ) : null}
       </Pressable>
@@ -283,8 +282,8 @@ export function ListingCard({
               </Pressable>
               {TOP_UPS_ENABLED ? (
                 <Pressable style={s.actGhost} onPress={() => go('WebListingBoost', { listingId: p.id })}>
-                  <Feather name="zap" size={11} color={COLORS.amber} />
-                  <Text style={[s.actGhostText, { color: COLORS.amber }]}>Boost</Text>
+                  <Feather name="trending-up" size={11} color={'#111111'} />
+                  <Text style={[s.actGhostText, { color: '#111111' }]}>Boost this listing</Text>
                 </Pressable>
               ) : null}
               {canFeature ? (

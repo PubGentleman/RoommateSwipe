@@ -1,3 +1,5 @@
+import { SuperStarIcon } from '../superMessage/SuperStarIcon';
+import { SUPER_BORDER_COLOR, SUPER_SENT_BG, SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
 import { HostRenterGender, HostGroupGenderList } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -895,9 +897,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
                   accessibilityRole="button"
                   accessibilityLabel={sentSuperGroupIds.has(currentGroup.id) ? 'Super sent to ' + currentGroup.name : 'Super message ' + currentGroup.name}
                   testID="host-groups-super-btn"
-                  style={[st.viewCircle, { borderColor: HOST_D3.coral, opacity: sentSuperGroupIds.has(currentGroup.id) ? 0.55 : 1 }]}
+                  style={[st.viewCircle, { borderColor: SUPER_BORDER_COLOR }, sentSuperGroupIds.has(currentGroup.id) ? { backgroundColor: SUPER_SENT_BG } : null]}
                 >
-                  <Feather name={sentSuperGroupIds.has(currentGroup.id) ? 'check' : 'star'} size={20} color={sentSuperGroupIds.has(currentGroup.id) ? '#5F6368' : HOST_D3.coral} />
+                  <SuperStarIcon size={20} filled={sentSuperGroupIds.has(currentGroup.id)} />
                 </Pressable>
                 <Text style={st.actionLabel}>{sentSuperGroupIds.has(currentGroup.id) ? 'Super sent' : 'Super'}</Text>
               </View>
@@ -915,6 +917,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
               <Text style={st.actionLabel}>Like</Text>
             </View>
           </View>
+          <Text testID="super-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', textAlign: 'center', marginTop: 8, paddingHorizontal: 16 }}>{SUPER_EXPLAINER}</Text>
 
           <View style={st.helperRow}>
             <Feather name="lock" size={14} color={HOST_D3.secondary} />

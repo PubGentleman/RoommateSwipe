@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../boost/BoostKit';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -36,6 +37,8 @@ export interface A1CardData extends SpotlightListing {
   noFee?: boolean | null;
   brokerFee?: number | null;
   boosted?: boolean;
+  /** Boost vs Super: expiry of the live listing boost, for the "Boosted · 2d left" pill. */
+  boostExpiresAt?: string | null;
   hostLivesIn?: boolean | null;
   liveInAttested?: boolean;
   liveInPrefSuspended?: boolean;
@@ -72,6 +75,7 @@ export function a1FromProperty(p: any, roomsPrice?: string | null): A1CardData {
     address: p.address, neighborhood: p.neighborhood, city: p.city, coordinates: p.coordinates, transitInfo: p.transitInfo,
     amenities: p.amenities, description: p.description, noFee: p.noFee ?? p.no_fee, brokerFee: p.brokerFee ?? p.broker_fee,
     boosted: !!(p.listingBoost?.isActive && new Date(p.listingBoost.expiresAt) > new Date()),
+    boostExpiresAt: p.listingBoost?.expiresAt ?? null,
     ...a1SharedHomeFromListing(p),
   };
 }
@@ -225,7 +229,11 @@ export function A1ApartmentCard({ data: d, desktop = false, isDark = false, save
             <View style={st.line3} testID="card-line-address">
               <BatchIcon name="pin" size={15} color={P.muted} />
               <Text style={[st.addr, { color: P.muted }]} numberOfLines={1}>{addr}</Text>
-              {d.boosted ? <Text style={[st.boost, { color: isDark ? '#FCD34D' : '#5A3A00' }]} numberOfLines={1} testID="card-boosted">BOOSTED</Text> : null}
+              {d.boosted ? <View testID="card-boosted"><BoostedBadge msLeft={d.boostExpiresAt ? new Date(d.boostExpiresAt).getTime() - Date.now() : null} /></View> : null}
+            </View>
+          ) : d.boosted ? (
+            <View style={st.line3} testID="card-line-address">
+              <View testID="card-boosted"><BoostedBadge msLeft={d.boostExpiresAt ? new Date(d.boostExpiresAt).getTime() - Date.now() : null} /></View>
             </View>
           ) : null}
           {!d.whole && formatSharedHomePreferenceChip({

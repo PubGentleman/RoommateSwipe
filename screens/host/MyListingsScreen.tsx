@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import { hasPassedIdCheck } from '../../constants/verification';
@@ -393,24 +394,13 @@ export const MyListingsScreen = () => {
             </Text>
           </View>
           {isListingBoosted(listing) ? (
-            <View style={[
-              styles.boostedPill,
-              listing.listingBoost?.includesFeaturedBadge
-                ? { backgroundColor: '#FFF1D6', borderColor: '#FFB000' }
-                : null,
-            ]}>
-              <Feather
-                name={listing.listingBoost?.includesFeaturedBadge ? 'star' : 'zap'}
-                size={12}
-                color={listing.listingBoost?.includesFeaturedBadge ? '#7A4B00' : palette.amberText}
-              />
-              <Text style={[
-                styles.boostedPillText,
-                listing.listingBoost?.includesFeaturedBadge ? { color: '#7A4B00' } : null,
-              ]}>
-                {listing.listingBoost?.includesFeaturedBadge ? 'Featured' : 'Boosted'}
-              </Text>
-            </View>
+            listing.listingBoost?.includesFeaturedBadge ? (
+              <View style={[styles.boostedPill, { backgroundColor: '#F2F3F5', borderColor: 'rgba(17,17,17,0.08)' }]}>
+                <Text style={[styles.boostedPillText, { color: '#111111' }]}>Featured</Text>
+              </View>
+            ) : (
+              <BoostedBadge msLeft={listing.listingBoost?.expiresAt ? new Date(listing.listingBoost.expiresAt).getTime() - Date.now() : null} />
+            )
           ) : null}
         </Pressable>
 

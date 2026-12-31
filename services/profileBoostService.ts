@@ -46,6 +46,33 @@ export async function fetchLiveProfileBoostUserIds(): Promise<Set<string>> {
   return new Set((data || []).map((r: any) => String(r.user_id)));
 }
 
+/**
+ * Boost vs Super: live profile boosts with their expiry, so decks and search can show
+ * the "Boosted · 18h left" pill to the people seeing the profile. Same filter as above.
+ */
+export async function fetchLiveProfileBoostExpiries(): Promise<Map<string, string>> {
+  const { data, error } = await supabase
+    .from('boosts')
+    .select('user_id, expires_at')
+    .eq('is_active', true)
+    .gt('expires_at', new Date().toISOString());
+  if (error) { console.warn('[profileBoost] live boosts query failed', error.message); return new Map(); }
+  const m = new Map<string, string>();
+  for (const r of (data || []) as any[]) {
+    const id = String(r.user_id);
+    const prev = m.get(id);
+    if (!prev || new Date(r.expires_at) > new Date(prev)) m.set(id, String(r.expires_at));
+  }
+  return m;
+}
+
+/** Milliseconds left on a live boost, or null when unknown. */
+export function boostMsLeft(expiresAt: string | null | undefined): number | null {
+  if (!expiresAt) return null;
+  const t = new Date(expiresAt).getTime();
+  return Number.isFinite(t) ? t - Date.now() : null;
+}
+
 /** Stable: live-boosted people first, keeping the incoming order inside each group. */
 export function orderLiveBoostedFirst<T>(items: T[], idOf: (item: T) => string, live: Set<string>): T[] {
   const boosted: T[] = []; const rest: T[] = [];

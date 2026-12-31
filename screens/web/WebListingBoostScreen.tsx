@@ -1,3 +1,5 @@
+import { BoostedBadge } from '../../components/boost/BoostKit';
+import { BOOST_EXPLAINER_LISTING } from '../../constants/boostVsSuperCopy';
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -168,7 +170,8 @@ export default function WebListingBoostScreen() {
   return (
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, maxWidth: 880, width: '100%', alignSelf: 'center' }}>
-        <H2>Boost listing</H2>
+        <H2>Boost this listing</H2>
+        <Text testID="listing-boost-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', marginTop: 6 }}>{BOOST_EXPLAINER_LISTING}</Text>
         <Sub>{listing?.title ? `${listing.title}${listing.neighborhood ? ` · ${listing.neighborhood}` : ''}` : 'Choose a boost to increase visibility'}</Sub>
 
         {error ? (
@@ -192,9 +195,9 @@ export default function WebListingBoostScreen() {
         ) : (
           <>
             {isBoostedNow ? (
-              <Card style={{ marginTop: 16, borderColor: C.primary, borderWidth: 2, backgroundColor: '#FFF7ED' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Feather name="zap" size={18} color={C.primary} />
+              <Card style={{ marginTop: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <BoostedBadge msLeft={boostedUntilMs - Date.now()} />
                   <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>This listing is boosted</Text>
                 </View>
                 <Text style={{ marginTop: 6, fontSize: 13, color: C.ink2 }}>{boostedRemainingLabel}</Text>

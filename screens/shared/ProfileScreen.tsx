@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { isSoloWholeApartmentMode } from '../../utils/wholeApartment';
 import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
@@ -706,14 +707,11 @@ export const ProfileScreen = () => {
           {isHost ? null : isPlaceSeeker() ? null : BETA_MODE && !monetization.profileBoostLive ? null : renterLimits.hasProfileBoost ? (
             <TouchableOpacity activeOpacity={0.7} onPress={handleBoostPress} style={styles.boostBtnWrap}>
               {boostIsActive ? (
-                <View style={styles.boostActiveBtn}>
-                  <Feather name="zap" size={14} color="#FFD700" />
-                  <Text style={styles.boostActiveBtnText}>Boosted — {boostTimeLabel}</Text>
-                </View>
+                <BoostedBadge msLeft={user?.boostData?.boostExpiresAt ? new Date(user.boostData.boostExpiresAt).getTime() - Date.now() : null} />
               ) : (
                 <View style={[styles.boostBtn, { backgroundColor: palette.coral }]}>
-                  <Feather name="zap" size={14} color="#111111" />
-                  <Text style={styles.boostBtnText}>Boost Profile</Text>
+                  <Feather name="trending-up" size={14} color="#111111" />
+                  <Text style={styles.boostBtnText}>Boost your profile</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -721,7 +719,7 @@ export const ProfileScreen = () => {
             <TouchableOpacity activeOpacity={0.7} onPress={() => navigateToSub('Plans')} style={styles.boostBtnWrap}>
               <View style={[styles.boostBtn, { backgroundColor: 'rgba(255,176,0,0.15)', borderWidth: 1, borderColor: 'rgba(255,176,0,0.3)' }]}>
                 <Feather name="lock" size={12} color={palette.amber} />
-                <Text style={[styles.boostBtnText, { color: palette.amber }]}>Boost Profile</Text>
+                <Text style={[styles.boostBtnText, { color: palette.amber }]}>Boost your profile</Text>
               </View>
             </TouchableOpacity>
           )}
@@ -1374,7 +1372,7 @@ export const ProfileScreen = () => {
                   onPress={() => (navigation.getParent?.() as any)?.navigate?.('Dashboard', { screen: 'Analytics' })}
                 />
                 <SettingsItem
-                  iconName="zap"
+                  iconName="trending-up"
                   iconColor={palette.coral}
                   iconBgColor="rgba(255,107,91,0.12)"
                   iconBorderColor="rgba(255,107,91,0.18)"
@@ -1571,7 +1569,7 @@ export const ProfileScreen = () => {
                   <>
                     <View style={styles.boostSheetHeader}>
                       <View style={styles.boostSheetIconWrap}>
-                        <Feather name="zap" size={28} color="#FFD700" />
+                        <Feather name="trending-up" size={28} color="#FFD700" />
                       </View>
                       <Text style={styles.boostSheetTitle}>Boost Already Active</Text>
                       <Text style={styles.boostSheetDesc}>{boostTimeLabel}</Text>
@@ -1592,9 +1590,9 @@ export const ProfileScreen = () => {
                   <>
                     <View style={styles.boostSheetHeader}>
                       <View style={styles.boostSheetIconWrap}>
-                        <Feather name="zap" size={28} color={palette.coral} />
+                        <Feather name="trending-up" size={28} color={palette.coral} />
                       </View>
-                      <Text style={styles.boostSheetTitle}>Boost Your Profile</Text>
+                      <Text style={styles.boostSheetTitle}>Boost your profile</Text>
                       <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks</Text>
                     </View>
                     <View style={{ marginBottom: 16 }}>
@@ -1648,9 +1646,9 @@ export const ProfileScreen = () => {
                   <>
                     <View style={styles.boostSheetHeader}>
                       <View style={styles.boostSheetIconWrap}>
-                        <Feather name="zap" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
+                        <Feather name="trending-up" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
                       </View>
-                      <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost Your Profile — Free with Elite' : 'Free Boost Used'}</Text>
+                      <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost your profile — Free with Elite' : 'Free Boost Used'}</Text>
                       <Text style={styles.boostSheetDesc}>
                         {hasFree
                           ? `Your profile appears near the top of swipe decks for ${duration} hours`
@@ -1718,9 +1716,9 @@ export const ProfileScreen = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={[styles.boostSheetIconWrap, { backgroundColor: 'rgba(255,215,0,0.15)' }]}>
-                      <Feather name="zap" size={28} color="#FFD700" />
+                      <Feather name="trending-up" size={28} color="#FFD700" />
                     </View>
-                    <Text style={styles.boostSheetTitle}>Boost Your Profile — Unlimited with Elite</Text>
+                    <Text style={styles.boostSheetTitle}>Boost your profile — Unlimited with Elite</Text>
                     <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks for {duration} hours</Text>
                   </View>
                   <Pressable

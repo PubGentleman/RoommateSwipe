@@ -143,7 +143,7 @@ export const TIER_INFO: Record<ProfileTier, {
   platinum: {
     label: 'Platinum',
     color: '#5B6470',
-    icon: 'zap',
+    icon: 'trending-up',
     description: 'Full access: cold messages, auto-match, boosts',
   },
 };

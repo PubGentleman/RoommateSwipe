@@ -207,7 +207,7 @@ export const BoostManagementScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Active Boosts</Text>
           <View style={styles.emptyCard}>
-            <Feather name="zap" size={28} color={theme.textSecondary} />
+            <Feather name="trending-up" size={28} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No active boosts</Text>
             <Text style={styles.emptySubtext}>Boost a listing to get more visibility</Text>
           </View>
@@ -227,7 +227,7 @@ export const BoostManagementScreen = () => {
           return (
             <View key={boost.id} style={[styles.activeBoostCard, { borderColor: color + '30' }]}>
               <View style={styles.activeBoostHeader}>
-                <Feather name="zap" size={16} color={color} />
+                <Feather name="trending-up" size={16} color={color} />
                 <Text style={styles.activeBoostTitle} numberOfLines={1}>
                   {boost.listing_title || 'Listing'}
                 </Text>
@@ -250,7 +250,7 @@ export const BoostManagementScreen = () => {
     if (!summary || summary.totalBoosts === 0) return null;
 
     const stats = [
-      { label: 'Total Boosts', value: `${summary.totalBoosts}`, icon: 'zap' as const },
+      { label: 'Total Boosts', value: `${summary.totalBoosts}`, icon: 'trending-up' as const },
       { label: 'Avg View Lift', value: `+${summary.avgLiftPercentage}%`, icon: 'trending-up' as const, color: GREEN },
       { label: 'Avg Views/Boost', value: `${summary.avgViewsPerBoost}`, icon: 'eye' as const },
       { label: 'Avg Inquiries/Boost', value: `${summary.avgInquiriesPerBoost}`, icon: 'message-circle' as const },
