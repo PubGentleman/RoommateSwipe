@@ -17,7 +17,7 @@ import { HostTourAvailabilityEditor, HostTourCalendar } from '../tours/HostTourT
 import TourCalendarActions, { tourCalendarInputFromInquiry } from '../tours/TourCalendarActions';
 
 export default function HostApartmentInquiries({
-  p, onOpenChat, confirm, listingId, onCount, hasOtherInquiries = false,
+  p, onOpenChat, confirm, listingId, onCount, hasOtherInquiries = false, hideTours = false,
 }: {
   p: Palette;
   onOpenChat: (matchId: string, otherId: string, otherName: string) => void;
@@ -27,6 +27,8 @@ export default function HostApartmentInquiries({
   onCount?: (open: number) => void;
   /** Suppress the empty-state hint when room/listing inquiry cards are shown below. */
   hasOtherInquiries?: boolean;
+  /** Batch 6 host inbox: no tour or showing UI. */
+  hideTours?: boolean;
 }) {
   const [rows, setRows] = useState<ApartmentInquiry[]>([]);
   const [available, setAvailable] = useState(true);
@@ -51,7 +53,8 @@ export default function HostApartmentInquiries({
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const scoped = listingId ? rows.filter((r) => r.listingId === listingId) : rows;
+  const visibleRows = hideTours ? rows.filter((r) => r.kind !== 'tour') : rows;
+  const scoped = listingId ? visibleRows.filter((r) => r.listingId === listingId) : visibleRows;
   const open = sortInquiriesBestFit(scoped.filter((r) => isOpenInquiry(r.status)));
   const past = scoped.filter((r) => !isOpenInquiry(r.status));
   useEffect(() => { onCount?.(open.length); }, [open.length]);
@@ -65,8 +68,9 @@ export default function HostApartmentInquiries({
     finally { setBusy(null); }
   };
 
-  if (loading) return <ActivityIndicator style={{ marginVertical: 16 }} color={p.primary} />;
+  if (loading) return hideTours ? null : <ActivityIndicator style={{ marginVertical: 16 }} color={p.primary} />;
   if (!available) return null;
+  if (hideTours && !error && open.length === 0 && past.length === 0) return null;
 
   const renderRow = (r: ApartmentInquiry) => {
     const shared = sharedSummaryLines(r.shared);
@@ -89,13 +93,13 @@ export default function HostApartmentInquiries({
           {r.note ? <Text style={{ color: p.ink2, fontSize: 13, fontStyle: 'italic' }}>“{r.note}”</Text> : null}
         </View>
 
-        {r.status === 'tour_scheduled' && r.tourTime ? (
+        {!hideTours && r.status === 'tour_scheduled' && r.tourTime ? (
           <View style={{ gap: 6 }}>
             <Text style={{ color: p.success, fontWeight: '700' }}>Confirmed tour: {fmtTourTime(r.tourTime)}</Text>
             <TourCalendarActions p={p} role="host" autoSync={false} tour={tourCalendarInputFromInquiry(r)} />
           </View>
         ) : null}
-        {r.status === 'tour_proposed' && r.hostProposedTime ? <Hint p={p}>You suggested {fmtTourTime(r.hostProposedTime)}. Waiting for {r.otherName}.</Hint> : null}
+        {!hideTours && r.status === 'tour_proposed' && r.hostProposedTime ? <Hint p={p}>You suggested {fmtTourTime(r.hostProposedTime)}. Waiting for {r.otherName}.</Hint> : null}
 
         {openRow && r.kind === 'tour' && r.status !== 'tour_scheduled' && r.status !== 'tour_proposed' ? (
           <View style={{ gap: 6 }}>
@@ -108,7 +112,7 @@ export default function HostApartmentInquiries({
           </View>
         ) : null}
 
-        {openRow && r.status !== 'tour_scheduled' ? (
+        {!hideTours && openRow && r.status !== 'tour_scheduled' ? (
           <View style={{ gap: 6 }}>
             <Hint p={p}>{r.kind === 'tour' ? 'Or counter-propose another time:' : 'Or counter-propose a tour time:'}</Hint>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -141,10 +145,10 @@ export default function HostApartmentInquiries({
 
   return (
     <View style={{ gap: 12 }} testID="host-apartment-inquiries">
-      <HostTourCalendar p={p} />
-      <HostTourAvailabilityEditor p={p} />
+      {!hideTours ? <><HostTourCalendar p={p} />
+      <HostTourAvailabilityEditor p={p} /></> : null}
       {error ? <Text style={{ color: p.danger }}>{error}</Text> : null}
-      {open.length === 0 && !hasOtherInquiries ? <Hint p={p}>No whole-apartment tour requests or inquiries right now.</Hint> : open.map(renderRow)}
+      {!hideTours && open.length === 0 && !hasOtherInquiries ? <Hint p={p}>No whole-apartment tour requests or inquiries right now.</Hint> : open.map(renderRow)}
       {past.length ? (
         <View style={{ gap: 10 }}>
           <Btn p={p} small kind="ghost" label={showPast ? `Hide past (${past.length})` : `Show past (${past.length})`} onPress={() => setShowPast(!showPast)} />
