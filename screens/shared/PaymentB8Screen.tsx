@@ -5,10 +5,16 @@ import { BETA_MODE } from '../../constants/betaConfig';
 import WebPaymentCheckoutScreen from '../web/WebPaymentCheckoutScreen';
 import { B8Page, B8Card, B8Notice, B8Button, B8Text, BETA_LINE } from '../../components/batch8/b8ui';
 
+function NativePostBetaPayment() {
+  // Loaded only after beta on native; avoids a cycle through WebPaymentScreen.
+  const { PaymentScreen } = require('./PaymentScreen');
+  return <PaymentScreen />;
+}
+
 /** S19 Payment. During beta purchases are off and Legal's line is shown; after beta the existing checkout runs. */
 export default function PaymentB8Screen(props: any) {
   const navigation = useNavigation<any>();
-  if (!BETA_MODE) return <WebPaymentCheckoutScreen {...props} />;
+  if (!BETA_MODE) return Platform.OS === 'web' ? <WebPaymentCheckoutScreen {...props} /> : <NativePostBetaPayment />;
   const go = (web: string, native: string) => { try { navigation.navigate((Platform.OS === 'web' ? web : native) as any); } catch { /* no-op */ } };
   return (
     <B8Page title="Payment" testID="payment-beta">
