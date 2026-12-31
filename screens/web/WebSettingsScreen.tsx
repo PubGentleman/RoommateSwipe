@@ -653,12 +653,15 @@ export function D3SettingsCards({
             <OfferGiftLine audience={isHost ? 'host' : 'renter'} />
           </View>
           <View style={s.planActions}>
-            <D3Button
-              label="Manage subscription"
-              variant="outline"
+            <Pressable
+              accessibilityRole="link"
+              // Batch 8 is not merged here; use the current subscription management routes.
               onPress={() => onNavigate(isHost ? 'WebHostSubscription' : 'WebManageSubscription', isHost ? 'HostSubscription' : 'ManageSubscription')}
               testID="settings-manage-subscription"
-            />
+              style={({ focused }: any) => [s.linkActionBtn, { justifyContent: 'center' }, focused && focusRingWeb]}
+            >
+              <Text style={s.linkActionText}>Manage subscription</Text>
+            </Pressable>
             <D3Button
               label="Billing history"
               variant="outline"

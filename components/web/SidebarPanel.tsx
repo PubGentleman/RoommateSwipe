@@ -339,7 +339,9 @@ function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; o
         </View>
       ) : (
         <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>
+          {['WebProfile', 'Profile', 'ProfileMain'].includes(activeKey) ? null : (
+            <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>
+          )}
         </View>
       )}
       <WebPiButton onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* no-op */ } }} />

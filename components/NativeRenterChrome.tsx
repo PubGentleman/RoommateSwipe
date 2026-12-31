@@ -140,9 +140,11 @@ function NativeRenterTopBar() {
         <NativeRoomsSearch />
       ) : (
         <View style={ns.titleWrap}>
-          <Text style={[ns.title, { color: isDark ? theme.text : '#111111' }]} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">
-            {TITLES[routeName] || routeName}
-          </Text>
+          {routeName === 'Profile' || routeName === 'ProfileMain' ? null : (
+            <Text style={[ns.title, { color: isDark ? theme.text : '#111111' }]} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">
+              {TITLES[routeName] || routeName}
+            </Text>
+          )}
         </View>
       )}
       <NativePiButton />
