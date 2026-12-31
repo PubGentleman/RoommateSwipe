@@ -109,8 +109,7 @@ export function HostToRenterQuickSetupModal({
         lease_flexible: flexible,
       });
       await setMyHostSetup({ role: 'renter' });
-      const nextStep: AllowedOnboardingStep = 'complete';
-      await updateUser(userId, { onboarding_step: nextStep });
+      await updateUser(userId, { onboarding_step: 'complete' });
       await onCompleted();
     } catch (e: any) {
       setError(e?.message || 'Could not save your renter setup. Please try again.');
