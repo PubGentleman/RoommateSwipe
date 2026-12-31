@@ -15,7 +15,7 @@ export function isAppleManaged(authUser: { app_metadata?: { provider?: string; p
 
 export function emailRowSubtitle(email: string | null | undefined, verified: boolean): string {
   if (!email) return 'No email on this account';
-  return email + (verified ? ' · Verified' : ' · Not verified');
+  return email + (verified ? ' · Confirmed' : ' · Not confirmed');
 }
 
 export const EMAIL_COPY = {

@@ -116,4 +116,15 @@ describe('Batch 1 D3 Redesign (CTO-255)', () => {
     expect(read('screens/web/WebProfileScreen.tsx')).toContain('<ProfileMenu />');
     expect(read('screens/shared/D3NativeProfileScreen.tsx')).toContain('<ProfileMenu />');
   });
+  it('Designer profile rulings: confirmed email, no mobile profile title, outlined Edit profile, subscription link', () => {
+    const view = read('components/profile/D3ProfileAndSettingsView.tsx');
+    expect(view).toMatch(/label="Edit profile"\s+variant="outline"/);
+    const settings = read('screens/web/WebSettingsScreen.tsx');
+    expect(settings).toMatch(/<Pressable\s+accessibilityRole="link"[\s\S]{0,600}testID="settings-manage-subscription"/);
+    expect(settings).toContain("'WebManageSubscription'");
+    expect(settings).toContain("'ManageSubscription'");
+    expect(read('utils/emailSettings.ts')).toContain("' · Confirmed'");
+    expect(read('components/web/SidebarPanel.tsx')).toContain("['WebProfile', 'Profile', 'ProfileMain'].includes(activeKey) ? null");
+    expect(read('components/NativeRenterChrome.tsx')).toContain("routeName === 'Profile' || routeName === 'ProfileMain' ? null");
+  });
 });

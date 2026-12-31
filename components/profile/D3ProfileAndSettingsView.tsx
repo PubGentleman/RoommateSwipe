@@ -143,6 +143,7 @@ export function D3ProfileAndSettingsView({
       <View style={s.headerCtas}>
         <D3Button
           label="Edit profile"
+          variant="outline"
           onPress={() => onNavigate('WebProfileQuestionnaire', 'ProfileQuestionnaire')}
           testID="profile-edit-cta"
         />

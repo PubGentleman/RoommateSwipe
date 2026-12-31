@@ -59,8 +59,8 @@ describe('account email area', () => {
     expect(changeEmailError('new@b.co', 'a@b.co')).toBeNull();
   });
   it('subtitle shows the account email and status', () => {
-    expect(emailRowSubtitle('a@b.co', true)).toBe('a@b.co · Verified');
-    expect(emailRowSubtitle('a@b.co', false)).toBe('a@b.co · Not verified');
+    expect(emailRowSubtitle('a@b.co', true)).toBe('a@b.co · Confirmed');
+    expect(emailRowSubtitle('a@b.co', false)).toBe('a@b.co · Not confirmed');
     expect(emailRowSubtitle(null, false)).toBe('No email on this account');
   });
   it('apple accounts are managed by Apple', () => {
