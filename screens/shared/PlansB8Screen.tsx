@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { SuperMessagePackPreviewLink } from '../../components/superMessage/SuperMessagePackPreview';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -21,7 +22,7 @@ function hostCards(type: 'host' | 'agent' | 'company', currentId: string | null)
     const weekly = weeklyAllowanceForPlan(type, d.id);
     const lines = [
       d.listings === -1 ? 'Unlimited active listings' : d.listings + ' active listing' + (d.listings === 1 ? '' : 's'),
-      (d.claimsPerMonth === -1 ? 'Unlimited' : String(d.claimsPerMonth)) + ' claims a month' + (d.id === 'host_business' ? ' (fair use)' : ''),
+      (d.claimsPerMonth === -1 ? 'Unlimited claims' : String(d.claimsPerMonth) + (d.claimsPerMonth === 1 ? ' claim' : ' claims')) + ' a month' + (d.id === 'host_business' ? ' (fair use)' : ''),
       weekly === 0 ? 'Super messages free during beta (' + SUPER_MESSAGE_DAILY_LIMIT + '/day)' : weekly + ' Super messages a week after beta',
     ];
     if (d.activeGroups !== 0) lines.push(nOrU(d.activeGroups) + ' active group' + (d.activeGroups === 1 ? '' : 's'));
@@ -139,6 +140,9 @@ export default function PlansB8Screen() {
       {tab === 'host' ? (
         <B8Button label="Host plan comparison" onPress={() => { try { navigation.navigate((Platform.OS === 'web' ? 'WebPlanComparison' : 'PlanComparison') as never); } catch { /* */ } }} testID="plans-host-compare" style={{ alignSelf: 'flex-start' }} />
       ) : null}
+      <B8Card title="Super message packs" testID="plans-super-packs">
+        <SuperMessagePackPreviewLink />
+      </B8Card>
       <B8Button label={busy ? 'Loading…' : inOnboarding ? 'Continue to Rhome' : 'Manage subscription'} variant={inOnboarding ? 'coral' : 'outline'} onPress={onContinue} testID="plans-continue" style={{ alignSelf: 'flex-start' }} />
     </B8Page>
   );
