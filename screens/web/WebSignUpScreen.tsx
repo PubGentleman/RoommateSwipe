@@ -13,7 +13,7 @@ import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { savePendingSocialSignup } from '../../utils/pendingSocialSignup';
 import { formatAuthErrorMessage, SIGNUP_BUSY_MESSAGE } from '../../utils/authErrorMessage';
-import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, type NameFieldErrors } from '../../utils/signupValidation';
+import { validateSignup, latestAdultBirthday, nameFieldErrors, joinNameParts, cleanNamePart, NAME_PART_MAX_CHARS, birthdayProblem, isValidEmailFormat, isDisposableEmail, isReservedTestEmail, type NameFieldErrors } from '../../utils/signupValidation';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -77,19 +77,27 @@ export default function WebSignUpScreen({ onBackToLogin }: { onBackToLogin?: () 
   const [busy, setBusy] = React.useState(false);
   const [existingAccount, setExistingAccount] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [emailFieldError, setEmailFieldError] = React.useState<string | null>(null);
+  const [birthdayFieldError, setBirthdayFieldError] = React.useState<string | null>(null);
+  const [passwordFieldError, setPasswordFieldError] = React.useState<string | null>(null);
 
   const onContinue = async () => {
     const fieldErrors = nameFieldErrors(firstName, lastName);
     setNameErrors(fieldErrors);
-    const problem = validateSignup({ firstName, lastName, email, password, birthday });
     setFormError(null);
     setExistingAccount(false);
     const smsProblem = signupSmsPhoneProblem();
+    let emailProblem: string | null = null;
+    if (!isValidEmailFormat(email.trim())) emailProblem = 'Enter a valid email address';
+    else if (isDisposableEmail(email)) emailProblem = 'Please use a permanent email address — disposable email domains are not allowed';
+    else if (isReservedTestEmail(email)) emailProblem = 'Please use a real email address you can receive mail at';
+    const birthdayProblemText = birthdayProblem(birthday);
+    const passwordProblem = password.length < 8 ? 'Password must be at least 8 characters' : null;
+    setEmailFieldError(emailProblem);
+    setBirthdayFieldError(birthdayProblemText);
+    setPasswordFieldError(passwordProblem);
     if (smsProblem) { setFormError(smsProblem); return; }
-    if (problem) {
-      if (!fieldErrors.firstName && !fieldErrors.lastName) setFormError(problem);
-      return;
-    }
+    if (fieldErrors.firstName || fieldErrors.lastName || emailProblem || birthdayProblemText || passwordProblem) return;
     setBusy(true);
     try {
       const isHost = role === 'host';
@@ -185,7 +193,7 @@ export default function WebSignUpScreen({ onBackToLogin }: { onBackToLogin?: () 
           <Text style={[s.lbl, FONT_SANS]}>Email address</Text>
           <TextInput
             value={email}
-            onChangeText={(v) => { setEmail(v); if (formError) setFormError(null); if (existingAccount) setExistingAccount(false); }}
+            onChangeText={(v) => { setEmail(v); if (formError) setFormError(null); if (emailFieldError) setEmailFieldError(null); if (existingAccount) setExistingAccount(false); }}
             placeholder="you@example.com"
             placeholderTextColor={D3B2.ink2}
             autoCapitalize="none"
@@ -193,9 +201,10 @@ export default function WebSignUpScreen({ onBackToLogin }: { onBackToLogin?: () 
             keyboardType="email-address"
             accessibilityLabel="Email address"
             editable={!busy}
-            style={[s.input, FONT_SANS, dimStyle]}
+            style={[s.input, FONT_SANS, emailFieldError ? s.inputError : null, dimStyle]}
             testID="signup-email"
           />
+          {emailFieldError ? <Text style={s.err} accessibilityRole="alert">{emailFieldError}</Text> : null}
         </View>
 
         <View style={s.field}>
@@ -238,7 +247,7 @@ export default function WebSignUpScreen({ onBackToLogin }: { onBackToLogin?: () 
               testID="signup-birthday"
             />
           )}
-          <Text style={[s.sub, FONT_SANS]}>You must be 18 or older to create an account.</Text>
+          {birthdayFieldError ? <Text style={s.err} accessibilityRole="alert" testID="signup-birthday-error">{birthdayFieldError}</Text> : <Text style={[s.sub, FONT_SANS]}>You must be 18 or older to create an account.</Text>}
         </View>
 
         <View style={s.field}>
@@ -246,7 +255,7 @@ export default function WebSignUpScreen({ onBackToLogin }: { onBackToLogin?: () 
           <View style={s.pwWrap}>
             <TextInput
               value={password}
-              onChangeText={(v) => { setPassword(v); if (formError) setFormError(null); }}
+              onChangeText={(v) => { setPassword(v); if (formError) setFormError(null); if (passwordFieldError) setPasswordFieldError(null); }}
               placeholder="At least 8 characters"
               placeholderTextColor={D3B2.ink2}
               secureTextEntry={!showPassword}
@@ -266,7 +275,7 @@ export default function WebSignUpScreen({ onBackToLogin }: { onBackToLogin?: () 
               <Feather name={showPassword ? 'eye' : 'eye-off'} size={18} color={D3B2.ink2} />
             </Pressable>
           </View>
-          <Text style={[s.sub, FONT_SANS]} testID="signup-password-rules">At least 8 characters.</Text>
+          {passwordFieldError ? <Text style={s.err} accessibilityRole="alert" testID="signup-password-error">{passwordFieldError}</Text> : <Text style={[s.sub, FONT_SANS]} testID="signup-password-rules">At least 8 characters.</Text>}
         </View>
 
         <View style={{ gap: 8 }}>

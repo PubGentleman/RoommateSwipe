@@ -41,6 +41,12 @@ export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } =
   const [showPassword, setShowPassword] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [rateWait, setRateWait] = React.useState(0);
+  React.useEffect(() => {
+    if (rateWait <= 0) return;
+    const t = setTimeout(() => setRateWait((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [rateWait]);
   const [deletedNotice, setDeletedNotice] = React.useState<string | null>(() => {
     const fromParam = route?.params?.deletedNotice;
     if (typeof fromParam === 'string' && fromParam.trim()) return fromParam;
@@ -78,7 +84,13 @@ export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } =
     try {
       await login(trimmedEmail, password);
     } catch (e: any) {
-      setErrorMsg(isInvalidLoginError(e) ? INVALID_LOGIN_MESSAGE : (e?.message || 'Invalid email or password.'));
+      const message = isInvalidLoginError(e) ? INVALID_LOGIN_MESSAGE : (e?.message || 'Invalid email or password.');
+      setErrorMsg(message);
+      const retry = typeof e?.retryAfter === 'number' ? e.retryAfter : typeof e?.retry_after === 'number' ? e.retry_after : null;
+      const fromText = /(?:after|in)\s+(\d+)\s*(seconds?|secs?)/i.exec(String(e?.message || ''));
+      const seconds = retry && retry > 0 ? Math.ceil(retry) : fromText ? Number(fromText[1]) : 0;
+      if (seconds > 0 && /rate|too many/i.test(String(e?.message || message))) setRateWait(seconds);
+      else setRateWait(0);
     } finally {
       setBusy(false);
     }
@@ -226,7 +238,7 @@ export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } =
 
         {errorMsg ? (
           <View style={s.errBanner} accessibilityRole="alert" testID="login-error">
-            <Text style={[s.errText, FONT_SANS]}>{errorMsg}</Text>
+            <Text style={[s.errText, FONT_SANS]}>{errorMsg}{rateWait > 0 ? ` Try again in ${rateWait}s.` : ''}</Text>
           </View>
         ) : null}
 
@@ -234,7 +246,7 @@ export default function WebLoginScreen({ onSignUp }: { onSignUp?: () => void } =
           title="Log in"
           loadingTitle="Logging in…"
           loading={busy}
-          disabled={busy}
+          disabled={busy || rateWait > 0}
           onPress={onLogin}
           testID="login-submit"
         />
