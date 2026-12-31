@@ -2,6 +2,7 @@
 import React from 'react';
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
 import { BOOST_COPY } from '../../constants/boostDraftStrings';
+import { BOOST_EXPLAINER_PROFILE, EXPLAINER_COLOR } from '../../constants/boostVsSuperCopy';
 import { BBtn, T, BODY, DISPLAY, useBoostLayout } from './BoostKit';
 
 export function BoostConfirmSheet({
@@ -19,6 +20,7 @@ export function BoostConfirmSheet({
         >
           {!desktop ? <View style={s.handle} /> : null}
           <Text accessibilityRole="header" style={[DISPLAY, s.title]}>{BOOST_COPY.confirmTitle}</Text>
+          <Text testID="boost-confirm-explainer" style={[BODY, { fontSize: 14, lineHeight: 20, color: EXPLAINER_COLOR, marginTop: 8 }]}>{BOOST_EXPLAINER_PROFILE}</Text>
           <Text style={[BODY, s.body]}>{BOOST_COPY.confirmBody}</Text>
           <Text style={[BODY, s.second]}>{earned ? BOOST_COPY.confirmEarned : BOOST_COPY.confirmFree}</Text>
           <View style={[s.btns, desktop && s.btnsRow]}>

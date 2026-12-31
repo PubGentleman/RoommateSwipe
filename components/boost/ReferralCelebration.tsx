@@ -9,7 +9,8 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfileBoostStatus, getMyReferralsOverview } from '../../services/profileBoostGrantsService';
 import { CELEBRATE_COPY } from '../../constants/boostDraftStrings';
-import { BBtn, BoltTile, BODY, DISPLAY, T } from './BoostKit';
+import { BOOST_EXPLAINER_PROFILE, EXPLAINER_COLOR } from '../../constants/boostVsSuperCopy';
+import { BBtn, BoostTile, BODY, DISPLAY, T } from './BoostKit';
 import { BOOST_ROUTES, goTo } from './boostNav';
 
 type Cele = { role: 'inviter' | 'friend'; name: string | null; key: string };
@@ -59,9 +60,10 @@ export function ReferralCelebration({ toastOnly, onToast }: { toastOnly?: boolea
           {CONFETTI.map((p, i) => (
             <View key={i} pointerEvents="none" style={{ position: 'absolute', top: p.top, left: p.left, width: 8, height: 8, backgroundColor: p.c, transform: [{ rotate: p.r }] }} />
           ))}
-          <BoltTile size={72} radius={22} bolt={38} />
+          <BoostTile size={72} radius={12} icon={36} />
           <Text accessibilityRole="header" style={[DISPLAY, s.title]}>{title}</Text>
           <Text style={[BODY, s.body]}>{body}</Text>
+          <Text testID="boost-celebrate-explainer" style={[BODY, { fontSize: 14, lineHeight: 20, color: EXPLAINER_COLOR, marginTop: 8, textAlign: 'center' }]}>{BOOST_EXPLAINER_PROFILE}</Text>
           <View style={{ gap: 10, marginTop: 20, alignSelf: 'stretch' }}>
             <BBtn label={CELEBRATE_COPY.seeBoosts} onPress={() => { setCele(null); goTo(navigation, BOOST_ROUTES.boost); }} />
             <BBtn label={CELEBRATE_COPY.close} kind="outline" onPress={() => setCele(null)} />

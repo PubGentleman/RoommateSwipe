@@ -4,7 +4,8 @@
  */
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Polyline } from 'react-native-svg';
+import { BOOSTED_LABEL, boostedPillFromMs, boostedPillLabel } from '../../constants/boostVsSuperCopy';
 import { BOOST_COPY } from '../../constants/boostDraftStrings';
 
 export const T = {
@@ -42,10 +43,12 @@ export const cardShadow: ViewStyle = web
   ? ({ boxShadow: '0 1px 2px rgba(17,17,17,.04), 0 6px 18px rgba(17,17,17,.06)' } as any)
   : { shadowColor: '#111111', shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 2 };
 
-export function Bolt({ size = 24, color = T.ink }: { size?: number; color?: string }) {
+/** Feather trending-up (spec section 2): 24x24 viewBox, stroke 2, round caps and joins. Boost never uses lightning or a star. */
+export function TrendUp({ size = 24, color = T.ink }: { size?: number; color?: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <Path d="M13.2 2.5 4.8 13.4h5.9l-1.1 8.1 8.6-11.2h-6z" fill={color} stroke={color} strokeWidth={1.2} strokeLinejoin="round" />
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <Polyline points="23 6 13.5 15.5 8.5 10.5 1 18" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Polyline points="17 6 23 6 23 12" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -58,10 +61,11 @@ export function Check({ size = 16, color = T.ink }: { size?: number; color?: str
   );
 }
 
-export function BoltTile({ size = 44, radius = 14, bolt = 24 }: { size?: number; radius?: number; bolt?: number }) {
+/** Ink Boost tile (spec section 2): 44px square, 12px radius, #111111, white trending-up. */
+export function BoostTile({ size = 44, radius = 12, icon }: { size?: number; radius?: number; icon?: number }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: T.coral, alignItems: 'center', justifyContent: 'center' }}>
-      <Bolt size={bolt} />
+    <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: T.ink, alignItems: 'center', justifyContent: 'center' }}>
+      <TrendUp size={icon ?? Math.round(size * 0.5)} color="#FFFFFF" />
     </View>
   );
 }
@@ -137,20 +141,27 @@ export function Ring({ fraction, size, children }: { fraction: number; size: num
   );
 }
 
-/** Spec section 4: white "Boosted" badge with coral bolt. */
-export function BoostedBadge({ style }: { style?: StyleProp<ViewStyle> }) {
+/**
+ * Boost status pill (Boost vs Super spec section 2): fully rounded ink #111111 pill,
+ * white trending-up and white text "Boosted · 18h left". Pass msLeft to show the remaining time.
+ */
+export function BoostedBadge({ style, msLeft, label }: { style?: StyleProp<ViewStyle>; msLeft?: number | null; label?: string }) {
+  const text = label ?? (typeof msLeft === 'number' ? boostedPillFromMs(msLeft) : BOOSTED_LABEL);
+  if (!text) return null;
   return (
     <View
       testID="boosted-badge"
       accessible
-      accessibilityLabel={BOOST_COPY.badgeA11y}
+      accessibilityLabel={text === BOOSTED_LABEL ? BOOST_COPY.badgeA11y : `${BOOST_COPY.badgeA11y}, ${text.slice(BOOSTED_LABEL.length + 3)}`}
       style={[k.badge, style]}
     >
-      <Bolt size={14} color={T.coral} />
-      <Text style={[BODY_600, { fontSize: 14, color: T.ink }]}>{BOOST_COPY.badge}</Text>
+      <TrendUp size={14} color="#FFFFFF" />
+      <Text style={[BODY_600, { fontSize: 14, color: '#FFFFFF' }]}>{text}</Text>
     </View>
   );
 }
+
+export { boostedPillLabel };
 
 export function Pill({ label, tone = 'neutral', icon }: { label: string; tone?: 'neutral' | 'coral' | 'outline'; icon?: React.ReactNode }) {
   const bg = tone === 'coral' ? T.coral : tone === 'outline' ? T.card : T.pillBg;
@@ -168,9 +179,6 @@ export const k = StyleSheet.create({
   sech: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 10 },
   badge: {
     flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingLeft: 8, paddingRight: 10, borderRadius: 999,
-    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,0.08)',
-    ...(web
-      ? ({ boxShadow: '0 2px 8px rgba(17,17,17,0.18)' } as any)
-      : { shadowColor: '#111111', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 }),
+    backgroundColor: '#111111',
   },
 });

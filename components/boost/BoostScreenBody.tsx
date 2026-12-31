@@ -13,8 +13,10 @@ import {
 import { getCompletionData } from '../ProfileCompletionCard';
 import { SELFIE_CHECK_ACTIVE } from '../../constants/verificationFlags';
 import { BOOST_COPY } from '../../constants/boostDraftStrings';
+import { BOOST_ACTION_PROFILE, BOOST_EXPLAINER_PROFILE, EXPLAINER_COLOR } from '../../constants/boostVsSuperCopy';
+import { BoostedBadge } from './BoostKit';
 import {
-  Bar, BBtn, Bolt, BoltTile, Card, Check, Pill, Ring, SectionHead, BODY, BODY_600, BODY_700, DISPLAY, T, useBoostLayout,
+  Bar, BBtn, TrendUp, BoostTile, Card, Check, Pill, Ring, SectionHead, BODY, BODY_600, BODY_700, DISPLAY, T, useBoostLayout,
 } from './BoostKit';
 import { BoostConfirmSheet, BoostToast } from './BoostConfirmSheet';
 import { BOOST_ROUTES, goTo } from './boostNav';
@@ -81,8 +83,8 @@ export function BoostScreenBody({ scrollToStats }: { scrollToStats?: boolean }) 
 
   const kicker = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <BoltTile size={28} radius={9} bolt={16} />
-      <Text style={[BODY_700, { fontSize: 14, color: T.ink }]}>{BOOST_COPY.kicker}</Text>
+      <BoostTile size={44} radius={12} icon={22} />
+      <Text style={[DISPLAY, { fontSize: 18, lineHeight: 24, color: T.ink }]}>{BOOST_ACTION_PROFILE}</Text>
     </View>
   );
   const big = (t: string) => (
@@ -91,13 +93,17 @@ export function BoostScreenBody({ scrollToStats }: { scrollToStats?: boolean }) 
   const sub = (t: string) => <Text style={[BODY, { fontSize: 14, lineHeight: 20, color: T.sub, marginTop: 6 }]}>{t}</Text>;
 
   const heroCard = (
-    <Card tint={hero === 'active' || hero === 'free' || hero === 'earned'} testID={`boost-hero-${hero}`} style={{ marginTop: 8 }}>
+    <Card testID={`boost-hero-${hero}`} style={{ marginTop: 8 }}>
       {kicker}
+      <Text testID="boost-explainer" style={[BODY, { fontSize: 14, lineHeight: 20, color: EXPLAINER_COLOR, marginTop: 10 }]}>{BOOST_EXPLAINER_PROFILE}</Text>
+      {hero === 'active' ? (
+        <View style={{ flexDirection: 'row', marginTop: 12 }}><BoostedBadge msLeft={secondsLeft * 1000} /></View>
+      ) : null}
       {hero === 'active' ? (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 }}>
             <Ring fraction={fraction} size={desktop ? 128 : 112}>
-              <Bolt size={28} color={T.coral} />
+              <TrendUp size={28} color={T.ink} />
             </Ring>
             <View style={{ flex: 1 }}>
               <Text style={[BODY_600, { fontSize: 14, color: T.sub }]}>{BOOST_COPY.heroActiveLabel}{underHour ? BOOST_COPY.heroUnderHour : ''}</Text>
@@ -116,7 +122,7 @@ export function BoostScreenBody({ scrollToStats }: { scrollToStats?: boolean }) 
         <>
           {big(BOOST_COPY.heroFreeTitle)}
           {sub(BOOST_COPY.heroFreeSub)}
-          <BBtn label={BOOST_COPY.heroActivate} icon={<Bolt size={18} />} onPress={() => setConfirm('free')} style={{ marginTop: 16 }} testID="boost-activate" />
+          <BBtn label={BOOST_ACTION_PROFILE} icon={<TrendUp size={18} />} onPress={() => setConfirm('free')} style={{ marginTop: 16 }} testID="boost-activate" />
         </>
       ) : hero === 'earned' ? (
         <>
@@ -128,12 +134,12 @@ export function BoostScreenBody({ scrollToStats }: { scrollToStats?: boolean }) 
             <View style={{ flexDirection: 'row', marginTop: 12 }} accessibilityElementsHidden>
               {Array.from({ length: Math.min(3, status.bankedEarned) }).map((_, i) => (
                 <View key={i} style={{ marginLeft: i ? -14 : 0, borderWidth: 2, borderColor: T.tint, borderRadius: 12 }}>
-                  <BoltTile size={36} radius={10} bolt={20} />
+                  <BoostTile size={36} radius={10} icon={20} />
                 </View>
               ))}
             </View>
           </View>
-          <BBtn label={BOOST_COPY.heroEarnedBtn} icon={<Bolt size={18} />} onPress={() => setConfirm('earned')} style={{ marginTop: 16 }} testID="boost-use-earned" />
+          <BBtn label={BOOST_ACTION_PROFILE} icon={<TrendUp size={18} />} onPress={() => setConfirm('earned')} style={{ marginTop: 16 }} testID="boost-use-earned" />
         </>
       ) : hero === 'ended' ? (
         <>
