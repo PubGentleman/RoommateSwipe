@@ -879,7 +879,6 @@ export default function WebMessagesScreen() {
               </View>
               <PiPill onPress={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selectedSuper.senderId, participantName: selectedSuper.senderName }); } catch { /* no-op */ } }} />
             </View>
-            <WebSafeChatBanner conversationId={selectedSuper.id} />
             <ScrollView contentContainerStyle={{ padding: 16 }}>
               <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: M3.hairlineStrong, padding: 16, gap: 8 }} testID="super-message-card">
                 <Text style={{ fontSize: 14, color: M3.secondary }}>{MC.msgSuperLabel(selectedSuper.senderName)}</Text>
@@ -977,7 +976,7 @@ export default function WebMessagesScreen() {
                   } catch { /* no-op */ }
                 }} />
               ) : null}
-              <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
+              <IconButton icon="more-horizontal" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
             </View>
             {isNarrow ? (
               <ThreadContextLines
@@ -991,7 +990,6 @@ export default function WebMessagesScreen() {
             ) : null}
             </View>
 
-            <WebSafeChatBanner conversationId={activeConv?.matchId} />
 
             {activeGroupId && !activeConv.isInquiryThread ? <GroupChatShareBar onPress={() => setListingPickerOpen(true)} /> : null}
 
@@ -1173,7 +1171,7 @@ export default function WebMessagesScreen() {
                 ref={inputRef}
                 value={draft}
                 onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
-                placeholder="Type a message"
+                placeholder="Write a message…"
                 placeholderTextColor={C.ink4}
                 style={s.composerInput}
                 onSubmitEditing={send}

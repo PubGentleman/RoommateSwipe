@@ -491,7 +491,7 @@ export default function WebChatScreen() {
             groupName: chatGroupId ? name : undefined,
             listingTitle: effectiveListingTitle || undefined,
           })} />
-          <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
+          <IconButton icon="more-horizontal" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
           </View>
         </View>
         {isNarrow ? (
@@ -542,7 +542,6 @@ export default function WebChatScreen() {
             }
           }}
         />
-        <WebSafeChatBanner conversationId={matchId} />
 
         {error ? (
           <View style={{ padding: 12, backgroundColor: '#FEF2F2', borderBottomWidth: 1, borderBottomColor: '#FCA5A5' }}>
@@ -710,7 +709,7 @@ export default function WebChatScreen() {
             ref={inputRef}
             value={draft}
             onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
-            placeholder="Type a message"
+            placeholder="Write a message…"
             placeholderTextColor={C.ink4}
             style={s.input}
             onSubmitEditing={send}
