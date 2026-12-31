@@ -296,7 +296,7 @@ const st = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  xaiCardCompact: { paddingHorizontal: 8, gap: 7 },
+  xaiCardCompact: { paddingHorizontal: 4, gap: 6 },
   xaiCardSel: {
     backgroundColor: D3B2.canvas,
     borderColor: D3B2.ink,
