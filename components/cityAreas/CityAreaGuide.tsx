@@ -66,7 +66,7 @@ export default function CityAreaGuide({ slug, nav, native }: { slug?: string | n
 
         <B3CoralBand testID="borough-host-band">
           <B3H2>{`Have a room or apartment in ${name}?`}</B3H2>
-          <Text style={[{ fontSize: 16, lineHeight: 24, color: B3.ink }, FONT_BODY]}>List your space in minutes and message NYC renters directly — no broker fees.</Text>
+          <Text style={[{ fontSize: 16, lineHeight: 24, color: B3.ink }, FONT_BODY]}>List your space and message NYC renters directly.</Text>
           {nav.listPlace ? <B3Button label="List your place" variant="dark" href="/signup" onPress={nav.listPlace} /> : null}
         </B3CoralBand>
 

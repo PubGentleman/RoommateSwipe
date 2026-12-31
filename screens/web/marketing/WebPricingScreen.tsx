@@ -87,7 +87,7 @@ function planFeatures(d: PlanDef): PlanFeat[] {
   const out: PlanFeat[] = [];
   if (d.accountType !== 'renter') {
     out.push({ txt: n(d.listings, 'active listing', 'active listings'), ok: true });
-    if (d.claimsPerMonth !== 0) out.push({ txt: `${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`, ok: true });
+    if (d.claimsPerMonth !== 0 && !(d.id === 'host_business' && d.features.some((f) => f.includes('claims a month')))) out.push({ txt: `${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`, ok: true });
     if (d.seats > 1 || d.seats === -1) out.push({ txt: n(d.seats, 'seat', 'seats'), ok: true });
   }
   for (const f of d.features) {
@@ -163,7 +163,7 @@ export default function WebPricingScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Eyebrow>Pricing</Eyebrow>
             <View testID="pricing-beta-pill" style={{ backgroundColor: M.amber, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-              <Text style={[{ fontSize: 14, fontWeight: '700', color: M.ink }, FONT_BODY]}>Coming soon · Free during beta</Text>
+              <Text style={[{ fontSize: 14, fontWeight: '700', color: M.ink }, FONT_BODY]}>Free during beta · Coming soon</Text>
             </View>
           </View>
           <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
