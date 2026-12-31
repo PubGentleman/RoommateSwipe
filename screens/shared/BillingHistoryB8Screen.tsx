@@ -1,3 +1,4 @@
+import BillingPortalB8 from '../../components/batch8/BillingPortalB8';
 import React, { useCallback, useState } from 'react';
 import { View, Text, ActivityIndicator, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -32,9 +33,9 @@ export default function BillingHistoryB8Screen() {
   return (
     <B8Page title="Billing history" testID="billing-history">
       <B8Card title="Billing history & payment methods" testID="billing-history-card">
-        {loading ? <ActivityIndicator color={B8.ink} /> : BETA_MODE || txs.length === 0 ? (
+        {loading ? <ActivityIndicator color={B8.ink} /> : txs.length === 0 ? (
           <View style={{ gap: 12 }} testID="billing-history-empty">
-            <B8Notice>{BETA_LINE} No payment method is required and no invoices have been issued yet.</B8Notice>
+            {BETA_MODE ? <B8Notice>{BETA_LINE} No payment method is required and no invoices have been issued yet.</B8Notice> : null}
             {!BETA_MODE && txs.length === 0 ? <B8Text muted>No invoices yet.</B8Text> : null}
             <B8Button label="View plans" onPress={() => go('WebPlans', 'Plans')} testID="billing-history-view-plans" style={{ alignSelf: 'flex-start' }} />
           </View>
@@ -55,6 +56,7 @@ export default function BillingHistoryB8Screen() {
           </View>
         )}
       </B8Card>
+      {Platform.OS === 'web' || !BETA_MODE ? <BillingPortalB8 testID="billing-history-portal" /> : null}
       <B8Card title="Manage subscription">
         <B8Button label="Manage subscription" onPress={() => go('WebManageSubscription', 'ManageSubscription')} testID="billing-history-manage" style={{ alignSelf: 'flex-start' }} />
       </B8Card>
