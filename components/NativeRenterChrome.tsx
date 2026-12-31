@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from './ui/SharedPiPill';
 import { useFocusEffect } from '@react-navigation/native';
 import { INVITE_COPY } from '../constants/boostDraftStrings';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
@@ -73,19 +74,7 @@ export function NativeRenterShellProvider({ routeName, children, hideTopBar = fa
 }
 
 export function NativePiButton() {
-  return (
-    <Pressable
-      onPress={() => { openNativePi(); }}
-      accessibilityRole="button"
-      accessibilityLabel="Open Pi"
-      testID="top-bar-pi-button"
-      hitSlop={6}
-      style={ns.piBtn}
-    >
-      <Text style={ns.piGlyph}>π</Text>
-      <Feather name="zap" size={12} color="#C62F28" />
-    </Pressable>
-  );
+  return <SharedPiPill onPress={() => { openNativePi(); }} label="Open Pi" testID="top-bar-pi-button" />;
 }
 
 function NativeRenterTopBar() {
@@ -106,15 +95,7 @@ function NativeRenterTopBar() {
         <Pressable onPress={openDrawer} accessibilityRole="button" accessibilityLabel={INVITE_COPY.a11yOpenMenu} testID="top-bar-logo-button" style={ns.logoBtn}>
           <Image source={isDark ? logoOnDark : logoOnLight} style={{ width: Math.round(28 * LOGO_ASPECT), height: 28 }} resizeMode="contain" accessibilityLabel="Rhome" />
         </Pressable>
-        <Pressable
-          onPress={() => { openNativePi(); }}
-          accessibilityRole="button"
-          accessibilityLabel={INVITE_COPY.a11yPi}
-          testID="top-bar-pi-button"
-          style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text style={{ color: '#111111', fontWeight: '800', fontSize: 22, fontFamily: 'PlusJakartaSans-Bold' }}>π</Text>
-        </Pressable>
+        <SharedPiPill onPress={() => { openNativePi(); }} label={INVITE_COPY.a11yPi} testID="top-bar-pi-button" />
       </View>
     );
   }

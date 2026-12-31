@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 import { INVITE_COPY } from '../../constants/boostDraftStrings';
 import { useUnreadMessageBadge } from '../../hooks/useUnreadMessageBadge';
 import { RhomeTabBar, type RhomeTabBarItem } from '../navigation/RhomeTabBar';
@@ -242,13 +243,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
 
 /** One-tap Pi button for the top bar (CTO-168). */
 export function WebPiButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Open Pi" testID="top-bar-pi-button" style={ss.piTopBtn}>
-      <Text style={ss.piTopGlyph}>π</Text>
-      <Text style={ss.piTopText}>Pi</Text>
-      <Feather name="zap" size={12} color="#C62F28" />
-    </Pressable>
-  );
+  return <SharedPiPill onPress={onPress} label="Open Pi" testID="top-bar-pi-button" />;
 }
 
 /** Map renter tab-navigator route names (mobile web inside Main) onto the marketplace bottom-bar keys. */
@@ -306,15 +301,7 @@ function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; o
         <Pressable onPress={onLogoPress} accessibilityRole="button" accessibilityLabel={INVITE_COPY.a11yOpenMenu} testID="top-bar-logo-button" style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
           <WebBrandLogo height={28} tone="onLight" linkHome={false} onPress={onLogoPress} />
         </Pressable>
-        <Pressable
-          onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* */ } }}
-          accessibilityRole="button"
-          accessibilityLabel={INVITE_COPY.a11yPi}
-          testID="top-bar-pi-button"
-          style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text style={{ color: '#111111', fontWeight: '800', fontSize: 22, fontFamily: "'Plus Jakarta Sans', Inter, sans-serif" }}>π</Text>
-        </Pressable>
+        <SharedPiPill onPress={() => { try { navigation.navigate('WebAIAssistant' as any); } catch { /* */ } }} label={INVITE_COPY.a11yPi} testID="top-bar-pi-button" />
       </View>
     );
   }
