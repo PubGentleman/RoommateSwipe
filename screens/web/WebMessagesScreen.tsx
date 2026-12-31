@@ -65,6 +65,8 @@ import {
 import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
 import { SharedThreadBubble } from '../../components/messages/SharedThread';
 import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
+import { sendStructuredMessage } from '../../services/messageService';
+import { VisitRequestModal } from '../../components/VisitRequestModal';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import ChatFileMessage from '../../components/ChatFileMessage';
 import { ChatPhoto, imagesOfMessage } from '../../components/messages/ChatPhoto';
@@ -220,6 +222,8 @@ export default function WebMessagesScreen() {
   // CTO-63 Phase B
   const [chip, setChip] = useState<'all' | 'roommate' | 'host' | 'group' | 'super'>('all');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [visitModalOpen, setVisitModalOpen] = useState(false);
+  const [counterProposalMessageId, setCounterProposalMessageId] = useState<string | null>(null);
   const [leaveCaps, setLeaveCaps] = useState({ leaveInquiry: false, leaveConversation: false });
   const [leaveKind, setLeaveKind] = useState<'inquiry' | 'conversation' | 'group' | null>(null);
   const [leaveBusy, setLeaveBusy] = useState(false);
@@ -1062,6 +1066,10 @@ export default function WebMessagesScreen() {
                                 setMessages((curr) => curr.map((x) => (x.id === mid ? { ...x, metadata: { ...x.metadata, status: 'confirmed' } } : x)));
                               } catch { /* ignore */ }
                             }}
+                            onReschedule={(mid) => {
+                              setCounterProposalMessageId(mid);
+                              setVisitModalOpen(true);
+                            }}
                           />
                           {vConfirmed ? <ChatVisitCalendarActions message={m} role={isHost ? 'host' : 'renter'} /> : null}
                         </View>
@@ -1280,6 +1288,36 @@ export default function WebMessagesScreen() {
       {listingPickerOpen && activeGroupId ? (
         <GroupChatListingPicker visible={listingPickerOpen} groupId={activeGroupId} groupName={(activeConv as any)?.groupName || null} onClose={() => setListingPickerOpen(false)} onSent={() => { if (activeGroupId && activeMatchId) void reloadGroupMessages(activeGroupId, activeMatchId); }} />
       ) : null}
+    <VisitRequestModal
+      visible={visitModalOpen}
+      onClose={() => { setVisitModalOpen(false); setCounterProposalMessageId(null); }}
+      address={String((messages.find((x) => x.id === counterProposalMessageId) as any)?.metadata?.address || 'Address pending')}
+      onSubmit={async (data) => {
+        if (!user?.id || !activeMatchId) return;
+        const prior = messages.find((x) => x.id === counterProposalMessageId) as any;
+        const metadata = {
+          proposed_date: data.proposedDate,
+          proposed_time: data.proposedTime,
+          note: data.note,
+          address: prior?.metadata?.address || 'Address pending',
+          listing_id: prior?.metadata?.listing_id ?? null,
+          status: 'pending',
+        };
+        const displayContent = 'Visit request for ' + metadata.address + ' on ' + data.proposedDate;
+        const result = await sendStructuredMessage(user.id, activeMatchId, 'visit_request', metadata, displayContent);
+        if (counterProposalMessageId) {
+          try {
+            await updateMessageMetadata(counterProposalMessageId, { status: 'counter_proposed' });
+          } catch { /* ignore */ }
+        }
+        setMessages((curr) => [
+          ...curr.map((x) => (x.id === counterProposalMessageId ? { ...x, metadata: { ...(x as any).metadata, status: 'counter_proposed' } } : x)),
+          { id: result?.id || String(Date.now()), match_id: activeMatchId, sender_id: user.id, content: displayContent, created_at: new Date().toISOString(), read: false, message_type: 'visit_request', metadata } as any,
+        ]);
+        setVisitModalOpen(false);
+        setCounterProposalMessageId(null);
+      }}
+    />
     </MessagesShell>
   );
 }

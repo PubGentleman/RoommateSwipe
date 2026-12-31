@@ -3,6 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
 import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
 import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
+import { sendStructuredMessage } from '../../services/messageService';
+import { VisitRequestModal } from '../../components/VisitRequestModal';
 import ChatFileMessage from '../../components/ChatFileMessage';
 import { useVerificationStatus as useThreadVerification } from '../../hooks/useVerificationStatuses';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
@@ -140,6 +142,8 @@ export default function WebChatScreen() {
   }, [effectiveListingId, user?.id, conv?.participant?.id]);
   const [messages, setMessages] = useState<DBMessage[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [visitModalOpen, setVisitModalOpen] = useState(false);
+  const [counterProposalMessageId, setCounterProposalMessageId] = useState<string | null>(null);
   const [leaveCaps, setLeaveCaps] = useState({ leaveInquiry: false, leaveConversation: false });
   const [leaveKind, setLeaveKind] = useState<null | 'inquiry' | 'conversation' | 'group'>(null);
   const [leaveBusy, setLeaveBusy] = useState(false);
@@ -604,6 +608,10 @@ export default function WebChatScreen() {
                           setMessages((curr) => curr.map((x) => (x.id === mid ? { ...x, metadata: { ...x.metadata, status: 'confirmed' } } : x)));
                         } catch { /* ignore */ }
                       }}
+                      onReschedule={(mid) => {
+                        setCounterProposalMessageId(mid);
+                        setVisitModalOpen(true);
+                      }}
                     />
                     {vConfirmed ? <ChatVisitCalendarActions message={m} /> : null}
                   </View>
@@ -747,6 +755,36 @@ export default function WebChatScreen() {
         type="user"
         onReport={onReport}
         onBlock={onBlock}
+      />
+      <VisitRequestModal
+        visible={visitModalOpen}
+        onClose={() => { setVisitModalOpen(false); setCounterProposalMessageId(null); }}
+        address={String((messages.find((x: any) => x.id === counterProposalMessageId) as any)?.metadata?.address || 'Address pending')}
+        onSubmit={async (data) => {
+          if (!user?.id || !matchId) return;
+          const prior = messages.find((x: any) => x.id === counterProposalMessageId) as any;
+          const metadata = {
+            proposed_date: data.proposedDate,
+            proposed_time: data.proposedTime,
+            note: data.note,
+            address: prior?.metadata?.address || 'Address pending',
+            listing_id: prior?.metadata?.listing_id ?? null,
+            status: 'pending',
+          };
+          const displayContent = 'Visit request for ' + metadata.address + ' on ' + data.proposedDate;
+          const result = await sendStructuredMessage(user.id, matchId, 'visit_request', metadata, displayContent);
+          if (counterProposalMessageId) {
+            try {
+              await updateMessageMetadata(counterProposalMessageId, { status: 'counter_proposed' });
+            } catch { /* ignore */ }
+          }
+          setMessages((curr) => [
+            ...curr.map((x: any) => (x.id === counterProposalMessageId ? { ...x, metadata: { ...(x as any).metadata, status: 'counter_proposed' } } : x)),
+            { id: result?.id || String(Date.now()), match_id: matchId, sender_id: user.id, content: displayContent, created_at: new Date().toISOString(), read: false, message_type: 'visit_request', metadata } as any,
+          ]);
+          setVisitModalOpen(false);
+          setCounterProposalMessageId(null);
+        }}
       />
     </WebPage>
   );
