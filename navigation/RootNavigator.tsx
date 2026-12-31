@@ -879,6 +879,8 @@ const RootNavigatorInner = () => {
         <Stack.Screen name="WebPlaceSeekerOnboarding" component={WebPlaceSeekerOnboardingScreen} />
         <Stack.Screen name="WebOccupationPicker" component={WebOccupationPickerScreen} />
         <Stack.Screen name="WebProfileQuestionnaire" component={WebProfileQuestionnaireScreen} />
+        <Stack.Screen name="WebProfile" component={WebProfileScreen} />
+        <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
         {/* Pass 14 polish: Terms and Privacy stay readable while onboarding is unfinished. */}
         {Platform.OS === 'web' ? (
           <>

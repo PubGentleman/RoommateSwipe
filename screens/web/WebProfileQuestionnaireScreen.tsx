@@ -347,6 +347,14 @@ export default function WebProfileQuestionnaireScreen() {
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: narrow ? 16 : 32, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <Pressable onPress={() => { try { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('WebSettings' as any); } catch { /* no-op */ } }} accessibilityRole="link" testID="edit-profile-back">
+              <Text style={{ color: D3B2.link, fontWeight: '600', fontSize: 14 }}>← Profile & settings</Text>
+            </Pressable>
+            <Pressable onPress={() => { try { navigation.navigate('WebProfile' as any); } catch { /* no-op */ } }} accessibilityRole="link" testID="edit-profile-preview">
+              <Text style={{ color: D3B2.link, fontWeight: '600', fontSize: 14 }}>Preview card</Text>
+            </Pressable>
+          </View>
           <H2>Edit renter profile</H2>
           
 
