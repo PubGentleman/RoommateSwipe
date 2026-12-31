@@ -227,12 +227,13 @@ export default function WebRoommateOnboardingScreen() {
           onSkip={() => { try { nav.navigate('WebPlaceSeekerOnboarding' as any); } catch { /* no-op */ } }}
           testID="batch2-step3-progress"
         />
-        <H1 style={{ marginTop: 4 }}>{step === GENDER_STEP ? 'Optional: roommate gender preference' : STEPS[step]}</H1>
-          {step === GENDER_STEP ? <Sub style={{ marginTop: 4 }}>Optional and off unless you turn it on. It only affects roommate matching. Leave it off to skip; change it later in Settings.</Sub> : null}
+        <H1 style={{ marginTop: 4 }}>How do you live day to day?</H1>
+          <Sub style={{ marginTop: 4 }}>Answer what matters most to you — optional questions can be skipped.</Sub>
+          
         </View>
 
         <Card>
-          {step === 0 && (
+          {true && (
             <View style={{ gap: 12 }}>
               <H3>Monthly budget (USD)</H3>
               <Sub>Your share of rent each month — we'll match you with places and roommates in range.</Sub>
@@ -244,7 +245,7 @@ export default function WebRoommateOnboardingScreen() {
               />
             </View>
           )}
-          {step === 1 && (
+          {true && (
             <View style={{ gap: 8 }}>
               <H3>Room type</H3>
               {ROOMS.map(o => (
@@ -252,7 +253,7 @@ export default function WebRoommateOnboardingScreen() {
               ))}
             </View>
           )}
-          {step === MOVE_IN_STEP && (
+          {true && (
             <View style={{ gap: 8 }}>
               <Sub>We use this to show you places and roommates that fit your timing.</Sub>
               <MoveBasicsFields
@@ -265,7 +266,7 @@ export default function WebRoommateOnboardingScreen() {
               {moveProblem ? <Text style={{ color: C.error, fontSize: 14, fontWeight: '600' }}>{moveProblem}</Text> : null}
             </View>
           )}
-          {step === 3 && (
+          {true && (
             <View style={{ gap: 8 }}>
               <H3>How many roommates do you want?</H3>
               <Sub>Not counting yourself.</Sub>
@@ -281,7 +282,7 @@ export default function WebRoommateOnboardingScreen() {
               </View>
             </View>
           )}
-          {step === 4 && (
+          {true && (
             <View style={{ gap: 8 }}>
               <RoommateGenderOptIn
                 value={{ optedIn: genderOptIn, preference: gender }}
@@ -291,7 +292,7 @@ export default function WebRoommateOnboardingScreen() {
               />
             </View>
           )}
-          {step === 5 && (
+          {true && (
             <View style={{ gap: 8 }}>
               <H3>Dealbreakers</H3>
               <Sub>Pick anything that's a no-go for you.</Sub>
@@ -307,7 +308,7 @@ export default function WebRoommateOnboardingScreen() {
               </View>
             </View>
           )}
-          {step === 6 && (
+          {true && (
             <View style={{ gap: 8 }}>
               <H3>Sleep schedule</H3>
               {SLEEP.map(o => (
@@ -315,21 +316,21 @@ export default function WebRoommateOnboardingScreen() {
               ))}
             </View>
           )}
-          {step === 7 && (
+          {true && (
             <View style={{ gap: 8 }}>
               <H3>Cleanliness — {clean} of 5</H3>
               <Sub>1 = relaxed · 5 = spotless</Sub>
               <Stars value={clean} onChange={setClean} />
             </View>
           )}
-          {step === 8 && (
+          {true && (
             <View style={{ gap: 8 }}>
               <H3>Noise tolerance — {noise} of 5</H3>
               <Sub>1 = need quiet · 5 = anything goes</Sub>
               <Stars value={noise} onChange={setNoise} />
             </View>
           )}
-          {step === 9 && (
+          {true && (
             <View style={{ gap: 10 }}>
               <H3>Describe your ideal roommate</H3>
               <Sub>Optional — Pi uses this to surface better matches. Up to 500 characters.</Sub>
@@ -353,9 +354,7 @@ export default function WebRoommateOnboardingScreen() {
             else if (nav.canGoBack?.()) nav.goBack();
             else nav.navigate('WebExplore' as any);
           }} />
-          {isLast
-            ? <Button label={saving ? 'Saving…' : 'Finish'} icon="check" onPress={save} disabled={saving} />
-            : <Button label="Next" icon="arrow-right" onPress={goNext} />}
+          <Button label={saving ? 'Saving…' : 'Continue →'} onPress={save} disabled={saving} />
         </View>
       </View>
     </WebPage>
