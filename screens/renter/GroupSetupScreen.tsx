@@ -753,6 +753,6 @@ const createStyles = (theme: any) => StyleSheet.create({
 });
 
 /** Batch 5: the shared renter-group screen on every platform. */
-export default function GroupSetupScreen(_props?: any) {
+export default function GroupSetupScreen(_props?: Props) {
   return <WebGroupSetupScreen />;
 }
