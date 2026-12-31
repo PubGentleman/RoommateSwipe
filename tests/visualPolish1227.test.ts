@@ -55,7 +55,10 @@ describe('pluralized stat labels', () => {
   });
   it('is used on MyListingsScreen inquiry chip', () => {
     const m = read('screens/host/MyListingsScreen.tsx');
-    expect(m).toContain("{listingInquiries.length} {pluralLabel(listingInquiries.length, 'inquiry', 'inquiries')}");
+    expect(m).toContain("import { ListingCard } from '../web/host/_listingCard'");
+    expect(m).toContain('inquiries={listingInquiries.length}');
+    expect(read('screens/web/host/_listingCard.tsx')).toContain('inquiriesLabel(inquiries)');
+    expect(read('components/host/batch6Tokens.ts')).toContain("return n + ' ' + (n === 1 ? 'inquiry' : 'inquiries');");
     expect(m).not.toContain("{listingInquiries.length} inquiries");
   });
 });
@@ -69,9 +72,11 @@ describe('tab and card icons resolve in the custom Feather set', () => {
     for (const i of icons) expect(featherSvgData[i], i).toBeTruthy();
   });
   it('My Listings 3-dots icon has SVG data', () => {
-    const m = read('screens/host/MyListingsScreen.tsx').match(/accessibilityLabel=\{`More actions for[\s\S]*?<Feather name="([^"]+)"/);
+    // The shared listing card renders the overflow control as text, which needs no icon SVG.
+    expect(read('screens/host/MyListingsScreen.tsx')).toContain("import { ListingCard } from '../web/host/_listingCard'");
+    const card = read('screens/web/host/_listingCard.tsx');
+    const m = card.match(/accessibilityLabel="More actions"[\s\S]*?<Text style=\{b\.moreText\}>⋯<\/Text>/);
     expect(m).toBeTruthy();
-    expect(featherSvgData[m![1]]).toBeTruthy();
   });
 });
 

@@ -190,7 +190,7 @@ describe('P0: no white-on-coral regressions', () => {
   const ALLOWED: Record<string, number> = {
     'screens/web/WebProfileQuestionnaireScreen.tsx': 1,
     'screens/web/firstProfile/FirstProfileWizardView.tsx': 1,
-    'screens/host/MyListingsScreen.tsx': 1,
+    'screens/host/MyListingsScreen.tsx': 2,
     'screens/host/ApplicationsScreen.tsx': 2,
     'screens/host/HostListingDetailScreen.tsx': 4,
     'screens/web/WebHostListingDetailScreen.tsx': 5,
@@ -209,6 +209,11 @@ describe('P0: no white-on-coral regressions', () => {
       expect(read(f), f).toContain(bg + ': { backgroundColor: B6.ink, borderColor: B6.ink }');
       expect(read(f), f).toContain(fg + ": { color: '#FFFFFF' }");
     }
+  });
+  it('native My Listings selected chips use white text on ink', () => {
+    const m = read('screens/host/MyListingsScreen.tsx');
+    expect(m).toContain('chipActive: { backgroundColor: B6.ink, borderColor: B6.ink }');
+    expect(m).toContain("chipTextActive: { color: '#FFFFFF' }");
   });
   it.each(ALL)('%s', (f) => {
     expect((read(f).match(WHITE_FG) ?? []).length).toBe(ALLOWED[f] ?? 0);

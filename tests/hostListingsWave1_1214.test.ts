@@ -52,7 +52,9 @@ describe('item 3: web Save changes never unpublishes', () => {
     expect(form).not.toMatch(/updateListing\(editingId, await buildPayloadWithLocation\(false\)/);
     expect(read('services/listingService.ts')).toMatch(/isDraft: l\.is_active === false && !l\.is_paused/);
     expect(read('screens/web/host/_listingCard.tsx')).toMatch(/p\.isDraft \? 'Draft'/);
-    expect(read('screens/host/MyListingsScreen.tsx')).toMatch(/listing\.isDraft \? 'Draft'/);
+    const nativeListings = read('screens/host/MyListingsScreen.tsx');
+    expect(nativeListings).toContain("import { ListingCard } from '../web/host/_listingCard'");
+    expect(nativeListings).toMatch(/<ListingCard\s+p=\{listing\}/);
   });
 });
 
