@@ -107,6 +107,7 @@ export default function WebProfileQuestionnaireScreen() {
   const nonbinaryEnabled = useGenderNonbinaryFlag();
   // Was `occupation`. Now an optional line the renter writes; shown only to other renters (Legal 6:59 PM ET review §2).
   const [whatIDo, setWhatIDo] = useState('');
+  const [occupation, setOccupation] = useState('');
   const [city, setCity] = useState('');
   const [bio, setBio] = useState('');
   // null = not answered yet. Nothing is written until the user picks (no silent 3s).
@@ -151,6 +152,7 @@ export default function WebProfileQuestionnaireScreen() {
       // Legacy rows hold 'Female'/'Male'/'Non-binary'/'other'; normalize for display + save.
       { const g = normalizeSelfGender(u.gender); setGender(isGenderFieldValue(g) ? g : ''); }
       setGenderSelfDescription(u.gender_self_description || '');
+      setOccupation(u.occupation || '');
       setWhatIDo(u.what_i_do || ''); // never prefilled from occupation
       setCity(u.city || u.location || '');
       setBio(u.bio || '');
@@ -532,7 +534,7 @@ export default function WebProfileQuestionnaireScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: D3B2.line }}>
               <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: D3B2.ink }}>Occupation</Text>
-                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>{(occupation || 'Not set') + ' · Hidden from hosts'}</Text>
+                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>{(occupation || (user?.profileData as any)?.occupation || 'Not set') + ' · Hidden from hosts'}</Text>
               </View>
               <Pressable onPress={() => { try { navigation.navigate('WebOccupationPicker' as any); } catch { /* no-op */ } }} accessibilityRole="link" hitSlop={8}>
                 <Text style={{ fontSize: 14, fontWeight: '600', color: D3B2.link }}>Change</Text>
