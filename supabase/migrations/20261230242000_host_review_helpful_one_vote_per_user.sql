@@ -1,6 +1,6 @@
 -- CTO-244: increment_host_review_helpful counts one helpful vote per signed-in user and ignores a vote on your own review.
 -- The function is recreated from the live production definition (pg_get_functiondef, Dec 30, 2026); signature and void return are unchanged.
--- New table public.host_review_helpful_votes records who voted. RLS is enabled with no policies, so clients cannot read or write it directly;
+-- New table public.host_review_helpful_votes records who voted. RLS is enabled with no policies and client grants are revoked, so clients cannot read or write it directly;
 -- only this SECURITY DEFINER function writes it. No function grants are changed. Review only; not applied.
 CREATE TABLE IF NOT EXISTS public.host_review_helpful_votes (
   review_id uuid NOT NULL REFERENCES public.host_reviews(id) ON DELETE CASCADE,
@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS public.host_review_helpful_votes (
   PRIMARY KEY (review_id, user_id)
 );
 ALTER TABLE public.host_review_helpful_votes ENABLE ROW LEVEL SECURITY;
+-- Default privileges grant new public tables to anon and authenticated; remove all client access.
+REVOKE ALL ON public.host_review_helpful_votes FROM anon, authenticated, PUBLIC;
 
 CREATE OR REPLACE FUNCTION public.increment_host_review_helpful(review_id uuid)
  RETURNS void
