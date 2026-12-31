@@ -1,3 +1,5 @@
+import { DeckHelperLine } from '../../components/deck/UnifiedCards';
+import { useHostProfilePhotoFit } from '../../components/host/useHostProfilePhotoFit';
 import { StandaloneRenterProfileActions } from '../../components/host/StandaloneRenterProfileActions';
 import React, { useCallback, useEffect, useState } from 'react';
 import { VerificationBadgesFor } from '../../components/verification/VerificationStatusBadges';
@@ -39,6 +41,7 @@ export default function WebRenterProfileDetailScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const authActions: any = useAuth();
+  const fit = useHostProfilePhotoFit(!loading && !!user && (me as any)?.role === 'host' && !!me?.id && me.id !== userId, String(userId) + ':' + JSON.stringify([user?.display_name, profile?.budget_max, profile?.move_in_date, profile?.preferred_neighborhoods]));
   useEffect(() => {
     if ((me as any)?.role !== 'host' || !me?.id || !userId) return;
     getShortlistedRenterIds(me.id).then((ids) => setSaved((ids || []).includes(userId))).catch(() => {});
@@ -177,7 +180,7 @@ export default function WebRenterProfileDetailScreen() {
           </Pressable>
         </View>
         <ScrollView style={Platform.OS === 'web' ? undefined : { flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
-          <View style={[rp.photo, { aspectRatio: desktop ? 1 : 4 / 5 }]}>
+          <View ref={fit.photoRef} collapsable={false} testID="host-profile-photo" style={[rp.photo, fit.short ? { height: fit.photoHeight, minHeight: 200 } : { aspectRatio: desktop ? 1 : 4 / 5 }]}>
             <HostProfileMatch listingId={routeListingId ?? null} renterId={userId ?? null} />
             {photo ? (
               <Image source={{ uri: photo }} style={[rp.photoImg, Platform.OS === 'web' ? ({ objectPosition: 'center 25%' } as any) : null]} resizeMode="cover" />
@@ -186,11 +189,13 @@ export default function WebRenterProfileDetailScreen() {
             )}
           </View>
           <View style={rp.body}>
+            <View ref={fit.summaryRef} collapsable={false} testID="host-profile-summary" style={{ gap: 6 }}>
             <View style={rp.rowBetween}>
               <Text style={rp.name}>{name}</Text>
               {rent ? <Text style={rp.rent}>{rent}</Text> : null}
             </View>
             {sub ? <Text style={rp.meta}>{sub}</Text> : null}
+            </View>
             <HostRenterGender renterId={user.id ?? userId} liveInGate listing={routeListingId ? { id: routeListingId } : undefined} testID="renter-detail-gender" />
             {about ? (<><Text style={rp.h3}>About</Text><Text style={rp.about}>{about}</Text></>) : null}
             {(budget || hoods.length) ? (
@@ -210,10 +215,12 @@ export default function WebRenterProfileDetailScreen() {
                 </View>
               </>
             ) : null}
+            {fit.short && me?.id && userId && me.id !== userId ? <DeckHelperLine testID="host-standalone-profile-helper" /> : null}
           </View>
         </ScrollView>
         {me?.id && userId && me.id !== userId ? (
           <StandaloneRenterProfileActions
+            footerRef={fit.footerRef}
             key={me.id + ':' + userId + ':' + (routeListingId || '')}
             hostId={me.id}
             renterId={userId}
