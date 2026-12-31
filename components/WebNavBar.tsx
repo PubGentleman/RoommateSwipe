@@ -56,7 +56,7 @@ export function WebNavBar({ items, activeKey, onSelect }: WebNavBarProps) {
                 accessibilityLabel={item.label}
               >
                 <View>
-                  <Feather name={item.icon as any} size={18} color={color} />
+                  <Feather name={item.label === 'Roommates' ? 'users' : item.icon as any} size={item.label === 'Roommates' ? 24 : 18} color={item.label === 'Roommates' ? '#111111' : color} />
                   {showBadge ? (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
