@@ -4126,7 +4126,7 @@ const NativeExploreScreen = () => {
                                 <View style={styles.pdNearbyInfo}>
                                   <Text style={styles.pdNearbyPrice}>${nl.price?.toLocaleString()}/mo</Text>
                                   <Text style={styles.pdNearbyTitle} numberOfLines={1}>{nl.title}</Text>
-                                  <Text style={styles.pdNearbySub}>{nl.bedrooms}BR / {nl.bathrooms}BA</Text>
+                                  <Text style={styles.pdNearbySub}>{nl.bedrooms === 0 ? 'Studio' : `${nl.bedrooms}BR`} / {nl.bathrooms}BA</Text>
                                 </View>
                               </Pressable>
                             ))}

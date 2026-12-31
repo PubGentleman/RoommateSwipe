@@ -107,7 +107,7 @@ export const ListingPerformanceScreen = () => {
               <Text style={styles.listingTitle} numberOfLines={1}>{listing.title}</Text>
               <Text style={styles.listingMeta}>
                 ${listing.price?.toLocaleString()}/mo
-                {listing.bedrooms ? ` \u00B7 ${listing.bedrooms}BR` : ''}
+                {listing.bedrooms === 0 ? ' \u00B7 Studio' : listing.bedrooms ? ` \u00B7 ${listing.bedrooms}BR` : ''}
                 {listing.neighborhood ? ` \u00B7 ${listing.neighborhood}` : ''}
               </Text>
             </View>

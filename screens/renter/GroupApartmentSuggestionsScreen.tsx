@@ -402,7 +402,7 @@ export default function GroupApartmentSuggestionsScreen() {
           <View style={styles.cardHeader}>
             <View style={{ flex: 1 }}>
               <ThemedText style={styles.cardTitle}>
-                {listing.bedrooms}BR{listing.rooms_available ? ` · ${listing.rooms_available} open` : ''} in {listing.neighborhood ?? listing.city}
+                {listing.bedrooms === 0 ? 'Studio' : `${listing.bedrooms}BR`}{listing.rooms_available ? ` · ${listing.rooms_available} open` : ''} in {listing.neighborhood ?? listing.city}
               </ThemedText>
               <ThemedText style={styles.cardPrice}>
                 ${listing.price?.toLocaleString()}/mo
@@ -525,7 +525,7 @@ export default function GroupApartmentSuggestionsScreen() {
           <View style={styles.cardHeader}>
             <View style={{ flex: 1 }}>
               <ThemedText style={styles.cardTitle}>
-                {item.listing.bedrooms}BR{item.listing.rooms_available ? ` · ${item.listing.rooms_available} open` : ''} in {item.listing.neighborhood ?? item.listing.city}
+                {item.listing.bedrooms === 0 ? 'Studio' : `${item.listing.bedrooms}BR`}{item.listing.rooms_available ? ` · ${item.listing.rooms_available} open` : ''} in {item.listing.neighborhood ?? item.listing.city}
               </ThemedText>
               <ThemedText style={styles.cardPrice}>
                 ${item.listing.price?.toLocaleString()}/mo
