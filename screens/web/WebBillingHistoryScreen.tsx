@@ -11,7 +11,7 @@ import { getSubscription } from '../../services/subscriptionService';
 import { getRecentTransactions, formatCents, type Transaction } from '../../services/revenueService';
 import { openBillingPortal } from '../../services/billingPortalService';
 import { HOST_PLANS } from '../../utils/hostPricing';
-import { RENTER_PLAN_LIMITS } from '../../constants/renterPlanLimits';
+import { RENTER_PLAN_LIMITS, isRenterBillingOff } from '../../constants/renterPlanLimits';
 
 import { palette } from '../../constants/tokens';
 function formatPortalError(e: any): string {
@@ -45,6 +45,8 @@ function monthlyPriceFor(plan: string): number | null {
   const key = plan.toLowerCase();
   const renter = (RENTER_PLAN_LIMITS as any)[key];
   if (renter?.price) {
+    // Renter billing history still shows nothing charged while beta is on or payments are off.
+    if ((key === 'plus' || key === 'elite') && isRenterBillingOff()) return 0;
     const m = String(renter.price).match(/\$([\d.]+)/);
     if (m) return parseFloat(m[1]);
   }

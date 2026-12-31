@@ -19,7 +19,7 @@ import { useRevenueCat } from '../../contexts/RevenueCatContext';
 import { PurchaseConfirmModal } from '../../components/modals/PurchaseConfirmModal';
 import type { PurchaseConfig } from '../../constants/purchaseConfig';
 import { RENTER_PLAN_CONFIGS } from '../../constants/purchaseConfig';
-import { RENTER_PLAN_LIMITS, normalizeRenterPlan, type RenterPlan } from '../../constants/renterPlanLimits';
+import { RENTER_PLAN_LIMITS, isRenterBillingOff, normalizeRenterPlan, type RenterPlan } from '../../constants/renterPlanLimits';
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { useTheme } from '@/hooks/useTheme';
 import { AppHeader } from '../../components/AppHeader';
@@ -379,7 +379,7 @@ const LegacyRenterPlansScreen = () => {
           <View style={{ flex: 1 }}>
             <Text style={[styles.planLabel, { color: accent }]}>{limits.label}</Text>
             <Text style={styles.planSubtitle}>
-              {isPaid ? `${limits.price} \u00B7 ${priceSubtext}` : 'Free'}
+              {isPaid ? (isRenterBillingOff() ? limits.price + ' · Free during beta · Coming soon' : limits.price + ' · ' + priceSubtext) : 'Free'}
             </Text>
           </View>
           {isPaid ? (
