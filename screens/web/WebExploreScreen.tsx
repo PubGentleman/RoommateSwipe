@@ -75,13 +75,17 @@ import {
   DiscoverMobileSort,
   DiscoverMapButton,
   useScrolledPastHeader,
+  useDiscoverNudgeDismissal,
+  DISCOVER_TITLE,
+  DISCOVER_APARTMENTS_TITLE,
   useDiscoverPlacesChromeActive,
   type DiscoverSortKey,
 } from '../../components/web/DiscoverPlacesLayout';
 import { LEASE_TERM_OPTIONS } from '../../utils/leaseTerm';
 import { listingPassesLeaseFilter } from '../../supabase/functions/_shared/matching/listingFit';
 import { useMyApartmentFit } from '../../hooks/useMyApartmentFit';
-import { SortedByFitBar, FitReasonLine } from '../../components/pi/SortedByFitBar';
+import { FitEditorFields, FitReasonLine, loadFitWeights } from '../../components/pi/SortedByFitBar';
+import { moveBasicsMissing } from '../../supabase/functions/_shared/matching/moveBasics';
 import { sortListingsByFit, sortedByFitInputsFromProfile, type SortedByFitInputs } from '../../utils/sortedByFit';
 import { fetchMyProfileRow as fetchMyProfileRowForFit } from '../../lib/publicColumns';
 import { useBrowseCity, setManualBrowseCity } from '../../hooks/useBrowseCity';
@@ -709,17 +713,36 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     return Number.isFinite(n) && n > 0 ? n : Number.MAX_SAFE_INTEGER;
   };
   const [fitInputs, setFitInputs] = useState<SortedByFitInputs>({ budgetMax: null });
+  const sortChosen = React.useRef(!!(route.params as any)?.piSortByFit);
+  const nudgeDismissal = useDiscoverNudgeDismissal();
+  const [fitScrollRequest, setFitScrollRequest] = useState(0);
   useEffect(() => {
-    if (!user?.id) return;
-    fetchMyProfileRowForFit().then(({ data }) => {
-      setFitInputs((cur) => ({ ...sortedByFitInputsFromProfile(data, { maxCommuteMin: myTransit.maxCommuteMin ?? null }), weights: cur.weights }));
+    let alive = true;
+    loadFitWeights().then((w) => {
+      if (alive && w && Object.keys(w).length) setFitInputs((cur) => ({ ...cur, weights: { ...w, ...(cur.weights ?? {}) } }));
     }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => {
+    if (!user?.id) {
+      if (!sortChosen.current) setFitSortOn(false);
+      return;
+    }
+    let alive = true;
+    fetchMyProfileRowForFit().then(({ data }) => {
+      if (!alive) return;
+      setFitInputs((cur) => ({ ...sortedByFitInputsFromProfile(data, { maxCommuteMin: myTransit.maxCommuteMin ?? null }), weights: cur.weights }));
+      // Signed-in users with complete move details (move-in date + budget) default to Best fit; everyone else to Newest.
+      if (!sortChosen.current) setFitSortOn(!!data && moveBasicsMissing(data).length === 0);
+    }).catch(() => undefined);
+    return () => { alive = false; };
   }, [user?.id, myTransit.maxCommuteMin]);
   useEffect(() => {
-    if ((route.params as any)?.piSortByFit) setFitSortOn(true);
+    if ((route.params as any)?.piSortByFit) { sortChosen.current = true; setFitSortOn(true); }
   }, [(route.params as any)?.piSortByFit]);
   const discoverSort: DiscoverSortKey = fitSortOn ? 'fit' : sortMode === 'price_asc' ? 'price_asc' : sortMode === 'price_desc' ? 'price_desc' : 'newest';
   const setDiscoverSort = (k: DiscoverSortKey) => {
+    sortChosen.current = true;
     if (k === 'fit') { setFitSortOn(true); setSortMode('default'); return; }
     setFitSortOn(false);
     setSortMode(k === 'newest' ? 'default' : k);
@@ -910,6 +933,21 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     notify(superInterest ? 'Super message sent!' : 'Interest sent to host!');
   };
   const openFilters = () => setFiltersOpen(true);
+  const openFitEditor = () => {
+    if (compactMobile) {
+      setDesktopPopover(null);
+      setFiltersOpen(true);
+    } else {
+      setPopoverAnchor(null);
+      setDesktopPopover('more');
+    }
+    setFitScrollRequest((n) => n + 1);
+  };
+  const closeFilters = () => {
+    setFiltersOpen(false);
+    setDesktopPopover(null);
+    setFitScrollRequest(0);
+  };
   const niceChosen = niceToHaveAmenities(pf).length;
   const niceHintFor = (l: WebListing) => niceToHaveCardLabel(niceCountFor(webListingToPlacesRow(l), pf), niceChosen);
   // Live "Show N places": count on the listings already loaded for this feed, with the same constraints as the feed.
@@ -946,12 +984,21 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
     </Pressable>
   );
 
+  const titlePhraseScope = effectiveHubScope === 'all' && !phraseFilters.unitType ? phraseFilters.scope : null;
+  const discoverWholeApartments =
+    effectiveHubScope === 'whole' ||
+    titlePhraseScope === 'whole' ||
+    phraseFilters.unitType === 'Entire Unit' ||
+    activeType === 'Entire Unit' ||
+    (pf.roomTypes.length > 0 && pf.roomTypes.every((t) => t === 'entire'));
+
   const Wrap: React.ComponentType<any> = embedded ? React.Fragment : WebPage;
   return (
     <Wrap>
     <StandaloneMobileScroll enabled={standaloneMobileFlow}>
     {!compactMobile ? (
       <DiscoverHeaderRow
+        title={discoverWholeApartments ? DISCOVER_APARTMENTS_TITLE : DISCOVER_TITLE}
         signedIn={!!authUser}
         width={width}
         search={search}
@@ -982,6 +1029,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         resultLabel={loadState === 'loading' ? 'Loading…' : filteredListings.length + ' ' + (filteredListings.length === 1 ? 'result' : 'results')}
         sort={discoverSort}
         onSort={setDiscoverSort}
+        onEditFit={openFitEditor}
         padH={authUser ? 20 : 24}
       />
     ) : null}
@@ -1034,7 +1082,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
               count={placesActiveCount}
               onOpenFilters={openFilters}
               pinned={mapToggle}
-              sort={<DiscoverMobileSort value={discoverSort} onChange={setDiscoverSort} />}
+              sort={<DiscoverMobileSort value={discoverSort} onChange={setDiscoverSort} onEditFit={openFitEditor} />}
               chips={[
                 // Signed-out visitors have no top-bar search, so an active ?q= filter is shown here and can be cleared.
                 ...(!authUser && search.trim()
@@ -1193,11 +1241,15 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
             const cardFit = fr ? myFit.fitFor(l) : null;
             const unifiedScore = cardFit?.status === 'ok' ? cardFit.score : fr?.score ?? null;
             const shortlist = groupSeeker && !!myGroupId && listingEligibleForGroup(l as any);
-            const nudgeAfter = marketCols >= 4 ? 8 : 6;
-            const showNudgeHere = !authUser && discoverIdx === Math.min(nudgeAfter, displayListings.length) - 1;
+            const nudgeCount = displayListings.length;
+            const nudgeAfter = nudgeCount <= 6 ? nudgeCount : marketCols >= 4 ? 8 : 6;
+            // At most two: the first placement, then once more after card 24.
+            const showNudgeHere = !authUser && !nudgeDismissal.dismissed && nudgeCount > 0 &&
+              (discoverIdx === nudgeAfter - 1 || discoverIdx === 23);
             const card = (
               <A1ApartmentCard
                 onCopyLink={cardCopyLinkMenu}
+                discover
                 key={l.id}
                 data={{
                   id: l.id, title: l.title, photos: l.photos, photo: l.photo, rent: l.rent, priceLabel: l.price, perRoomPrice: l.perRoomPrice,
@@ -1255,6 +1307,7 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
                 {card}
                 <DiscoverSignupNudge
                   mobile={compactMobile}
+                  onDismiss={nudgeDismissal.dismiss}
                   onSignIn={() => { try { nav.navigate('Login' as any); } catch { /* no-op */ } }}
                   onSignUp={() => { try { nav.navigate('WebSignUp' as any); } catch { /* no-op */ } }}
                 />
@@ -1329,7 +1382,9 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
       popoverAnchor={popoverAnchor}
       filters={pf}
       onApply={(next) => places.setApplied(next)}
-      onClose={() => { setFiltersOpen(false); setDesktopPopover(null); }}
+      onClose={closeFilters}
+      fitSection={Platform.OS === 'web' ? <FitEditorFields inputs={fitInputs} onChangeInputs={setFitInputs} /> : undefined}
+      scrollToFitSection={fitScrollRequest}
       excludeHostId={(user as any)?.id ?? null}
       hasCommuteDestination={!!myTransit.dest}
       countOverride={countPlacesDraft}

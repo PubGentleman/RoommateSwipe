@@ -19,6 +19,7 @@ const BODY = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-se
 const POINTER = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {};
 
 export const DISCOVER_TITLE = 'Places in NYC';
+export const DISCOVER_APARTMENTS_TITLE = 'Apartments in NYC';
 
 // ---- Signed-in desktop: hide the marketplace top bar while a Places screen is mounted (spec 2.1). ----
 let placesMounted = 0;
@@ -47,7 +48,7 @@ export function useDiscoverPlacesChrome(): boolean {
 
 export type DiscoverSortKey = 'fit' | 'newest' | 'price_asc' | 'price_desc';
 export const DISCOVER_SORT_OPTIONS: { key: DiscoverSortKey; label: string }[] = [
-  { key: 'fit', label: 'Fit' },
+  { key: 'fit', label: 'Best fit' },
   { key: 'newest', label: 'Newest' },
   { key: 'price_asc', label: 'Price: Low → High' },
   { key: 'price_desc', label: 'Price: High → Low' },
@@ -83,6 +84,7 @@ export function DiscoverMapButton({ mapOpen, onPress, height = 40 }: { mapOpen: 
 
 /** Desktop (≥768) header row, 64px. */
 export function DiscoverHeaderRow({
+  title = DISCOVER_TITLE,
   signedIn,
   width,
   search,
@@ -96,6 +98,7 @@ export function DiscoverHeaderRow({
   onProfile,
   initials,
 }: {
+  title?: string;
   signedIn: boolean;
   width: number;
   search: string;
@@ -115,7 +118,7 @@ export function DiscoverHeaderRow({
       {!signedIn ? (
         <View testID="discover-header-logo"><WebBrandLogo height={28} tone="onLight" /></View>
       ) : null}
-      <Text role="heading" aria-level={1} style={d.title} testID="discover-places-title">{DISCOVER_TITLE}</Text>
+      <Text role="heading" aria-level={1} style={d.title} testID="discover-places-title">{title}</Text>
       <View style={d.searchPill}>
         <Feather name="search" size={16} color="#5F6368" />
         <TextInput
@@ -166,11 +169,13 @@ export function DiscoverSortDropdown({
   onChange,
   height = 36,
   shortLabel = false,
+  onEditFit,
 }: {
   value: DiscoverSortKey;
   onChange: (k: DiscoverSortKey) => void;
   height?: number;
   shortLabel?: boolean;
+  onEditFit?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const label = discoverSortLabel(value);
@@ -194,6 +199,36 @@ export function DiscoverSortDropdown({
             {DISCOVER_SORT_OPTIONS.map((o) => {
               const on = o.key === value;
               return (
+                o.key === 'fit' && onEditFit ? (
+                  <View key={o.key} style={[d.menuItem, on && d.menuItemOn, { paddingHorizontal: 0, gap: 0 }]}>
+                    <Pressable
+                      onPress={() => { onChange(o.key); setOpen(false); }}
+                      accessibilityRole={'option' as any}
+                      accessibilityState={{ selected: on }}
+                      testID={'discover-sort-' + o.key}
+                      style={[{ paddingLeft: 14, paddingRight: 8, alignSelf: 'stretch', justifyContent: 'center' }, POINTER]}
+                    >
+                      <Text style={d.menuText}>{o.label}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => { setOpen(false); onEditFit(); }}
+                      accessibilityRole="link"
+                      accessibilityLabel="Edit what matters to you"
+                      testID="discover-sort-edit-fit"
+                      style={[{ alignSelf: 'stretch', justifyContent: 'center', paddingRight: 14 }, POINTER]}
+                    >
+                      <Text style={[d.menuText, { color: '#C62F28' }]}>Edit</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => { onChange(o.key); setOpen(false); }}
+                      accessibilityLabel={o.label}
+                      tabIndex={-1}
+                      style={[{ flex: 1, alignSelf: 'stretch', paddingRight: 14, alignItems: 'flex-end', justifyContent: 'center' }, POINTER]}
+                    >
+                      {on ? <Feather name="check" size={14} color="#111111" /> : null}
+                    </Pressable>
+                  </View>
+                ) : (
                 <Pressable
                   key={o.key}
                   onPress={() => { onChange(o.key); setOpen(false); }}
@@ -202,9 +237,10 @@ export function DiscoverSortDropdown({
                   testID={'discover-sort-' + o.key}
                   style={[d.menuItem, on && d.menuItemOn]}
                 >
-                  <Text style={[d.menuText, on && { fontWeight: '700' }]}>{o.label}</Text>
+                  <Text style={d.menuText}>{o.label}</Text>
                   {on ? <Feather name="check" size={14} color="#111111" /> : null}
                 </Pressable>
+                )
               );
             })}
           </View>
@@ -226,6 +262,7 @@ export function DiscoverFilterSortRow({
   resultLabel,
   sort,
   onSort,
+  onEditFit,
   padH,
 }: {
   signedIn: boolean;
@@ -238,6 +275,7 @@ export function DiscoverFilterSortRow({
   resultLabel: string;
   sort: DiscoverSortKey;
   onSort: (k: DiscoverSortKey) => void;
+  onEditFit?: () => void;
   padH: number;
 }) {
   const labels = desktopQuickLabels(filters);
@@ -310,20 +348,70 @@ export function DiscoverFilterSortRow({
       </Pressable>
       <View style={{ flex: 1 }} />
       <Text style={d.count} testID="discover-results-count">{resultLabel}</Text>
-      <DiscoverSortDropdown value={sort} onChange={onSort} />
+      <DiscoverSortDropdown value={sort} onChange={onSort} onEditFit={onEditFit} />
     </View>
   );
 }
 
+const NUDGE_DISMISS_KEY = 'rhome.discoverSignupNudge.dismissedAt';
+const NUDGE_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readNudgeDismissed(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(NUDGE_DISMISS_KEY);
+    if (!raw) return false;
+    const at = Number(raw);
+    if (Number.isFinite(at) && at > 0 && Date.now() - at < NUDGE_DISMISS_MS) return true;
+    window.localStorage.removeItem(NUDGE_DISMISS_KEY);
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/** Dismissing either inline nudge hides both for 7 days. */
+export function useDiscoverNudgeDismissal() {
+  const [dismissed, setDismissed] = useState<boolean>(readNudgeDismissed);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const sync = (e: StorageEvent) => { if (e.key === NUDGE_DISMISS_KEY || e.key === null) setDismissed(readNudgeDismissed()); };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') window.localStorage.setItem(NUDGE_DISMISS_KEY, String(Date.now()));
+    } catch { /* still hidden for this visit */ }
+  };
+  return { dismissed, dismiss };
+}
+
 /** Signed-out inline sign-up nudge (never a modal). */
-export function DiscoverSignupNudge({ mobile, onSignIn, onSignUp }: { mobile: boolean; onSignIn: () => void; onSignUp: () => void }) {
+export function DiscoverSignupNudge({ mobile, onSignIn, onSignUp, onDismiss }: { mobile: boolean; onSignIn: () => void; onSignUp: () => void; onDismiss: () => void }) {
+  const dismissButton = (
+    <Pressable
+      onPress={onDismiss}
+      accessibilityRole="button"
+      accessibilityLabel="Dismiss"
+      testID="discover-nudge-dismiss"
+      style={[{ width: 44, height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }, POINTER]}
+    >
+      <Feather name="x" size={20} color="#111111" />
+    </Pressable>
+  );
+  const copy = (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={d.nudgeTitle}>Save places and message hosts directly.</Text>
+      <Text style={d.nudgeSub}>Free to start for hosts and renters.</Text>
+    </View>
+  );
   return (
     <View style={[d.nudge, mobile && d.nudgeMobile]} testID="discover-signup-nudge">
-      {mobile ? null : <View style={d.nudgeIcon}><Feather name="heart" size={18} color="#111111" /></View>}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={d.nudgeTitle}>Save places and message hosts directly.</Text>
-        <Text style={d.nudgeSub}>Free to start for hosts and renters.</Text>
-      </View>
+      {mobile ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>{copy}{dismissButton}</View>
+      ) : copy}
       {!mobile ? (
         <Pressable onPress={onSignIn} accessibilityRole="button" accessibilityLabel="Sign in" testID="discover-nudge-signin" style={[d.btn40, d.ghostBtn]}>
           <Text style={d.ghostText}>Sign in</Text>
@@ -332,14 +420,15 @@ export function DiscoverSignupNudge({ mobile, onSignIn, onSignUp }: { mobile: bo
       <Pressable onPress={onSignUp} accessibilityRole="button" accessibilityLabel="Sign up" testID="discover-nudge-signup" style={[d.btn40, d.coralBtn, mobile && { alignSelf: 'flex-start' }]}>
         <Text style={d.coralText}>Sign up</Text>
       </Pressable>
+      {mobile ? null : dismissButton}
     </View>
   );
 }
 
 /** Mobile strip: Filters · Sort · Map (44px controls). */
-export function DiscoverMobileSort({ value, onChange }: { value: DiscoverSortKey; onChange: (k: DiscoverSortKey) => void }) {
+export function DiscoverMobileSort({ value, onChange, onEditFit }: { value: DiscoverSortKey; onChange: (k: DiscoverSortKey) => void; onEditFit?: () => void }) {
   const { width } = useWindowDimensions();
-  return <DiscoverSortDropdown value={value} onChange={onChange} height={44} shortLabel={width < 360} />;
+  return <DiscoverSortDropdown value={value} onChange={onChange} height={44} shortLabel={width < 360} onEditFit={onEditFit} />;
 }
 
 /** Signed-out mobile header (52px) — logo · Sign in · Sign up. */
@@ -465,9 +554,9 @@ const d = StyleSheet.create({
     borderWidth: 1, borderColor: HAIR, paddingVertical: 6, zIndex: 61,
     ...(Platform.OS === 'web' ? ({ boxShadow: '0 8px 24px rgba(17,17,17,0.12)' } as any) : {}),
   },
-  menuItem: { minHeight: 40, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, ...POINTER },
-  menuItemOn: { backgroundColor: '#F2F3F5' },
-  menuText: { fontSize: 14, color: '#111111', ...BODY },
+  menuItem: { height: 44, minHeight: 44, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, ...POINTER },
+  menuItemOn: { backgroundColor: '#FFF1EF' },
+  menuText: { fontSize: 16, fontWeight: '500', color: '#111111', ...BODY },
   nudge: {
     width: '100%', flexBasis: '100%' as any, flexDirection: 'row', alignItems: 'center', gap: 12,
     backgroundColor: '#FFF1EF', borderWidth: 1, borderColor: 'rgba(255,90,74,0.25)', borderRadius: 16,
@@ -475,7 +564,6 @@ const d = StyleSheet.create({
   },
   // Mobile nudge in Designer's after-signedout-390-full render: stacked, no heart circle, Sign up below the copy.
   nudgeMobile: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
-  nudgeIcon: { width: 40, height: 40, borderRadius: 999, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' },
   nudgeTitle: { fontSize: 16, fontWeight: '800', color: '#111111', ...DISPLAY },
   nudgeSub: { fontSize: 14, color: '#4A4F55', ...BODY },
   mHeader: {
