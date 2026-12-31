@@ -50,9 +50,7 @@ import { createErrorHandler } from '../../utils/errorLogger';
 import { palette } from '../../constants/tokens';
 type Tab = 'members' | 'shortlist' | 'tours' | 'settings';
 
-export default function MyGroupScreen() {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebMyGroupScreen />;
+function LegacyMyGroupScreen() {
 
   if (Platform.OS === 'web') return <WebMyGroupScreen />;
   const insets = useSafeAreaInsets();
@@ -213,8 +211,7 @@ export default function MyGroupScreen() {
     if (!group) return;
     const url = `https://rhomeapp.io/groups/accept?code=${encodeURIComponent(group.invite_code)}`;
     const displayName = group.name || 'our group';
-    await Share.share({
-      message: `Join ${displayName} on Rhome!\n\nDownload the app and use this link to join:\n${url}\n\nOr enter invite code: ${group.invite_code}`,
+    await Share.share({     message: `Join ${displayName} on Rhome!\n\nDownload the app and use this link to join:\n${url}\n\nOr enter invite code: ${group.invite_code}`,
     });
   };
 
@@ -1321,3 +1318,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 4,
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export default function MyGroupScreen(_props?: any) {
+  return <WebMyGroupScreen />;
+}

@@ -38,10 +38,7 @@ interface InviteEntry {
   isCouple: boolean;
 }
 
-export const CreateGroupScreen = ({
- navigation, route }: any) => {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebStreamlinedCreateGroupScreen />;
+const LegacyCreateGroupScreen = ({navigation, route }: any) => {
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();
@@ -1027,3 +1024,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(236,72,153,0.12)',
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export function CreateGroupScreen(_props?: any) {
+  return <WebStreamlinedCreateGroupScreen />;
+}

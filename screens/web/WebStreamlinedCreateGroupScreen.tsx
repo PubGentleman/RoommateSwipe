@@ -6,6 +6,9 @@ import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { createGroup, friendlyGroupCreateError, sendGroupInvites, GroupData, getInviteCode, groupSupportsInviteCode } from '../../services/groupService';
 import { inviteToGroup } from '../../services/groupInviteService';
+import { linkListingToGroup } from '../../services/groupService';
+import { GroupPropertySearchModal } from '../../components/GroupPropertySearchModal';
+import { B5Switch } from '../../components/groups/batch5/Batch5UI';
 import { getGroupRenterCandidates, getDiscoverableGroupRenters } from '../../services/groupRenterCandidatesService';
 import { GroupRenterPickerModal } from '../../components/GroupRenterPickerModal';
 import {
@@ -251,7 +254,16 @@ export default function WebStreamlinedCreateGroupScreen() {
       const created: any = await createGroup(user.id, payload);
       if (created?.id) {
         // Only matches & chats can receive an in-app invite (server rule). Other Rhome renters get the shareable link.
-        const result = await dispatchGroupInvites(created.id, split.connected, external, { inviteToGroup, sendGroupInvites });
+        if (nativeCreate && linkId) {
+          try { await linkListingToGroup(created.id, linkId); }
+          catch { notify('The listing could not be linked. You can link it from Group info.'); }
+        }
+        const result = await dispatchGroupInvites(created.id, split.connected, external, {
+          inviteToGroup,
+          sendGroupInvites: nativeCreate && isCouple
+            ? (gid, invites) => sendGroupInvites(gid, invites.map((inv) => ({ ...inv, isCouple: true })))
+            : sendGroupInvites,
+        });
         createdDoneRef.current = true;
         await clearCreateGroupDraft(user.id);
         setDraftRestored(false);
@@ -275,6 +287,11 @@ export default function WebStreamlinedCreateGroupScreen() {
 
 
   const [createdGroup, setCreatedGroup] = useState<{ id: string; name: string; inviteCode: string | null } | null>(null);
+  const nativeCreate = Platform.OS !== 'web';
+  const [isCouple, setIsCouple] = useState(false);
+  const [linkId, setLinkId] = useState<string | null>(nativeCreate ? (route?.params?.preselectedListingId || route?.params?.listingId || null) : null);
+  const [linkTitle, setLinkTitle] = useState<string | null>(null);
+  const [propertyOpen, setPropertyOpen] = useState(false);
   const [addingArea, setAddingArea] = useState(false);
   const [areaDraft, setAreaDraft] = useState('');
   const desktopB5 = useB5Desktop();
@@ -347,6 +364,17 @@ export default function WebStreamlinedCreateGroupScreen() {
       <B5Field label="Description or house vibes (optional)">
         <B5Input value={description} onChangeText={(t: string) => setDescription(t.slice(0, DESC_MAX))} placeholder="What is this group looking for?" multiline maxLength={DESC_MAX} accessibilityLabel="Description or house vibes" />
       </B5Field>
+      {nativeCreate ? (
+        <B5RowBetween>
+          <Pressable onPress={() => setPropertyOpen(true)} accessibilityRole="button" accessibilityLabel="Link a property" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} testID="create-group-link-property">
+            <B5Strong>{linkId ? (linkTitle || 'Property linked') : 'Link a property'}</B5Strong>
+            <B5Muted>Optional</B5Muted>
+          </Pressable>
+          {linkId
+            ? <B5Link label="Remove" onPress={() => { setLinkId(null); setLinkTitle(null); }} />
+            : <B5Link label="Choose ›" onPress={() => setPropertyOpen(true)} />}
+        </B5RowBetween>
+      ) : null}
     </B5Card>
   );
 
@@ -398,6 +426,15 @@ export default function WebStreamlinedCreateGroupScreen() {
           <B5Button label="Add" variant="outline" onPress={addExternal} />
         </View>
       </B5Field>
+      {nativeCreate ? (
+        <B5RowBetween>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <B5Strong>Adding as a couple?</B5Strong>
+            <B5Muted>Couples share 1 bedroom and count as 1 unit</B5Muted>
+          </View>
+          <B5Switch value={isCouple} onValueChange={setIsCouple} accessibilityLabel="Adding as a couple?" testID="create-group-couple" />
+        </B5RowBetween>
+      ) : null}
       {externalError ? <B5Muted style={{ color: B5.link }}>{externalError}</B5Muted> : null}
       {external.map((x) => (
         <B5RowBetween key={x.id}>
@@ -425,6 +462,19 @@ export default function WebStreamlinedCreateGroupScreen() {
           <View style={{ gap: 14 }}>{basicsCard}{crewCard}</View>
         )}
       </View>
+      {nativeCreate ? (
+        <GroupPropertySearchModal
+          visible={propertyOpen}
+          currentListingId={linkId}
+          memberCount={selected.length + 1}
+          onSelect={(listing) => {
+            setLinkId(listing?.id || null);
+            setLinkTitle(listing?.title || null);
+            setPropertyOpen(false);
+          }}
+          onClose={() => setPropertyOpen(false)}
+        />
+      ) : null}
       <GroupRenterPickerModal
         visible={pickerOpen}
         connected={candidates}

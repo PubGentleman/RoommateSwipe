@@ -16,10 +16,7 @@ import {
   requestToJoinGroup,
 } from '../../services/groupService';
 
-export function ListingGroupsScreen({
- navigation, route }: any) {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebListingGroupsScreen />;
+function LegacyListingGroupsScreen({navigation, route }: any) {
   const { listingId } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -161,3 +158,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10,
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export function ListingGroupsScreen(_props?: any) {
+  return <WebListingGroupsScreen />;
+}

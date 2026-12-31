@@ -1,7 +1,9 @@
-import WebPiInviteScreen from '../web/WebPiInviteScreen';
+import { PiInviteLayout } from '../../components/groups/batch5/PiInviteLayout';
+import { safeInitials as b5SafeInitials } from '../../utils/displayName';
 import { displayNameOf } from '../../utils/displayName';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView, Platform } from 'react-native';
+import { B5Page } from '../../components/groups/batch5/Batch5Page';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -58,8 +60,6 @@ function getCompatibilityColor(score: number): string {
 }
 
 export const PiGroupInviteScreen = () => {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebPiInviteScreen />;
 
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -338,6 +338,76 @@ export const PiGroupInviteScreen = () => {
   }
 
   const groupMatchScore = group?.match_score ?? 0;
+
+  if (Platform.OS !== 'web') {
+    const back = () => { try { (navigation as any).goBack(); } catch { /* no-op */ } };
+    if (loading) {
+      return (
+        <B5Page subTitle="Pi Group Invite" desktopTitle="Pi Group Invite">
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color="#FF5A4A" /></View>
+        </B5Page>
+      );
+    }
+    if (!invite || responded) {
+      const state = responded ? (responseAction === 'accepted' ? 'accepted' : 'declined') : 'not_found';
+      return <PiInviteLayout variant="pi" title="" people={[]} state={state} onOpenGroup={back} onBackToGroups={back} testID="pi-invite" />;
+    }
+    const piState = timeRemaining.expired ? 'expired' : 'open';
+    const hours = timeRemaining.hours + timeRemaining.minutes / 60;
+    return (
+      <>
+        <PiInviteLayout
+          variant="pi"
+          title={isReplacement ? 'Pi found your new roommates!' : 'Pi found you a group!'}
+          subtitle={isReplacement
+            ? "You're joining as a replacement -- the group already has members who are excited to meet you."
+            : 'Based on your preferences and lifestyle, Pi thinks these roommates could be a great fit.'}
+          hoursLeft={hours}
+          compatibility={groupMatchScore > 0 ? groupMatchScore : null}
+          chips={[
+            combinedBudget ? '$' + combinedBudget.min.toLocaleString() + '–$' + combinedBudget.max.toLocaleString() : null,
+            group?.desired_bedrooms ? group.desired_bedrooms + 'BR target' : null,
+            locationOverlap.length ? locationOverlap.join(' · ') : (group?.city || null),
+          ]}
+          people={members.map((m) => ({
+            id: m.userId,
+            name: m.name,
+            initials: b5SafeInitials(m.name),
+            meta: m.compatibilityScore ? Math.round(m.compatibilityScore) + '% match' : null,
+            status: allMembers.find((x) => x.user_id === m.userId)?.status === 'accepted' ? 'accepted' as const : 'invited' as const,
+            onReport: () => { setReportMemberTarget({ id: m.userId, name: m.name }); setShowMemberReport(true); },
+          }))}
+          state={piState}
+          busy={responding}
+          extended={extendedTime}
+          onAccept={handleAccept}
+          onDecline={handleDecline}
+          onExtend={handleExtendTime}
+          onBackToGroups={back}
+          testID="pi-invite"
+        />
+        <ReportBlockModal
+          visible={showMemberReport}
+          onClose={() => { setShowMemberReport(false); setReportMemberTarget(null); }}
+          userName={reportMemberTarget?.name || 'User'}
+          type="user"
+          onReport={async (reason) => {
+            try { if (reportMemberTarget) await reportUser(user!.id, reportMemberTarget.id, reason); } catch {}
+          }}
+          onBlock={async () => {
+            try {
+              if (reportMemberTarget) {
+                await blockUserRemote(user!.id, reportMemberTarget.id);
+                await blockUserLocal(reportMemberTarget.id);
+                setShowMemberReport(false);
+                setReportMemberTarget(null);
+              }
+            } catch {}
+          }}
+        />
+      </>
+    );
+  }
 
   const renderMemberCard = (member: MemberProfile) => {
     const score = member.compatibilityScore ?? 0;
@@ -690,8 +760,7 @@ export const PiGroupInviteScreen = () => {
   );
 };
 
-const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1 },
+const createStyles = (theme: any) => StyleSheet.create({ container: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -43,10 +43,7 @@ interface Props {
   onSkip?: () => void;
 }
 
-export default function GroupSetupScreen({
- onComplete, onSkip }: Props) {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebGroupSetupScreen />;
+function LegacyGroupSetupScreen({onComplete, onSkip }: Props) {
   if (Platform.OS === 'web') return <WebGroupSetupScreen />;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
@@ -754,3 +751,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 12,
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export default function GroupSetupScreen(_props?: any) {
+  return <WebGroupSetupScreen />;
+}

@@ -124,10 +124,7 @@ function SettingRow({ icon, label, description, value, onChange, theme }: {
   );
 }
 
-export function GroupInfoScreen({
- route, navigation }: Props) {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebGroupInfoScreen />;
+function LegacyGroupInfoScreen({route, navigation }: Props) {
   const { groupId, groupName: routeGroupName } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -2133,3 +2130,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     minWidth: 72,
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export function GroupInfoScreen(_props?: any) {
+  return <WebGroupInfoScreen />;
+}

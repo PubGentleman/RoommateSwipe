@@ -13,6 +13,7 @@ export interface PiInvitePerson {
   initials: string;
   meta?: string | null;
   status?: 'accepted' | 'invited' | 'declined' | null;
+  onReport?: () => void;
 }
 
 export interface PiInviteLayoutProps {
@@ -129,6 +130,7 @@ export function PiInviteLayout(p: PiInviteLayoutProps) {
             <View style={{ flex: 1, minWidth: 0 }}>
               <B5Strong numberOfLines={1}>{m.name}</B5Strong>
               {m.meta ? <B5Muted>{m.meta}</B5Muted> : null}
+              {m.onReport ? <B5Link label="Report or block" onPress={m.onReport} /> : null}
             </View>
           </B5RowStart>
           {m.status === 'accepted' ? <B5Badge label="Accepted" tone="ok" />

@@ -24,10 +24,7 @@ import { supabase } from '../../lib/supabase';
 
 type Tab = 'matches' | 'code' | 'listing' | 'requests';
 
-export function GroupInviteScreen({
- navigation, route }: any) {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebGroupInviteScreen />;
+function LegacyGroupInviteScreen({navigation, route }: any) {
   const { groupId, groupName, listingId } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -556,3 +553,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: Spacing.sm, borderRadius: 10, borderWidth: 1,
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export function GroupInviteScreen(_props?: any) {
+  return <WebGroupInviteScreen />;
+}

@@ -28,9 +28,7 @@ import { displayNameOf } from '../../utils/displayName';
 import { excludeOwnListings } from '../../supabase/functions/_shared/hostRoommate';
 import { palette } from '../../constants/tokens';
 const CORAL = palette.coral;
-export default function GroupApartmentSuggestionsScreen() {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebGroupApartmentSuggestionsScreen />;
+function LegacyGroupApartmentSuggestionsScreen() {
 
   const navigation = useNavigation();
   const route = useRoute<any>();
@@ -693,8 +691,7 @@ export default function GroupApartmentSuggestionsScreen() {
   );
 }
 
-const createStyles = (theme: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
+const createStyles = (theme: any) => StyleSheet.create({ container: { flex: 1, backgroundColor: WAVE2_D3.canvas },
   center: { justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row', alignItems: 'center',
@@ -851,3 +848,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginBottom: 10,
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export default function GroupApartmentSuggestionsScreen(_props?: any) {
+  return <WebGroupApartmentSuggestionsScreen />;
+}

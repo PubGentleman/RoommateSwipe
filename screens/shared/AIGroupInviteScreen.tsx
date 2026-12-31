@@ -1,4 +1,9 @@
+import { B5Page } from '../../components/groups/batch5/Batch5Page';
 import WebAiGroupInviteScreen from '../web/WebAiGroupInviteScreen';
+import { Platform } from 'react-native';
+import { PiInviteLayout } from '../../components/groups/batch5/PiInviteLayout';
+import { safeInitials } from '../../utils/displayName';
+import { b5GroupSummary } from '../../components/groups/batch5/groupSummary';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { PrivateImage as Image } from '../../components/PrivateImage';
@@ -16,9 +21,7 @@ import { displayNameOf } from '../../utils/displayName';
 import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
-export function AIGroupInviteScreen() {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebAiGroupInviteScreen />;
+function NativeAIGroupInviteScreen() {
 
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -171,6 +174,37 @@ export function AIGroupInviteScreen() {
 
     navigation.goBack();
   };
+
+  if (Platform.OS !== 'web') {
+    if (loading) {
+      return (
+        <B5Page subTitle="Pi Group Invite" desktopTitle="Pi Group Invite">
+          <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color="#FF5A4A" /></View>
+        </B5Page>
+      );
+    }
+    if (!group) {
+      return <PiInviteLayout variant="ai" title="" people={[]} state="not_found" onBackToGroups={() => navigation.goBack()} testID="ai-group-invite" />;
+    }
+    const sum = b5GroupSummary(group);
+    return (
+      <PiInviteLayout
+        variant="ai"
+        title={group.name || "You've been invited to a group"}
+        subtitle="Pi matched you based on your preferences. Once everyone accepts, we'll find apartments that work for your whole group."
+        compatibility={typeof group.compatibility_score === 'number' ? group.compatibility_score : null}
+        chips={sum.chips}
+        people={members.filter((m: any) => m.user_id !== user?.id).map((m: any) => {
+          const nm = displayNameOf(m.users, 'Renter');
+          return { id: m.user_id, name: nm, initials: safeInitials(nm) };
+        })}
+        busy={accepting}
+        onAccept={handleAccept}
+        onDecline={handleDecline}
+        testID="ai-group-invite"
+      />
+    );
+  }
 
   if (loading) {
     return (
@@ -326,3 +360,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontSize: 15,
   },
 });
+
+export function AIGroupInviteScreen() {
+  return Platform.OS === 'web' ? <WebAiGroupInviteScreen /> : <NativeAIGroupInviteScreen />;
+}

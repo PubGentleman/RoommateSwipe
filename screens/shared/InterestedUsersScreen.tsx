@@ -37,10 +37,7 @@ interface Liker {
   adminLikedBack: boolean;
 }
 
-export const InterestedUsersScreen = ({
- route }: any) => {
-  // Batch 5 native delegate: group interested users use the R19 screen. Web host interested-renters stays.
-  if (Platform.OS !== "web") return <WebPromoteAdminScreen />;
+const LegacyInterestedUsersScreen = ({route }: any) => {
   if (Platform.OS === 'web') return <WebInterestedUsersScreen />;
   const { groupId, groupName } = route.params;
   const { theme } = useTheme();
@@ -287,3 +284,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     backgroundColor: 'rgba(34,197,94,0.12)',
   },
 });
+
+/** Batch 5: native renders the shared renter-group screen. */
+export function InterestedUsersScreen(props: any) {
+  if (Platform.OS === 'web') return <LegacyInterestedUsersScreen {...props} />;
+  return <WebPromoteAdminScreen />;
+}

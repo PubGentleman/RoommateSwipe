@@ -2,6 +2,8 @@ import React from 'react';
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { B5, B5H1, B5SubHeader, useB5Desktop } from './Batch5UI';
+import { WebToastHost } from '../../WebToastHost';
+import { WebConfirmHost } from '../../WebConfirmHost';
 
 let WebPageRef: any = null;
 function getWebPage() {
@@ -48,6 +50,7 @@ export function B5Page({ title, subTitle, mobileTitle, desktopTitle, children, t
         {desktop && desk ? <B5H1 style={{ marginBottom: 18 }}>{desk}</B5H1> : null}
         {children}
       </ScrollView>
+      {Platform.OS !== 'web' ? <><WebToastHost /><WebConfirmHost /></> : null}
     </View>
   );
   if (Platform.OS === 'web') {

@@ -57,9 +57,7 @@ const CARD_WIDTH = SCREEN_WIDTH - Spacing.xxl;
 
 type Tab = 'my-groups' | 'discover' | 'create';
 
-export const GroupsScreen = () => {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebGroupsScreen />;
+const LegacyGroupsScreen = () => {
 
   if (Platform.OS === 'web') return <WebGroupsScreen />;
   const { theme, isDark } = useTheme();
@@ -96,8 +94,7 @@ export const GroupsScreen = () => {
   const [reportMemberTarget, setReportMemberTarget] = useState<{ id: string; name: string } | null>(null);
   const GRP_COLLAPSE_H = 52;
   const grpScrollY = useSharedValue(0);
-  const grpScrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => { grpScrollY.value = event.contentOffset.y; },
+  const grpScrollHandler = useAnimatedScrollHandler({   onScroll: (event) => { grpScrollY.value = event.contentOffset.y; },
   });
   const grpCollapsibleStyle = useAnimatedStyle(() => {
     const translateY = interpolate(grpScrollY.value, [0, GRP_COLLAPSE_H], [0, -GRP_COLLAPSE_H], Extrapolation.CLAMP);
@@ -3109,3 +3106,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export function GroupsScreen(_props?: any) {
+  return <WebGroupsScreen />;
+}

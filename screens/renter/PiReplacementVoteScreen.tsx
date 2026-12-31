@@ -50,9 +50,7 @@ function getCompatibilityColor(score: number): string {
   return RED;
 }
 
-export function PiReplacementVoteScreen() {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebPiReplacementVoteScreen />;
+function LegacyPiReplacementVoteScreen() {
 
   const { theme } = useTheme();
   const styles = createStyles(theme);
@@ -590,3 +588,8 @@ const createStyles = (theme: any) => StyleSheet.create({
 });
 
 export default PiReplacementVoteScreen;
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export function PiReplacementVoteScreen(_props?: any) {
+  return <WebPiReplacementVoteScreen />;
+}

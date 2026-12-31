@@ -41,9 +41,7 @@ const ACCENT = '#C62F28';
 
 type Tab = 'members' | 'shortlist' | 'tours';
 
-export default function ApartmentGroupScreen() {
-  // Batch 5 native delegate: same renter-group screen as web.
-  return <WebApartmentGroupScreen />;
+function LegacyApartmentGroupScreen() {
 
   if (Platform.OS === 'web') return <WebApartmentGroupScreen />;
   const { theme } = useTheme();
@@ -103,8 +101,7 @@ export default function ApartmentGroupScreen() {
   const shareInvite = async () => {
     if (!group?.invite_code) return;
     const deepLink = Linking.createURL(`/join-group/${group.invite_code}`);
-    await Share.share({
-      message: `Join my apartment search group on Rhome! Use code ${group.invite_code} or tap: ${deepLink}`,
+    await Share.share({     message: `Join my apartment search group on Rhome! Use code ${group.invite_code} or tap: ${deepLink}`,
     });
   };
 
@@ -889,3 +886,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     marginTop: 6,
   },
 });
+
+/** Batch 5: the shared renter-group screen on every platform. */
+export default function ApartmentGroupScreen(_props?: any) {
+  return <WebApartmentGroupScreen />;
+}
