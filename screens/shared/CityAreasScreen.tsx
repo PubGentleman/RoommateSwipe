@@ -34,6 +34,13 @@ export default function CityAreasScreen() {
       setNativeDiscoverSearch(q);
       navigation.popTo('Main', { screen: 'Discover', params: { tab: 'rooms' } });
     },
+    listPlace: () => {
+      try { navigation.navigate('CreateEditListing' as never); } catch { /* no-op */ }
+    },
+    roommates: (q) => {
+      setNativeDiscoverSearch(q);
+      navigation.popTo('Main', { screen: 'Discover', params: { tab: 'roommates' } });
+    },
   }), [navigation]);
 
   return (
@@ -49,7 +56,7 @@ export default function CityAreasScreen() {
         <View style={{ width: CITY_AREA_TAP }} />
       </View>
       <ScrollView style={{ flex: 1, backgroundColor: M.bg2 }} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <CityAreaGuide slug={area?.slug} nav={nav} />
+        <CityAreaGuide slug={area?.slug} nav={nav} native />
       </ScrollView>
     </View>
   );

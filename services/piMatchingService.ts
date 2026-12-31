@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { getCompanyPiMonthlyLimit, AGENT_PLAN_LIMITS, PLAN_LIMITS } from '../constants/planLimits';
-import { RENTER_PLAN_LIMITS } from '../constants/renterPlanLimits';
+import { RENTER_PLAN_LIMITS, isRenterBillingOff } from '../constants/renterPlanLimits';
+import { RENTER_PI_PLUS_UNBILLED_PER_DAY } from '../supabase/functions/_shared/pricing.ts';
 import type { HostPlan } from '../constants/planLimits';
 import type { RenterPlan } from '../constants/renterPlanLimits';
 import { shouldLoadMockData } from '../utils/dataUtils';
@@ -441,6 +442,8 @@ function normalizeHostPlan(rawPlan: string, hostType?: string): string {
 
 export function getRenterPiDailyLimit(plan: string): number {
   const normalized = (plan === 'basic' ? 'free' : plan) as RenterPlan;
+  // Keep existing Plus access during beta or while renter billing is off.
+  if (normalized === 'plus' && isRenterBillingOff()) return RENTER_PI_PLUS_UNBILLED_PER_DAY;
   return RENTER_PLAN_LIMITS[normalized]?.piMessagesPerDay ?? RENTER_PLAN_LIMITS.free.piMessagesPerDay;
 }
 
