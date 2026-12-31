@@ -45,6 +45,8 @@ const ALL_NYC_NEIGHBORHOODS: readonly string[] = Array.from(new Set([...BATCH2_N
 export interface ApartmentPrefsValue {
   budgetMin: string;
   budgetMax: string;
+  /** "No limit" chosen for the maximum budget. Optional so existing callers keep working. */
+  budgetNoLimit?: boolean;
   moveInDate: string;
   neighborhoods: string[];
   mustHaves: string[];
@@ -62,6 +64,7 @@ export function ApartmentPrefsForm({
   mustHaveOptions = BATCH2_MUST_HAVES,
   sections = ALL_SECTIONS,
   showMustHaves,
+  showNoLimit = true,
   disabled = false,
 }: {
   value: ApartmentPrefsValue;
@@ -72,6 +75,8 @@ export function ApartmentPrefsForm({
   /** Sections to render. Defaults to budget, areas and move-in. */
   sections?: readonly ApartmentPrefsSection[];
   showMustHaves?: boolean;
+  /** Show the "No limit" choice under the maximum budget. */
+  showNoLimit?: boolean;
   disabled?: boolean;
 }) {
   const { width } = useWindowDimensions();
@@ -156,13 +161,19 @@ export function ApartmentPrefsForm({
             placeholder="$1,800"
             placeholderTextColor={D3B2.ink2}
             keyboardType="number-pad"
-            editable={!disabled}
+            editable={!disabled && !value.budgetNoLimit}
             accessibilityLabel="Max budget per month"
             style={[s.input, FONT_SANS]}
             testID="apt-prefs-budget-max"
           />
         </View>
-      </View></> : null}
+      </View>
+      {showNoLimit ? (
+        <View style={s.chips}>
+          <D3Chip label="No limit" selected={!!value.budgetNoLimit} disabled={disabled} testID="apt-prefs-budget-no-limit"
+            onPress={() => onChange({ ...value, budgetNoLimit: !value.budgetNoLimit, budgetMax: !value.budgetNoLimit ? '' : value.budgetMax })} />
+        </View>
+      ) : null}</> : null}
 
       {show('movein') ? <View style={[s.field, s.stacked]}>
         <Text style={[s.lbl, FONT_SANS]}>Target move-in date</Text>
