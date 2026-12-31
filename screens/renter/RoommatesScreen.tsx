@@ -1,3 +1,5 @@
+import { BOOST_EXPLAINER_PROFILE as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
+import { BoostTile } from '../../components/boost/BoostKit';
 import { SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
 import { SuperStarIcon } from '../../components/superMessage/SuperStarIcon';
 import { BoostedBadge } from '../../components/boost/BoostKit';
@@ -1453,9 +1455,11 @@ const RoommatesScreenInner = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={styles.boostSheetIconWrap}>
-                      <Feather name="trending-up" size={28} color="#FFD700" />
+                      <BoostTile />
                     </View>
                     <Text style={styles.boostSheetTitle}>Boost Already Active</Text>
+                    <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
+                    <BoostedBadge msLeft={user?.boostData?.boostExpiresAt ? new Date(user.boostData.boostExpiresAt).getTime() - Date.now() : null} style={{ alignSelf: 'center', marginBottom: 8 }} />
                     <Text style={styles.boostSheetDesc}>{boostTimeLabel}</Text>
                   </View>
                   {plan === 'elite' ? (
@@ -1474,9 +1478,10 @@ const RoommatesScreenInner = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={styles.boostSheetIconWrap}>
-                      <Feather name="trending-up" size={28} color={palette.coral} />
+                      <BoostTile />
                     </View>
                     <Text style={styles.boostSheetTitle}>Boost your profile</Text>
+                    <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
                     <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks</Text>
                   </View>
                   <View style={{ marginBottom: 16 }}>
@@ -1527,9 +1532,10 @@ const RoommatesScreenInner = () => {
                 <>
                   <View style={styles.boostSheetHeader}>
                     <View style={styles.boostSheetIconWrap}>
-                      <Feather name="trending-up" size={28} color={hasFree ? '#3ECF8E' : '#FFD700'} />
+                      <BoostTile />
                     </View>
                     <Text style={styles.boostSheetTitle}>{hasFree ? 'Boost your profile — Free with Elite' : 'Free Boost Used'}</Text>
+                    <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
                     <Text style={styles.boostSheetDesc}>
                       {hasFree
                         ? `Your profile appears near the top of swipe decks for ${duration} hours`
@@ -1597,9 +1603,10 @@ const RoommatesScreenInner = () => {
               <>
                 <View style={styles.boostSheetHeader}>
                   <View style={[styles.boostSheetIconWrap, { backgroundColor: 'rgba(255,215,0,0.15)' }]}>
-                    <Feather name="trending-up" size={28} color="#FFD700" />
+                    <BoostTile />
                   </View>
                   <Text style={styles.boostSheetTitle}>Boost your profile — Unlimited with Elite</Text>
+                  <Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8, textAlign: 'center' }}>{LegalBoostExplainer}</Text>
                   <Text style={styles.boostSheetDesc}>Your profile appears near the top of swipe decks for {duration} hours</Text>
                 </View>
                 <Pressable
@@ -2461,10 +2468,7 @@ const RoommatesScreenInner = () => {
                       Perfect listing for you two
                     </Text>
                     {suggestedListingForPair.isBoosted ? (
-                      <View style={styles.pairListingPromoted} accessibilityLabel="Boosted listing">
-                        <Feather name="trending-up" size={8} color="#60a5fa" />
-                        <Text style={styles.pairListingPromotedText}>Boosted</Text>
-                      </View>
+                      <BoostedBadge msLeft={suggestedListingForPair.listing.listingBoost?.expiresAt ? new Date(suggestedListingForPair.listing.listingBoost.expiresAt).getTime() - Date.now() : null} />
                     ) : null}
                   </View>
                   <View style={styles.pairListingContent}>
@@ -4743,7 +4747,7 @@ const createStyles = (theme: any) => StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: 'rgba(255,107,91,0.15)',
+    backgroundColor: 'transparent',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     marginBottom: 14,

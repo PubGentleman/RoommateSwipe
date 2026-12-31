@@ -258,7 +258,7 @@ export const MyInterestsScreen = () => {
           </View>
           {item.isSuperInterest ? (
             <View style={styles.superBadge}>
-              <Feather name="star" size={10} color="#7A4B00" />
+              <Feather name="star" size={14} color="#C62F28" />
               <Text style={styles.superBadgeText}>Super</Text>
             </View>
           ) : null}
@@ -345,7 +345,7 @@ export const MyInterestsScreen = () => {
 
         {item.isSuperInterest ? (
           <View style={[styles.superBadge, { marginTop: 8, alignSelf: 'flex-start' }]}>
-            <Feather name="star" size={10} color="#7A4B00" />
+            <Feather name="star" size={14} color="#C62F28" />
             <Text style={styles.superBadgeText}>Super message</Text>
           </View>
         ) : null}
@@ -659,9 +659,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,215,0,0.12)',
+    backgroundColor: '#FFF1EF',
     borderWidth: 1,
-    borderColor: 'rgba(255,215,0,0.25)',
+    borderColor: '#FF5A4A',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -670,7 +670,7 @@ const createStyles = (theme: any) => StyleSheet.create({
   superBadgeText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#7A4B00',
+    color: '#111111',
   },
   cardDetails: {
     flexDirection: 'row',

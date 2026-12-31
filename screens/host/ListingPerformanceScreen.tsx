@@ -1,3 +1,4 @@
+import { BOOST_EXPLAINER_LISTING as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
 import React, { useEffect, useState, useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Dimensions } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -202,7 +203,7 @@ export const ListingPerformanceScreen = () => {
             {data.boostImpact && canSeeBoostImpact ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Feather name="trending-up" size={16} color={palette.amber} />
+                  <Feather name="trending-up" size={16} color="#111111" />
                   <Text style={styles.sectionTitle}>Boost Impact</Text>
                 </View>
                 <View style={styles.card}>
@@ -244,8 +245,9 @@ export const ListingPerformanceScreen = () => {
               style={styles.boostCta}
               onPress={() => navigation.navigate('ListingBoost', { listingId })}
             >
+<Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8 }}>{LegalBoostExplainer}</Text>
               <Feather name="trending-up" size={16} color={theme.text} />
-              <Text style={styles.boostCtaText}>Boost This Listing</Text>
+              <Text style={styles.boostCtaText}>Boost this listing</Text>
             </Pressable>
 
             <Pressable

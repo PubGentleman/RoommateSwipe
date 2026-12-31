@@ -664,7 +664,7 @@ export default function GroupApartmentSuggestionsScreen() {
             {renderSharedAreas()}
             {suggestions.length > 0 ? (
               <ThemedText style={styles.resultsLabel}>
-                {pinnedListing ? 'More matches for your group' : `Top ${suggestions.length} matches for your group`}
+                {pinnedListing ? 'Other apartments for your group' : `Top ${suggestions.length} matches for your group`}
               </ThemedText>
             ) : null}
           </>

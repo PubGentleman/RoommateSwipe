@@ -1,3 +1,4 @@
+import { PAID_BOOST_PACKS_NOTE } from '../../constants/boostVsSuperCopy';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 import { BOOST_EXPLAINER_LISTING } from '../../constants/boostVsSuperCopy';
 import React, { useCallback, useRef, useState } from 'react';
@@ -132,7 +133,7 @@ export default function WebListingBoostScreen() {
     }
 
     if (!paidBoostLive) {
-      notify('Paid boost purchases are coming soon.');
+      notify(PAID_BOOST_PACKS_NOTE);
       return;
     }
     if (Platform.OS !== 'web') {
@@ -276,7 +277,7 @@ export default function WebListingBoostScreen() {
                     {TOP_UPS_ENABLED ? (
                       <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, marginTop: 14 }}>${price.toFixed(2)}</Text>
                     ) : remaining > 0 ? null : (
-                      <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink3, marginTop: 14 }}>Coming soon</Text>
+                      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 14 }}>{PAID_BOOST_PACKS_NOTE}</Text>
                     )}
                     <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
                       {/* Legal (Nov 30 2026): unsubstantiated "+150%/+250%/+400% impressions" badge removed. */}
@@ -287,8 +288,8 @@ export default function WebListingBoostScreen() {
               })}
             </View>
 
-            <Button label={busy ? 'Activating…' : (credits?.[pick] ?? 0) > 0 ? 'Use credit & boost' : !TOP_UPS_ENABLED ? 'Paid boosts coming soon' : `Confirm & boost · ${priceForPack(pick).toFixed(2)}`} full onPress={onConfirm} disabled={busy || ((credits?.[pick] ?? 0) <= 0 && !paidBoostLive)} style={{ marginTop: 24 }} />
-            <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{TOP_UPS_ENABLED ? 'Starts as soon as payment or a credit goes through · One-time charge, not a subscription' : 'Paid boosts are coming soon. Any boost credits you already have can still be used.'}</Text>
+            <Button label={busy ? 'Activating…' : (credits?.[pick] ?? 0) > 0 ? 'Use credit & boost' : !TOP_UPS_ENABLED ? PAID_BOOST_PACKS_NOTE : `Confirm & boost · ${priceForPack(pick).toFixed(2)}`} full onPress={onConfirm} disabled={busy || ((credits?.[pick] ?? 0) <= 0 && !paidBoostLive)} style={{ marginTop: 24 }} />
+            <Text style={{ fontSize: 11, color: C.ink3, textAlign: 'center', marginTop: 10 }}>{TOP_UPS_ENABLED ? 'Starts as soon as payment or a credit goes through · One-time charge, not a subscription' : PAID_BOOST_PACKS_NOTE + ' Any boost credits you already have can still be used.'}</Text>
           </>
         )}
       </ScrollView>

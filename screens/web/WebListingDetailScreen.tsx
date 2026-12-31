@@ -1,3 +1,5 @@
+import { SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
+import { SuperStarIcon } from '../../components/superMessage/SuperStarIcon';
 import { showTransitOverride } from '../../utils/locationMiniMap';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGlassTabBarDockReplacement } from '../../components/navigation/glassTabBarDock';
@@ -764,7 +766,7 @@ export default function WebListingDetailScreen() {
       >
         {showTour && interestedNow ? (
           <Pressable onPress={() => { void onDetailInterest(true); }} disabled={interestBusy} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Send Super message" testID="apt-detail-action-super">
-            <Feather name="star" size={15} color={'#5A3A00'} />
+            <SuperStarIcon size={16} />
             <Text style={st.quietExtraText}>Send Super message</Text>
           </Pressable>
         ) : null}
@@ -783,6 +785,7 @@ export default function WebListingDetailScreen() {
             full
           />
         ) : null}
+        {(!showTour || interestedNow) ? <Text testID="super-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: "400", color: "#4B5563" }}>{SUPER_EXPLAINER}</Text> : null}
       </FocusedRail>
     </View>
   );

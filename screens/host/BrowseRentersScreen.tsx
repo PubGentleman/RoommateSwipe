@@ -1,3 +1,4 @@
+import { BoostedBadge } from '../../components/boost/BoostKit';
 import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { View, Text, FlatList, StyleSheet, Pressable, ActivityIndicator, Modal, TextInput, ScrollView, RefreshControl } from 'react-native';
@@ -58,7 +59,7 @@ import { InvitePreviewSheet } from '../../components/InvitePreviewSheet';
 import { AppHeader, HeaderActionButton } from '../../components/AppHeader';
 import { useTheme } from '@/hooks/useTheme';
 import { reorderWithPiFirst } from '../../utils/piReorder';
-import { fetchLiveProfileBoostUserIds } from '../../services/profileBoostService';
+import { fetchLiveProfileBoostExpiries, boostMsLeft } from '../../services/profileBoostService';
 import { placeBoostedFairly } from '../../utils/boostRotation';
 import { HOST_PI_RANKING_ENABLED } from '../../constants/noLicenseFlags';
 import { palette, tokens, readableOn, hitSlopFor, MIN_TAP, MIN_TEXT } from '../../constants/tokens';
@@ -189,6 +190,7 @@ export const BrowseRentersScreen = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false); // M3
   const liveBoostsRef = useRef<Set<string>>(new Set());
+  const liveBoostEndsRef = useRef<Map<string, string>>(new Map());
   const [refreshing, setRefreshing] = useState(false);
   const [listings, setListings] = useState<Property[]>([]);
   const [selectedListing, setSelectedListing] = useState<Property | null>(null);
@@ -469,7 +471,8 @@ export const BrowseRentersScreen = () => {
         );
       }
 
-      liveBoostsRef.current = await fetchLiveProfileBoostUserIds();
+      liveBoostEndsRef.current = await fetchLiveProfileBoostExpiries();
+      liveBoostsRef.current = new Set(liveBoostEndsRef.current.keys());
       mapped = placeBoostedFairly(mapped, (r) => liveBoostsRef.current.has(String(r.id)), user?.id ?? '');
 
       setAllProfiles(profiles);
@@ -983,6 +986,7 @@ export const BrowseRentersScreen = () => {
             <Text style={{ fontWeight: '600', fontSize: 14, color: theme.text }}>{item.name?.split(' ')[0]}</Text>
             {item.adultVerified ? <Text style={{ fontSize: MIN_TEXT, color: MUTED }}>18+ verified</Text> : null}
           </View>
+            {(liveBoostEndsRef.current.has(String(item.id)) ? <BoostedBadge msLeft={boostMsLeft(liveBoostEndsRef.current.get(String(item.id)))} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null)}
           <HostRenterGender renterId={item.id} />
           <VerificationStatusChips status={verificationStatuses[item.id]} compact />
           <Text style={{ fontSize: MIN_TEXT, color: GREEN, fontWeight: '600' }}>
@@ -1050,7 +1054,8 @@ export const BrowseRentersScreen = () => {
                 </View>
               </View>
             </View>
-            <HostRenterGender renterId={item.id} />
+            {(liveBoostEndsRef.current.has(String(item.id)) ? <BoostedBadge msLeft={boostMsLeft(liveBoostEndsRef.current.get(String(item.id)))} style={{ alignSelf: 'flex-start', marginTop: 6 }} /> : null)}
+          <HostRenterGender renterId={item.id} />
             {item.workHours || item.wfhDays != null ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                 <Feather name="clock" size={12} color={theme.textFaint} />

@@ -1,3 +1,4 @@
+import { BOOST_EXPLAINER_PROFILE as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
 /**
  * Elite "one free profile boost a month" card (paid renter plans). Shown on the Boost your profile page (web and app).
  * Elite: claim this month's free 24-hour boost (server: public.claim_my_elite_boost, which reuses the paid boost system
@@ -33,9 +34,10 @@ export function EliteBoostCardView({
   return (
     <View style={s.card} testID={'elite-boost-card-' + mode}>
       <View style={s.row}>
-        <Feather name="gift" size={18} color={palette.amber} />
+        <Feather name="trending-up" size={18} color="#111111" />
         <Text style={s.title}>{mode === 'teaser' ? 'Free monthly boost with Elite' : 'Your free Elite boost'}</Text>
       </View>
+<Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8 }}>{LegalBoostExplainer}</Text>
       {mode === 'teaser' ? (
         <>
           <Text style={s.body}>Rhome Elite includes one free 24-hour profile boost every month.</Text>

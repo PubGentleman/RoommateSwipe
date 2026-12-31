@@ -1,3 +1,4 @@
+import { BOOST_EXPLAINER_PROFILE as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
 import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -80,6 +81,7 @@ export default function WebProfileBoostScreen() {
     <WebPage>
       <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 28, paddingBottom: 80, maxWidth: 920, width: '100%', alignSelf: 'center' }}>
         <H2>Boost your profile</H2>
+<Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8 }}>{LegalBoostExplainer}</Text>
         <Sub style={{ marginTop: 6 }}>{PROFILE_BOOST_COPY}</Sub>
 
         {!isRenter ? (

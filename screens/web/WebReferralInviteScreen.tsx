@@ -1,3 +1,4 @@
+import { BOOST_EXPLAINER_PROFILE as LegalBoostExplainer } from '../../constants/boostVsSuperCopy';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -84,6 +85,7 @@ export default function WebReferralInviteScreen() {
             <Text style={[BODY_600, { fontSize: 15, lineHeight: 21, color: T.ink, flex: 1 }]}>{t as string}</Text>
           </View>
         ))}
+<Text testID="boost-explainer" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#4B5563', marginTop: 6, marginBottom: 8 }}>{LegalBoostExplainer}</Text>
       </View>
       {user ? (
         <BBtn label="Continue to Rhome" onPress={() => go(appHome)} />

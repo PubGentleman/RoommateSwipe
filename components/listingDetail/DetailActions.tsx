@@ -1,3 +1,4 @@
+import { SuperStarIcon } from '../superMessage/SuperStarIcon';
 import React from 'react';
 import { SaveHeartIcon } from '../ui/SaveHeartIcon';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -28,7 +29,7 @@ export function FocusedRail({ primaryLabel, onPrimary, actions, children }: { pr
       <View style={st.row} testID="secondary-actions">
         {actions.map((a) => (
           <Pressable key={a.key} onPress={a.onPress} disabled={a.disabled} style={st.q} accessibilityRole="button" accessibilityLabel={a.label} accessibilityState={{ selected: !!a.active, disabled: !!a.disabled }} testID={a.testID}>
-            {a.key === 'save' ? <SaveHeartIcon saved={!!a.active} size={16} color={D3.ink} /> : <BatchIcon name={a.icon} size={16} color={a.active ? D3.link : D3.ink} fill={a.active ? D3.link : 'none'} />}
+            {a.key === 'super' ? <SuperStarIcon size={16} /> : a.key === 'save' ? <SaveHeartIcon saved={!!a.active} size={16} color={D3.ink} /> : <BatchIcon name={a.icon} size={16} color={a.active ? D3.link : D3.ink} fill={a.active ? D3.link : 'none'} />}
             <Text style={[st.qText, a.active && { color: D3.link }]} numberOfLines={1}>{a.label}</Text>
           </Pressable>
         ))}
