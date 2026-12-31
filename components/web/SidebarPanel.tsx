@@ -62,7 +62,7 @@ const C = {
 export interface SidebarNavItem { key: string; label: string; icon?: string }
 
 const ICONS: Record<string, FeatherName> = {
-  Discover: 'compass', WebDiscover: 'compass', Explore: 'home', WebExplore: 'home', Roommates: 'users', WebRoommates: 'users', Groups: 'grid', WebGroups: 'grid',
+  Discover: 'compass', WebDiscover: 'compass', Explore: 'home', WebExplore: 'home', Roommates: 'users', WebRoommates: 'users', WebHostBrowseRenters: 'users', Groups: 'grid', WebGroups: 'grid',
   MyGroup: 'grid', Messages: 'message-circle', WebMessages: 'message-circle', Profile: 'user', WebProfile: 'user',
   Saved: 'heart', WebSavedListings: 'heart', WebMyApartments: 'home', Dashboard: 'bar-chart-2',
   Listings: 'home', WebMyListings: 'home', Applications: 'inbox', WebApplications: 'inbox', Inquiries: 'inbox', WebHostInquiries: 'inbox',
@@ -89,7 +89,7 @@ function Row({ icon, label, active, onPress, badge, testID, piBadge }: { icon?: 
       style={[ss.row, { backgroundColor: bg }]}
       {...(Platform.OS === 'web' ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any) : {})}
     >
-      <View style={ss.rowIcon}>{piBadge ? <Image source={isDark ? require('../../assets/icons/pi-badge-dark-128.png') : require('../../assets/icons/pi-badge-light-128.png')} style={{ width: 28, height: 28 }} accessibilityLabel="Pi" /> : icon ? <Feather name={icon} size={17} color={color} /> : null}</View>
+      <View style={[ss.rowIcon, label === 'Roommates' && { width: 24 }]}>{piBadge ? <Image source={isDark ? require('../../assets/icons/pi-badge-dark-128.png') : require('../../assets/icons/pi-badge-light-128.png')} style={{ width: 28, height: 28 }} accessibilityLabel="Pi" /> : icon ? <Feather name={label === 'Roommates' ? 'users' : icon} size={label === 'Roommates' ? 24 : 17} color={label === 'Roommates' ? '#111111' : color} /> : null}</View>
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
       {badge ? <View style={ss.badge}><Text style={ss.badgeText}>{badge > 99 ? '99+' : badge}</Text></View> : null}
     </Pressable>
