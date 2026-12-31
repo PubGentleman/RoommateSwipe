@@ -2,6 +2,7 @@
 // Uses the existing LicenseVerificationScreen UI and the existing verify-license service; no new visuals.
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { B8Page, B8Card } from '../../components/batch8/b8ui';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import LicenseVerificationScreen from './LicenseVerificationScreen';
@@ -25,14 +26,19 @@ export default function LicenseVerificationRoute() {
     }
   }, [user, ht, navigation]);
   return (
-    <View style={{ flex: 1 }} testID="license-verification-route">
+    <B8Page title="NY real estate license" testID="license-verification-route">
+      <View style={{ maxWidth: 640, width: '100%' }}>
+      <B8Card style={{ padding: 18 }}>
       <LicenseVerificationScreen
+        embedded
         current={current ? { status: current.status as StoredLicense['status'], expiresOn: current.expiresOn, licenseNumber: current.licenseNumber, state: current.state } : null}
         onSubmit={async (claim: LicenseClaim) => {
           const r = await submitLicense(claim);
           return { status: r.status, failedChecks: r.failedChecks, expiresOn: r.expiresOn };
         }}
       />
-    </View>
+      </B8Card>
+      </View>
+    </B8Page>
   );
 }

@@ -5,7 +5,8 @@
  */
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
-import { useTheme } from '@/hooks/useTheme';
+import { useTheme as useOriginalTheme } from '@/hooks/useTheme';
+import { B8, DISPLAY, BODY } from '../../components/batch8/b8ui';
 import type { ThemeColors } from '@/constants/theme';
 import { a11yState } from '../../utils/a11y';
 import { LICENSE_TYPES, type LicenseClaim, type LicenseType, type StoredLicense } from '../../supabase/functions/_shared/license/types.ts';
@@ -28,15 +29,21 @@ export interface LicenseVerificationScreenProps {
   current?: { status: StoredLicense['status']; expiresOn: string | null; licenseNumber?: string; state?: string } | null;
   onSubmit: (claim: LicenseClaim) => Promise<{ status: StoredLicense['status']; failedChecks: string[]; expiresOn: string | null }>;
   initial?: Partial<LicenseClaim>;
+  embedded?: boolean;
 }
 
-export function LicenseVerificationScreen({ current, onSubmit, initial }: LicenseVerificationScreenProps) {
-  const { theme } = useTheme();
+export function LicenseVerificationScreen({ current, onSubmit, initial, embedded }: LicenseVerificationScreenProps) {
+  const { theme: originalTheme } = useOriginalTheme();
+  const theme = {
+    ...originalTheme, background: B8.canvas, card: B8.card, text: B8.ink, textSecondary: B8.muted,
+    border: B8.lineStrong, success: B8.okInk, error: B8.link, primary: B8.coral, buttonText: B8.ink,
+  } as ThemeColors;
   const s = useMemo(() => makeStyles(theme), [theme]);
   const [claim, setClaim] = useState<Partial<LicenseClaim>>({ state: 'NY', licenseType: 'salesperson', ...initial });
   const [errors, setErrors] = useState<ClaimError[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(current ?? null);
+  React.useEffect(() => { if (current) setStatus(current); }, [current]);
   const [failed, setFailed] = useState<string[]>([]);
   const set = (k: keyof LicenseClaim) => (v: string) => setClaim((c) => ({ ...c, [k]: v }));
   const copy = LICENSE_STATUS_COPY[status?.status ?? 'none'];
@@ -69,8 +76,7 @@ export function LicenseVerificationScreen({ current, onSubmit, initial }: Licens
   );
 
   return (
-    <ScrollView style={s.root} contentContainerStyle={s.content}>
-      <Text style={s.h1} accessibilityRole="header">Verify your real estate license</Text>
+    <Frame embedded={embedded} s={s}>
       <Text style={s.body}>Agents and brokerages need an active license before claiming groups, contacting renters or posting listings. We check it against the issuing state's public record and re-check it nightly.</Text>
 
       <View testID="license-status" style={[s.status, status?.status === 'verified' ? s.statusOk : status?.status === 'suspended' || status?.status === 'rejected' ? s.statusBad : null]}>
@@ -96,17 +102,22 @@ export function LicenseVerificationScreen({ current, onSubmit, initial }: Licens
         })}
       </View>
 
-      {field('License number', 'licenseNumber', 'e.g. 10401234567', 'license-number')}
+      {field(claim.state?.toUpperCase() === 'NY' ? 'NY DOS license number' : 'License number', 'licenseNumber', 'e.g. 10401234567', 'license-number')}
       {field(claim.licenseType === 'brokerage' ? 'Brokerage legal name' : 'Legal name', 'legalName', 'As shown on the license', 'license-name')}
       {claim.licenseType === 'salesperson' ? field('Sponsoring brokerage', 'sponsoringBrokerage', 'Brokerage that holds your license', 'license-sponsor') : null}
       {claim.licenseType === 'brokerage' ? field('Representative broker', 'representativeBroker', 'Broker of record', 'license-rep') : null}
 
-      <Pressable testID="license-submit" onPress={submit} disabled={busy} accessibilityRole="button" accessibilityLabel="Verify license" {...a11yState({ disabled: busy, busy })} style={[s.cta, busy && { opacity: 0.7 }]}>
-        {busy ? <ActivityIndicator color={theme.buttonText} /> : <Text style={s.ctaText}>Verify license</Text>}
+      <Pressable testID="license-submit" onPress={submit} disabled={busy} accessibilityRole="button" accessibilityLabel="Submit license for review" {...a11yState({ disabled: busy, busy })} style={[s.cta, busy && { opacity: 0.7 }]}>
+        {busy ? <ActivityIndicator color={B8.ink} /> : <Text style={s.ctaText}>Submit license for review</Text>}
       </Pressable>
       <Text style={s.small}>We keep only the number, status, expiry and when we checked. Names you enter are used for the match and deleted after any manual review.</Text>
-    </ScrollView>
+    </Frame>
   );
+}
+
+function Frame({ embedded, s, children }: { embedded?: boolean; s: ReturnType<typeof makeStyles>; children: React.ReactNode }) {
+  if (embedded) return <View style={[s.content, { padding: 0, gap: 12 }]}>{children}</View>;
+  return <ScrollView style={s.root} contentContainerStyle={s.content}>{children}</ScrollView>;
 }
 
 const makeStyles = (t: ThemeColors) => StyleSheet.create({
@@ -126,9 +137,9 @@ const makeStyles = (t: ThemeColors) => StyleSheet.create({
   error: { color: t.error, fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 22, borderWidth: 1, borderColor: t.border, backgroundColor: t.card },
-  chipOn: { backgroundColor: t.primary, borderColor: t.primary },
+  chipOn: { backgroundColor: B8.ink, borderColor: B8.ink },
   chipText: { color: t.text, fontSize: 14, fontWeight: '600' },
-  chipTextOn: { color: t.buttonText },
+  chipTextOn: { color: '#FFFFFF' },
   cta: { minHeight: 48, borderRadius: 12, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   ctaText: { color: t.buttonText, fontSize: 16, fontWeight: '700' },
 });

@@ -701,7 +701,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebNewPassword" component={signedOutScreen('WebNewPassword', WebNewPasswordScreen)} />
             <Stack.Screen name="WebResetEmailSent" component={signedOutScreen('WebResetEmailSent', WebResetEmailSentScreen)} />
             <Stack.Screen name="WebPrivacySecurity" component={signedOutScreen('WebPrivacySecurity', WebPrivacySecurityScreen)} />
-            <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} />
+            <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} options={{ headerShown: false }} />
             <Stack.Screen name="WebAboutInApp" component={signedOutScreen('WebAboutInApp', WebAboutInAppScreen)} />
             <Stack.Screen name="WebCompanyGroupInvite" component={signedOutScreen('WebCompanyGroupInvite', AgentToolsComingSoonScreen)} />
             <Stack.Screen name="WebHostBrowseRenters" component={signedOutScreen('WebHostBrowseRenters', WebHostBrowseRentersScreen)} />
@@ -1047,7 +1047,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebNewPassword" component={WebNewPasswordScreen} />
             <Stack.Screen name="WebResetEmailSent" component={WebResetEmailSentScreen} />
             <Stack.Screen name="WebPrivacySecurity" component={WebPrivacySecurityScreen} />
-            <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} />
+            <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} options={{ headerShown: false }} />
             <Stack.Screen name="WebAboutInApp" component={WebAboutInAppScreen} />
             <Stack.Screen name="WebCompanyGroupInvite" component={roleScreen('WebCompanyGroupInvite', AgentToolsComingSoonScreen)} />
             <Stack.Screen name="WebHostBrowseRenters" component={roleScreen('WebHostBrowseRenters', WebHostBrowseRentersScreen)} />

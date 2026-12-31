@@ -244,7 +244,7 @@ export const ProfileStackNavigator = () => {
           headerShown: false,
         }}
       />
-      <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} />
+      <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} options={{ headerShown: false }} />
       <Stack.Screen 
         name="PrivacySecurity" 
         component={PrivacySecurityScreen}
@@ -418,11 +418,7 @@ export const ProfileStackNavigator = () => {
       <Stack.Screen
         name="BackgroundCheck"
         component={BackgroundCheckScreen}
-        options={{
-          title: 'Get Verified',
-          headerShown: true,
-          ...themedHeader,
-        }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen 
         name="MyInterests" 
