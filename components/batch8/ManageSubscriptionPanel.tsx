@@ -343,7 +343,7 @@ export default function ManageSubscriptionPanel() {
             <>
               <B8Notice testID="manage-review-beta">{BETA_LINE}
               {isHostSide ? <Text style={[{ fontSize: 14, lineHeight: 20, color: B8.ink, marginTop: 2 }, BODY]}>{'Super messages free during beta (' + SUPER_MESSAGE_DAILY_LIMIT + '/day)'}</Text> : null}</B8Notice>
-              <B8Button label="Free during beta · Coming soon" variant="disabled" testID="manage-review-confirm" />
+              <B8Button label={BETA_LINE} variant="disabled" testID="manage-review-confirm" />
             </>
           ) : (
             <B8Button label={reviewIdx > currentIdx ? 'Confirm upgrade' : 'Confirm downgrade'} variant="outline" testID="manage-review-confirm" />
