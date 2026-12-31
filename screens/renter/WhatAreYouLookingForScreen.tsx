@@ -11,6 +11,7 @@ import WebWhatAreYouLookingForScreen from '../web/WebWhatAreYouLookingForScreen'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { saveRenterIntent } from '../../utils/renterIntent';
+import { becomeLiveInHostFromLookingFor } from '../../utils/roommateForMyPlace';
 import {
   BEDROOM_CHOICES,
   WHOLE_APARTMENT_GROUP_CHOICES,
@@ -42,7 +43,8 @@ const PATHS = [
     listingPref: 'room' as ListingPref,
   },
   {
-    id: 'solo',
+    // Designer, Dec 31 2026: this card is a live-in host, not the renter value solo (Find a room).
+    id: 'roommate_for_my_place',
     label: 'A roommate for my place',
     description: 'You already have a lease and want someone to fill a room.',
     searchType: 'solo' as SearchType,
@@ -87,7 +89,7 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings }: P
     if (isSettings) {
       const currentSearch = user?.profileData?.apartment_search_type;
       if (currentSearch === 'with_roommates') setSelectedPath('roommates');
-      else if (currentSearch === 'solo') setSelectedPath('solo');
+      else if (currentSearch === 'solo') setSelectedPath('roommates'); // solo means Find a room, so the first card
       else if (currentSearch) setSelectedPath('entire_apartment');
     }
   }, []);
@@ -125,6 +127,28 @@ export default function WhatAreYouLookingForScreen({ onComplete, isSettings }: P
 
   const onContinue = async () => {
     if (saving) return;
+    if (selectedPath === 'roommate_for_my_place') {
+      if (!user?.id) return;
+      setSaving(true);
+      try {
+        const settings = await becomeLiveInHostFromLookingFor(user.id);
+        await updateUser({
+          role: 'host',
+          hostType: 'individual',
+          activeMode: 'host',
+          privacySettings: settings,
+        } as any);
+      } catch (e: any) {
+        setConfirmAction({
+          title: 'Could not switch to hosting',
+          message: e?.message || 'Please try again.',
+          onConfirm: () => setConfirmAction(null),
+        });
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     const path = PATHS.find((p) => p.id === selectedPath);
     if (!path) return;
     if (path.id === 'entire_apartment' && bedrooms == null) return;

@@ -9,6 +9,7 @@ import {
   type WholeApartmentGroupChoice,
 } from '../../utils/wholeApartment';
 import { intentUpdatesForWebPath, saveRenterIntent } from '../../utils/renterIntent';
+import { becomeLiveInHostFromLookingFor } from '../../utils/roommateForMyPlace';
 import {
   D3B2,
   D3AuthShell,
@@ -28,7 +29,8 @@ const PATHS = [
     desc: 'Find an open room or team up with NYC roommates.',
   },
   {
-    id: 'solo',
+    // Designer, Dec 31 2026: this card is a live-in host, not the renter value solo (Find a room).
+    id: 'roommate_for_my_place',
     label: 'A roommate for my place',
     desc: 'You already have a lease and want someone to fill a room.',
   },
@@ -70,7 +72,26 @@ export default function WebWhatAreYouLookingForScreen({
     setSigningOut(false);
   };
 
+  const [hostError, setHostError] = useState<string | null>(null);
+  const [hostBusy, setHostBusy] = useState(false);
+
   const onContinue = () => {
+    if (pick === 'roommate_for_my_place') {
+      if (!user?.id || hostBusy) return;
+      setHostBusy(true);
+      setHostError(null);
+      void becomeLiveInHostFromLookingFor(user.id).then((settings) => {
+        updateUser({
+          role: 'host',
+          hostType: 'individual',
+          activeMode: 'host',
+          privacySettings: settings,
+        } as any);
+      }).catch((e: any) => {
+        setHostError(e?.message || 'Could not switch to hosting. Please try again.');
+      }).finally(() => setHostBusy(false));
+      return;
+    }
     if (pick === 'entire_apartment' && bedrooms == null) return;
     const groupWhole = pick === 'entire_apartment' && groupChoice === 'with_group';
     const updates = pick === 'entire_apartment'
@@ -148,10 +169,12 @@ export default function WebWhatAreYouLookingForScreen({
         </View>
       ) : null}
 
+      {hostError ? <Text style={[s.lead, FONT_SANS, { color: D3B2.link }]} accessibilityRole="alert">{hostError}</Text> : null}
+
       <D3PrimaryButton
-        title="Continue →"
+        title={hostBusy ? 'Saving…' : 'Continue →'}
         onPress={onContinue}
-        disabled={pick === 'entire_apartment' && bedrooms == null}
+        disabled={hostBusy || (pick === 'entire_apartment' && bedrooms == null)}
         testID="intent-continue"
       />
 

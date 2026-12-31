@@ -37,6 +37,7 @@ import WebSettingsScreen from '../screens/web/WebSettingsScreen';
 import WebPlansScreen from '../screens/web/WebPlansScreen';
 import WebSignUpScreen from '../screens/web/WebSignUpScreen';
 import WebHostOnboardingScreen from '../screens/web/WebHostOnboardingScreen';
+import { hasPendingLiveInHostOnboarding, subscribeLiveInHostOnboarding } from '../utils/roommateForMyPlace';
 import WebPaymentSuccessScreen from '../screens/web/WebPaymentSuccessScreen';
 import WebHomeScreen from '../screens/web/marketing/WebHomeScreen';
 import WebHowItWorksScreen from '../screens/web/marketing/WebHowItWorksScreen';
@@ -323,6 +324,15 @@ const RootNavigatorInner = () => {
   const [intentCheckDone, setIntentCheckDone] = useState(false);
   const [hasPendingInvite, setHasPendingInvite] = useState(false);
   const [pendingInviteChecked, setPendingInviteChecked] = useState(false);
+  const [liveInHostOnboarding, setLiveInHostOnboarding] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (!user?.id || user.role !== 'host') { setLiveInHostOnboarding(false); return; }
+    const refresh = () => { hasPendingLiveInHostOnboarding(user.id).then((pending) => { if (alive) setLiveInHostOnboarding(pending); }).catch(() => { if (alive) setLiveInHostOnboarding(false); }); };
+    refresh();
+    const unsub = subscribeLiveInHostOnboarding(refresh);
+    return () => { alive = false; unsub(); };
+  }, [user?.id, user?.role]);
   const [showWebLogin, setShowWebLogin] = useState(false);
 
   // Capture /groups/accept?code=..., /join/:code, and non-UUID /group-invite/:code on signed-out web load
@@ -850,6 +860,14 @@ const RootNavigatorInner = () => {
       <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
         <ActivityIndicator size="large" color={theme.primary} />
       </View>
+    );
+  }
+
+  if (user.role === 'host' && liveInHostOnboarding) {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="WebHostOnboarding" component={WebHostOnboardingScreen} />
+      </Stack.Navigator>
     );
   }
 
