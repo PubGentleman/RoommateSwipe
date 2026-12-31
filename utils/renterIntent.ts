@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { rememberRenterIntent } from './renterOnboardingFlow';
 import { supabase } from '../lib/supabase';
 
 export type RenterIntentUpdates = { apartment_search_type: string; listing_type_preference: string; household_size?: number; desired_bedrooms?: number };
@@ -33,6 +34,7 @@ function splitIntentUpdates(userId: string, updates: RenterIntentUpdates): { use
 }
 
 export function saveRenterIntent(userId: string, updates: RenterIntentUpdates): Promise<unknown> {
+  rememberRenterIntent(userId, updates.apartment_search_type);
   const { userUpdates, profileUpdates } = splitIntentUpdates(userId, updates);
   return Promise.allSettled([
     supabase.from('users').update(userUpdates).eq('id', userId),

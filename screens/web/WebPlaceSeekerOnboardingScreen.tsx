@@ -1,3 +1,9 @@
+import { Batch2OnboardingLayout, Batch2Actions, Batch2Heading, b2 } from '../../components/onboarding/Batch2Layout';
+import { D3_PHOTOS, FONT_SANS } from '../../components/d3/batch2Tokens';
+import { BATCH2_NYC_NEIGHBORHOODS, BATCH2_MUST_HAVES } from '../../components/onboarding/ApartmentPrefsForm';
+import { NYC_AREA_OPTIONS } from '../../utils/firstProfileWizard';
+import { parseMoneyInput } from '../../utils/money';
+import { resetMyApartmentFitCache } from '../../hooks/useMyApartmentFit';
 import { ApartmentPrefsForm } from '../../components/onboarding/ApartmentPrefsForm';
 import { nextAfterApartmentPrefs } from '../../utils/renterOnboardingFlow';
 import { WAVE2_D3 } from '../../theme/wave2D3';
@@ -66,6 +72,8 @@ function WebRoomPlaceSeekerOnboardingScreen() {
   const [moveProblem, setMoveProblem] = useState<string | null>(null);
   const [city, setCity] = useState<string>('New York');
   const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
+  const [missingCity, setMissingCity] = useState(false);
+  const [savedNoLimit, setSavedNoLimit] = useState(false);
   const [customNbhd, setCustomNbhd] = useState('');
   const [mustHaves, setMustHaves] = useState<string[]>([]);
   const [niceToHaves, setNiceToHaves] = useState<string[]>([]);
@@ -84,12 +92,14 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       if (typeof p.budget_min === 'number') setBudgetMin(String(p.budget_min));
       if (p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT)) setBudgetMax('');
       else if (typeof p.budget_max === 'number') setBudgetMax(String(p.budget_max));
+      setSavedNoLimit(p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT));
       if (typeof p.desired_bedroom_count === 'number') setBedrooms(p.desired_bedroom_count);
       if (p.move_in_timeline) setTimeline(p.move_in_timeline);
       const savedRoom = profileRoomTypeToLabel(p.room_type, ROOMS);
       if (savedRoom) setRoom(savedRoom);
       if (typeof p.move_in_date === 'string' && p.move_in_date) { setMoveInDate(p.move_in_date.slice(0, 10)); setSavedMoveIn(p.move_in_date.slice(0, 10)); }
       if (u.city) setCity(u.city);
+      setMissingCity(!u.city);
       else if (typeof p.city === 'string' && p.city) setCity(p.city);
     } catch {}
     setLoading(false);
@@ -144,9 +154,16 @@ function WebRoomPlaceSeekerOnboardingScreen() {
 
   const save = async () => {
     if (!user?.id) return;
-    const min = Number(budgetMin) || 0;
-    const max = Number(budgetMax) || 0;
-    if (min && max && min > max) { notify('Min budget must be less than max'); return; }
+    const min = parseMoneyInput(budgetMin) || 0;
+    const max = parseMoneyInput(budgetMax) || 0;
+    let problem: string | null = null;
+    if (!max && !(savedNoLimit && !budgetMax.trim())) problem = 'Set your monthly budget';
+    else if (min && max && min > max) problem = 'Min budget must be less than max';
+    if (!problem) problem = moveInDateProblem(moveInDate, { savedMoveIn });
+    if (!problem && neighborhoods.length === 0) problem = 'Pick at least one neighborhood.';
+    if (!problem && neighborhoods.length > 5) problem = 'Pick up to 5 neighborhoods';
+    setMoveProblem(problem);
+    if (problem) return;
     setSaving(true);
     try {
       // onboard-fix-1215: this save used to write amenities / must_have_amenities / move_in_timeline to profiles, none of which
@@ -160,6 +177,8 @@ function WebRoomPlaceSeekerOnboardingScreen() {
         ...(moveInDate ? { move_in_date: moveInDate } : {}),
         ...(roomLabelToProfileRoomType(room) ? { room_type: roomLabelToProfileRoomType(room) } : {}),
       } as any);
+      if (missingCity) { await updateUser(user.id, { city: 'New York' } as any); setMissingCity(false); }
+      resetMyApartmentFitCache();
       try { await updateUser(user.id, { nice_to_have_amenities: niceToHaves, move_in_timeline: timeline } as any); } catch { /* nice-to-haves are optional */ }
       await draft.clear();
       notify('Place preferences saved.');
@@ -184,32 +203,34 @@ function WebRoomPlaceSeekerOnboardingScreen() {
   }
   if (loading) return <WebPage bg={WAVE2_D3.canvas}><View style={{ padding: 60, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View></WebPage>;
 
-  const isLast = step === STEPS.length - 1;
-  const nbhdGroups = getNeighborhoodsByBorough(city);
+  const back = () => {
+    if (nav.canGoBack()) nav.goBack();
+    else if (user?.onboardingStep === 'profile') nav.navigate('WebRoommateOnboarding');
+    else nav.navigate('WebProfileQuestionnaire');
+  };
 
   return (
-    <WebPage bg={WAVE2_D3.canvas}>
-      <View style={{ maxWidth: 560, alignSelf: 'center', width: '100%', padding: 24, gap: 16 }}>
-        <D3OnboardingProgress currentStep={4} totalSteps={6} stepName="NYC & budget" skippable={false} testID="batch2-step4-progress" />
-        <H1>Where and when are you moving?</H1>
-        <Sub>Pick up to 5 NYC neighborhoods and your monthly budget.</Sub>
-        <ApartmentPrefsForm
-          value={{ budgetMin, budgetMax, moveInDate, neighborhoods, mustHaves }}
-          onChange={(next) => {
-            setBudgetMin(next.budgetMin);
-            setBudgetMax(next.budgetMax);
-            setMoveInDate(next.moveInDate);
-            setNeighborhoods(next.neighborhoods);
-            setMustHaves(next.mustHaves);
-          }}
-          disabled={saving}
-        />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-          <Button label="← Back" variant="outline" onPress={() => nav.goBack()} />
-          <Button label={saving ? 'Saving…' : 'Continue →'} onPress={save} disabled={saving} />
-        </View>
-      </View>
-    </WebPage>
+    <Batch2OnboardingLayout heroImage={D3_PHOTOS.sunlitApartment} heroHeading="Your NYC neighborhoods & budget."
+      heroSubheading="Pick up to 5 neighborhoods across Brooklyn, Manhattan, Queens, the Bronx, and Staten Island.">
+      <D3OnboardingProgress currentStep={4} totalSteps={6} stepName="NYC & budget" skippable={false} testID="batch2-step4-progress" />
+      <Batch2Heading title="Where and when are you moving?" lead="Pick up to 5 NYC neighborhoods and your monthly budget." />
+      <ApartmentPrefsForm
+        value={{ budgetMin, budgetMax, moveInDate, neighborhoods, mustHaves }}
+        onChange={(next) => {
+          setBudgetMin(next.budgetMin);
+          setBudgetMax(next.budgetMax);
+          setMoveInDate(next.moveInDate);
+          setNeighborhoods(next.neighborhoods);
+          setMustHaves(next.mustHaves);
+          setMoveProblem(null);
+        }}
+        neighborhoodOptions={Array.from(new Set([...BATCH2_NYC_NEIGHBORHOODS, ...NYC_AREA_OPTIONS.map((n) => n.label), ...neighborhoods]))}
+        mustHaveOptions={Array.from(new Set([...BATCH2_MUST_HAVES.slice(0, 4), ...mustHaves]))}
+        disabled={saving}
+      />
+      {moveProblem ? <Text accessibilityRole="alert" testID="apt-prefs-error" style={[b2.error, FONT_SANS]}>{moveProblem}</Text> : null}
+      <Batch2Actions onBack={back} onContinue={save} loading={saving} continueTestID="apt-prefs-continue" />
+    </Batch2OnboardingLayout>
   );
 }
 

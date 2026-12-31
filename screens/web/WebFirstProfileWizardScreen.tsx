@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { lastChosenRenterIntent } from '../../utils/renterOnboardingFlow';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
@@ -68,6 +70,7 @@ export default function WebFirstProfileWizardScreen() {
   const [namePreFilled, setNamePreFilled] = useState(false);
   const [searchType, setSearchType] = useState<string | null>(null);
   const [counts, setCounts] = useState<AreaCounts | null>(null);
+  const [showIntent, setShowIntent] = useState(false);
   const [finishing, setFinishing] = useState<'explore' | 'boost' | null>(null);
   const [nameTouched, setNameTouched] = useState({ first: false, last: false });
   const commute = useCommuteDraft();
@@ -106,7 +109,7 @@ export default function WebFirstProfileWizardScreen() {
         setNamePreFilled(stepComplete('name', loaded));
         { const mb = moveBasicsFromRow(p); setMoveForm(mb); setSavedMoveIn(mb.moveInDate); if (moveInStepDone(p, MATCHING_GAPS_ENABLED)) setMoveDone(true); }
         // Final resume index waits until the private commute row has loaded (see effect below).
-        setIndex(resumeIndex(loaded));
+        setIndex(0);
         setAvatarUrl(isHttp(u.avatar_url) ? u.avatar_url : null);
         // Offer the provider photo (Google) only when it is not already one of their photos.
         setGooglePhoto(isHttp(u.avatar_url) && !loaded.photos.includes(u.avatar_url) && !loaded.photos.length ? u.avatar_url : null);
@@ -120,14 +123,6 @@ export default function WebFirstProfileWizardScreen() {
     })();
     return () => { alive = false; };
   }, [user?.id]);
-
-  // Resume after both the profile and the private commute row are in, so we don't skip the transit step or flash the payoff.
-  useEffect(() => {
-    if (loading || !commute.loaded || didResume.current) return;
-    didResume.current = true;
-    const hasCommute = !!(commute.text.trim() || commute.maxCommute != null || commute.maxWalk != null);
-    setIndex(resumeIndex(draft, { hasCommute }));
-  }, [loading, commute.loaded]);
 
   // Payoff counts: server-side, bucketed, only once draft 68 is applied and the flag is flipped. Otherwise the static honest message.
   useEffect(() => {
@@ -181,38 +176,23 @@ export default function WebFirstProfileWizardScreen() {
     }
   };
 
-  const advance = async (d: WizardDraft, opts?: { skipSave?: boolean }) => {
-    const step = WIZARD_STEPS[index];
-    if (!step || !canContinue(step.id, d) || saving) return;
+  const onNext = async () => {
+    if (!canContinue('photo', draft) || saving || uploading || finishing) return;
     setSaving(true); setError(null);
+    let saved = false;
     try {
-      if (!opts?.skipSave) await saveStep(step.id, d);
-      if (!opts?.skipSave) void refreshAuthUser();
-      const m = milestoneAfter(step.id, d);
-      setMilestone(m);
-      clearTimeout(milestoneTimer.current);
-      if (m) milestoneTimer.current = setTimeout(() => setMilestone(null), 3500);
-      // Name was collected at signup: don't ask again when it is already saved.
-      let next = index + 1;
-      if (WIZARD_STEPS[next]?.id === 'name' && stepComplete('name', d)) next += 1;
-      if (WIZARD_STEPS[next]?.id === 'bio') next += 1;
-      setIndex(next);
+      await saveStep('photo', draft);
+      void refreshAuthUser();
+      saved = true;
     } catch (e: any) {
-      setError(e?.message ? `Couldn't save: ${e.message}` : "Couldn't save. Check your connection and try again.");
+      setError(e?.message ? "Couldn't save: " + e.message : "Couldn't save. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
+    if (saved) await finish('boost');
   };
-
-  const onNext = () => advance(draft);
-  const onSkip = () => {
-    const step = WIZARD_STEPS[index];
-    if (step?.id === 'transit') { advance(draft, { skipSave: true }); return; }
-    // Gender skip is unchanged: clear the choice and save that (nothing chosen).
-    const d = { ...draft, gender: undefined }; setDraft(d); advance(d);
-  };
-  const onBack = () => { if (index > 0 && !saving) { setError(null); setMilestone(null); let prev = index - 1; if (WIZARD_STEPS[prev]?.id === 'bio' && prev > 0) prev -= 1;
-    if (WIZARD_STEPS[prev]?.id === 'name' && stepComplete('name', draft) && prev > 0) prev -= 1; setIndex(prev); } };
+  const onSkip = () => {};
+  const onBack = () => { if (!saving && !uploading && !finishing) { setError(null); setShowIntent(true); } };
 
   const addPhotoFromUri = async (uri: string, name: string) => {
     if (!user?.id) return;
@@ -276,11 +256,12 @@ export default function WebFirstProfileWizardScreen() {
         await completeOnboardingStep(nextStepAfterProfile(user));
         await navigateWhenReady(navigationRef as any, 'WebAcceptGroupInvite', { params: { code: pendingCode } });
       } else if (!isPendingGroupInviteRedirect(readPendingRedirect())) {
-        const ok = await navigateWhenReady(navigationRef as any, nextAfterProfileWizard(searchType));
+        const ok = await navigateWhenReady(navigationRef as any, nextAfterProfileWizard((user.id && lastChosenRenterIntent(user.id)) || searchType));
         if (!ok) notify('Your profile is saved.');
       }
     } catch (e: any) {
       setError(e?.message || "Couldn't finish. Try again.");
+    } finally {
       setFinishing(null);
     }
   };
@@ -289,45 +270,14 @@ export default function WebFirstProfileWizardScreen() {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: WAVE2_D3.canvas }}><ActivityIndicator color={C.primary} /></View>;
   }
 
-  const saveMove = async () => {
-    if (!user?.id || saving) return;
-    const problem = MATCHING_GAPS_ENABLED ? moveBasicsProblem(moveForm, { savedMoveIn }) : moveInDateProblem(moveForm.moveInDate, { savedMoveIn });
-    setMoveProblem(problem);
-    if (problem) return;
-    setSaving(true); setError(null);
-    try {
-      await updateProfile(user.id, MATCHING_GAPS_ENABLED ? moveBasicsToSave(moveForm) : moveInDateToSave(moveForm.moveInDate));
-      resetMyApartmentFitCache();
-      void refreshAuthUser();
-      setMoveDone(true);
-    } catch (e: any) {
-      setError(e?.message ? `Couldn't save: ${e.message}` : "Couldn't save. Check your connection and try again.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (index >= PAYOFF_INDEX && !moveDone) {
-    const narrow = width < 640;
-    return (
-      <ScrollView style={{ flex: 1, backgroundColor: WAVE2_D3.canvas }} contentContainerStyle={{ alignItems: 'center', padding: narrow ? 16 : 40 }}>
-        <View testID="wizard-move-basics" style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderRadius: 20, padding: narrow ? 20 : 32, borderWidth: 1, borderColor: C.lineLight, gap: 18 }}>
-          <View style={{ gap: 6 }}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: C.primaryText, textTransform: 'uppercase', letterSpacing: 0.5 }}>Almost there</Text>
-            <Text style={{ fontSize: narrow ? 24 : 28, fontWeight: '800', color: C.ink }}>{MATCHING_GAPS_ENABLED ? 'Your move' : 'When do you want to move?'}</Text>
-            <Text style={{ fontSize: 15, color: C.ink3, lineHeight: 21 }}>{MATCHING_GAPS_ENABLED ? 'When do you want to move, and what can you spend? We use this to show you places that fit and to show you to the right hosts.' : 'We use your move-in date to show you places that fit and to show you to the right hosts.'}</Text>
-          </View>
-          <MoveBasicsFields value={moveForm} onChange={(v) => { setMoveForm(v); if (moveProblem) setMoveProblem(null); }} problem={moveProblem}
-            savedMoveIn={savedMoveIn || null} dateOnly={!MATCHING_GAPS_ENABLED}
-            colors={{ ink: C.ink, muted: C.ink3, primary: C.primary, line: C.line, bg: C.bg, onPrimary: C.onPrimary, danger: C.error }} />
-          {error ? <Text style={{ color: C.error, fontSize: 14, fontWeight: '600' }}>{error}</Text> : null}
-          <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
-            <Button label="Back" variant="outline" onPress={() => { setMoveProblem(null); setIndex(PAYOFF_INDEX - 1); }} />
-            <Button label={saving ? 'Saving…' : 'Continue'} onPress={saveMove} disabled={saving} />
-          </View>
-        </View>
-      </ScrollView>
-    );
+  if (showIntent) {
+    const LookingFor = require('../renter/WhatAreYouLookingForScreen').default;
+    return <LookingFor initialIntent={searchType || 'with_roommates'} rememberSelection onComplete={(action?: string) => {
+      if (action === 'create_group') void AsyncStorage.setItem('pending_group_create', 'true');
+      const chosen = user?.id ? lastChosenRenterIntent(user.id) : null;
+      if (chosen) setSearchType(chosen);
+      setShowIntent(false);
+    }} />;
   }
 
   const lines = payoffLines(counts, draft.areas);

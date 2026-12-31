@@ -1,4 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Platform, Pressable } from 'react-native';
+import { DatePickerModal } from '../DatePickerModal';
+import { formatDate } from '../../utils/dateUtils';
+import { todayIso } from '../../supabase/functions/_shared/matching/moveBasics';
+import { formatMoney, parseMoneyInput } from '../../utils/money';
 import { View, Text, TextInput, StyleSheet, useWindowDimensions } from 'react-native';
 import { D3B2, D3Chip, FONT_SANS } from '../d3/batch2Tokens';
 
@@ -64,6 +69,7 @@ export function ApartmentPrefsForm({
 }) {
   const { width } = useWindowDimensions();
   const stackTwoCol = width <= 340;
+  const [dateOpen, setDateOpen] = useState(false);
 
   const toggleArea = (area: string) => {
     const exists = value.neighborhoods.includes(area);
@@ -90,8 +96,8 @@ export function ApartmentPrefsForm({
         <View style={s.field}>
           <Text style={[s.lbl, FONT_SANS]}>Min budget / mo</Text>
           <TextInput
-            value={value.budgetMin}
-            onChangeText={(v) => onChange({ ...value, budgetMin: v })}
+            value={value.budgetMin && parseMoneyInput(value.budgetMin) != null ? formatMoney(parseMoneyInput(value.budgetMin)) : value.budgetMin}
+            onChangeText={(v) => onChange({ ...value, budgetMin: parseMoneyInput(v) == null ? '' : String(parseMoneyInput(v)) })}
             placeholder="$1,200"
             placeholderTextColor={D3B2.ink2}
             keyboardType="number-pad"
@@ -104,8 +110,8 @@ export function ApartmentPrefsForm({
         <View style={s.field}>
           <Text style={[s.lbl, FONT_SANS]}>Max budget / mo</Text>
           <TextInput
-            value={value.budgetMax}
-            onChangeText={(v) => onChange({ ...value, budgetMax: v })}
+            value={value.budgetMax && parseMoneyInput(value.budgetMax) != null ? formatMoney(parseMoneyInput(value.budgetMax)) : value.budgetMax}
+            onChangeText={(v) => onChange({ ...value, budgetMax: parseMoneyInput(v) == null ? '' : String(parseMoneyInput(v)) })}
             placeholder="$1,800"
             placeholderTextColor={D3B2.ink2}
             keyboardType="number-pad"
@@ -119,16 +125,35 @@ export function ApartmentPrefsForm({
 
       <View style={s.field}>
         <Text style={[s.lbl, FONT_SANS]}>Target move-in date</Text>
-        <TextInput
-          value={value.moveInDate}
-          onChangeText={(v) => onChange({ ...value, moveInDate: v })}
-          placeholder="YYYY-MM-DD (e.g. 2027-02-01)"
-          placeholderTextColor={D3B2.ink2}
-          editable={!disabled}
-          accessibilityLabel="Target move-in date"
-          style={[s.input, FONT_SANS]}
-          testID="apt-prefs-move-in"
-        />
+        {Platform.OS === 'web' ? (
+          React.createElement('input', {
+            type: 'date',
+            value: value.moveInDate,
+            disabled,
+            'data-testid': 'apt-prefs-move-in',
+            'aria-label': 'Target move-in date',
+            onChange: (e: any) => onChange({ ...value, moveInDate: String(e?.target?.value || '') }),
+            style: {
+              boxSizing: 'border-box', width: '100%', height: 48, borderRadius: 12,
+              border: '1px solid ' + D3B2.lineInput, backgroundColor: D3B2.surface,
+              color: D3B2.ink, fontSize: 16, padding: '0 14px',
+              fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+            },
+          })
+        ) : (
+          <>
+            <Pressable disabled={disabled} onPress={() => setDateOpen(true)} accessibilityRole="button"
+              accessibilityLabel="Target move-in date" testID="apt-prefs-move-in"
+              style={[s.input, { justifyContent: 'center' }]}>
+              <Text style={[{ fontSize: 16, color: value.moveInDate ? D3B2.ink : D3B2.ink2 }, FONT_SANS]}>
+                {value.moveInDate ? formatDate(value.moveInDate) : 'Pick a date'}
+              </Text>
+            </Pressable>
+            <DatePickerModal visible={dateOpen} onClose={() => setDateOpen(false)}
+              onConfirm={(d) => { onChange({ ...value, moveInDate: d.slice(0, 10) }); setDateOpen(false); }}
+              mode="general" title="Target move-in date" initialDate={value.moveInDate || undefined} minDate={todayIso()} />
+          </>
+        )}
       </View>
 
       <View style={s.section}>

@@ -173,8 +173,10 @@ describe('payoff (honest, anonymous, bucketed)', () => {
     expect(parseAreaCounts(null)).toBeNull();
   });
   it('payoff copy has no fees, no paid-renter claims and no match promises', () => {
+    const p = payoffLines(null, FULL.areas);
+    expect(p.headline + ' ' + p.detail).not.toMatch(/placement fee|broker fee|\$|matches waiting|guaranteed/i);
     const html = view({ index: PAYOFF_INDEX, draft: FULL });
-    expect(html).toMatch(/You're all set/);
+    expect(html).toContain('Add your photos');
     expect(html).not.toMatch(/placement fee|broker fee|\$|matches waiting|guaranteed/i);
   });
 });
@@ -183,55 +185,56 @@ describe('rendered wizard', () => {
   it('photo step: upload tile, Continue disabled and the hint', () => {
     const html = view();
     expect(html).toContain('Add your photos');
-    expect(html).toContain('Upload a photo');
+    expect(html).toContain('+ Add photo');
     expect(html).toContain('Add at least 2 clear photos of yourself.');
     expect(html).toMatch(/data-testid="wizard-continue"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-testid="wizard-continue"/);
-    expect(html).toContain('LIVE PREVIEW');
+    expect(html).not.toContain('LIVE PREVIEW');
+    expect(html).not.toContain('profile-preview-card');
+    expect(html).not.toMatch(/Question \d+ of/);
   });
   it('offers the Google photo when there is one', () => {
     const html = view({ photo: { uploading: false, onPick: noop, onRemove: noop, googlePhoto: 'https://lh3.test/p.jpg', onUseGoogle: noop } });
     expect(html).toContain('Use my Google photo');
   });
-  it("gender step uses Legal's exact label and help, three options, Skip and no Continue while skipped", () => {
-    const html = view({ index: stepIdx('gender'), draft: FULL });
-    expect(html).toContain(GENDER_FIELD.label);
-    expect(html).toContain(GENDER_FIELD.help);
-    for (const o of GENDER_FIELD.options) expect(html).toContain(`>${o.label}<`);
-    expect(html).toContain('data-testid="wizard-skip"');
-    expect(html).not.toContain('data-testid="wizard-continue"');
-    expect(html).toContain('optional');
+  it('removed extra questions are not rendered on step 2', () => {
+    for (const index of [0, 1, 2, 3, 4, 5]) {
+      const html = view({ index, draft: FULL });
+      expect(html).toContain('Add your photos');
+      expect(html).not.toContain(GENDER_FIELD.help);
+      expect(html).not.toContain('data-testid="first-name-input"');
+      expect(html).not.toContain('data-testid="transit-step"');
+    }
   });
-  it('gender chosen: Continue enabled, tap-again-to-clear note', () => {
-    const html = view({ index: stepIdx('gender'), draft: { ...FULL, gender: 'woman' } });
+  it('two photos enable Continue', () => {
+    const html = view({ index: stepIdx('photo'), draft: FULL });
     expect(html).toContain('data-testid="wizard-continue"');
     expect(html).not.toMatch(/data-testid="wizard-continue"[^>]*aria-disabled="true"/);
-    expect(html).toContain('Tap your choice again to clear it.');
   });
   it('gender is not shown on the preview card', () => {
     const html = view({ index: stepIdx('bio'), draft: { ...FULL, gender: 'woman' } });
     const card = html.slice(html.indexOf('data-testid="profile-preview-card"'));
     expect(card).not.toMatch(/Female|Male|woman/);
   });
-  it('preview fills in as they answer', () => {
+  it('saved bio is restored on the photos step', () => {
     const html = view({ index: stepIdx('areas'), draft: { ...FULL, bio: 'I keep the kitchen spotless and love movies.' } });
-    expect(html).toContain('>Jane<');
-    expect(html).toContain(AREA);
     expect(html).toContain('I keep the kitchen spotless');
+    expect(html).not.toContain('profile-preview-card');
   });
   it('photos step includes the optional short bio', () => {
     const html = view({ index: stepIdx('photo'), draft: { ...FULL, bio: 'short' } });
     expect(html).toContain('Short bio (optional)');
   });
-  it('areas step groups by borough and shows the count', () => {
-    const html = view({ index: stepIdx('areas'), draft: FULL });
-    expect(html).toContain('MANHATTAN');
-    expect(html).toContain(`1/${MAX_AREAS} picked`);
+  it('areas and move-in are required on the apartment preferences step', () => {
+    const src = read('screens/web/WebPlaceSeekerOnboardingScreen.tsx');
+    expect(src).toContain('NYC_AREA_OPTIONS');
+    expect(src).toContain("problem = 'Pick at least one neighborhood.'");
+    expect(src).toContain('moveInDateProblem(moveInDate, { savedMoveIn })');
   });
   it('progress shows real must-haves', () => expect(view({ index: 1, draft: { ...EMPTY_DRAFT, photos: ['a'] } })).toContain('Step 2 of 6'));
   it('errors are shown inline, not as a pop-up', () => expect(view({ error: "Couldn't save: offline" })).toContain("Couldn't save: offline"));
-  it('narrow screens put a compact preview above the question', () => {
+  it('narrow screens do not show a preview', () => {
     const html = view({ width: 400 });
-    expect(html.indexOf('profile-preview-card')).toBeLessThan(html.indexOf('Add your photos'));
+    expect(html).not.toContain('profile-preview-card');
     expect(html).not.toContain('LIVE PREVIEW');
   });
 });
@@ -241,11 +244,11 @@ describe('wiring', () => {
     const src = read('screens/shared/ProfileQuestionnaireScreen.tsx');
     expect(src).toMatch(/shouldUseFirstProfileWizard\(user\) \? <WebFirstProfileWizardScreen \/> : <WebProfileQuestionnaireScreen \/>/);
   });
-  it('every Continue saves that answer (save-and-resume) and Finish completes onboarding', () => {
+  it('Continue saves photos and bio and advances to the next onboarding step', () => {
     const src = strip(read('screens/web/WebFirstProfileWizardScreen.tsx'));
-    expect(src).toMatch(/await saveStep\(step\.id, d\)/);
+    expect(src).toMatch(/await saveStep\('photo', draft\)/);
     expect(src).toMatch(/completeOnboardingStep\(nextStepAfterProfile\(user\)\)/);
-    expect(src).toMatch(/setIndex\(resumeIndex\(loaded\)\)/);
+    expect(src).toMatch(/if \(saved\) await finish\('boost'\)/);
   });
   it('the area-count RPC is only called behind the flag', () => {
     expect(read('screens/web/WebFirstProfileWizardScreen.tsx')).toMatch(/!ONBOARDING_AREA_COUNTS_ENABLED/);
@@ -325,36 +328,18 @@ describe('optional transit step (train lines and commute)', () => {
     expect(hasTransitAnswers(FULL, { hasCommute: true })).toBe(true);
   });
 
-  it('renders train/commute inputs and an I am not sure yet skip, without changing the gender Skip', () => {
+  it('transit is no longer asked on step 2', () => {
     const transit = view({ index: stepIdx('transit'), draft: FULL });
-    expect(transit).toContain('data-testid="transit-step"');
-    expect(transit).toContain('data-testid="wizard-skip-transit"');
-    expect(transit).toContain("I'm not sure yet");
-    expect(transit).toContain('Train lines you want to be near');
-    expect(transit).toContain('Where do you work or study');
-    expect(transit).toContain('Longest walk to a train');
-    expect(transit).toContain('Longest commute you want');
-    expect(transit).toContain('Private to you.');
-    expect(transit).toContain('never sent to AI');
-    const gender = view({ index: stepIdx('gender'), draft: FULL });
-    expect(gender).toContain('data-testid="wizard-skip"');
-    expect(gender).toContain('>Skip<');
-    expect(gender).not.toContain("I'm not sure yet");
-    expect(gender).not.toContain('data-testid="wizard-skip-transit"');
+    expect(transit).not.toContain('data-testid="transit-step"');
+    expect(transit).not.toContain('data-testid="wizard-skip-transit"');
+    expect(transit).toContain('Add your photos');
   });
 
-  it('the screen save path uses the questionnaire commute helper; skip does not save', () => {
+  it('the screen saves only photos and bio without sending profile data to AI', () => {
     const src = read('screens/web/WebFirstProfileWizardScreen.tsx');
-    expect(src).toMatch(/useCommuteDraft/);
-    expect(src).toMatch(/transitSavePlan\('save', d\)/);
-    expect(src).toMatch(/updateProfile\(user\.id, \{ preferred_trains: plan\.trains \}\)/);
-    expect(src).toMatch(/commute\.saveCommute\(\)/);
-    expect(src).toMatch(/resetMyTransitCache\(\)/);
-    expect(src).toMatch(/if \(step\?\.id === 'transit'\) \{ advance\(draft, \{ skipSave: true \}\)/);
-    expect(src).toMatch(/if \(!opts\?\.skipSave\) await saveStep\(step\.id, d\)/);
-    // Gender skip still clears the choice and saves (does not use skipSave).
-    expect(src).toMatch(/const d = \{ \.\.\.draft, gender: undefined \}; setDraft\(d\); advance\(d\);/);
-    // Work address stays on the private table, never an AI payload.
+    expect(src).toMatch(/await updateProfile\(user.id, \{ photos: d.photos \}\)/);
+    expect(src).toMatch(/await updateUser\(user.id, \{ bio: d.bio.trim\(\) \}\)/);
+    expect(src).toMatch(/if \(saved\) await finish\('boost'\)/);
     expect(src).toMatch(/renter_commute_prefs \(draft 130\), never sent to AI/);
     expect(src).not.toMatch(/ai-ask|openai|anthropic|ai-assistant|match-chat/i);
   });

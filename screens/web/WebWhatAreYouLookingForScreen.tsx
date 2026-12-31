@@ -48,12 +48,14 @@ const PATHS = [
 export default function WebWhatAreYouLookingForScreen({
   onComplete,
   isSettings,
+  initialIntent,
 }: {
-  onComplete: () => void;
+  onComplete: (action?: 'create_group') => void;
   isSettings?: boolean;
+  initialIntent?: string;
 }) {
   const { user, updateUser, logout, applyLocalProfileData } = useAuth();
-  const [pick, setPick] = useState<string>('roommates');
+  const [pick, setPick] = useState<string>(initialIntent === 'entire_apartment' ? 'entire_apartment' : 'roommates');
   const [bedrooms, setBedrooms] = useState<BedroomChoice | null>(null);
   const [groupChoice, setGroupChoice] = useState<WholeApartmentGroupChoice>('on_my_own');
   const [signingOut, setSigningOut] = useState(false);

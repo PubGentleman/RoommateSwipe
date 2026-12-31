@@ -1,3 +1,5 @@
+import { Batch2OnboardingLayout, Batch2Actions, Batch2Heading, Batch2PhotoGrid, b2 } from '../../../components/onboarding/Batch2Layout';
+import { D3_PHOTOS, FONT_SANS } from '../../../components/d3/batch2Tokens';
 import { useGenderNonbinaryFlag } from '../../../hooks/useGenderNonbinaryFlag';
 import { WAVE2_D3 } from '../../../theme/wave2D3';
 import { D3B2, D3OnboardingProgress } from '../../../components/d3/batch2Tokens';
@@ -50,6 +52,41 @@ const enter = (reduce?: boolean): any => (reduce ? {} : {
 const ease = (reduce?: boolean): any => (reduce ? {} : { transitionProperty: 'background-color, border-color, transform, width', transitionDuration: '160ms' });
 
 export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
+  const photos = p.draft.photos;
+  const Img = p.Img ?? RNImage;
+  const canAdd = photos.length < MAX_PROFILE_PHOTOS;
+  const busy = p.saving || p.payoff.finishing != null;
+  const photoOk = canContinue('photo', p.draft);
+  return (
+    <Batch2OnboardingLayout heroImage={D3_PHOTOS.livingRoom} heroHeading="Make a strong first impression."
+      heroSubheading="Save and resume anytime — every step is saved as soon as you tap Continue." testID="first-profile-wizard">
+      <D3OnboardingProgress currentStep={2} totalSteps={6} stepName="Photos & basics" skippable={false} testID="batch2-step2-progress" />
+      <Batch2Heading title="Add your photos" lead="Add at least 2 clear photos of yourself. Your progress saves automatically." />
+      <View style={b2.field}>
+        <Batch2PhotoGrid photos={photos} onPick={p.photo.onPick} onRemove={p.photo.onRemove} addLabel="+ Add photo"
+          max={MAX_PROFILE_PHOTOS} uploading={p.photo.uploading} Img={Img} />
+        {p.photo.googlePhoto && !photos.includes(p.photo.googlePhoto) && canAdd ? (
+          <Pressable onPress={p.photo.onUseGoogle} disabled={p.photo.uploading} accessibilityRole="button" testID="photo-use-google" style={s.googleBtn}>
+            <Img source={{ uri: p.photo.googlePhoto }} style={{ width: 36, height: 36, borderRadius: 18 }} />
+            <Text style={{ fontSize: 14, color: D3B2.ink, fontWeight: '700' }}>Use my Google photo</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={b2.field}>
+        <Text style={[b2.label, FONT_SANS]}>Short bio (optional)</Text>
+        <TextInput value={p.draft.bio}
+          onChangeText={(v) => p.onChange({ bio: v.length <= 300 || v.length < p.draft.bio.length ? v : v.slice(0, 300) })}
+          multiline accessibilityLabel="Short bio" testID="bio-input" style={[b2.textarea, FONT_SANS]} />
+        <Text style={[b2.sub, FONT_SANS]}>{p.draft.bio.length} / 300 characters · Skippable</Text>
+      </View>
+      {p.error ? <Text style={[b2.error, FONT_SANS]} accessibilityRole="alert" testID="wizard-error">{p.error}</Text> : null}
+      <Batch2Actions onBack={p.onBack} onContinue={p.onNext} disabled={!photoOk || p.photo.uploading} loading={busy}
+        backTestID="wizard-back" continueTestID="wizard-continue" />
+    </Batch2OnboardingLayout>
+  );
+}
+
+function LegacyFirstProfileWizardView(p: FirstProfileWizardViewProps) {
   const wide = p.width >= 900;
   const onPayoff = p.index >= PAYOFF_INDEX;
   const step = onPayoff ? null : WIZARD_STEPS[p.index];
