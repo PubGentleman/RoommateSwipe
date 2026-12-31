@@ -231,10 +231,6 @@ export default function WebRoommateOnboardingScreen() {
           {step === GENDER_STEP ? <Sub style={{ marginTop: 4 }}>Optional and off unless you turn it on. It only affects roommate matching. Leave it off to skip; change it later in Settings.</Sub> : null}
         </View>
 
-        <View style={{ height: 6, backgroundColor: C.bg3, borderRadius: 6, overflow: 'hidden' }}>
-          <View style={{ width: `${((visibleIndex + 1) / VISIBLE_STEPS.length) * 100}%`, height: 6, backgroundColor: C.primary }} />
-        </View>
-
         <Card>
           {step === 0 && (
             <View style={{ gap: 12 }}>
