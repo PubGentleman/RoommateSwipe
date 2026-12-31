@@ -79,8 +79,8 @@ describe('QA batch 2 (Dec 22 2026)', () => {
 
   it('settings mode label depends on current mode, plan label matches sidebar, toggles are switches', () => {
     const src = read('screens/web/WebSettingsScreen.tsx');
-    expect(src).toContain("title={isHost ? 'Switch to Renter' : 'Switch to Host'}");
-    expect(src).toContain('hostPlanBadge((user as any)?.hostSubscription?.plan)');
+    expect(src).toContain("title={isHost ? 'Switch to renting' : 'Switch to hosting'}");
+    expect(src).toContain('hostPlanBadge(hostPlan)');
     expect(src).toContain('accessibilityRole="switch"');
   });
 

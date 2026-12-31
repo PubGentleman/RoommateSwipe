@@ -37,7 +37,7 @@ describe('Pass 9 streamlining quick wins (12/23/2026)', () => {
 
   it('2. preselects Report a Bug from Settings and reads route param/query in WebContactScreen', () => {
     const settings = read('screens/web/WebSettingsScreen.tsx');
-    expect(settings).toContain("go('WebContact', { subject: 'Report a Bug' })");
+    expect(settings).toContain("onNavigate('WebContact', 'SupportChat', { subject: 'Report a bug' })");
     const contact = read('screens/web/marketing/WebContactScreen.tsx');
     expect(contact).toContain('route?.params?.subject');
     expect(contact).toContain("URLSearchParams(window.location.search).get('subject')");

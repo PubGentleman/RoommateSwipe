@@ -56,7 +56,7 @@ describe('ownNameParts (own heading on the profile screen)', () => {
 });
 
 describe('own heading and avatar initial no longer depend on a profiles.first_name that does not exist', () => {
-  it.each(['screens/web/WebProfileScreen.tsx', 'screens/web/_hostAccount.tsx', 'screens/web/WebSettingsScreen.tsx', 'screens/web/WebExploreScreen.tsx'])('%s uses ownNameParts', (f) => {
+  it.each(['components/profile/D3ProfileAndSettingsView.tsx', 'screens/web/WebSettingsScreen.tsx', 'screens/web/WebExploreScreen.tsx'])('%s uses ownNameParts', (f) => {
     const src = read(f);
     expect(src).toMatch(/ownNameParts\(user\)/);
     expect(src).not.toMatch(/profileData\??\.first_name|pd\.first_name/);

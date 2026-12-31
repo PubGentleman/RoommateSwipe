@@ -24,6 +24,9 @@ import { hasRole, persistRoleSwitch, type SwitchRole } from '../../services/role
 import { resolveAppRole } from '../../utils/roleAccess';
 import { getUnreadCount } from '../../services/notificationService';
 import { loadHostWeek } from '../../services/sidebarService';
+import { getMyProfile } from '../../services/profileService';
+import { hasRenterQuickProfile } from '../../utils/batch1Helpers';
+import { HostToRenterQuickSetupModal } from '../roleSwitch/HostToRenterQuickSetupModal';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
@@ -177,6 +180,50 @@ function setOverlay(next: OverlayState) {
   overlayListeners.forEach((l) => l(next));
 }
 
+// Batch 1 (Designer ruling, Dec 31 2026): a host switching to renting without a renter profile gets the
+// 2-step quick setup instead of the full renter onboarding. The request lives in a module store so the
+// modal survives the drawer closing; RoleSwitchOverlayHost (mounted once in App) renders it.
+type QuickSetupRequest = {
+  userId: string;
+  surface: Surface;
+  navigation: any;
+  applyLocal: () => Promise<void>;
+} | null;
+let quickSetupRequest: QuickSetupRequest = null;
+const quickSetupListeners = new Set<(r: QuickSetupRequest) => void>();
+function setQuickSetupRequest(next: QuickSetupRequest) {
+  quickSetupRequest = next;
+  quickSetupListeners.forEach((l) => l(next));
+}
+
+function HostToRenterQuickSetupHost() {
+  const [req, setReq] = useState<QuickSetupRequest>(quickSetupRequest);
+  useEffect(() => {
+    const l = (n: QuickSetupRequest) => setReq(n);
+    quickSetupListeners.add(l);
+    return () => { quickSetupListeners.delete(l); };
+  }, []);
+  if (!req) return null;
+  return (
+    <HostToRenterQuickSetupModal
+      visible
+      userId={req.userId}
+      onClose={() => setQuickSetupRequest(null)}
+      onCompleted={async () => {
+        // The modal already saved the renter profile and set the renter role on the server.
+        // Persist active_mode the same way the sidebar switch does; only then change the role locally and land on Places.
+        await persistRoleSwitch(req.userId, 'renter');
+        await req.applyLocal();
+        setQuickSetupRequest(null);
+        try {
+          if (req.surface === 'web') req.navigation.navigate('WebDiscover' as any);
+          else req.navigation.navigate('Main' as any, { screen: 'Discover' } as any);
+        } catch { /* no-op */ }
+      }}
+    />
+  );
+}
+
 export function RoleSwitchOverlayHost() {
   const [s, setS] = useState(overlayState);
   const spin = useRef(new Animated.Value(0)).current;
@@ -207,7 +254,7 @@ export function RoleSwitchOverlayHost() {
     loop.start();
     return () => loop.stop();
   }, [s.visible, reduced, spin, fade]);
-  if (!s.visible) return null;
+  if (!s.visible) return <HostToRenterQuickSetupHost />;
   const hosting = s.target === 'host';
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const node = (
@@ -381,6 +428,28 @@ export function RhomeSidebarContent({
     if (switching.current) return;
     const target: SwitchRole = role === 'host' ? 'renter' : 'host';
     if (!user?.id) return;
+    if (role === 'host' && target === 'renter') {
+      let profile: any = null;
+      let loaded = false;
+      try {
+        const me = await getMyProfile(user.id);
+        profile = me?.profile ?? null;
+        loaded = true;
+      } catch { loaded = false; }
+      if (loaded && !hasRenterQuickProfile(profile)) {
+        go(() => setQuickSetupRequest({
+          userId: user.id,
+          surface,
+          navigation,
+          applyLocal: async () => {
+            try {
+              if (updateUser) await updateUser({ activeMode: 'renter', ...(user.role === 'renter' || user.role === 'host' ? { role: 'renter' } : {}) });
+            } catch { /* local state falls back to the stored mode on reload */ }
+          },
+        }));
+        return;
+      }
+    }
     if (!hasRole(user, target)) {
       go(() => openOnboarding(target));
       return;

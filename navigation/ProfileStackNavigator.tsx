@@ -44,6 +44,7 @@ import MoveInCheckinScreen from '../screens/renter/MoveInCheckinScreen';
 import MoveInSuccessScreen from '../screens/renter/MoveInSuccessScreen';
 import { PiAutoMatchSettingsScreen } from '../screens/renter/PiAutoMatchSettingsScreen';
 import WebSettingsScreen from '../screens/web/WebSettingsScreen';
+import D3NativeProfileScreen from '../screens/shared/D3NativeProfileScreen';
 import WhatAreYouLookingForScreen from '../screens/renter/WhatAreYouLookingForScreen';
 import { HostPublicProfileScreen } from '../screens/renter/HostPublicProfileScreen';
 import { AssignListingsScreen } from '../screens/host/AssignListingsScreen';
@@ -154,7 +155,7 @@ export const ProfileStackNavigator = () => {
   const themedHeader = useThemedHeaderOptions();
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="ProfileMain" component={ProfileScreen} />
+      <Stack.Screen name="ProfileMain" component={D3NativeProfileScreen} />
       {Platform.OS === 'web' && (
         <Stack.Screen name="Settings" component={WebSettingsScreen} />
       )}

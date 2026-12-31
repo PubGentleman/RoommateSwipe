@@ -8,11 +8,12 @@ const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 const keys = (role: AppRole, admin = false) => profileMenuFor(role, admin).flatMap((s) => s.links.map((l) => l.key));
 
 describe('Profile menu (everything that is not a tab)', () => {
-  it('renter: trimmed (Dec 25 2026) to the iOS Profile sections: Your Profile + Settings & Support', () => {
+  it('renter: Batch 1 D3 Profile menu groups (Your profile, Activity & rewards, Account)', () => {
     const titles = profileMenuFor('renter').map((s) => s.title);
-    expect(titles).toEqual(['Your Profile', 'Settings & Support']);
-    for (const label of ['Edit profile', 'Match priorities', 'Verify identity', 'Settings', 'Notifications', 'My interests',
-      'My reviews', 'Lifestyle questions', 'Privacy & security', 'Invite friends', 'Terms of Service', 'About Rhome']) {
+    expect(titles).toEqual(['Your profile', 'Activity & rewards', 'Account']);
+    for (const label of ['Edit profile', 'Match priorities', 'Lifestyle questions', 'Optional ID check',
+      'Saved listings', 'My interests', 'Invite friends (earn a boost)',
+      'Settings', 'Notifications', 'Privacy & security']) {
       expect(profileMenuFor('renter').flatMap((s) => s.links.map((l) => l.label)), label).toContain(label);
     }
     for (const label of ['Events', 'Activity feed', 'Open groups', 'Saved searches', 'Profile views', 'Billing history']) {
@@ -20,10 +21,10 @@ describe('Profile menu (everything that is not a tab)', () => {
     }
   });
 
-  it('host: trimmed (Dec 25 2026) to Your Profile + Settings & Support, keeping the Dashboard entry', () => {
-    expect(profileMenuFor('host').map((s) => s.title)).toEqual(['Your Profile', 'Settings & Support']);
+  it('host: Batch 1 D3 Profile menu groups (Host tools, Billing & rewards, Account)', () => {
+    expect(profileMenuFor('host').map((s) => s.title)).toEqual(['Host tools', 'Billing & rewards', 'Account']);
     const k = keys('host');
-    for (const key of ['WebMyListings', 'WebHostInquiries', 'WebProfileQuestionnaire', 'WebVerification', 'WebSettings', 'WebNotificationPreferences', 'WebPrivacySecurity']) {
+    for (const key of ['WebMyListings', 'WebHostInquiries', 'WebProfileQuestionnaire', 'WebVerification', 'WebHostSubscription', 'WebBillingHistory', 'WebInviteFriends', 'WebSettings', 'WebNotificationPreferences', 'WebPrivacySecurity']) {
       expect(k, key).toContain(key);
     }
     for (const key of ['WebHostAnalytics', 'WebComparativeInsights', 'WebInquiryTrends', 'WebRevenueOverview']) {
@@ -72,15 +73,15 @@ describe('Profile menu (everything that is not a tab)', () => {
     expect(host).toContain('HOST_WEB_NAV.map');
   });
 
-  it('Profile page shows the menu for both roles, and sign-out / mode switch are in it', () => {
+  it('Profile page uses shared D3ProfileAndSettingsView for both roles, and ProfileMenu has role switch & sign out', () => {
     const profile = read('screens/web/WebProfileScreen.tsx');
-    expect(profile).toContain('<ProfileMenu />');
-    expect(profile).toContain('<WebHostAccountPage />');
-    expect(read('screens/web/_hostAccount.tsx')).toContain('<ProfileMenu />');
+    expect(profile).toContain('D3ProfileAndSettingsView');
+    expect(read('screens/web/_hostAccount.tsx')).toContain('D3ProfileAndSettingsView');
     const menu = read('screens/web/_profileMenu.tsx');
     expect(menu).toContain('profileMenuFor(role');
-    expect(menu).toContain('menu-sign-out');
-    expect(menu).toContain('Become a Host');
+    expect(menu).toContain('profile-menu-sign-out');
+    expect(menu).toContain('Switch to hosting');
+    expect(menu).toContain('Switch to renting');
     expect(read('hooks/useModeActions.ts')).toContain('ROLE_HOME_WEB');
   });
 

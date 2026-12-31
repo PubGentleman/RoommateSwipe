@@ -15,6 +15,7 @@ import { depositFieldsForSave, readListingDeposit } from '../../utils/listingDep
 import { LEASE_TERM_OPTIONS, DEFAULT_LEASE_TERM, normalizeLeaseTerm, leaseTermForSave, friendlyListingSaveError } from '../../utils/leaseTerm';
 import { Feather } from '@expo/vector-icons';
 import { C, R, Card, Badge, Button, H2, H3, Sub } from './_shell';
+import { B1, D3Button, D3Card } from '../../components/d3/batch1Tokens';
 import { HostShell } from './host/_shell';
 import { notify } from './_actions';
 import { MAX_BEDROOMS, sanitizeBedroomsInput, isValidBedroomsCount } from '../../utils/exploreFilters';
@@ -211,6 +212,7 @@ export default function WebCreateListingScreen() {
   }, [isEdit, user?.id, monetization.loaded, monetization.paywallLive]);
   const [form, setForm] = useState<Form>(INITIAL);
   const [publishing, setPublishing] = useState(false);
+  const [editSavedToast, setEditSavedToast] = useState<{ listingId: string } | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
   // Double-tap guard + 'already published' lock (Dec 14 2026).
   const publishLockRef = useRef(false);
@@ -850,7 +852,17 @@ export default function WebCreateListingScreen() {
     }
   };
 
-  const onContinueInner = async () => {
+  const onEditSaveChanges = async () => {
+    if (publishLockRef.current) return;
+    publishLockRef.current = true;
+    try {
+      await onContinueInner(true);
+    } finally {
+      publishLockRef.current = false;
+    }
+  };
+
+  const onContinueInner = async (saveEditNow = false) => {
     const { error: stepError, missing } = validateStep(step);
     if (stepError) {
       setError(stepError);
@@ -873,7 +885,8 @@ export default function WebCreateListingScreen() {
       backToReview();
       return;
     }
-    if (step < STEPS.length - 1) {
+    // Edit mode: the progress-card "Save changes" saves the live listing from any step.
+    if (step < STEPS.length - 1 && !(isEdit && saveEditNow)) {
       setStep(step + 1);
       return;
     }
@@ -923,7 +936,13 @@ export default function WebCreateListingScreen() {
       publishedRef.current = !isEdit || publishedRef.current;
       await saveAboutYou();
       const roomsMsg = await persistRooms((listing as any)?.id || editingId || null);
-      notify(roomsMsg || (isEdit ? 'Listing updated' : 'Listing published'));
+      const savedId = (listing as any)?.id || editingId || '';
+      if (isEdit && savedId) {
+        setEditSavedToast({ listingId: savedId });
+        notify(roomsMsg || 'Changes saved · View listing');
+      } else {
+        notify(roomsMsg || 'Listing published');
+      }
       // Push the fresh active count to the sidebar right away (focus/nav refresh still runs later).
       try {
         const freshActive = await countActiveListings(user.id);
@@ -932,6 +951,7 @@ export default function WebCreateListingScreen() {
           notifySidebarActiveListings(user.id, freshActive);
         }
       } catch { /* sidebar refreshes on next focus */ }
+      if (!(isEdit && savedId)) {
       if (!isEdit) {
         clearLocalDraft();
         // Reset the wizard so a cached/back-forward copy of this screen starts empty, not on Review.
@@ -949,6 +969,7 @@ export default function WebCreateListingScreen() {
         const id = (listing as any)?.id || editingId || null;
         leaveListingWizardAfterPublish(navigation, { listingId: id });
       } catch { /* the listing is published; navigation trouble must not look like a failure */ }
+      }
     } catch (e: any) {
       if (publishedRef.current) {
         console.warn('[CreateListing] post-publish step failed (listing is published)', e);
@@ -963,73 +984,105 @@ export default function WebCreateListingScreen() {
 
   return (
     <HostShell activeKey="MyListings" hideSidebarBelow={NARROW_SIDEBAR_BREAKPOINT}>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: narrow ? 12 : 32 }}>
-        <View style={[s.headerRow, narrow && { flexDirection: 'column', alignItems: 'stretch', gap: 12 }]}>
-          <View>
-            <H2>{isEdit ? 'Edit listing' : 'Create new listing'}</H2>
-            <Sub>{loadingListing ? 'Loading listing…' : `Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`}</Sub>
-            {limitBlock && !isEdit ? (
-              <Text testID="listing-limit-banner" style={{ color: C.warning, fontWeight: '700', marginTop: 6, maxWidth: 520 }}>{limitBlock} You can still save a draft.</Text>
-            ) : null}
-          </View>
-          <View style={{ alignItems: narrow ? 'flex-start' : 'flex-end', gap: 4 }}>
-            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              <Button
-                label={isEdit ? 'Cancel' : 'Discard'}
-                variant="outline"
-                onPress={() => {
-                  if (isEdit) {
-                    // Same protection as Create's Discard: ask before throwing away unsaved edits.
-                    const dirty = editBaselineRef.current != null && editBaselineRef.current !== JSON.stringify(form);
-                    if (dirty && Platform.OS === 'web') {
-                      const ok = (window as any).confirm?.('Discard your changes? Your edits to this listing have not been saved.');
-                      if (!ok) return;
-                    }
-                    try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
-                    return;
-                  }
-                  if (Platform.OS === 'web') {
-                    const ok = (window as any).confirm?.('Discard this draft? This will clear every field — you can\u2019t undo this.');
-                    if (!ok) return;
-                  }
-                  clearLocalDraft();
-                  setForm(INITIAL);
-                  setStep(0);
-                  setError(null);
-                  setMissingFields([]);
-                  setMapCoords(null);
-                  notify('Draft discarded');
-                  try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
-                }}
-                disabled={publishing || savingDraft}
-              />
-              <Button label={savingDraft ? 'Saving\u2026' : (isEdit ? 'Save changes' : 'Save draft')} variant="outline" onPress={onSaveDraft} disabled={publishing || savingDraft || loadingListing} />
-            </View>
-            <Text style={{ fontSize: 14, color: C.ink3 }}>{isEdit ? 'Editing existing listing' : 'Progress auto-saves on this device'}</Text>
-          </View>
+      <ScrollView style={{ flex: 1, backgroundColor: B1.canvas }} contentContainerStyle={{ padding: narrow ? 16 : 32 }} testID="host-listing-wizard">
+                <View style={s.d3TopHeader}>
+          <Text style={s.d3H1} accessibilityRole="header">{isEdit ? 'Edit listing' : 'Create new listing'}</Text>
+          {limitBlock && !isEdit ? (
+            <Text testID="listing-limit-banner" style={{ color: B1.link, fontWeight: '700', fontSize: 14, marginTop: 6, maxWidth: 560 }}>
+              {limitBlock} You can still save a draft.
+            </Text>
+          ) : null}
         </View>
-        {loadingListing ? (
-          <Card style={{ alignItems: 'center', padding: 40, marginTop: 20 }}>
-            <ActivityIndicator color={C.primary} />
-            <Sub style={{ marginTop: 10 }}>Loading your listing…</Sub>
-          </Card>
+
+        {editSavedToast ? (
+          <View style={s.savedToastBar} accessibilityLiveRegion="polite" testID="wizard-changes-saved-toast">
+            <Text style={s.savedToastText}>Changes saved · </Text>
+            <Pressable
+              onPress={() => {
+                try { navigation.navigate('WebHostListingDetail' as any, { listingId: editSavedToast.listingId }); } catch { /* no-op */ }
+              }}
+              accessibilityRole="link"
+            >
+              <Text style={s.savedToastLink}>View listing</Text>
+            </Pressable>
+          </View>
         ) : null}
 
-        <View style={s.stepperRow}>
-          {STEPS.map((label, i) => (
-            <View key={label} style={s.stepItem}>
-              <Pressable onPress={() => { if (i >= step) return; if (step === REVIEW_STEP) { editFromReview(i); } else { setStep(i); } }} style={[s.stepDot, i <= step && { backgroundColor: C.primary, borderColor: C.primary }]}>
-                {i < step ? <Feather name="check" size={12} color={C.onPrimary} /> : (
-                  <Text style={{ color: i === step ? C.onPrimary : C.ink4, fontSize: 14, fontWeight: '700' }}>{i + 1}</Text>
-                )}
-              </Pressable>
-              {narrow && i !== step ? null : (
-                <Text style={[s.stepLabel, i === step && { color: C.ink, fontWeight: '700' }]} numberOfLines={1}>{label}</Text>
-              )}
-              {i < STEPS.length - 1 ? <View style={[s.stepLine, i < step && { backgroundColor: C.primary }]} /> : null}
-            </View>
-          ))}
-        </View>
+        {/* D3 Progress bar card */}
+        <D3Card style={s.progressCard} testID="wizard-progress-card">
+          <View style={s.progressHeaderRow}>
+            <Pressable
+              onPress={() => {
+                if (isEdit) {
+                  const dirty = editBaselineRef.current != null && editBaselineRef.current !== JSON.stringify(form);
+                  if (dirty && Platform.OS === 'web') {
+                    const ok = (window as any).confirm?.('Discard your changes? Your edits to this listing have not been saved.');
+                    if (!ok) return;
+                  }
+                  try { navigation.navigate('WebMyListings' as any); } catch { /* no-op */ }
+                  return;
+                }
+                if (Platform.OS === 'web') {
+                  const ok = (window as any).confirm?.('Discard this draft? This will clear every field — you can\u2019t undo this.');
+                  if (!ok) return;
+                }
+                clearLocalDraft();
+                setForm(INITIAL);
+                setStep(0);
+                setError(null);
+                setMissingFields([]);
+                setMapCoords(null);
+                notify('Draft discarded');
+                try { navigation.navigate('WebHostDashboard' as any); } catch { /* no-op */ }
+              }}
+              disabled={publishing || savingDraft}
+              accessibilityRole="button"
+              testID="wizard-discard-cancel"
+              style={s.progressActionBtn}
+            >
+              <Text style={s.progressActionText}>{isEdit ? 'Cancel' : 'Discard'}</Text>
+            </Pressable>
+
+            <Text style={s.progressCenterLabel} testID="wizard-step-label">
+              {loadingListing ? 'Loading listing…' : `Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`}
+            </Text>
+
+            <Pressable
+              onPress={isEdit ? () => { void onEditSaveChanges(); } : onSaveDraft}
+              disabled={publishing || savingDraft}
+              accessibilityRole="button"
+              testID="wizard-save-action"
+              style={s.progressActionBtn}
+            >
+              <Text style={s.progressActionText}>
+                {savingDraft ? 'Saving…' : isEdit ? 'Save changes' : 'Save draft'}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View
+            style={s.segmentedBars}
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 1, max: STEPS.length, now: step + 1 }}
+          >
+            {STEPS.map((label, i) => (
+              <Pressable
+                key={label}
+                onPress={() => {
+                  if (i >= step) return;
+                  if (step === REVIEW_STEP) { editFromReview(i); } else { setStep(i); }
+                }}
+                accessibilityLabel={`Step ${i + 1}: ${label}`}
+                style={[
+                  s.segmentBar,
+                  i < step && { backgroundColor: B1.coral },
+                  i === step && { backgroundColor: B1.ink },
+                  i > step && { backgroundColor: B1.progressUpcoming },
+                ]}
+              />
+            ))}
+          </View>
+        </D3Card>
 
         <View style={[s.bodyRow, narrow && { flexDirection: 'column', alignItems: 'stretch', gap: 16 }]}>
           <Card style={narrow ? { width: '100%', padding: 16 } : { flex: 1 }}>
@@ -1675,26 +1728,40 @@ export default function WebCreateListingScreen() {
             {error ? <Text style={{ color: C.error, marginTop: 16, fontSize: 14 }}>{error}</Text> : null}
 
             <View style={[s.footerRow, narrow && { flexWrap: 'wrap', gap: 10 }]}>
-              <Button
+              <D3Button
                 label="← Back"
                 variant="outline"
+                disabled={step === 0 && !returnToReview}
+                testID="wizard-back-btn"
                 onPress={() => {
                   if (returnToReview && step !== REVIEW_STEP) { backToReview(); return; }
                   setError(null);
                   setStep(Math.max(0, step - 1));
                 }}
+                style={step === 0 && !returnToReview ? { opacity: 0.45 } : undefined}
               />
-              <Button
-                label={publishing ? 'Publishing…' : step === STEPS.length - 1 ? 'Publish listing' : returnToReview ? 'Save & return to review' : 'Continue →'}
+              <D3Button
+                label={
+                  publishing
+                    ? (isEdit ? 'Saving…' : 'Publishing…')
+                    : step === STEPS.length - 1
+                      ? (isEdit ? 'Save changes' : 'Publish listing')
+                      : returnToReview
+                        ? 'Save & return to review'
+                        : 'Continue →'
+                }
                 onPress={onContinue}
                 disabled={publishing || savingDraft}
+                busy={publishing}
+                testID="wizard-primary-btn"
+                style={{ minHeight: 48, paddingHorizontal: 24 }}
               />
             </View>
             {publishing || savingDraft ? <View style={{ marginTop: 12, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View> : null}
           </Card>
 
-          <View style={narrow ? { width: '100%', gap: 16 } : { width: 280, gap: 16 }}>
-            <Card>
+          <View style={narrow ? { width: '100%', gap: 16 } : { width: 340, gap: 16 }}>
+            <D3Card tint={narrow} testID="wizard-tips-card">
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
                 <Feather name="info" size={14} color={C.primary} />
                 <H3 style={{ marginVertical: 0 }}>Tips for this step</H3>
@@ -1706,9 +1773,32 @@ export default function WebCreateListingScreen() {
                  step === 3 ? 'List the amenities you actually have. Be honest — renters report mismatches.' :
                  step === 4 ? 'Use a bright, well-lit cover photo that shows the space clearly. A wide-angle shot helps.' :
                  step === 5 ? 'Keep your move-in date accurate so renters know when the space is actually available.' :
-                 'Once you publish, your listing goes live in under a minute. You can edit anytime.'}
+                 'Review every section before publishing. After publishing, you can customize Area Spotlight highlights.'}
               </Text>
-            </Card>
+            </D3Card>
+
+            <D3Card testID="wizard-live-preview-card">
+              <Text style={s.previewTitle}>Live preview</Text>
+              <View style={s.previewPhotoBox}>
+                {form.photos?.[0] ? (
+                  <Image source={{ uri: form.photos[0] }} style={s.previewPhoto} resizeMode="cover" />
+                ) : (
+                  <View style={s.previewPhotoEmpty}>
+                    <Feather name="image" size={24} color={B1.inkSecondary} />
+                    <Text style={s.previewPhotoEmptyText}>Cover photo preview</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={s.previewPrice}>
+                {form.rent ? `${Number(String(form.rent).replace(/[^0-9]/g, '') || 0).toLocaleString()}/mo` : '$0/mo'}
+              </Text>
+              <Text style={s.previewHeading} numberOfLines={2}>
+                {form.title?.trim() || 'Your listing title'}
+              </Text>
+              <Text style={s.previewMeta} numberOfLines={2}>
+                {[form.neighborhood || form.city || 'NYC', form.roomType || 'Private room', form.availableDate ? `Available ${form.availableDate}` : null].filter(Boolean).join(' · ')}
+              </Text>
+            </D3Card>
           </View>
         </View>
       </ScrollView>
@@ -1759,5 +1849,25 @@ const s = StyleSheet.create({
   thumb: { width: '100%', height: '100%' },
   coverBadge: { position: 'absolute', top: 8, left: 8, backgroundColor: C.primary, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   makeCoverBtn: { position: 'absolute', bottom: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 6 },
-  removeThumbBtn: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+  removeThumbBtn: { position: 'absolute', top: 6, right: 6, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(17,17,17,0.76)', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+  d3TopHeader: { marginBottom: 16 },
+  d3H1: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: B1.ink, letterSpacing: -0.4, fontFamily: B1.fontHeading },
+  savedToastBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: B1.ink, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 16, alignSelf: 'flex-start' },
+  savedToastText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600', fontFamily: B1.fontBody },
+  savedToastLink: { color: B1.coral, fontSize: 14, fontWeight: '700', fontFamily: B1.fontBody },
+  progressCard: { marginBottom: 20, paddingVertical: 16, paddingHorizontal: 20, gap: 12 },
+  progressHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  progressActionBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  progressActionText: { fontSize: 14, fontWeight: '600', color: B1.link, fontFamily: B1.fontBody },
+  progressCenterLabel: { fontSize: 14, fontWeight: '700', color: B1.ink, textAlign: 'center', flex: 1, fontFamily: B1.fontBody },
+  segmentedBars: { flexDirection: 'row', gap: 6 },
+  segmentBar: { flex: 1, height: 4, borderRadius: 2 },
+  previewTitle: { fontSize: 16, fontWeight: '700', color: B1.ink, marginBottom: 12, fontFamily: B1.fontHeading },
+  previewPhotoBox: { aspectRatio: 16 / 10, borderRadius: 12, overflow: 'hidden', backgroundColor: B1.canvas, marginBottom: 12 },
+  previewPhoto: { width: '100%', height: '100%' },
+  previewPhotoEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  previewPhotoEmptyText: { fontSize: 14, color: B1.inkSecondary, fontFamily: B1.fontBody },
+  previewPrice: { fontSize: 18, fontWeight: '800', color: B1.ink, fontFamily: B1.fontHeading },
+  previewHeading: { fontSize: 15, fontWeight: '600', color: B1.ink, marginTop: 2, fontFamily: B1.fontBody },
+  previewMeta: { fontSize: 14, color: B1.inkSecondary, marginTop: 4, fontFamily: B1.fontBody },
 });

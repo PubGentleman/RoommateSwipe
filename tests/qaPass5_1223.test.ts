@@ -80,7 +80,7 @@ describe('QA Pass 5 remaining bug fixes (Dec 23 2026)', () => {
 
     // Screens wire formatBudgetDisplay and clear 10001 on onboarding load
     for (const file of [
-      'screens/web/WebProfileScreen.tsx',
+      'components/profile/D3ProfileAndSettingsView.tsx',
       'screens/web/WebRoommateDetailScreen.tsx',
       'screens/web/WebRoommatesScreen.tsx',
     ]) {

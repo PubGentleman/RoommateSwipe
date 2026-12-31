@@ -143,7 +143,7 @@ describe('QA Polish Batch (Dec 23, 2026)', () => {
     expect(formatProfileLocation(['Williamsburg, New York'], undefined, 'New York')).toBe('Williamsburg, New York');
     expect(formatProfileLocation([], '', 'New York')).toBe('New York');
     expect(formatProfileLocation(['Astoria'], undefined, 'New York')).toBe('Astoria, New York');
-    expect(src('screens/web/WebProfileScreen.tsx')).toContain('formatProfileLocation');
+    expect(src('components/profile/D3ProfileAndSettingsView.tsx')).toContain('formatProfileLocation');
   });
 
   it('5. Sidebar refresh, Explore a11y/modal, WebChat placeholder/beforeunload, Dashboard label, MyGroup invites, InviteRoommates avatar', () => {

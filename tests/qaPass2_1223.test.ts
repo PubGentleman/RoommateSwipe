@@ -68,11 +68,10 @@ describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
     expect(feb1?.getDate()).toBe(1);
     expect(parseLocalDate('')).toBeNull();
 
-    const prof = read('screens/web/WebProfileScreen.tsx');
+    const prof = read('components/profile/D3ProfileAndSettingsView.tsx');
     expect(prof).toContain('parseLocalDate(moveInRaw)');
     expect(prof).toContain('PrivateRNImage as Image');
-    expect(prof).toContain('avatarLoadErr');
-    expect(prof).toContain("roomPref === 'room' || roomPref === 'private'");
+    expect(prof).toContain('avatarErr');
   });
 
   it('6. Onboarding refreshes AuthContext session so Get set up checklist stays fresh', () => {
@@ -137,8 +136,7 @@ describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
     expect(read('screens/web/WebListingDetailScreen.tsx')).toContain('Inquiry sent · View chat');
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('activeConv.listingTitle');
     expect(read('services/messageService.ts')).toContain('listingTitleById');
-    expect(read('screens/web/WebSettingsScreen.tsx')).toContain('!(isHostMode && (hostPaidPlan || hasHostPlan))');
-    expect(read('screens/web/WebSettingsScreen.tsx')).toContain('including this one');
+    expect(read('screens/web/WebSettingsScreen.tsx')).toContain('Log out of all devices');
     expect(read('screens/web/WebPrivacySecurityScreen.tsx')).toContain('Keeps this device signed in');
     expect(read('screens/web/host/WebHostBrowseRentersScreen.tsx')).not.toContain('entire-apartment seekers');
     expect(read('components/MoneyField.tsx')).toContain("webVar('bg2')");

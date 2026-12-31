@@ -10,8 +10,8 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
   it('1. WebCreateListing separates savingDraft and publishing states & improves gallery × button', () => {
     const src = read('screens/web/WebCreateListingScreen.tsx');
     expect(src).toContain('const [savingDraft, setSavingDraft] = useState(false);');
-    expect(src).toContain("savingDraft ? 'Saving\\u2026'");
-    expect(src).toContain("publishing ? 'Publishing…'");
+    expect(src).toContain("savingDraft ? 'Saving…'");
+    expect(src).toContain("'Publishing…'");
     expect(src).toContain('hitSlop={8}');
     expect(src).toContain('zIndex: 10');
   });

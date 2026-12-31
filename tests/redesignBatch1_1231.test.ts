@@ -1,0 +1,95 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseSettingsSection, hasRenterQuickProfile, ALLOWED_ONBOARDING_STEPS } from '../utils/batch1Helpers';
+import { unsubscribeTokenFromSearch } from '../services/marketingPrefsService';
+
+const root = path.resolve(__dirname, '..');
+const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+
+const BATCH1_FILES = [
+  'components/d3/batch1Tokens.tsx',
+  'components/roleSwitch/HostToRenterQuickSetupModal.tsx',
+  'components/profile/D3ProfileAndSettingsView.tsx',
+  'screens/web/WebProfileScreen.tsx',
+  'screens/web/_hostAccount.tsx',
+  'screens/web/WebSettingsScreen.tsx',
+  'screens/web/_profileMenu.tsx',
+  'screens/web/WebUnsubscribeScreen.tsx',
+  'screens/shared/D3NativeProfileScreen.tsx',
+];
+
+describe('Batch 1 D3 Redesign (CTO-255)', () => {
+  it('uses strict D3 tokens: #FF5A4A coral with #111111 ink, zero banned colors, and 14px minimum text', () => {
+    const tokens = read('components/d3/batch1Tokens.tsx');
+    expect(tokens).toContain("coral: '#FF5A4A'");
+    expect(tokens).toContain("coralInk: '#111111'");
+    expect(tokens).toContain("canvas: '#F2F3F5'");
+    expect(tokens).toContain("link: '#C62F28'");
+
+    for (const f of BATCH1_FILES) {
+      const src = read(f);
+      expect(src, `banned color in ${f}`).not.toMatch(/#(F08080|FF6B6B|1A1A2E|FFB000)\b/i);
+      const smallFonts = [...src.matchAll(/fontSize:\s*(\d+(?:\.\d+)?)/g)].filter((m) => Number(m[1]) < 14);
+      expect(smallFonts.map((m) => m[0]), `fontSize < 14 in ${f}`).toEqual([]);
+    }
+  });
+
+  it('Screen 1 & 2 share D3SettingsCards with Privacy & blocking and ?section= deep links', () => {
+    expect(parseSettingsSection('?section=notifications')).toBe('notifications');
+    expect(parseSettingsSection('privacy')).toBe('privacy');
+    expect(parseSettingsSection('?section=unknown')).toBeNull();
+    expect(parseSettingsSection('')).toBeNull();
+
+    const ws = read('screens/web/WebSettingsScreen.tsx');
+    expect(ws).toContain('Privacy &amp; blocking');
+    expect(ws).toContain('← Profile &amp; settings');
+    expect(ws).toContain('Rhome updates as notifications');
+    expect(ws).toContain('Free to start for hosts and renters.');
+
+    const wp = read('screens/web/WebProfileScreen.tsx');
+    const ha = read('screens/web/_hostAccount.tsx');
+    const np = read('screens/shared/D3NativeProfileScreen.tsx');
+    expect(wp).toContain('D3ProfileAndSettingsView');
+    expect(ha).toContain('D3ProfileAndSettingsView');
+    expect(np).toContain('D3ProfileAndSettingsView');
+  });
+
+  it('Host-to-renter 2-step quick setup checks profile completeness and restricts onboarding_step', () => {
+    expect(hasRenterQuickProfile(null)).toBe(false);
+    expect(hasRenterQuickProfile({ budget_max: 0, preferred_neighborhoods: [] })).toBe(false);
+    expect(hasRenterQuickProfile({ budget_max: 2200, preferred_neighborhoods: ['Williamsburg'] })).toBe(true);
+    expect(hasRenterQuickProfile({ budget_max: 2200, move_in_date: '2027-02-01' })).toBe(true);
+    expect([...ALLOWED_ONBOARDING_STEPS]).toEqual(['profile', 'plan', 'complete']);
+
+    const modal = read('components/roleSwitch/HostToRenterQuickSetupModal.tsx');
+    expect(modal).toContain('updateProfile(');
+    expect(modal).toContain('setMyHostSetup(');
+    expect(modal).toContain('updateUser(');
+    expect(modal).toContain("onboarding_step: nextStep");
+  });
+
+  it('Screen 5 host listing wizard has 7-step progress bar, Live preview, and Edit Save changes toast', () => {
+    const wiz = read('screens/web/WebCreateListingScreen.tsx');
+    expect(wiz).toContain('wizard-progress-card');
+    expect(wiz).toContain('wizard-live-preview-card');
+    expect(wiz).toContain('Changes saved · View listing');
+    expect(wiz).toContain("isEdit ? 'Save changes' : 'Publish listing'");
+    expect(wiz).toContain('FAIR_HOUSING_NOTICE');
+  });
+
+  it('Screen 6 /unsubscribe implements all 4 states and preserves token parsing', () => {
+    const goodTok = 'a'.repeat(48);
+    expect(unsubscribeTokenFromSearch(`?t=${goodTok}`)).toBe(goodTok);
+    expect(unsubscribeTokenFromSearch('?t=short')).toBeNull();
+    expect(unsubscribeTokenFromSearch('')).toBeNull();
+
+    const unsub = read('screens/web/WebUnsubscribeScreen.tsx');
+    expect(unsub).toContain("You&apos;re unsubscribed from Rhome marketing emails");
+    expect(unsub).toContain('Updating your preferences…');
+    expect(unsub).toContain("We couldn&apos;t update your preferences right now");
+    expect(unsub).toContain('This unsubscribe link is invalid or expired');
+    expect(unsub).toContain('/settings?section=notifications');
+    expect(unsub).toContain('/invite-optout');
+  });
+});

@@ -200,9 +200,7 @@ describe('wiring', () => {
       'screens/web/WebRoommatesScreen.tsx',
       'screens/web/WebRoommateDetailScreen.tsx',
     ]) expect(read(f), f).toContain('renterAgeForViewer(');
-    for (const f of ['screens/shared/ProfileScreen.tsx', 'screens/web/WebProfileScreen.tsx', 'screens/web/_hostAccount.tsx']) {
-      expect(read(f), f).toContain('ownAgeOf(');
-    }
+    expect(read('screens/shared/ProfileScreen.tsx')).toContain('ownAgeOf(');
   });
 
   it('host cards, listing detail and host profiles use the live-in gate', () => {

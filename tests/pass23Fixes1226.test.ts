@@ -151,7 +151,7 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
 
   it('14, 15, 16, 17. Web profile focus refresh, wizard invite redirect, renter detail bio/smoking/per-room badge, secondary beta copy', () => {
     expect(read('hooks/useProfileMedia.ts')).toContain('reload };');
-    expect(read('screens/web/WebProfileScreen.tsx')).toContain('useFocusEffect(');
+    expect(read('components/profile/D3ProfileAndSettingsView.tsx')).toContain('useFocusEffect(');
 
     const wiz = read('screens/web/WebFirstProfileWizardScreen.tsx');
     expect(wiz).toContain('extractGroupInviteCode(pendingBefore)');
@@ -165,7 +165,7 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
 
     expect(read('screens/web/WebSignUpScreen.tsx')).not.toContain('NYC ONLY · 18+ · BETA');
     // CTO-66: the Settings boost row now opens the free/earned Boost screen; the disabled 'Not available' button and the $1.99 price are gone.
-    expect(read('screens/web/WebSettingsScreen.tsx')).toContain("go('WebProfileBoost')");
+    expect(read('components/profile/D3ProfileAndSettingsView.tsx')).toContain("'WebProfileBoost'");
     expect(read('screens/web/WebSettingsScreen.tsx')).not.toContain('$1.99');
     expect(read('constants/betaConfig.ts')).toContain('export const BETA_MODE = true;');
   });
