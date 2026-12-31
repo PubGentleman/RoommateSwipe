@@ -1,6 +1,6 @@
-import { DeckCompactContext } from './deck/DeckCompactContext';
+import { DeckCompactContext, DeckMetaGenderContext } from './deck/DeckCompactContext';
 import React, { useEffect, useState } from 'react';
-import { Platform, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Platform, Text, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { fetchMyLiveInHostGenderOptIn } from '../services/liveInHostGenderService';
 import { liveInHostGenderActive, type ListingLike } from '../utils/liveInHostGenderAccess';
@@ -115,6 +115,8 @@ export function HostRenterGender({ renterId, style, prefix, testID = 'host-rente
     return () => { cancelled = true; };
   }, [viewerId, renterId, isHost, key]);
 
+  const inMeta = React.useContext(DeckMetaGenderContext);
+  const { width } = useWindowDimensions();
   const shown = isHost && loaded && loaded.key === key ? loaded.text : null;
   const onTextRef = React.useRef(onText);
   onTextRef.current = onText;
@@ -124,9 +126,9 @@ export function HostRenterGender({ renterId, style, prefix, testID = 'host-rente
   if (liveInGate) {
     return (
       <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-        <Feather name="user" size={16} color="#4B5563" />
-        <Text style={[liveInStyle, style]}>{plainGender(shown)}</Text>
-        {separator ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        {inMeta !== null ? null : <Feather name="user" size={16} color="#4B5563" />}
+        <Text style={[liveInStyle, inMeta !== null && { fontSize: width < 360 ? 12 : 13, lineHeight: 18 }, style]}>{plainGender(shown) + (inMeta ? ' ·' : '')}</Text>
+        {separator && inMeta === null ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
           style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#4B5563', marginLeft: 2 }} /> : null}
       </View>
     );
@@ -171,8 +173,10 @@ function LiveInGroupGenderLine({ members, listing }: {
     return () => { cancelled = true; };
   }, [allowed, viewerId, ids, key]);
   const deckCompact = React.useContext(DeckCompactContext) ? 2 : 0;
+  const inMeta = React.useContext(DeckMetaGenderContext);
+  const { width } = useWindowDimensions();
   if (!allowed || !loaded || loaded.key !== key || loaded.values.length === 0) return null;
-  return <Text testID="host-group-gender" numberOfLines={deckCompact >= 2 ? 1 : undefined} style={liveInStyle}>{'Members: ' + loaded.values.join(', ')}</Text>;
+  return <Text testID="host-group-gender" numberOfLines={deckCompact >= 2 ? 1 : undefined} style={[liveInStyle, inMeta !== null && { fontSize: width < 360 ? 12 : 13, lineHeight: 18, flexShrink: 1 }]}>{'Members: ' + loaded.values.join(', ') + (inMeta ? ' ·' : '')}</Text>;
 }
 
 function HostGroupGenderRow({ member }: { member: { id: string; firstName: string } }) {
