@@ -8,6 +8,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { getDashboardStats } from '../../services/adminService';
 
 import { palette } from '../../constants/tokens';
+import { NativeAdminRolePill } from '../../components/offerLinks/AdminRolePill';
 export default function AdminDashboardScreen({ navigation }: any) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -59,6 +60,7 @@ export default function AdminDashboardScreen({ navigation }: any) {
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]}>Admin Dashboard</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Rhome overview</Text>
+        <NativeAdminRolePill />
       </View>
 
       {loading ? (

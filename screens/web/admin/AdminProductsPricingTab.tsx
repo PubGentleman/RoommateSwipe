@@ -10,6 +10,7 @@ import {
 
 // Direction A tokens: #111111 ink, palette.coral coral, 1px hairlines, no shadows.
 import { palette } from '../../../constants/tokens';
+import { OfferBillingLaunchCard } from '../../../components/offerLinks/OfferBillingLaunch';
 const D = {
   ink: '#111111',
   ink2: '#3D3D3D',
@@ -50,7 +51,7 @@ function Tag({ children }: { children: React.ReactNode }) {
 type Pending = { product: AdminProductConfig; plan: ProductChangePlan };
 
 export default function AdminProductsPricingTab() {
-  const { canMutate, mfaEnrolled, write } = useAdminCtx();
+  const { canMutate, mfaEnrolled, write, role } = useAdminCtx();
   const canEdit = canMutate('flag.write');
   const [rows, setRows] = useState<AdminProductConfig[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -138,6 +139,8 @@ export default function AdminProductsPricingTab() {
             : 'View-only. Only Master Admins can change products or prices.'}
         </Small>
       </View>
+
+      {role === 'super_admin' ? <OfferBillingLaunchCard write={write} /> : null}
 
       {!mfaEnrolled && canEdit ? (
         <View style={{ borderWidth: 1, borderColor: D.warnFg, backgroundColor: D.warnBg, padding: 12 }}>

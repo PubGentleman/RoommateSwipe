@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { A, Badge, Btn, H1, Sub } from './_shell';
+import { A, Btn, H1, Sub } from './_shell';
+import { AdminRolePill } from '../../../components/offerLinks/AdminRolePill';
 import { AdminGate } from './AdminGate';
 import AdminOverviewTab from './AdminOverviewTab';
 import AdminInboxTab from './AdminInboxTab';
@@ -12,7 +13,7 @@ import AdminControlsTab from './AdminControlsTab';
 import AdminAuditTab from './AdminAuditTab';
 import AdminTeamTab from './AdminTeamTab';
 import AdminProductsPricingTab from './AdminProductsPricingTab';
-import { AdminRole, AdminTabKey, ROLE_DESCRIPTIONS, ROLE_LABELS } from '../../../utils/adminPermissions';
+import { AdminTabKey, ROLE_DESCRIPTIONS } from '../../../utils/adminPermissions';
 import AdminOfferLinksScreen from '../../admin/AdminOfferLinksScreen';
 import { Platform, useWindowDimensions, Pressable, Text } from 'react-native';
 
@@ -38,13 +39,6 @@ function OfferActiveTab({ label, onPress }: { label: string; onPress: () => void
     </Pressable>
   );
 }
-
-const ROLE_BADGE_VARIANT: Record<AdminRole, 'amber' | 'info' | 'success' | 'neutral'> = {
-  super_admin: 'amber',
-  moderator: 'info',
-  support: 'success',
-  read_only: 'neutral',
-};
 
 /**
  * /admin (also /panel/*): the only admin surface on the web. AdminGate shows a generic 403 / sign-in screen to
@@ -88,7 +82,7 @@ export default function WebAdminConsoleScreen() {
               <View style={{ gap: 4 }}>
                 <H1>Rhome admin</H1>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Badge variant={ROLE_BADGE_VARIANT[ctx.role]}>{ROLE_LABELS[ctx.role]}</Badge>
+                  <AdminRolePill role={ctx.role} />
                   <Sub>{ROLE_DESCRIPTIONS[ctx.role]}</Sub>
                 </View>
               </View>

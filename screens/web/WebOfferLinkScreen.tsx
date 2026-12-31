@@ -249,7 +249,7 @@ export default function WebOfferLinkScreen() {
       <OfferBadgeIn ready={view !== 'loading'} style={[st.badge, { backgroundColor: badge.bg }, badge.border && st.badgeBorder]}>
         {view === 'success' ? <OfferDrawnCheck color="#111111" size={30} /> : <Feather name={badge.icon as any} size={30} color={badge.color} />}
       </OfferBadgeIn>
-      <Text style={st.eyebrow}>{eyebrow}</Text>
+      <Text testID="offer-link-label" style={[st.eyebrow, ['loading', 'signedout', 'signedin', 'claiming'].includes(view) ? null : st.stateLabel]}>{eyebrow}</Text>
       {title}
       {chips ? <View style={st.chip}><Text style={st.chipText}>{T.chipNewOnly}</Text></View> : null}
       <View style={{ gap: 12, marginTop: 12 }}>{body}</View>
@@ -313,6 +313,7 @@ const st = StyleSheet.create({
   cardDesktop: { marginTop: 0, marginHorizontal: 0, width: '100%', maxWidth: 480 },
   badge: { position: 'absolute', top: -32, alignSelf: 'center', width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   badgeBorder: { borderWidth: 1, borderColor: 'rgba(17,17,17,.08)' },
+  stateLabel: { fontSize: 14, fontWeight: '700', color: '#C62F28' },
   eyebrow: { fontSize: 14, fontWeight: '700', color: '#5F6368', textAlign: 'center', marginBottom: 8 },
   h1: { fontFamily: HEAD, fontSize: 32, lineHeight: 38, color: '#111', textAlign: 'center' },
   h1Narrow: { fontSize: 28, lineHeight: 34 },

@@ -13,10 +13,11 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import * as Clipboard from 'expo-clipboard';
 import { OfferText as Text, OFFER_HEAD, OfferFade, OfferSheetIn, useOfferReducedMotion } from '../../components/offerLinks/OfferMotion';
+import { OfferLaunchAction } from '../../components/offerLinks/OfferBillingLaunch';
 import OfferNativeDatePicker from '../../components/offerLinks/OfferNativeDatePicker';
 import {
   adminListOfferLinks, adminCreateOfferLink, adminSetOfferLinkActive, adminOfferLinkRedemptions,
-  adminGetOfferLinkSettings, adminSetBillingLaunchedAt, adminSetOfferNewAccountDays, adminRevokePlanGrant,
+  adminGetOfferLinkSettings, adminSetOfferNewAccountDays, adminRevokePlanGrant,
   OfferPlan, OfferDurationUnit,
 } from '../../services/offerLinkService';
 import { offerUrl } from '../../utils/offerLink';
@@ -366,11 +367,7 @@ function SettingsCard({ settings, onChanged }: any) {
     <View style={[s.card, { gap: 10, marginTop: 12 }]} testID="offer-settings">
       <Text style={s.cardTitle}>{T.settingsTitle}</Text>
       <Text style={s.cell}>{launched ? T.billingSet(formatDate(launched)) : T.billingNotYet}</Text>
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {launched
-          ? <Btn label={T.clearLaunch} kind="outline" onPress={() => run(() => adminSetBillingLaunchedAt(null))} />
-          : <Btn label={T.markLaunched} kind="outline" onPress={() => run(() => adminSetBillingLaunchedAt(new Date().toISOString()))} />}
-      </View>
+      {Platform.OS !== 'web' && !launched ? <OfferLaunchAction onLaunched={() => onChanged?.()} /> : null}
       <Text style={s.label}>{T.newDaysLabel}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput value={days} onChangeText={setDays} keyboardType="number-pad" accessibilityLabel={T.newDaysLabel} style={[s.input, { width: 104 }]} />
@@ -836,7 +833,7 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
           <Text style={s.cell}>{T.confirmBody(displayUrl(l.path), reds.length)}</Text>
           <View style={{ flexDirection: desktop ? 'row' : 'column-reverse', gap: 10, justifyContent: 'flex-end' }}>
             <Btn label={T.keepOn} kind="outline" onPress={() => setConfirm(false)} style={desktop ? { flexShrink: 0, minWidth: 120 } : undefined} {...({ autoFocus: true } as any)} />
-            <Btn label={T.turnOff} kind="danger" onPress={() => setActive(false)} disabled={busy} />
+            <Btn label={T.turnOff} kind="danger" onPress={() => setActive(false)} disabled={busy} style={{ backgroundColor: '#C62F28' }} textColor="#FFFFFF" testID="offer-turn-off-confirm" />
           </View>
         </Pressable>
         </OfferSheetIn>
