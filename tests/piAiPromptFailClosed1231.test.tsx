@@ -240,8 +240,10 @@ describe.each(['ios', 'android', 'web'])('Pi AI summary prompt fails closed (%s)
     return load();
   };
 
-  it.each(['Android back', 'backdrop'])('dismisses through %s as Not now and snoozes for 7 days without consent', async (method) => {
+  it.each(['close button', 'Android back', 'backdrop', 'Not now button'])('dismisses through %s as Not now and snoozes for 7 days without consent', async (method) => {
     const s = await load();
+    if (method === 'close button') byId(s.modal, 'pi-ai-prompt-close').props.onPress();
+    if (method === 'Not now button') byId(s.modal, 'pi-ai-prompt-not-now').props.onPress();
     if (method === 'Android back') s.modal.props.onRequestClose();
     if (method === 'backdrop') byId(s.modal, 'pi-ai-prompt-backdrop').props.onPress();
     const after = screen();

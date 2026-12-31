@@ -29,6 +29,7 @@ const D3 = {
 export default function PiAiSummaryPromptModal({ visible, onAnswered, onDismiss, onSaveFailed }: PiAiSummaryPromptModalProps) {
   const { width } = useWindowDimensions();
   const [dismissed, setDismissed] = useState(false);
+  const [focusedControl, setFocusedControl] = useState<'close' | 'not-now' | null>(null);
   const [saving, setSaving] = useState<'allow' | 'dont' | null>(null);
   const attempt = useRef(0);
   const savingRef = useRef(false);
@@ -114,7 +115,18 @@ export default function PiAiSummaryPromptModal({ visible, onAnswered, onDismiss,
           accessibilityViewIsModal
           accessibilityRole={Platform.OS === 'web' ? ('dialog' as any) : undefined}
         >
-          <Text style={[st.title, { fontSize: desktop ? 24 : 22 }]} accessibilityRole="header">{S.prompt_title}</Text>
+          <Pressable
+            onPress={dismiss}
+            onFocus={() => setFocusedControl('close')}
+            onBlur={() => setFocusedControl(null)}
+            style={[st.closeBtn, focusedControl === 'close' ? st.focusRing : null]}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            testID="pi-ai-prompt-close"
+          >
+            <Feather name="x" size={24} color="#111111" />
+          </Pressable>
+          <Text style={[st.title, { paddingRight: desktop ? 32 : 44, fontSize: desktop ? 24 : 22 }]} accessibilityRole="header">{S.prompt_title}</Text>
           <Text style={st.body}>{S.prompt_body_1}</Text>
           <Text style={[st.body, st.bodySecond]}>{S.prompt_body_2}</Text>
 
@@ -150,6 +162,17 @@ export default function PiAiSummaryPromptModal({ visible, onAnswered, onDismiss,
             </Pressable>
           </View>
 
+          <Pressable
+            onPress={dismiss}
+            onFocus={() => setFocusedControl('not-now')}
+            onBlur={() => setFocusedControl(null)}
+            style={[st.notNow, focusedControl === 'not-now' ? st.focusRing : null]}
+            accessibilityRole="button"
+            accessibilityLabel="Not now"
+            testID="pi-ai-prompt-not-now"
+          >
+            <Text style={st.notNowText}>Not now</Text>
+          </Pressable>
         </View>
       </View>
     </Modal>
@@ -176,4 +199,13 @@ const st = StyleSheet.create({
   circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: D3.unchecked, alignItems: 'center', justifyContent: 'center' },
   circleSelected: { borderColor: D3.ink, backgroundColor: D3.ink },
   cardLabel: { fontSize: 16, fontWeight: '700', color: D3.ink },
+  closeBtn: {
+    position: 'absolute', top: 16, right: 16, width: 44, height: 44,
+    alignItems: 'center', justifyContent: 'center', borderRadius: 6, zIndex: 2,
+  },
+  focusRing: {
+    outlineStyle: 'solid', outlineWidth: 2, outlineColor: '#111111', outlineOffset: 2, borderRadius: 6,
+  } as any,
+  notNow: { minHeight: 44, minWidth: 44, alignSelf: 'center', justifyContent: 'center', marginTop: 8, paddingHorizontal: 12, borderRadius: 6 },
+  notNowText: { fontSize: 14, fontWeight: '600', color: '#C62F28', textAlign: 'center' },
 });
