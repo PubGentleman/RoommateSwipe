@@ -199,7 +199,7 @@ describe('UI wiring', () => {
     expect(readFileSync(path.join(root, 'screens/web/host/WebHostBrowseRentersScreen.tsx'), 'utf8')).toContain('<HostRoommatesDeckD3');
     const deck = readFileSync(path.join(root, 'components/host/HostRoommatesDeckD3.tsx'), 'utf8');
     expect(deck).not.toMatch(/#FFB000|<HostMatchmakerPicks/i);
-    expect(deck).toContain('{currentCard.matchScore}% match');
+    expect(deck).toContain('match={currentCard.matchScore}');
     const ui = readFileSync(path.join(root, 'components/pi/HostMatchmakerPicks.tsx'), 'utf8');
     expect(ui).toContain('#FFB000');
     expect(ui).not.toMatch(/#6D28D9/i);

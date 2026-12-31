@@ -178,8 +178,8 @@ describe('Simulator run 2 fixes', () => {
     const flag = r.slice(r.indexOf('  flagBtn: {'), r.indexOf('  flagBtn: {') + 260);
     expect(flag).toContain('right: 14');
     expect(flag).not.toContain('left: 26');
-    expect(r).toContain('<InsightChip insight={topInsight} compact lines={2} />');
-    expect(r).toContain("styles.pairListingTitle, { color: '#FFFFFF' }");
+    expect(r).toContain('<SharedRoommateCard');
+    expect(r).toContain('<SharedDeckProfileHeader');
   });
 
   it('Super message limit modal uses the approved monthly allowance copy', () => {

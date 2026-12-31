@@ -99,8 +99,8 @@ describe('migration: server-side, additive, Fair Housing safe', () => {
 
 describe('deck badge', () => {
   it('renders the server label in the coral pill and drops the old client piMatchScore pill', () => {
-    expect(deck).toContain('testID="host-group-score-badge"');
-    expect(deck).toContain('{currentScoreLabel}');
+    expect(deck).toContain('matchLabel={currentScoreLabel || undefined}');
+    expect(deck).toContain('hostGroupScoreLabel(');
     expect(deck).not.toContain('currentGroup.piMatchScore > 0');
   });
 

@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, Animated, PanResponder, Easing } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { DeckActionRow } from './deck/SharedDeckCard';
+import { DeckHelperLine } from './deck/UnifiedCards';
+import { useDeckKeyboard } from './deck/DeckPanels';
 import {
   decideSwipeRelease,
   dragSignalLine,
@@ -48,6 +51,10 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   position,
   total,
   testID = 'roommate-swipe-deck',
+  onSave,
+  onOpen,
+  shortcutsBlocked = false,
+  renderProfile,
 }: {
   cards: T[];
   renderCard: (card: T) => React.ReactNode;
@@ -64,6 +71,10 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
   position?: number;
   total?: number;
   testID?: string;
+  onSave?: (card: T) => void;
+  onOpen?: (card: T) => void;
+  shortcutsBlocked?: boolean;
+  renderProfile?: () => React.ReactNode;
 }) {
   const dx = useRef(new Animated.Value(0)).current;
   const [dragX, setDragX] = useState(0);
@@ -98,13 +109,12 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
     if (!card || flying.current) return;
     if (decision === 'spring') { springBack(); return; }
     flying.current = true;
-    const dir = decision === 'connect' ? 1 : -1;
-    Animated.timing(dx, { toValue: dir * 640, duration: FLY_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
-      if (decision === 'connect') onConnect(card); else onPass(card);
-      // The parent removes the card from the queue; the effect above resets dx.
-      flying.current = false;
-    });
+    dx.setValue(0);
+    if (decision === 'connect') onConnect(card); else onPass(card);
+    setTimeout(() => { flying.current = false; }, 0);
   }, [dx, onConnect, onPass, springBack]);
+  const blockedRef = useRef(shortcutsBlocked);
+  blockedRef.current = shortcutsBlocked;
   const commitRef = useRef(commit);
   commitRef.current = commit;
   const springRef = useRef(springBack);
@@ -183,13 +193,20 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
     });
   }, [dx, onSuperLike]);
 
+  useDeckKeyboard(!!desktop && !!active && !shortcutsBlocked, {
+    onUndo: canUndo && onUndo ? onUndo : undefined,
+    onSuper: active && onSuperLike && !hideSuper && !superSent ? () => superLike() : undefined,
+    onSave: active && onSave ? () => onSave(active) : undefined,
+    onOpen: active && onOpen ? () => onOpen(active) : undefined,
+  });
+
   // Desktop keyboard arrows (Left = Pass, Right = Connect), ignored while typing.
   useEffect(() => {
     if (!IS_WEB || !desktop || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as any;
       const action = keyboardSwipeAction(e.key, t ? { tagName: t.tagName, isContentEditable: t.isContentEditable, role: t.getAttribute?.('role') } : null);
-      if (!action || !activeRef.current) return;
+      if (!action || !activeRef.current || blockedRef.current) return;
       e.preventDefault();
       commitRef.current(action);
     };
@@ -218,7 +235,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
     );
   }
 
-  const rotate = dx.interpolate({ inputRange: [-320, 0, 320], outputRange: ['-10deg', '0deg', '10deg'], extrapolate: 'clamp' });
+  const rotate = dx.interpolate({ inputRange: [-320, 0, 320], outputRange: ['-6deg', '0deg', '6deg'], extrapolate: 'clamp' });
   const dir = swipeDirection(dragX);
   const rightOp = stampOpacity(dragX, 'right');
   const leftOp = stampOpacity(dragX, 'left');
@@ -229,44 +246,9 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
 
   return (
     <View style={st.wrap} testID={testID}>
-      {/* Smart ranking HUD: real scorer reasons only */}
-      <View style={st.hud} testID="roommate-swipe-hud">
-        <View style={st.hudHead}>
-          <Text style={st.hudRank}>
-            {'Smart ranked'}{typeof position === 'number' && typeof total === 'number' && total > 0 ? '  ·  ' + position + ' of ' + total : ''}
-          </Text>
-          {desktop ? <Text style={st.hudHint}>Drag the card, or use ← Pass / → Connect</Text> : <Text style={st.hudHint}>Swipe left to pass · right to connect</Text>}
-        </View>
-        {signals.length ? (
-          <View style={st.hudSignals} testID="roommate-swipe-signals">
-            {signals.map((sig) => (
-              <View key={sig} style={st.signalPill}>
-                <Feather name="zap" size={12} color="#C62F28" />
-                <Text style={st.signalText} numberOfLines={2}>{sig}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {hudLine ? (
-          <Text style={[st.dragLine, dir === 'right' ? st.dragRight : dir === 'left' ? st.dragLeft : null]} testID="roommate-swipe-drag-signal" numberOfLines={2}>
-            {hudLine}
-          </Text>
-        ) : null}
-      </View>
+      {dragging && hudLine ? <Text style={st.dragLine} testID="roommate-swipe-drag-signal">{hudLine}</Text> : null}
 
       <View style={st.stage}>
-        {next ? (
-          <View
-            pointerEvents="none"
-            style={[st.nextCard, { transform: [{ scale: peekScale }], opacity: 0.9 }]}
-            testID={'roommate-swipe-next-' + next.id}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            {renderCard(next)}
-          </View>
-        ) : null}
-
         <Animated.View
           ref={activeNode}
           {...pan.panHandlers}
@@ -275,7 +257,7 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
         >
           {renderCard(active)}
           <Animated.View pointerEvents="none" style={[st.stamp, st.stampRight, { opacity: rightOp }]} testID="roommate-swipe-stamp-connect">
-            <Text style={[st.stampText, { color: '#0F7A3D' }]}>CONNECT</Text>
+            <Text style={[st.stampText, { color: '#111111' }]}>LIKE</Text>
           </Animated.View>
           <Animated.View pointerEvents="none" style={[st.stamp, st.stampLeft, { opacity: leftOp }]} testID="roommate-swipe-stamp-pass">
             <Text style={[st.stampText, { color: '#4B5563' }]}>PASS</Text>
@@ -283,102 +265,22 @@ export function RoommateSwipeDeck<T extends SwipeDeckItem>({
         </Animated.View>
       </View>
 
-      {/* Single 4-button swipe action bar (Dec 28 2026, Errol): Undo · Pass · Super Like · Connect.
-          Desktop: compact icon + label pills. Mobile web: round icon buttons with labels underneath (fits 390px). */}
-      <View style={[st.actions, desktop ? null : st.actionsMobile]} testID="roommate-swipe-actions">
-        {onUndo ? (
-          <Pressable
-            onPress={onUndo}
-            disabled={!canUndo}
-            accessibilityRole="button"
-            accessibilityLabel="Undo last swipe"
-            accessibilityState={{ disabled: !canUndo }}
-            testID="roommate-swipe-undo"
-            style={({ hovered }: any) => [desktop ? [st.btn, st.btnUndo] : st.actionCol, !canUndo ? { opacity: 0.45 } : null, hovered && canUndo && desktop ? { borderColor: '#B8860B' } : null]}
-          >
-            {desktop ? (
-              <>
-                <Feather name="rotate-ccw" size={18} color="#B8860B" />
-                <Text style={st.btnText}>Undo</Text>
-              </>
-            ) : (
-              <>
-                <View style={[st.circle, st.circleUndo]}>
-                  <Feather name="rotate-ccw" size={20} color="#B8860B" />
-                </View>
-                <Text style={st.actionLabel}>Undo</Text>
-              </>
-            )}
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={() => commit('pass')}
-          accessibilityRole="button"
-          accessibilityLabel={'Pass on ' + active.name}
-          testID="roommate-swipe-pass"
-          style={({ hovered }: any) => (desktop ? [st.btn, st.btnPass, hovered ? { borderColor: '#111111' } : null] : st.actionCol)}
-        >
-          {desktop ? (
-            <>
-              <Feather name="x" size={20} color="#111111" />
-              <Text style={st.btnText}>Pass</Text>
-            </>
-          ) : (
-            <>
-              <View style={[st.circle, st.circlePass]}>
-                <Feather name="x" size={26} color="#111111" />
-              </View>
-              <Text style={st.actionLabel}>Pass</Text>
-            </>
-          )}
-        </Pressable>
-        {onSuperLike && !hideSuper ? (
-          <Pressable
-            onPress={() => { if (!superSent) superLike(); }}
-            disabled={Boolean(superSent)}
-            accessibilityRole="button"
-            accessibilityLabel={superSent ? 'Super sent to ' + active.name : 'Super message ' + active.name}
-            accessibilityState={{ disabled: Boolean(superSent) }}
-            testID="roommate-swipe-superlike"
-            style={({ hovered }: any) => (desktop ? [st.btn, st.btnSuper, superSent ? { opacity: 0.55 } : null, hovered && !superSent ? { borderColor: '#FF5A4A' } : null] : [st.actionCol, superSent ? { opacity: 0.55 } : null])}
-          >
-            {desktop ? (
-              <>
-                <Feather name={superSent ? 'check' : 'star'} size={20} color={superSent ? '#5F6368' : '#FF5A4A'} />
-                <Text style={st.btnText}>{superSent ? 'Super sent' : 'Super'}</Text>
-              </>
-            ) : (
-              <>
-                <View style={[st.circle, st.circleSuper]}>
-                  <Feather name={superSent ? 'check' : 'star'} size={22} color={superSent ? '#5F6368' : '#FF5A4A'} />
-                </View>
-                <Text style={[st.actionLabel, st.actionLabelSuper]}>{superSent ? 'Super sent' : 'Super'}</Text>
-              </>
-            )}
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={() => commit('connect')}
-          accessibilityRole="button"
-          accessibilityLabel={'Connect with ' + active.name}
-          testID="roommate-swipe-connect"
-          style={desktop ? [st.btn, st.btnConnect] : st.actionCol}
-        >
-          {desktop ? (
-            <>
-              <Feather name="heart" size={20} color="#111111" />
-              <Text style={st.btnText}>Connect</Text>
-            </>
-          ) : (
-            <>
-              <View style={[st.circle, st.circleConnect]}>
-                <Feather name="heart" size={28} color="#111111" />
-              </View>
-              <Text style={st.actionLabel}>Connect</Text>
-            </>
-          )}
-        </Pressable>
-      </View>
+      <DeckActionRow
+        name={active.name}
+        firstName={active.name.split(' ')[0]}
+        canUndo={!!canUndo && !!onUndo}
+        onPass={() => commit('pass')}
+        onUndo={() => onUndo?.()}
+        onLike={() => commit('connect')}
+        onSuper={() => { if (!superSent) superLike(); }}
+        superState={onSuperLike && !hideSuper ? (superSent ? 'sent' : 'available') : 'hidden'}
+        superDisabled={Boolean(superSent)}
+        testIDPrefix="roommate-swipe"
+        rowTestID="roommate-swipe-actions"
+      />
+      <DeckHelperLine />
+      {desktop ? <Text style={[st.hudHint, { marginTop: 6 }]}>← Pass · Z Undo · S Super · → Like · B Save · Enter Profile</Text> : null}
+      {renderProfile?.()}
     </View>
   );
 }
@@ -399,7 +301,7 @@ const st = StyleSheet.create({
   nextCard: { position: 'absolute', top: 10, left: 0, right: 0 },
   activeCard: { width: '100%', position: 'relative' },
   stamp: { position: 'absolute', top: 64, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 3, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.92)' },
-  stampRight: { left: 18, borderColor: '#0F7A3D', transform: [{ rotate: '-12deg' }] },
+  stampRight: { left: 18, backgroundColor: '#FF5A4A', borderColor: '#FF5A4A', transform: [{ rotate: '-12deg' }] },
   stampLeft: { right: 18, borderColor: '#4B5563', transform: [{ rotate: '12deg' }] },
   stampText: { fontSize: 22, fontWeight: '800', letterSpacing: 1 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'nowrap' },

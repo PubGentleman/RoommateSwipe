@@ -127,7 +127,7 @@ describe('Pass 12 (qa12) fixes (12/23/2026)', () => {
     expect(endSentence("It's a match!")).toBe("It's a match!");
     expect(endSentence('')).toBe('');
     expect(read('screens/web/WebRoommatesScreen.tsx')).toContain('endSentence(`You liked ${lastSwipe.card.name}`)');
-    expect(read('screens/web/WebGroupSwipeScreen.tsx')).toContain('endSentence(`You liked ${current.name}`)');
+    expect(read('screens/web/WebGroupSwipeScreen.tsx')).toContain('<RenterGroupDeckCard');
   });
 
   it('9. hides boost prices and payment wording while TOP_UPS is off', () => {

@@ -43,7 +43,14 @@ import { getRhomeColors } from '../../theme/rhomeTokens';
 import { ListingTypeTag, SubwayBullets, AttributeChips } from '../../components/ui/DirectionACard';
 import { roommateTagIcon } from '../../theme/cardDesignA1R1';
 import { PiTriggerStrip, PiExplanationDrawer } from '../../components/ui/PiBadge';
+import { hostSafeText } from '../../utils/groupG1';
 import { RoommateSwipeDeck } from '../../components/RoommateSwipeDeck';
+import { RoommateCard as SharedRoommateCard } from '../../components/deck/UnifiedCards';
+import { RenterRoommateProfile, deckRailStyles } from '../../components/deck/RenterRoommateProfile';
+import { deckPanelStyles, DeckShortlistButton, DeckShortlistRail, DeckShortlistUI, useLocalDeckShortlist, useDeckReducedMotion } from '../../components/deck/DeckPanels';
+import { useDeckProfileMenu } from '../../components/deck/DeckMenus';
+import { useRenterDeckMatches } from '../../components/deck/useRenterDeckMatches';
+import { viewerIsHostSide } from '../../utils/ageDisplay';
 import { SuperMessageComposerModal } from '../../components/superMessage/SuperMessageComposerModal';
 import { listMySentSuperMessages } from '../../services/superMessageService';
 import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
@@ -394,7 +401,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       if (neighborhood && c.neighborhood !== neighborhood) return false;
       if (maxBudget && c.budgetMin && c.budgetMin > maxBudget) return false;
       // Elite verified filter: server-trusted phone/ID status only (never users.verification jsonb).
-      if (verifiedOnly && verifiedFilterAllowed && !isVerifiedStatus(verificationStatuses[c.id])) return false;
+      if (verifiedOnly && verifiedFilterAllowed && verificationStatuses[c.id]?.id !== true) return false;
       if (withPhotoOnly && !c.photo) return false;
       if (!passesAdvancedFilters(c.profileRow, { pets: petFilters, schedule: scheduleFilters })) return false;
       if (genderAllowedIds && !genderAllowedIds.has(c.id)) return false;
@@ -490,7 +497,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       setSwipeDoneIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
       setSwipeUndoFrontId(id);
       setLastSwipe(null);
-      notify(lastSwipe.action === 'pass' ? `${lastSwipe.card.name} is back in your deck.` : `Like on ${lastSwipe.card.name} undone.`);
+      // Undo restores the card without a toast.
     } catch (err: any) {
       notify(err?.message || 'Could not undo');
       setLastSwipe(null);
@@ -559,21 +566,46 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   };
   const mobileDeck = Platform.OS === 'web' && width < 768;
   const desktopWeb = Platform.OS === 'web' && width >= 768;
-  const [savedRoommateIds, setSavedRoommateIds] = useState<Set<string>>(new Set());
+  const renterShortlist = useLocalDeckShortlist(user?.id, 'roommates');
+  const deckReducedMotion = useDeckReducedMotion();
+  const [renterProfile, setRenterProfile] = useState<RoommateCard | null>(null);
+  const renterMatches = useRenterDeckMatches(user?.id, likedIds.size);
+  const renterHostViewer = viewerIsHostSide(user as any);
+  const renterMenu = useDeckProfileMenu(
+    renterProfile ? { id: renterProfile.id, name: renterProfile.name.split(' ')[0], kind: 'user' } : null,
+    user?.id,
+    (target) => {
+      hide(target.id);
+      setBlockedRoommateIds((prev) => new Set(prev).add(target.id));
+      setRenterProfile(null);
+    },
+  );
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  useEffect(() => {
-    if (!mobileDeck || !user?.id) return;
-    AsyncStorage.getItem('@rhome/saved_roommates_' + user.id).then((raw) => {
-      try { const arr = raw ? JSON.parse(raw) : []; if (Array.isArray(arr)) setSavedRoommateIds(new Set(arr)); } catch { /* ignore */ }
-    }).catch(() => undefined);
-  }, [mobileDeck, user?.id]);
-  const toggleSavedRoommate = (id: string) => {
-    setSavedRoommateIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      if (user?.id) AsyncStorage.setItem('@rhome/saved_roommates_' + user.id, JSON.stringify([...next])).catch(() => undefined);
-      return next;
-    });
+  const savedRoommateIds = renterShortlist.ids;
+  const toggleSavedRoommate = renterShortlist.toggle;
+
+  const sharedRenterDetails = (c: RoommateCard) => ({
+    age: renterAgeForViewer(user as any, { id: c.id, age: c.age }),
+    occupation: c.whatIDo || c.work || null,
+    gender: c.genderLabel || null,
+    zodiac: c.zodiac ? c.zodiac.charAt(0).toUpperCase() + c.zodiac.slice(1) : null,
+  });
+  const renterTags = (c: RoommateCard): string[] => {
+    const pr: any = c.profileRow || {};
+    const life: string[] = [];
+    const add = (label: string, v: any) => {
+      if (v === null || v === undefined || v === '') return;
+      const t = typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v).replace(/_/g, ' ');
+      life.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1));
+    };
+    const clean = cleanlinessWord(pr.cleanliness); if (clean) life.push(clean);
+    add('Sleep', pr.sleep_schedule);
+    const noise = noiseWord(pr.noise_tolerance); if (noise) life.push(noise);
+    add('Smoking', pr.smoking);
+    add('Pets', pr.pets_okay ?? pr.pets);
+    add('Guests', pr.guest_policy ?? pr.guests);
+    const hoods: string[] = Array.isArray(pr.preferred_neighborhoods) ? pr.preferred_neighborhoods.filter((h: any) => typeof h === 'string' && h) : [];
+    return Array.from(new Set([...(hoods.length > 1 ? ['Wants: ' + hoods.slice(0, 3).join(', ')] : []), ...life, ...(c.tags || [])])).map(String).slice(0, 8);
   };
 
   const renderRoommateCard = (c: RoommateCard, cardWidth: string, inSwipeDeck = false) => {
@@ -582,6 +614,41 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   c.genderLabel || '',
                 ].filter(Boolean);
                 const isLiked = likedIds.has(c.id);
+    if (inSwipeDeck) {
+      const photos = (c.photos?.length ? c.photos : c.photo ? [c.photo] : []) as string[];
+      return (
+        <SharedRoommateCard
+          key={c.id}
+          role={renterHostViewer ? 'host' : 'renter'}
+          testID={'roommate-card-' + c.id}
+          viewTestID={'roommate-view-' + c.id}
+          nameTestID={'roommate-name-' + c.id}
+          firstName={c.name}
+          photos={photos}
+          onOpen={() => setRenterProfile(c)}
+          match={c.match > 0 && c.matchKnown ? c.match : null}
+          matchLabel={c.match > 0 && !c.matchKnown ? 'New' : undefined}
+          idChecked={verificationStatuses[c.id]?.id === true}
+          moveIn={c.moveInDate ? formatRoommateMoveIn(c.moveInDate) : null}
+          location={c.neighborhood}
+          bio={!renterHostViewer ? c.bio : hostSafeText(c.bio)}
+          tags={!renterHostViewer ? renterTags(c) : renterTags(c).filter((t) => !!hostSafeText(t))}
+          budget={c.budget}
+          stacked={1}
+          bookmark={{
+            saved: savedRoommateIds.has(c.id),
+            onToggle: () => toggleSavedRoommate(c.id),
+            reducedMotion: deckReducedMotion,
+            testID: 'roommate-shortlist-' + c.id,
+          }}
+          renterDetails={renterHostViewer ? undefined : sharedRenterDetails(c)}
+          photoBadge={(c.boosted || liveBoosts.has(String(c.id))) ? (
+            <View style={{ position: 'absolute', bottom: 12, left: 12, zIndex: 3 }} pointerEvents="none"><BoostedBadge /></View>
+          ) : null}
+          extras={c.alsoHosting ? <Text style={{ fontSize: 14, color: '#5F6368' }} testID="deck-also-hosting">Also hosting</Text> : null}
+        />
+      );
+    }
                 return (
                   <View key={c.id} style={[s.card, { width: cardWidth as any, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' }]} testID={`roommate-card-${c.id}`}>
                     <Pressable
@@ -767,6 +834,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   </View>
                 )  };
 
+
   // Option H1 browse-before-signup (Dec 27 2026): signed-out visitors can open Discover, and roommate swiping
   // asks for a free account with contextual copy instead of showing an empty "No roommates found" deck.
   if (!user?.id) {
@@ -910,6 +978,83 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
     );
   }
 
+  const openRenterMessage = (c: RoommateCard) => {
+    setRenterProfile(null);
+    navigation.navigate('WebMessages' as any, { matchId: renterMatches[c.id], participantId: c.id });
+  };
+  const renterShortlistEntries = cards.filter((c) => renterShortlist.ids.has(c.id) && !blockedRoommateIds.has(c.id)).map((c) => ({
+    id: c.id,
+    name: c.name.split(' ')[0],
+    subtitle: [c.budget, c.neighborhood].filter(Boolean).join(' · '),
+    onOpen: () => setRenterProfile(c),
+    onLike: () => { void likeRenterProfile(c); },
+    likeDisabled: likedIds.has(c.id) || !!renterMatches[c.id],
+  }));
+  function likeRenterProfile(c: RoommateCard) {
+    if (!guardProfileGate('swipe')) return;
+    setRenterProfile(null);
+    lastSwipedRef.current = c.id;
+    setSwipeUndoFrontId(null);
+    setSwipeDoneIds((prev) => new Set(prev).add(c.id));
+    if (!likedIds.has(c.id)) void onLike(c);
+  }
+  function renderRenterRail() {
+    const likes = cards.filter((c) => likedIds.has(c.id) && !renterMatches[c.id] && !blockedRoommateIds.has(c.id));
+    const matches = cards.filter((c) => !!renterMatches[c.id] && !blockedRoommateIds.has(c.id));
+    return (
+      <>
+        <DeckShortlistRail entries={renterShortlistEntries} onSeeAll={() => renterShortlist.setOpen(true)} testIDPrefix="renter-roommates" />
+        <View style={deckRailStyles.card}>
+          <Text style={deckPanelStyles.heading}>Your likes ({likes.length})</Text>
+          <Text style={deckPanelStyles.text}>Private until a like is mutual.</Text>
+          {likes.length === 0 ? <Text style={deckPanelStyles.text}>No likes yet.</Text> : likes.slice(0, 5).map((c) => (
+            <Pressable key={c.id} accessibilityRole="button" style={deckRailStyles.person} onPress={() => setRenterProfile(c)}>
+              <Text style={deckPanelStyles.text}>{c.name.split(' ')[0]}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={deckRailStyles.card}>
+          <Text style={deckPanelStyles.heading}>Matches ({matches.length})</Text>
+          {matches.length === 0 ? <Text style={deckPanelStyles.text}>No matches yet.</Text> : matches.slice(0, 5).map((c) => (
+            <View key={c.id} style={deckRailStyles.person}>
+              <Pressable accessibilityRole="button" onPress={() => setRenterProfile(c)}><Text style={deckPanelStyles.text}>{c.name.split(' ')[0]}</Text></Pressable>
+              <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => openRenterMessage(c)}>
+                <Text style={[deckPanelStyles.text, { color: '#C62F28', fontWeight: '600' }]}>Message</Text>
+              </Pressable>
+            </View>
+          ))}
+          <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => navigation.navigate('WebMessages' as any)}>
+            <Text style={[deckPanelStyles.text, { color: '#C62F28', fontWeight: '600' }]}>Open messages</Text>
+          </Pressable>
+        </View>
+      </>
+    );
+  }
+
+  const renterComposer = (
+      <SuperMessageComposerModal
+        visible={Boolean(superTarget)}
+        onClose={() => setSuperTarget(null)}
+        recipientUserId={superTarget?.id ?? null}
+        recipientName={superTarget?.name ?? ''}
+        recipientAvatar={superTarget?.photos?.[0] ?? superTarget?.photo ?? null}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onOpenPlans={() => { try { navigation.navigate('WebPlans'); } catch { /* ignore */ } }}
+        onSent={(res) => {
+          if (superTarget && res.ok) {
+            const id = superTarget.id;
+            setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; });
+            if (res.delivered) {
+              setSentSuperIds((prev) => { const next = new Set(prev); next.add(id); return next; });
+              notify(SUPER_MESSAGE_COPY.sentToast(res.dailyRemaining ?? 0, res.dailyLimit ?? 5));
+            } else {
+              notify('Super message not delivered. No credit was used.');
+            }
+          }
+        }}
+      />
+
+  );
   return (
     <Wrap>
       <RenterGateArea reason="roommate_swipe" mode="blur">
@@ -997,7 +1142,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
                     {verifiedOnly ? <Feather name="check" size={12} color="#fff" /> : null}
                   </View>
-                  <Text style={s.toggleLabel}>Verified only (phone or ID checked){verifiedFilterAllowed ? "" : " · Elite"}</Text>
+                  <Text style={s.toggleLabel}>ID checked only{verifiedFilterAllowed ? "" : " · Elite"}</Text>
                 </Pressable>
                 <Pressable style={s.toggleRow} onPress={() => setWithPhotoOnly((v) => !v)}>
                   <View style={[s.checkbox, withPhotoOnly && s.checkboxOn]}>
@@ -1083,7 +1228,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           </View>
           )}
 
-          {lastSwipe ? (
+          {lastSwipe && viewMode === 'list' ? (
             <View style={s.undoBar} testID="undo-bar">
               <Text style={s.undoText} numberOfLines={1}>
                 {lastSwipe.action === 'pass' ? endSentence(`You passed on ${lastSwipe.card.name}`) : endSentence(`You liked ${lastSwipe.card.name}`)}
@@ -1093,6 +1238,12 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                 <Feather name="rotate-ccw" size={14} color={C.ink} />
                 <Text style={s.undoBtnText}>{undoing ? 'Undoing…' : 'Undo'}</Text>
               </Pressable>
+            </View>
+          ) : null}
+
+          {cards.length > 0 && viewMode === 'swipe' && width < 1024 ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: width < 360 ? 8 : 16, marginBottom: 8 }}>
+              <DeckShortlistButton count={renterShortlist.ids.size} onPress={() => renterShortlist.setOpen(true)} testID="renter-roommates-shortlist-chip" />
             </View>
           ) : null}
 
@@ -1174,6 +1325,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               passOrderRef.current = swipeDeck.map((c) => c.id);
               const markDone = (id: string) => { lastSwipedRef.current = id; setSwipeUndoFrontId(null); setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; }); };
               return (
+              <View style={width >= 1024 ? deckRailStyles.row : { width: '100%' }}>
+                <View style={width >= 1024 ? deckRailStyles.main : { width: '100%' }}>
                 <RoommateSwipeDeck
                   cards={swipeDeck}
                   desktop={desktopWeb}
@@ -1184,8 +1337,19 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
                   onPass={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); void onPass(c); }}
                   onConnect={(c) => { if (!guardProfileGate('swipe')) return; markDone(c.id); if (!likedIds.has(c.id)) void onLike(c); }}
                   renderCard={(c) => renderRoommateCard(c, '100%', true)}
-                  onSuperLike={(c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); }}
+                  onSuperLike={monFlags.superMessageEnabled ? (c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); } : undefined}
+                  superSent={!!swipeDeck[0] && sentSuperIds.has(swipeDeck[0].id)}
+                  onSave={(c) => toggleSavedRoommate(c.id)}
+                  onOpen={(c) => setRenterProfile(c)}
+                  shortcutsBlocked={!!renterProfile || renterShortlist.open || !!superTarget || !!reportTarget || !!piCard}
                 />
+                </View>
+               {width >= 1024 ? (
+                  <View style={[deckRailStyles.rail, { marginLeft: 24 }]} testID="renter-roommates-right-rail">
+                    {renderRenterRail()}
+                  </View>
+                ) : null}
+              </View>
               );
             })()
           ) : (
@@ -1234,27 +1398,56 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
       />
       <WebToastHost bottom={width < 720 ? 148 : undefined} />
       {gateModal}
-      <SuperMessageComposerModal
-        visible={Boolean(superTarget)}
-        onClose={() => setSuperTarget(null)}
-        recipientUserId={superTarget?.id ?? null}
-        recipientName={superTarget?.name ?? ''}
-        recipientAvatar={superTarget?.photos?.[0] ?? superTarget?.photo ?? null}
-        chargingEnabled={monFlags.superMessageChargingEnabled}
-        onOpenPlans={() => { try { navigation.navigate('WebPlans'); } catch { /* ignore */ } }}
-        onSent={(res) => {
-          if (superTarget && res.ok) {
-            const id = superTarget.id;
-            setSwipeDoneIds((prev) => { const next = new Set(prev); next.add(id); return next; });
-            if (res.delivered) {
-              setSentSuperIds((prev) => { const next = new Set(prev); next.add(id); return next; });
-              notify(SUPER_MESSAGE_COPY.sentToast(res.dailyRemaining ?? 0, res.dailyLimit ?? 5));
-            } else {
-              notify('Super message not delivered. No credit was used.');
-            }
-          }
-        }}
+{!renterProfile ? renterComposer : null}
+      <RenterRoommateProfile
+        visible={!!renterProfile}
+        data={renterProfile ? {
+          id: renterProfile.id,
+          name: renterProfile.name,
+          photos: renterProfile.photos?.length ? renterProfile.photos : renterProfile.photo ? [renterProfile.photo] : [],
+          budget: renterProfile.budget,
+          moveIn: renterProfile.moveInDate ? formatRoommateMoveIn(renterProfile.moveInDate) : null,
+          location: renterProfile.neighborhood,
+          commute: renterHostViewer ? null : renterProfile.transitWhy,
+          bio: renterHostViewer ? hostSafeText(renterProfile.bio) : renterProfile.bio,
+          tags: renterHostViewer ? renterTags(renterProfile).filter((t) => !!hostSafeText(t)) : renterTags(renterProfile),
+          insights: renterHostViewer ? renterProfile.why.filter((w) => !!hostSafeText(w)) : renterProfile.why,
+          personal: Object.values(sharedRenterDetails(renterProfile)).filter((v) => v !== null && v !== undefined && v !== '').map(String),
+        } : null}
+        host={renterHostViewer}
+        saved={!!renterProfile && renterShortlist.ids.has(renterProfile.id)}
+        reducedMotion={deckReducedMotion}
+        onToggleSave={() => { if (renterProfile) toggleSavedRoommate(renterProfile.id); }}
+        onClose={() => setRenterProfile(null)}
+        menuItems={renterMenu.menuItems}
+        overlay={<>{renterProfile ? renterComposer : null}{renterMenu.overlay}</>}
+        onMessage={renterProfile && renterMatches[renterProfile.id] ? () => openRenterMessage(renterProfile) : undefined}
+        onOpenFull={renterProfile ? () => { const c = renterProfile; setRenterProfile(null); onView(c); } : undefined}
+        actions={renterProfile ? {
+          name: renterProfile.name,
+          firstName: renterProfile.name.split(' ')[0],
+          disabled: hiddenIds.has(renterProfile.id) || swipeDoneIds.has(renterProfile.id) || likedIds.has(renterProfile.id) || blockedRoommateIds.has(renterProfile.id),
+          busy: undoing,
+          canUndo: !!lastSwipe && !undoing,
+          onPass: () => {
+            const c = renterProfile;
+            if (!guardProfileGate('swipe')) return;
+            setRenterProfile(null);
+            lastSwipedRef.current = c.id;
+            setSwipeUndoFrontId(null);
+            setSwipeDoneIds((prev) => new Set(prev).add(c.id));
+            void onPass(c);
+          },
+          onLike: () => likeRenterProfile(renterProfile),
+          onUndo: () => { setRenterProfile(null); void onUndo(); },
+          onSuper: () => onSuperLike(renterProfile),
+          superState: !monFlags.superMessageEnabled ? 'hidden' : sentSuperIds.has(renterProfile.id) ? 'sent' : 'available',
+          superDisabled: sentSuperIds.has(renterProfile.id),
+          testIDPrefix: 'renter-profile',
+          rowTestID: 'renter-profile-actions',
+        } : null}
       />
+      <DeckShortlistUI state={renterShortlist} entries={renterShortlistEntries} desktop={width >= 1024} testIDPrefix="renter-roommates" />
           </RenterGateArea>
     </Wrap>
   );

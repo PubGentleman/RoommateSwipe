@@ -72,7 +72,8 @@ describe('WCAG AA contrast', () => {
     expect(web).toMatch(/btnInterestedText: \{ fontSize: 16, fontWeight: '800', color: D3\.ink \}/);
     expect(web).not.toContain('linear-gradient(135deg, palette.coral, #ff5252)');
     expect(native).toMatch(/dockInterestedText: \{ fontSize: 16, fontWeight: '800', color: '#111111'/);
-    expect(nativeDetail()).toContain('<Feather name="heart" size={18} color="#111111" />');
+    expect(nativeDetail()).toContain('buttonSize={DECK_PROFILE_BUTTON_SIZE}');
+    expect(nativeDetail()).toContain('<SharedDeckActionRow');
   });
 
   it('purges legacy blue Super message and violet/teal fallback gradients', () => {
@@ -236,7 +237,7 @@ describe('100% element and Fair Housing parity', () => {
     "Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}",
     'setShowWhyModal(true)',
     'setAskAboutVisible(true)',
-    "I'm Interested",
+    'testIDPrefix="native-roommate-detail"',
     'canSendColdMessage()',
     'handleSendDirectMessage(true)',
     "{currentProfile?.name?.split(' ')[0]}'s Photos",

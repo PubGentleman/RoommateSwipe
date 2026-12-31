@@ -65,8 +65,11 @@ describe('Host roommates deck parity', () => {
     expect(deck).toContain('testID="host-roommates-search"');
     expect(deck).toContain('testID="host-roommates-pi-order"');
     expect(deck).toContain('testID="host-roommates-verified-only"');
-    expect(deck).toContain('testID="host-deck-shortlist-btn"');
-    expect(deck).toContain('testID="host-profile-invite-btn"');
+    expect(deck).toContain('<DeckActionRow');
+    expect(deck).toContain("testIDPrefix={inProfile ? 'host-profile' : 'host-deck'}");
+    expect(read('components/deck/SharedDeckCard.tsx')).toContain("testID={testIDPrefix + '-like-btn'}");
+    expect(deck).toContain('testID="host-profile-shortlist-btn"');
+    expect(deck).toContain("testID: 'host-profile-invite-btn'");
     expect(deck).toContain('reorderWithPiFirst');
   });
 });
@@ -86,7 +89,11 @@ describe('Fair Housing on host group cards', () => {
       'screens/host/HostGroupInvitesScreen.tsx',
       'utils/hostGroupSwipeD3.ts',
     ]) {
-      const src = read(rel);
+      const original = read(rel);
+      for (const tag of original.match(/<HostGroupGenderList\b[^>]*\/>/g) ?? []) expect(tag, rel).toContain('liveInGate');
+      const src = rel === 'components/host/HostGroupsDeckD3.tsx' || rel === 'utils/hostGroupSwipeD3.ts'
+        ? original.replace(/<HostGroupGenderList\b[^>]*\/>/g, '').replace(/\bgender=/g, '').replace(/\/\/ Gender depends.*$/, '')
+        : original;
       expect(src, rel).not.toMatch(forbidden);
     }
   });

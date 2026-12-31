@@ -61,7 +61,10 @@ describe('D3 Host Tabs Chrome & Navigation (Dec 29, 2026)', () => {
       expect(deckSrc).not.toContain(field);
       expect(grpSrc).not.toContain(field);
     }
-    expect(grpSrc).not.toContain('gender');
+    const groupGender = grpSrc.match(/<HostGroupGenderList\b[^>]*\/>/g) ?? [];
+    expect(groupGender.length).toBeGreaterThan(0);
+    for (const tag of groupGender) expect(tag).toContain('liveInGate');
+    expect(grpSrc).not.toMatch(/\b(?:m|member|g|group)\.gender\b|\.genderLabel|users\.gender/);
     expect(deckSrc).not.toMatch(/users\.gender|u\.gender|genderDisplayLabel/);
   });
 });

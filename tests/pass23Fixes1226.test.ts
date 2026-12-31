@@ -37,8 +37,9 @@ describe('Pass 23 cross-platform & Pass 22 QA fixes', () => {
   it('3. iOS Groups refreshes server likes on focus, guards double-tap, and primary green CTA joins on mutual match', () => {
     const groups = read('screens/renter/GroupsScreen.tsx');
     expect(groups).toContain('const joiningGroupRef = React.useRef<string | null>(null);');
-    expect(groups).toContain('if (currentGroup && mutualGroupIds.has(currentGroup.id))');
-    expect(groups).toContain('handleRequestToJoin(currentGroup);');
+    expect(groups).toContain("const mutualNow = mutualGroupIds.has(currentGroup?.id ?? '');");
+    expect(groups).toContain('mutual={mutualNow}');
+    expect(groups).toContain('onJoin={() => void handleRequestToJoin(currentGroup)}');
     expect(groups).toContain('loadLikedGroupState();');
   });
 
