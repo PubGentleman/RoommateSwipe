@@ -141,6 +141,8 @@ export const ANNOUNCEMENT_STRINGS = {
   emailToggleHelp: 'Turning this off stops marketing email from Rhome. Account and security emails will still be sent.',
   mobileNumber: 'Mobile number',
   mobilePlaceholder: '(555) 010-0123',
+  required: 'required',
+  smsPhoneRequired: 'Enter your mobile number to get Rhome texts, or uncheck the texts box.',
   needNumber: 'Add a mobile number to get texts.',
   saveNumber: 'Save number',
   change: 'Change',

@@ -1,4 +1,4 @@
-import SignupMarketingOptIns from '../../components/announcements/SignupMarketingOptIns';
+import SignupMarketingOptIns, { signupSmsPhoneProblem } from '../../components/announcements/SignupMarketingOptIns';
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { getAuthUser } from '../../lib/authUser';
@@ -258,6 +258,10 @@ export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
   };
 
   const handleCredentialsSubmit = async () => {
+    {
+      const smsProblem = signupSmsPhoneProblem();
+      if (smsProblem) { setError(smsProblem); return; }
+    }
     Keyboard.dismiss();
     setError('');
     if (!state.firstName.trim()) { setError('Please enter your first name'); return; }

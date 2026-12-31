@@ -1,4 +1,4 @@
-import SignupMarketingOptIns from '../../components/announcements/SignupMarketingOptIns';
+import SignupMarketingOptIns, { signupSmsPhoneProblem } from '../../components/announcements/SignupMarketingOptIns';
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React from 'react';
 import { isExistingSignupError, setAuthEmailPrefill, setVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
@@ -92,6 +92,10 @@ export default function WebSignUpScreen() {
     const problem = validateSignup({ firstName, lastName, email, password, birthday });
     setFormError(null);
     setExistingAccount(false);
+    {
+      const smsProblem = signupSmsPhoneProblem();
+      if (smsProblem) { setFormError(smsProblem); return; }
+    }
     if (problem) {
       // Name problems are shown inline under each name box; show other problems inline (no browser alert).
       if (!fieldErrors.firstName && !fieldErrors.lastName) setFormError(problem);

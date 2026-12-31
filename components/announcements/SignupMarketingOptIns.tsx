@@ -5,12 +5,27 @@
  */
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Switch } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ANNOUNCEMENT_STRINGS as S, SMS_MARKETING_CONSENT_TEXT } from '../../constants/announcementStrings';
 
 export const PENDING_SIGNUP_MARKETING_KEY = 'rhome.pendingSignupMarketing.v1';
 
 export interface PendingSignupMarketing { push: boolean; sms: boolean; phone: string }
+
+/** Digits of a US mobile number (10), or null if it isn't one. */
+export function usPhoneDigits(v: string): string | null {
+  const d = (v || '').replace(/\D/g, '');
+  const n = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+  return n.length === 10 ? n : null;
+}
+
+let current: PendingSignupMarketing = { push: false, sms: false, phone: '' };
+
+/** Error to show on the sign-up form when texts are chosen without a valid mobile number. */
+export function signupSmsPhoneProblem(): string | null {
+  return current.sms && !usPhoneDigits(current.phone) ? S.smsPhoneRequired : null;
+}
 
 async function store(p: PendingSignupMarketing) {
   try {
@@ -21,7 +36,9 @@ async function store(p: PendingSignupMarketing) {
 
 export default function SignupMarketingOptIns() {
   const [p, setP] = useState<PendingSignupMarketing>({ push: false, sms: false, phone: '' });
-  const update = (n: Partial<PendingSignupMarketing>) => setP((x) => { const y = { ...x, ...n }; void store(y); return y; });
+  const [touched, setTouched] = useState(false);
+  const update = (n: Partial<PendingSignupMarketing>) => setP((x) => { const y = { ...x, ...n }; current = y; void store(y); return y; });
+  const phoneBad = p.sms && !usPhoneDigits(p.phone);
   return (
     <View style={st.box} testID="signup-marketing-optins">
       <Text style={st.heading}>{S.prefsSection} <Text style={st.optional}>({S.optional})</Text></Text>
@@ -29,16 +46,15 @@ export default function SignupMarketingOptIns() {
         <Text style={st.label}>{S.pushToggle}</Text>
         <View style={st.hit}><Switch value={p.push} onValueChange={(v) => update({ push: v })} trackColor={{ false: '#D5D8DD', true: '#FF5A4A' }} thumbColor="#FFFFFF" accessibilityLabel={S.pushToggle} testID="signup-push-marketing" /></View>
       </View>
-      <View style={st.row}>
-        <Text style={st.label}>{S.smsToggle}</Text>
-        <View style={st.hit}><Switch value={p.sms} onValueChange={(v) => update({ sms: v })} trackColor={{ false: '#D5D8DD', true: '#FF5A4A' }} thumbColor="#FFFFFF" accessibilityLabel={S.smsToggle} testID="signup-sms-marketing" /></View>
-      </View>
-      <Text style={st.consent}>{SMS_MARKETING_CONSENT_TEXT}</Text>
+      <Pressable onPress={() => update({ sms: !p.sms })} accessibilityRole="checkbox" accessibilityState={{ checked: p.sms }} aria-checked={p.sms} accessibilityLabel={SMS_MARKETING_CONSENT_TEXT} style={st.checkRow} testID="signup-sms-marketing">
+        <View style={[st.check, p.sms && st.checkOn]}>{p.sms ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}</View>
+        <Text style={st.consent}>{SMS_MARKETING_CONSENT_TEXT}</Text>
+      </Pressable>
       {p.sms ? (
         <View style={{ gap: 6 }}>
-          <Text style={st.label}>{S.mobileNumber}</Text>
-          <TextInput value={p.phone} onChangeText={(v) => update({ phone: v })} placeholder={S.mobilePlaceholder} placeholderTextColor="#8A8F98" keyboardType="phone-pad" accessibilityLabel={S.mobileNumber} style={st.input} testID="signup-sms-phone" />
-          <Text style={st.help}>{S.needNumber}</Text>
+          <Text style={st.label}>{S.mobileNumber} <Text style={st.req}>({S.required})</Text></Text>
+          <TextInput value={p.phone} onChangeText={(v) => update({ phone: v })} onBlur={() => setTouched(true)} placeholder={S.mobilePlaceholder} placeholderTextColor="#8A8F98" keyboardType="phone-pad" accessibilityLabel={S.mobileNumber} style={[st.input, touched && phoneBad && st.inputBad]} testID="signup-sms-phone" />
+          {touched && phoneBad ? <Text style={st.err} testID="signup-sms-phone-error">{S.smsPhoneRequired}</Text> : <Text style={st.help}>{S.needNumber}</Text>}
         </View>
       ) : null}
     </View>
@@ -54,6 +70,12 @@ const st = StyleSheet.create({
   label: { flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' },
   consent: { fontSize: 14, lineHeight: 20, color: '#55595E', minHeight: 60 },
   help: { fontSize: 14, color: '#55595E' },
+  checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 4 },
+  check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#8A8F98', alignItems: 'center', justifyContent: 'center', marginTop: 0 },
+  checkOn: { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' },
+  req: { fontWeight: '500', color: '#55595E' },
+  err: { fontSize: 14, color: '#C62F28' },
+  inputBad: { borderColor: '#C62F28' },
   input: { minHeight: 48, borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: '#111111', backgroundColor: '#FFFFFF' },
 });
 
@@ -62,14 +84,23 @@ export async function applyPendingSignupMarketingChoices(): Promise<void> {
   let raw: string | null = null;
   try { raw = await AsyncStorage.getItem(PENDING_SIGNUP_MARKETING_KEY); } catch { return; }
   if (!raw) return;
-  try { await AsyncStorage.removeItem(PENDING_SIGNUP_MARKETING_KEY); } catch { /* ignore */ }
   let p: PendingSignupMarketing;
-  try { p = JSON.parse(raw); } catch { return; }
+  try { p = JSON.parse(raw); } catch { try { await AsyncStorage.removeItem(PENDING_SIGNUP_MARKETING_KEY); } catch { /* ignore */ } return; }
   const svc = await import('../../services/marketingPrefsService');
   const { SMS_MARKETING_CONSENT_VERSION } = await import('../../constants/announcementStrings');
-  if (p.push) await svc.setMyMarketingPush(true, 'signup');
-  if (p.sms && p.phone && p.phone.trim()) {
-    const r: any = await svc.setMyMarketingSmsPhone(p.phone.trim());
-    if (r?.ok && r.sms_phone) await svc.setMyMarketingPreferences({ smsMarketing: true, smsConsentSource: 'signup', smsConsentTextVersion: SMS_MARKETING_CONSENT_VERSION });
+  let keep = false;
+  if (p.push) { const r: any = await svc.setMyMarketingPush(true, 'signup'); if (r && r.ok === false) keep = true; }
+  if (p.sms) {
+    // Never drop the choice silently: if the number is missing or a save fails, keep it on the device
+    // so Settings can ask for the number and record the consent.
+    if (!usPhoneDigits(p.phone)) keep = true;
+    else {
+      const r: any = await svc.setMyMarketingSmsPhone(p.phone.trim());
+      if (r?.ok && r.sms_phone) {
+        const c: any = await svc.setMyMarketingPreferences({ smsMarketing: true, smsConsentSource: 'signup', smsConsentTextVersion: SMS_MARKETING_CONSENT_VERSION });
+        if (!c?.ok) keep = true;
+      } else keep = true;
+    }
   }
+  if (!keep) { try { await AsyncStorage.removeItem(PENDING_SIGNUP_MARKETING_KEY); } catch { /* ignore */ } }
 }

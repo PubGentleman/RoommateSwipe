@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Switch, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   getMyMarketingPreferencesV2, setMyMarketingPreferences, setMyMarketingPush, setMyMarketingSmsPhone,
 } from '../../services/marketingPrefsService';
@@ -72,8 +73,10 @@ export default function MarketingUpdatesPreferences({ source = 'settings' }: { s
       <View style={st.card}>
         <Row label={S.pushToggle} help={S.pushToggleHelp} value={push} onChange={onPush} testID="pref-push-marketing" />
         <View style={st.divider} />
-        <Row label={S.smsToggle} value={sms} onChange={onSms} testID="pref-sms-marketing" />
-        <Text style={st.consent} testID="sms-consent-text">{SMS_MARKETING_CONSENT_TEXT}</Text>
+        <Pressable onPress={() => onSms(!sms)} accessibilityRole="checkbox" accessibilityState={{ checked: sms }} aria-checked={sms} accessibilityLabel={SMS_MARKETING_CONSENT_TEXT} style={st.checkRow} testID="pref-sms-marketing">
+          <View style={[st.check, sms && st.checkOn]}>{sms ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}</View>
+          <Text style={[st.consent, { flex: 1 }]} testID="sms-consent-text">{SMS_MARKETING_CONSENT_TEXT}</Text>
+        </Pressable>
         {showPhoneField ? (
           <View style={st.phoneBox} testID="sms-phone-field">
             <Text style={st.label}>{S.mobileNumber}</Text>
@@ -120,6 +123,9 @@ const st = StyleSheet.create({
   label: { fontSize: 15, fontWeight: '600', color: '#111111' },
   help: { fontSize: 14, lineHeight: 20, color: '#55595E' },
   consent: { fontSize: 14, lineHeight: 20, color: '#55595E', minHeight: 60 },
+  checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 4 },
+  check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#8A8F98', alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A' },
   divider: { height: 1, backgroundColor: 'rgba(17,17,17,0.08)' },
   phoneBox: { gap: 6, backgroundColor: '#F2F3F5', borderRadius: 12, padding: 12 },
   input: { minHeight: 48, borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: '#111111', backgroundColor: '#FFFFFF' },
