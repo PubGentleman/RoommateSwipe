@@ -16,7 +16,8 @@ import {
   type InviteDevice,
 } from '../../utils/inviteShareLinks';
 import { a11yState } from '../../utils/a11y';
-import { BoltTile, BODY, BODY_600, BODY_700, DISPLAY, T } from './BoostKit';
+import { BOOST_EXPLAINER_PROFILE, EXPLAINER_COLOR } from '../../constants/boostVsSuperCopy';
+import { BoostTile, BODY, BODY_600, BODY_700, DISPLAY, T } from './BoostKit';
 import { DISPLAY_INVITE, InviteButton, InviteIcon, SECONDARY, heading, useInviteReducedMotion, webData } from './InviteKit';
 import { InviteDialog } from './InviteDialog';
 import InviteQr from './InviteQr';
@@ -383,7 +384,7 @@ function InviteFriendsContent({ userId, authLoading }: { userId: string | null; 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 20 : narrow ? 8 : 12 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <BoltTile size={28} radius={9} bolt={17} />
+                  <BoostTile size={28} radius={8} icon={17} />
                   <Text style={[BODY_700, { fontSize: 14, lineHeight: 20, color: T.ink, flexShrink: 1 }]}>{INVITE_COPY.kicker}</Text>
                 </View>
                 <Text {...heading(2)} {...webData({ invitePretty: 'true' })} style={[DISPLAY_INVITE, {
@@ -407,6 +408,7 @@ function InviteFriendsContent({ userId, authLoading }: { userId: string | null; 
               fontSize: wide ? 16 : narrow ? 14 : 15, lineHeight: wide ? 24 : narrow ? 21 : 22,
               color: T.ink2, marginTop: 12,
             }]}>{INVITE_COPY.body}</Text>
+            <Text testID="invite-boost-explainer" style={[BODY, { fontSize: 14, lineHeight: 20, color: EXPLAINER_COLOR, marginTop: 8 }]}>{BOOST_EXPLAINER_PROFILE}</Text>
 
             {status === 'loading' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 }}>

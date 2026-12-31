@@ -9,7 +9,7 @@ import { resolveAppRole, ROLE_HOME_WEB } from '../../utils/roleAccess';
 import { PENDING_REFERRAL_KEY, normalizeReferralCode } from '../../utils/referralLink';
 import { lookupReferrer } from '../../services/profileBoostGrantsService';
 import { LANDING_COPY, REFERRAL_MONTHLY_CAP } from '../../constants/boostDraftStrings';
-import { BBtn, Bolt, Check, BODY, BODY_600, BODY_700, DISPLAY, T } from '../../components/boost/BoostKit';
+import { BBtn, TrendUp, Check, BODY, BODY_600, BODY_700, DISPLAY, T } from '../../components/boost/BoostKit';
 
 const PHOTO = require('../../assets/images/editorial/nyc-roommates-living-room.jpg');
 
@@ -78,9 +78,9 @@ export default function WebReferralInviteScreen() {
       </Text>
       <Text style={[BODY, { fontSize: desktop ? 18 : narrow ? 15 : 16, lineHeight: desktop ? 27 : narrow ? 21 : 24, color: T.ink2 }]}>{LANDING_COPY.lead}</Text>
       <View style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: T.line, borderRadius: 16, padding: narrow ? 10 : 14, gap: narrow ? 6 : 8 }}>
-        {[[<Bolt key="b" size={14} />, LANDING_COPY.perkBoth], [<Check key="c" size={14} />, LANDING_COPY.perkWhen]].map(([ic, t], i) => (
+        {[[<TrendUp key="b" size={14} color="#FFFFFF" />, LANDING_COPY.perkBoth], [<Check key="c" size={14} />, LANDING_COPY.perkWhen]].map(([ic, t], i) => (
           <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <View style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: T.coral, alignItems: 'center', justifyContent: 'center' }}>{ic as any}</View>
+            <View style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: i === 0 ? T.ink : T.coral, alignItems: 'center', justifyContent: 'center' }}>{ic as any}</View>
             <Text style={[BODY_600, { fontSize: 15, lineHeight: 21, color: T.ink, flex: 1 }]}>{t as string}</Text>
           </View>
         ))}
