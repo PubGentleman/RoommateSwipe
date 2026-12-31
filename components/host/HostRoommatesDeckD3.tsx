@@ -134,7 +134,7 @@ function computeHostSafeMatchScore(card: HostSafeRenterCard, listing: HostListin
   return Math.max(55, Math.min(99, score));
 }
 
-export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: boolean }) {
+export function HostRoommatesDeckD3({ useWebRoutes = false, initialListingId }: { useWebRoutes?: boolean; initialListingId?: string }) {
   const { user } = useAuth();
   const navigation = useNavigation<any>();
   const { width, height } = useWindowDimensions();
@@ -316,7 +316,8 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         });
       setListings(listingOpts);
       const activeListing = listingOpts[0] || null;
-      if (activeListing) setSelectedListingId((cur) => cur || (listingOpts.length > 1 ? ALL_LISTINGS : activeListing.id));
+      const requestedListing = initialListingId ? listingOpts.find((l) => l.id === String(initialListingId)) : undefined;
+      if (activeListing) setSelectedListingId((cur) => cur || requestedListing?.id || (listingOpts.length > 1 ? ALL_LISTINGS : activeListing.id));
 
       const incomingSet = new Set<string>();
       for (const c of Array.isArray(incomingCards) ? incomingCards : []) {
