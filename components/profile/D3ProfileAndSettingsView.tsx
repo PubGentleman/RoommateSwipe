@@ -160,7 +160,7 @@ export function D3ProfileAndSettingsView({
           testID="profile-edit-cta"
         />
         <D3Button
-          label={isHost ? 'My Listings' : 'Invite friends'}
+          label={isHost ? 'My listings' : 'Invite friends'}
           variant="outline"
           onPress={() => onNavigate(isHost ? 'WebMyListings' : 'WebInviteFriends', isHost ? 'Listings' : 'InviteFriends')}
           testID="profile-secondary-cta"
@@ -267,7 +267,7 @@ export function D3ProfileAndSettingsView({
     <D3Card testID="profile-host-shortcuts-card">
       <Text style={[s.cardTitle, { marginBottom: 8 }]}>Host shortcuts</Text>
       {[
-        { label: `My Listings (${activeListings} active)`, web: 'WebMyListings', native: 'Listings' },
+        { label: `My listings (${activeListings} active)`, web: 'WebMyListings', native: 'Listings' },
         { label: `Inquiries (${openInquiries} open)`, web: 'WebHostInquiries', native: 'Inquiries' },
         { label: 'Listing performance', web: 'WebListingPerformance', native: 'ListingPerformance' },
         { label: 'Invite friends', web: 'WebInviteFriends', native: 'InviteFriends' },
