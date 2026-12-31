@@ -1,3 +1,4 @@
+import NativeHostPricingRedesign from './NativeHostPricingRedesign';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -59,7 +60,11 @@ const ONE_TIME_PURCHASES = [
   },
 ];
 
-export const HostPricingScreen = () => {
+export const HostPricingScreen = ({ route }: { route?: { params?: { legacyManagement?: boolean } } } = {}) =>
+  route?.params?.legacyManagement ? <HostPricingManagementScreen /> : <NativeHostPricingRedesign />;
+
+// Previous screen retained for billing cycles, Contact Sales, downgrades and restoring purchases.
+const HostPricingManagementScreen = () => {
   const { theme } = useTheme();
   const monFlags = useMonetizationFlags();
   const styles = createStyles(theme);

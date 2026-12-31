@@ -172,6 +172,15 @@ export const ManageSubscriptionScreen = () => {
           </Pressable>
         ) : null}
 
+        {/* TODO(Batch 8): move the remaining Host pricing actions into Settings › Plans & billing › Manage subscription (S17). */}
+        {user?.hostType || user?.role === 'host' ? (
+          <Pressable accessibilityRole="button" testID="manage-previous-host-pricing"
+            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 20, marginBottom: 12 }}
+            onPress={() => navigation.navigate('HostPricing', { legacyManagement: true })}>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: '#C62F28' }}>Billing cycles and plan options</Text>
+          </Pressable>
+        ) : null}
+
         <Text style={styles.finePrint}>
           Changes take effect at the end of your billing period.{'\n'}
           Contact support for billing questions.
