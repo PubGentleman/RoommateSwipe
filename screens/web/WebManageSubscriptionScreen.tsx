@@ -114,6 +114,10 @@ export default function WebManageSubscriptionScreen() {
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Button label="Change plan" icon="arrow-up-right" onPress={() => nav.navigate('WebPlans' as any)} />
             <Button label="Compare plans" variant="outline" onPress={() => nav.navigate('WebPlanComparison' as any)} />
+            {/* TODO(Batch 8): move the remaining Host pricing actions into Settings › Plans & billing › Manage subscription (S17). */}
+            {user?.hostType || (user as any)?.role === 'host' ? (
+              <Button label="Billing cycles and plan options" variant="outline" onPress={() => nav.navigate('WebHostPricing' as any, { legacyManagement: true } as any)} />
+            ) : null}
           </View>
         </Card>
 

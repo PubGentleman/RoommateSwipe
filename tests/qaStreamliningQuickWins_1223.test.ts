@@ -183,13 +183,15 @@ describe('Pass 9 streamlining quick wins (12/23/2026)', () => {
   it('14. unifies marketing waitlist CTA label to "Join the Waitlist" with zero "Join the Beta"', () => {
     for (const f of [
       'screens/web/marketing/_shell.tsx',
-      'screens/web/marketing/WebAboutScreen.tsx',
       'screens/web/marketing/WebHowItWorksScreen.tsx',
-      'utils/webSeo.ts',
     ]) {
       const content = read(f);
       expect(content).toContain('Join the Waitlist');
       expect(content).not.toContain('Join the Beta');
     }
+    // Redesign Batch 3 (Dec 31 2026): About drops the waitlist band entirely.
+    expect(read('screens/web/marketing/WebAboutScreen.tsx')).not.toMatch(/waitlist/i);
+    // The /download SEO title is now "Get the app" (route unchanged).
+    expect(read('utils/webSeo.ts')).toContain("WebDownload: t('Get the app'");
   });
 });
