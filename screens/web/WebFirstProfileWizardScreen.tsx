@@ -67,6 +67,8 @@ export default function WebFirstProfileWizardScreen() {
   const [uploading, setUploading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [googlePhoto, setGooglePhoto] = useState<string | null>(null);
+  const [googleImportedUrl, setGoogleImportedUrl] = useState<string | null>(null);
+  const googlePrefillTried = useRef(false);
   const [city, setCity] = useState('');
   const [namePreFilled, setNamePreFilled] = useState(false);
   const [searchType, setSearchType] = useState<string | null>(null);
@@ -80,6 +82,7 @@ export default function WebFirstProfileWizardScreen() {
   const [moveProblem, setMoveProblem] = useState<string | null>(null);
   const [savedMoveIn, setSavedMoveIn] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const addedPhotoUrl = useRef<string | null>(null);
   const milestoneTimer = useRef<any>(null);
   const didResume = useRef(false);
   const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -100,7 +103,8 @@ export default function WebFirstProfileWizardScreen() {
           fullName: joinNameParts(names.firstName, names.lastName) || u.full_name || '',
           firstName: names.firstName,
           lastName: names.lastName,
-          gender: isGenderFieldValue(g) ? g : undefined,
+          gender: isGenderFieldValue(g) || g === 'self_describe' ? g : undefined,
+          genderSelfDescription: u.gender_self_description || '',
           bio: u.bio || '',
           areas: sanitizeAreas(p.preferred_neighborhoods),
           trains: normTrains(p.preferred_trains),
@@ -144,7 +148,11 @@ export default function WebFirstProfileWizardScreen() {
     switch (id) {
       case 'photo':
         await updateProfile(user.id, { photos: d.photos });
-        await updateUser(user.id, { bio: d.bio.trim() });
+        await updateUser(user.id, {
+          bio: d.bio.trim(),
+          gender: (d.gender ?? null) as any,
+          gender_self_description: d.gender === 'self_describe' ? (d.genderSelfDescription || '').trim() || null : null,
+        } as any);
         if (d.photos[0]) setAvatarUrl(d.photos[0]); // updateProfile keeps users.avatar_url in sync with photos[0]
         return;
       case 'name': {
@@ -200,6 +208,7 @@ export default function WebFirstProfileWizardScreen() {
     setUploading(true); setError(null);
     try {
       const url = await uploadProfilePhoto(user.id, uri, name);
+      addedPhotoUrl.current = url;
       const nextPhotos = draft.photos.length >= MAX_PROFILE_PHOTOS ? draft.photos : [...draft.photos, url];
       setDraft((d) => (d.photos.length >= MAX_PROFILE_PHOTOS ? d : { ...d, photos: [...d.photos, url] }));
       // Persist immediately so navigating away or reloading /profile never loses the uploaded Q1 photo.
@@ -244,10 +253,20 @@ export default function WebFirstProfileWizardScreen() {
   const onUseGoogle = async () => {
     if (!googlePhoto) return;
     // Copied into the user's own profile-photos folder (the Google URL itself is never stored as a gallery photo).
+    const before = draft.photos.length;
     const ok = await addPhotoFromUri(googlePhoto, 'google-photo.jpg');
-    if (ok) setGooglePhoto(null);
-    else setError("Couldn't copy your Google photo. Upload one instead.");
+    if (ok) {
+      setGooglePhoto(null);
+      if (before < MAX_PROFILE_PHOTOS) setGoogleImportedUrl(addedPhotoUrl.current);
+    } else setError("Couldn't copy your Google photo. Upload one instead.");
   };
+  // Prefill the Google photo once when the renter has no photos yet. It stays removable and every field stays editable.
+  useEffect(() => {
+    if (loading || googlePrefillTried.current || !googlePhoto || draft.photos.length > 0) return;
+    googlePrefillTried.current = true;
+    void onUseGoogle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, googlePhoto, draft.photos.length]);
   const onRemove = (url: string) => setDraft((d) => ({ ...d, photos: d.photos.filter((p) => p !== url) }));
 
   const finish = async (target: 'explore' | 'boost') => {
@@ -297,7 +316,7 @@ export default function WebFirstProfileWizardScreen() {
       <FirstProfileWizardView
         index={index} draft={draft} onChange={onChange} onNext={onNext} onBack={onBack} onSkip={onSkip}
         saving={saving} error={error} milestone={milestone}
-        photo={{ uploading, onPick, onRemove, googlePhoto, onUseGoogle }}
+        photo={{ uploading, onPick, onRemove, googlePhoto, onUseGoogle, googleImportedUrl }}
         payoff={{ ...lines, onExplore: () => finish('explore'), onBoost: () => finish('boost'), finishing,
           boostLabel: boostRouteFor(searchType) === 'WebPlaceSeekerOnboarding' ? 'Set your place preferences' : 'Improve my matches' }}
         Img={PrivateRNImage} width={width} reduceMotion={reduceMotion}

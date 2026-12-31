@@ -21,7 +21,7 @@ export const PROTECTED_FIELD_KEYS: readonly string[] = [
   'zodiac', 'zodiac_sign', 'zodiacSign', // derived from birthday
   'preferred_age_min', 'preferred_age_max', 'ageRange', 'age_range_opt_in', 'zodiac_show_opt_in', 'zodiac_count_opt_in',
   // sex / gender / orientation / gender identity
-  'gender', 'sex', 'pronouns', 'gender_identity', 'sexual_orientation', 'orientation',
+  'gender', 'gender_self_description', 'genderSelfDescription', 'sex', 'pronouns', 'gender_identity', 'sexual_orientation', 'orientation',
   'household_gender_preference', 'preferred_tenant_gender', 'genderPref', 'gender_preference',
   // race / color / national origin / ethnicity / language / citizenship
   'race', 'ethnicity', 'color', 'skin_color', 'national_origin', 'nationality', 'citizenship',

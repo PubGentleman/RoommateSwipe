@@ -65,7 +65,7 @@ export function Batch2Heading({ title, lead }: { title: string; lead?: string })
   );
 }
 
-export function Batch2PhotoGrid({ photos, onPick, onRemove, addLabel, max, uploading, Img = RNImage }: {
+export function Batch2PhotoGrid({ photos, onPick, onRemove, addLabel, max, uploading, Img = RNImage, googlePhotoUrl }: {
   photos: string[];
   onPick: () => void;
   onRemove?: (url: string, index: number) => void;
@@ -73,6 +73,8 @@ export function Batch2PhotoGrid({ photos, onPick, onRemove, addLabel, max, uploa
   max: number;
   uploading?: boolean;
   Img?: React.ComponentType<any>;
+  /** Photo copied from the Google account photo; shown with a small "From Google" pill. */
+  googlePhotoUrl?: string | null;
 }) {
   const slots: Array<string | null> = [...photos];
   if (photos.length < max) slots.push(null);
@@ -98,10 +100,13 @@ export function Batch2PhotoGrid({ photos, onPick, onRemove, addLabel, max, uploa
               <View key={url + ':' + i} style={[b2.photo, b2.filled, { flex: 1, aspectRatio: 4 / 5 }]}>
                 <Img source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={'Photo ' + (i + 1)} />
                 {i === 0 ? <View pointerEvents="none" style={b2.badge}><Text style={[b2.badgeText, FONT_SANS]}>Main</Text></View> : null}
+                {googlePhotoUrl && url === googlePhotoUrl ? (
+                  <View pointerEvents="none" style={b2.googlePill} testID="photo-from-google"><Text style={[b2.googlePillText, FONT_SANS]}>From Google</Text></View>
+                ) : null}
                 {onRemove ? (
-                  <Pressable onPress={() => onRemove(url, i)} accessibilityRole="button" accessibilityLabel={'Remove photo ' + (i + 1)} hitSlop={8}
-                    style={b2.remove}>
-                    <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>✕</Text>
+                  <Pressable onPress={() => onRemove(url, i)} accessibilityRole="button" accessibilityLabel={'Remove photo ' + (i + 1)}
+                    style={b2.removeHit}>
+                    <View style={b2.remove}><Text style={{ color: D3B2.ink, fontWeight: '700', fontSize: 14 }}>✕</Text></View>
                   </Pressable>
                 ) : null}
               </View>
@@ -128,6 +133,9 @@ export const b2 = StyleSheet.create({
   filled: { borderStyle: 'solid', borderColor: D3B2.line },
   badge: { position: 'absolute', bottom: 6, left: 6, backgroundColor: D3B2.coral, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   badgeText: { color: D3B2.ink, fontSize: 14, fontWeight: '700' },
-  remove: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  removeHit: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  remove: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3B2.hairline, alignItems: 'center', justifyContent: 'center' },
+  googlePill: { position: 'absolute', bottom: 6, right: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: D3B2.hairline, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999 },
+  googlePillText: { color: D3B2.ink, fontSize: 11, fontWeight: '600' },
   error: { color: D3B2.link, fontSize: 14, fontWeight: '600' },
 });
