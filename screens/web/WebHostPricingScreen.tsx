@@ -9,6 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import { H2, Sub, WebPage, Button } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
+import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import WebPricingScreen from './marketing/WebPricingScreen';
 import { PublicBatch3Shell } from './marketing/_publicBatch3Shell';
 import { SuperMessagePlanChart } from '../../components/superMessage/SuperMessagePlanChart';
@@ -91,7 +92,13 @@ function HostPricingRedesign() {
   if (currentPlanId === undefined) {
     return <PublicBatch3Shell active="WebPricing"><View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color="#111111" /></View></PublicBatch3Shell>;
   }
-  return <WebPricingScreen initialTab="hosts" hostContext={{ accountType, currentPlanId }} />;
+  return <WebPricingScreen initialTab={!!user && isHostSide(resolveAppRole(user as any)) ? 'hosts' : 'renters'} hostContext={!!user && isHostSide(resolveAppRole(user as any)) ? { accountType, currentPlanId } : undefined} />;
+}
+
+export function SignedInWebPricingScreen() {
+  const { user } = useAuth();
+  if (user && isHostSide(resolveAppRole(user as any))) return <HostPricingRedesign />;
+  return <WebPricingScreen initialTab="renters" />;
 }
 
 function HostPricingManagementScreen() {

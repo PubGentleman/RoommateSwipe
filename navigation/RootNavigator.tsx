@@ -187,7 +187,7 @@ import WebPropertyReviewsScreen from '../screens/web/WebPropertyReviewsScreen';
 import OfferRedeemRedirectScreen from '../screens/shared/OfferRedeemRedirectScreen';
 import WebRenterProfileDetailScreenImpl from '../screens/web/WebRenterProfileDetailScreen';
 import WebRoommateDetailScreen from '../screens/web/WebRoommateDetailScreen';
-import WebHostPricingScreen from '../screens/web/WebHostPricingScreen';
+import WebHostPricingScreen, { SignedInWebPricingScreen } from '../screens/web/WebHostPricingScreen';
 import WebHostSubscriptionScreen from '../screens/web/WebHostSubscriptionScreen';
 import WebCompatibilityMatrixScreen from '../screens/web/WebCompatibilityMatrixScreen';
 import WebSavedListingsScreen from '../screens/web/WebSavedListingsScreen';
@@ -976,6 +976,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebProfile" component={WebProfileScreen} />
             <Stack.Screen name="WebMessages" component={WebMessagesScreen} />
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
+            {Platform.OS === 'web' ? <Stack.Screen name="WebPricing" component={SignedInWebPricingScreen} /> : null}
             <Stack.Screen name="WebFAQ" component={WebFAQScreen} />
             <Stack.Screen name="WebContact" component={WebContactScreen} />
             <Stack.Screen name="WebCityAreas" component={WebCityAreasScreen} />
