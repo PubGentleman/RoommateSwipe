@@ -150,7 +150,7 @@ export default function WebPiReplacementVoteScreen() {
         {candidates.map((c) => {
           const needed = voterCount || 0;
           const meta = [
-            c.compatibility != null ? Math.round(c.compatibility) + '% group compatibility' : null,
+            c.compatibility != null ? Math.round(c.compatibility) + '% match' : null,
             c.moveIn ? c.moveIn + ' move-in' : null,
           ].filter(Boolean).join(' · ');
           const chips = [
