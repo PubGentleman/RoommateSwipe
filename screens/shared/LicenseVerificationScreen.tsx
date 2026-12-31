@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { useTheme as useOriginalTheme } from '@/hooks/useTheme';
-import { B8, DISPLAY, BODY } from '../../components/batch8/b8ui';
+import { B8, DISPLAY, BODY } from '../../components/batch8/b8primitives';
 import type { ThemeColors } from '@/constants/theme';
 import { a11yState } from '../../utils/a11y';
 import { LICENSE_TYPES, type LicenseClaim, type LicenseType, type StoredLicense } from '../../supabase/functions/_shared/license/types.ts';

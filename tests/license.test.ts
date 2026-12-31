@@ -1,3 +1,5 @@
+import { vi as batch8Vi } from 'vitest';
+batch8Vi.mock('@expo/vector-icons', () => import('./mocks/vectorIcons'));
 /** License verification: NY DOS open-data provider against fake fixtures (no network), signup + nightly rules, gating. */
 import { describe, it, expect } from 'vitest';
 import { fixtureFetch, FIXTURE_NOW, FIXTURE_RECORDS } from './fixtures/license/nyFixtures';
