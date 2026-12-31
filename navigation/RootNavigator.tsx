@@ -9,7 +9,7 @@ import { consumePendingNativeDeepLink, getNativeDeepLinkNavigationArgs, peekPend
 import { navigationRef } from './navigationRef';
 import { NewPasswordScreen } from '../screens/auth/NewPasswordScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
-import { PlanSelectionScreen } from '../screens/shared/PlanSelectionScreen';
+import { OnboardingPlanB8Screen as PlanSelectionScreen } from '../screens/shared/OnboardingPlanB8Screen';
 import { HostTypeSelectScreen } from '../screens/host/onboarding/HostTypeSelectScreen';
 import { hostRoleAlreadyChosen } from '../utils/signupHostRoles';
 import { HostCompanySetupScreen } from '../screens/host/onboarding/HostCompanySetupScreen';
