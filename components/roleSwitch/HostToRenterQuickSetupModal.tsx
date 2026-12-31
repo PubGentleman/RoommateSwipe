@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { B1, D3Button, D3Card, D3ErrorBanner, focusRingWeb } from '../d3/batch1Tokens';
 import { setMyHostSetup } from '../../services/accountSetupService';
 import { QuickSetupPrefsFields, NYC_QUICK_AREAS, type QuickSetupPrefsValue } from './QuickSetupPrefsFields';
@@ -37,6 +38,9 @@ export function HostToRenterQuickSetupModal({
   onClose: () => void;
   onCompleted: () => Promise<void> | void;
 }) {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const desktop = Platform.OS === 'web' && width >= 1024;
   const [step, setStep] = useState<1 | 2>(1);
   const [prefs, setPrefs] = useState<QuickSetupPrefsValue>({
     budgetMin: '1200',
@@ -108,10 +112,28 @@ export function HostToRenterQuickSetupModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={saving ? undefined : onClose}>
-      <View style={s.backdrop}>
-        <ScrollView contentContainerStyle={s.scrollWrap} keyboardShouldPersistTaps="handled">
-          <D3Card style={s.sheet} testID="host-to-renter-quick-setup">
+    <Modal visible={visible} transparent animationType={desktop ? 'fade' : 'slide'} onRequestClose={saving ? undefined : onClose}>
+      <KeyboardAvoidingView
+        style={[s.backdrop, desktop ? s.desktopBackdrop : s.mobileBackdrop]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        enabled={!desktop}
+      >
+        <D3Card
+          style={StyleSheet.flatten<ViewStyle>([
+            s.sheet,
+            desktop
+              ? s.desktopSheet
+              : { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+          ])}
+          testID="host-to-renter-quick-setup"
+        >
+          <ScrollView
+            key={step}
+            style={s.body}
+            contentContainerStyle={s.bodyContent}
+            keyboardShouldPersistTaps="handled"
+            testID="quick-setup-scroll"
+          >
             <View style={s.headerRow}>
               <Text style={s.stepBadge}>Step {step} of 2</Text>
               <Pressable onPress={saving ? undefined : onClose} accessibilityRole="button" accessibilityLabel="Cancel" style={s.cancelBtn}>
@@ -134,8 +156,6 @@ export function HostToRenterQuickSetupModal({
                 </View>
 
                 <QuickSetupPrefsFields step={1} value={prefs} onChange={setPrefs} flexible={flexible} onFlexibleChange={setFlexible} />
-
-                <D3Button label="Continue →" onPress={handleContinue} testID="quick-setup-continue" style={{ minHeight: 48 }} />
               </View>
             ) : (
               <View style={{ gap: 16 }}>
@@ -145,22 +165,46 @@ export function HostToRenterQuickSetupModal({
                 </View>
 
                 <QuickSetupPrefsFields step={2} value={prefs} onChange={setPrefs} flexible={flexible} onFlexibleChange={setFlexible} disabled={saving} />
-
-                <View style={s.footerActions}>
-                  <D3Button label="← Back" variant="outline" onPress={() => setStep(1)} disabled={saving} />
-                  <D3Button
-                    label={saving ? 'Saving…' : 'Browse NYC places'}
-                    onPress={handleFinish}
-                    busy={saving}
-                    testID="quick-setup-finish"
-                    style={{ flex: 1, minHeight: 48 }}
-                  />
-                </View>
               </View>
             )}
-          </D3Card>
-        </ScrollView>
-      </View>
+          </ScrollView>
+
+          <View
+            style={[s.footerActions, { paddingBottom: desktop ? 20 : 16 + insets.bottom, paddingHorizontal: desktop ? 20 : 16 }]}
+            testID="quick-setup-footer"
+          >
+            {step === 1 ? (
+              <D3Button
+                label="Next"
+                onPress={handleContinue}
+                testID="quick-setup-continue"
+                style={{ flex: 1, minHeight: 48, paddingHorizontal: 8 }}
+                textStyle={s.singleLine}
+              />
+            ) : (
+              <>
+                <D3Button
+                  label="Back"
+                  variant="outline"
+                  onPress={() => { setError(null); setStep(1); }}
+                  disabled={saving}
+                  testID="quick-setup-back"
+                  style={{ minHeight: 48, paddingHorizontal: 16 }}
+                  textStyle={s.singleLine}
+                />
+                <D3Button
+                  label="Browse places"
+                  onPress={handleFinish}
+                  busy={saving}
+                  testID="quick-setup-finish"
+                  style={{ flex: 1, minHeight: 48, paddingHorizontal: 8 }}
+                  textStyle={s.singleLine}
+                />
+              </>
+            )}
+          </View>
+        </D3Card>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -169,17 +213,35 @@ const s = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(17, 17, 17, 0.44)',
-    justifyContent: 'center',
-    padding: 16,
   },
-  scrollWrap: {
-    flexGrow: 1,
+  desktopBackdrop: {
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 16,
+  },
+  mobileBackdrop: {
+    justifyContent: 'flex-end',
+    paddingTop: 24,
   },
   sheet: {
     width: '100%',
+    maxHeight: '100%',
+    flexShrink: 1,
+    minHeight: 0,
+    padding: 0,
+    overflow: 'hidden',
+  },
+  desktopSheet: {
+    width: 480,
     maxWidth: 480,
+  },
+  body: {
+    flexGrow: 0,
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  bodyContent: {
+    padding: 20,
     gap: 16,
   },
   headerRow: {
@@ -272,7 +334,15 @@ const s = StyleSheet.create({
   },
   footerActions: {
     flexDirection: 'row',
+    flexShrink: 0,
     gap: 12,
     alignItems: 'center',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: B1.hairline,
+    backgroundColor: B1.card,
+  },
+  singleLine: {
+    ...(Platform.OS === 'web' ? { whiteSpace: 'nowrap' } as any : {}),
   },
 });
