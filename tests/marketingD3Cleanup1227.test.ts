@@ -174,6 +174,6 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
   });
 
   it('pricing hero shows the Coming soon pill', () => {
-    expect(read('screens/web/marketing/WebPricingScreen.tsx')).toContain('Coming soon · Free during beta');
+    expect(read('screens/web/marketing/WebPricingScreen.tsx')).toContain('Free during beta · Coming soon');
   });
 });

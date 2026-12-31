@@ -1,3 +1,7 @@
+import { B3, B3Pill } from './_batch3';
+import { useAuth } from '../../../contexts/AuthContext';
+import { isHostSide, resolveAppRole } from '../../../utils/roleAccess';
+import { SUPER_MESSAGE_COPY } from '../../../constants/superMessageCopy';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -19,12 +23,16 @@ function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVa
     <View style={{ position: 'relative' as any, flexGrow: 1 }}>
       {popular ? (
         <View style={{ position: 'absolute' as any, top: -14, left: 20, backgroundColor: M.primaryLight, borderWidth: 1, borderColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
-          <Text style={[{ color: M.primaryText, fontSize: 14, fontWeight: '700' }, FONT_BODY]}>Most popular</Text>
+          <Text numberOfLines={1} style={[{ color: M.primaryText, fontSize: 14, fontWeight: '700' }, FONT_BODY]}>Most popular</Text>
         </View>
       ) : null}
       <Card style={[{ flexGrow: 1 }, popular ? { borderColor: M.primary, borderWidth: 2 } : null]}>
         <H3>{title}</H3>
-        <Text style={[{ color: M.ink2, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }, FONT_BODY]}>{sub}</Text>
+        {sub === 'Free during beta · Coming soon' ? (
+          <B3Pill label={sub} tone="tint" wrap style={{ marginTop: 6, marginBottom: 14 }} />
+        ) : (
+          <Text numberOfLines={1} style={[{ color: M.ink2, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }, FONT_BODY]}>{sub}</Text>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: footnote ? 4 : 18, flexWrap: 'wrap' }}>
           <Text style={[{ fontSize: 32, fontWeight: '800', color: accent }, FONT_DISPLAY]}>{price}</Text>
           {period ? <Text style={[{ color: M.ink3, fontSize: 14 }, FONT_BODY]}>{period}</Text> : null}
@@ -87,7 +95,7 @@ function planFeatures(d: PlanDef): PlanFeat[] {
   const out: PlanFeat[] = [];
   if (d.accountType !== 'renter') {
     out.push({ txt: n(d.listings, 'active listing', 'active listings'), ok: true });
-    if (d.claimsPerMonth !== 0) out.push({ txt: `${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`, ok: true });
+    if (d.claimsPerMonth !== 0 && !(d.id === 'host_business' && d.features.some((f) => f.includes('claims a month')))) out.push({ txt: `${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`, ok: true });
     if (d.seats > 1 || d.seats === -1) out.push({ txt: n(d.seats, 'seat', 'seats'), ok: true });
   }
   for (const f of d.features) {
@@ -155,6 +163,10 @@ export default function WebPricingScreen() {
   const navigation = useNavigation<any>();
   const go = (k: string) => { try { navigation.navigate(k); } catch {} };
   const [annual, setAnnual] = useState(false);
+  const { user } = useAuth();
+  const defaultTab = !!user && isHostSide(resolveAppRole(user as any)) ? 'hosts' : 'renters';
+  const [selectedTab, setSelectedTab] = useState<'renters' | 'hosts' | null>(null);
+  const tab = selectedTab ?? defaultTab;
 
   return (
     <MarketingShell active="WebPricing">
@@ -163,9 +175,10 @@ export default function WebPricingScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Eyebrow>Pricing</Eyebrow>
             <View testID="pricing-beta-pill" style={{ backgroundColor: M.amber, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-              <Text style={[{ fontSize: 14, fontWeight: '700', color: M.ink }, FONT_BODY]}>Coming soon · Free during beta</Text>
+              <Text numberOfLines={1} style={[{ fontSize: 14, fontWeight: '700', color: M.ink }, FONT_BODY]}>Free during beta · Coming soon</Text>
             </View>
           </View>
+          <Text testID="pricing-beta-notice" style={[{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: B3.ink, marginTop: 14, textAlign: 'center' }, FONT_BODY]}>{SUPER_MESSAGE_COPY.betaLabel}</Text>
           <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
           <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
             Paid subscriptions, boosts, and Super message packs are turned off during beta. When enabled, plans are flat monthly fees. Nothing is priced per match, per renter, per lease, or per placement.
@@ -175,9 +188,19 @@ export default function WebPricingScreen() {
             <CycleOption label="Annual" selected={annual} onPress={() => setAnnual(true)} />
           </View>
           <Text style={[{ color: M.ink3, fontSize: 14, marginTop: 12, textAlign: 'center' }, FONT_BODY]}>Annual plans: 2 months free (10 × monthly)</Text>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'center', gap: 4, marginTop: 20 }}>
+            {(['renters', 'hosts'] as const).map((t) => (
+              <Pressable key={t} testID={'pricing-tab-' + t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}
+                onPress={() => setSelectedTab(t)}
+                style={{ height: 40, paddingHorizontal: 20, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === t ? B3.surface : B3.segBg }}>
+                <Text numberOfLines={1} style={[{ fontSize: 15, fontWeight: '700', color: tab === t ? B3.ink : B3.ink2 }, FONT_BODY]}>{t === 'renters' ? 'Renters' : 'Hosts'}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       </Section>
 
+      {tab === 'renters' ? (<>
       <Section bg={M.bg2} style={{ paddingTop: 0 }}>
         <View style={{ alignItems: 'center', marginBottom: 36 }}>
           <H2>Renters</H2>
@@ -199,6 +222,8 @@ export default function WebPricingScreen() {
         </Text>
       </Section>
 
+      </>) : null}
+      {tab === 'hosts' ? (<>
       <PlanGroup title="Hosts & landlords" lead="For people who own or manage the property they list." type="host" annual={annual} onCta={() => go('WebSignUp')} />
       <Section bg={M.bg2}>
         <View style={{ alignItems: 'center', marginBottom: 28 }}>
@@ -220,6 +245,7 @@ export default function WebPricingScreen() {
         </View>
       </Section>
 
+      </>) : null}
       <Section bg={M.bg} pad={40}>
         <Text style={[{ fontSize: 14, lineHeight: 21, color: M.ink3, textAlign: 'center', maxWidth: 720, marginHorizontal: 'auto' as any }, FONT_BODY]}>
           Optional extras (listing boosts, fixed-price top-ups) are priced separately and are never tied to a match, lease or rental. Prices shown are for the preview and may change. No plan includes a "verified" badge: ID checks are optional and identity only. {BADGE_DISCLAIMER}

@@ -1,3 +1,6 @@
+import { parseNativeDeepLink } from '../utils/nativeDeepLink';
+import { Linking } from 'react-native';
+import NativeGroupInviteAcceptScreen from '../screens/renter/GroupInviteAcceptScreen';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
@@ -228,6 +231,7 @@ export type RootStackParamList = {
   WebTermsOfService: undefined;
   WebFairHousing: undefined;
   WebCityAreas: undefined;
+  WebPricing: undefined;
   WebCityArea: { slug: string };
   CityAreas: undefined;
   HelpFaq: undefined;
@@ -279,6 +283,25 @@ const LegacyWebApplicationsRedirect: React.ComponentType<any> = () => {
   return <WebHostInquiriesScreen />;
 };
 
+function NativeWelcomeWithInvite(props: any) {
+  const { navigation } = props;
+  useEffect(() => {
+    let alive = true;
+    const open = (code: string | null | undefined) => {
+      if (alive && code) navigation.navigate('GroupInviteAccept', { inviteCode: code });
+    };
+    const first = setTimeout(() => {
+      AsyncStorage.getItem('pending_invite_code').then(open).catch(() => {});
+    }, 300);
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      const target = parseNativeDeepLink(url);
+      if (target?.kind === 'group_invite') open(target.code);
+    });
+    return () => { alive = false; clearTimeout(first); sub.remove(); };
+  }, [navigation]);
+  return <WelcomeHeroScreen {...props} />;
+}
+
 const signedOutScreen = (name: string, C: React.ComponentType<any>): React.ComponentType<any> =>
   isSignedOutPublicRoute(name) ? C : WebSignedOutGateScreen;
 
@@ -293,6 +316,26 @@ function MainScreen() {
       setStableRoute(route);
     }
   }, [activeMode, user?.role, user?.hostType]);
+
+  // Open the invited group right after sign-in instead of waiting for the user to visit Groups.
+  useEffect(() => {
+    if (!user?.id || Platform.OS === 'web' || route !== 'RenterTabs' || stableRoute !== 'RenterTabs') return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const raw = await AsyncStorage.getItem('rhome.group_invite_auto_join');
+        if (!raw || !active) return;
+        const pending = JSON.parse(raw) as { code?: string; at?: number };
+        if (!pending?.code || !pending.at || Date.now() - pending.at >= 24 * 60 * 60 * 1000) {
+          await AsyncStorage.removeItem('rhome.group_invite_auto_join');
+          return;
+        }
+        if (!active) return;
+        navigation.navigate('Main', { screen: 'Groups', params: { screen: 'GroupInviteAccept', params: { inviteCode: pending.code }, initial: false } });
+      } catch { /* The existing Groups handoff remains available. */ }
+    }, 300);
+    return () => { active = false; clearTimeout(timer); };
+  }, [user?.id, route, stableRoute]);
 
   const isDesktopWebHost = Platform.OS === 'web'
     && stableRoute === 'HostTabs'
@@ -768,7 +811,8 @@ const RootNavigatorInner = () => {
           </>
         ) : null}
         {/* Option H1 (Dec 27 2026): native signed-out users land on the H1 welcome hero before Login. */}
-        {Platform.OS !== 'web' ? <Stack.Screen name="WelcomeHero" component={WelcomeHeroScreen} /> : null}
+        {Platform.OS !== 'web' ? <Stack.Screen name="WelcomeHero" component={NativeWelcomeWithInvite} /> : null}
+        {Platform.OS !== 'web' ? <Stack.Screen name={"GroupInviteAccept" as any} component={NativeGroupInviteAcceptScreen} /> : null}
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} options={nativeLegalScreenOptions('Terms of Service')} />
         <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} options={nativeLegalScreenOptions('Privacy Policy')} />
@@ -979,6 +1023,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebProfile" component={WebProfileScreen} />
             <Stack.Screen name="WebMessages" component={WebMessagesScreen} />
             <Stack.Screen name="WebSettings" component={WebSettingsScreen} />
+            {Platform.OS === 'web' ? <Stack.Screen name="WebPricing" component={WebPricingScreen} /> : null}
             <Stack.Screen name="WebFAQ" component={WebFAQScreen} />
             <Stack.Screen name="WebContact" component={WebContactScreen} />
             <Stack.Screen name="WebCityAreas" component={WebCityAreasScreen} />
