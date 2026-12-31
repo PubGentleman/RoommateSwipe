@@ -211,6 +211,7 @@ const st = StyleSheet.create({
     borderColor: 'transparent',
   },
   pickerOptionActive: { backgroundColor: HOST_D3.tint, borderColor: HOST_D3.coral },
+  modalTitle: { fontFamily: heading, fontSize: 19, fontWeight: '800', color: HOST_D3.ink, marginBottom: 8 },
   pickerTitle: { fontSize: 15, fontWeight: '700', color: HOST_D3.ink },
   pickerMeta: { fontSize: 14, color: HOST_D3.secondary },
   pageHeader: { width: '100%', paddingTop: 24, marginBottom: 16 },
