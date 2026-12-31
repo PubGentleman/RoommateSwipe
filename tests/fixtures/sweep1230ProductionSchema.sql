@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS public.matches (id uuid PRIMARY KEY DEFAULT gen_rando
 CREATE TABLE IF NOT EXISTS public.preformed_groups (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
 CREATE TABLE IF NOT EXISTS public.listing_rooms (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
 
+DROP TABLE IF EXISTS public.app_feature_flags, public.group_members, public.groups, public.notifications, public.super_message_credit_balances, public.super_message_credit_ledger, public.super_messages, public.host_subscriptions, public.subscriptions CASCADE;
 DROP TABLE IF EXISTS public.users, public.listings, public.blocked_users, public.interest_cards, public.listing_room_interests, public.listing_interactions, public.listing_analytics_events, public.host_tour_availability, public.apartment_inquiries CASCADE;
 
 CREATE OR REPLACE FUNCTION public.ideal_renter_prefs_valid(p jsonb)
@@ -460,8 +461,459 @@ AS $function$
 $function$
 ;
 
+
+-- Added for public.send_super_message and its weekly allowance helper, from production on Dec 30, 2026.
+CREATE TABLE public.app_feature_flags (
+  "key" text NOT NULL,
+  "category" text NOT NULL,
+  "value_type" text NOT NULL,
+  "value" jsonb NOT NULL,
+  "label" text NOT NULL,
+  "description" text DEFAULT ''::text NOT NULL,
+  "high_risk" boolean DEFAULT false NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "updated_by" uuid,
+  CONSTRAINT "app_feature_flags_category_check" CHECK ((category = ANY (ARRAY['kill_switch'::text, 'monetization'::text, 'beta_rule'::text, 'ui_banner'::text]))),
+  CONSTRAINT "app_feature_flags_pkey" PRIMARY KEY (key),
+  CONSTRAINT "app_feature_flags_value_type_check" CHECK ((value_type = ANY (ARRAY['boolean'::text, 'integer'::text, 'text'::text, 'json'::text])))
+);
+
+CREATE TABLE public.group_members (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "group_id" uuid NOT NULL,
+  "user_id" uuid NOT NULL,
+  "role" text DEFAULT 'member'::text,
+  "status" text DEFAULT 'active'::text,
+  "joined_at" timestamp with time zone DEFAULT now(),
+  "is_couple" boolean DEFAULT false,
+  "partner_user_id" uuid,
+  "is_host" boolean DEFAULT false,
+  "muted" boolean DEFAULT false,
+  "nickname" text,
+  "last_read_message_id" uuid,
+  CONSTRAINT "group_members_group_id_user_id_key" UNIQUE (group_id, user_id),
+  CONSTRAINT "group_members_pkey" PRIMARY KEY (id),
+  CONSTRAINT "group_members_role_check" CHECK ((role = ANY (ARRAY['admin'::text, 'member'::text]))),
+  CONSTRAINT "group_members_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'pending'::text, 'left'::text])))
+);
+
+CREATE TABLE public.groups (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "name" text NOT NULL,
+  "description" text,
+  "city" text,
+  "state" text,
+  "max_members" integer DEFAULT 4,
+  "budget_min" integer,
+  "budget_max" integer,
+  "move_in_date" date,
+  "photo_url" text,
+  "created_by" uuid NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now(),
+  "updated_at" timestamp with time zone DEFAULT now(),
+  "apartment_price" integer,
+  "bedrooms" integer,
+  "pi_auto_group_id" uuid,
+  "is_discoverable" boolean DEFAULT false,
+  "host_type" text DEFAULT 'individual'::text,
+  "created_by_agent" uuid,
+  "agent_assembled" boolean DEFAULT false,
+  "target_listing_id" uuid,
+  "group_status" text DEFAULT 'assembling'::text,
+  "status" text GENERATED ALWAYS AS (group_status) STORED,
+  "type" text,
+  "listing_id" uuid,
+  "host_id" uuid,
+  "listing_address" text,
+  "is_archived" boolean DEFAULT false,
+  "inquiry_status" text,
+  "address_revealed" boolean DEFAULT false,
+  "settings" jsonb,
+  "is_visible_to_hosts" boolean DEFAULT true NOT NULL,
+  "source_group_id" uuid,
+  CONSTRAINT "groups_description_len" CHECK (((description IS NULL) OR (char_length(description) <= 500))),
+  CONSTRAINT "groups_host_type_check" CHECK ((host_type = ANY (ARRAY['individual'::text, 'landlord'::text, 'company'::text, 'agent'::text]))),
+  CONSTRAINT "groups_name_len" CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 100))),
+  CONSTRAINT "groups_pkey" PRIMARY KEY (id)
+);
+
+CREATE TABLE public.notifications (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "user_id" uuid NOT NULL,
+  "type" text NOT NULL,
+  "title" text NOT NULL,
+  "body" text,
+  "data" jsonb,
+  "read" boolean DEFAULT false,
+  "created_at" timestamp with time zone DEFAULT now(),
+  CONSTRAINT "notifications_pkey" PRIMARY KEY (id)
+);
+
+CREATE TABLE public.super_message_credit_balances (
+  "user_id" uuid NOT NULL,
+  "pack_credits" integer DEFAULT 0 NOT NULL,
+  "weekly_used" integer DEFAULT 0 NOT NULL,
+  "weekly_period_start" timestamp with time zone DEFAULT (date_trunc('week'::text, (now() AT TIME ZONE 'America/New_York'::text)) AT TIME ZONE 'America/New_York'::text) NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "super_message_credit_balances_pack_credits_check" CHECK ((pack_credits >= 0)),
+  CONSTRAINT "super_message_credit_balances_pkey" PRIMARY KEY (user_id),
+  CONSTRAINT "super_message_credit_balances_weekly_used_check" CHECK ((weekly_used >= 0))
+);
+
+CREATE TABLE public.super_message_credit_ledger (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "user_id" uuid NOT NULL,
+  "delta" integer NOT NULL,
+  "bucket" text NOT NULL,
+  "reason" text NOT NULL,
+  "super_message_id" uuid,
+  "pack_id" text,
+  "amount_cents" integer,
+  "provider" text,
+  "idempotency_key" text,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "super_message_credit_ledger_bucket_check" CHECK ((bucket = ANY (ARRAY['weekly'::text, 'pack'::text, 'free_beta'::text]))),
+  CONSTRAINT "super_message_credit_ledger_idempotency_key_key" UNIQUE (idempotency_key),
+  CONSTRAINT "super_message_credit_ledger_pkey" PRIMARY KEY (id),
+  CONSTRAINT "super_message_credit_ledger_provider_check" CHECK (((provider IS NULL) OR (provider = ANY (ARRAY['stripe'::text, 'apple'::text, 'google'::text, 'revenuecat'::text, 'system'::text])))),
+  CONSTRAINT "super_message_credit_ledger_reason_check" CHECK ((reason = ANY (ARRAY['send'::text, 'return'::text, 'pack_purchase'::text, 'migration'::text, 'admin_adjustment'::text])))
+);
+
+CREATE TABLE public.super_messages (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "sender_id" uuid NOT NULL,
+  "recipient_user_id" uuid,
+  "recipient_group_id" uuid,
+  "listing_id" uuid,
+  "note" text DEFAULT ''::text NOT NULL,
+  "status" text DEFAULT 'delivered'::text NOT NULL,
+  "credit_source" text,
+  "credit_returned" boolean DEFAULT false NOT NULL,
+  "match_id" uuid,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "delivered_at" timestamp with time zone,
+  "responded_at" timestamp with time zone,
+  CONSTRAINT "super_messages_credit_source_check" CHECK ((credit_source = ANY (ARRAY['free_beta'::text, 'weekly'::text, 'pack'::text]))),
+  CONSTRAINT "super_messages_no_self" CHECK (((recipient_user_id IS NULL) OR (sender_id <> recipient_user_id))),
+  CONSTRAINT "super_messages_note_len" CHECK ((char_length(note) <= 300)),
+  CONSTRAINT "super_messages_one_recipient" CHECK ((((recipient_user_id IS NOT NULL) AND (recipient_group_id IS NULL)) OR ((recipient_user_id IS NULL) AND (recipient_group_id IS NOT NULL)))),
+  CONSTRAINT "super_messages_pkey" PRIMARY KEY (id),
+  CONSTRAINT "super_messages_status_check" CHECK ((status = ANY (ARRAY['sent'::text, 'delivered'::text, 'undelivered'::text, 'replied'::text, 'ignored'::text])))
+);
+
+CREATE TABLE public.host_subscriptions (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "user_id" uuid NOT NULL,
+  "plan" text,
+  "status" text DEFAULT 'active'::text,
+  "provider" text DEFAULT 'revenuecat'::text,
+  "expires_at" timestamp with time zone,
+  "boost_credits" jsonb DEFAULT '{"quick": 0, "extended": 0, "standard": 0}'::jsonb,
+  "created_at" timestamp with time zone DEFAULT now(),
+  "updated_at" timestamp with time zone DEFAULT now(),
+  CONSTRAINT "host_subscriptions_pkey" PRIMARY KEY (id),
+  CONSTRAINT "host_subscriptions_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'expired'::text, 'cancelled'::text, 'trialing'::text]))),
+  CONSTRAINT "host_subscriptions_user_id_key" UNIQUE (user_id)
+);
+
+CREATE TABLE public.subscriptions (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "user_id" uuid NOT NULL,
+  "plan" text DEFAULT 'basic'::text,
+  "billing_cycle" text,
+  "stripe_customer_id" text,
+  "stripe_subscription_id" text,
+  "status" text DEFAULT 'active'::text,
+  "current_period_end" timestamp with time zone,
+  "cancel_at_period_end" boolean DEFAULT false,
+  "created_at" timestamp with time zone DEFAULT now(),
+  "updated_at" timestamp with time zone DEFAULT now(),
+  CONSTRAINT "subscriptions_billing_cycle_check" CHECK ((billing_cycle = ANY (ARRAY['monthly'::text, '3month'::text, 'annual'::text]))),
+  CONSTRAINT "subscriptions_pkey" PRIMARY KEY (id),
+  CONSTRAINT "subscriptions_plan_check" CHECK ((plan = ANY (ARRAY['basic'::text, 'plus'::text, 'elite'::text, 'starter'::text, 'pro'::text, 'business'::text]))),
+  CONSTRAINT "subscriptions_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'cancelled'::text, 'cancelling'::text, 'past_due'::text, 'trialing'::text]))),
+  CONSTRAINT "subscriptions_user_id_key" UNIQUE (user_id)
+);
+
+-- Stub for a foreign-key target not read by send_super_message.
+CREATE TABLE IF NOT EXISTS public.pi_auto_groups (id uuid PRIMARY KEY);
+ALTER TABLE public.group_members ADD CONSTRAINT "group_members_group_id_fkey" FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE;
+ALTER TABLE public.group_members ADD CONSTRAINT "group_members_partner_user_id_fkey" FOREIGN KEY (partner_user_id) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE public.group_members ADD CONSTRAINT "group_members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.groups ADD CONSTRAINT "groups_created_by_agent_fkey" FOREIGN KEY (created_by_agent) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE public.groups ADD CONSTRAINT "groups_created_by_fkey" FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.groups ADD CONSTRAINT "groups_listing_id_fkey" FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE SET NULL;
+ALTER TABLE public.groups ADD CONSTRAINT "groups_pi_auto_group_id_fkey" FOREIGN KEY (pi_auto_group_id) REFERENCES pi_auto_groups(id) ON DELETE SET NULL;
+ALTER TABLE public.groups ADD CONSTRAINT "groups_source_group_id_fkey" FOREIGN KEY (source_group_id) REFERENCES groups(id) ON DELETE SET NULL;
+ALTER TABLE public.groups ADD CONSTRAINT "groups_target_listing_id_fkey" FOREIGN KEY (target_listing_id) REFERENCES listings(id) ON DELETE SET NULL;
+ALTER TABLE public.notifications ADD CONSTRAINT "notifications_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.super_message_credit_balances ADD CONSTRAINT "super_message_credit_balances_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.super_message_credit_ledger ADD CONSTRAINT "super_message_credit_ledger_super_message_id_fkey" FOREIGN KEY (super_message_id) REFERENCES super_messages(id) ON DELETE SET NULL;
+ALTER TABLE public.super_message_credit_ledger ADD CONSTRAINT "super_message_credit_ledger_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.super_messages ADD CONSTRAINT "super_messages_listing_id_fkey" FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE SET NULL;
+ALTER TABLE public.super_messages ADD CONSTRAINT "super_messages_match_id_fkey" FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE SET NULL;
+ALTER TABLE public.super_messages ADD CONSTRAINT "super_messages_recipient_group_id_fkey" FOREIGN KEY (recipient_group_id) REFERENCES groups(id) ON DELETE CASCADE;
+ALTER TABLE public.super_messages ADD CONSTRAINT "super_messages_recipient_user_id_fkey" FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.super_messages ADD CONSTRAINT "super_messages_sender_id_fkey" FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.host_subscriptions ADD CONSTRAINT "host_subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE public.subscriptions ADD CONSTRAINT "subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+CREATE OR REPLACE FUNCTION public._validate_super_message_note(p_note text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_note text := coalesce(p_note, '');
+BEGIN
+  IF char_length(v_note) > 300 THEN
+    RETURN 'Keep your note to 300 characters or fewer.';
+  END IF;
+
+  IF btrim(v_note) = '' THEN
+    RETURN NULL;
+  END IF;
+
+  -- Block URLs / links
+  IF v_note ~* '(https?://|www\.|[a-z0-9-]+\.(com|net|org|io|co|me|app|gg|ly|link|info|biz)(/|\y))' THEN
+    RETURN 'Remove links from your message before sending.';
+  END IF;
+
+  -- Block email addresses
+  IF v_note ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}' THEN
+    RETURN 'Remove email addresses from your message before sending.';
+  END IF;
+
+  -- Block phone numbers (7+ digits with optional separators)
+  IF v_note ~ '([+]?1[[:space:].-]?)?([(]?[0-9]{3}[)]?[[:space:].-]?[0-9]{3}[[:space:].-]?[0-9]{4}|[0-9]{3}[[:space:].-][0-9]{4})' THEN
+    RETURN 'Remove phone numbers from your message before sending.';
+  END IF;
+
+  -- Block payment requests
+  IF v_note ~* '\y(venmo|cash[[:space:]]*app|cashapp|zelle|paypal|wire[[:space:]]+transfer|crypto|bitcoin|send[[:space:]]+deposit|pay[[:space:]]+me[[:space:]]+directly)\y' THEN
+    RETURN 'Payment requests are not allowed in Super messages.';
+  END IF;
+
+  -- Fair Housing discriminatory-language check (exclusionary phrasing targeting protected traits)
+  IF v_note ~* '\y(no[[:space:]]+(kids|children|families|babies|vouchers|section[[:space:]]*8|hud|assistance|service[[:space:]]+animals|wheelchairs|disabled|blacks|whites|hispanics|latinos|asians|jews|muslims|christians|immigrants|men|women|males|females|seniors|elderly)|only[[:space:]]+(christian|muslim|jewish|white|black|asian|male|female|men|women|young|single|students|professionals)|must[[:space:]]+be[[:space:]]+(christian|muslim|jewish|white|black|asian|young|under[[:space:]]+[0-9]+|over[[:space:]]+[0-9]+|female|male|married|single)|voucher[[:space:]]+not[[:space:]]+accepted|prefer[[:space:]]+(christian|muslim|jewish|white|black|asian|female|male|young))\y' THEN
+    RETURN 'Messages that exclude people because of a protected trait are not allowed.';
+  END IF;
+
+  RETURN NULL;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public._super_message_weekly_allowance(p_user_id uuid)
+ RETURNS TABLE(plan_id text, user_role text, weekly_allowance integer)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_role text;
+  v_host_plan text;
+  v_agent_plan text;
+  v_sub_plan text;
+  v_host_sub_plan text;
+  v_effective_plan text;
+  v_allowance integer := 0;
+BEGIN
+  SELECT coalesce(u.role, 'renter'), lower(coalesce(u.host_plan, '')), lower(coalesce(u.agent_plan, ''))
+  INTO v_role, v_host_plan, v_agent_plan
+  FROM public.users u
+  WHERE u.id = p_user_id;
+
+  SELECT lower(s.plan) INTO v_sub_plan
+  FROM public.subscriptions s
+  WHERE s.user_id = p_user_id
+    AND s.status IN ('active', 'trialing')
+    AND (s.current_period_end IS NULL OR s.current_period_end > now())
+  ORDER BY s.updated_at DESC NULLS LAST
+  LIMIT 1;
+
+  SELECT lower(hs.plan) INTO v_host_sub_plan
+  FROM public.host_subscriptions hs
+  WHERE hs.user_id = p_user_id
+    AND hs.status IN ('active', 'trialing')
+    AND (hs.expires_at IS NULL OR hs.expires_at > now())
+  ORDER BY hs.updated_at DESC NULLS LAST
+  LIMIT 1;
+
+  IF v_role IN ('host', 'agent', 'company', 'landlord') THEN
+    v_effective_plan := coalesce(nullif(v_host_sub_plan, ''), nullif(v_host_plan, ''), nullif(v_agent_plan, ''), 'host-free');
+    IF v_effective_plan IN ('business', 'host_business', 'agent_business', 'company_enterprise', 'enterprise') THEN
+      v_allowance := 15;
+    ELSIF v_effective_plan IN ('pro', 'host_pro', 'agent_pro', 'company_pro') THEN
+      v_allowance := 7;
+    ELSIF v_effective_plan IN ('starter', 'host_starter', 'agent_starter', 'company_starter') THEN
+      v_allowance := 3;
+    ELSE
+      v_allowance := 0;
+    END IF;
+  ELSE
+    v_effective_plan := coalesce(nullif(v_sub_plan, ''), 'free');
+    IF v_effective_plan = 'elite' THEN
+      v_allowance := 7;
+    ELSIF v_effective_plan = 'plus' THEN
+      v_allowance := 3;
+    ELSE
+      v_allowance := 0;
+    END IF;
+  END IF;
+
+  RETURN QUERY SELECT v_effective_plan, coalesce(v_role, 'renter'), v_allowance;
+END;
+$function$
+;
+
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated;
 GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 GRANT SELECT (id, role, full_name, first_name, display_name) ON public.users TO authenticated;
+-- Production triggers on the tables send_super_message writes.
+CREATE TABLE IF NOT EXISTS public.admin_users (user_id uuid PRIMARY KEY);
+CREATE OR REPLACE FUNCTION private.is_restricted(p_uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce((select u.account_restricted from public.users u where u.id = p_uid), false);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.is_staff(p_uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (select 1 from public.admin_users a where a.user_id = p_uid);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.agent_company_has_paid_plan(p_uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.users u
+     where u.id = p_uid
+       and (regexp_replace(lower(coalesce(u.agent_plan, '')), '^(agent_|company_)', '') in ('starter', 'pro', 'business', 'enterprise')
+         or regexp_replace(lower(coalesce(u.host_plan, '')), '^(agent_|company_)', '') in ('starter', 'pro', 'business', 'enterprise'))
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.host_live_listing_count(p_uid uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*)::int from public.listings l
+   where (l.host_id = p_uid or l.assigned_agent_id = p_uid)
+     and coalesce(l.is_active, true) and not coalesce(l.is_paused, false)
+     and not coalesce(l.is_rented, false) -- live has no listings.is_archived (found at deploy, Dec 14)
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_agent_or_company(p_uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.users u
+     where u.id = p_uid
+       and (coalesce(u.host_type, '') in ('agent', 'company') or coalesce(u.role, '') in ('agent', 'company'))
+  );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_in_renter_mode(p_uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce((select p.active_mode from public.profiles p where p.user_id = p_uid limit 1), 'host') = 'renter';
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.restricted_service_write_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  me uuid := auth.uid();
+  j jsonb := to_jsonb(new);
+  col text;
+  v uuid;
+begin
+  if me is not null and private.is_staff(me) then
+    return new;
+  end if;
+  -- account notices (deletion/export/legal) may still reach a paused account
+  if tg_table_name = 'notifications' and coalesce(j ->> 'type', '') ~ '^(account_|data_export|legal_)' then
+    return new;
+  end if;
+  foreach col in array tg_argv loop
+    v := nullif(j ->> col, '')::uuid;
+    if v is not null and private.is_restricted(v) then
+      if tg_table_name = 'pi_auto_group_members' then
+        raise exception 'This action is not available.' using errcode = '42501';
+      end if;
+      return null;   -- drop the row, no error, no AFTER triggers
+    end if;
+  end loop;
+  return new;
+end
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.enforce_super_message_outreach()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_role text;
+begin
+  if new.sender_id is null then return new; end if;
+  select u.role into v_role from public.users u where u.id = new.sender_id;
+  if public.is_in_renter_mode(new.sender_id) and not public.is_agent_or_company(new.sender_id) then
+    return new;
+  end if;
+  if public.is_acting_host(new.sender_id) or public.is_agent_or_company(new.sender_id)
+     or coalesce(v_role, '') in ('host', 'agent', 'company', 'landlord') then
+    if public.host_live_listing_count(new.sender_id) = 0 then
+      raise exception 'Post a listing to message renters first.' using errcode = 'P0001', hint = 'host_no_listing';
+    end if;
+    if new.listing_id is not null and not exists (
+      select 1 from public.listings l
+       where l.id = new.listing_id
+         and coalesce(l.is_active, true) and not coalesce(l.is_paused, false) and not coalesce(l.is_rented, false)
+    ) then
+      raise exception 'Choose one of your active listings.' using errcode = 'P0001', hint = 'listing_not_live';
+    end if;
+  end if;
+  if public.is_agent_or_company(new.sender_id)
+     and not public.agent_company_has_paid_plan(new.sender_id) then
+    raise exception 'You can reply once they message you. Upgrade your plan to start new conversations.'
+      using errcode = 'P0001', hint = 'agent_cold_outbound';
+  end if;
+  return new;
+end $function$
+;
+
+CREATE TRIGGER restricted_service_guard BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION restricted_service_write_guard('user_id');
+CREATE TRIGGER trg_super_message_outreach BEFORE INSERT ON public.super_messages FOR EACH ROW EXECUTE FUNCTION enforce_super_message_outreach();
 COMMIT;
