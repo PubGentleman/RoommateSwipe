@@ -158,16 +158,9 @@ export function deckMinimumPhotoHeight(viewportHeight: number, photoWidth: numbe
   return 200;
 }
 
-export function deckMinimumPhotoHeight(viewportHeight: number, photoWidth: number): number {
-  if (viewportHeight >= 800) return Math.ceil(photoWidth - 0.01);
-  if (viewportHeight >= 667) return Math.ceil(photoWidth * 3 / 4 - 0.01);
-  return 200;
-}
-
 type FitContext = {
   photoHeight: number | undefined;
   compact: number;
-  viewportHeight: number;
   viewportHeight: number;
   register: (part: Part, node: any) => void;
   schedule: () => void;
