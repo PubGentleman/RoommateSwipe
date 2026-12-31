@@ -1149,7 +1149,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
   ) : null;
 
   const deckColumn = (
-    <DeckFit role="host" style={[st.deckCol, isDesktop && st.deckColDesktop]}>
+    <DeckFit deckRole="host" style={[st.deckCol, isDesktop && st.deckColDesktop]}>
       <DeckPageHeader title="Roommates" />
       {/* Listing selector + filter icon button (no chip row) */}
       <HostDeckControls
@@ -1614,7 +1614,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
 
   return (
     <View style={st.page}>
-      <DeckScrollView role="host"
+      <DeckScrollView deckRole="host"
         style={{ flex: 1 }}
         contentContainerStyle={[st.pageContent, !isDesktop && { paddingTop: 6 }, isDesktop && st.pageContentDesktop]}
       >

@@ -132,9 +132,9 @@ const EmptyInsets = createContext<any>(null);
 
 const ScrollContext = createContext<{ current: number } | null>(null);
 
-export function DeckScrollView({ role = 'renter', fitEnabled = true, contentContainerStyle, onScroll, ...props }: ScrollViewProps & { role?: Role; fitEnabled?: boolean }) {
+export function DeckScrollView({ deckRole = 'renter', fitEnabled = true, contentContainerStyle, onScroll, ...props }: ScrollViewProps & { deckRole?: Role; fitEnabled?: boolean }) {
   const { width } = useWindowDimensions();
-  const metrics = useDeckTabMetrics(role);
+  const metrics = useDeckTabMetrics(deckRole);
   const offset = useRef(0);
   const enabled = fitEnabled && !(Platform.OS === 'web' && width >= 1024);
   return (
@@ -189,9 +189,9 @@ function webSwiping(node: HTMLElement): boolean {
   return false;
 }
 
-export function DeckFit({ role = 'renter', style, children, ...props }: ViewProps & { role?: Role }) {
+export function DeckFit({ deckRole = 'renter', style, children, ...props }: ViewProps & { deckRole?: Role }) {
   const { width, height } = useWindowDimensions();
-  const metrics = useDeckTabMetrics(role);
+  const metrics = useDeckTabMetrics(deckRole);
   const scroll = useContext(ScrollContext);
   const enabled = !(Platform.OS === 'web' && width >= 1024);
   const root = useRef<any>(null);
