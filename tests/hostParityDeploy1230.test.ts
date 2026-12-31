@@ -63,7 +63,8 @@ describe('Host roommates deck parity', () => {
   const deck = read('components/host/HostRoommatesDeckD3.tsx');
   it('restores search, Pi order, verified-only, shortlist, and invite to apply', () => {
     expect(deck).toContain('testID="host-roommates-search"');
-    expect(deck).toContain('testID="host-roommates-pi-order"');
+    expect(deck).toContain('testID="host-roommates-pi-order-filter"');
+    expect(deck).toMatch(/\{HOST_PI_RANKING_ENABLED \? <View style=\{\{ flexDirection: 'row', marginBottom: 12 \}\}>/);
     expect(deck).toContain('testID="host-roommates-verified-only"');
     expect(deck).toContain('<DeckActionRow');
     expect(deck).toContain("testIDPrefix={inProfile ? 'host-profile' : 'host-deck'}");
