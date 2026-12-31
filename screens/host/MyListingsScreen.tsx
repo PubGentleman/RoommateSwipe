@@ -3,6 +3,8 @@ import { Wave2D3Shadow } from '../../components/Wave2D3Card';
 import { hasPassedIdCheck } from '../../constants/verification';
 import React, { useState, useCallback } from 'react';
 import WebMyListingsScreen from '../web/WebMyListingsScreen';
+import { ListingCard } from '../web/host/_listingCard';
+import { B6, B6_BODY } from '../../components/host/batch6Tokens';
 import { View, StyleSheet, Pressable, Text, ScrollView, Modal, Platform } from 'react-native';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
 import { Feather } from '@expo/vector-icons';
@@ -107,6 +109,7 @@ export const MyListingsScreen = () => {
   const [showHostPaywall, setShowHostPaywall] = useState(false);
   const [showAISheet, setShowAISheet] = useState(false);
   const [menuFor, setMenuFor] = useState<Property | null>(null);
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [hostSub, setHostSub] = useState<HostSubscriptionData | null>(null);
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [showOverageModal, setShowOverageModal] = useState(false);
@@ -361,293 +364,40 @@ export const MyListingsScreen = () => {
   ];
 
   const renderListingCard = (listing: Property) => {
-    const status = getListingStatus(listing);
-    const statusColor = getStatusColor(status);
     const listingInquiries = getInquiriesForListing(listing.id);
-    const pendingInquiries = listingInquiries.filter(c => c.status === 'pending');
     const views = listing.listingViewData?.totalViews || 0;
-    const rate = views > 0 && listingInquiries.length > 0 ? ((listingInquiries.length / views) * 100).toFixed(1) : '0.0';
-
     return (
-      <Wave2D3Shadow key={listing.id} style={{ marginBottom: 14 }}><View style={styles.card}>
-        <Pressable
-          style={styles.cardPhoto}
-          onPress={() => navigation.navigate('HostListingDetail', { listingId: listing.id })}
-        >
-          {listing.photos && listing.photos.length > 0 ? (
-            <Image source={{ uri: listing.photos[0] }} style={styles.photoImage} />
-          ) : (
-            <View style={styles.photoPlaceholder} />
-          )}
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.8)']}
-            style={styles.photoGradient}
-          />
-          <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
-            <View style={styles.statusDot} />
-            <Text style={styles.statusBadgeText}>{listing.isDraft ? 'Draft' : getStatusLabel(status)}</Text>
-          </View>
-          <View style={styles.priceOnPhoto}>
-            <Text style={styles.priceText}>
-              ${listing.price?.toLocaleString()}<Text style={styles.pricePeriod}>/mo</Text>
-            </Text>
-          </View>
-          {isListingBoosted(listing) ? (
-            <View style={[
-              styles.boostedPill,
-              listing.listingBoost?.includesFeaturedBadge
-                ? { backgroundColor: '#FFF1D6', borderColor: '#FFB000' }
-                : null,
-            ]}>
-              <Feather
-                name={listing.listingBoost?.includesFeaturedBadge ? 'star' : 'zap'}
-                size={12}
-                color={listing.listingBoost?.includesFeaturedBadge ? '#7A4B00' : palette.amberText}
-              />
-              <Text style={[
-                styles.boostedPillText,
-                listing.listingBoost?.includesFeaturedBadge ? { color: '#7A4B00' } : null,
-              ]}>
-                {listing.listingBoost?.includesFeaturedBadge ? 'Featured' : 'Boosted'}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-
-        <View style={styles.cardBody}>
-          <Pressable onPress={() => navigation.navigate('HostListingDetail', { listingId: listing.id })}>
-            <View style={styles.cardTitleRow}>
-              <Text style={styles.cardTitle} numberOfLines={1}>{listing.title}</Text>
-              {hasPassedIdCheck(user) ? (
-                <View style={styles.verifiedBadge}>
-                  <Feather name="shield" size={11} color="#166534" />
-                  <Text style={styles.verifiedBadgeText}>ID verified</Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={styles.cardLocation}>
-              <Feather name="map-pin" size={12} color={ACCENT} />
-              <Text style={styles.cardLocationText} numberOfLines={1}>
-                {listing.neighborhood ? `${listing.neighborhood}, ` : ''}{listing.city}
-                {listing.bedrooms || listing.bathrooms ? ` · ${listing.bedrooms === 0 ? 'Studio' : `${listing.bedrooms} bd`} ${listing.bathrooms} ba${listing.rooms_available && listing.rooms_available < listing.bedrooms ? ` (${listing.rooms_available} open)` : ''}` : ''}
-              </Text>
-            </View>
-            {listing.transitInfo?.stops && listing.transitInfo.stops.length > 0 ? (() => {
-              const allLines: string[] = [];
-              listing.transitInfo.stops.forEach((stop: any) => {
-                const lines = getLinesForStop(stop);
-                lines.forEach((line: string) => {
-                  if (!allLines.includes(line)) allLines.push(line);
-                });
-              });
-              if (allLines.length === 0) return null;
-              return (
-                <View style={styles.transitBadgeRow}>
-                  <Feather name="navigation" size={10} color={theme.textFaint} />
-                  <View style={styles.transitBadges}>
-                    {allLines.slice(0, 8).map((line) => (
-                      <SubwayLineBadge key={line} line={line} size="sm" />
-                    ))}
-                    {allLines.length > 8 ? (
-                      <Text style={styles.transitBadgeMore}>+{allLines.length - 8}</Text>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })() : null}
-          </Pressable>
-
-          {user?.hostType === 'company' ? (
-            <Pressable
-              style={styles.agentBadgeRow}
-              onPress={() => setAgentPickerListingId(listing.id)}
-            >
-              {listing.assigned_agent_id ? (
-                (() => {
-                  const agent = companyAgents.find(a => a.id === listing.assigned_agent_id);
-                  return (
-                    <>
-                      <View style={styles.agentMiniAv}>
-                        {agent?.avatar_url ? (
-                          <Image source={{ uri: agent.avatar_url }} style={styles.agentMiniAvImg} />
-                        ) : (
-                          <Text style={styles.agentMiniAvText}>
-                            {(displayNameOf(agent, 'A')).charAt(0).toUpperCase()}
-                          </Text>
-                        )}
-                      </View>
-                      <Text style={styles.agentBadgeText} numberOfLines={1}>
-                        {displayNameOf(agent, 'Assigned Agent')}
-                      </Text>
-                      <Feather name="chevron-down" size={12} color={theme.textFaint} />
-                    </>
-                  );
-                })()
-              ) : (
-                <>
-                  <View style={[styles.agentMiniAv, styles.agentMiniAvEmpty]}>
-                    <Feather name="user-plus" size={10} color={theme.textFaint} />
-                  </View>
-                  <Text style={[styles.agentBadgeText, { color: theme.textFaint }]}>
-                    Assign an agent
-                  </Text>
-                  <Feather name="chevron-down" size={12} color={theme.textSecondary} />
-                </>
-              )}
-            </Pressable>
-          ) : null}
-
-          {listingInquiries.length > 0 ? (
-            <Pressable
-              style={styles.inquiryRow}
-              onPress={() => {
-                const parent = navigation.getParent();
-                if (parent) {
-                  parent.navigate('Dashboard', { screen: 'Inquiries' });
-                }
-              }}
-            >
-              <View style={styles.inquiryRowLeft}>
-                <View style={styles.inqAvatars}>
-                  {listingInquiries.slice(0, 2).map((inq, i) => {
-                    const grad = getGradient(inq.renterName);
-                    return (
-                      <LinearGradient
-                        key={inq.id}
-                        colors={grad}
-                        style={[styles.inqMiniAv, i > 0 ? { marginLeft: -8 } : null]}
-                      >
-                        <Text style={styles.inqMiniAvText}>
-                          {inq.renterName.charAt(0).toUpperCase()}
-                        </Text>
-                      </LinearGradient>
-                    );
-                  })}
-                  {listingInquiries.length > 2 ? (
-                    <View style={[styles.inqMiniAv, styles.inqMiniAvMore, { marginLeft: -8 }]}>
-                      <Text style={styles.inqMiniAvText}>+{listingInquiries.length - 2}</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={styles.inquiryRowText}>
-                  <Text style={{ color: '#C62F28' }}>{listingInquiries.length} renter{listingInquiries.length !== 1 ? 's' : ''}</Text>
-                  {' '}interested{pendingInquiries.length > 0 ? ` · ${pendingInquiries.length} pending review` : ''}
-                </Text>
-              </View>
-              <Feather name="chevron-right" size={14} color="#C62F28" />
-            </Pressable>
-          ) : (
-            <Pressable
-              style={styles.inquiryRowEmpty}
-              onPress={() => navigation.navigate('ListingBoost', { listingId: listing.id })}
-            >
-              <View style={styles.inquiryRowLeft}>
-                <Feather name="message-square" size={16} color={theme.textSecondary} />
-                <Text style={styles.inquiryRowTextEmpty}>
-                  {TOP_UPS_ENABLED ? <>No inquiries yet — <Text style={{ color: '#C62F28' }}>Boost to get noticed</Text></> : 'No inquiries yet'}
-                </Text>
-              </View>
-              <Feather name="chevron-right" size={14} color="#C62F28" />
-            </Pressable>
-          )}
-
-          <Pressable
-            style={styles.statsButton}
-            onPress={() => navigation.navigate('ListingPerformance', { listingId: listing.id })}
-          >
-            <Feather name="bar-chart-2" size={13} color={ACCENT} />
-            <Text style={styles.statsButtonText}>View Stats</Text>
-            <Feather name="chevron-right" size={12} color="#C62F28" />
-          </Pressable>
-
-          <View style={styles.statChips}>
-            <View style={styles.chipMuted}>
-              <Feather name="eye" size={12} color={theme.textFaint} />
-              <Text style={styles.chipMutedText}>{views} {pluralLabel(views, 'view', 'views')}</Text>
-            </View>
-            <View style={listingInquiries.length > 0 ? styles.chipCoral : styles.chipMuted}>
-              <Feather name="heart" size={12} color={listingInquiries.length > 0 ? palette.coral : theme.textFaint} />
-              <Text style={listingInquiries.length > 0 ? styles.chipCoralText : styles.chipMutedText}>
-                {listingInquiries.length} {pluralLabel(listingInquiries.length, 'inquiry', 'inquiries')}
-              </Text>
-            </View>
-            {listingInquiries.length > 0 ? (
-              <View style={styles.chipGreen}>
-                <Feather name="trending-up" size={12} color={GREEN} />
-                <Text style={styles.chipGreenText}>{rate}% rate</Text>
-              </View>
-            ) : (
-              <View style={styles.chipMuted}>
-                <Feather name="clock" size={12} color={theme.textFaint} />
-                <Text style={styles.chipMutedText}>{formatListedAgo(listing) || 'New'}</Text>
-              </View>
-            )}
-            <View style={listing.roomType === 'entire' ? styles.chipEntire : styles.chipRoom}>
-              <Feather name={listing.roomType === 'entire' ? 'home' : listing.roomType === 'shared_room' ? 'users' : 'key'} size={12} color={listing.roomType === 'entire' ? '#7A4B00' : '#4B5563'} />
-              <Text style={listing.roomType === 'entire' ? styles.chipEntireText : styles.chipRoomText}>
-                {listing.roomType === 'entire' ? 'Entire' : listing.roomType === 'shared_room' ? 'Shared' : 'Room'}
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            style={styles.reviewsRow}
-            onPress={() => {
-              setReviewsListingId(listing.id);
-              setReviewsListingTitle(listing.title);
-            }}
-          >
-            <View style={styles.reviewsRowLeft}>
-              <Feather name="star" size={14} color={listing.average_rating ? '#7A4B00' : theme.textFaint} />
-              <Text style={styles.reviewsRowText}>
-                {listing.average_rating
-                  ? `${listing.average_rating.toFixed(1)} rating · ${listing.review_count || 0} review${(listing.review_count || 0) !== 1 ? 's' : ''}`
-                  : 'No reviews yet'}
-              </Text>
-            </View>
-            <Feather name="chevron-right" size={14} color={theme.textFaint} />
-          </Pressable>
-
-          <View style={styles.cardDivider} />
-
-          {(() => {
-            // Designer R3: one primary action, Edit, and a "More" menu (was six ~27pt buttons in five colors).
-            const acts = listingCardActions(status, {
-              canBoost: canUseBoosts(getHostPlan() as HostPlan),
-              hasExistingRoommates: (listing.existingRoommatesCount ?? 0) > 0,
-            });
-            return (
-              <View style={styles.actionRow}>
-                <Pressable style={styles.actPrimary} onPress={() => runListingAction(acts.primary.id, listing)}
-                  accessibilityRole="button" accessibilityLabel={`${acts.primary.label}, ${listing.title}`} testID={`listing-primary-${listing.id}`}>
-                  <Feather name={acts.primary.icon as any} size={16} color={palette.ink} />
-                  <Text style={styles.actPrimaryText}>{acts.primary.label}</Text>
-                </Pressable>
-                {acts.edit ? (
-                  <Pressable style={styles.actSecondary} onPress={() => runListingAction('edit', listing)}
-                    accessibilityRole="button" accessibilityLabel={`Edit ${listing.title}`}>
-                    <Feather name="edit-2" size={16} color={theme.text} />
-                    <Text style={styles.actSecondaryText}>Edit</Text>
-                  </Pressable>
-                ) : null}
-                {acts.menu.length ? (
-                  <Pressable style={styles.actMore} onPress={() => setMenuFor(listing)}
-                    accessibilityRole="button" accessibilityLabel={`More actions for ${listing.title}`} testID={`listing-more-${listing.id}`}>
-                    <Feather name="more-horizontal" size={20} color={theme.text} />
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })()}
-        </View>
-      </View></Wave2D3Shadow>
+      <View key={listing.id} style={{ marginBottom: 14 }}>
+        <ListingCard
+          p={listing}
+          views={views}
+          inquiries={listingInquiries.length}
+          verifiedHost={false}
+          canFeature={false}
+          menuOpen={menuOpenId === listing.id}
+          onMenu={() => setMenuOpenId(menuOpenId === listing.id ? null : listing.id)}
+          onClose={() => setMenuOpenId(null)}
+          go={(k, params) => {
+            if (k === 'WebHostListingDetail') return navigation.navigate('HostListingDetail', params);
+            if (k === 'WebCreateListing') return navigation.navigate('CreateEditListing', params?.listingId ? { propertyId: params.listingId } : undefined);
+            navigation.navigate(k as any, params);
+          }}
+          onTogglePause={() => pauseListing(listing.id)}
+          onMarkRented={() => markAsRented(listing.id)}
+          onMarkAvailable={() => markAsAvailable(listing.id)}
+          onArchive={() => archiveListing(listing.id)}
+          onRestore={() => restoreListing(listing.id)}
+          onDelete={() => permanentlyDeleteListing(listing.id)}
+          onToggleFeatured={() => undefined}
+        />
+      </View>
     );
   };
 
   return (
     <View style={[styles.container, { backgroundColor: WAVE2_D3.canvas }]}>
       <AppHeader
-        title="My Listings"
+        title="My listings"
         subtitle={`${nonArchivedListings.length} listing${nonArchivedListings.length !== 1 ? 's' : ''} · ${activeCount} active`}
         hideSeparator
         rightActions={
@@ -675,23 +425,43 @@ export const MyListingsScreen = () => {
         }
       />
 
-      <View style={styles.filterTabs}>
-        {filterTabs.map(tab => (
-          <Pressable
-            key={tab.key}
-            style={filter === tab.key ? styles.ftabActive : styles.ftabInactive}
-            onPress={() => setFilter(tab.key)}
-          >
-            <Text style={filter === tab.key ? styles.ftabActiveText : styles.ftabInactiveText}>
-              {tab.label}
-            </Text>
-            <View style={filter === tab.key ? styles.ftabCountActive : styles.ftabCountInactive}>
-              <Text style={[styles.ftabCountText, filter === tab.key ? { color: theme.text } : { color: theme.textFaint }]}>
-                {tab.count}
-              </Text>
-            </View>
+      <View style={nb.controls}>
+        <View style={nb.chips}>
+          {filterTabs.map(tab => (
+            <Pressable
+              key={tab.key}
+              style={[nb.chip, filter === tab.key && nb.chipActive]}
+              onPress={() => setFilter(tab.key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: filter === tab.key }}
+            >
+              <Text style={[nb.chipText, filter === tab.key && nb.chipTextActive]}>{tab.label} ({tab.count})</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={nb.right}>
+          <Pressable style={nb.outlineBtn} onPress={() => navigation.navigate('Analytics')} accessibilityRole="button" accessibilityLabel="View analytics" testID="my-listings-view-analytics">
+            <Text style={nb.btnText}>View analytics</Text>
           </Pressable>
-        ))}
+          <Pressable
+            style={nb.coralBtn}
+            accessibilityRole="button"
+            accessibilityLabel="New listing"
+            testID="my-listings-new"
+            onPress={() => {
+              const result = canAddListing(activeCount);
+              if (!result.allowed) {
+                const hostPlanStr = getHostPlan() as string;
+                setListingUpgradePrompt(getUpgradePromptData('listing_limit_reached', hostPlanStr, { used: activeCount, limit: result.limit || activeCount }));
+                setShowLimitModal(true);
+                return;
+              }
+              navigation.navigate('CreateEditListing');
+            }}
+          >
+            <Text style={nb.btnText}>+ New listing</Text>
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -1556,4 +1326,17 @@ const createStyles = (theme: any) => StyleSheet.create({
     maxWidth: 220,
     lineHeight: 18,
   },
+});
+
+const nb = StyleSheet.create({
+  controls: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: B6.card, borderWidth: 1, borderColor: B6.lineStrong },
+  chipActive: { backgroundColor: B6.ink, borderColor: B6.ink },
+  chipText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  chipTextActive: { color: '#FFFFFF' },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  outlineBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center', backgroundColor: B6.card, borderWidth: 1.5, borderColor: B6.lineStrong },
+  coralBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, justifyContent: 'center', backgroundColor: B6.coral },
+  btnText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
 });

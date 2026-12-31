@@ -1,3 +1,4 @@
+import { useDeckToastAnchor } from './DeckToast';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type PressableProps } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -29,7 +30,7 @@ const overlayAttr = Platform.OS === 'web' ? ({ dataSet: { deckOverlay: 'true', h
 const controlAttr = Platform.OS === 'web' ? ({ dataSet: { hostDeckControl: 'true' } } as any) : {};
 
 export function DeckCardShell({
-  label, onOpen, children, style, bookmark, photoOverlay, photoHeight = 320, ...rest
+  label, onOpen, children, style, bookmark, photoOverlay, photoHeight: photoHeightProp, photoAspectRatio, ...rest
 }: Omit<PressableProps, 'onPress' | 'children' | 'style'> & {
   label: string;
   onOpen: () => void;
@@ -38,7 +39,9 @@ export function DeckCardShell({
   bookmark?: React.ReactNode;
   photoOverlay?: React.ReactNode;
   photoHeight?: number;
+  photoAspectRatio?: number;
 }) {
+  const photoHeight = photoHeightProp ?? (photoAspectRatio ? undefined : 320);
   return (
     <>
       {Platform.OS === 'web' ? React.createElement('style', null, DECK_CARD_CSS) : null}
@@ -57,7 +60,7 @@ export function DeckCardShell({
       >
         {children}
       </Pressable>
-      {photoOverlay ? <View pointerEvents="box-none" style={[st.photoOverlay, { height: photoHeight }]} {...overlayAttr}>{photoOverlay}</View> : null}
+      {photoOverlay ? <View pointerEvents="box-none" style={[st.photoOverlay, photoHeight != null ? { height: photoHeight } : { height: undefined, aspectRatio: photoAspectRatio }]} {...overlayAttr}>{photoOverlay}</View> : null}
       {/* Sibling controls keep the web card from containing nested buttons. */}
       {bookmark ? <View pointerEvents="box-none" style={st.bookmarkOverlay} {...(Platform.OS === 'web' ? ({ dataSet: { deckOverlay: 'true' } } as any) : {})}>{bookmark}</View> : null}
     </>
@@ -199,10 +202,12 @@ export function DeckActionRow({
   const superUnavailable = superState === 'unavailable';
   const superSent = superState === 'sent';
   const undoDisabled = !canUndo || busy;
+  const toastAnchor = useDeckToastAnchor(buttonSize === DECK_PROFILE_BUTTON_SIZE);
 
   return (
-    <View style={[st.actionsRow, { columnGap: gap }, style]} testID={rowTestID}
+    <View ref={toastAnchor.ref} collapsable={false} style={[st.actionsRow, { columnGap: gap }, style, !!toastAnchor.toast ? { zIndex: 40 } : null]} testID={rowTestID}
 >
+      {toastAnchor.toast}
       <View style={column}>
         <Pressable onPress={onPass} disabled={disabled || busy} accessibilityRole="button"
           accessibilityLabel={accessibilityLabels?.pass ?? (name ? 'Pass on ' + name : 'Pass')} testID={testIDPrefix + '-pass-btn'}
@@ -216,11 +221,11 @@ export function DeckActionRow({
         <Pressable onPress={() => { if (!undoDisabled) onUndo(); }} disabled={undoDisabled} accessibilityRole="button"
           accessibilityLabel={accessibilityLabels?.undo ?? "Undo"} accessibilityState={{ disabled: undoDisabled }} aria-disabled={undoDisabled}
           testID={testIDPrefix + '-undo-btn'} {...controlAttr} style={target}>
-          <View style={[st.undoCircle, circle, !canUndo && st.disabledCircle]}>
-            <Feather name="rotate-ccw" size={iconSize} color={canUndo ? '#111111' : '#9AA0A6'} />
+          <View style={[st.undoCircle, circle, undoDisabled && st.disabledCircle]}>
+            <Feather name="rotate-ccw" size={iconSize} color={undoDisabled ? '#9AA0A6' : '#111111'} />
           </View>
         </Pressable>
-        <Text style={[st.actionLabel, !canUndo && { color: '#9AA0A6' }]} numberOfLines={1}>Undo</Text>
+        <Text style={[st.actionLabel, undoDisabled && { color: '#9AA0A6' }]} numberOfLines={1}>Undo</Text>
       </View>
 
       {showSuper ? (

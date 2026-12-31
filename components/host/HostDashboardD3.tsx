@@ -1,4 +1,7 @@
 import AnnouncementBanner, { useHasAnnouncementBanner } from '../announcements/AnnouncementBanner';
+import { PrivateImage as FaceImage } from '../PrivateImage';
+import { useHostRenterScore } from '../HostMatchScore';
+import { B6, B6_DISPLAY, B6_BODY, FACE_SAFE_POSITION, bedsLabelB6, bathsLabelB6, inquiriesLabel } from './batch6Tokens';
 import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal } from 'react-native';
@@ -104,6 +107,17 @@ function feedIcon(type: string): keyof typeof Feather.glyphMap {
   if (type.includes('match')) return 'heart';
   if (type.includes('group')) return 'users';
   return 'bell';
+}
+
+/** "{n}% match" pill from the host-renter score, shown only when a real score exists. */
+function DashMatchPill({ listingId, renterId }: { listingId: string | null; renterId: string }) {
+  const score = useHostRenterScore(listingId, renterId);
+  if (!score || typeof score.score !== 'number') return null;
+  return (
+    <View style={[b6.badge, b6.badgeTint]} testID="host-dashboard-match-pill">
+      <Text style={b6.badgeText}>{Math.round(score.score)}% match</Text>
+    </View>
+  );
 }
 
 export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boolean }) {
@@ -455,232 +469,200 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
     </View>
   );
 
+  const dashStatus = (l: DashListing): { label: string; ok: boolean } => {
+    if (l.is_archived) return { label: 'Archived', ok: false };
+    if (l.is_draft) return { label: 'Draft', ok: false };
+    if (l.is_rented) return { label: 'Rented', ok: false };
+    if (l.is_paused || l.is_active === false) return { label: 'Paused', ok: false };
+    return { label: 'Active', ok: true };
+  };
+  const dashMeta = (l: DashListing): string => {
+    const raw = l.raw || {};
+    const parts = [bedsLabelB6(raw.bedrooms), bathsLabelB6(raw.bathrooms)].filter(Boolean) as string[];
+    if (l.rent > 0) parts.push(`$${l.rent.toLocaleString()}/mo`);
+    return parts.join(' · ');
+  };
+  const dashListings = listings.filter((l) => !l.is_archived);
+  const dashListingRaw = (id: string) => listings.find((l) => l.id === id)?.raw ?? null;
+
   const listingsCard = (
-    <View style={st.card} testID="host-dashboard-listings-card">
-      <View style={st.sectionHead}>
-        <View style={st.sectionHeadLeft}>
-          <Text style={st.sectionTitle}>My Listings</Text>
-          <View style={st.softPill}>
-            <Text style={st.softPillText}>{activeListings.length} active</Text>
-          </View>
+    <View style={b6.card} testID="host-dashboard-listings-card">
+      <View style={b6.rowBetween}>
+        <Text style={b6.h2}>Your listings ({dashListings.length})</Text>
+        <View style={b6.headLinks}>
+          <Pressable
+            onPress={() => go('WebHostAnalytics', 'Analytics')}
+            accessibilityRole="link"
+            accessibilityLabel="View analytics"
+            testID="host-dashboard-view-analytics"
+            style={b6.linkTap}
+          >
+            <Text style={b6.link}>View analytics</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => navToCreateListing()}
+            accessibilityRole="button"
+            accessibilityLabel="New listing"
+            testID="host-dashboard-new-listing"
+            style={b6.linkTap}
+          >
+            <Text style={b6.link}>+ New listing</Text>
+          </Pressable>
         </View>
-        <Pressable
-          onPress={() => navToCreateListing()}
-          accessibilityRole="button"
-          accessibilityLabel="New listing"
-          testID="host-dashboard-new-listing"
-          style={st.linkTap}
-        >
-          <Text style={st.deepLink}>+ New listing</Text>
-        </Pressable>
       </View>
 
-      {listings.length === 0 ? (
+      {dashListings.length === 0 ? (
         <View style={st.emptyBox}>
-          <Text style={st.emptyTitle}>No listings yet</Text>
-          <Text style={st.emptySub}>Publish your room or apartment to start getting renter inquiries.</Text>
+          <Text style={b6.emptyTitle}>No listings yet</Text>
+          <Text style={b6.muted}>Publish your room or apartment to start getting renter inquiries.</Text>
           <Pressable
             onPress={() => navToCreateListing()}
             accessibilityRole="button"
             accessibilityLabel="Post your first room"
-            style={st.primaryBtn}
+            style={b6.coralBtn}
           >
-            <Text style={st.primaryBtnText}>Post a room</Text>
+            <Text style={b6.coralBtnText}>Post a room</Text>
           </Pressable>
         </View>
       ) : (
-        <View style={{ gap: 12 }}>
-          {listings.slice(0, 3).map((l) => (
-            <View key={l.id} style={st.listingRowCard} testID={'host-listing-card-' + l.id}>
-              <View style={st.listingTop}>
-                {l.photos[0] ? (
-                  <Image source={{ uri: l.photos[0] }} style={st.listingPhoto} resizeMode="cover" />
-                ) : (
-                  <View style={[st.listingPhoto, st.listingPhotoPlaceholder]}>
-                    <Feather name="home" size={22} color={HOST_D3.secondary} />
-                  </View>
-                )}
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text style={st.listingPrice}>
-                    {l.rent > 0 ? `$${l.rent.toLocaleString()}/mo` : 'Price not set'}
-                  </Text>
-                  <Text style={st.listingTitle} numberOfLines={2}>{l.title}</Text>
-                  <View style={st.hoodRow}>
-                    <Feather name="map-pin" size={13} color={HOST_D3.secondary} />
-                    <Text style={st.listingHood} numberOfLines={1}>{l.neighborhood}</Text>
+        <View>
+          {dashListings.map((l, idx) => {
+            const status = dashStatus(l);
+            return (
+              <View key={l.id}>
+                {idx > 0 ? <View style={b6.divider} /> : null}
+                <View style={b6.listingRow} testID={'host-listing-card-' + l.id}>
+                  {l.photos[0] ? (
+                    <FaceImage source={{ uri: l.photos[0] }} style={b6.thumb as any} contentFit="cover" contentPosition={FACE_SAFE_POSITION as any} />
+                  ) : (
+                    <View style={[b6.thumb, b6.thumbPlaceholder]}>
+                      <Feather name="home" size={32} color="#9AA0A6" />
+                    </View>
+                  )}
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={b6.rowBetween}>
+                      <Text style={[b6.listingTitle, { flex: 1 }]} numberOfLines={2}>{l.title}</Text>
+                      <View style={[b6.badge, status.ok ? b6.badgeOk : b6.badgeNeutral]}>
+                        <Text style={[b6.badgeText, status.ok ? b6.badgeOkText : null]}>{status.label}</Text>
+                      </View>
+                    </View>
+                    {dashMeta(l) ? <Text style={b6.muted}>{dashMeta(l)}</Text> : null}
+                    <View style={b6.metricsRow}>
+                      <View
+                        style={b6.metricPair}
+                        accessible
+                        accessibilityLabel={viewsLabel(l.views)}
+                        {...(Platform.OS === 'web' ? ({ 'aria-label': viewsLabel(l.views) } as any) : {})}
+                      >
+                        <Feather name="eye" size={14} color={B6.secondary} />
+                        <Text style={b6.sec}>{viewsLabel(l.views)}</Text>
+                      </View>
+                      <Text style={b6.sec}>{inquiriesLabel(l.inquiries)}</Text>
+                      <Pressable
+                        onPress={() => navToCreateListing(l.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={'Edit ' + l.title}
+                        testID={'host-listing-edit-' + l.id}
+                        style={b6.linkTap}
+                      >
+                        <Text style={b6.link}>Edit</Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               </View>
-              <View style={st.listingFoot}>
-                <View style={st.listingMetrics}>
-                  <View
-                    style={st.metricPair}
-                    accessible
-                    accessibilityRole="image"
-                    accessibilityLabel={viewsLabel(l.views)}
-                    ref={Platform.OS === 'web' ? ((node: any) => {
-                      // React Native Web does not forward the title prop to the DOM.
-                      if (node && typeof node.setAttribute === 'function') node.setAttribute('title', viewsLabel(l.views));
-                    }) : undefined}
-                  >
-                    <Feather name="eye" size={14} color={HOST_D3.secondary} />
-                    <Text style={st.metricText}>{l.views}</Text>
-                  </View>
-                  <View style={st.metricPair}>
-                    <Feather name="inbox" size={14} color={HOST_D3.secondary} />
-                    <Text style={st.metricText}>{l.inquiries}</Text>
-                  </View>
-                </View>
-                <Pressable
-                  onPress={() => navToCreateListing(l.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={'Edit ' + l.title}
-                  testID={'host-listing-edit-' + l.id}
-                  style={st.linkTap}
-                >
-                  <Text style={st.deepLink}>Edit</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       )}
     </View>
   );
 
   const inquiriesCard = (
-    <View style={st.card} testID="host-dashboard-inquiries-card">
-      <View style={st.sectionHead}>
-        <View style={st.sectionHeadLeft}>
-          <Text style={st.sectionTitle}>Inquiries</Text>
-          {inquiries.length > 0 ? (
-            <View style={st.coralBadge}>
-              <Text style={st.coralBadgeText}>{inquiries.length} new</Text>
-            </View>
-          ) : null}
-        </View>
+    <View style={b6.card} testID="host-dashboard-inquiries-card">
+      <View style={b6.rowBetween}>
+        <Text style={b6.h2}>Inquiries</Text>
         <Pressable
           onPress={navToInquiries}
           accessibilityRole="link"
           accessibilityLabel="See all inquiries"
           testID="host-dashboard-see-all-inquiries"
-          style={st.linkTap}
+          style={b6.linkTap}
         >
-          <Text style={st.deepLink}>See all</Text>
+          <Text style={b6.link}>See all</Text>
         </Pressable>
       </View>
 
       {inquiries.length === 0 ? (
         <View style={st.emptyBox}>
-          <Text style={st.emptyTitle}>No new inquiries right now</Text>
-          <Text style={st.emptySub}>When renters reach out about your listing, their message appears here.</Text>
+          <Text style={b6.emptyTitle}>No new inquiries right now</Text>
+          <Text style={b6.muted}>When renters reach out about your listing, their message appears here.</Text>
           <Pressable
             onPress={navToRoommates}
             accessibilityRole="button"
             accessibilityLabel="Browse roommates"
-            style={st.outlineBtn}
+            style={b6.outlineBtn}
           >
-            <Text style={st.outlineBtnText}>Browse Roommates</Text>
+            <Text style={b6.outlineBtnText}>Browse Roommates</Text>
           </Pressable>
         </View>
       ) : (
-        <View style={{ gap: 12 }}>
-          {inquiries.slice(0, 3).map((inq) => {
+        <View style={{ gap: 16 }}>
+          {inquiries.slice(0, 3).map((inq, idx) => {
             const busy = busyInquiryId === inq.id;
             return (
-              <View key={inq.id} style={st.inquiryBox} testID={'host-inquiry-card-' + inq.id}>
-                <View style={st.inquiryHead}>
-                  <View style={st.initialsAvatar}>
-                    <Text style={st.initialsAvatarText}>{inq.senderInitials}</Text>
+              <View key={inq.id} style={{ gap: 12 }} testID={'host-inquiry-card-' + inq.id}>
+                {idx > 0 ? <View style={b6.divider} /> : null}
+                <View style={b6.inquiryHead}>
+                  <View style={b6.avatar}>
+                    <Text style={b6.avatarText}>{inq.senderInitials}</Text>
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={st.inquiryNameRow}>
-                      <Text style={st.inquiryName} numberOfLines={1}>{inq.senderName}</Text>
-                      <Text style={st.inquiryTime}>{relativeTime(inq.createdAt)}</Text>
+                    <View style={b6.rowBetween}>
+                      <Text style={[b6.inquiryName, { flex: 1 }]} numberOfLines={1}>{inq.senderName}</Text>
+                      <DashMatchPill listingId={inq.listingId} renterId={inq.senderId} />
                     </View>
-                    <HostRenterGender renterId={inq.senderId} />
-                    <Text style={st.inquiryListing} numberOfLines={1}>{inq.listingTitle}</Text>
+                    <HostRenterGender liveInGate listing={inq.listingId ? dashListingRaw(inq.listingId) : null} renterId={inq.senderId} />
+                    <Text style={b6.muted}>{inq.listingTitle}</Text>
                   </View>
                 </View>
-
-                <View style={st.quoteBlock}>
-                  <Text style={st.quoteText} numberOfLines={3}>“{inq.message}”</Text>
-                </View>
-
-                {isNarrow320 ? (
-                  <View style={{ gap: 8 }}>
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <Pressable
-                        onPress={() => void handleAccept(inq)}
-                        disabled={busy}
-                        accessibilityRole="button"
-                        accessibilityLabel={(inq.contactMatchId ? 'Open chat with ' : 'Accept ') + inq.senderName}
-                        testID={'inquiry-accept-' + inq.id}
-                        style={[st.acceptBtn, { flex: 1 }, busy && { opacity: 0.6 }]}
-                      >
-                        <Text style={st.acceptBtnText}>{inq.contactMatchId ? "Open chat" : "Accept"}</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => void handleInvite(inq)}
-                        disabled={busy}
-                        accessibilityRole="button"
-                        accessibilityLabel={'Invite ' + inq.senderName + ' to apply'}
-                        testID={'inquiry-invite-' + inq.id}
-                        style={[st.inviteBtn, { flex: 1.5 }, busy && { opacity: 0.6 }]}
-                      >
-                        <Text style={st.inviteBtnText}>Invite to apply</Text>
-                      </Pressable>
-                    </View>
-                    {!inq.contactMatchId ? (
-<Pressable
-                      onPress={() => void handleDecline(inq)}
-                      disabled={busy}
-                      accessibilityRole="button"
-                      accessibilityLabel={'Decline ' + inq.senderName}
-                      testID={'inquiry-decline-' + inq.id}
-                      style={[st.declineBtn, { width: '100%' }]}
-                    >
-                      <Text style={st.declineBtnText}>Decline</Text>
-                    </Pressable>
-) : null}
-                  </View>
-                ) : (
-                  <View style={st.inquiryActionsRow}>
+                <View style={b6.btnRow}>
+                  {inq.contactMatchId ? (
                     <Pressable
                       onPress={() => void handleAccept(inq)}
                       disabled={busy}
                       accessibilityRole="button"
-                      accessibilityLabel={(inq.contactMatchId ? 'Open chat with ' : 'Accept ') + inq.senderName}
+                      accessibilityLabel={'Open chat with ' + inq.senderName}
                       testID={'inquiry-accept-' + inq.id}
-                      style={[st.acceptBtn, busy && { opacity: 0.6 }]}
+                      style={[b6.coralBtn, b6.btnFlex, busy && { opacity: 0.6 }]}
                     >
-                      <Text style={st.acceptBtnText}>{inq.contactMatchId ? "Open chat" : "Accept"}</Text>
+                      <Text style={b6.coralBtnText}>Open chat</Text>
                     </Pressable>
+                  ) : (
                     <Pressable
                       onPress={() => void handleInvite(inq)}
                       disabled={busy}
                       accessibilityRole="button"
                       accessibilityLabel={'Invite ' + inq.senderName + ' to apply'}
                       testID={'inquiry-invite-' + inq.id}
-                      style={[st.inviteBtn, busy && { opacity: 0.6 }]}
+                      style={[b6.coralBtn, b6.btnFlex, busy && { opacity: 0.6 }]}
                     >
-                      <Text style={st.inviteBtnText}>Invite to apply</Text>
+                      <Text style={b6.coralBtnText}>Invite to apply</Text>
                     </Pressable>
-                    <View style={{ flex: 1 }} />
-                    {!inq.contactMatchId ? (
-<Pressable
+                  )}
+                  {!inq.contactMatchId ? (
+                    <Pressable
                       onPress={() => void handleDecline(inq)}
                       disabled={busy}
                       accessibilityRole="button"
                       accessibilityLabel={'Decline ' + inq.senderName}
                       testID={'inquiry-decline-' + inq.id}
-                      style={st.declineBtn}
+                      style={[b6.outlineBtn, b6.btnFlex]}
                     >
-                      <Text style={st.declineBtnText}>Decline</Text>
+                      <Text style={b6.outlineBtnText}>Decline</Text>
                     </Pressable>
-) : null}
-                  </View>
-                )}
+                  ) : null}
+                </View>
               </View>
             );
           })}
@@ -795,56 +777,28 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
         <RefreshControl refreshing={refreshing} onRefresh={() => void loadData(true)} tintColor={HOST_D3.coral} />
       }
     >
-      {/* Page title & subtitle on all 4 surfaces */}
-      <View style={[st.headerBlock, isNative && { marginBottom: 10 }, Platform.OS === 'web' && width < 768 && announcementShown ? { paddingTop: 56 } : null]}>
-        <Text style={st.pageTitle} accessibilityRole="header" testID="host-dashboard-title">Dashboard</Text>
-        <Text style={st.pageSub}>Welcome back, {firstName}</Text>
+      {/* Batch 6 locked order: heading, announcement card, MFA banner, Your listings, Inquiries. */}
+      <View style={[b6.headerBlock, Platform.OS === 'web' && width < 768 && announcementShown ? { paddingTop: 56 } : null]}>
+        <Text style={b6.h1} accessibilityRole="header" testID="host-dashboard-title">Dashboard</Text>
       </View>
 
+      <AnnouncementBanner embedded hostCard />
 
-      <ReviewPromptBanner
-        onNavigateToReview={(prompt: ReviewPrompt) => {
-          if (prompt.type === 'renter') {
-            if (useWebRoutes) go('WebHostReviews', 'WebHostReviews');
-            else setShowHostReviews(true);
-          }
-        }}
-      />
-
-      <AnnouncementBanner embedded />
-
-      {!identityVerified ? (
-        <Pressable
-          onPress={() => go('WebVerification', 'Verification')}
-          accessibilityRole="button"
-          accessibilityLabel="Verify your identity"
-          testID="host-dashboard-verify"
-          style={st.verifyBanner}
-        >
-          <Feather name="shield" size={18} color={HOST_D3.ink} />
-          <View style={{ flex: 1 }}>
-            <Text style={st.verifyTitle}>Verify your identity</Text>
-            <Text style={st.verifySub}>Optional ID check (identity only). Renters see an ID-checked badge.</Text>
-          </View>
-          <Feather name="chevron-right" size={16} color={HOST_D3.secondary} />
-        </Pressable>
-      ) : null}
-
-
-      {!loading && !hostHasListing && !firstListingHintDismissed ? (
-        <View style={st.firstListingHint} testID="host-first-listing-coach">
-          <View style={{ flex: 1 }}>
-            <Text style={st.verifyTitle}>Create Your First Listing</Text>
-            <Text style={st.verifySub}>Add photos, set your price, and start receiving inquiries from renters.</Text>
-          </View>
-          <Pressable onPress={() => navToCreateListing()} accessibilityRole="button" testID="host-first-listing-coach-cta" style={st.hintCta}>
-            <Text style={st.hintCtaText}>Add listing</Text>
-          </Pressable>
-          <Pressable onPress={() => setFirstListingHintDismissed(true)} accessibilityRole="button" accessibilityLabel="Dismiss first listing tip" testID="host-first-listing-coach-dismiss">
-            <Feather name="x" size={18} color={HOST_D3.secondary} />
-          </Pressable>
+      <View style={b6.mfaBanner} testID="host-dashboard-mfa-banner">
+        <View style={{ flex: 1, minWidth: 180 }}>
+          <Text style={b6.mfaTitle}>Turn on two-factor authentication</Text>
+          <Text style={b6.sec}>Add an extra sign-in check to protect your host account.</Text>
         </View>
-      ) : null}
+        <Pressable
+          onPress={() => go('WebSettings', 'Settings')}
+          accessibilityRole="button"
+          accessibilityLabel="Set up MFA"
+          testID="host-dashboard-mfa-cta"
+          style={b6.coralBtn}
+        >
+          <Text style={b6.coralBtnText}>Set up MFA</Text>
+        </Pressable>
+      </View>
 
       {bannerMsg ? (
         <View style={st.feedbackBanner} testID="host-dashboard-feedback">
@@ -853,61 +807,14 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
       ) : null}
 
       {isDesktop ? (
-        <View style={{ gap: 16 }}>
-          <View style={st.twoCol}>
-            <View style={{ flex: 1, minWidth: 0 }}>{listingsCard}</View>
-            <View style={{ flex: 1, minWidth: 0 }}>{inquiriesCard}</View>
-          </View>
-          {statsStrip}
-          {planRow}
-          {toolsCard}
-          <View style={st.twoCol}>
-            <View style={{ flex: 1.2, minWidth: 0 }}>{setupCard}</View>
-            <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
-              <View style={st.card} testID="host-dashboard-activity-card">
-                <Text style={st.sectionTitle}>Recent activity</Text>
-                {feed.length === 0 ? (
-                  <Text style={[st.emptySub, { marginTop: 8 }]}>Activity from listing views, inquiries, and matches appears here.</Text>
-                ) : (
-                  <View style={{ gap: 10, marginTop: 10 }}>
-                    {feed.slice(0, 4).map((ev) => (
-                      <View key={ev.id} style={st.feedRow}>
-                        <View style={st.feedIcon}>
-                          <Feather name={feedIcon(ev.eventType)} size={14} color={HOST_D3.ink} />
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={st.feedText} numberOfLines={2}>{ev.title || ev.body}</Text>
-                          <Text style={st.feedTime}>{relativeTime(ev.createdAt)}</Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-              <View style={st.card} testID="host-dashboard-quick-actions">
-                <Text style={st.sectionTitle}>Quick actions</Text>
-                <View style={st.quickGrid}>
-                  <Pressable onPress={navToRoommates} style={st.quickBtn} accessibilityRole="button">
-                    <Feather name="heart" size={16} color={HOST_D3.ink} />
-                    <Text style={st.quickBtnText}>Browse Roommates</Text>
-                  </Pressable>
-                  <Pressable onPress={() => navToMessages()} style={st.quickBtn} accessibilityRole="button">
-                    <Feather name="message-circle" size={16} color={HOST_D3.ink} />
-                    <Text style={st.quickBtnText}>Open Messages</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          </View>
+        <View style={b6.twoCol}>
+          <View style={{ flex: 1.15, minWidth: 0 }}>{listingsCard}</View>
+          <View style={{ flex: 0.85, minWidth: 0 }}>{inquiriesCard}</View>
         </View>
       ) : (
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: 14 }}>
           {listingsCard}
           {inquiriesCard}
-          {statsStrip}
-          {planRow}
-          {setupCard}
-          {toolsCard}
         </View>
       )}
     </ScrollView>
@@ -1469,4 +1376,60 @@ const st = StyleSheet.create({
     fontWeight: '700',
     color: HOST_D3.ink,
   },
+});
+
+const b6 = StyleSheet.create({
+  headerBlock: { marginBottom: 16 },
+  h1: { ...B6_DISPLAY, fontSize: 26, fontWeight: '800', lineHeight: 31, color: B6.ink },
+  h2: { ...B6_DISPLAY, fontSize: 18, fontWeight: '700', lineHeight: 23, color: B6.ink },
+  card: {
+    backgroundColor: B6.card, borderWidth: 1, borderColor: B6.line, borderRadius: 16,
+    padding: 16, gap: 12,
+  },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  headLinks: { flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
+  linkTap: { minHeight: 44, justifyContent: 'center' },
+  link: { ...B6_BODY, color: B6.link, fontWeight: '600', fontSize: 14 },
+  muted: { ...B6_BODY, color: B6.muted, fontSize: 14 },
+  sec: { ...B6_BODY, color: B6.secondary, fontSize: 14 },
+  emptyTitle: { ...B6_DISPLAY, fontSize: 16, fontWeight: '700', color: B6.ink },
+  listingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 4 },
+  thumb: { width: 64, height: 64, borderRadius: 12, flexShrink: 0 },
+  thumbPlaceholder: { backgroundColor: '#F2F3F5', alignItems: 'center', justifyContent: 'center' },
+  listingTitle: { ...B6_BODY, fontSize: 15, fontWeight: '700', color: B6.ink },
+  metricsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 6 },
+  metricPair: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  divider: { height: 1, backgroundColor: B6.line, marginVertical: 12 },
+  badge: { minHeight: 28, paddingHorizontal: 10, borderRadius: 999, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  badgeText: { ...B6_BODY, fontSize: 14, fontWeight: '600', color: B6.ink },
+  badgeOk: { backgroundColor: B6.okBg },
+  badgeOkText: { color: B6.okInk },
+  badgeNeutral: { backgroundColor: B6.canvas, borderWidth: 1, borderColor: B6.line },
+  badgeTint: { backgroundColor: B6.tint },
+  inquiryHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: B6.tint, borderWidth: 1,
+    borderColor: 'rgba(255,90,74,0.3)', alignItems: 'center', justifyContent: 'center',
+  },
+  avatarText: { ...B6_DISPLAY, fontSize: 15, fontWeight: '700', color: B6.ink },
+  inquiryName: { ...B6_BODY, fontSize: 15, fontWeight: '700', color: B6.ink },
+  btnRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  btnFlex: { flex: 1, minWidth: 110 },
+  coralBtn: {
+    minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: B6.coral,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  coralBtnText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
+  outlineBtn: {
+    minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: B6.card,
+    borderWidth: 1.5, borderColor: B6.lineStrong, alignItems: 'center', justifyContent: 'center',
+  },
+  outlineBtnText: { ...B6_BODY, fontSize: 15, fontWeight: '600', color: B6.ink },
+  mfaBanner: {
+    backgroundColor: B6.tint, borderWidth: 1, borderColor: 'rgba(255,90,74,0.3)', borderRadius: 16,
+    paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16,
+  },
+  mfaTitle: { ...B6_BODY, fontSize: 15, fontWeight: '700', color: B6.ink },
+  twoCol: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
 });

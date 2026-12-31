@@ -1,3 +1,4 @@
+import { DeckToastMessage } from './DeckToast';
 import React, { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, Share, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -76,7 +77,7 @@ export function useDeckProfileMenu(target: DeckSafetyTarget | null, userId: stri
 
   const overlay = target ? (
     <>
-      {notice ? <Text accessibilityLiveRegion="polite" style={deckPanelStyles.text}>{notice}</Text> : null}
+      {notice && step !== 'groupBlock' ? <DeckToastMessage message={notice} testID="deck-profile-notice" /> : null}
       {step === 'report' ? (
         <ReportBlockModal
           key={targetKey + step}

@@ -51,6 +51,10 @@ vi.mock('react', async (importOriginal) => {
       return h.slots[i].value;
     },
     useCallback: (fn: any, deps: any[]) => hooks.useMemo(() => fn, deps),
+    useContext: (ctx: any) => ctx?._currentValue,
+    useId: () => ':test-' + h.cursor++ + ':',
+    useSyncExternalStore: (_subscribe: any, get: any) => get(),
+    useLayoutEffect: (fn: any, deps?: any[]) => hooks.useEffect(fn, deps),
     useEffect: (fn: any, deps?: any[]) => {
       const i = h.cursor++;
       const prev = h.slots[i];
@@ -139,7 +143,7 @@ vi.mock('@expo/vector-icons', () => ({ Feather: 'Feather', Ionicons: 'Ionicons' 
 vi.mock('react-native-svg', () => ({ default: 'Svg', Path: 'Path' }));
 vi.mock('../components/HostRenterGender', () => ({ HostRenterGender: 'HostRenterGender' }));
 vi.mock('../components/boost/BoostKit', () => ({ BoostedBadge: 'BoostedBadge' }));
-vi.mock('../components/PrivateImage', () => ({ PrivateRNImage: 'Image' }));
+vi.mock('../components/PrivateImage', () => ({ PrivateRNImage: 'Image', PrivateImage: 'Image' }));
 vi.mock('../components/superMessage/SuperMessageComposerModal', () => ({ SuperMessageComposerModal: 'SuperMessageComposerModal' }));
 vi.mock('../services/listingService', () => ({
   getMyListings: async () => [{ id: 'listing', title: 'Sunny room', neighborhood: 'Astoria', rent: 1200 }],
@@ -194,10 +198,11 @@ import { HostRoommatesDeckD3 } from '../components/host/HostRoommatesDeckD3';
 
 let tree: any;
 const childStores = new WeakMap<object, Map<string, any[]>>();
+let renderedToasts = new Set<string>();
 function expand(node: any, root: any[]): any {
   if (Array.isArray(node)) return node.map((n) => expand(n, root));
   if (!node || typeof node !== 'object') return node;
-  if (typeof node.type === 'function' && /^(Deck|ReportBlockModal$|RoommateCard$|GroupCard$|SharedFitStrip$|CardDetails$|Top$|Stack$)/.test(node.type.name)) {
+  if (typeof node.type === 'function' && /^(Deck|HostDeck|ReportBlockModal$|RoommateCard$|GroupCard$|SharedFitStrip$|CardDetails$|Top$|Stack$)/.test(node.type.name)) {
     let stores = childStores.get(root);
     if (!stores) { stores = new Map(); childStores.set(root, stores); }
     const id = [node.type.name, node.props?.testID, node.props?.rowTestID, node.props?.direction, node.key].join(':');
@@ -207,6 +212,7 @@ function expand(node: any, root: any[]): any {
       childStores.set(slots, stores);
     }
     const slots = stores.get(id)!;
+    if (node.type.name === 'DeckToast') renderedToasts.add(id);
     const previousSlots = h.slots;
     const previousCursor = h.cursor;
     let rendered: any;
@@ -239,7 +245,15 @@ function render() {
   for (let n = 0; n < 3; n++) {
     h.cursor = 0;
     const root = HostRoommatesDeckD3({ useWebRoutes: h.platform === 'web' });
+    renderedToasts = new Set();
     tree = expand(root, h.slots);
+    const stores = childStores.get(h.slots);
+    for (const [id, slots] of stores ?? []) {
+      if (id.startsWith('DeckToast:') && !renderedToasts.has(id)) {
+        for (const slot of slots) if (typeof slot?.cleanup === 'function') slot.cleanup();
+        stores!.delete(id);
+      }
+    }
     h.pendingEffects.splice(0).forEach((e) => e());
   }
   return tree;

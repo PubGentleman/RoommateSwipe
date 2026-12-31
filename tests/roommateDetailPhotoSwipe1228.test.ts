@@ -111,7 +111,7 @@ describe('match percentage on roommate cards and detail', () => {
     expect(web).toContain('testID="roommate-detail-match"');
     expect(web).toContain('{score}% {matchLabel(score)}');
     expect(native).toContain('testID="native-roommate-detail-match"');
-    expect(native).toContain('{matchScore}% Match');
+    expect(native).toContain("Math.round(matchScore) + '% match'");
   });
 });
 
