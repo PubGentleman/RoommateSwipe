@@ -5,12 +5,13 @@ import { WebBrandLogo } from '../WebBrandLogo';
 import type { ImageSourcePropType } from 'react-native';
 import { a11yState } from '../../utils/a11y';
 
-export function Batch2OnboardingLayout({ children, heroImage = D3_PHOTOS.livingRoom, heroHeading, heroSubheading, testID }: {
+export function Batch2OnboardingLayout({ children, after, heroImage = D3_PHOTOS.livingRoom, heroHeading, heroSubheading, testID }: {
   children: React.ReactNode;
   heroImage?: ImageSourcePropType;
   heroHeading?: string;
   heroSubheading?: string;
   testID?: string;
+  after?: React.ReactNode;
 }) {
   const { width } = useWindowDimensions();
   if (heroHeading) {
@@ -22,6 +23,7 @@ export function Batch2OnboardingLayout({ children, heroImage = D3_PHOTOS.livingR
       <View style={st.narrowWrap}>
         <View style={st.brandTop}><View style={st.logoWrap}><WebBrandLogo height={28} /></View></View>
         <View style={[st.card, compact ? st.cardCompact : null]}>{children}</View>
+        {after}
       </View>
     </ScrollView>
   );

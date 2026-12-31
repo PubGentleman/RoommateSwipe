@@ -1,3 +1,8 @@
+import { Batch2OnboardingLayout, Batch2Heading, Batch2PhotoGrid, b2 } from '../../components/onboarding/Batch2Layout';
+import { D3PrimaryButton, FONT_SANS, st } from '../../components/d3/batch2Tokens';
+import { namePartsFromStored, cleanNamePart, joinNameParts, nameFieldErrors, NAME_PART_MAX_CHARS, type NameFieldErrors, type NameParts } from '../../utils/signupValidation';
+import { BUDGET_NO_LIMIT, formatMoney } from '../../utils/money';
+
 import * as ImagePicker from 'expo-image-picker';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { WHAT_I_DO_MAX } from '../../utils/matchingCore';
@@ -75,8 +80,26 @@ import { TransitInputs, useCommuteDraft } from '../../components/TransitInputs';
 import { normTrains } from '../../supabase/functions/_shared/matching/transit';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
 
+
+function linkedProfileFields(p: Record<string, any>) {
+  return {
+    cleanliness: typeof p.cleanliness === 'number' ? p.cleanliness as number : null,
+    noise: typeof p.noise_tolerance === 'number' ? p.noise_tolerance as number : null,
+    sleepSchedule: (p.sleep_schedule || '') as string,
+    guests: (p.guests || '') as string,
+    smoking: (p.smoking === true ? 'yes' : p.smoking === false ? 'no' : (p.smoking || '')) as string,
+    petsForm: petsFormFromRow(p),
+    moveBasics: moveBasicsFromRow(p),
+  };
+}
+
+function profileAreas(u: Record<string, any>, p: Record<string, any>): string[] {
+  return [...(Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods : []), ...(Array.isArray(u.preferred_neighborhoods) ? u.preferred_neighborhoods : []), ...(u.neighborhood ? [u.neighborhood] : [])].filter((x: any) => typeof x === 'string' && x.trim()).filter((x: string, i: number, a: string[]) => a.indexOf(x) === i);
+}
+
 export default function WebProfileQuestionnaireScreen() {
-  const narrow = useWindowDimensions().width < 768;
+  const width = useWindowDimensions().width;
+  const narrow = width < 768;
   const navigation = useNavigation<any>();
   const { user, completeOnboardingStep, refreshSession } = useAuth();
   const isOnboarding = user?.onboardingStep === 'profile';
@@ -98,6 +121,12 @@ export default function WebProfileQuestionnaireScreen() {
 
   const [photos, setPhotos] = useState<string[]>([]);
   const [fullName, setFullName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [nameErrors, setNameErrors] = useState<NameFieldErrors>({});
+  const originalNames = useRef<NameParts>({ firstName: '', lastName: '' });
+  const [savedBudget, setSavedBudget] = useState<{ min: number | null; max: number | null; noLimit: boolean }>({ min: null, max: null, noLimit: false });
+  const linkedBaseline = useRef<ReturnType<typeof linkedProfileFields> | null>(null);
   // Name collected at signup: shown as a summary during onboarding instead of asking again.
   const [nameFromSignup, setNameFromSignup] = useState('');
   const [editName, setEditName] = useState(false);
@@ -146,7 +175,17 @@ export default function WebProfileQuestionnaireScreen() {
       );
       const u = me?.user || me || {};
       const p = me?.profile || {};
-      setFullName(u.full_name || '');
+      const names = namePartsFromStored({ first: u.first_name, last: u.last_name, full: u.full_name });
+      originalNames.current = names;
+      setFirstName(names.firstName);
+      setLastName(names.lastName);
+      setFullName(joinNameParts(names.firstName, names.lastName) || u.full_name || '');
+      setSavedBudget({
+        min: typeof p.budget_min === 'number' ? p.budget_min : null,
+        max: typeof p.budget_max === 'number' ? p.budget_max : null,
+        noLimit: p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT),
+      });
+      linkedBaseline.current = linkedProfileFields(p);
       setNameFromSignup((u.full_name || '').trim());
       setBirthday(u.birthday || '');
       setBirthdayOnFile(u.birthday || '');
@@ -167,7 +206,7 @@ export default function WebProfileQuestionnaireScreen() {
       setSmoking(p.smoking === true ? 'yes' : p.smoking === false ? 'no' : (p.smoking || ''));
       setPetsForm(petsFormFromRow(p));
       setPetsSavedAnswered(petsAnsweredInRow(p));
-      setSavedAreas([...(Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods : []), ...(Array.isArray(u.preferred_neighborhoods) ? u.preferred_neighborhoods : []), ...(u.neighborhood ? [u.neighborhood] : [])].filter((x: any) => typeof x === 'string' && x.trim()));
+      setSavedAreas(profileAreas(u, p));
       setPetsReview(petsNeedReview(p));
       setWorkLocation(p.work_location || '');
       setWorkHours(p.work_hours || '');
@@ -234,10 +273,53 @@ export default function WebProfileQuestionnaireScreen() {
 
   const removePhoto = (url: string) => setPhotos((cur) => cur.filter((p) => p !== url));
 
+  const linkedNow = { cleanliness, noise, sleepSchedule, guests, smoking, petsForm, moveBasics };
+  const linkedNowRef = useRef(linkedNow);
+  linkedNowRef.current = linkedNow;
+  useEffect(() => {
+    if (!user?.id || typeof navigation.addListener !== 'function') return;
+    return navigation.addListener('focus', () => {
+      void (async () => {
+        const base = linkedBaseline.current;
+        if (!base) return;
+        try {
+          const me: any = await getMyProfile(user.id);
+          const u = me?.user || {};
+          const p = me?.profile || {};
+          const fresh = linkedProfileFields(p);
+          const now = linkedNowRef.current;
+          const nextBase = { ...base };
+          const setters: Record<string, (v: any) => void> = {
+            cleanliness: setCleanliness, noise: setNoise, sleepSchedule: setSleepSchedule,
+            guests: setGuests, smoking: setSmoking, petsForm: setPetsForm, moveBasics: setMoveBasics,
+          };
+          for (const key of Object.keys(setters) as Array<keyof typeof fresh>) {
+            if (JSON.stringify(now[key]) === JSON.stringify(base[key])) {
+              setters[key](fresh[key]);
+              (nextBase as any)[key] = fresh[key];
+            }
+          }
+          linkedBaseline.current = nextBase;
+          setOccupation(u.occupation || '');
+          setSavedAreas(profileAreas(u, p));
+          setSavedBudget({
+            min: typeof p.budget_min === 'number' ? p.budget_min : null,
+            max: typeof p.budget_max === 'number' ? p.budget_max : null,
+            noLimit: p.budget_no_limit === true || (typeof p.budget_max === 'number' && p.budget_max >= BUDGET_NO_LIMIT),
+          });
+        } catch { /* keep the current form if refreshing fails */ }
+      })();
+    });
+  }, [navigation, user?.id]);
+
   const onSave = async () => {
     if (!user) { notify('Please log in'); return; }
     // First-time profile: the basics are required before the app opens (renters were never asked before). 18+ is always checked.
-    const problem = (isOnboarding ? webOnboardingProblem({ fullName, birthday, gender, bio }) : null)
+    const namesChanged = cleanNamePart(firstName) !== originalNames.current.firstName || cleanNamePart(lastName) !== originalNames.current.lastName;
+    const nameIssue = isOnboarding || namesChanged ? nameFieldErrors(firstName, lastName) : {};
+    setNameErrors(nameIssue);
+    const problem = (nameIssue.firstName || nameIssue.lastName || null)
+      || (isOnboarding ? webOnboardingProblem({ fullName, birthday, gender, bio }) : null)
       || (birthday.trim() ? birthdayProblem(birthday) : null);
     const moveErr = showMove ? moveBasicsProblem(moveBasics, { savedMoveIn }) : null;
     setMoveProblem(moveErr);
@@ -256,7 +338,11 @@ export default function WebProfileQuestionnaireScreen() {
     setSaving(true);
     try {
       const userUpdates: any = {
-        full_name: fullName.trim(),
+        full_name: namesChanged ? joinNameParts(firstName, lastName) : fullName.trim(),
+        ...(namesChanged || (isOnboarding && !nameIssue.firstName && !nameIssue.lastName) ? {
+          first_name: cleanNamePart(firstName),
+          last_name: cleanNamePart(lastName),
+        } : {}),
         // Only a birthday that was never on file is sent; the gate's value is never overwritten from here.
         birthday: !birthdayOnFile && birthday.trim() ? birthday.trim() : undefined,
         gender: normalizeSelfGender(gender) || null, // optional: null clears it
@@ -283,6 +369,23 @@ export default function WebProfileQuestionnaireScreen() {
         ideal_roommate_text: idealRoommate.trim() || undefined,
         ...(showMove ? moveBasicsToSave(moveBasics) : {}),
       };
+      // Preserve anything changed in the linked editors since this form loaded.
+      const base = linkedBaseline.current;
+      if (base) {
+        const now = linkedNowRef.current;
+        const same = (k: keyof typeof base) => JSON.stringify(now[k]) === JSON.stringify(base[k]);
+        if (same('cleanliness')) delete profileUpdates.cleanliness;
+        if (same('noise')) delete profileUpdates.noise_tolerance;
+        if (same('sleepSchedule')) delete profileUpdates.sleep_schedule;
+        if (same('guests')) delete profileUpdates.guests;
+        if (same('smoking')) delete profileUpdates.smoking;
+        if (same('petsForm')) {
+          for (const k of Object.keys(petsFormToSave(petsForm))) delete profileUpdates[k];
+        }
+        if (showMove && same('moveBasics')) {
+          for (const k of Object.keys(moveBasicsToSave(moveBasics))) delete profileUpdates[k];
+        }
+      }
       // One photo is enough (Errol, Dec 2 2026). Send the list whenever it changed and is not empty, so 1-2 uploads are no longer dropped.
       const photosChanged = photos.length !== photosLoaded.length || photos.some((p, i) => p !== photosLoaded[i]);
       if (photos.length >= 1 && photosChanged) profileUpdates.photos = photos;
@@ -294,6 +397,8 @@ export default function WebProfileQuestionnaireScreen() {
       resetMyTransitCache();
       if (showMove) { resetMyApartmentFitCache(); setSavedMoveIn(moveBasics.moveInDate); }
       if (commuteErr) notify(commuteErr);
+      linkedBaseline.current = linkedNowRef.current;
+      originalNames.current = { firstName: cleanNamePart(firstName), lastName: cleanNamePart(lastName) };
       if (photos.length >= 1) setPhotosLoaded(photos);
       if (birthday.trim() && !birthdayOnFile) setBirthdayOnFile(birthday.trim());
       // Immediately refresh AuthContext user (avatarUrl/profilePicture/photos) and sidebar checklist
@@ -341,86 +446,44 @@ export default function WebProfileQuestionnaireScreen() {
     );
   }
 
+  const budgetSummary = (() => {
+    const { min, max, noLimit } = savedBudget;
+    if (noLimit) return 'No limit';
+    if (min != null && max != null) return formatMoney(min) + '–' + formatMoney(max);
+    if (max != null) return formatMoney(max);
+    if (min != null) return formatMoney(min);
+    return '';
+  })();
+  const areasSummary = [budgetSummary, savedAreas.join(', ')].filter(Boolean).join(' · ');
+  const lifestyleSummary = [
+    sleepSchedule === 'early_bird' || sleepSchedule === 'Early bird' || sleepSchedule === 'early_sleeper' ? 'Early riser' :
+      sleepSchedule === 'night_owl' || sleepSchedule === 'Night owl' || sleepSchedule === 'late_sleeper' ? 'Night owl' :
+      sleepSchedule === 'flexible' || sleepSchedule === 'Flexible' || sleepSchedule === 'normal' ? 'Flexible' : sleepSchedule,
+    cleanliness == null ? '' : cleanliness >= 4 ? 'Very tidy' : cleanliness <= 2 ? 'Relaxed' : 'Clean enough',
+    smoking === 'no' ? 'Non-smoker' : '',
+  ].filter(Boolean).join(' · ');
+
+  const openEditor = (name: string) => {
+    try { navigation.navigate(name as any, { returnToEditProfile: true } as any); } catch { /* no-op */ }
+  };
+
   return (
-    <WebPage bg={WAVE2_D3.canvas}>
-      {Platform.OS === 'web' ? (
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={onFileChange} style={{ display: 'none' }} />
-      ) : null}
-      <View style={{ flex: 1, flexDirection: narrow ? 'column' : 'row', backgroundColor: WAVE2_D3.canvas }}>
-        <View style={[s.nav, narrow && s.navNarrow, { display: 'none' }]}>
-          <H3>Edit profile</H3>
-          <Sub testID="profile-completeness">{completeness.pct}% complete</Sub>
+    <Batch2OnboardingLayout testID="edit-profile-screen" after={
+      <View style={{ gap: 8 }} testID="edit-profile-additional-sections">
           <ScrollView
             horizontal={narrow}
             showsHorizontalScrollIndicator={false}
             style={narrow ? { flexGrow: 0, marginTop: 8 } : { flexGrow: 0, flexShrink: 1, marginTop: 16 }}
             contentContainerStyle={{ gap: 4 }}
           >
-            {SECTIONS.map((sec) => (
-              <Pressable key={sec} onPress={() => setSection(sec)} style={[s.navItem, section === sec && s.navItemActive]}>
+            {SECTIONS.filter((sec) => sec !== 'Photos' && sec !== 'About me').map((sec) => (
+              <Pressable key={sec} onPress={() => setSection(section === sec ? 'Photos' : sec)} style={[s.navItem, section === sec && s.navItemActive]}>
                 <Text style={[s.navText, section === sec && s.navTextActive]}>{sec}</Text>
               </Pressable>
             ))}
           </ScrollView>
-        </View>
-
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: narrow ? 16 : 32, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <Pressable onPress={() => { try { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('WebSettings' as any); } catch { /* no-op */ } }} accessibilityRole="link" testID="edit-profile-back">
-              <Text style={{ color: D3B2.link, fontWeight: '600', fontSize: 14 }}>← Profile & settings</Text>
-            </Pressable>
-            <Pressable onPress={() => { try { navigation.navigate('WebProfile' as any); } catch { /* no-op */ } }} accessibilityRole="link" testID="edit-profile-preview">
-              <Text style={{ color: D3B2.link, fontWeight: '600', fontSize: 14 }}>Preview card</Text>
-            </Pressable>
-          </View>
-          <H2>Edit renter profile</H2>
-          
-
-          {true ? (
-            <View style={{ marginTop: 16, gap: 12 }}>
-              <Sub>Add 1–{MAX_PHOTOS} photos. The first one is your main photo.</Sub>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                {photos.map((url, i) => (
-                  <View key={url} style={s.photoTile}>
-                    <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                    {i === 0 ? (
-                      <View style={s.photoBadge}><Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>MAIN</Text></View>
-                    ) : null}
-                    <Pressable onPress={() => removePhoto(url)} style={s.photoRemove}>
-                      <Feather name="x" size={14} color="#fff" />
-                    </Pressable>
-                  </View>
-                ))}
-                {photos.length < MAX_PHOTOS ? (
-                  <Pressable onPress={onPickFile} style={[s.photoTile, s.photoAdd]} disabled={uploading}>
-                    {uploading ? <ActivityIndicator color={C.primary} /> : (
-                      <>
-                        <Feather name="plus" size={28} color={C.ink3} />
-                        <Text style={{ fontSize: 14, color: C.ink3, marginTop: 4 }}>Add</Text>
-                      </>
-                    )}
-                  </Pressable>
-                ) : null}
-              </View>
-              <Text style={{ fontSize: 14, color: photos.length >= 1 ? C.ink3 : '#B45309' }}>
-                {photos.length}/{MAX_PHOTOS} uploaded{photos.length === 0 ? ' · Add at least one photo' : ''}
-              </Text>
-            </View>
-          ) : null}
-
-          {true ? (
-            <View style={{ marginTop: 16, gap: 14 }}>
-              {isOnboarding && nameFromSignup && !editName ? (
-                <View testID="onboarding-name-summary" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <View>
-                    <Text style={s.label}>Name</Text>
-                    <Text style={{ fontSize: 14, color: C.ink, paddingVertical: 6 }}>{fullName || nameFromSignup} <Text style={{ color: C.ink3, fontSize: 14 }}>(from sign-up)</Text></Text>
-                  </View>
-                  <Pressable onPress={() => setEditName(true)} accessibilityRole="button" accessibilityLabel="Change name"><Text style={{ color: C.primaryText, fontWeight: '700', fontSize: 14 }}>Change</Text></Pressable>
-                </View>
-              ) : (
-                <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Doe" />
-              )}
+        {section === 'Basics' ? (
+          <View style={[st.card, { gap: 14 }]}>
               <View testID="birthday-field">
                 <Text style={s.label}>Birthday</Text>
                 {birthdayOnFile ? (
@@ -448,10 +511,11 @@ export default function WebProfileQuestionnaireScreen() {
               </View>
               <Field label="What I do (optional). Shown only to other renters, never to hosts. Not used for matching, search or Pi. Leave blank to hide." value={whatIDo} onChangeText={(v: string) => setWhatIDo(v.slice(0, WHAT_I_DO_MAX))} placeholder="e.g. I bake on weekends" />
               <Field label="City" value={city} onChangeText={setCity} placeholder="Brooklyn, NY" />
-            </View>
-          ) : null}
 
-          {false && section === 'Your move' && showMove ? (
+          </View>
+        ) : null}
+        <View style={section !== 'Photos' && section !== 'Basics' && section !== 'About me' ? st.card : undefined}>
+          {section === 'Your move' && showMove ? (
             <View style={{ marginTop: 16 }}>
               <Sub>Hosts and matching use this to show you places that fit your timing and budget.</Sub>
               <View style={{ marginTop: 12 }}>
@@ -462,29 +526,13 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {true ? (
-            <View style={{ marginTop: 16 }}>
-              <Text style={s.label}>Bio</Text>
-              <TextInput
-                value={bio}
-                onChangeText={setBio}
-                multiline
-                numberOfLines={6}
-                placeholder="Tell roommates about yourself…"
-                placeholderTextColor={C.ink4}
-                style={[s.input, { height: 140, textAlignVertical: 'top', paddingTop: 12 }]}
-              />
-              <Text style={{ fontSize: 14, color: bio.trim().length >= 20 ? C.ink3 : '#B45309', marginTop: 6 }}>{bio.trim().length >= 20 ? `${bio.length}/500` : `At least 20 characters (${Math.max(0, 20 - bio.trim().length)} to go)`}</Text>
-            </View>
-          ) : null}
-
-          {false && section === 'Apartment' && user?.id ? (
+          {section === 'Apartment' && user?.id ? (
             <View style={{ marginTop: 16 }}>
               <WholeApartmentPrefsForm userId={user!.id} p={WEB_WHOLE_PALETTE} onSaved={() => notify('Apartment preferences saved')} />
             </View>
           ) : null}
 
-          {false && section === 'Lifestyle' ? (
+          {section === 'Lifestyle' ? (
             <View style={{ marginTop: 16, gap: 16 }}>
               <RatingRow label="Cleanliness (1–5)" value={cleanliness} onChange={setCleanliness} />
               <RatingRow label="Noise tolerance (1–5)" value={noise} onChange={setNoise} />
@@ -501,7 +549,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {false && section === 'House rules' ? (
+          {section === 'House rules' ? (
             <View style={{ marginTop: 16, gap: 16 }}>
               <ChoiceCard label="Guest policy" value={guests} onChange={setGuests} options={GUEST_OPTIONS} />
               <ChoiceCard label="Smoking" value={smoking} onChange={setSmoking} options={SMOKING_OPTIONS} />
@@ -513,14 +561,14 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {false && section === 'Matching extras' ? (
+          {section === 'Matching extras' ? (
             <View style={{ marginTop: 16 }} testID="prefs-matching-extras">
               <Sub style={{ marginBottom: 12 }}>Optional. Both are off unless you turn them on, and you can change them any time.</Sub>
               <MatchingExtrasOptIn value={matchingExtras} onChange={setMatchingExtras} />
             </View>
           ) : null}
 
-          {false && section === 'Work' ? (
+          {section === 'Work' ? (
             <View style={{ marginTop: 16, gap: 16 }}>
               <ChoiceCard label="Work location" value={workLocation} onChange={setWorkLocation} options={WORK_LOCATIONS} />
               <ChoiceCard label="When do you usually work?" value={workHours} onChange={setWorkHours} options={WORK_HOURS} />
@@ -530,7 +578,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {false && section === 'Interests' ? (
+          {section === 'Interests' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
               {INTEREST_TAGS.map((t) => (
                 <Pressable key={t} onPress={() => toggleInterest(t)}>
@@ -540,7 +588,7 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          {false && section === 'Final words' ? (
+          {section === 'Final words' ? (
             <View style={{ marginTop: 16, gap: 12 }}>
               <Text style={s.label}>Describe your ideal roommate</Text>
               <TextInput
@@ -556,42 +604,86 @@ export default function WebProfileQuestionnaireScreen() {
             </View>
           ) : null}
 
-          <View style={{ marginTop: 20, borderTopWidth: 1, borderTopColor: D3B2.line }} testID="batch2-profile-summary-rows">
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: D3B2.line }}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: D3B2.ink }}>Occupation</Text>
-                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>{(occupation || (user?.profileData as any)?.occupation || 'Not set') + ' · Hidden from hosts'}</Text>
-              </View>
-              <Pressable onPress={() => { try { navigation.navigate('WebOccupationPicker' as any); } catch { /* no-op */ } }} accessibilityRole="link" hitSlop={8}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: D3B2.link }}>Change</Text>
-              </Pressable>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: D3B2.line }}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: D3B2.ink }}>NYC areas &amp; budget</Text>
-                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>Update your neighborhoods and monthly budget</Text>
-              </View>
-              <Pressable onPress={() => { try { navigation.navigate('WebPlaceSeekerOnboarding' as any); } catch { /* no-op */ } }} accessibilityRole="link" hitSlop={8}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: D3B2.link }}>Edit</Text>
-              </Pressable>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 }}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: D3B2.ink }}>Lifestyle &amp; habits</Text>
-                <Text style={{ fontSize: 14, color: D3B2.ink2 }}>Sleep schedule, tidiness, guests &amp; smoking</Text>
-              </View>
-              <Pressable onPress={() => { try { navigation.navigate('WebRoommateOnboarding' as any); } catch { /* no-op */ } }} accessibilityRole="link" hitSlop={8}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: D3B2.link }}>Edit</Text>
-              </Pressable>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 24 }}>
-            <Button label={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save profile'} onPress={onSave} disabled={saving} />
-            {isOnboarding ? null : <Button label="Cancel" variant="outline" onPress={() => { try { navigation.goBack(); } catch { /* no-op */ } }} />}
-          </View>
-        </ScrollView>
+
+        </View>
+        {section !== 'Photos' && section !== 'About me' ? (
+          <D3PrimaryButton title={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save profile'} onPress={onSave} disabled={saving || uploading}
+            testID="edit-profile-additional-save" />
+        ) : null}
       </View>
-    </WebPage>
+    }>
+      {Platform.OS === 'web' ? (
+        <input ref={fileInputRef} type="file" accept="image/*" onChange={onFileChange} style={{ display: 'none' }} />
+      ) : null}
+      <View style={st.rowBetween}>
+        <Pressable onPress={() => { try { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('WebSettings' as any); } catch { /* no-op */ } }} accessibilityRole="link" testID="edit-profile-back">
+          <Text style={[st.linkText, FONT_SANS]}>← Profile & settings</Text>
+        </Pressable>
+        <Pressable onPress={() => { try { navigation.navigate('WebProfile' as any); } catch { /* no-op */ } }} accessibilityRole="link" testID="edit-profile-preview">
+          <Text style={[st.linkText, FONT_SANS]}>Preview card</Text>
+        </Pressable>
+      </View>
+      <Batch2Heading title="Edit renter profile" />
+      <View style={b2.field}>
+        <Batch2PhotoGrid photos={photos} onPick={onPickFile} onRemove={(url) => removePhoto(url)} addLabel="+ Add"
+          max={MAX_PHOTOS} uploading={uploading} Img={Image} />
+        {photos.length === 0 ? <Text style={b2.error}>Add at least one photo</Text> : null}
+      </View>
+      <View style={{ flexDirection: width <= 340 ? 'column' : 'row', gap: 10 }}>
+        {(['first', 'last'] as const).map((part) => {
+          const label = part === 'first' ? 'First name' : 'Last name';
+          const err = part === 'first' ? nameErrors.firstName : nameErrors.lastName;
+          return (
+            <View key={part} style={[b2.field, width <= 340 ? null : { flex: 1 }]}>
+              <Text style={[b2.label, FONT_SANS]}>{label}</Text>
+              <TextInput value={part === 'first' ? firstName : lastName}
+                onChangeText={(v) => {
+                  const first = part === 'first' ? v : firstName;
+                  const last = part === 'last' ? v : lastName;
+                  setFirstName(first); setLastName(last);
+                  setFullName([first.trim(), last.trim()].filter(Boolean).join(' '));
+                  setNameErrors({});
+                }}
+                accessibilityLabel={label} autoComplete={part === 'first' ? 'given-name' : 'family-name'}
+                maxLength={NAME_PART_MAX_CHARS}
+                testID={part + '-name-input'}
+                style={[b2.input, FONT_SANS, err ? { borderColor: D3B2.link } : null]} />
+              {err ? <Text accessibilityRole="alert" style={b2.error}>{err}</Text> : null}
+            </View>
+          );
+        })}
+      </View>
+      <View style={b2.field}>
+        <Text style={[b2.label, FONT_SANS]}>About you</Text>
+        <TextInput value={bio} onChangeText={setBio} multiline accessibilityLabel="About you" testID="edit-profile-about"
+          style={[b2.textarea, FONT_SANS]} />
+      </View>
+      <View testID="batch2-profile-summary-rows" style={{ gap: 16 }}>
+        {[
+          { title: 'Occupation', detail: (occupation || (user?.profileData as any)?.occupation || 'Not set') + ' · Hidden from hosts', action: 'Change', route: 'WebOccupationPicker' },
+          { title: 'NYC areas & budget', detail: areasSummary || 'Not set', action: 'Edit', route: 'WebPlaceSeekerOnboarding' },
+          { title: 'Lifestyle & habits', detail: lifestyleSummary || 'Not set', action: 'Edit', route: 'WebRoommateOnboarding' },
+        ].map((row, i) => (
+          <View key={row.route} style={[st.rowBetween, {
+            paddingTop: i === 0 ? 12 : 0,
+            borderTopWidth: i === 0 ? 1 : 0,
+            paddingBottom: i === 2 ? 4 : 12,
+            borderBottomWidth: i === 2 ? 0 : 1,
+            borderColor: D3B2.line,
+          }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[b2.groupTitle, FONT_SANS]}>{row.title}</Text>
+              <Text style={[b2.sub, FONT_SANS]}>{row.detail}</Text>
+            </View>
+            <Pressable onPress={() => openEditor(row.route)} accessibilityRole="link" accessibilityLabel={row.action + ' ' + row.title} hitSlop={8}>
+              <Text style={[st.linkText, FONT_SANS]}>{row.action}</Text>
+            </Pressable>
+          </View>
+        ))}
+      </View>
+      <D3PrimaryButton title={saving ? 'Saving…' : isOnboarding ? 'Save and continue' : 'Save profile'} onPress={onSave} disabled={saving || uploading}
+        testID="edit-profile-save" />
+    </Batch2OnboardingLayout>
   );
 }
 

@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BudgetRangeSlider } from '../../components/BudgetRangeSlider';
 import { BUDGET_NO_LIMIT } from '../../utils/money';
 import { View, Text, Pressable, TextInput, ActivityIndicator, ScrollView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { C, Card, Button, H1, H2, H3, Sub, WebPage } from './_shell';
 import { notify } from './_actions';
@@ -57,6 +57,7 @@ const NICE_TO_HAVES = ['Gym', 'Doorman', 'Virtual Doorman', 'Roof deck', 'Outdoo
 
 function WebRoomPlaceSeekerOnboardingScreen() {
   const nav = useNavigation<any>();
+  const returnToEdit = !!(useRoute<any>()?.params?.returnToEditProfile);
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -182,7 +183,8 @@ function WebRoomPlaceSeekerOnboardingScreen() {
       try { await updateUser(user.id, { nice_to_have_amenities: niceToHaves, move_in_timeline: timeline } as any); } catch { /* nice-to-haves are optional */ }
       await draft.clear();
       notify('Place preferences saved.');
-      nav.navigate((user?.onboardingStep === 'profile' ? nextAfterApartmentPrefs() : 'WebExplore') as any);
+      if (returnToEdit && nav.canGoBack()) nav.goBack();
+      else nav.navigate((returnToEdit ? 'WebProfileQuestionnaire' : user?.onboardingStep === 'profile' ? nextAfterApartmentPrefs() : 'WebExplore') as any);
     } catch (e: any) {
       notify(e?.message || 'Could not save');
     }
@@ -239,9 +241,13 @@ const fieldStyle = { padding: 14, borderWidth: 1, borderColor: C.line, borderRad
 /** Wave 1 (CTO-55): the whole-apartment onboarding step on web is the stepped whole-apartment form. */
 export default function WebPlaceSeekerOnboardingScreen() {
   const nav = useNavigation<any>();
+  const returnToEdit = !!(useRoute<any>()?.params?.returnToEditProfile);
   const { user } = useAuth();
   if (user?.id && isWholeRenterProfile(user?.profileData)) {
-    const done = () => nav.navigate((user?.onboardingStep === 'profile' ? nextAfterApartmentPrefs() : 'WebExplore') as any);
+    const done = () => {
+      if (returnToEdit && nav.canGoBack()) nav.goBack();
+      else nav.navigate((returnToEdit ? 'WebProfileQuestionnaire' : user?.onboardingStep === 'profile' ? nextAfterApartmentPrefs() : 'WebExplore') as any);
+    };
     return (
       <WebPage bg={WAVE2_D3.canvas}>
         <ScrollView contentContainerStyle={{ padding: 24, maxWidth: 640, width: '100%', alignSelf: 'center' }}>

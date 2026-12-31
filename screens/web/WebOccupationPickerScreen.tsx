@@ -2,7 +2,7 @@ import { nextAfterOccupation } from '../../utils/renterOnboardingFlow';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyProfile, updateUser } from '../../services/profileService';
 import { OCCUPATION_CATEGORIES as CATEGORIES, classifySavedOccupation } from '../../utils/occupationHelpers';
@@ -25,6 +25,7 @@ import {
  */
 export default function WebOccupationPickerScreen() {
   const navigation = useNavigation<any>();
+  const returnToEdit = !!(useRoute<any>()?.params?.returnToEditProfile);
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const stackButtons = width <= 340;
@@ -63,6 +64,11 @@ export default function WebOccupationPickerScreen() {
 
   const goBack = () => {
     try {
+      if (returnToEdit) {
+        if (navigation.canGoBack()) navigation.goBack();
+        else navigation.navigate('WebProfileQuestionnaire' as any);
+        return;
+      }
       if (user?.onboardingStep === 'profile') { navigation.navigate(nextAfterOccupation() as any); return; }
       if (navigation.canGoBack()) navigation.goBack();
       else navigation.navigate('WebProfile' as any);

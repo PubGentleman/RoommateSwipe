@@ -252,9 +252,9 @@ export type RootStackParamList = {
   Payment: undefined;
   Notifications: undefined;
   OccupationPicker: undefined;
-  WebRoommateOnboarding: undefined;
-  WebPlaceSeekerOnboarding: undefined;
-  WebOccupationPicker: undefined;
+  WebRoommateOnboarding: { returnToEditProfile?: boolean } | undefined;
+  WebPlaceSeekerOnboarding: { returnToEditProfile?: boolean } | undefined;
+  WebOccupationPicker: { returnToEditProfile?: boolean } | undefined;
   WebProfileQuestionnaire: undefined;
   WebProfile: undefined;
   WebSettings: undefined;
