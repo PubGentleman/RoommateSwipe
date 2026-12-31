@@ -16,21 +16,24 @@ CREATE TABLE listings(id uuid primary key default gen_random_uuid(), host_id uui
 CREATE TABLE listing_analytics_events(id bigserial primary key, listing_id uuid not null, host_id uuid not null, event_type text not null, actor_id uuid, source text not null, source_id uuid, day date not null default ((now() AT TIME ZONE 'America/New_York'))::date, created_at timestamptz not null default now());
 CREATE UNIQUE INDEX lae_view_daily ON listing_analytics_events (listing_id, actor_id, day) WHERE event_type='view';"
 psql -h $DIR -p $PORT -U postgres -d postgres -q -v ON_ERROR_STOP=1 -f $W/tests/fixtures/hostViewCounts242.sql || exit 1
+psql -h $DIR -p $PORT -U postgres -d postgres -q -v ON_ERROR_STOP=1 -f $W/tests/fixtures/sweep1230ProductionSchema.sql || exit 1
 ORIGINAL_PAYLOAD=$(q "select pg_get_functiondef('private.host_analytics_payload(uuid,integer)'::regprocedure)")
 psql -h $DIR -p $PORT -U postgres -d postgres -q -v ON_ERROR_STOP=1 -f $W/supabase/migrations/20261230201000_host_listing_view_counts.sql || exit 1
 H=$(q "select gen_random_uuid()"); H2=$(q "select gen_random_uuid()"); A=$(q "select gen_random_uuid()"); V1=$(q "select gen_random_uuid()"); V2=$(q "select gen_random_uuid()")
-L=$(q "insert into listings(host_id) values ('$H') returning id")
-LA=$(q "insert into listings(host_id, assigned_agent_id) values ('$H2','$A') returning id")
-LO=$(q "insert into listings(host_id) values ('$H2') returning id")
+# Caller plans: H and H2 are free hosts; A is a paid assigned agent.
+q "insert into auth.users(id) values ('$H'),('$H2'),('$A'),('$V1'),('$V2');
+insert into public.users(id,email,role,host_type,host_plan,agent_plan) values
+ ('$H','$H@example.test','host','individual',null,null), ('$H2','$H2@example.test','host','individual',null,null),
+ ('$A','$A@example.test','host','agent',null,'pro'), ('$V1','$V1@example.test','renter',null,null,null),
+ ('$V2','$V2@example.test','renter',null,null,null)" || exit 1
+L=$(q "insert into listings(host_id,title,rent) values ('$H','Room',1000) returning id")
+LA=$(q "insert into listings(host_id, assigned_agent_id,title,rent) values ('$H2','$A','Assigned room',1000) returning id")
+LO=$(q "insert into listings(host_id,title,rent) values ('$H2','Other room',1000) returning id")
 T="(now() AT TIME ZONE 'America/New_York')::date"
 q "insert into listing_analytics_events(listing_id,host_id,event_type,actor_id,source,day) values
  ('$L','$H','view','$V1','listing_view',$T), ('$L','$H','view','$V1','listing_view',$T-1), ('$L','$H','view','$V2','listing_view',$T-2),
  ('$L','$H','view','$V2','listing_view',$T-20), ('$L','$H','save','$V1','saved_listings',$T), ('$L','$H','inquiry','$V2','interest_card',$T),
- ('$LO','$H2','view','$V1','listing_view',$T), ('$LA','$H2','view','$V2','listing_view',$T)"
-# Caller plans: H and H2 are free hosts; A is a paid assigned agent.
-q "insert into public.users(id,role,host_type,host_plan,agent_plan) values
- ('$H','host','individual',null,null), ('$H2','host','individual',null,null),
- ('$A','host','agent',null,'pro'), ('$V1','renter',null,null,null)"
+ ('$LO','$H2','view','$V1','listing_view',$T), ('$LA','$H2','view','$V2','listing_view',$T)" || exit 1
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); echo "PASS $1"; else fail=$((fail+1)); echo "FAIL $1: expected [$3] got [$2]"; fi; }
 as() { psql -h $DIR -p $PORT -U postgres -d postgres -q -At -c "SET ROLE $1; SELECT set_config('request.jwt.claim.sub', '$2', false); $3" 2>&1 | grep -v '^SET$' | tail -n +1 | sed '1d' | tr '\n' ' '; }
@@ -48,10 +51,10 @@ check "renter sees nothing" "$(as authenticated "$V1" "select count(*) from get_
 check "bounded 201 ids rejected" "$(qe "SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','$H',false); select * from get_host_listing_view_counts(array(select gen_random_uuid() from generate_series(1,201)), null)" | grep -c too_many_listings)" "1"
 check "table still unreadable directly" "$(qe "SET ROLE authenticated; select * from listing_analytics_events" | grep -c 'permission denied')" "1"
 P=$(q "select gen_random_uuid()")
-q "insert into public.users(id,role,host_type,host_plan) values ('$P','host','individual','starter')"
-LP=$(q "insert into listings(host_id,assigned_agent_id) values ('$P','$H') returning id")
+q "insert into auth.users(id) values ('$P'); insert into public.users(id,email,role,host_type,host_plan) values ('$P','$P@example.test','host','individual','starter')" || exit 1
+LP=$(q "insert into listings(host_id,assigned_agent_id,title,rent) values ('$P','$H','Paid room',1000) returning id")
 q "insert into listing_analytics_events(listing_id,host_id,event_type,actor_id,source,day)
- select '$L','$H',kind,'$V1','test',$T-age from unnest(array[6,7]) age cross join unnest(array['view','save','inquiry']) kind"
+ select '$L','$H',kind,case when kind='save' then gen_random_uuid() else '$V1'::uuid end,'test',$T-age from unnest(array[6,7]) age cross join unnest(array['view','save','inquiry']) kind"
 q "insert into listing_analytics_events(listing_id,host_id,event_type,actor_id,source,day)
  select '$LP','$P','view','$V1','test',$T-age from unnest(array[0,6,7,29,30,89,90,120]) age"
 
