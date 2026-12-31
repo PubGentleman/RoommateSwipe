@@ -88,7 +88,7 @@ function Row({ icon, label, active, onPress, badge, testID, piBadge }: { icon?: 
       style={[ss.row, { backgroundColor: bg }]}
       {...(Platform.OS === 'web' ? ({ onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) } as any) : {})}
     >
-      <View style={[ss.rowIcon, label === 'Roommates' && { width: 24 }]}>{piBadge ? <Image source={isDark ? require('../../assets/icons/pi-badge-dark-128.png') : require('../../assets/icons/pi-badge-light-128.png')} style={{ width: 28, height: 28 }} accessibilityLabel="Pi" /> : icon ? <Feather name={label === 'Roommates' ? 'users' : icon} size={label === 'Roommates' ? 24 : 17} color={label === 'Roommates' && !isDark ? '#111111' : color} /> : null}</View>
+      <View style={[ss.rowIcon, label === 'Roommates' && { width: 24 }]}>{piBadge ? <Image source={isDark ? require('../../assets/icons/pi-badge-dark-128.png') : require('../../assets/icons/pi-badge-light-128.png')} style={{ width: 28, height: 28 }} accessibilityLabel="Pi" /> : icon ? <Feather name={label === 'Roommates' ? 'users' : icon} size={label === 'Roommates' ? 24 : 17} color={label === 'Roommates' ? '#111111' : color} /> : null}</View>
       <Text style={[ss.rowLabel, { color, fontWeight: active ? '700' : '500' }]} numberOfLines={1}>{label}</Text>
       {badge ? <View style={ss.badge}><Text style={ss.badgeText}>{badge > 99 ? '99+' : badge}</Text></View> : null}
     </Pressable>
