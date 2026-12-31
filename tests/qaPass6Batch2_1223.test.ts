@@ -46,8 +46,9 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
     expect(perf).toContain('UUID_RE.test(String(rawRouteId))');
 
     const card = read('screens/web/host/_listingCard.tsx');
-    expect(card).toContain("go('WebListingPerformance', { id: p.id, listingId: p.id })");
-    expect(card).toContain('1 of ${totalRooms} rooms');
+    expect(card).toContain("go('WebHostListingDetail', { listingId: p.id })");
+    expect(card).not.toContain("go('WebHostListingDetail', { listingId: undefined })");
+    expect(read('components/host/HostDashboardD3.tsx')).toContain("go('WebHostAnalytics', 'Analytics')");
   });
 
   it('5. WebBillingHistory handles preview-domain Stripe portal error cleanly', () => {
@@ -124,7 +125,8 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
     expect(read('screens/web/WebHostDashboardScreen.tsx')).toContain('<HostDashboardD3');
     expect(dash).toContain('getFeedEvents(user.id, 5).catch(() => [])');
     expect(dash).toMatch(/finally \{\s*setLoading\(false\);/);
-    expect(read('screens/web/WebHostInquiriesScreen.tsx')).toContain("position: 'relative' as any, zIndex: 50");
+    expect(read('screens/web/WebHostInquiriesScreen.tsx')).toContain('<Modal visible={showListingPicker} transparent');
+    expect(read('screens/web/WebHostInquiriesScreen.tsx')).toContain('<Modal visible={filtersOpen} transparent');
   });
 
   it('13. Legacy aliases and UUID validation on JoinTeam', () => {

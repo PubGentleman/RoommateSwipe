@@ -193,10 +193,22 @@ describe('P0: no white-on-coral regressions', () => {
     'screens/host/MyListingsScreen.tsx': 1,
     'screens/host/ApplicationsScreen.tsx': 2,
     'screens/host/HostListingDetailScreen.tsx': 4,
-    'screens/web/WebHostListingDetailScreen.tsx': 4,
+    'screens/web/WebHostListingDetailScreen.tsx': 5,
+    'screens/web/WebMyListingsScreen.tsx': 1,
+    'screens/web/WebHostInquiriesScreen.tsx': 1,
     'screens/web/host/_listingCard.tsx': 1,
     'screens/web/WebGroupInfoScreen.tsx': 1,
   };
+  it('Batch 6 selected chips and segments use white text only on ink', () => {
+    for (const [f, bg, fg] of [
+      ['screens/web/WebMyListingsScreen.tsx', 'chipActive', 'chipTextActive'],
+      ['screens/web/WebHostInquiriesScreen.tsx', 'chipOn', 'chipTextOn'],
+      ['screens/web/WebHostListingDetailScreen.tsx', 'segOn', 'segTextOn'],
+    ]) {
+      expect(read(f), f).toContain(bg + ': { backgroundColor: B6.ink, borderColor: B6.ink }');
+      expect(read(f), f).toContain(fg + ": { color: '#FFFFFF' }");
+    }
+  });
   it.each(ALL)('%s', (f) => {
     expect((read(f).match(WHITE_FG) ?? []).length).toBe(ALLOWED[f] ?? 0);
   });
@@ -275,9 +287,15 @@ describe('P1/P2 polish', () => {
     const w = read('components/Wave2D3Card.tsx');
     expect(w).toContain("overflow: 'visible'");
     expect(w).toContain('android: { elevation: 2 }');
-    for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'components/AIQuestionCard.tsx', 'screens/host/MyListingsScreen.tsx', 'screens/web/host/_listingCard.tsx', 'components/GroupShortlistCard.tsx', 'screens/shared/ManageSubscriptionScreen.tsx', 'screens/host/HostPricingScreen.tsx']) {
+    for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'components/AIQuestionCard.tsx', 'components/GroupShortlistCard.tsx', 'screens/shared/ManageSubscriptionScreen.tsx', 'screens/host/HostPricingScreen.tsx']) {
       expect(read(f)).toContain('<Wave2D3Shadow');
     }
+    // Batch 6 listing cards are flat bordered cards; overflow stays visible for the action menu.
+    const listing = read('screens/web/host/_listingCard.tsx');
+    expect(listing).toContain("card: { backgroundColor: B6.card, borderWidth: 1, borderColor: B6.line, borderRadius: 16, overflow: 'visible', width: '100%' }");
+    const nativeListings = read('screens/host/MyListingsScreen.tsx');
+    if (nativeListings.includes("import { ListingCard } from '../web/host/_listingCard'")) expect(nativeListings).toContain('<ListingCard');
+    else expect(nativeListings).toContain('<Wave2D3Shadow');
   });
   it('web inputs are 16px', () => {
     expect(read('screens/web/WebRoommateOnboardingScreen.tsx')).toContain('fontSize: 16, color: C.ink, minHeight: 140');

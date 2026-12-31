@@ -308,7 +308,11 @@ describe('flag and wiring', () => {
   });
   it('screens show both scores and the host-side pill; the listing flow has About you; the prompt is mounted', () => {
     for (const f of ['screens/web/WebListingDetailScreen.tsx', 'screens/renter/ExploreScreen.tsx']) expect(read(f), f).toContain('<FitWithHostRow');
-    for (const f of ['screens/host/HostInquiriesScreen.tsx', 'screens/web/WebHostInquiriesScreen.tsx']) expect(read(f), f).toContain('<HostRenterScorePill');
+    expect(read('screens/host/HostInquiriesScreen.tsx')).toContain('<HostRenterScorePill');
+    const webInquiries = read('screens/web/WebHostInquiriesScreen.tsx');
+    expect(webInquiries).toContain('<InquiryMatchPill listingId={i.listingId ?? null} renterId={i.senderId} />');
+    expect(webInquiries).toContain('const score = useHostRenterScore(listingId, renterId);');
+    expect(webInquiries).toContain('{Math.round(score.score)}% match');
     for (const f of ['screens/web/WebCreateListingScreen.tsx', 'screens/host/CreateEditListingScreen.tsx']) expect(read(f), f).toContain('useLiveInAboutYou(');
     expect(read('App.tsx')).toContain('<HostRenterSearchPrompt />');
     expect(read('screens/shared/ProfileScreen.tsx')).toContain('<HostRenterSearchSetting');

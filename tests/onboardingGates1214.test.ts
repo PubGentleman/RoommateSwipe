@@ -65,11 +65,18 @@ describe('CTO-60 onboarding gates (Wave 1, Dec 14 2026)', () => {
     const s = file('components/host/HostDashboardD3.tsx');
     expect(s).toContain('getMyListings(user.id)');
     expect(s).not.toMatch(/myListings\.length|myListings : allProperties|allProperties/);
-    const start = s.lastIndexOf('{listingsCard}');
-    expect(start).toBeGreaterThan(-1);
+    const title = s.indexOf('testID="host-dashboard-title"');
+    const announcement = s.indexOf('<AnnouncementBanner embedded hostCard />');
+    const mfa = s.indexOf('testID="host-dashboard-mfa-banner"');
+    const start = s.indexOf('{listingsCard}');
+    expect(title).toBeGreaterThan(-1);
+    expect(announcement).toBeGreaterThan(title);
+    expect(mfa).toBeGreaterThan(announcement);
+    expect(start).toBeGreaterThan(mfa);
     expect(s.indexOf('{inquiriesCard}', start)).toBeGreaterThan(start);
-    expect(s.indexOf('{inquiriesCard}', start)).toBeLessThan(s.indexOf('{statsStrip}', start));
-    expect(s.indexOf('{statsStrip}', start)).toBeLessThan(s.indexOf('{setupCard}', start));
+    const mobile = s.lastIndexOf('{listingsCard}');
+    expect(s.indexOf('{inquiriesCard}', mobile)).toBeGreaterThan(mobile);
+    expect(s).not.toContain('{statsStrip}');
   });
 });
 

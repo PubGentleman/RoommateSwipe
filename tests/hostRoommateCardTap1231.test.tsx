@@ -202,7 +202,7 @@ let renderedToasts = new Set<string>();
 function expand(node: any, root: any[]): any {
   if (Array.isArray(node)) return node.map((n) => expand(n, root));
   if (!node || typeof node !== 'object') return node;
-  if (typeof node.type === 'function' && /^(Deck|HostDeck|ReportBlockModal$|RoommateCard$|GroupCard$|SharedFitStrip$|CardDetails$|Top$|Stack$)/.test(node.type.name)) {
+  if (typeof node.type === 'function' && /^(Deck|HostDeck|ReportBlockModal$|ReportFailure$|RoommateCard$|GroupCard$|SharedFitStrip$|CardDetails$|Top$|Stack$)/.test(node.type.name)) {
     let stores = childStores.get(root);
     if (!stores) { stores = new Map(); childStores.set(root, stores); }
     const id = [node.type.name, node.props?.testID, node.props?.rowTestID, node.props?.direction, node.key].join(':');
@@ -718,6 +718,18 @@ describe('Host profile report', () => {
     else resolve();
     await pending;
     await flush();
+    const inlineFailure = find('report-failure');
+    if (mode === 'failure' && inlineFailure) {
+      expect(reportMock.alert).not.toHaveBeenCalled();
+      expect(text(inlineFailure)).toContain('Report not sent');
+      const retry = find('report-retry');
+      expect(retry).toBeTruthy();
+      reportMock.report.mockImplementation(async () => undefined);
+      await retry.props.onPress();
+      await flush();
+      expect(reportMock.report).toHaveBeenCalledTimes(2);
+      return;
+    }
     expect(reportMock.alert).toHaveBeenCalledTimes(1);
     expect(reportMock.alert.mock.calls[0][0].title).toBe(mode === 'failure' ? 'Report not sent' : 'Report Submitted');
     if (mode === 'failure') expect(submit()).toBeTruthy();

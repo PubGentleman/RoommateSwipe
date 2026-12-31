@@ -58,12 +58,14 @@ describe('CTO-130: Pass 16 QA fixes', () => {
 
   it('#4 My Listings card gates active Boost button behind TOP_UPS_ENABLED', () => {
     const lc = read('screens/web/host/_listingCard.tsx');
-    const boostBtnIdx = lc.indexOf("go('WebListingBoost', { listingId: p.id })");
-    expect(boostBtnIdx).toBeGreaterThan(-1);
-    const secondBoostIdx = lc.indexOf("go('WebListingBoost', { listingId: p.id })", boostBtnIdx + 1);
-    expect(secondBoostIdx).toBeGreaterThan(-1);
-    const surrounding = lc.slice(Math.max(0, secondBoostIdx - 120), secondBoostIdx + 40);
-    expect(surrounding).toContain('TOP_UPS_ENABLED ?');
+    // Batch 6 listing cards show only Edit, View, and the overflow menu; any Boost entry must still be gated.
+    const card = lc.slice(lc.indexOf('export function ListingCard('), lc.indexOf('function Chip('));
+    expect(card.length).toBeGreaterThan(0);
+    let idx = lc.indexOf("'WebListingBoost'");
+    while (idx >= 0) {
+      expect(lc.slice(Math.max(0, idx - 240), idx + 40)).toContain('TOP_UPS_ENABLED');
+      idx = lc.indexOf("'WebListingBoost'", idx + 1);
+    }
   });
 
   it('#5 needsLifestyleAfterSwitch handles camelCase nested preferences and completed onboarding', () => {
