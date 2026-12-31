@@ -734,13 +734,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const pendingSocial = await consumePendingSocialSignup();
           if (pendingSocial && isNewSocialAccount({ userData, sessionUser: session.user, hadProfileBefore, wasJustCreated })) {
             if (pendingSocial.role === 'host') {
-              const { setMyHostSetup } = await import('../services/accountSetupService');
-              await setMyHostSetup({ role: 'host' });
-              userData.role = 'host';
-              if (!userData.onboarding_step || userData.onboarding_step === 'profile') {
-                const { error: stepErr } = await supabase.from('users').update({ onboarding_step: 'hostType' }).eq('id', session.user.id);
-                if (!stepErr) userData.onboarding_step = 'hostType';
-              }
+              const { applySocialHostSignup } = await import('../services/socialHostSignupService');
+              await applySocialHostSignup(session.user.id, userData);
             } else if (pendingSocial.role === 'renter' && pendingSocial.renterIntent) {
               const { saveSignupChoices } = await import('../services/signupPhotoService');
               const choiceErr = await saveSignupChoices(session.user.id, {
@@ -3161,18 +3156,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Profile audit P0-6 (Wave 1): the paid Host Verification Badge was fake (client flag, no payment, no ID check). Not for sale.
   const acceptTerms = async (version: string, piChatLearning: boolean, piAiSummaryAllowed?: boolean | null): Promise<void> => {
     if (!user) throw new Error('Not signed in');
-    const aiChoice = typeof piAiSummaryAllowed === 'boolean' ? piAiSummaryAllowed : piChatLearning;
-    const { data, error } = await (supabase as any).rpc('record_terms_acceptance', {
-      p_version: version,
-      p_pi_chat_learning: aiChoice,
-      p_pi_ai_summary_allowed: aiChoice,
-    });
-    if (error) throw new Error(error.message || 'Could not save your answer.');
-    const at = typeof data === 'string' ? data : new Date().toISOString();
-    setUser((curr) => (curr && curr.id === user.id ? { ...curr, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: aiChoice, piAiSummaryAllowed: aiChoice, piLearningEnabled: true } : curr));
+    const { recordTermsAcceptance } = await import('../services/termsAcceptanceService');
+    const result = await recordTermsAcceptance(version, piChatLearning, piAiSummaryAllowed);
+    const at = typeof result.data === 'string' ? result.data : new Date().toISOString();
+    const consentPatch = result.recordedAiSummary
+      ? { termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: result.piChatLearning, piAiSummaryAllowed: result.aiSummaryAllowed, piLearningEnabled: true }
+      : { termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: result.piChatLearning };
+    setUser((curr) => (curr && curr.id === user.id ? { ...curr, ...consentPatch } : curr));
     try {
       const stored = await StorageService.getCurrentUser();
-      if (stored && stored.id === user.id) await StorageService.setCurrentUser({ ...stored, termsAcceptedAt: at, termsVersion: version, piChatLearningOptIn: aiChoice, piAiSummaryAllowed: aiChoice, piLearningEnabled: true });
+      if (stored && stored.id === user.id) await StorageService.setCurrentUser({ ...stored, ...consentPatch });
     } catch { /* in-memory state is already updated */ }
   };
 

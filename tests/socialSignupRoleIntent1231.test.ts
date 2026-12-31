@@ -125,6 +125,7 @@ describe('Social sign-up role and renter intent preservation (CTO-249)', () => {
     const authCtx = read('contexts/AuthContext.tsx');
     expect(authCtx).toContain('consumePendingSocialSignup');
     expect(authCtx).toContain('isNewSocialAccount');
-    expect(authCtx).toContain("setMyHostSetup({ role: 'host' })");
+    expect(authCtx).toContain('applySocialHostSignup');
+    expect(read('services/socialHostSignupService.ts')).toContain("setMyHostSetup({ role: 'host' })");
   });
 });

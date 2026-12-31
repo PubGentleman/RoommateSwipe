@@ -33,7 +33,11 @@ describe('Pi Profiles Native (iOS + Android) Parity', () => {
       'components/PiNoticeBanner.tsx',
       'components/PiLearningSettingsToggle.tsx',
     ]) {
-      expect(read(f), f).not.toMatch(/does not read chats today/i);
+      // Only the released pre-launch consent checkbox retains its original wording until Pi profiles launch.
+      const source = f === 'utils/legalConsent.ts'
+        ? read(f).replace(/^export const LEGACY_CONSENT_PI_LABEL = .*$/m, '')
+        : read(f);
+      expect(source, f).not.toMatch(/does not read chats today/i);
     }
     expect(JSON.stringify(CONSENT_COPY)).not.toMatch(/does not read chats today/i);
   });

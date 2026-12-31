@@ -54,3 +54,6 @@ export const CONSENT_COPY = {
   mustAgree: 'Please check the box to agree to the Terms and Privacy Policy.',
   failed: 'Could not save. Check your connection and try again.',
 } as const;
+
+/** Released optional checkbox copy, shown while the new Pi profiles consent is inactive. */
+export const LEGACY_CONSENT_PI_LABEL = 'Optional, and separate from agreeing to the Terms: let Pi learn from my chats to give better suggestions when that feature launches. Pi does not read chats today. Leaving this unchecked keeps it off. You can change this any time in Settings.';

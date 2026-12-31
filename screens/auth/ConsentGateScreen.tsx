@@ -1,11 +1,14 @@
 import { a11yState } from '../../utils/a11y';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, Platform, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { RhomeLogo } from '../../components/RhomeLogo';
+import { isNewTermsConsentAvailable } from '../../services/termsAcceptanceService';
+import { isPiProfileCollectionActive } from '../../constants/piProfileStrings';
+import LegacyConsentGateScreen from './LegacyConsentGateScreen';
 import { CONSENT_COPY as COPY, TERMS_VERSION } from '../../utils/legalConsent';
 
 /**
@@ -33,6 +36,28 @@ const FONT_DISPLAY = Platform.OS === 'web' ? ({ fontFamily: "'Plus Jakarta Sans'
 const FONT_SANS = Platform.OS === 'web' ? ({ fontFamily: "'Inter', system-ui, sans-serif" } as any) : {};
 
 export default function ConsentGateScreen() {
+  const { user } = useAuth();
+  const [availableFor, setAvailableFor] = useState<string | null>(null);
+  const interacted = useRef(false);
+  const userId = user?.id;
+
+  useEffect(() => {
+    let alive = true;
+    interacted.current = false;
+    setAvailableFor(null);
+    if (userId && isPiProfileCollectionActive()) {
+      isNewTermsConsentAvailable().then((available) => {
+        if (alive && available && !interacted.current) setAvailableFor(userId);
+      }).catch(() => {});
+    }
+    return () => { alive = false; };
+  }, [userId]);
+
+  if (userId && availableFor === userId && isPiProfileCollectionActive()) return <PiProfileConsentGateScreen />;
+  return <LegacyConsentGateScreen key={userId} onInteraction={() => { interacted.current = true; }} />;
+}
+
+function PiProfileConsentGateScreen() {
   const { acceptTerms, logout } = useAuth();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
