@@ -78,7 +78,10 @@ describe('P0-5/6 Web Messages and Chat', () => {
   const chat = read('screens/web/WebChatScreen.tsx');
   it('Send, unread badge and Sign in use ink on coral', () => {
     expect(read('components/messages/MessagesD3.tsx')).toContain('UnreadBadge');
-    expect(msgs).toContain("<Feather name=\"send\" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />");
+    expect(msgs).toContain('<SharedThreadSendButton');
+    expect(msgs).toContain('<SharedThreadSendIcon />');
+    expect(read('components/messages/SharedThread.tsx')).toContain('stroke="#111111"');
+    expect(read('components/messages/SharedThread.tsx')).toContain("send: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#FF5A4A'");
     expect(msgs).toContain("backgroundColor: M3.coral");
     expect(msgs).toContain("guestBtnText: { color: C.onPrimary");
     expect(msgs).toContain("<Text style={s.guestBtnText}>Sign in</Text>");
@@ -86,7 +89,10 @@ describe('P0-5/6 Web Messages and Chat', () => {
   it('chat Sign in, Go to messages and Send use ink on coral', () => {
     expect(chat).toContain("<Text style={{ color: C.onPrimary, fontWeight: '700' }}>Sign in</Text>");
     expect(chat).toContain("<Text style={{ color: C.onPrimary, fontWeight: '700' }}>Go to messages</Text>");
-    expect(chat).toContain("<Feather name=\"send\" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />");
+    expect(chat).toContain('<SharedThreadSendButton');
+    expect(chat).toContain('<SharedThreadSendIcon />');
+    expect(read('components/messages/SharedThread.tsx')).toContain('stroke="#111111"');
+    expect(read('components/messages/SharedThread.tsx')).toContain("send: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#FF5A4A'");
     expect(chat).toContain("backgroundColor: M3.coral");
   });
   it('listing links and sender name use deep coral text', () => {

@@ -55,7 +55,9 @@ describe('Redesign Batch 4 (Pi, Messages Inbox, Thread, Shared Media)', () => {
     expect(wc).toContain('m.read_at || m.created_at');
 
     const cs = read('screens/shared/ChatScreen.tsx');
-    expect(cs).toContain("backgroundColor: isOwnMessage ? '#FFF1EF' : '#FFFFFF'");
+    expect(cs).toContain('<SharedThreadBubble mine={isOwnMessage}');
+    expect(read('components/messages/SharedThread.tsx')).toContain("bubbleOut: { backgroundColor: '#FFF1EF'");
+    expect(read('components/messages/SharedThread.tsx')).toContain("bubbleIn: { backgroundColor: '#FFFFFF'");
     expect(cs).toContain('isRead && msg.readAt ? msg.readAt : msg.timestamp');
   });
 
