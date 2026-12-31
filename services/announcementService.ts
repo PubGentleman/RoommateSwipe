@@ -98,3 +98,63 @@ export async function processAnnouncementDeliveries(id: string) {
   if (error) return { ok: false, status: 'error', error: error.message };
   return data;
 }
+
+// ---------- CTO-246 step 2 ----------
+export interface AnnouncementExtras { cta_label?: string | null; cta_url?: string | null; image_url?: string | null }
+export interface ChannelStats { channel: AnnouncementChannel; queued: number; sent: number; delivered: number; failed: number; skipped: number; opened: number | null; clicks: number | null }
+
+export function setAnnouncementExtras(id: string, extras: { ctaLabel?: string | null; ctaUrl?: string | null; imageUrl?: string | null }) {
+  return rpc<AnnouncementResult>('admin_set_announcement_extras', {
+    p_id: id, p_cta_label: extras.ctaLabel ?? null, p_cta_url: extras.ctaUrl ?? null, p_image_url: extras.imageUrl ?? null,
+  });
+}
+
+export function getAnnouncementDetail(id: string) {
+  return rpc<{ ok: boolean; announcement?: Announcement & AnnouncementExtras; by_channel?: ChannelStats[]; opened_tracked?: boolean; status?: string; error?: string }>('admin_get_announcement', { p_id: id });
+}
+
+/** Re-queues only the failed deliveries of one channel. Call only from the admin's explicit Retry button. */
+export function retryAnnouncementChannel(id: string, channel: AnnouncementChannel) {
+  return rpc<AnnouncementResult & { requeued?: number }>('admin_retry_announcement_channel', { p_id: id, p_channel: channel });
+}
+
+export interface MyAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  cta_label: string | null;
+  cta_url: string | null;
+  image_url: string | null;
+  is_test: boolean;
+  notification_id: string;
+  created_at: string;
+  read: boolean;
+  card_dismissed: boolean;
+  row_dismissed: boolean;
+}
+
+export async function getMyAnnouncements(): Promise<MyAnnouncement[]> {
+  const { data, error } = await supabase.rpc('get_my_announcements');
+  if (error || !data?.ok) return [];
+  return (data.items ?? []) as MyAnnouncement[];
+}
+
+export async function setMyAnnouncementState(id: string, action: 'dismiss_card' | 'undo_card' | 'dismiss_row' | 'read'): Promise<boolean> {
+  const { data, error } = await supabase.rpc('set_my_announcement_state', { p_announcement_id: id, p_action: action });
+  return !error && !!data?.ok;
+}
+
+/** Button links may only point at rhomeapp.io. */
+export function isRhomeLink(u: string | null | undefined): boolean {
+  const t = (u ?? '').trim();
+  if (!t) return true;
+  return /^(\/[A-Za-z0-9/_?=&.%#-]*|(https:\/\/)?(www\.)?rhomeapp\.io(\/[A-Za-z0-9/_?=&.%#-]*)?)$/.test(t);
+}
+
+export function rhomeLinkPath(u: string | null | undefined): string | null {
+  const t = (u ?? '').trim();
+  if (!t || !isRhomeLink(t)) return null;
+  if (t.startsWith('/')) return t;
+  const rest = t.replace(/^(https:\/\/)?(www\.)?rhomeapp\.io/, '');
+  return rest || '/';
+}

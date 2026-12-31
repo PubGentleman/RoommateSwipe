@@ -1,3 +1,4 @@
+import SignupMarketingOptIns from '../../components/announcements/SignupMarketingOptIns';
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React from 'react';
 import { isExistingSignupError, setAuthEmailPrefill, setVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
@@ -235,6 +236,7 @@ export default function WebSignUpScreen() {
               </View>
               {/* CTO-66: optional invite code, prefilled from ?ref= or the invite link. Never blocks Create account. */}
               <InviteCodeField initial={typeof route?.params?.ref === 'string' ? route.params.ref : null} />
+              <SignupMarketingOptIns />
             </WebSignupForm>
 
             <Text role="heading" aria-level={2} style={s.h3}>What are you looking for?</Text>

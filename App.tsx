@@ -1,3 +1,4 @@
+import { AnnouncementsProvider } from "./components/announcements/AnnouncementBanner";
 import React, { useEffect, useRef } from "react";
 import { getAuthUser } from './lib/authUser';
 import { AppState, StyleSheet } from "react-native";
@@ -602,6 +603,7 @@ function App() {
           <GestureHandlerRootView style={styles.root}>
             <KeyboardProvider>
               <AuthProvider>
+                <AnnouncementsProvider>
                 <CityProvider>
                   <ProfileReminderProvider>
                     <NotificationProvider>
@@ -621,6 +623,7 @@ function App() {
                     </NotificationProvider>
                   </ProfileReminderProvider>
                 </CityProvider>
+              </AnnouncementsProvider>
               </AuthProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>

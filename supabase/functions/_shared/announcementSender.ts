@@ -45,6 +45,9 @@ export interface Announcement {
   status: 'draft' | 'sending' | 'sent' | 'cancelled';
   is_test: boolean;
   created_by: string | null;
+  cta_label?: string | null;
+  cta_url?: string | null;
+  image_url?: string | null;
 }
 
 export interface Delivery {
@@ -74,6 +77,10 @@ export interface Prefs {
   sms_consent_at: string | null;
   unsubscribed_at: string | null;
   unsubscribe_token: string;
+  push_marketing?: boolean | null;
+  sms_phone?: string | null;
+  sms_consent_phone?: string | null;
+  sms_consent_text_version?: string | null;
 }
 
 export type DeliveryPatch = {
@@ -150,32 +157,162 @@ export function postalAddressReady(addr = POSTAL_ADDRESS): boolean {
   return !!addr && !addr.includes('{POSTAL_ADDRESS}') && addr.trim().length > 5;
 }
 
+export const EMAIL_LOGO_URL = SITE_URL + '/rhome-logo-onlight.png';
+export const SMS_WELCOME_TEXT = "Rhome: You're subscribed to Rhome updates. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to cancel.";
+
+/** Button links may only point at rhomeapp.io. Returns an absolute https URL or null. */
+export function safeCtaUrl(u: string | null | undefined): string | null {
+  const t = (u ?? '').trim();
+  if (!t) return null;
+  if (/^\/[A-Za-z0-9/_?=&.%#-]*$/.test(t)) return SITE_URL + t;
+  const m = /^(?:https:\/\/)?((?:www\.)?rhomeapp\.io(?:\/[A-Za-z0-9/_?=&.%#-]*)?)$/.exec(t);
+  return m ? 'https://' + m[1] : null;
+}
+
+function ctaHref(u: string): string {
+  const abs = safeCtaUrl(u)!;
+  try {
+    const url = new URL(abs);
+    if (url.pathname === '/' || url.pathname === '') return SITE_URL + '/places';
+  } catch { /* ignore */ }
+  return abs;
+}
+
+/**
+ * Designer's announcement email (14-announcements/email/announcement-email.html) with Legal's footer
+ * (Dec 30, 2026), in this order: "This is a marketing email from Rhome." / "Stop marketing email from Rhome"
+ * (link to /invite-optout) / "Always Rhome Inc., {POSTAL_ADDRESS}" / "Account and security emails will still be sent."
+ * Dark mode: the unsubscribe link is #FF8A7E.
+ */
 export function buildEmail(a: Announcement, token: string, supabaseUrl: string, postal = POSTAL_ADDRESS) {
   const unsub = unsubscribeUrl(token);
+  const cta = a.cta_label && a.cta_url ? safeCtaUrl(a.cta_url) : null;
+  const img = a.image_url && /^https:\/\//.test(a.image_url) ? a.image_url : null;
+  const title = escapeHtml(a.title);
+  const preheader = escapeHtml(markdownToText(a.body_markdown).replace(/\s+/g, ' ').trim().slice(0, 120));
+  const bodyHtml = markdownToHtml(a.body_markdown).replace(/<p>/g, '<p style="margin:0 0 12px 0">').replace(/<a /g, '<a style="color:#C62F28" ');
+  const html = `<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${title}</title>
+<style>
+  @media only screen and (max-width: 620px) {
+    .container { width: 100% !important; }
+    .px { padding-left: 20px !important; padding-right: 20px !important; }
+    .hero { font-size: 26px !important; line-height: 32px !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .bg { background: #1C1C1E !important; }
+    .card { background: #2C2C2E !important; }
+    .ink, .ink a { color: #F2F3F5 !important; }
+    .body-text { color: #D9DCE1 !important; }
+    .muted, .muted a { color: #C7CBD1 !important; }
+    .rule { border-top-color: #48484A !important; }
+    .logo-plate { background: #FFFFFF !important; }
+    .unsub, .muted a.unsub { color: #FF8A7E !important; }
+  }
+  [data-ogsc] .ink, [data-ogsc] .ink a { color: #F2F3F5 !important; }
+  [data-ogsc] .body-text { color: #D9DCE1 !important; }
+  [data-ogsc] .muted, [data-ogsc] .muted a { color: #C7CBD1 !important; }
+  [data-ogsc] .unsub, [data-ogsc] .muted a.unsub { color: #FF8A7E !important; }
+  [data-ogsb] .card { background: #2C2C2E !important; }
+  [data-ogsb] .bg { background: #1C1C1E !important; }
+</style>
+</head>
+<body class="bg" style="margin:0;padding:0;background:#F2F3F5;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F2F3F5;">${preheader}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" style="background:#F2F3F5;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="container card" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:16px;">
+        <tr>
+          <td class="px" style="padding:28px 32px 8px 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td class="logo-plate" style="background:#FFFFFF;border-radius:8px;padding:4px 6px;">
+                <img src="${EMAIL_LOGO_URL}" width="132" alt="Rhome" style="display:block;width:132px;height:auto;border:0;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;color:#111111;">
+              </td>
+            </tr></table>
+          </td>
+        </tr>${img ? `
+        <tr>
+          <td class="px" style="padding:16px 32px 0 32px;">
+            <img src="${escapeHtml(img)}" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:12px;">
+          </td>
+        </tr>` : ''}
+        <tr>
+          <td class="px ink" style="padding:24px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;font-size:30px;line-height:36px;font-weight:bold;color:#111111;">
+            <h1 class="hero ink" style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:30px;line-height:36px;font-weight:bold;color:#111111;">${a.is_test ? '[Test] ' : ''}${title}</h1>
+          </td>
+        </tr>
+        <tr>
+          <td class="px body-text" style="padding:14px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#3C4043;">
+            ${bodyHtml}
+          </td>
+        </tr>${cta ? `
+        <tr>
+          <td class="px" style="padding:24px 32px 32px 32px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td align="center" bgcolor="#FF5A4A" style="background:#FF5A4A;border-radius:999px;mso-padding-alt:15px 28px;">
+                  <a href="${escapeHtml(cta)}" target="_blank" style="display:inline-block;padding:15px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:22px;font-weight:bold;color:#111111;text-decoration:none;border-radius:999px;">${escapeHtml(a.cta_label!)}</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>` : `
+        <tr><td style="padding:0 0 32px 0;font-size:0;line-height:0;">&nbsp;</td></tr>`}
+        <tr>
+          <td class="px" style="padding:0 32px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td class="rule" style="border-top:1px solid #E1E3E7;font-size:0;line-height:0;">&nbsp;</td>
+            </tr></table>
+          </td>
+        </tr>
+        <tr>
+          <td class="px muted" style="padding:18px 32px 28px 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;color:#55595E;">
+            This is a marketing email from Rhome.<br>
+            <a class="unsub" href="${INVITE_OPTOUT_URL}" target="_blank" style="color:#C62F28;text-decoration:underline;font-weight:bold;">Stop marketing email from Rhome</a><br>
+            ${escapeHtml(COMPANY_NAME)}, ${escapeHtml(postal)}<br>
+            Account and security emails will still be sent.
+          </td>
+        </tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
   const footerText = [
-    '',
-    '--',
+    '', '--',
+    'This is a marketing email from Rhome.',
+    'Stop marketing email from Rhome: ' + INVITE_OPTOUT_URL,
     COMPANY_NAME + ', ' + postal,
-    'You are receiving this because you have a Rhome account.',
-    'Unsubscribe from Rhome announcements: ' + unsub,
-    'Stop Rhome marketing and invite emails: ' + INVITE_OPTOUT_URL,
+    'Account and security emails will still be sent.',
   ].join('\n');
-  const footerHtml =
-    '<hr><p style="font-size:12px;color:#666">' +
-    escapeHtml(COMPANY_NAME) + ', ' + escapeHtml(postal) + '<br>' +
-    'You are receiving this because you have a Rhome account.<br>' +
-    '<a href="' + escapeHtml(unsub) + '">Unsubscribe from Rhome announcements</a> &middot; ' +
-    '<a href="' + escapeHtml(INVITE_OPTOUT_URL) + '">Stop Rhome marketing and invite emails</a></p>';
   return {
     from: ANNOUNCEMENT_FROM,
     subject: (a.is_test ? '[Test] ' : '') + a.title,
-    html: '<div>' + markdownToHtml(a.body_markdown) + footerHtml + '</div>',
-    text: markdownToText(a.body_markdown) + '\n' + footerText,
+    html,
+    text: markdownToText(a.body_markdown) + (cta ? '\n\n' + a.cta_label + ': ' + cta : '') + '\n' + footerText,
     headers: {
       'List-Unsubscribe': '<' + oneClickUrl(supabaseUrl, token) + '>, <' + unsub + '>',
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   };
+}
+
+/** Marketing texts may only go out 9:00 AM to 7:59 PM America/New_York. */
+export function inSmsSendWindow(nowMs: number): boolean {
+  const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' })
+    .formatToParts(new Date(nowMs)).find((p) => p.type === 'hour')?.value ?? '0');
+  return h >= 9 && h < 20;
 }
 
 export function buildSms(a: Announcement): string {
@@ -365,7 +502,7 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
       const ds = await store.claim(a.id, 'push', EXPO_PUSH_BATCH_MAX);
       if (ds.length) {
         claimedAny = true;
-        const { r } = await loadContext(ds);
+        const { r, p: pushPrefs } = await loadContext(ds);
         const tokens = await store.getPushTokens([...new Set(ds.map((d) => d.user_id))]);
         const byUser = new Map<string, string[]>();
         for (const t of tokens) byUser.set(t.user_id, [...(byUser.get(t.user_id) ?? []), t.token]);
@@ -376,6 +513,8 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
           const reason = recipientSkipReason(r.get(d.user_id), a.is_test);
           const tk = byUser.get(d.user_id) ?? [];
           if (reason) { await finishAll([d], { status: 'skipped', skip_reason: reason }, 'skipped'); continue; }
+          // Legal (Dec 30, 2026): marketing push is opt-in. OS permission alone is not consent.
+          if (pushPrefs.get(d.user_id)?.push_marketing !== true) { await finishAll([d], { status: 'skipped', skip_reason: 'no_push_consent' }, 'skipped'); continue; }
           if (!tk.length) { await finishAll([d], { status: 'skipped', skip_reason: 'no_tokens' }, 'skipped'); continue; }
           for (const to of tk) msgs.push({ to, title: a.title, body: markdownToText(a.body_markdown).slice(0, 240), data: { type: 'announcement', announcementId: a.id }, sound: 'default' });
           owners.push(d);
@@ -406,7 +545,9 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
       }
     }
 
-    // ---- sms (Phase B, disabled by default)
+    // ---- sms (Phase B, disabled by default). Behind ANNOUNCEMENT_SMS_ENABLED.
+    // TODO(CTO-246 SMS): inbound STOP/HELP handling is a Twilio webhook, also behind the SMS flag. Not built yet.
+    // TODO(CTO-246 SMS): drain public.marketing_sms_outbox welcome texts (SMS_WELCOME_TEXT) under the same flag and window.
     if (a.channels.includes('sms')) {
       const ds = await store.claim(a.id, 'sms', CLAIM_BATCH);
       if (ds.length) {
@@ -414,18 +555,38 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
         ds.forEach(() => bump(res.processed, 'sms'));
         if (!smsEnabled(env)) {
           await finishAll(ds, { status: 'skipped', skip_reason: 'sms_disabled' }, 'skipped');
+        } else if (!inSmsSendWindow((deps.now ?? Date.now)())) {
+          // Outside 9 AM - 8 PM America/New_York: leave queued for a later run inside the window.
+          await finishAll(ds, { status: 'queued', last_error: 'deferred_quiet_hours' }, 'skipped');
+          res.notes.push('SMS_DEFERRED_QUIET_HOURS');
+          hold = true;
         } else {
           const { r, p } = await loadContext(ds);
           for (const d of ds) {
             const pr = p.get(d.user_id);
             let reason = recipientSkipReason(r.get(d.user_id), a.is_test);
-            if (!reason && (!pr || !pr.sms_marketing || !pr.sms_consent_at)) reason = 'no_sms_consent';
+            // Consent is checked at send time: opted in, consent recorded, and consent given for this same number.
+            if (!reason && (!pr || !pr.sms_marketing || !pr.sms_consent_at || !pr.sms_consent_text_version)) reason = 'no_sms_consent';
+            if (!reason && pr?.sms_consent_phone && pr.sms_consent_phone !== pr.sms_phone) reason = 'no_sms_consent';
+            if (!reason && !pr?.sms_phone) reason = 'no_phone_on_file';
             if (reason) { await finishAll([d], { status: 'skipped', skip_reason: reason }, 'skipped'); continue; }
-            // No plaintext phone number is stored for users today (private.phone_verifications keeps only a hash),
-            // so SMS cannot be addressed yet even once Twilio is upgraded. Never sends.
-            await finishAll([d], { status: 'skipped', skip_reason: 'no_phone_on_file' }, 'skipped');
+            const sid = env.TWILIO_ACCOUNT_SID, tok = env.TWILIO_AUTH_TOKEN, from = env.TWILIO_FROM_NUMBER;
+            if (!sid || !tok || !from) { await finishAll([d], { status: 'skipped', skip_reason: 'sms_not_configured' }, 'skipped'); continue; }
+            let resp: Awaited<ReturnType<FetchLike>> | null = null;
+            try {
+              resp = await deps.fetch('https://api.twilio.com/2010-04-01/Accounts/' + sid + '/Messages.json', {
+                method: 'POST',
+                headers: { Authorization: 'Basic ' + btoa(sid + ':' + tok), 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ To: pr!.sms_phone!, From: from, Body: buildSms(a) }).toString(),
+              });
+            } catch { resp = null; }
+            if (resp && resp.ok) {
+              const b = await resp.json().catch(() => ({}));
+              await finishAll([d], { status: 'sent', provider_id: b?.sid ?? null }, 'sent');
+            } else {
+              await retryOrFail(store, d, 'twilio_' + (resp?.status ?? 'network'), res, true);
+            }
           }
-          void buildSms;
         }
       }
     }

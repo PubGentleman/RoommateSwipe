@@ -46,3 +46,28 @@ export async function unsubscribeByToken(token: string | null): Promise<{ ok: bo
   const { error } = await supabase.rpc('unsubscribe_by_token', { token: token ?? '' });
   return { ok: !error };
 }
+
+// ---------- CTO-246 step 2 ----------
+export interface MarketingPreferencesV2 extends MarketingPreferences {
+  sms_phone: string | null;
+  push_marketing: boolean;
+  push_consent_at: string | null;
+}
+
+export async function getMyMarketingPreferencesV2(): Promise<MarketingPreferencesV2 | null> {
+  const { data, error } = await supabase.rpc('get_my_marketing_preferences');
+  if (error || !data) return null;
+  return { sms_phone: null, push_marketing: false, push_consent_at: null, ...data } as MarketingPreferencesV2;
+}
+
+export async function setMyMarketingSmsPhone(phone: string): Promise<(MarketingPreferencesV2 & { ok: boolean; status: string }) | { ok: false; status: string }> {
+  const { data, error } = await supabase.rpc('set_my_marketing_sms_phone', { p_phone: phone });
+  if (error) return { ok: false, status: 'error' };
+  return data;
+}
+
+export async function setMyMarketingPush(enabled: boolean, source = 'settings'): Promise<(MarketingPreferencesV2 & { ok: boolean; status: string }) | { ok: false; status: string }> {
+  const { data, error } = await supabase.rpc('set_my_marketing_push', { p_enabled: enabled, p_source: source });
+  if (error) return { ok: false, status: 'error' };
+  return data;
+}

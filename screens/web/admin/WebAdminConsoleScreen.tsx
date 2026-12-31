@@ -13,9 +13,10 @@ import AdminControlsTab from './AdminControlsTab';
 import AdminAuditTab from './AdminAuditTab';
 import AdminTeamTab from './AdminTeamTab';
 import AdminProductsPricingTab from './AdminProductsPricingTab';
-import { AdminTabKey, ROLE_DESCRIPTIONS } from '../../../utils/adminPermissions';
+import { AdminRole, AdminTabKey, ROLE_DESCRIPTIONS, ROLE_LABELS } from '../../../utils/adminPermissions';
 import AdminOfferLinksScreen from '../../admin/AdminOfferLinksScreen';
 import { Platform, useWindowDimensions, Pressable, Text } from 'react-native';
+import AdminAnnouncements from '../../../components/admin/AdminAnnouncements';
 
 const ALL_TABS: [AdminTabKey, string][] = [
   ['overview', 'Overview'],
@@ -28,6 +29,7 @@ const ALL_TABS: [AdminTabKey, string][] = [
   ['offers', 'Offer links'],
   ['audit', 'Audit log'],
   ['team', 'Team'],
+  ['announcements', 'Announcements'],
 ];
 
 // Designer's spec: active coral tab is #FF5A4A with #111111 text.
@@ -104,6 +106,7 @@ export default function WebAdminConsoleScreen() {
             {activeTab === 'audit' ? <AdminAuditTab /> : null}
             {activeTab === 'offers' ? <AdminOfferLinksScreen embedded /> : null}
             {activeTab === 'team' ? <AdminTeamTab /> : null}
+            {activeTab === 'announcements' ? <AdminAnnouncements role={ctx.role} /> : null}
           </ScrollView>
         );
       }}

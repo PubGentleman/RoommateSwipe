@@ -44,6 +44,7 @@ export default function AdminDashboardScreen({ navigation }: any) {
     { label: 'Offer links', icon: 'gift', screen: 'AdminPromotions' },
     { label: 'Affiliate Payouts', icon: 'dollar-sign', screen: 'AdminAffiliatePayouts' },
     { label: 'Notifications', icon: 'bell', screen: 'AdminNotifications' },
+    { label: 'Announcements', icon: 'volume-2', screen: 'AdminAnnouncements' },
     { label: 'Feature Flags', icon: 'toggle-left', screen: 'AdminSettings' },
     { label: 'Affiliate Receipts', icon: 'mail', screen: 'AdminAffiliateReceipts' },
     { label: 'Yearly Summary Emails', icon: 'calendar', screen: 'AdminAffiliateSummaryEmails' },

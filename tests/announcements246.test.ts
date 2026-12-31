@@ -4,6 +4,7 @@ import {
   POSTAL_ADDRESS, RESEND_BATCH_MAX, type Store, type Announcement, type Delivery, type Recipient, type Prefs, type Channel,
 } from '../supabase/functions/_shared/announcementSender';
 import { unsubscribeTokenFromSearch } from '../services/marketingPrefsService';
+import { inSmsSendWindow } from '../supabase/functions/_shared/announcementSender';
 
 type Row = Delivery & { status: string; skip_reason?: string | null; provider_id?: string | null; last_error?: string | null };
 
@@ -85,7 +86,15 @@ describe('CTO-246 announcement sender', () => {
     expect(payload[0].headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(payload[0].headers['List-Unsubscribe']).toContain('/functions/v1/send-announcement?t=' + tok(1));
     expect(payload[0].html).toContain('Always Rhome Inc., ' + ADDR);
-    expect(payload[0].html).toContain('https://rhomeapp.io/unsubscribe?t=' + tok(1));
+    expect(payload[0].headers['List-Unsubscribe']).toContain('https://rhomeapp.io/unsubscribe?t=' + tok(1));
+    const html: string = payload[0].html;
+    const f1 = html.indexOf('This is a marketing email from Rhome.');
+    const f2 = html.indexOf('>Stop marketing email from Rhome</a>');
+    const f3 = html.indexOf('Always Rhome Inc., ' + ADDR);
+    const f4 = html.indexOf('Account and security emails will still be sent.');
+    expect(f1).toBeGreaterThan(0);
+    expect(f1 < f2 && f2 < f3 && f3 < f4).toBe(true);
+    expect(html).toContain('.unsub, .muted a.unsub { color: #FF8A7E !important; }');
     expect(payload[0].html).toContain('https://rhomeapp.io/invite-optout');
     expect(payload[0].text).toContain('https://rhomeapp.io/invite-optout');
     expect(w.rows[0].status).toBe('sent');
@@ -176,14 +185,17 @@ describe('CTO-246 announcement sender', () => {
 
   it('push goes only to users with tokens', async () => {
     const w = makeWorld({ channels: ['push'] });
-    w.add('p1', 'p1@example.com');
-    w.add('p2', 'p2@example.com');
+    w.add('p1', 'p1@example.com', {}, { push_marketing: true });
+    w.add('p2', 'p2@example.com', {}, { push_marketing: true });
+    w.add('p3', 'p3@example.com');
+    w.tokens.push({ user_id: 'p3', token: 'ExponentPushToken[z]' });
     w.tokens.push({ user_id: 'p1', token: 'ExponentPushToken[x]' });
     const f = vi.fn(async (_u: string, init: any) => ({ ok: true, status: 200, json: async () => ({ data: JSON.parse(init.body).map(() => ({ status: 'ok', id: 'tk' })) }), text: async () => '' }));
     await processAnnouncement('a1', { store: w.store, env: {}, fetch: f as any });
     expect((f.mock.calls[0] as any)[0]).toBe('https://exp.host/--/api/v2/push/send');
     expect(w.rows.find((r) => r.user_id === 'p1')!.status).toBe('sent');
     expect(w.rows.find((r) => r.user_id === 'p2')!.skip_reason).toBe('no_tokens');
+    expect(w.rows.find((r) => r.user_id === 'p3')!.skip_reason).toBe('no_push_consent');
   });
 
   it('SMS is disabled by default and never calls Twilio', async () => {
@@ -213,5 +225,55 @@ describe('CTO-246 announcement sender', () => {
     expect(unsubscribeTokenFromSearch('?t=' + tok(5))).toBe(tok(5));
     expect(unsubscribeTokenFromSearch('?t=abc')).toBeNull();
     expect(buildEmail({ id: 'a', title: 't', body_markdown: 'b', audience: 'all', channels: ['email'], status: 'sending', is_test: false, created_by: null }, tok(1), 'https://x.supabase.co').text).toContain('{POSTAL_ADDRESS}');
+  });
+});
+
+describe('CTO-246 step 2 sender rules', () => {
+  const noon = Date.parse('2026-12-30T17:00:00Z'); // 12:00 ET
+  const night = Date.parse('2026-12-31T03:30:00Z'); // 22:30 ET
+  const smsEnv = { ANNOUNCEMENT_SMS_ENABLED: 'true', TWILIO_ACCOUNT_SID: 'AC', TWILIO_AUTH_TOKEN: 't', TWILIO_FROM_NUMBER: '+15550000000' };
+  const consented = { sms_marketing: true, sms_consent_at: '2026-12-01T00:00:00Z', sms_consent_text_version: 'sms_marketing_consent_v1_2026-12-30', sms_phone: '+12125550142', sms_consent_phone: '+12125550142' };
+
+  it('SMS window is 9 AM to 8 PM America/New_York', () => {
+    expect(inSmsSendWindow(noon)).toBe(true);
+    expect(inSmsSendWindow(night)).toBe(false);
+    expect(inSmsSendWindow(Date.parse('2026-12-30T13:59:00Z'))).toBe(false); // 8:59 ET
+    expect(inSmsSendWindow(Date.parse('2026-12-30T14:00:00Z'))).toBe(true); // 9:00 ET
+    expect(inSmsSendWindow(Date.parse('2026-12-31T01:00:00Z'))).toBe(false); // 20:00 ET
+  });
+
+  it('texts only consented users with the consented phone (mocked Twilio)', async () => {
+    const w = makeWorld({ channels: ['sms'] });
+    w.add('ok', 'ok@example.com', {}, consented);
+    w.add('noconsent', 'nc@example.com', {}, { sms_phone: '+12125550143' });
+    w.add('changed', 'ch@example.com', {}, { ...consented, sms_phone: '+12125550199' });
+    w.add('nophone', 'np@example.com', {}, { ...consented, sms_phone: null, sms_consent_phone: null });
+    const f = vi.fn(async () => ({ ok: true, status: 201, json: async () => ({ sid: 'SM1' }), text: async () => '' }));
+    await processAnnouncement('a1', { store: w.store, env: smsEnv, fetch: f as any, now: () => noon });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(String((f.mock.calls[0] as any)[1].body)).toContain('To=%2B12125550142');
+    const st = (u: string) => w.rows.find((r) => r.user_id === u)!;
+    expect(st('ok').status).toBe('sent');
+    expect(st('noconsent').skip_reason).toBe('no_sms_consent');
+    expect(st('changed').skip_reason).toBe('no_sms_consent');
+    expect(st('nophone').skip_reason).toBe('no_phone_on_file');
+  });
+
+  it('defers SMS outside the window and sends nothing', async () => {
+    const w = makeWorld({ channels: ['sms'] });
+    w.add('ok', 'ok@example.com', {}, consented);
+    const f = vi.fn();
+    const res = await processAnnouncement('a1', { store: w.store, env: smsEnv, fetch: f as any, now: () => night });
+    expect(f).not.toHaveBeenCalled();
+    expect(w.rows[0].status).toBe('queued');
+    expect(res.notes).toContain('SMS_DEFERRED_QUIET_HOURS');
+  });
+
+  it('email button only links to rhomeapp.io', async () => {
+    const { safeCtaUrl } = await import('../supabase/functions/_shared/announcementSender');
+    expect(safeCtaUrl('rhomeapp.io/places')).toBe('https://rhomeapp.io/places');
+    expect(safeCtaUrl('/groups')).toBe('https://rhomeapp.io/groups');
+    expect(safeCtaUrl('https://evil.com')).toBe(null);
+    expect(safeCtaUrl('javascript:alert(1)')).toBe(null);
   });
 });

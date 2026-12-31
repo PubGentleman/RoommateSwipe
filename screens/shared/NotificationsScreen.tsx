@@ -1,3 +1,4 @@
+import AnnouncementNotificationRows from '../../components/announcements/AnnouncementNotificationRows';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import WebNotificationsScreen from '../web/WebNotificationsScreen';
@@ -571,6 +572,7 @@ export const NotificationsScreen = () => {
         </View>
       </View>
 
+      <View style={{ paddingHorizontal: 16 }}><AnnouncementNotificationRows /></View>
       {isLoading ? (
         <View style={styles.centerContainer}>
           <ThemedText style={[Typography.body, { color: theme.textSecondary }]}>

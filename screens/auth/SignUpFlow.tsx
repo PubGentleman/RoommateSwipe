@@ -1,3 +1,4 @@
+import SignupMarketingOptIns from '../../components/announcements/SignupMarketingOptIns';
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { getAuthUser } from '../../lib/authUser';
@@ -797,6 +798,7 @@ export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
             ) : null}
             {/* CTO-66: user invite code (separate from the affiliate field above, which stays independent). */}
             <InviteCodeField />
+            <SignupMarketingOptIns />
           </View>
           {error ? (
             <View style={styles.errorBox}>
