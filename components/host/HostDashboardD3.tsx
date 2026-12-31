@@ -487,7 +487,7 @@ export function HostDashboardD3({ useWebRoutes = false }: { useWebRoutes?: boole
 
   const listingsCard = (
     <View style={b6.card} testID="host-dashboard-listings-card">
-      <View style={[b6.rowBetween, { flexWrap: 'wrap', gap: 0, columnGap: 10, rowGap: 0 }]}>
+      <View style={[b6.rowBetween, width <= 320 && { flexWrap: 'wrap', rowGap: 0 }]]}
         <Text style={b6.h2}>Your listings ({dashListings.length})</Text>
         <View style={b6.headLinks}>
           <Pressable
