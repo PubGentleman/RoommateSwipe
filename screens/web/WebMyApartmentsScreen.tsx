@@ -2,6 +2,7 @@
  * CTO-55: web "My apartments" for whole-apartment renters (sidebar item from WHOLE_RENTER_WEB_NAV).
  */
 import React from 'react';
+import { useClearApartmentUpdates } from '../../hooks/useClearApartmentUpdates';
 import { ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { C, H2, Sub, WebPage } from './_shell';
@@ -10,6 +11,7 @@ import MyApartmentInquiries from '../../components/wholeApartment/MyApartmentInq
 import { WEB_WHOLE_PALETTE } from './_wholePalette';
 
 export default function WebMyApartmentsScreen() {
+  useClearApartmentUpdates();
   const nav = useNavigation<any>();
   return (
     <WebPage>
