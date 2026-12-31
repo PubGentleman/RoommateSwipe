@@ -283,7 +283,7 @@ const s = StyleSheet.create({
   grid2: { flexDirection: 'row', gap: 10 },
   grid1: { flexDirection: 'column' },
   field: { flex: 1, gap: 6 },
-  stacked: { flex: 0 },
+  stacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   lbl: { fontSize: 14, fontWeight: '600', color: D3B2.ink },
   input: {
     width: '100%',

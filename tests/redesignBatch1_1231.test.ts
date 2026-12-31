@@ -145,5 +145,6 @@ describe('Batch 1 D3 Redesign (CTO-255)', () => {
     expect(modal).toContain('variant="outline"');
     expect(modal.indexOf('testID="quick-setup-footer"')).toBeGreaterThan(modal.indexOf('</ScrollView>'));
     expect(modal).toContain("width: 480");
+    expect(shared).toContain("stacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },");
   });
 });
