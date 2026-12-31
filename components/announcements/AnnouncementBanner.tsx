@@ -9,6 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyAnnouncements, setMyAnnouncementState, rhomeLinkPath, type MyAnnouncement } from '../../services/announcementService';
 import { ANNOUNCEMENT_STRINGS as S } from '../../constants/announcementStrings';
+import { useSidebarInsets } from '../web/SidebarPanel';
 
 type Ctx = {
   items: MyAnnouncement[];
@@ -116,6 +117,8 @@ export default function AnnouncementBanner() {
   const { width } = useWindowDimensions();
   // Mobile web: the fixed logo/search header overlays the top of the page content.
   const mobileWebTop = Platform.OS === 'web' && width < 768 ? 56 : 0;
+  // Desktop web: the fixed sidebar overlays the left edge; keep the card in the content column.
+  const sidebarLeft = Platform.OS === 'web' ? useSidebarInsets().paddingLeft : 0;
   const card = a.items.find((x) => !x.card_dismissed);
   const undo = a.undoId ? a.items.find((x) => x.id === a.undoId) : null;
   useEffect(() => {
@@ -124,7 +127,7 @@ export default function AnnouncementBanner() {
   }, [card?.id]);
   if (!card && !undo) return null;
   return (
-    <View style={[st.wrap, mobileWebTop ? { paddingTop: mobileWebTop } : null]}>
+    <View style={[st.wrap, mobileWebTop ? { paddingTop: mobileWebTop } : null, sidebarLeft ? { marginLeft: sidebarLeft, alignSelf: 'stretch', maxWidth: '100%' } : null]}>
       {card ? <AnnouncementCard item={card} onDismiss={() => void a.dismissCard(card.id)} /> : null}
       {!card && undo ? (
         <View style={st.toast} testID="announcement-dismissed-toast" accessibilityLiveRegion="polite">
