@@ -9,3 +9,5 @@ import WebOccupationPickerScreen from '../web/WebOccupationPickerScreen';
 export default function OccupationPickerScreen() {
   return <WebOccupationPickerScreen />;
 }
+
+export { OccupationPickerScreen };
