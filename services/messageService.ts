@@ -746,7 +746,7 @@ export function joinChatPresence(
 export async function addReaction(messageId: string, userId: string, emoji: string) {
   const { error } = await supabase
     .from('message_reactions')
-    .upsert({ message_id: messageId, user_id: userId, emoji }, { onConflict: 'message_id,user_id,emoji' });
+    .upsert({ message_id: messageId, user_id: userId, emoji }, { onConflict: 'message_id,user_id,emoji', ignoreDuplicates: true });
   if (error) throw error;
 }
 

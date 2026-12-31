@@ -436,20 +436,7 @@ export const RhomeAISheet = ({ visible, onDismiss, screenContext, contextData, o
 
         const { data: { user: authUser } } = await getAuthUser();
         if (authUser) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('personality_answers')
-            .eq('user_id', authUser.id)
-            .single();
-
-          const currentAnswers = profile?.personality_answers || {};
-          const mergedAnswers = { ...currentAnswers, [question.profileField]: value };
-
-          await supabase
-            .from('profiles')
-            .update({ personality_answers: mergedAnswers })
-            .eq('user_id', authUser.id);
-
+          // Production profiles has no personality_answers column.
           if (question.profileField === 'commuteTime' || question.profileField === 'roommateRelationship' || question.profileField === 'priorityFactor') {
             const memoryUpdate: Record<string, unknown> = { user_id: authUser.id, last_updated: new Date().toISOString() };
             if (question.profileField === 'roommateRelationship') memoryUpdate.social_preference = value;

@@ -1,3 +1,4 @@
+import { attachListingReviewCounts } from '../lib/listingVisibility';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
@@ -73,10 +74,11 @@ export async function checkTopAgent(agentId: string): Promise<boolean> {
 
     if ((placementCount || 0) < MIN_PLACEMENTS) return false;
 
-    const { data: listings } = await supabase
+    const { data: listingRows } = await supabase
       .from('listings')
-      .select('id, average_rating, review_count')
+      .select('id, average_rating')
       .eq('host_id', agentId);
+    const listings = await attachListingReviewCounts<any>(listingRows);
 
     if (!listings || listings.length === 0) return false;
 

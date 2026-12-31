@@ -203,7 +203,9 @@ export async function fetchOwnUserRowIfSelf(userId: string): Promise<{ data: any
 export async function saveOwnProfileRow(
   fields: Record<string, any> & { user_id: string },
 ): Promise<{ data: { user_id: string } | null; error: any }> {
-  const { user_id: userId, ...rest } = fields;
+  const { user_id: userId, ...incoming } = fields;
+  const rest: Record<string, any> = { ...incoming };
+  delete rest.personality_answers; // Not a production column.
   const update = async () => {
     if (Object.keys(rest).length === 0) {
       return supabase.from('profiles').select('user_id').eq('user_id', userId);
