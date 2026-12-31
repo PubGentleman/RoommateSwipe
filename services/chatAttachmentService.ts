@@ -113,39 +113,104 @@ async function readAttachmentBytes(uri: string): Promise<Uint8Array<ArrayBuffer>
   return bytes;
 }
 
-export async function uploadChatAttachment(
-  userId: string,
-  localUri: string,
-  filename: string,
-  mimeType: string
-): Promise<ChatAttachment> {
-  const isImage = mimeType.startsWith('image/');
 
+export type ChatAttachmentErrorKind = 'unsupported' | 'file_too_large' | 'photo_too_large';
+export const CHAT_ATTACHMENT_ERRORS: Record<ChatAttachmentErrorKind, string> = {
+  unsupported: "This file type isn't supported. Choose a PDF, Word, Excel, text or image file.",
+  file_too_large: 'This file is too large. Choose a file up to 10 MB.',
+  photo_too_large: 'This photo is too large. The limit is 5 MB after compression.',
+};
+
+export class ChatAttachmentError extends Error {
+  kind: ChatAttachmentErrorKind;
+  constructor(kind: ChatAttachmentErrorKind) {
+    super(CHAT_ATTACHMENT_ERRORS[kind]);
+    this.name = 'ChatAttachmentError';
+    this.kind = kind;
+  }
+}
+
+const DOCUMENT_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+]);
+
+export function chatAttachmentKind(mimeType?: string | null): 'image' | 'file' | null {
+  const mime = typeof mimeType === 'string' ? mimeType.split(';')[0].trim().toLowerCase() : '';
+  if (!mime) return null;
+  if (/^image\/[a-z0-9][a-z0-9.+-]*$/.test(mime)) return 'image';
+  return DOCUMENT_TYPES.has(mime) ? 'file' : null;
+}
+
+export interface PreparedChatAttachment {
+  uploadUri: string;
+  sizeBytes: number;
+  width?: number;
+  height?: number;
+}
+
+export async function prepareChatAttachment(localUri: string, mimeType?: string | null, knownSize?: number | null): Promise<PreparedChatAttachment> {
+  const kind = chatAttachmentKind(mimeType);
+  if (!kind) throw new ChatAttachmentError('unsupported');
+  const isImage = kind === 'image';
+  if (!isImage && typeof knownSize === 'number' && knownSize > MAX_FILE_SIZE) throw new ChatAttachmentError('file_too_large');
   let uploadUri = localUri;
   let width: number | undefined;
   let height: number | undefined;
-  let thumbnailUrl: string | undefined;
-  let thumbnailPath: string | undefined;
-
   if (isImage) {
     const compressed = await compressImage(localUri);
     uploadUri = compressed.uri;
     width = compressed.width;
     height = compressed.height;
   }
+  const sizeBytes = Platform.OS === 'web'
+    ? (await readAttachmentBytes(uploadUri)).byteLength
+    : await (async () => {
+        const info: any = await FileSystem.getInfoAsync(uploadUri);
+        if (!info.exists) throw new Error('File not found');
+        return Number(info.size) || 0;
+      })();
+  if (sizeBytes > (isImage ? MAX_IMAGE_SIZE : MAX_FILE_SIZE)) {
+    throw new ChatAttachmentError(isImage ? 'photo_too_large' : 'file_too_large');
+  }
+  return { uploadUri, sizeBytes, width, height };
+}
+
+export async function removeUnusedChatAttachments(attachments: Array<Pick<ChatAttachment, 'path' | 'thumbnailPath'>>): Promise<void> {
+  const paths = attachments.flatMap((a) => [a.path, a.thumbnailPath]).filter((p): p is string => !!p);
+  if (!paths.length) return;
+  try {
+    const { error } = await supabase.storage.from(BUCKET).remove(paths);
+    if (error) console.warn('[chatAttachment] Could not remove unused upload:', error.message);
+  } catch (e) {
+    console.warn('[chatAttachment] Could not remove unused upload:', e);
+  }
+}
+
+export async function uploadChatAttachment(
+  userId: string,
+  localUri: string,
+  filename: string,
+  mimeType: string,
+  prepared?: PreparedChatAttachment
+): Promise<ChatAttachment> {
+  const kind = chatAttachmentKind(mimeType);
+  if (!kind) throw new ChatAttachmentError('unsupported');
+  const isImage = kind === 'image';
+
+  const ready = prepared ?? await prepareChatAttachment(localUri, mimeType);
+  const { uploadUri, sizeBytes, width, height } = ready;
+  if (sizeBytes > (isImage ? MAX_IMAGE_SIZE : MAX_FILE_SIZE)) {
+    throw new ChatAttachmentError(isImage ? 'photo_too_large' : 'file_too_large');
+  }
+  let thumbnailUrl: string | undefined;
+  let thumbnailPath: string | undefined;
 
   const webBytes = Platform.OS === 'web' ? await readAttachmentBytes(uploadUri) : null;
-  const fileInfo: any = webBytes ? { exists: webBytes.byteLength > 0, size: webBytes.byteLength } : await FileSystem.getInfoAsync(uploadUri);
-  if (!fileInfo.exists) throw new Error('File not found');
-
-  const sizeBytes = (fileInfo as any).size || 0;
-  const maxSize = isImage ? MAX_IMAGE_SIZE : MAX_FILE_SIZE;
-
-  if (sizeBytes > maxSize) {
-    const maxMB = maxSize / (1024 * 1024);
-    throw new Error(`File is too large. Maximum size is ${maxMB}MB.`);
-  }
-
   const timestamp = Date.now();
   const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
   const storagePath = `${userId}/${timestamp}-${safeName}`;

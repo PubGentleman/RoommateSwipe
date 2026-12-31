@@ -1,8 +1,8 @@
+import { ChatUploadBubbles } from '../../components/messages/WebChatAttachmentButton';
 import { SharedThread, SharedThreadHeader, SharedThreadBubble, SharedThreadComposer, SharedThreadInput, SharedThreadSendButton, SharedThreadSendIcon, SharedThreadTyping, SharedThreadReceiptText } from '../../components/messages/SharedThread';
 import { ThreadContextLines, dayDividerLabel, sameDay } from '../../components/messages/ThreadContextLines';
 import { a11yState } from '../../utils/a11y';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
-import { GroupChatShareBar } from '../../components/groupShare/GroupChatShareBar';
 import { chatRowTag } from '../../utils/chatRowTag';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RenterInvitesPanel } from '../../components/RenterInvitesPanel';
@@ -974,7 +974,6 @@ onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selec
 
 
 
-            {activeGroupId && !activeConv.isInquiryThread ? <GroupChatShareBar onPress={() => setListingPickerOpen(true)} /> : null}
 
             <ScrollView ref={scrollRef} style={{ flex: 1, minHeight: 0, backgroundColor: M3.canvas }} accessibilityRole={"log" as any} accessibilityLiveRegion="polite" contentContainerStyle={{ padding: 16 }}>
               {msgLoading ? (
@@ -1118,6 +1117,7 @@ onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selec
                   );
                 })
               )}
+              <ChatUploadBubbles userId={user?.id} matchId={activeMatchId} groupId={activeGroupId} />
               {typing.otherTyping ? <SharedThreadTyping name={otherName} /> : null}
               {activeMatchId && leftThreads[activeMatchId] ? <SystemRow text={MC.MSG_LEFT_ROW} /> : null}
             </ScrollView>
@@ -1159,7 +1159,7 @@ onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selec
                 matchId={activeMatchId}
                 groupId={activeGroupId}
                 disabled={sending}
-                onShareListing={() => setListingPickerOpen(true)}
+                onShareListing={activeGroupId && !activeConv.isInquiryThread ? () => setListingPickerOpen(true) : undefined}
                 onError={(message) => notify(message)}
                 onReloadGroup={(gid, tid) => { reloadGroupMessages(gid, tid).catch(() => {}); }}
                 onSent={(saved, tid) => {

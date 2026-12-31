@@ -1,3 +1,4 @@
+import { WebChatAttachmentButton, ChatUploadBubbles } from '../../components/messages/WebChatAttachmentButton';
 import { SharedThreadKeyboard, SharedThreadBubble, SharedThreadComposer, SharedThreadInput, SharedThreadSendButton, SharedThreadSendIcon, SharedThreadAttachButton, SharedThreadTyping, SharedThreadReceiptText, sharedThreadInputStyle } from '../../components/messages/SharedThread';
 import { NativeThreadHeader } from '../../components/messages/NativeThreadHeader';
 import { reportGroup as reportNativeGroup } from '../../services/moderationService';
@@ -2829,6 +2830,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         visible={showInquiryOptionsMenu}
         onClose={() => setShowInquiryOptionsMenu(false)}
         items={([
+          ...(isInquiryChat && inquiryStatus === 'accepted' ? [{ id: 'chat-actions', label: 'Chat actions', icon: 'calendar', onPress: () => setShowChatActions(true) }] : []),
           { id: 'media', label: 'Shared media', icon: 'image', onPress: () => {
             const gid = inquiryGroup?.id || chatGroupId;
             (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
@@ -2915,20 +2917,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           />
           <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginLeft: 6 }]}>
             {linkedListing ? 'Change property' : 'Link a property'}
-          </ThemedText>
-        </Pressable>
-        ) : null}
-        {!isInquiryChat ? (
-        <Pressable
-          style={[styles.addPropertyBtn, { borderColor: palette.coral, backgroundColor: '#FFF1EF' }]}
-          onPress={() => setListingPickerOpen(true)}
-          accessibilityLabel="Share an apartment"
-          accessibilityRole="button"
-          testID="group-chat-share-apartment"
-        >
-          <Feather name="send" size={14} color="#111111" />
-          <ThemedText style={[Typography.caption, { color: '#111111', marginLeft: 6, fontWeight: '700' }]}>
-            Share an apartment
           </ThemedText>
         </Pressable>
         ) : null}
@@ -3083,6 +3071,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
             }
           }}
           scrollEventThrottle={100}
+          ListFooterComponent={<ChatUploadBubbles userId={user?.id} matchId={matchIdFromConversation || conversationId} groupId={chatGroupId} disabled={messagingLocked || chatLock.locked || !!inquiryGroup?.isArchived || (conversationId.startsWith('group-') && !isInquiryChat && groupChatSettings.adminOnlyMessages && myGroupRole !== 'admin')} />}
           ListHeaderComponent={loadingOlder ? (
             <View style={{ padding: 12, alignItems: 'center' }}>
               <ActivityIndicator size="small" color={theme.primary} />
@@ -3238,13 +3227,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           </Pressable>
         </View>
       ) : null}
-      <MediaUploadProgress
-        uploading={uploadProgress.uploading}
-        sent={uploadProgress.sent}
-        total={uploadProgress.total}
-        imageUri={uploadProgress.previewUri}
-        onCancel={() => { uploadCancelledRef.current = true; setUploadProgress({ uploading: false, sent: 0, total: 0, previewUri: '' }); setUploadingAttachment(false); }}
-      />
       <DraftWithPiButton
           key={conversationId}
         visible={showDraftWithPi}
@@ -3266,18 +3248,16 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           </View>
         ) : (
           <>
-            <SharedThreadAttachButton onPress={() => setShowAttachmentPicker(true)} disabled={uploadingAttachment || messagingLocked} loading={uploadingAttachment} />
-            {isInquiryChat && inquiryStatus === 'accepted' ? (
-              <Pressable
-                onPress={() => setShowChatActions(true)}
-                style={[styles.chatActionBtn, { backgroundColor: theme.backgroundSecondary }]}
-                accessibilityLabel="Chat actions"
-                accessibilityRole="button"
-              >
-                <Feather name="plus" size={22} color={palette.coral} />
-              </Pressable>
-            ) : null}
-            {conversationId.startsWith('group-') && !isInquiryChat && groupChatSettings.adminOnlyMessages && myGroupRole !== 'admin' ? (
+            <WebChatAttachmentButton
+              userId={user?.id}
+              matchId={matchIdFromConversation || conversationId}
+              groupId={chatGroupId}
+              disabled={messagingLocked || chatLock.locked || !!inquiryGroup?.isArchived || (conversationId.startsWith('group-') && !isInquiryChat && groupChatSettings.adminOnlyMessages && myGroupRole !== 'admin')}
+              onShareListing={chatGroupId && !isInquiryChat ? () => setListingPickerOpen(true) : undefined}
+              onSent={() => { isNearBottom.current = true; void loadMessages(); }}
+              onReloadGroup={() => { isNearBottom.current = true; void loadMessages(); }}
+            />
+                        {conversationId.startsWith('group-') && !isInquiryChat && groupChatSettings.adminOnlyMessages && myGroupRole !== 'admin' ? (
               <View style={sharedThreadInputStyle}>
                 <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Only admins can send messages</Text>
               </View>
@@ -3674,14 +3654,6 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
         role={isHost ? 'host' : 'renter'}
         onUpgrade={() => { setShowPaywall(false); (navigation as any).navigate(isHost ? 'HostSubscription' : 'Plans'); }}
         onDismiss={() => setShowPaywall(false)}
-      />
-
-      <ChatAttachmentPicker
-        visible={showAttachmentPicker}
-        onClose={() => setShowAttachmentPicker(false)}
-        onPickImage={handlePickImage}
-        onTakePhoto={handleTakePhoto}
-        onPickDocument={handlePickDocument}
       />
 
       <ImageGalleryViewer

@@ -66,7 +66,8 @@ describe('CTO-221 full-screen chat', () => {
     expect(c).toContain('{isHostSide(resolveAppRole(user as any)) || isInquiryChat ? (');
     expect(read('screens/shared/GroupInfoScreen.tsx')).toMatch(/Link a property|linkedListing|linked_listing/i);
     for (const f of ['screens/web/WebMessagesScreen.tsx', 'screens/web/WebChatScreen.tsx']) {
-      expect((read(f).match(/<GroupChatShareBar /g) || []).length).toBe(1);
+      expect((read(f).match(/<GroupChatShareBar /g) || []).length).toBe(0);
+      expect(read(f)).toContain('onShareListing=');
     }
   });
 });
@@ -94,6 +95,13 @@ describe('CTO-221 coral Pi controls', () => {
   });
   it.each(pillFiles)('%s uses the coral Pi pill', (f) => {
     const s = read(f);
+    if (s.includes("from './ui/SharedPiPill'") || s.includes("/SharedPiPill'")) {
+      expect(s).toMatch(/SharedPi(Pill|Content|Mark)|sharedPiPillStyle/);
+      const shared = read('components/ui/SharedPiPill.tsx');
+      expect(shared).toContain("'#FF5A4A'");
+      expect(shared).toContain("'#111111'");
+      return;
+    }
     expect(s).toContain('#FFE9E6');
     expect(s).toContain('#FF5A4A');
   });
