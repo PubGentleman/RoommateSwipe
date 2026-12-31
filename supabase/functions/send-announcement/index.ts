@@ -1,3 +1,4 @@
+// @ts-nocheck -- Deno Edge Function; type-checked with deno check instead (keeps the app tsc baseline).
 // send-announcement (CTO-246). NOT DEPLOYED.
 // Processes the queued deliveries of ONE announcement that a super admin already moved to
 // 'sending' via admin_send_announcement. Nothing calls this automatically.
@@ -9,7 +10,7 @@
 //
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, RESEND_API_KEY.
 // Flags: ANNOUNCEMENT_SMS_ENABLED (default false).
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { aalFromJwt } from '../_shared/adminTicketReply.ts';
 import {
   processAnnouncement, MARKETING_OPTOUT_RPC,

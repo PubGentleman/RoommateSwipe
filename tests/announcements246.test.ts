@@ -1,0 +1,217 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  processAnnouncement, buildEmail, buildSms, markdownToHtml, recipientSkipReason, isTestEmail,
+  POSTAL_ADDRESS, RESEND_BATCH_MAX, type Store, type Announcement, type Delivery, type Recipient, type Prefs, type Channel,
+} from '../supabase/functions/_shared/announcementSender';
+import { unsubscribeTokenFromSearch } from '../services/marketingPrefsService';
+
+type Row = Delivery & { status: string; skip_reason?: string | null; provider_id?: string | null; last_error?: string | null };
+
+function tok(n: number) { return n.toString(16).padStart(48, '0'); }
+
+function makeWorld(opts: { channels: Channel[]; isTest?: boolean; optOut?: 'missing' | 'error' | Set<string> }) {
+  const a: Announcement = {
+    id: 'a1', title: 'News', body_markdown: 'Hello **all**', audience: opts.isTest ? 'self' : 'all',
+    channels: opts.channels, status: 'sending', is_test: !!opts.isTest, created_by: 'admin',
+  };
+  const users: Recipient[] = [];
+  const prefs = new Map<string, Prefs>();
+  const tokens: { user_id: string; token: string }[] = [];
+  const rows: Row[] = [];
+  const notifications: { user: string; announcement: string }[] = [];
+  const add = (id: string, email: string, extra: Partial<Recipient> = {}, p: Partial<Prefs> = {}) => {
+    users.push({ id, email, role: 'renter', is_deleted: false, purged_at: null, account_restricted: false, status: null, ...extra });
+    prefs.set(id, { user_id: id, email_marketing: true, sms_marketing: false, sms_consent_at: null, unsubscribed_at: null, unsubscribe_token: tok(users.length), ...p });
+    for (const c of opts.channels) rows.push({ id: 'd-' + id + '-' + c, announcement_id: 'a1', user_id: id, channel: c, attempts: 0, status: 'queued' });
+  };
+  const store: Store = {
+    async getAnnouncement() { return { ...a }; },
+    async claim(_id, ch, limit) {
+      const got = rows.filter((r) => r.channel === ch && r.status === 'queued').slice(0, limit);
+      got.forEach((r) => { r.status = 'processing'; r.attempts++; });
+      return got.map((r) => ({ id: r.id, announcement_id: r.announcement_id, user_id: r.user_id, channel: r.channel, attempts: r.attempts }));
+    },
+    async finish(id, patch) { const r = rows.find((x) => x.id === id)!; Object.assign(r, patch); },
+    async getRecipients(ids) { return users.filter((u) => ids.includes(u.id)); },
+    async ensurePrefs(ids) { return ids.map((i) => prefs.get(i)!).filter(Boolean); },
+    async getPushTokens(ids) { return tokens.filter((t) => ids.includes(t.user_id)); },
+    async insertNotification(userId, ann) {
+      if (!notifications.find((n) => n.user === userId && n.announcement === ann.id)) notifications.push({ user: userId, announcement: ann.id });
+      return 'n-' + userId;
+    },
+    async marketingOptOut(email) {
+      if (opts.optOut === 'missing' || opts.optOut === 'error') return opts.optOut;
+      return opts.optOut instanceof Set ? opts.optOut.has(email.toLowerCase()) : false;
+    },
+    async countOpen() { return rows.filter((r) => r.status === 'queued' || r.status === 'processing').length; },
+    async markSent() { a.status = 'sent'; },
+    async refreshCounts() {},
+  };
+  return { a, users, prefs, tokens, rows, notifications, store, add };
+}
+
+const okResend = () => vi.fn(async (_url: string, init: any) => {
+  const body = JSON.parse(init.body);
+  return { ok: true, status: 200, json: async () => ({ data: body.map((_: any, i: number) => ({ id: 're_' + i })) }), text: async () => '' };
+});
+
+const ADDR = '123 Example St, Brooklyn, NY 11211';
+
+describe('CTO-246 announcement sender', () => {
+  it('default postal address is the placeholder and blocks email with ADDRESS_PENDING', async () => {
+    expect(POSTAL_ADDRESS).toBe('{POSTAL_ADDRESS}');
+    const w = makeWorld({ channels: ['email', 'in_app'] });
+    w.add('u1', 'a@example.com');
+    const f = okResend();
+    const res = await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k', SUPABASE_URL: 'https://x.supabase.co' }, fetch: f as any });
+    expect(res.status).toBe('ADDRESS_PENDING');
+    expect(f).not.toHaveBeenCalled();
+    expect(w.rows.find((r) => r.channel === 'email')!.status).toBe('queued');
+    expect(w.rows.find((r) => r.channel === 'in_app')!.status).toBe('sent');
+    expect(w.a.status).toBe('sending');
+  });
+
+  it('sends email via Resend batch with unsubscribe headers and footer links', async () => {
+    const w = makeWorld({ channels: ['email'] });
+    w.add('u1', 'a@example.com');
+    const f = okResend();
+    const res = await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k', SUPABASE_URL: 'https://x.supabase.co' }, fetch: f as any, postalAddress: ADDR, sleep: async () => {} });
+    expect(f).toHaveBeenCalledTimes(1);
+    const [url, init] = f.mock.calls[0] as any;
+    expect(url).toBe('https://api.resend.com/emails/batch');
+    expect(init.headers['Idempotency-Key']).toMatch(/^announcement-a1-[0-9a-f]{64}$/);
+    const payload = JSON.parse(init.body);
+    expect(payload[0].from).toBe('Rhome <noreply@rhomeapp.io>');
+    expect(payload[0].headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    expect(payload[0].headers['List-Unsubscribe']).toContain('/functions/v1/send-announcement?t=' + tok(1));
+    expect(payload[0].html).toContain('Always Rhome Inc., ' + ADDR);
+    expect(payload[0].html).toContain('https://rhomeapp.io/unsubscribe?t=' + tok(1));
+    expect(payload[0].html).toContain('https://rhomeapp.io/invite-optout');
+    expect(payload[0].text).toContain('https://rhomeapp.io/invite-optout');
+    expect(w.rows[0].status).toBe('sent');
+    expect(w.rows[0].provider_id).toBe('re_0');
+    expect(res.status).toBe('sent');
+  });
+
+  it('skips unsubscribed, marketing opted-out, deleted, banned, restricted and test accounts', async () => {
+    const w = makeWorld({ channels: ['email', 'in_app'], optOut: new Set(['optout@example.com']) });
+    w.add('ok', 'ok@example.com');
+    w.add('unsub', 'unsub@example.com', {}, { email_marketing: false, unsubscribed_at: '2026-12-01T00:00:00Z' });
+    w.add('opt', 'OptOut@example.com');
+    w.add('del', 'del@example.com', { is_deleted: true });
+    w.add('ban', 'ban@example.com', { auth_banned_until: '2099-01-01T00:00:00Z' });
+    w.add('res', 'res@example.com', { account_restricted: true });
+    w.add('t1', 'qa+xplat2-1@example.com');
+    w.add('t2', 'x@mail.grokbot.com');
+    const f = okResend();
+    await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR, sleep: async () => {} });
+    const email = (u: string) => w.rows.find((r) => r.id === 'd-' + u + '-email')!;
+    expect(email('ok').status).toBe('sent');
+    expect(email('unsub').skip_reason).toBe('unsubscribed');
+    expect(email('opt').skip_reason).toBe('marketing_opt_out');
+    expect(email('del').skip_reason).toBe('deleted');
+    expect(email('ban').skip_reason).toBe('banned');
+    expect(email('res').skip_reason).toBe('restricted');
+    expect(email('t1').skip_reason).toBe('test_account');
+    expect(email('t2').skip_reason).toBe('test_account');
+    const sent = JSON.parse((f.mock.calls[0] as any)[1].body).map((e: any) => e.to[0]);
+    expect(sent).toEqual(['ok@example.com']);
+    expect(w.notifications.map((n) => n.user).sort()).toEqual(['ok', 'opt', 'unsub']);
+  });
+
+  it('test-to-self may email a test account', async () => {
+    const w = makeWorld({ channels: ['email'], isTest: true });
+    w.add('t1', 'qa+xplat2-1@example.com');
+    const f = okResend();
+    await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR });
+    expect(w.rows[0].status).toBe('sent');
+    expect(JSON.parse((f.mock.calls[0] as any)[1].body)[0].subject).toBe('[Test] News');
+  });
+
+  it('fails closed when is_marketing_email_opted_out is missing or errors', async () => {
+    for (const mode of ['missing', 'error'] as const) {
+      const w = makeWorld({ channels: ['email'], optOut: mode });
+      w.add('u1', 'a@example.com');
+      const f = okResend();
+      const log = vi.fn();
+      const res = await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR, log });
+      expect(f).not.toHaveBeenCalled();
+      expect(w.rows[0].status).toBe('queued');
+      expect(w.rows[0].last_error).toBe('OPTOUT_CHECK_UNAVAILABLE');
+      expect(res.notes).toContain('OPTOUT_CHECK_UNAVAILABLE');
+      expect(log).toHaveBeenCalled();
+    }
+  });
+
+  it('is idempotent: a second run sends nothing more', async () => {
+    const w = makeWorld({ channels: ['email', 'in_app'] });
+    w.add('u1', 'a@example.com');
+    const f = okResend();
+    await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR });
+    const again = await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR });
+    expect(again.status).toBe('not_sending');
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(w.notifications.length).toBe(1);
+  });
+
+  it('requeues on 429 and retries later without duplicating finished rows', async () => {
+    const w = makeWorld({ channels: ['email'] });
+    w.add('u1', 'a@example.com');
+    const limited = vi.fn(async () => ({ ok: false, status: 429, json: async () => ({}), text: async () => '' }));
+    await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: limited as any, postalAddress: ADDR, sleep: async () => {} });
+    expect(w.rows[0].status).toBe('queued');
+    const f = okResend();
+    await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR, sleep: async () => {} });
+    expect(w.rows[0].status).toBe('sent');
+  });
+
+  it('batches email at most 100 per Resend request', async () => {
+    expect(RESEND_BATCH_MAX).toBe(100);
+    const w = makeWorld({ channels: ['email'] });
+    for (let i = 0; i < 150; i++) w.add('u' + i, 'u' + i + '@example.com');
+    const f = okResend();
+    await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR, sleep: async () => {} });
+    expect(f.mock.calls.map((c: any) => JSON.parse(c[1].body).length)).toEqual([100, 50]);
+  });
+
+  it('push goes only to users with tokens', async () => {
+    const w = makeWorld({ channels: ['push'] });
+    w.add('p1', 'p1@example.com');
+    w.add('p2', 'p2@example.com');
+    w.tokens.push({ user_id: 'p1', token: 'ExponentPushToken[x]' });
+    const f = vi.fn(async (_u: string, init: any) => ({ ok: true, status: 200, json: async () => ({ data: JSON.parse(init.body).map(() => ({ status: 'ok', id: 'tk' })) }), text: async () => '' }));
+    await processAnnouncement('a1', { store: w.store, env: {}, fetch: f as any });
+    expect((f.mock.calls[0] as any)[0]).toBe('https://exp.host/--/api/v2/push/send');
+    expect(w.rows.find((r) => r.user_id === 'p1')!.status).toBe('sent');
+    expect(w.rows.find((r) => r.user_id === 'p2')!.skip_reason).toBe('no_tokens');
+  });
+
+  it('SMS is disabled by default and never calls Twilio', async () => {
+    const w = makeWorld({ channels: ['sms'] });
+    w.add('s1', 's1@example.com', {}, { sms_marketing: true, sms_consent_at: '2026-12-01T00:00:00Z' });
+    const f = vi.fn();
+    await processAnnouncement('a1', { store: w.store, env: {}, fetch: f as any });
+    expect(f).not.toHaveBeenCalled();
+    expect(w.rows[0].skip_reason).toBe('sms_disabled');
+    expect(buildSms(w.a)).toMatch(/Reply STOP to opt out\.$/);
+  });
+
+  it('refuses announcements that are not sending (nothing auto-sends)', async () => {
+    const w = makeWorld({ channels: ['email'] });
+    w.a.status = 'draft';
+    const f = okResend();
+    const res = await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k' }, fetch: f as any, postalAddress: ADDR });
+    expect(res.status).toBe('not_sending');
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('escapes HTML in markdown and parses unsubscribe tokens strictly', () => {
+    expect(markdownToHtml('<script>x<\/script> **b**')).toContain('&lt;script&gt;');
+    expect(markdownToHtml('[x](javascript:alert(1))')).not.toContain('<a');
+    expect(recipientSkipReason(undefined, false)).toBe('user_missing');
+    expect(isTestEmail('A+XPLAT2-b@example.com')).toBe(true);
+    expect(unsubscribeTokenFromSearch('?t=' + tok(5))).toBe(tok(5));
+    expect(unsubscribeTokenFromSearch('?t=abc')).toBeNull();
+    expect(buildEmail({ id: 'a', title: 't', body_markdown: 'b', audience: 'all', channels: ['email'], status: 'sending', is_test: false, created_by: null }, tok(1), 'https://x.supabase.co').text).toContain('{POSTAL_ADDRESS}');
+  });
+});

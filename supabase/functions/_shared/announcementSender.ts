@@ -350,6 +350,7 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
               const retryAfter = resp?.status === 429 ? 1000 : 0;
               if (retryAfter) await sleep(retryAfter);
               for (const s of sendable) await retryOrFail(store, s.d, 'resend_' + (resp?.status ?? 'network'), res, true);
+              hold = true; // stop this run; a later invocation retries
             } else {
               const txt = await resp.text().catch(() => '');
               for (const s of sendable) await finishAll([s.d], { status: 'failed', last_error: ('resend_' + resp!.status + ' ' + txt).slice(0, 300) }, 'failed');
@@ -399,6 +400,7 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
             }
           } else {
             for (const d of owners) await retryOrFail(store, d, 'expo_' + (resp?.status ?? 'network'), res, true);
+            hold = true;
           }
         }
       }
