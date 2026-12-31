@@ -24,17 +24,19 @@ export function HostDeckControls({
   shortlistTestID: string;
   filterTestID: string;
 }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const compact = !isDesktop && !(Platform.OS === 'web' && width >= 1024);
+  const short = compact && height <= 667;
   return (
-    <View style={[st.selectorRow, width < 360 && { flexWrap: 'wrap', gap: 6 }]}>
+    <View style={[st.selectorRow, compact && { flexWrap: 'nowrap', gap: width < 360 ? 5 : 8, marginBottom: short ? 4 : 8 }]}>
       <Pressable
         onPress={onPickListing}
         accessibilityRole="button"
         accessibilityLabel={pickerTestID === 'host-roommates-listing-selector' ? 'Select listing' : 'Select listing, ' + title}
         testID={pickerTestID}
-        style={[st.listingPill, width < 360 && { flexGrow: 1, flexBasis: '100%', width: '100%' }]}
+        style={[st.listingPill, compact && { minHeight: short ? 40 : 44, paddingVertical: 3, paddingHorizontal: 8, gap: 5 }]}
       >
-        {photo ? (
+        {compact ? null : photo ? (
           <Image source={{ uri: photo }} style={st.listingPillThumb} resizeMode="cover" />
         ) : (
           <View style={[st.listingPillThumb, { backgroundColor: HOST_D3.tint, alignItems: 'center', justifyContent: 'center' }]}>
@@ -42,8 +44,8 @@ export function HostDeckControls({
           </View>
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={st.listingPillTitle} numberOfLines={2}>{title}</Text>
-          {subtitle ? <Text style={st.listingPillOverline}>{subtitle}</Text> : null}
+          <Text style={st.listingPillTitle} numberOfLines={compact ? 1 : 2}>{title}</Text>
+          {subtitle && !(compact && height <= 600) ? <Text style={st.listingPillOverline} numberOfLines={compact ? 1 : undefined}>{subtitle}</Text> : null}
         </View>
         <Feather name="chevron-down" size={18} color={HOST_D3.secondary} />
       </Pressable>
@@ -53,9 +55,9 @@ export function HostDeckControls({
           accessibilityRole="button"
           accessibilityLabel={'Shortlist (' + shortlistCount + ')'}
           testID={shortlistTestID}
-          style={[st.shortlistChip, width < 360 && { flex: 1 }]}
+          style={[st.shortlistChip, compact && { minHeight: short ? 40 : 44, paddingHorizontal: width < 360 ? 6 : 8 }]}
         >
-          <Text style={st.shortlistChipText} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
+          <Text style={[st.shortlistChipText, compact && width < 360 && { fontSize: 12 }]} numberOfLines={1}>Shortlist ({shortlistCount})</Text>
         </Pressable>
       ) : null}
       <Pressable
@@ -63,7 +65,7 @@ export function HostDeckControls({
         accessibilityRole="button"
         accessibilityLabel={activeFilterCount > 0 ? 'Filters, ' + activeFilterCount + ' active' : 'Filters'}
         testID={filterTestID}
-        style={[st.filterBtn, activeFilterCount > 0 && st.filterBtnActive]}
+        style={[st.filterBtn, compact && width < 360 && { width: 36 }, compact && short && { height: 40 }, activeFilterCount > 0 && st.filterBtnActive]}
       >
         <Feather name="sliders" size={18} color={HOST_D3.ink} />
         {activeFilterCount > 0 ? (

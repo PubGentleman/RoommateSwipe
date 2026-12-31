@@ -221,7 +221,7 @@ export function DeckFit({ role = 'renter', style, children, ...props }: ViewProp
     const bottom = Math.max(end.bottom, actions?.bottom ?? end.bottom) + offset;
     const max = photo.width * 5 / 4;
     const available = Math.floor(s.metrics.top - 16 - bottom + photo.height);
-    if (available < Math.min(max, 96) && s.compact < 2) {
+    if (available < Math.min(max, 112) && s.compact < 3) {
       // Move into a more compact layout before making the photo too small.
       setCompact(s.compact + 1);
       return;

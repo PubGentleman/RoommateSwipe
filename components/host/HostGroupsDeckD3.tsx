@@ -965,7 +965,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
 
   return (
     <View style={st.page}>
-      <DeckScrollView role="host" style={{ flex: 1 }} contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}>
+      <DeckScrollView role="host" style={{ flex: 1 }} contentContainerStyle={[st.pageContent, !isDesktop && { paddingTop: 6 }, isDesktop && st.pageContentDesktop]}>
           {likeError ? <DeckToastMessage message={likeError} testID="host-groups-like-error" /> : null}
         <View style={isDesktop ? st.desktopSplit : undefined}>
           <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>

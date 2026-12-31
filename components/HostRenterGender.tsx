@@ -1,3 +1,4 @@
+import { useDeckFit } from './deck/DeckFit';
 import React, { useEffect, useState } from 'react';
 import { Platform, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -170,9 +171,11 @@ function LiveInGroupGenderLine({ members, listing }: {
     return () => { cancelled = true; };
   }, [allowed, viewerId, ids, key]);
   if (!allowed || !loaded || loaded.key !== key || loaded.values.length === 0) return null;
-  return <Text testID="host-group-gender" style={liveInStyle}>{'Members: ' + loaded.values.join(', ')}</Text>;
+  return <Text testID="host-group-gender" numberOfLines={deckCompact >= 2 ? 1 : undefined} style={liveInStyle}>{'Members: ' + loaded.values.join(', ')}</Text>;
 }
 
 function HostGroupGenderRow({ member }: { member: { id: string; firstName: string } }) {
   return <HostRenterGender renterId={member.id} prefix={member.firstName + ' · '} />;
 }
+
+

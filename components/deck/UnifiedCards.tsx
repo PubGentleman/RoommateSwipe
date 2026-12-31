@@ -80,11 +80,12 @@ export interface GroupCardProps extends SharedCardCommon {
 }
 
 export function SharedFitStrip({ role, fit, testID }: { role: DeckRole; fit?: string | null; testID?: string }) {
+  const compact = useDeckFit()?.compact ?? 0;
   if (role !== 'host' || !fit) return null;
   return (
-    <View style={st.fit} testID={testID}>
+    <View style={[st.fit, compact >= 2 && { paddingVertical: 2, paddingHorizontal: 10 }]} testID={testID}>
       <View style={st.dot} />
-      <Text style={st.fitText} numberOfLines={2}>{fit}</Text>
+      <Text style={st.fitText} numberOfLines={compact > 0 ? 1 : 2}>{fit}</Text>
     </View>
   );
 }
@@ -127,15 +128,16 @@ function CardDetails(p: SharedCardCommon & {
     <>
       <SharedFitStrip role={p.role} fit={p.fit} testID={p.testID + '-fit'} />
       <View style={[st.body, compact > 0 && { paddingTop: 4, paddingBottom: 2, gap: 2 }]}>
-        <View style={st.head}>
-          <View style={st.nameWrap}>
-            <Text style={[st.name, useWindowDimensions().width < 360 && { fontSize: 20 }]} numberOfLines={2} testID={p.nameTestID}>{p.title}</Text>
-            {p.side}
+        <View style={[st.head, compact > 0 && { flexWrap: 'nowrap', gap: 6 }]}>
+          <View style={[st.nameWrap, compact > 0 && { flexWrap: 'nowrap', flexShrink: 1 }]}>
+            <Text style={[st.name, useWindowDimensions().width < 360 && { fontSize: 20 }, compact > 0 && { fontSize: 18, lineHeight: 22, flexShrink: 1 }]} numberOfLines={compact > 0 ? 1 : 2} testID={p.nameTestID}>{p.title}</Text>
+            {compact >= 2 ? null : p.side}
           </View>
-          {p.budget ? <Text style={[st.budget, narrowCard && { fontSize: 15 }, p.group && { flexShrink: 1 }]} numberOfLines={2}>{p.budget}</Text> : null}
+          {p.budget ? <Text style={[st.budget, narrowCard && { fontSize: 15 }, p.group && { flexShrink: 1 }]} numberOfLines={compact > 0 ? 1 : 2}>{p.budget}</Text> : null}
         </View>
-        {p.groupGender}
-        <View style={st.meta}>
+        {compact >= 2 ? null : p.groupGender}
+        <View style={[st.meta, compact >= 2 && { flexWrap: p.groupGender ? 'wrap' : 'nowrap', overflow: 'hidden', columnGap: 8 }]}>
+          {compact >= 2 ? p.groupGender : null}
           {gender}
           {p.personal ? <Text style={st.metaText}>{p.personal}</Text> : null}
           {moveIn ? (
@@ -146,7 +148,7 @@ function CardDetails(p: SharedCardCommon & {
           ) : null}
         </View>
         {p.bio && compact < 2 ? <Text style={st.bio} numberOfLines={compact > 0 ? 1 : 2}>{p.bio}</Text> : null}
-        {p.tags && p.tags.length > 0 && compact < 1 ? (
+        {p.tags && p.tags.length > 0 && compact < 2 ? (
           <View style={st.tags}>
             {p.tags.slice(0, 8).map((t, i) => <View key={i + t} style={st.tag}><Text style={st.tagText}>{t}</Text></View>)}
           </View>
@@ -162,11 +164,12 @@ function CardDetails(p: SharedCardCommon & {
 
 function Top({ match, matchLabel, idChecked }: { match?: number | null; matchLabel?: string; idChecked?: boolean }) {
   const { width } = useWindowDimensions();
+  const compact = useDeckFit()?.compact ?? 0;
   const narrow = width < 360;
   const numeric = matchLabel ? /^(\d+(?:\.\d+)?)%\s*(?:Listing fit|Pi Match|match)\b.*$/i.exec(matchLabel) : null;
   const score = numeric ? Math.round(Number(numeric[1])) + '% match' : matchLabel || (match != null && Number.isFinite(Number(match)) ? Math.round(Number(match)) + '% match' : '');
   return (
-    <View pointerEvents="none" style={st.top}>
+    <View pointerEvents="none" style={[st.top, compact > 0 && { top: 12 }]}>
       <View style={[st.topLeft, narrow && { flexWrap: 'nowrap', gap: 4 }]}>
         {score ? <View style={[st.pill, narrow && st.pillNarrow]}><Text style={st.score} numberOfLines={1}>{score}</Text></View> : null}
         {idChecked ? (
@@ -314,10 +317,10 @@ export function GroupCard(p: GroupCardProps) {
 export function DeckHelperLine({ testID }: { testID?: string }) {
   const { fit, ref } = useDeckFitPart('helper');
   return (
-    <View ref={ref} collapsable={false} onLayout={fit?.schedule} style={[st.helper, fit && fit.compact > 0 ? { marginTop: 4 } : null]} testID={testID}
+    <View ref={ref} collapsable={false} onLayout={fit?.schedule} style={[st.helper, fit && fit.compact > 0 ? { marginTop: fit.compact >= 3 ? 2 : 4 } : null]} testID={testID}
       {...(fit && Platform.OS === 'web' ? ({ dataSet: { deckHelper: 'true' } } as any) : {})}>
       <Feather name="lock" size={14} color="#5F6368" />
-      <Text style={st.helperText}>Likes stay private until they're mutual.</Text>
+      <Text style={[st.helperText, fit && fit.compact >= 2 ? { fontSize: 12, textAlign: 'center', flexShrink: 1 } : null]}>Likes stay private until they're mutual.</Text>
     </View>
   );
 }
@@ -363,3 +366,5 @@ const st = StyleSheet.create({
   helper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12 },
   helperText: { fontFamily: font, fontSize: 14, color: '#5F6368' },
 });
+
+
