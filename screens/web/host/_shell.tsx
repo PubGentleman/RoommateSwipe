@@ -42,7 +42,7 @@ export const R = { sm: 12, md: 16, lg: 16, xl: 16, full: 999 };
 // Host menu is exactly: My Listings, Inquiries, Messages, Profile (utils/roleAccess HOST_WEB_NAV). Analytics, boosts,
 // pricing etc. stay reachable from those pages and by route; they are not top-level menu items.
 const NAV_ICONS: Record<string, IconName> = {
-  WebHostDashboard: 'grid', WebHostBrowseRenters: 'heart', WebHostInviteGroups: 'users', WebMessages: 'message-circle',
+  WebHostDashboard: 'grid', WebHostBrowseRenters: 'users', WebHostInviteGroups: 'users', WebMessages: 'message-circle',
   WebMyListings: 'home', WebHostInquiries: 'inbox', WebProfile: 'user',
 };
 const NAV: { key: string; icon: IconName; label: string }[] =
