@@ -208,7 +208,8 @@ describe('P0: no white-on-coral regressions', () => {
     expect(read('screens/web/WebSavedListingsScreen.tsx')).toContain("retryBtnText: { color: '#111111', fontSize: 14");
     expect(read('screens/shared/PlansScreen.tsx')).toContain("billingChipTextActive: { color: '#111111'");
     expect(read('components/PaywallSheet.tsx')).toMatch(/upgradeButtonText: \{\s*color: '#111111'/);
-    expect(read('screens/web/WebHostPricingScreen.tsx')).toContain("popularText: { fontSize: 14, fontWeight: '800', color: '#111111' }");
+    expect(read('screens/web/WebHostPricingScreen.tsx')).toContain("popularText: { fontSize: 14, fontWeight: '800', color: B3.ink }");
+    expect(read('screens/web/marketing/_batch3.tsx')).toContain("ink: '#111111'");
     expect(read('components/EmailSettingsSheet.tsx')).toContain("disabled ? '#65676B' : '#111111'");
   });
   it('status badges use tint fills with ink text', () => {
