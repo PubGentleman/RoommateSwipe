@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
+import { Platform } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { resolveMediaUrls } from './signedMediaService';
 
@@ -95,6 +96,23 @@ export async function pickDocument(): Promise<DocumentPicker.DocumentPickerResul
   return result;
 }
 
+// expo-file-system's legacy API is unavailable in browsers; read the same local URI with fetch.
+async function readAttachmentBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
+  if (Platform.OS === 'web') {
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error('File not found');
+    const incoming = new Uint8Array(await response.arrayBuffer());
+    const copy = new Uint8Array(incoming.byteLength);
+    copy.set(incoming);
+    return copy;
+  }
+  const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+  const binaryStr = atob(base64);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+  return bytes;
+}
+
 export async function uploadChatAttachment(
   userId: string,
   localUri: string,
@@ -116,7 +134,8 @@ export async function uploadChatAttachment(
     height = compressed.height;
   }
 
-  const fileInfo = await FileSystem.getInfoAsync(uploadUri);
+  const webBytes = Platform.OS === 'web' ? await readAttachmentBytes(uploadUri) : null;
+  const fileInfo: any = webBytes ? { exists: webBytes.byteLength > 0, size: webBytes.byteLength } : await FileSystem.getInfoAsync(uploadUri);
   if (!fileInfo.exists) throw new Error('File not found');
 
   const sizeBytes = (fileInfo as any).size || 0;
@@ -131,15 +150,7 @@ export async function uploadChatAttachment(
   const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
   const storagePath = `${userId}/${timestamp}-${safeName}`;
 
-  const base64 = await FileSystem.readAsStringAsync(uploadUri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-
-  const binaryStr = atob(base64);
-  const bytes = new Uint8Array(binaryStr.length);
-  for (let i = 0; i < binaryStr.length; i++) {
-    bytes[i] = binaryStr.charCodeAt(i);
-  }
+  const bytes = webBytes || await readAttachmentBytes(uploadUri);
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
@@ -158,14 +169,8 @@ export async function uploadChatAttachment(
     try {
       const thumbUri = await generateThumbnail(localUri);
       const thumbPath = `${userId}/thumbnails/${timestamp}-thumb_${safeName}`;   // first folder = uploader id (storage policy, draft 27)
-      const thumbBase64 = await FileSystem.readAsStringAsync(thumbUri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      const thumbBinary = atob(thumbBase64);
-      const thumbBytes = new Uint8Array(thumbBinary.length);
-      for (let i = 0; i < thumbBinary.length; i++) {
-        thumbBytes[i] = thumbBinary.charCodeAt(i);
-      }
+      const thumbBytes = await readAttachmentBytes(thumbUri);
+
       const { error: thumbErr } = await supabase.storage
         .from(BUCKET)
         .upload(thumbPath, thumbBytes.buffer, { contentType: 'image/jpeg', upsert: false });
@@ -239,4 +244,123 @@ export async function getConversationMedia(matchId: string, groupId?: string | n
   return raw.map((r, i): { url: string; thumbnailUrl?: string; messageId: string; createdAt: string } => ({
     url: full[i], thumbnailUrl: thumbs[i] || undefined, messageId: r.messageId, createdAt: r.createdAt,
   }));
+}
+
+
+export interface SharedFileItem {
+  url: string;
+  name: string;
+  sizeBytes?: number;
+  mimeType?: string;
+  messageId: string;
+  createdAt: string;
+}
+
+export interface SharedLinkItem {
+  url: string;
+  domain: string;
+  snippet: string;
+  messageId: string;
+  createdAt: string;
+}
+
+export interface ConversationSharedMedia {
+  photos: { url: string; thumbnailUrl?: string; messageId: string; createdAt: string }[];
+  files: SharedFileItem[];
+  links: SharedLinkItem[];
+}
+
+const URL_RE = /https?:\/\/[^\s<>"'()]+/gi;
+
+export async function getConversationSharedMedia(
+  matchId: string,
+  groupId?: string | null,
+): Promise<ConversationSharedMedia> {
+  const gid = groupId || (matchId.startsWith('group-') ? matchId.slice('group-'.length) : null);
+  const { data, error } = gid
+    ? await supabase
+        .from('group_messages')
+        .select('id, content, metadata, message_type, created_at')
+        .eq('group_id', gid)
+        .order('created_at', { ascending: false })
+        .limit(200)
+    : await supabase
+        .from('messages')
+        .select('id, content, metadata, message_type, created_at')
+        .eq('match_id', matchId)
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+  if (error) throw error;
+
+  const rawPhotos: { img: any; messageId: string; createdAt: string }[] = [];
+  const rawFiles: { file: any; messageId: string; createdAt: string }[] = [];
+  const links: SharedLinkItem[] = [];
+  const seenUrls = new Set<string>();
+
+  (data || []).forEach((msg: any) => {
+    const type = String(msg.message_type || '').toLowerCase();
+    const meta = msg.metadata || {};
+
+    if (type === 'image' || type === 'images') {
+      if (Array.isArray(meta.images)) {
+        meta.images.forEach((img: any) => rawPhotos.push({ img, messageId: msg.id, createdAt: msg.created_at }));
+      } else if (meta.path || meta.url) {
+        rawPhotos.push({ img: meta, messageId: msg.id, createdAt: msg.created_at });
+      }
+    } else if (type === 'file' || type === 'document' || meta.fileUrl || meta.fileName || meta.file_url) {
+      rawFiles.push({ file: meta, messageId: msg.id, createdAt: msg.created_at });
+    }
+
+    const text = typeof msg.content === 'string' ? msg.content : '';
+    const matches = text.match(URL_RE);
+    if (matches) {
+      for (const rawUrl of matches) {
+        const cleaned = rawUrl.replace(/[.,!?;:]+$/, '');
+        if (seenUrls.has(cleaned)) continue;
+        seenUrls.add(cleaned);
+        let domain = cleaned;
+        try {
+          domain = new URL(cleaned).hostname.replace(/^www\./, '');
+        } catch {
+          /* keep raw */
+        }
+        links.push({
+          url: cleaned,
+          domain,
+          snippet: text.length > 96 ? text.slice(0, 96) + '…' : text,
+          messageId: msg.id,
+          createdAt: msg.created_at,
+        });
+      }
+    }
+  });
+
+  const [fullPhotos, thumbPhotos, fileUrls] = await Promise.all([
+    resolveMediaUrls(BUCKET, rawPhotos.map((r) => ({ path: r.img.path, url: r.img.url }))),
+    resolveMediaUrls(BUCKET, rawPhotos.map((r) => ({ path: r.img.thumbnailPath, url: r.img.thumbnailUrl }))),
+    resolveMediaUrls(BUCKET, rawFiles.map((r) => ({ path: r.file.path, url: r.file.url || r.file.fileUrl || r.file.file_url }))),
+  ]);
+
+  const photos = rawPhotos
+    .map((r, i) => ({
+      url: fullPhotos[i],
+      thumbnailUrl: thumbPhotos[i] || undefined,
+      messageId: r.messageId,
+      createdAt: r.createdAt,
+    }))
+    .filter((p) => !!p.url);
+
+  const files: SharedFileItem[] = rawFiles
+    .map((r, i) => ({
+      url: fileUrls[i] || r.file.url || r.file.fileUrl || r.file.file_url || '',
+      name: String(r.file.name || r.file.fileName || r.file.filename || 'Shared file'),
+      sizeBytes: typeof r.file.size === 'number' ? r.file.size : (typeof r.file.fileSize === 'number' ? r.file.fileSize : undefined),
+      mimeType: r.file.mimeType || r.file.mime_type || undefined,
+      messageId: r.messageId,
+      createdAt: r.createdAt,
+    }))
+    .filter((f) => !!f.url || !!f.name);
+
+  return { photos, files, links };
 }

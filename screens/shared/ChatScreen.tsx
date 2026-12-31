@@ -1,3 +1,4 @@
+import { SharedThreadKeyboard, SharedThreadBubble, SharedThreadComposer, SharedThreadInput, SharedThreadSendButton, SharedThreadSendIcon, SharedThreadAttachButton, SharedThreadTyping, SharedThreadReceiptText, sharedThreadInputStyle } from '../../components/messages/SharedThread';
 import { NativeThreadHeader } from '../../components/messages/NativeThreadHeader';
 import { reportGroup as reportNativeGroup } from '../../services/moderationService';
 import { NativeInquiryHeader } from '../../components/messages/NativeInquiryHeader';
@@ -62,6 +63,8 @@ import MeetupSuggestionCard from '../../components/MeetupSuggestionCard';
 import { AskAboutPersonModal } from '../../components/AskAboutPersonModal';
 import { ChatActionCard } from '../../components/ChatActionCard';
 import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
+import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
+import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
 import { closeSupportThread, SUPPORT_USER_ID } from '../../services/supportChatService';
 import { VisitRequestModal } from '../../components/VisitRequestModal';
 import { BookingOfferModal } from '../../components/BookingOfferModal';
@@ -2103,6 +2106,34 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
       );
     }
 
+    const sharedProf = extractSharedProfileCard({ message_type: msgType, metadata: (msg as any).metadata });
+    if (sharedProf) {
+      return (
+        <View style={{ alignItems: msg.senderId === user?.id ? 'flex-end' : 'flex-start', paddingHorizontal: 16, marginBottom: 12 }}>
+          <SharedProfileChatCard
+            data={sharedProf}
+            onPress={(d) => {
+              if (d.kind === 'group') (navigation as any).navigate('RoommateGroupDetail', { groupId: d.id });
+              else (navigation as any).navigate('RenterProfileDetail', { userId: d.id });
+            }}
+          />
+        </View>
+      );
+    }
+    if (msgType === 'visit_request') {
+      return (
+        <View style={{ alignItems: msg.senderId === user?.id ? 'flex-end' : 'flex-start', paddingHorizontal: 16, marginBottom: 12, gap: 6 }}>
+          <ChatTourRequestCard
+            message={{ id: msg.id, senderId: msg.senderId, metadata: (msg as any).metadata }}
+            currentUserId={user?.id || ''}
+            busy={cardActionLoading === msg.id}
+            onConfirm={messagingLocked ? undefined : handleConfirmVisit}
+            onReschedule={messagingLocked ? undefined : handleProposeNewTime}
+          />
+          <ChatVisitCalendarActions message={msg} role={isHost ? 'host' : 'renter'} />
+        </View>
+      );
+    }
     if (msgType === 'visit_request' || msgType === 'booking_offer') {
       if (messagingLocked) {
         return (
@@ -2299,41 +2330,19 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             fill
           />
         ) : (
-          <View
-            style={[
-              styles.messageBubble,
-              bubbleRadius,
-              {
-                backgroundColor: isOwnMessage
-                  ? theme.primary
-                  : isHostMessage
-                    ? chatHostInfo?.hostType === 'agent'
-                      ? 'rgba(59,130,246,0.12)'
-                      : chatHostInfo?.hostType === 'company'
-                        ? 'rgba(255,176,0,0.12)'
-                        : 'rgba(255,107,91,0.15)'
-                    : theme.backgroundSecondary,
-              },
-              isHostMessage && !isOwnMessage ? {
-                borderLeftWidth: 3,
-                borderLeftColor: chatHostInfo?.hostType === 'agent' ? '#C62F28'
-                  : chatHostInfo?.hostType === 'company' ? palette.amber
-                  : palette.coral,
-              } : null,
-            ]}
-          >
+          <SharedThreadBubble mine={isOwnMessage} lastInRun={isLastInCluster}>
             {hasListingLink(messageText) ? (
-              <ListingLinkText segments={splitListingLinks(messageText)} color={isOwnMessage ? onPrimaryFill : theme.text} onOpen={(lid) => openListing(navigation, lid)} />
+              <ListingLinkText segments={splitListingLinks(messageText)} color={'#111111'} onOpen={(lid) => openListing(navigation, lid)} />
             ) : (
             <SafeMessageText
               text={messageText}
               safetyMode={!contactInfoVisible && !isOwnMessage}
-              style={[Typography.body, { color: isOwnMessage ? onPrimaryFill : theme.text }]}
+              style={[Typography.body, { color: '#111111' }]}
               onBookShowingPress={isInquiryChat ? () => setShowVisitModal(true) : undefined}
             />
             )}
             {urls.length > 0 ? <LinkPreviewCard url={urls[0]} /> : null}
-          </View>
+          </SharedThreadBubble>
         )}
 
         {showReactionBar === msg.id ? (
@@ -2383,9 +2392,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         {isLastInCluster && !isDeleted ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2, paddingHorizontal: 4 }}>
             {showReadReceipt ? (
-              <Text style={{ color: '#5F6368', fontSize: 14 }}>
-                {(isRead ? 'Seen · ' : 'Sent · ') + formatTime(new Date(msg.timestamp))}
-              </Text>
+              <SharedThreadReceiptText text={(isRead ? 'Seen · ' : 'Sent · ') + formatTime(new Date(isRead && msg.readAt ? msg.readAt : msg.timestamp))} />
             ) : (
               <Text style={{ color: '#5F6368', fontSize: 14 }}>
                 {formatTime(new Date(msg.timestamp))}
@@ -2431,7 +2438,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
   }
 
   return (
-    <KeyboardAvoidingView
+    <SharedThreadKeyboard
       style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
@@ -2756,7 +2763,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             <>
               
               <Pressable onPress={() => setShowOptionsMenu(true)} style={[styles.moreButton, styles.headerActionFixed, narrowHeader && { width: 34, alignItems: 'center' }]} accessibilityLabel="More options" accessibilityRole="button">
-                <Feather name="more-vertical" size={24} color={theme.text} />
+                <Feather name="more-horizontal" size={24} color="#111111" />
               </Pressable>
             </>
           )}
@@ -2791,7 +2798,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         visible={showOptionsMenu}
         onClose={() => setShowOptionsMenu(false)}
         items={([
-          { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => {
+          { id: 'media', label: 'Shared media', icon: 'grid', onPress: () => {
             if (conversationId.startsWith('group-')) {
               const gid = conversationId.replace('group-', '');
               (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
@@ -2801,7 +2808,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             (navigation as any).navigate('ConversationMedia', { matchId: mid, title: MC.MSG_SHARED_MEDIA });
           } },
           { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
-          ...(!conversationId.startsWith('group-') ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) }] : []),
+          ...(!conversationId.startsWith('group-') ? [{ id: 'block', label: 'Block user', icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) }] : []),
           ...(!conversationId.startsWith('group-') && leaveCaps.leaveConversation && (matchIdFromConversation || conversationId)
             ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('conversation') }]
             : []),
@@ -2815,12 +2822,12 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         visible={showInquiryOptionsMenu}
         onClose={() => setShowInquiryOptionsMenu(false)}
         items={([
-          { id: 'media', label: MC.MSG_MEDIA, icon: 'image', onPress: () => {
+          { id: 'media', label: 'Shared media', icon: 'image', onPress: () => {
             const gid = inquiryGroup?.id || chatGroupId;
             (navigation as any).navigate('ConversationMedia', { matchId: gid, groupId: gid, title: MC.MSG_SHARED_MEDIA });
           } },
           { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => setShowReportBlockModal(true) },
-          { id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) },
+          { id: 'block', label: 'Block user', icon: 'slash', destructive: true, onPress: () => setShowReportBlockModal(true) },
           ...(leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', destructive: true, onPress: () => setLeaveKind('inquiry') }] : []),
         ] as ThreadMenuItem[])}
       />
@@ -2856,7 +2863,6 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
 
 
       {/* CTO-63: the renter upgrade banner is removed. Safety reminder (ported from live web c88a0e65), once per conversation, dismissible. */}
-      {safeChat.visible && !isSupportChat ? <SafeChatReminder onDismiss={safeChat.dismiss} /> : null}
 
       {!isInquiryChat && showGroupOption && otherUser ? (
         <Pressable
@@ -3170,6 +3176,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
           testID="chat-reply-only"
         />
       ) : null}
+      {otherUserTyping ? <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}><SharedThreadTyping name={otherUser?.name} /></View> : null}
       {replyToMessage && !messagingLocked ? (
         <View style={styles.replyInputBar}>
           <View style={{ flex: 1 }}>
@@ -3204,7 +3211,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
           onPrefill={(text) => fillIfComposerEmpty(setInputText, text)}
       />
       {messagingLocked ? null : (
-      <View testID="chat-composer" style={[styles.inputContainer, narrowHeader && { paddingHorizontal: 8, gap: 6 }, { backgroundColor: theme.backgroundRoot, paddingBottom: composerBottomPadding }]}>
+      <SharedThreadComposer bottomPadding={composerBottomPadding}>
         {chatLock.locked ? (
           <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" />
         ) : messagingLocked ? (
@@ -3214,19 +3221,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
           </View>
         ) : (
           <>
-            <Pressable
-              style={styles.attachBtn}
-              onPress={() => setShowAttachmentPicker(true)}
-              disabled={uploadingAttachment || messagingLocked}
-              accessibilityLabel="Add attachment"
-              accessibilityRole="button"
-            >
-              {uploadingAttachment ? (
-                <ActivityIndicator size="small" color={palette.coral} />
-              ) : (
-                <Feather name="paperclip" size={20} color={theme.textMuted} />
-              )}
-            </Pressable>
+            <SharedThreadAttachButton onPress={() => setShowAttachmentPicker(true)} disabled={uploadingAttachment || messagingLocked} loading={uploadingAttachment} />
             {isInquiryChat && inquiryStatus === 'accepted' ? (
               <Pressable
                 onPress={() => setShowChatActions(true)}
@@ -3238,7 +3233,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
               </Pressable>
             ) : null}
             {conversationId.startsWith('group-') && !isInquiryChat && groupChatSettings.adminOnlyMessages && myGroupRole !== 'admin' ? (
-              <View style={[styles.input, { backgroundColor: theme.backgroundSecondary, justifyContent: 'center' }]}>
+              <View style={sharedThreadInputStyle}>
                 <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Only admins can send messages</Text>
               </View>
             ) : conversationId.startsWith('group-') && !isInquiryChat ? (
@@ -3247,26 +3242,14 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
                 onChangeText={handleTextChange}
                 onMentionsChanged={setMentionedUserIds}
                 members={groupMembers.map(m => ({ id: m.id, name: m.name }))}
-                placeholder="Type a message..."
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: theme.backgroundSecondary,
-                    color: theme.text,
-                  },
-                ]}
+                placeholder="Write a message…"
+                style={sharedThreadInputStyle}
               />
             ) : (
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: theme.backgroundSecondary,
-                    color: theme.text,
-                  },
-                ]}
-                placeholder={inquiryGroup?.isArchived ? 'This inquiry is archived' : 'Type a message...'}
-                placeholderTextColor={theme.textSecondary}
+              <SharedThreadInput
+                
+                placeholder={inquiryGroup?.isArchived ? 'This inquiry is archived' : 'Write a message…'}
+                placeholderTextColor="#4A4F55"
                 value={inputText}
                 onChangeText={handleTextChange}
                 onSubmitEditing={sendMessage}
@@ -3279,18 +3262,9 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
               />
             )}
             {inputText.trim() ? (
-              <Pressable
-                onPress={sendMessage}
-                style={[
-                  styles.sendButton,
-                  { backgroundColor: canSendMessage() ? theme.primary : theme.backgroundSecondary },
-                ]}
-                disabled={!canSendMessage()}
-                accessibilityLabel="Send message"
-                accessibilityRole="button"
-              >
-                <Feather name="send" size={20} color={theme.text} />
-              </Pressable>
+              <SharedThreadSendButton onPress={sendMessage} disabled={!canSendMessage()} accessibilityLabel="Send message">
+                <SharedThreadSendIcon />
+              </SharedThreadSendButton>
             ) : (
               <Pressable
                 onLongPress={handleStartRecording}
@@ -3307,7 +3281,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
             )}
           </>
         )}
-      </View>
+      </SharedThreadComposer>
       )}
 
       <RhomeAISheet
@@ -3684,7 +3658,7 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
           nextItems={getItemsForTier(user, gateModal.requiredTier)}
         />
       ) : null}
-    </KeyboardAvoidingView>
+    </SharedThreadKeyboard>
   );
 };
 
@@ -3824,12 +3798,11 @@ const createStyles = (theme: any) => StyleSheet.create({
     padding: Spacing.xs,
   },
   messagesList: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
+    padding: 16,
   },
   messageContainer: {
     marginBottom: Spacing.md,
-    maxWidth: '75%',
+    maxWidth: '82%',
   },
   ownMessage: {
     alignSelf: 'flex-end',

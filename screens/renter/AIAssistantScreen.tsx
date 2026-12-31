@@ -6,6 +6,7 @@
 import React from 'react';
 import { Platform } from 'react-native';
 import PiDailyFeedView from '../../components/pi/PiDailyFeedView';
+import Batch4Shell from '../../components/navigation/Batch4Shell';
 import WebAIAssistantScreen from '../web/WebAIAssistantScreen';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 import { getPiColors } from '../../theme/piTokens';
@@ -15,7 +16,7 @@ export const PI_AMBER = getPiColors('light').amber;
 
 const AIAssistantScreenInner = (_props: { navigation?: any }) => {
   if (Platform.OS === 'web') return <WebAIAssistantScreen />;
-  return <PiDailyFeedView />;
+  return <Batch4Shell screen="pi"><PiDailyFeedView /></Batch4Shell>;
 };
 
 /** Paid renter plans: 'pi' gate (lock); unchanged while RENTER_PAYWALL_ENABLED is OFF. */

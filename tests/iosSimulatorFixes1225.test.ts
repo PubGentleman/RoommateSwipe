@@ -158,13 +158,13 @@ describe('4. accept_agent_offers defaults OFF', () => {
 });
 
 describe('5. Native legal dates', () => {
-  it('Privacy Policy says December 24, 2026 and keeps the xAI wording', () => {
+  it('Privacy Policy says December 31, 2026 and keeps the xAI wording', () => {
     const src = read('screens/shared/PrivacyPolicyScreen.tsx');
     expect(src).toContain('Last Updated: December 31, 2026');
     expect(src).not.toContain('November 23, 2025');
     expect(src).toMatch(/Zero Data Retention/);
   });
-  it('Terms shows Last Updated: December 24, 2026', () => {
+  it('Terms shows Last Updated: December 31, 2026', () => {
     expect(read('screens/shared/TermsOfServiceScreen.tsx')).toContain('Last Updated: December 31, 2026');
     expect(read('utils/legalConsent.ts')).toContain("TERMS_VERSION = '2026-12-24'");
   });
@@ -174,8 +174,8 @@ describe('6. Messages empty state is not duplicated', () => {
   it('default subtitle is helpful and different from the title', () => {
     const src = read('screens/shared/MessagesScreen.tsx');
     const block = src.slice(src.indexOf('const renderEmptyState'), src.indexOf('const handleSearchToggle'));
-    expect(block.match(/No conversations yet/g)?.length).toBe(1);
-    expect(block).toContain('Message a host for free or match with a roommate to start chatting.');
+    expect(block).toContain('InboxEmptyCard');
+    expect(block).toContain('Browse roommates');
   });
 });
 

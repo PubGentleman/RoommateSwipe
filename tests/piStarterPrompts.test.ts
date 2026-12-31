@@ -31,11 +31,11 @@ describe('Pi intelligent starter pills: cap', () => {
     expect(rankPiStarterPrompts({ audience: 'room_renter' })).toHaveLength(4);
   });
 
-  it('Pi feed renders the ranked pills (no static prompt wall) on the composer bar and desktop rail', () => {
+  it('Pi feed renders the Designer prompt chips and sends the selected question', () => {
     const v = read('components/pi/PiDailyFeedView.tsx');
-    expect(v).toContain('rankPiStarterPrompts(');
+    for (const prompt of ['Rooms under $1,700 in Brooklyn', 'Near the L or G train', 'How do group applications work?']) expect(v).toContain(prompt);
+    expect(v).toContain('<Pressable key={prompt} onPress={() => ask(prompt)}');
     expect(v).not.toContain('SPEC_RAIL_PROMPTS');
-    expect(v).toContain('showRail ? null : (');
     // Shared component: native iOS/Android via screens/renter/AIAssistantScreen, web via screens/web/WebAIAssistantScreen.
     expect(read('screens/renter/AIAssistantScreen.tsx')).toContain('<PiDailyFeedView />');
     expect(read('screens/web/WebAIAssistantScreen.tsx')).toContain('<PiDailyFeedView />');

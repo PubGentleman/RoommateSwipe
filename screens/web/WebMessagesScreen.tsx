@@ -1,3 +1,4 @@
+import { SharedThread, SharedThreadHeader, SharedThreadBubble, SharedThreadComposer, SharedThreadInput, SharedThreadSendButton, SharedThreadSendIcon, SharedThreadTyping, SharedThreadReceiptText } from '../../components/messages/SharedThread';
 import { ThreadContextLines, dayDividerLabel, sameDay } from '../../components/messages/ThreadContextLines';
 import { a11yState } from '../../utils/a11y';
 import { AIFloatingButton } from '../../components/AIFloatingButton';
@@ -22,6 +23,7 @@ import {
   subscribeToMessageReads,
   markMessagesAsRead,
   getGroupConversations,
+  updateMessageMetadata,
 } from '../../services/messageService';
 import { getGroupMessages, sendGroupMessage, subscribeToGroupMessages, markGroupMessagesAsRead } from '../../services/groupService';
 import { supabase } from '../../lib/supabase';
@@ -58,8 +60,14 @@ import { GroupChatListingPicker } from '../../components/groupShare/GroupChatLis
 import { Feather } from '@expo/vector-icons';
 import {
   M3, MessagesAvatar, VerifiedIcon, PiPill, IconButton, ThreadMenu, ConfirmDialog, NoticeBar, SystemRow,
-  TypingRow, ReceiptLabel, receiptTime, FilterChips, UnreadBadge, DayDivider, type ThreadMenuItem,
+  TypingRow, ReceiptLabel, receiptTime, FilterChips, UnreadBadge, DayDivider,
+  InboxSkeletonRows, InboxEmptyCard, InboxErrorCard, type ThreadMenuItem,
 } from '../../components/messages/MessagesD3';
+import { SharedProfileChatCard, extractSharedProfileCard } from '../../components/messages/SharedProfileChatCard';
+import { ChatTourRequestCard } from '../../components/messages/ChatTourRequestCard';
+import ChatTourCard, { ChatVisitCalendarActions } from '../../components/tours/ChatTourCard';
+import ChatFileMessage from '../../components/ChatFileMessage';
+import { WebChatAttachmentButton } from '../../components/messages/WebChatAttachmentButton';
 import { ChatPhoto, imagesOfMessage } from '../../components/messages/ChatPhoto';
 import * as MC from '../../constants/messagesCopy';
 import { getLeaveCapabilities, leaveConversation, myHiddenConversationIds } from '../../services/chatLeaveService';
@@ -760,11 +768,11 @@ export default function WebMessagesScreen() {
           <View style={{ height: 48, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: M3.hairlineStrong, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
             <Feather name="search" size={18} color={M3.secondary} />
             <TextInput
-              placeholder="Search conversations"
+              placeholder={MC.MSG_SEARCH_PLACEHOLDER}
               placeholderTextColor={M3.secondary}
               value={search}
               onChangeText={setSearch}
-              accessibilityLabel="Search conversations"
+              accessibilityLabel={MC.MSG_SEARCH_PLACEHOLDER}
               style={{ flex: 1, fontSize: 16, color: M3.ink, height: 46, ...(({ outlineStyle: 'none' } as any)) }}
             />
           </View>
@@ -773,17 +781,9 @@ export default function WebMessagesScreen() {
         <RenterInvitesPanel compact />
         <ScrollView style={{ flex: 1 }}>
           {convLoading ? (
-            <View style={{ padding: 32, alignItems: 'center' }}>
-              <ActivityIndicator color={C.primary} />
-            </View>
+            <InboxSkeletonRows count={4} />
           ) : convError ? (
-            <View style={{ padding: 24 }}>
-              <Text style={s.emptyTitle}>Could not load conversations</Text>
-              <Text style={s.emptySub}>{convError}</Text>
-              <Pressable style={s.retryBtn} onPress={loadConversations}>
-                <Text style={s.retryBtnText}>Try again</Text>
-              </Pressable>
-            </View>
+            <InboxErrorCard message={convError} onRetry={loadConversations} />
           ) : visibleConversations.length === 0 && !((chip === 'all' || chip === 'super') && superRequests.length) ? (
             <View style={{ padding: 32, alignItems: 'center', gap: 8 }} testID={search.trim() ? 'messages-no-results' : 'messages-empty'}>
               {search.trim() ? (
@@ -795,30 +795,22 @@ export default function WebMessagesScreen() {
                   </Pressable>
                 </>
               ) : (
-                <>
-                  <Text style={{ fontSize: 17, fontWeight: '700', color: M3.ink, textAlign: 'center' }}>{MC.MSG_EMPTY_TITLE}</Text>
-                  <Text style={{ fontSize: 14, color: M3.secondary, textAlign: 'center' }}>{MC.MSG_EMPTY_SUB}</Text>
-                  <Pressable onPress={() => { try { nav.navigate('WebRoommates' as any); } catch { /* no-op */ } }} accessibilityRole="button" accessibilityLabel={MC.MSG_BROWSE} style={{ minHeight: 44, borderRadius: 999, backgroundColor: M3.coral, paddingHorizontal: 20, justifyContent: 'center', marginTop: 8 }} testID="messages-browse-roommates">
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: M3.ink }}>{MC.MSG_BROWSE}</Text>
-                  </Pressable>
-                </>
+                <InboxEmptyCard
+                  title={MC.MSG_EMPTY_TITLE}
+                  sub={MC.MSG_EMPTY_SUB}
+                  ctaLabel={isHost ? MC.MSG_BROWSE_LISTINGS : MC.MSG_BROWSE}
+                  onCta={() => { try { nav.navigate((isHost ? 'WebHostListings' : 'WebRoommates') as any); } catch { /* no-op */ } }}
+                />
               )}
             </View>
           ) : (
             <>
             {(chip === 'all' || chip === 'super') && !search.trim() ? superRequests.map((req) => (
-              <Pressable key={'super-' + req.id} onPress={() => { setSelectedSuperId(req.id); setActiveMatchId(null); if (isNarrow) setMobileShowChat(true); }} accessibilityRole="button" accessibilityLabel={req.senderName + ', Super message'} testID="super-message-row" style={{ minHeight: 84, flexDirection: 'row', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: selectedSuperId === req.id && !isNarrow ? M3.canvas : '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline, borderLeftWidth: selectedSuperId === req.id && !isNarrow ? 3 : 0, borderLeftColor: M3.ink }}>
-                <MessagesAvatar uri={req.senderAvatar} name={req.senderName} size={52} />
+              <Pressable key={'super-' + req.id} onPress={() => { setSelectedSuperId(req.id); setActiveMatchId(null); if (isNarrow) setMobileShowChat(true); }} accessibilityRole="button" accessibilityLabel={req.senderName + ', Super message'} testID="super-message-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, marginHorizontal: 12, marginBottom: 8, borderRadius: 14, borderWidth: 1, backgroundColor: selectedSuperId === req.id && !isNarrow ? '#FFF1EF' : '#FFFFFF', borderColor: selectedSuperId === req.id && !isNarrow ? 'rgba(17,17,17,0.16)' : 'rgba(17,17,17,0.08)' }}>
+                <MessagesAvatar uri={req.senderAvatar} name={req.senderName} size={40} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink }} numberOfLines={1}>{req.senderName}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: M3.ink, backgroundColor: M3.canvas, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">{req.senderRole === 'host' ? 'Host' : 'Roommate'}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: M3.pillBorder, borderRadius: 999, paddingHorizontal: 8, backgroundColor: '#FFFFFF' }}>
-                      <Text style={{ color: M3.coral, fontSize: 14 }}>★</Text>
-                      <Text style={{ fontSize: 14, color: M3.ink }}>{MC.MSG_SUPER}</Text>
-                    </View>
-                  </View>
-                  <Text style={{ fontSize: 14, color: M3.secondary, marginTop: 2 }} numberOfLines={1}>{req.note?.trim() ? req.note : MC.MSG_SUPER_NO_NOTE}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink }} numberOfLines={1}>{req.senderName + ' · Super'}</Text>
+                  <Text style={{ fontSize: 14, color: '#4A4F55', marginTop: 2 }} numberOfLines={1}>{req.note?.trim() ? req.note : MC.MSG_SUPER_NO_NOTE}</Text>
                 </View>
               </Pressable>
             )) : null}
@@ -826,37 +818,28 @@ export default function WebMessagesScreen() {
               const isActive = c.matchId === activeMatchId && !selectedSuperId;
               const name = displayNameOf(c.participant, 'Unknown');
               const tag = chatRowTag({ id: c.matchId, listingId: c.listingId, participant: c.participant, isInquiryThread: !!(c.isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle || (!isHost && isHostThread(c))), isGroup: !!c.isGroup }, isHost);
-              const context = c.isGroup
-                ? (c.memberCount ? 'Group chat · ' + c.memberCount + ' member' + (c.memberCount === 1 ? '' : 's') : 'Group chat')
-                : (c.listingTitle ? c.listingTitle + (c.participant?.city ? ' · ' + c.participant.city : '') : (c.participant?.city || ''));
               const preview = formatGroupInvitePreview(c.lastMessage, c.lastMessageSenderId, user?.id, c.lastMessageType) || 'Say hi to start the conversation';
               const verified = !!c.participant?.id && isVerifiedStatus(verifiedMap[c.participant.id]);
               return (
                 <Pressable
                   key={c.matchId}
-                  style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: isActive && !isNarrow ? M3.canvas : '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline, borderLeftWidth: isActive && !isNarrow ? 3 : 0, borderLeftColor: M3.ink }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, marginHorizontal: 12, marginBottom: 8, borderRadius: 14, borderWidth: 1, backgroundColor: isActive && !isNarrow ? '#FFF1EF' : '#FFFFFF', borderColor: isActive && !isNarrow ? 'rgba(17,17,17,0.16)' : 'rgba(17,17,17,0.08)' }}
                   onPress={() => { setSelectedSuperId(null); setActiveMatchId(c.matchId); if (isNarrow) setMobileShowChat(true); }}
                   accessibilityRole="button"
                   accessibilityLabel={[name, tag, preview, formatRelativeTime(c.lastMessageAt), c.unreadCount ? c.unreadCount + ' unread' : ''].filter(Boolean).join(', ')}
                   testID="chat-row"
                 >
-                  <MessagesAvatar uri={c.participant?.avatar_url || (c as any).photoUrl || (c as any).groupPhoto} name={name} size={52} />
+                  <MessagesAvatar uri={c.participant?.avatar_url || (c as any).photoUrl || (c as any).groupPhoto} name={name} size={40} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
-                        <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink, flexShrink: 1 }} numberOfLines={1}>{name}</Text>
-                        <VerifiedIcon verified={verified} />
-                      </View>
-                      <Text style={{ fontSize: 14, color: M3.secondary, marginLeft: 8 }}>{formatRelativeTime(c.lastMessageAt)}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+                      <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink, flexShrink: 1 }} numberOfLines={1}>{c.isGroup ? name : name + ' · ' + tag}</Text>
+                      <VerifiedIcon verified={verified} />
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: M3.ink, backgroundColor: M3.canvas, borderRadius: 6, paddingHorizontal: 6, flexShrink: 0 }} testID="chat-row-tag">{tag}</Text>
-                      {context ? <Text style={{ fontSize: 14, color: M3.secondary, flexShrink: 1 }} numberOfLines={1}>{context}</Text> : null}
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-                      <Text style={{ flex: 1, fontSize: 14, color: c.unreadCount ? M3.ink : M3.secondary, fontWeight: c.unreadCount ? '600' : '400' }} numberOfLines={1}>{preview}</Text>
-                      <UnreadBadge count={c.unreadCount || 0} />
-                    </View>
+                    <Text style={{ fontSize: 14, color: '#4A4F55', marginTop: 2 }} numberOfLines={1}>{preview}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+                    <Text style={{ fontSize: 14, color: '#4A4F55' }}>{formatRelativeTime(c.lastMessageAt)}</Text>
+                    <UnreadBadge count={c.unreadCount || 0} />
                   </View>
                 </Pressable>
               );
@@ -871,16 +854,15 @@ export default function WebMessagesScreen() {
       {showChat ? (
       <View style={[s.chat, isNarrow && s.chatNarrow]}>
         {selectedSuper ? (
-          <View style={{ flex: 1, backgroundColor: M3.canvas }} testID="super-request-thread">
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 64, paddingHorizontal: 8, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
-              {isNarrow ? <IconButton icon="chevron-left" label="Back" onPress={() => { setMobileShowChat(false); setSelectedSuperId(null); }} /> : null}
-              <MessagesAvatar uri={selectedSuper.senderAvatar} name={selectedSuper.senderName} size={36} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontWeight: '700', color: M3.ink, fontSize: 17 }} numberOfLines={1}>{selectedSuper.senderName}</Text>
-                <Text style={{ fontSize: 14, color: M3.secondary }} numberOfLines={1}>{(selectedSuper.senderRole === 'host' ? 'Host' : 'Roommate') + (selectedSuper.senderNeighborhood ? ' · ' + selectedSuper.senderNeighborhood : '')}</Text>
-              </View>
-              <PiPill onPress={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selectedSuper.senderId, participantName: selectedSuper.senderName }); } catch { /* no-op */ } }} />
-            </View>
+          <SharedThread style={{ flex: 1, backgroundColor: M3.canvas }} testID="super-request-thread">
+            <SharedThreadHeader
+name={selectedSuper.senderName}
+avatarUrl={selectedSuper.senderAvatar}
+subtitle={(selectedSuper.senderRole === 'host' ? 'Host' : 'Roommate') + (selectedSuper.senderNeighborhood ? ' · ' + selectedSuper.senderNeighborhood : '')}
+showBack={isNarrow}
+onBack={() => { setMobileShowChat(false); setSelectedSuperId(null); }}
+onPi={() => { try { nav.navigate('WebAIAssistant' as any, { participantId: selectedSuper.senderId, participantName: selectedSuper.senderName }); } catch { /* no-op */ } }}
+/>
             <WebSafeChatBanner conversationId={selectedSuper.id} />
             <ScrollView contentContainerStyle={{ padding: 16 }}>
               <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: M3.hairlineStrong, padding: 16, gap: 8 }} testID="super-message-card">
@@ -916,32 +898,14 @@ export default function WebMessagesScreen() {
                 <Pressable disabled={!!superBusy} onPress={() => runSuper('report')} accessibilityRole="button" accessibilityLabel="Report" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: M3.destructive, fontSize: 15, fontWeight: '600' }}>Report</Text></Pressable>
               </View>
             </View>
-          </View>
+          </SharedThread>
         ) : activeConv ? (
-          <>
-            <View testID="chat-header" style={{ backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 64, paddingHorizontal: 8, paddingVertical: 6 }}>
-              {isNarrow ? (
-                <IconButton icon="chevron-left" label="Back" testID="chat-back" onPress={() => { setMobileShowChat(false); setSelectedSuperId(null); }} />
-              ) : null}
-              <Pressable
-                onPress={() => {
-                  if (activeConv?.isGroup && activeConv.groupId) { try { nav.navigate('WebGroupInfo' as any, { id: activeConv.groupId, groupId: activeConv.groupId }); } catch { /* no-op */ } return; }
-                  if (!otherUserId) return;
-                  const target = activeConv?.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
-                  try { nav.navigate(target as any, { userId: otherUserId }); } catch { /* no-op */ }
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={activeConv?.isGroup ? 'View group info' : 'View profile of ' + otherName}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, minHeight: 44 }}
-                testID="chat-view-profile"
-              >
-                <MessagesAvatar uri={activeConv?.participant?.avatar_url} name={displayNameOf(activeConv?.participant, 'Unknown')} size={36} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
-                    <Text style={{ fontWeight: '700', color: M3.ink, fontSize: 17, flexShrink: 1, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif' as any }} numberOfLines={1} ellipsizeMode="tail">{displayNameOf(activeConv?.participant, 'Unknown')}</Text>
-                    <VerifiedIcon verified={!!otherUserId && isVerifiedStatus(verifiedMap[otherUserId])} />
-                  </View>
+          <SharedThread>
+            <SharedThreadHeader
+  name={String((displayNameOf(activeConv?.participant, 'Unknown')) || displayNameOf(activeConv?.participant, 'Unknown'))}
+  avatarUrl={activeConv?.participant?.avatar_url}
+  verified={!!(!!otherUserId && isVerifiedStatus(verifiedMap[otherUserId]))}
+  subtitle={<>
                   {!isNarrow ? (
                     <ThreadContextLines
                       mode="desktop"
@@ -962,10 +926,31 @@ export default function WebMessagesScreen() {
                         : ((activeConv ? chatRowTag({ id: activeConv.matchId, listingId: activeConv.listingId, participant: activeConv.participant, isInquiryThread: !!(activeConv.isInquiryThread || activeConv.listingTitle), isGroup: !!activeConv.isGroup }, isHost) : 'Roommate') + (activeConv?.participant?.city ? ' · ' + activeConv.participant.city : ''))}
                     </Text>
                   ) : null}
-                </View>
-              </Pressable>
-              {!(activeConv as any)?.isSupportThread && !(activeConv as any)?.isSupport ? (
-                <PiPill onPress={() => {
+                
+
+            {isNarrow ? (
+              <ThreadContextLines
+                mode="desktop"
+                subRow={false}
+                listingText={!activeConv?.isGroup && activeConv?.listingId ? 'Listing: ' + (activeConv.listingTitle || 'View listing') : null}
+                onListingPress={activeConv?.listingId ? () => { try { nav.navigate('WebListingDetail' as any, { listingId: activeConv.listingId }); } catch { /* no-op */ } } : undefined}
+                listingTestID="messages-listing-link"
+                renterId={!activeConv?.isGroup ? otherUserId : null}
+              />
+            ) : null}
+            
+</>}
+  onProfile={() => {
+                  if (activeConv?.isGroup && activeConv.groupId) { try { nav.navigate('WebGroupInfo' as any, { id: activeConv.groupId, groupId: activeConv.groupId }); } catch { /* no-op */ } return; }
+                  if (!otherUserId) return;
+                  const target = activeConv?.matchType === 'roommate' ? 'WebRoommateDetail' : 'WebRenterProfileDetail';
+                  try { nav.navigate(target as any, { userId: otherUserId }); } catch { /* no-op */ }
+                }}
+  profileLabel={activeConv?.isGroup ? 'View group info' : 'View profile of ' + otherName}
+  showBack={isNarrow}
+  onBack={() => { setMobileShowChat(false); setSelectedSuperId(null); }}
+  backTestID={"chat-back"}
+  onPi={(!(activeConv as any)?.isSupportThread && !(activeConv as any)?.isSupport) ? (() => {
                   try {
                     nav.navigate('WebAIAssistant' as any, {
                       conversationId: activeConv?.matchId,
@@ -977,27 +962,19 @@ export default function WebMessagesScreen() {
                       listingTitle: activeConv?.listingTitle || undefined,
                     });
                   } catch { /* no-op */ }
-                }} />
-              ) : null}
-              <IconButton icon="more-vertical" label={MC.MSG_MORE_A11Y} testID="chat-more-options" expanded={menuOpen} onPress={() => setMenuOpen(true)} />
-            </View>
-            {isNarrow ? (
-              <ThreadContextLines
-                mode="stack"
-                indent={100}
-                listingText={!activeConv?.isGroup && activeConv?.listingId ? 'Listing: ' + (activeConv.listingTitle || 'View listing') : null}
-                onListingPress={activeConv?.listingId ? () => { try { nav.navigate('WebListingDetail' as any, { listingId: activeConv.listingId }); } catch { /* no-op */ } } : undefined}
-                listingTestID="messages-listing-link"
-                renterId={!activeConv?.isGroup ? otherUserId : null}
-              />
-            ) : null}
-            </View>
+                }) : undefined}
+  onMenu={() => setMenuOpen(true)}
+  menuOpen={menuOpen}
+  menuLabel={MC.MSG_MORE_A11Y}
+  menuTestID={"chat-more-options"}
+/>
+
 
             <WebSafeChatBanner conversationId={activeConv?.matchId} />
 
             {activeGroupId && !activeConv.isInquiryThread ? <GroupChatShareBar onPress={() => setListingPickerOpen(true)} /> : null}
 
-            <ScrollView ref={scrollRef} style={{ flex: 1, minHeight: 0, backgroundColor: M3.canvas }} accessibilityRole={"log" as any} accessibilityLiveRegion="polite" contentContainerStyle={{ padding: isNarrow ? 12 : 24 }}>
+            <ScrollView ref={scrollRef} style={{ flex: 1, minHeight: 0, backgroundColor: M3.canvas }} accessibilityRole={"log" as any} accessibilityLiveRegion="polite" contentContainerStyle={{ padding: 16 }}>
               {msgLoading ? (
                 <View style={{ alignItems: 'center', padding: 24 }}>
                   <ActivityIndicator color={C.primary} />
@@ -1032,6 +1009,65 @@ export default function WebMessagesScreen() {
                   }
                   const isMe = m.sender_id === user.id;
                   const senderLabel = activeGroupId && !isMe ? (m.sender_name || 'Member') : null;
+                  const sharedProfile = extractSharedProfileCard(m);
+                  if (sharedProfile) {
+                    return (
+                      <View key={m.id}>
+                        {dayNode}
+                        <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                          <SharedProfileChatCard
+                            data={sharedProfile}
+                            onPress={(d) => {
+                              try {
+                                if (d.kind === 'group') nav.navigate('WebRoommateGroupDetail' as any, { groupId: d.id });
+                                else nav.navigate('WebRoommateDetail' as any, { userId: d.id });
+                              } catch { /* no-op */ }
+                            }}
+                          />
+                        </View>
+                      </View>
+                    );
+                  }
+                  if (m.message_type === 'visit_request') {
+                    const vConfirmed = ['confirmed', 'accepted'].includes(String(m.metadata?.status || '').toLowerCase());
+                    return (
+                      <View key={m.id}>
+                        {dayNode}
+                        <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12, gap: 6 }}>
+                          <ChatTourRequestCard
+                            message={m}
+                            currentUserId={user.id}
+                            onConfirm={async (mid) => {
+                              try {
+                                await updateMessageMetadata(mid, { status: 'confirmed' });
+                                setMessages((curr) => curr.map((x) => (x.id === mid ? { ...x, metadata: { ...x.metadata, status: 'confirmed' } } : x)));
+                              } catch { /* ignore */ }
+                            }}
+                          />
+                          {vConfirmed ? <ChatVisitCalendarActions message={m} role={isHost ? 'host' : 'renter'} /> : null}
+                        </View>
+                      </View>
+                    );
+                  }
+                  if (m.message_type === 'file' || m.message_type === 'document') {
+                    const fm = m.metadata || {};
+                    return (
+                      <View key={m.id}>
+                        {dayNode}
+                        <View style={{ alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
+                          <ChatFileMessage
+                            url={fm.url || fm.fileUrl || fm.file_url}
+                            path={fm.path}
+                            filename={fm.name || fm.fileName || fm.filename || 'Attachment'}
+                            mimeType={fm.mimeType || fm.mime_type || 'application/octet-stream'}
+                            sizeBytes={Number(fm.size || fm.fileSize || fm.sizeBytes || 0)}
+                            isMine={isMe}
+                            timestamp={m.created_at}
+                          />
+                        </View>
+                      </View>
+                    );
+                  }
                   if (activeGroupId && sharedListingIdOf(m)) {
                     return (
                       <View key={m.id}>
@@ -1051,11 +1087,11 @@ export default function WebMessagesScreen() {
                     <View key={m.id}>
                     {dayNode}
                     <Bubble
-                      footer={receiptShown ? <ReceiptLabel text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + receiptTime(isMessageRead(m) ? (m.read_at || m.created_at) : m.created_at)} /> : (lastInRun ? <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4, textAlign: isMe ? 'right' : 'left' }}>{formatBubbleTime(m.created_at)}</Text> : null)}
+                      footer={receiptShown ? <SharedThreadReceiptText text={(isMessageRead(m) ? 'Seen · ' : 'Sent · ') + receiptTime(isMessageRead(m) ? (m.read_at || m.created_at) : m.created_at)} /> : (lastInRun ? <Text style={{ fontSize: 14, color: '#5F6368', marginTop: 4, textAlign: isMe ? 'right' : 'left' }}>{formatBubbleTime(m.created_at)}</Text> : null)}
                       side={isMe ? 'me' : 'them'}
                       isNarrow={isNarrow}
                       lastInRun={lastInRun}
-                      avatar={!isMe ? (
+                      avatar={!isMe && activeGroupId ? (
                         showDay || !prevM || prevM.sender_id !== m.sender_id ? (
                           <MessagesAvatar
                             uri={(m as any).sender_avatar_url || (!senderLabel ? activeConv.participant?.avatar_url : undefined)}
@@ -1069,14 +1105,14 @@ export default function WebMessagesScreen() {
                       {imagesOfMessage(m).length ? (
                         <ChatPhoto images={imagesOfMessage(m)} label={isMe ? 'Photo shared by you' : 'Photo shared by ' + otherName} />
                       ) : hasListingLink(m.content) ? (
-                        <ListingLinkText segments={splitListingLinks(m.content)} color={isMe ? '#FFFFFF' : M3.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
+                        <ListingLinkText segments={splitListingLinks(m.content)} color={M3.ink} onOpen={(lid) => { try { nav.navigate('WebListingDetail' as any, { listingId: lid }); } catch { /* no-op */ } }} />
                       ) : m.content}
                     </Bubble>
                     </View>
                   );
                 })
               )}
-              {typing.otherTyping ? <TypingRow name={otherName} avatarUrl={activeConv.participant?.avatar_url} /> : null}
+              {typing.otherTyping ? <SharedThreadTyping name={otherName} /> : null}
               {activeMatchId && leftThreads[activeMatchId] ? <SystemRow text={MC.MSG_LEFT_ROW} /> : null}
             </ScrollView>
 
@@ -1111,14 +1147,27 @@ export default function WebMessagesScreen() {
                 sending={sending}
               />
             ) : null}
-            <View testID="chat-composer" style={s.composer}>
-              <TextInput
+            <SharedThreadComposer>
+<WebChatAttachmentButton
+                userId={user?.id}
+                matchId={activeMatchId}
+                groupId={activeGroupId}
+                disabled={sending}
+                onShareListing={() => setListingPickerOpen(true)}
+                onError={(message) => notify(message)}
+                onReloadGroup={(gid, tid) => { reloadGroupMessages(gid, tid).catch(() => {}); }}
+                onSent={(saved, tid) => {
+                  if (activeMatchRef.current === tid) setMessages((curr) => curr.some((m) => m.id === saved.id) ? curr : [...curr, saved as any]);
+                  setConversations((curr) => curr.map((c) => (c.matchId === tid ? { ...c, lastMessage: saved.content, lastMessageAt: saved.created_at } : c)));
+                }}
+              />
+              <SharedThreadInput
                 ref={inputRef}
                 value={draft}
                 onChangeText={(t) => { setDraft(t); typing.notifyTyping(t.length > 0); }}
-                placeholder="Type a message"
-                placeholderTextColor={C.ink4}
-                style={s.composerInput}
+                placeholder="Write a message…"
+                placeholderTextColor="#4A4F55"
+                
                 onSubmitEditing={send}
                 returnKeyType="send"
                 blurOnSubmit={false}
@@ -1129,8 +1178,8 @@ export default function WebMessagesScreen() {
               {charactersLeft(draft) !== null ? (
                 <Text style={s.counter} accessibilityLiveRegion="polite">{`${charactersLeft(draft)} left`}</Text>
               ) : null}
-              <Pressable
-                style={[s.sendBtn, (!draft.trim() || sending) && { backgroundColor: '#E6E8EC' }]}
+              <SharedThreadSendButton
+                
                 onPress={send}
                 disabled={!draft.trim() || sending}
                 accessibilityRole="button"
@@ -1138,12 +1187,12 @@ export default function WebMessagesScreen() {
                 {...a11yState({ disabled: !draft.trim() || sending, busy: sending })}
                 testID="chat-send"
               >
-                <Feather name="send" size={20} color={(!draft.trim() || sending) ? '#5F6368' : '#111111'} />
-              </Pressable>
-            </View>
+                <SharedThreadSendIcon />
+              </SharedThreadSendButton>
+            </SharedThreadComposer>
             </>
             )}
-          </>
+          </SharedThread>
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
             <Text style={s.emptyTitle}>Select a conversation</Text>
@@ -1158,9 +1207,9 @@ export default function WebMessagesScreen() {
       visible={menuOpen && !!activeConv}
       onClose={() => setMenuOpen(false)}
       items={([
-        { id: 'media', label: MC.MSG_MEDIA, icon: 'grid', onPress: () => { try { nav.navigate('WebSharedMedia' as any, { id: activeConv?.groupId ? 'group-' + activeConv.groupId : activeConv?.matchId, matchId: activeConv?.matchId, groupId: activeConv?.groupId || undefined }); } catch { /* no-op */ } } },
+        { id: 'media', label: 'Shared media', icon: 'grid', onPress: () => { try { nav.navigate('WebSharedMedia' as any, { id: activeConv?.groupId ? 'group-' + activeConv.groupId : activeConv?.matchId, matchId: activeConv?.matchId, groupId: activeConv?.groupId || undefined, conversationName: otherName }); } catch { /* no-op */ } } },
         { id: 'report', label: MC.MSG_REPORT, icon: 'flag', destructive: true, onPress: () => { if (activeConv?.isGroup) setGroupSafetyOpen(true); else setSafetyOpen(true); } },
-        ...(!activeConv?.isGroup && otherUserId ? [{ id: 'block', label: MC.MSG_BLOCK, icon: 'slash', destructive: true, onPress: () => setBlockConfirm(true) }] : []),
+        ...(!activeConv?.isGroup && otherUserId ? [{ id: 'block', label: 'Block user', icon: 'slash', destructive: true, onPress: () => setBlockConfirm(true) }] : []),
         ...(activeConv?.isInquiryThread && activeConv.groupId && leaveCaps.leaveInquiry ? [{ id: 'leave', label: MC.MSG_LEAVE_INQUIRY, icon: 'log-out', onPress: () => setLeaveKind('inquiry') }] : []),
         ...(activeConv?.isGroup && !activeConv?.isInquiryThread && activeConv.groupId ? [{ id: 'leave', label: MC.MSG_LEAVE_GROUP, icon: 'log-out', onPress: () => setLeaveKind('group') }] : []),
         ...(!activeConv?.isGroup && activeConv?.matchId && leaveCaps.leaveConversation ? [{ id: 'leave', label: MC.MSG_LEAVE_CONVERSATION, icon: 'log-out', onPress: () => setLeaveKind('conversation') }] : []),
@@ -1232,18 +1281,10 @@ export default function WebMessagesScreen() {
 const Bubble = ({ side, children, avatar, footer, isNarrow, lastInRun }: { side: 'me' | 'them'; children: React.ReactNode; avatar?: React.ReactNode; footer?: React.ReactNode; isNarrow?: boolean; lastInRun?: boolean }) => (
   <View style={{ flexDirection: 'row', justifyContent: side === 'me' ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: lastInRun ? 12 : 4, gap: 8 }}>
     {side === 'them' && avatar ? avatar : null}
-    <View style={{ maxWidth: (isNarrow ? '76%' : '62%') as any }}>
-      <View style={{
-        backgroundColor: side === 'me' ? M3.ink : '#FFFFFF',
-        paddingHorizontal: 14, paddingVertical: 10,
-        borderRadius: 18,
-        borderWidth: side === 'me' ? 0 : 1,
-        borderColor: M3.hairlineStrong,
-        borderBottomRightRadius: side === 'me' && lastInRun ? 6 : 18,
-        borderBottomLeftRadius: side === 'them' && lastInRun ? 6 : 18,
-      }}>
-        <Text style={{ color: side === 'me' ? '#FFFFFF' : M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>
-      </View>
+    <View style={{ maxWidth: ('82%') as any }}>
+      <SharedThreadBubble mine={side === 'me'} lastInRun={lastInRun}>
+        <Text style={{ color: M3.ink, fontSize: 15, lineHeight: 21, fontFamily: 'Inter, system-ui, sans-serif' as any }}>{children}</Text>
+      </SharedThreadBubble>
       {footer ?? null}
     </View>
   </View>

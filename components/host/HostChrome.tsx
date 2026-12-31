@@ -1,3 +1,4 @@
+import { useBatch4ShellActive } from '../navigation/Batch4Shell';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Modal, ScrollView, Image, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -296,6 +297,7 @@ export function HostMobileShellProvider({
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const chatFocused = useChatFocused();
+  const batch4Shell = useBatch4ShellActive();
   const navigation = useNavigation<any>();
   const value = useMemo<HostShellValue>(
     () => ({ active: enabled, openDrawer: () => setDrawerOpen(true) }),
@@ -317,7 +319,7 @@ export function HostMobileShellProvider({
   return (
     <HostMobileShellContext.Provider value={value}>
       <View style={{ flex: 1, backgroundColor: HOST_D3.canvas }}>
-        {chatFocused ? null : (
+        {chatFocused || batch4Shell ? null : (
           <HostMobileTopBar onLogoPress={() => setDrawerOpen(true)} onPiPress={openPi} />
         )}
         <View style={{ flex: 1 }}>{children}</View>

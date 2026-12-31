@@ -29,10 +29,10 @@ export function getPiColors(mode: RhomeThemeMode = rhomeTokens.activeMode) {
   const c = getRhomeColors(mode);
   return {
     // Pi controls use Rhome coral (Dec 29 2026); key names are kept for existing callers.
-    amber: '#FFE9E6',
-    onAmber: '#C62F28',
+    amber: '#FF5A4A',
+    onAmber: '#111111',
     amberText: mode === 'dark' ? '#FF8B7F' : '#C62F28',
-    amberTint: mode === 'dark' ? 'rgba(255,90,74,0.14)' : '#FFE9E6',
+    amberTint: mode === 'dark' ? 'rgba(255,90,74,0.14)' : '#FFF1EF',
     badgeBorder: '#FF5A4A',
     border: c.rule,
     borderStrong: c.borderStrong,

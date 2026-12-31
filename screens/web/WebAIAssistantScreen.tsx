@@ -5,10 +5,24 @@
 import React from 'react';
 import PiDailyFeedView from '../../components/pi/PiDailyFeedView';
 import { WebPage } from './_shell';
+import Batch4Shell from '../../components/navigation/Batch4Shell';
+import { useAuth } from '../../contexts/AuthContext';
+import { resolveAppRole } from '../../utils/roleAccess';
+import { WebToastHost } from '../../components/WebToastHost';
 import { withRenterGate } from '../../components/renterPaywall/RenterGate';
 import { getPiColors } from '../../theme/piTokens';
 
 function WebAIAssistantScreenInner() {
+  const { user } = useAuth() as any;
+  const role = resolveAppRole(user);
+  if (user && role !== 'agent' && role !== 'company') {
+    return (
+      <Batch4Shell screen="pi">
+        <WebToastHost />
+        <PiDailyFeedView />
+      </Batch4Shell>
+    );
+  }
   return (
     <WebPage bg={getPiColors('light').bg}>
       <PiDailyFeedView />

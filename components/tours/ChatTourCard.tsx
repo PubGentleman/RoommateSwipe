@@ -35,7 +35,7 @@ export default function ChatTourCard({ inquiryId, matchId, dark }: { inquiryId?:
   }, [inquiryId, matchId]);
   if (!tour) return null;
   return (
-    <View style={{ marginHorizontal: 16, marginBottom: 8, backgroundColor: p.card, borderRadius: 14, borderWidth: 1, borderColor: p.line, padding: 12, gap: 6 }}
+    <View style={{ marginHorizontal: 16, marginBottom: 8, backgroundColor: p.card, borderRadius: 16, borderWidth: 1, borderColor: p.line, padding: 12, gap: 6 }}
       testID={`chat-tour-card-${tour.inquiryId}`}>
       <Text style={{ color: p.ink, fontWeight: '800' }}>Tour confirmed</Text>
       <Text style={{ color: p.success, fontWeight: '700' }}>{fmtTourTime(tour.tourTime)}</Text>

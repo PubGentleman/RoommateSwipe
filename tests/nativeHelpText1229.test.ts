@@ -80,9 +80,11 @@ describe('Native narrow-screen text and chat message area', () => {
   it('keeps the scrollable message list in normal flow before the composer', () => {
     const src = read('screens/shared/ChatScreen.tsx');
     const list = src.indexOf('ref={flatListRef}');
-    const composer = src.indexOf('testID="chat-composer"');
+    const composer = src.indexOf('<SharedThreadComposer');
     expect(list).toBeGreaterThan(-1);
     expect(composer).toBeGreaterThan(list);
+    expect(read('components/messages/SharedThread.tsx')).toContain("testID={children !== undefined ? 'chat-composer' : 'shared-thread-composer'}");
+    expect(read('components/messages/SharedThread.tsx')).toContain('flexShrink: 0');
     const input = src.slice(src.indexOf('  inputContainer: {'), src.indexOf('  input: {', src.indexOf('  inputContainer: {')));
     expect(input).not.toContain('absolute');
     expect(input).toContain('flexShrink: 0');

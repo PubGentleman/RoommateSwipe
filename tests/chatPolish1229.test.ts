@@ -23,7 +23,7 @@ describe('CTO-221 full-screen chat', () => {
     const host = read('navigation/HostTabNavigator.tsx');
     expect(host).toMatch(/SCREENS_HIDE_TAB_BAR = \[[^\]]*'Chat', 'SupportChat', 'AdminChatView'/);
     expect(read('navigation/RenterTabNavigator.tsx')).toContain('if (inChat) return null;');
-    expect(read('components/NativeRenterChrome.tsx')).toContain('hideTopBar || chatFocused ? null : <NativeRenterTopBar />');
+    expect(read('components/NativeRenterChrome.tsx')).toContain('hideTopBar || chatFocused || batch4Shell ? null : <NativeRenterTopBar />');
     expect(read('screens/web/WebMessagesScreen.tsx')).toContain('focusedChat={isNarrow && showChat}');
     expect(read('screens/web/WebChatScreen.tsx')).toContain('<WebPage focusedChat>');
   });
@@ -33,7 +33,8 @@ describe('CTO-221 full-screen chat', () => {
     expect(c).toContain('numberOfLines={1} ellipsizeMode="tail">{groupName}');
     expect(c).toContain('paddingTop: insets.top + Spacing.sm');
     expect(c).toContain('keyboardVisible ? Spacing.sm : Math.max(insets.bottom, Spacing.sm)');
-    expect(c).toContain('<KeyboardAvoidingView');
+    expect(c).toContain('<SharedThreadKeyboard');
+    expect(read('components/messages/SharedThread.tsx')).toContain('<KeyboardAvoidingView testID="shared-thread"');
     expect(c).not.toContain('paddingBottom: TAB_BAR_HEIGHT');
     expect(read('screens/web/_shell.tsx')).toContain('useWebChatKeyboard(narrow)');
     expect(read('screens/web/host/_shell.tsx')).toContain('useWebChatKeyboard');
@@ -88,7 +89,7 @@ describe('CTO-221 coral Pi controls', () => {
     expect(rhomeTokens.piBadge.glyphColor).toBe('#C62F28');
     for (const mode of ['light', 'dark'] as const) {
       const p = getPiColors(mode);
-      expect([p.amber, p.badgeBorder, p.onAmber]).toEqual(['#FFE9E6', '#FF5A4A', '#C62F28']);
+      expect([p.amber, p.badgeBorder, p.onAmber]).toEqual(['#FF5A4A', '#FF5A4A', '#111111']);
     }
   });
   it.each(pillFiles)('%s uses the coral Pi pill', (f) => {

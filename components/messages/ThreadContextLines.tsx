@@ -51,7 +51,7 @@ export function ThreadContextLines({
   ) : null;
 
   const aStyle = isListing
-    ? { fontSize: 14, lineHeight: 20, fontWeight: '500' as const, color: '#C62F28', fontFamily: INTER }
+    ? { fontSize: 14, lineHeight: 20, fontWeight: '400' as const, color: '#4A4F55', fontFamily: INTER }
     : { fontSize: 14, lineHeight: 20, color: '#5F6368', fontFamily: INTER };
 
   const listingNode = lineA ? (
