@@ -26,9 +26,7 @@ import { VerificationStatusChips } from '../../components/verification/Verificat
 import { VerifiedOnlyToggle } from '../../components/verification/VerifiedOnlyToggle';
 import { isVerifiedStatus } from '../../utils/verificationBadges';
 import { InviteToApplyButton, useHostInvites } from '../../components/InviteToApplySheet';
-import HostApartmentInquiries from '../../components/wholeApartment/HostApartmentInquiries';
 import { HostRenterScorePill } from '../../components/HostMatchScore';
-import { WEB_WHOLE_PALETTE } from './_wholePalette';
 import { useHostRoomWants } from '../../hooks/useHostRoomWants';
 
 import { palette } from '../../constants/tokens';
@@ -311,13 +309,7 @@ export default function WebHostInquiriesScreen() {
           ))}
         </View>
 
-        <HostApartmentInquiries
-          p={WEB_WHOLE_PALETTE}
-          listingId={listingFilter === 'all' ? null : listingFilter}
-          hasOtherInquiries={items.some((i) => listingFilter === 'all' || i.listingId === listingFilter)}
-          confirm={(message) => Promise.resolve(confirmAction(message))}
-          onOpenChat={(matchId, otherId, otherName) => navigation.navigate('WebChat', { matchId, otherId, otherName })}
-        />
+
 
         {error ? (
           <View style={iq.card}>
