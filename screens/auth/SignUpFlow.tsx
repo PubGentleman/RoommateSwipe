@@ -15,6 +15,98 @@ import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { EXISTING_SIGNUP_MESSAGE, isExistingSignupError } from '../../utils/authRecoveryGuidance';
 import { ExistingAccountNotice } from '../../components/auth/ExistingAccountNotice';
+import { savePendingSocialSignup } from '../../utils/pendingSocialSignup';
+import { Feather } from '../../components/VectorIcons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { RhomeLogo } from '../../components/RhomeLogo';
+import * as ImagePicker from 'expo-image-picker';
+import { LocationStep } from './components/LocationStep';
+import { PreferencesStep } from './components/PreferencesStep';
+import OnboardingHeader from '../../components/OnboardingHeader';
+import { getStateNameFromCode } from '../../utils/locationData';
+import { saveReferralCode } from '../../services/affiliateService';
+import { AFFILIATE_PROGRAM_ENABLED } from '../../constants/noLicenseFlags';
+import { withTimeout } from '../../utils/asyncHelpers';
+import { SocialIconRow } from '../../components/auth/SocialIconRow';
+import { useTheme } from '@/hooks/useTheme';
+import {
+  PROFILE_PHOTOS_BUCKET, LICENSE_DOCUMENTS_BUCKET, PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_MIME_TYPES,
+  LICENSE_DOC_MIME_TYPES, resolveUploadType,
+} from '../../lib/storageBuckets';
+
+import { palette } from '../../constants/tokens';
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const SWIPE_THRESHOLD = 80;
+
+type AccountType = 'renter' | 'individual' | 'agent' | 'company';
+
+interface SignUpState {
+  accountType: AccountType | null;
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  city: string;
+  locationState: string;
+  locationBorough: string;
+  locationNeighborhood: string;
+  locationLat: number;
+  locationLng: number;
+  licenseNumber: string;
+  licensePhoto: string | null;
+  licensePhotoValidation: 'none' | 'scanning' | 'valid' | 'expired' | 'unreadable';
+  licenseExpirationDate: string | null;
+  agencyName: string;
+  companyName: string;
+  propertyCount: string;
+  budgetMin: number;
+  budgetMax: number;
+  roomType: string;
+  propertyType: string;
+  profilePhoto: string | null;
+  referralCode: string;
+  renterIntent: 'with_roommates' | 'solo' | 'entire_apartment' | 'have_group' | null;
+  renterBedrooms?: number | null;
+  renterListingPref: 'room' | 'entire_apartment' | null;
+}
+
+const PROPERTY_TYPES = [
+  { id: 'apartment', icon: 'home', label: 'Apartment' },
+  { id: 'house', icon: 'home', label: 'House' },
+  { id: 'condo', icon: 'grid', label: 'Condo' },
+  { id: 'townhouse', icon: 'layers', label: 'Townhouse' },
+  { id: 'studio', icon: 'square', label: 'Studio' },
+];
+
+// Dec 27 2026 (Errol): two top-level choices only, same shared metadata as web signup.
+// Host roles are picked once during host onboarding (HostTypeSelectScreen).
+const ACCOUNT_TYPES: { id: AccountType; icon: string; label: string; description: string; color: string }[] = [
+  { id: 'renter', icon: 'search', label: SIGNUP_TOP_LEVEL_ROLES[0].title, description: SIGNUP_TOP_LEVEL_ROLES[0].description, color: '#C62F28' },
+  { id: 'individual', icon: 'home', label: SIGNUP_TOP_LEVEL_ROLES[1].title, description: SIGNUP_TOP_LEVEL_ROLES[1].description, color: '#C62F28' },
+];
+
+
+const PROPERTY_COUNTS = ['1-10', '11-50', '51-200', '200+'];
+
+import WebSignUpScreen from '../web/WebSignUpScreen';
+export const SignUpFlow = ({ onBackToLogin, onExistingAccount }: {
+  onBackToLogin: () => void;
+  onExistingAccount?: (email: string, destination: 'login' | 'forgot') => void;
+}) => {
+  if (Platform.OS === 'web') return <WebSignUpScreen />;
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
+  const licenseStyles = createLicenseStyles(theme);
+  const { register, login } = useAuth();
+  const { alert: showAlert } = useConfirm();
+  const insets = useSafeAreaInsets();
+
+  const [currentStep, setCurrentStep] = useState(0);
+  const [showExistingAccountHelp, setShowExistingAccountHelp] = useState(false);
+  const [existingAccountOccurrence, setExistingAccountOccurrence] = useState(0);
+  const completeScrollRef = useRef<ScrollView>(null);
+  const completeBoxLayout = useRef<{ y: number; height: number } | null>(null);
+  const completeViewportHeight = useRef(0);
   const [state, setState] = useState<SignUpState>({
     accountType: null,
     firstName: '',
@@ -766,7 +858,15 @@ import { ExistingAccountNotice } from '../../components/auth/ExistingAccountNoti
               </Pressable>
               {/* Designer, Dec 30 2026: hosts ("Listing a Place") don't get social sign-up here; keep 24px where it was. */}
               {state.accountType === 'renter'
-                ? <SocialIconRow failTitle="Sign Up Failed" />
+                ? <SocialIconRow
+                    failTitle="Sign Up Failed"
+                    beforeSignIn={() => savePendingSocialSignup({
+                      role: state.accountType === 'renter' ? 'renter' : 'host',
+                      renterIntent: state.renterIntent,
+                      renterListingPref: state.renterListingPref,
+                      renterBedrooms: state.renterBedrooms,
+                    })}
+                  />
                 : <View style={{ height: 24 }} testID="signup-social-spacer" />}
               <Pressable onPress={onBackToLogin} hitSlop={8} style={styles.switchRowCenter}>
                 <Text style={styles.switchLink}>Already have an account? <Text style={styles.switchLinkBold}>Sign In</Text></Text>

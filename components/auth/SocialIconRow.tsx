@@ -4,6 +4,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
 import { signInWithProvider } from '../../services/socialAuthService';
+import { clearPendingSocialSignup } from '../../utils/pendingSocialSignup';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
 import { OAuthProviderIcon } from '../OAuthProviderIcons';
 
@@ -14,7 +15,7 @@ import { OAuthProviderIcon } from '../OAuthProviderIcons';
  * (read from /auth/v1/settings); renders nothing when none are enabled.
  * Apple is never offered on Android (see lib/socialAuthConfig).
  */
-export function SocialIconRow({ failTitle }: { failTitle: string }) {
+export function SocialIconRow({ failTitle, beforeSignIn }: { failTitle: string; beforeSignIn?: () => Promise<void> | void }) {
   const { theme, isDark } = useTheme();
   const { alert: showAlert } = useConfirm();
   const providers = useSocialProviders();
@@ -29,9 +30,16 @@ export function SocialIconRow({ failTitle }: { failTitle: string }) {
     lockedRef.current = true;
     setBusy(p);
     try {
+      if (beforeSignIn) {
+        void Promise.resolve(beforeSignIn()).catch(() => {});
+      } else {
+        void clearPendingSocialSignup();
+      }
       const result = await signInWithProvider(p);
+      if (!result.success) await clearPendingSocialSignup();
       if (result.error) await showAlert({ title: failTitle, message: result.error, variant: 'error' });
     } catch {
+      await clearPendingSocialSignup();
       await showAlert({ title: failTitle, message: 'Something went wrong. Please try again.', variant: 'error' });
     } finally {
       lockedRef.current = false;

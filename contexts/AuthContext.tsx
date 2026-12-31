@@ -3,6 +3,7 @@ import { scheduleOutsideAuthLock, isDeletedAuthUserInsertError } from '../utils/
 import { isInvalidAuthError } from '../utils/authErrors';
 import { formatAuthErrorMessage, SIGNUP_BUSY_MESSAGE, SIGNIN_BUSY_MESSAGE } from '../utils/authErrorMessage';
 import { clearPendingAuthEmails, createExistingSignupError, setResetSentEmail, setVerificationPendingEmail } from '../utils/authRecoveryGuidance';
+import { consumePendingSocialSignup, isNewSocialAccount } from '../utils/pendingSocialSignup';
 import { ACTIVITY_WRITE_THROTTLE_MS, AUTH_LOAD_COOLDOWN_MS, shouldRunThrottled, shouldSkipAuthLoad, clearThrottleKey } from '../utils/requestThrottle';
 import { extendRepersistGuard, forceLocalSignOut, supabaseAuthStorageKey } from '../utils/authSignOut';
 import { clearAccountDeletedNotice, peekAccountDeletedNotice, storeAccountDeletedNotice } from '../utils/postDeleteNotice';
@@ -642,6 +643,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw userResult.error;
       }
 
+      const wasJustCreated = !userData;
       if (!userData) {
         const meta = session.user.user_metadata || {};
         const emailGuess = (session.user.email || '').split('@')[0] || 'user';
@@ -723,10 +725,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (patchErr) console.warn('[Auth] Could not fill name/photo from social provider:', patchErr.message);
             else Object.assign(userData, patch);
           }
+          const hadProfileBefore = !!profileResult.data;
           if (!profileResult.data) {
             const { error: profErr } = await upsertStarterProfile(session.user.id);
             if (profErr) console.warn('[Auth] Could not create starter profile for social sign-in:', profErr.message);
             else profileResult = await fetchMyProfileRow();
+          }
+          const pendingSocial = await consumePendingSocialSignup();
+          if (pendingSocial && isNewSocialAccount({ userData, sessionUser: session.user, hadProfileBefore, wasJustCreated })) {
+            if (pendingSocial.role === 'host') {
+              const { setMyHostSetup } = await import('../services/accountSetupService');
+              await setMyHostSetup({ role: 'host' });
+              userData.role = 'host';
+              if (!userData.onboarding_step || userData.onboarding_step === 'profile') {
+                const { error: stepErr } = await supabase.from('users').update({ onboarding_step: 'hostType' }).eq('id', session.user.id);
+                if (!stepErr) userData.onboarding_step = 'hostType';
+              }
+            } else if (pendingSocial.role === 'renter' && pendingSocial.renterIntent) {
+              const { saveSignupChoices } = await import('../services/signupPhotoService');
+              const choiceErr = await saveSignupChoices(session.user.id, {
+                accountType: 'renter',
+                renterIntent: pendingSocial.renterIntent,
+                renterListingPref: pendingSocial.renterListingPref ?? null,
+              });
+              if (choiceErr) console.warn('[Auth] Could not save social renter intent:', choiceErr);
+              userData.apartment_search_type = pendingSocial.renterIntent;
+              if (pendingSocial.renterListingPref) userData.listing_type_preference = pendingSocial.renterListingPref;
+              if (typeof pendingSocial.renterBedrooms === 'number' && pendingSocial.renterBedrooms >= 1) {
+                try {
+                  await supabase.from('profiles').update({ desired_bedrooms: pendingSocial.renterBedrooms }).eq('user_id', session.user.id);
+                } catch { /* best-effort */ }
+              }
+              profileResult = await fetchMyProfileRow();
+            }
           }
         } catch (e) {
           console.warn('[Auth] Social first-sign-in setup failed:', e);

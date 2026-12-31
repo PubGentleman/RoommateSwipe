@@ -12,6 +12,7 @@ import { SIGNUP_TOP_LEVEL_ROLES } from '../../utils/signupHostRoles';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
 import { SocialAuthButtons } from './SocialAuthButtons';
+import { savePendingSocialSignup } from '../../utils/pendingSocialSignup';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { UserIcon, HomeIcon, UsersIcon, GridIcon } from '../../components/ui/LucideIcons';
 import { AA } from '../../constants/a11yColors';
@@ -280,7 +281,7 @@ export default function WebSignUpScreen() {
               </View>
             ) : null}
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />
-            <SocialAuthButtons mode="signup" />
+            <SocialAuthButtons mode="signup" beforeSignIn={() => savePendingSocialSignup({ role: role === 'host' ? 'host' : 'renter' })} />
             <Text style={[s.sub, { marginTop: 14, textAlign: 'center', lineHeight: 19 }]}>
               By continuing you agree to the{' '}
               <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any); } catch { /* no-op */ } }}>Terms of Service</Text>

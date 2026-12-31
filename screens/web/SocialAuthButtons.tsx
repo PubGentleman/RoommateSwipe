@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { notify } from './_actions';
 import { useSocialProviders } from '../../hooks/useSocialProviders';
 import { signInWithProvider, takeOAuthError } from '../../services/socialAuthService';
+import { clearPendingSocialSignup } from '../../utils/pendingSocialSignup';
 import { SOCIAL_LABELS, type SocialProvider } from '../../lib/socialAuthConfig';
 import { OAuthProviderIcon } from '../../components/OAuthProviderIcons';
 
@@ -13,7 +14,7 @@ const ORDER: SocialProvider[] = ['google', 'apple', 'facebook'];
  * (read from /auth/v1/settings); nothing renders, not even the divider, when none are.
  * Each button carries the provider's official logo (Google G, Apple mark, Facebook f).
  */
-export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'signup'; onBusyChange?: (b: boolean) => void }) {
+export function SocialAuthButtons({ mode, onBusyChange, beforeSignIn }: { mode: 'login' | 'signup'; onBusyChange?: (b: boolean) => void; beforeSignIn?: () => Promise<void> | void }) {
   const providers = useSocialProviders();
   const [busyProvider, setBusyProvider] = React.useState<SocialProvider | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -64,7 +65,13 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
     setBusyProvider(p);
     onBusyChange?.(true);
     try {
+      if (mode === 'signup' && beforeSignIn) {
+        void Promise.resolve(beforeSignIn()).catch(() => {});
+      } else {
+        void clearPendingSocialSignup();
+      }
       const res = await signInWithProvider(p);
+      if (!res.success) await clearPendingSocialSignup();
       if (!res.success && res.error) { setError(res.error); notify(res.error); }
       if (res.success && Platform.OS === 'web') {
         // Keep every provider button locked while the browser navigates away.
@@ -73,6 +80,7 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
         timerRef.current = setTimeout(release, 15000);
       }
     } catch (e: any) {
+      await clearPendingSocialSignup();
       const msg = e?.message || `${SOCIAL_LABELS[p]} sign-in failed`;
       setError(msg); notify(msg);
     } finally {
