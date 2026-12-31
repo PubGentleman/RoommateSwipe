@@ -7,6 +7,7 @@ import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { countActiveListings } from '../../services/listingService';
 import { B1 } from '../../components/d3/batch1Tokens';
 import { D3ProfileAndSettingsView } from '../../components/profile/D3ProfileAndSettingsView';
+import { ProfileMenu } from '../web/_profileMenu';
 
 /**
  * Native iOS & Android Screen 1 — Merged "Profile & settings".
@@ -51,6 +52,9 @@ export default function D3NativeProfileScreen() {
           onNavigate={onNavigate}
           hostCounts={{ activeListings, openInquiries: 0 }}
         />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 32, gap: 16 }} testID="profile-menu-section">
+          <ProfileMenu />
+        </View>
       </View>
     </KeyboardAvoidingView>
   );

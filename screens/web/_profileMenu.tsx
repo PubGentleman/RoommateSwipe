@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Platform, View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,6 +10,7 @@ import { isSoloWholeApartmentMode } from '../../utils/wholeApartment';
 import { getMyProfile } from '../../services/profileService';
 import { B1, D3Card, D3SkeletonCard, focusRingWeb } from '../../components/d3/batch1Tokens';
 import { HostToRenterQuickSetupModal, hasRenterQuickProfile } from '../../components/roleSwitch/HostToRenterQuickSetupModal';
+import { persistRoleSwitch } from '../../services/roleSwitchService';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
 
@@ -86,7 +87,28 @@ export function ProfileMenu({
   }
 
   const role = resolveAppRole(user);
-  const go = (k: string) => { try { navigation.navigate(k as any); } catch { /* no-op */ } };
+  // Menu keys are web route names; native stacks use their own names.
+  const NATIVE_KEYS: Record<string, string> = {
+    WebProfileQuestionnaire: 'ProfileQuestionnaire',
+    WebMatchPriorities: 'MatchPriorities',
+    WebLifestyleQuestions: 'LifestyleQuestions',
+    WebVerification: 'Verification',
+    WebSavedListings: 'Saved',
+    WebMyInterests: 'MyInterests',
+    WebInviteFriends: 'InviteFriends',
+    WebSettings: 'Settings',
+    WebNotificationPreferences: 'NotificationPreferences',
+    WebPrivacySecurity: 'PrivacySecurity',
+    WebMyListings: 'MyListings',
+    WebHostInquiries: 'Inquiries',
+    WebHostSubscription: 'HostSubscription',
+    WebBillingHistory: 'BillingHistory',
+    WebAdmin: 'Admin',
+  };
+  const go = (k: string) => {
+    const target = Platform.OS === 'web' ? k : (NATIVE_KEYS[k] || k);
+    try { navigation.navigate(target as any); } catch { /* no-op */ }
+  };
   // Solo whole-apartment renters don't see roommate-only items (Match priorities, Lifestyle questions).
   const wholeOnlyHidden = role === 'renter' && isSoloWholeApartmentMode(user) ? ['WebMatchPriorities', 'WebLifestyleQuestions'] : [];
   const sections = profileMenuFor(role, !!whoami?.role)
@@ -168,6 +190,8 @@ export function ProfileMenu({
         userId={user?.id}
         onClose={() => setQuickSetupOpen(false)}
         onCompleted={async () => {
+          // Server already saved the renter profile; persist active_mode, then land on Places.
+          if (user?.id) await persistRoleSwitch(user.id, 'renter');
           setQuickSetupOpen(false);
           await switchTo('renter');
         }}

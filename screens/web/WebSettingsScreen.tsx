@@ -37,6 +37,7 @@ import { WebPage } from './_shell';
 import { HostShell } from './host/_shell';
 import { B1, D3Button, D3Card, D3ErrorBanner, D3SkeletonCard, focusRingWeb } from '../../components/d3/batch1Tokens';
 import { HostToRenterQuickSetupModal, hasRenterQuickProfile } from '../../components/roleSwitch/HostToRenterQuickSetupModal';
+import { persistRoleSwitch } from '../../services/roleSwitchService';
 
 export type SettingsSectionKey = 'account' | 'notifications' | 'privacy' | 'plan' | 'support';
 
@@ -700,6 +701,7 @@ export function D3SettingsCards({
         userId={user?.id}
         onClose={() => setQuickSetupOpen(false)}
         onCompleted={async () => {
+          if (user?.id) await persistRoleSwitch(user.id, 'renter');
           setQuickSetupOpen(false);
           if (switchMode) {
             try { await switchMode('renter'); } catch { /* no-op */ }

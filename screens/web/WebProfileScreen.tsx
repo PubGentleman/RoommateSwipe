@@ -9,6 +9,7 @@ import { WebPage } from './_shell';
 import { HostShell } from './host/_shell';
 import { B1 } from '../../components/d3/batch1Tokens';
 import { D3ProfileAndSettingsView } from '../../components/profile/D3ProfileAndSettingsView';
+import { ProfileMenu } from './_profileMenu';
 
 /**
  * Screen 1 — Merged "Profile & settings" (Renter & Host).
@@ -48,6 +49,11 @@ export default function WebProfileScreen() {
           onNavigate={onNavigate}
           hostCounts={{ activeListings, openInquiries: 0 }}
         />
+        {/* The role-based profile menu used to end both Profile pages; it keeps Match priorities,
+            Lifestyle questions, Saved listings, My interests and the other destinations reachable. */}
+        <View style={{ paddingHorizontal: 16, paddingBottom: 32, gap: 16 }} testID="profile-menu-section">
+          <ProfileMenu />
+        </View>
         {monetization.paywallLive ? null : null}
       </View>
     </Shell>

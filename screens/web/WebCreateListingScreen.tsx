@@ -852,7 +852,17 @@ export default function WebCreateListingScreen() {
     }
   };
 
-  const onContinueInner = async () => {
+  const onEditSaveChanges = async () => {
+    if (publishLockRef.current) return;
+    publishLockRef.current = true;
+    try {
+      await onContinueInner(true);
+    } finally {
+      publishLockRef.current = false;
+    }
+  };
+
+  const onContinueInner = async (saveEditNow = false) => {
     const { error: stepError, missing } = validateStep(step);
     if (stepError) {
       setError(stepError);
@@ -875,7 +885,8 @@ export default function WebCreateListingScreen() {
       backToReview();
       return;
     }
-    if (step < STEPS.length - 1) {
+    // Edit mode: the progress-card "Save changes" saves the live listing from any step.
+    if (step < STEPS.length - 1 && !(isEdit && saveEditNow)) {
       setStep(step + 1);
       return;
     }
@@ -940,6 +951,7 @@ export default function WebCreateListingScreen() {
           notifySidebarActiveListings(user.id, freshActive);
         }
       } catch { /* sidebar refreshes on next focus */ }
+      if (!(isEdit && savedId)) {
       if (!isEdit) {
         clearLocalDraft();
         // Reset the wizard so a cached/back-forward copy of this screen starts empty, not on Review.
@@ -1035,7 +1047,7 @@ export default function WebCreateListingScreen() {
             </Text>
 
             <Pressable
-              onPress={isEdit ? onContinue : onSaveDraft}
+              onPress={isEdit ? () => { void onEditSaveChanges(); } : onSaveDraft}
               disabled={publishing || savingDraft}
               accessibilityRole="button"
               testID="wizard-save-action"

@@ -246,7 +246,7 @@ export function D3ProfileAndSettingsView({
         </Text>
         <D3Button
           label="Activate free boost"
-          onPress={() => onNavigate('WebProfileBoost', 'ProfileBoost')}
+          onPress={() => onNavigate('WebProfileBoost', 'WebProfileBoost')}
           style={{ marginTop: 12, width: '100%' }}
           testID="profile-activate-boost"
         />
@@ -287,7 +287,7 @@ export function D3ProfileAndSettingsView({
       ))}
       <D3Button
         label={activeListings === 0 ? 'Create your first listing' : '+ Create new listing'}
-        onPress={() => onNavigate('WebCreateListing', 'CreateListing')}
+        onPress={() => onNavigate('WebCreateListing', 'CreateEditListing')}
         style={{ marginTop: 14, width: '100%' }}
         testID="profile-host-create-listing"
       />
