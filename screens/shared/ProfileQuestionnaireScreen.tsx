@@ -17,7 +17,7 @@ import { splitFullName } from '../../utils/signupValidation';
 import { palette } from '../../constants/tokens';
 function WebProfileEntry() {
   const { user } = useAuthForWebEntry();
-  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : user?.role === 'renter' ? <WebProfileQuestionnaireScreen /> : <ProfileQuestionnaireScreenNative />;
+  return shouldUseFirstProfileWizard(user) ? <WebFirstProfileWizardScreen /> : <WebProfileQuestionnaireScreen />;
 }
 import {
   View,
