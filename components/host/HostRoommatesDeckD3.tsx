@@ -1171,8 +1171,8 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         filterTestID="host-roommates-filter-btn"
       />
 
-      <View style={st.parityTools} testID="host-roommates-parity-tools">
-        <View style={st.searchBox}>
+      <View style={[st.parityTools, !isDesktop && { flexWrap: 'nowrap', marginBottom: height <= 600 ? 4 : 8 }]} testID="host-roommates-parity-tools">
+        <View style={[st.searchBox, !isDesktop && { minWidth: 0, flexBasis: 0 }, !isDesktop && height <= 600 && { minHeight: 36 }]}>
           <Feather name="search" size={16} color={HOST_D3.secondary} />
           <TextInput
             value={filters.search}
@@ -1184,7 +1184,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
             style={[st.searchInput, Platform.OS === 'web' && { fontSize: 16 }]}
           />
         </View>
-        {HOST_PI_RANKING_ENABLED ? (
+        {isDesktop ? (<>{HOST_PI_RANKING_ENABLED ? (
           <Pressable
             onPress={() => void togglePi()}
             accessibilityRole="button"
@@ -1194,8 +1194,8 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           >
             <Text style={[st.parityChipText, piActive && st.parityChipTextOn]}>{piLoading ? 'Pi…' : piActive ? 'Pi order: ON' : 'Pi order'}</Text>
           </Pressable>
-        ) : null}
-        <Pressable
+        ) : null}</>) : null}
+        {isDesktop ? (<><Pressable
           onPress={() => setFilters((f) => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
           accessibilityRole="button"
           accessibilityLabel="ID checked only"
@@ -1203,7 +1203,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           style={[st.parityChip, filters.verifiedOnly && st.parityChipOn]}
         >
           <Text style={[st.parityChipText, filters.verifiedOnly && st.parityChipTextOn]}>ID checked only</Text>
-        </Pressable>
+        </Pressable></>) : null}
       </View>
       {deckNotice && !profileCard ? <DeckToastMessage message={deckNotice} testID="host-roommates-notice" /> : null}
       {piActive ? <Text style={st.deckNotice}>Pi suggestions first, all renters shown</Text> : null}
@@ -1616,7 +1616,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
     <View style={st.page}>
       <DeckScrollView role="host"
         style={{ flex: 1 }}
-        contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}
+        contentContainerStyle={[st.pageContent, !isDesktop && { paddingTop: 6 }, isDesktop && st.pageContentDesktop]}
       >
 
         <View style={isDesktop ? st.desktopSplit : undefined}>
@@ -1675,6 +1675,17 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         <Pressable style={st.modalBackdrop} onPress={() => setFilterModalOpen(false)}>
           <Pressable style={st.modalSheet} onPress={() => undefined}>
             <Text style={st.modalTitle}>Filter renters</Text>
+            {!isDesktop && HOST_PI_RANKING_ENABLED ? <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+          <Pressable
+            onPress={() => void togglePi()}
+            accessibilityRole="button"
+            accessibilityLabel={piActive ? 'Pi order on, tap for default order' : 'Pi order'}
+            testID="host-roommates-pi-order-filter"
+            style={[st.parityChip, piActive && st.parityChipOn]}
+          >
+            <Text style={[st.parityChipText, piActive && st.parityChipTextOn]}>{piLoading ? 'Pi…' : piActive ? 'Pi order: ON' : 'Pi order'}</Text>
+          </Pressable>
+        </View> : null}
             <Text style={st.filterSectionLabel}>Minimum budget</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
               {[
