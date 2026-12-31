@@ -21,12 +21,13 @@ BEGIN
   IF v_user_id IS NULL THEN
     RETURN;
   END IF;
-  IF EXISTS (SELECT 1 FROM public.host_reviews hr WHERE hr.id = increment_host_review_helpful.review_id AND hr.reviewer_id = v_user_id) THEN
+  -- Unknown review: no-op, as before. Own review (written by the caller): not counted.
+  IF NOT EXISTS (SELECT 1 FROM public.host_reviews hr WHERE hr.id = increment_host_review_helpful.review_id AND hr.reviewer_id <> v_user_id) THEN
     RETURN;
   END IF;
   INSERT INTO public.host_review_helpful_votes (review_id, user_id)
   VALUES (increment_host_review_helpful.review_id, v_user_id)
-  ON CONFLICT (review_id, user_id) DO NOTHING;
+  ON CONFLICT ON CONSTRAINT host_review_helpful_votes_pkey DO NOTHING;
   IF FOUND THEN
     UPDATE public.host_reviews SET helpful_count = helpful_count + 1 WHERE id = increment_host_review_helpful.review_id;
   END IF;
