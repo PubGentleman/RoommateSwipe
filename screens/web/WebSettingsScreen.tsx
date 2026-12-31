@@ -1,8 +1,10 @@
 import { BOOST_COPY } from '../../constants/boostDraftStrings';
 import OfferGiftLine from '../../components/OfferGiftLine';
+import { OFFER_COPY } from '../../constants/offerLinksCopy';
+import { planLabel as offerPlanLabel } from '../../utils/offerLinksFormat';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { a11yState } from '../../utils/a11y';
-import React from 'react';
+import React, { useState } from 'react';
 import { hostPlanBadge } from '../../utils/sidebarStats';
 import { MyVerificationCard } from '../../components/verification/VerificationStatusBadges';
 import { PHONE_VERIFICATION_ACTIVE } from '../../constants/verificationFlags';
@@ -118,6 +120,7 @@ export default function WebSettingsScreen() {
   const email = user?.email || '';
   const hostPaidPlan: string | null = (() => { const sub = (user as any)?.hostSubscription; const pl = sub?.plan; return pl && pl !== 'free' && !(pl === 'basic' && !sub?.stripeSubscriptionId && !sub?.stripe_subscription_id) ? String(pl) : null; })();
   const appRole = resolveAppRole(user as any);
+  const [offerGiftPlan, setOfferGiftPlan] = useState<string | null>(null); // CTO-245
   const isHostMode = isHostSide(appRole);
   const hasHostPlan = !!(user as any)?.hostSubscription || (user as any)?.role === 'host' || !!(user as any)?.hostType;
   const hostPlanStatus: string = String((user as any)?.hostSubscription?.status || '');
@@ -331,7 +334,7 @@ export default function WebSettingsScreen() {
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>Renter</Text>
                   <Sub style={{ fontSize: 14, marginTop: 2 }}>Free. Searching, matching and messaging cost nothing.</Sub>
                 </View>
-                <Badge variant="success">Free</Badge>
+                <Badge variant="success">{offerGiftPlan ? OFFER_COPY.currentPlanGift(offerPlanLabel(offerGiftPlan, 'short')) : 'Free'}</Badge>
               </View>
             ) : null}
             {hostPaidPlan || hasHostPlan ? (
@@ -350,7 +353,7 @@ export default function WebSettingsScreen() {
             ) : null}
           </View>
           {/* CTO-245: gift line from offer links, inside the Subscription card. */}
-          <OfferGiftLine audience={isHostMode ? 'host' : 'renter'} />
+          <OfferGiftLine audience={isHostMode ? 'host' : 'renter'} onGiftPlan={setOfferGiftPlan} />
         </Card>
 
         {/* Support */}

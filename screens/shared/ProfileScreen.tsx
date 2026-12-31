@@ -83,6 +83,7 @@ export const ProfileScreen = () => {
   const insets = useSafeAreaInsets();
   const { confirm, alert } = useConfirm();
   const [showPurchaseBoostModal, setShowPurchaseBoostModal] = useState(false);
+  const [offerGiftPlan, setOfferGiftPlan] = useState<string | null>(null); // CTO-245: running gift after launch
   const [processingBoost, setProcessingBoost] = useState(false);
   const [selectedBoostTierId, setSelectedBoostTierId] = useState<RenterBoostOptionId>('standard');
   const [pendingInterestCount, setPendingInterestCount] = useState(0);
@@ -941,7 +942,7 @@ export const ProfileScreen = () => {
             <View style={styles.subLeft}>
               <Text style={styles.subLabel}>Current Plan</Text>
               <Text style={styles.subPlan}>
-                {isHost
+                {offerGiftPlan ? OFFER_COPY.currentPlanGift(offerPlanLabel(offerGiftPlan, 'short')) : isHost
                   ? hostPlanInfo.label
                   : (!RENTER_PAID_PLANS_ENABLED ? 'Free' : user?.subscription?.plan === 'basic' ? 'Basic' : user?.subscription?.plan === 'plus' ? 'Plus' : user?.subscription?.plan === 'elite' ? 'Elite' : 'Basic')
                 }
@@ -962,7 +963,7 @@ export const ProfileScreen = () => {
             ) : null}
           </Pressable>
           {/* CTO-245: gift line from offer links, inside the Subscription card. */}
-          <OfferGiftLine audience={isHost ? 'host' : 'renter'} />
+          <OfferGiftLine audience={isHost ? 'host' : 'renter'} onGiftPlan={setOfferGiftPlan} />
           {user?.subscription?.status === 'cancelling' ? (
             <View style={styles.cancellingBanner}>
               <Feather name="info" size={14} color={palette.coral} />
