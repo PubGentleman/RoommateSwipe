@@ -50,6 +50,7 @@ export default function HostAnalyticsB6() {
     let cancelled = false;
     (async () => {
       try {
+        if (!uid) return;
         const rows = await getMyListings(uid);
         if (!cancelled) setListings(rows || []);
       } catch { /* listings are only used for beds labels */ }
