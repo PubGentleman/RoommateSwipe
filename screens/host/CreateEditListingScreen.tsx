@@ -2583,9 +2583,9 @@ export const CreateEditListingScreen = () => {
           setShowLimitModal(false);
           const parent = navigation.getParent();
           if (parent) {
-            parent.navigate('Dashboard', { screen: 'HostSubscription' });
+            parent.navigate('Dashboard', { screen: 'ManageSubscription' });
           } else {
-            navigation.navigate('HostSubscription' as any);
+            navigation.navigate('ManageSubscription' as any);
           }
         }}
       />

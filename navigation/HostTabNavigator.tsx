@@ -87,6 +87,7 @@ export type HostListingsStackParamList = {
   BoostManagement: undefined;
   BrowseRenters: { targetListingId?: string; listingId?: string } | undefined;
   HostSubscription: undefined;
+  ManageSubscription?: undefined;
 };
 
 export type HostDashboardStackParamList = {
@@ -98,6 +99,7 @@ export type HostDashboardStackParamList = {
   Notifications: undefined;
   HostPricing: undefined;
   HostSubscription: undefined;
+  ManageSubscription?: undefined;
   ListingBoost: { listingId: string };
   GroupMatches: { listingId?: string; listing?: any } | undefined;
   CompanyFillPipeline: undefined;
@@ -187,6 +189,7 @@ function DashboardStackNavigator({ initialRouteName = 'DashboardMain' }: { initi
       <DashboardStack.Screen name="Notifications" component={NotificationsScreen} />
       <DashboardStack.Screen name="HostPricing" component={HostPricingScreen} />
       <DashboardStack.Screen name="HostSubscription" component={HostSubscriptionScreen} />
+      <DashboardStack.Screen name="ManageSubscription" component={HostSubscriptionScreen} />
       <DashboardStack.Screen name="ListingBoost" component={ListingBoostScreen} />
       <DashboardStack.Screen name="GroupMatches" component={HostGroupMatchesScreen} />
       <DashboardStack.Screen name="CompanyFillPipeline" component={CompanyFillPipelineScreen} />
@@ -229,6 +232,7 @@ function ListingsStackNavigator() {
       <ListingsStack.Screen name="ComparativeInsights" component={ComparativeInsightsScreen} />
       <ListingsStack.Screen name="BrowseRenters" component={BrowseRentersScreen} />
       <ListingsStack.Screen name="HostSubscription" component={HostSubscriptionScreen} />
+      <ListingsStack.Screen name="ManageSubscription" component={HostSubscriptionScreen} />
       <ListingsStack.Screen name="PiMatchedGroups" component={HostGroupMatchesScreen} />
       <ListingsStack.Screen name="PiClaimedGroupDetail" component={PiClaimedGroupDetailScreen} />
       <ListingsStack.Screen name="RenterGroupDetail" component={HostRenterGroupDetailScreen} />

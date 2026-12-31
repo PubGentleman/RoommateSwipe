@@ -52,7 +52,7 @@ const TieredPhoneAnalytics = ({ tier }: { tier: AnalyticsTier }) => {
       <View style={{ padding: 16 }}>
         <HostTieredAnalytics
           initialTier={tier}
-          onUpgrade={() => navigation.navigate('HostSubscription')}
+          onUpgrade={() => navigation.navigate('ManageSubscription')}
           colors={{ bg: theme.background, card: theme.card, ink: theme.text, muted: theme.textSecondary, line: theme.borderLight || '#333', accent: ACCENT, good: GREEN, bad: '#ef4444' }}
         />
       </View>
@@ -321,7 +321,7 @@ const LegacyHostAnalyticsScreen = () => {
           featureName="Listing Analytics"
           featureDescription="Track views, inquiries, and engagement for all your listings."
           lockStyle="replace"
-          onUpgrade={() => navigation.navigate('HostSubscription')}
+          onUpgrade={() => navigation.navigate('ManageSubscription')}
           showPlanCompare
           role="host"
           currentPlan={hostPlan}

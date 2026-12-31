@@ -27,7 +27,7 @@ export default function WebHostAnalyticsScreen() {
       <HostShell activeKey="WebHostAnalytics" noPadding>
         <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, gap: 12 }}>
           <View><H2>Analytics</H2><Sub>Views, saves and inquiries for your listings</Sub></View>
-          <HostTieredAnalytics initialTier={tier} onUpgrade={() => nav.navigate('WebHostSubscription')}
+          <HostTieredAnalytics initialTier={tier} onUpgrade={() => nav.navigate('WebManageSubscription')}
             colors={{ bg: C.bg2, card: C.bg, ink: C.ink, muted: C.ink3, line: C.line, accent: C.primary, good: C.success, bad: C.error }} />
         </ScrollView>
       </HostShell>
@@ -41,7 +41,7 @@ export default function WebHostAnalyticsScreen() {
           <Card style={{ gap: 8 }}>
             <H3>Listing Analytics</H3>
             <Sub>Track views, inquiries, and engagement for all your listings. Included with Pro and above.</Sub>
-            <Button label="See plans" onPress={() => nav.navigate('WebHostSubscription')} />
+            <Button label="See plans" onPress={() => nav.navigate('WebManageSubscription')} />
           </Card>
         </ScrollView>
       </HostShell>

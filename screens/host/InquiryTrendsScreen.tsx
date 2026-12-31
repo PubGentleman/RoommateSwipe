@@ -230,9 +230,9 @@ export const InquiryTrendsScreen = () => {
                     onUpgrade={() => {
                       const parent = navigation.getParent();
                       if (parent) {
-                        parent.navigate('Dashboard', { screen: 'HostSubscription' });
+                        parent.navigate('Dashboard', { screen: 'ManageSubscription' });
                       } else {
-                        navigation.navigate('HostSubscription');
+                        navigation.navigate('ManageSubscription');
                       }
                     }}
                   />

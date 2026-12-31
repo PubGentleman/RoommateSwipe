@@ -158,7 +158,7 @@ export default function WebPaymentSuccessScreen() {
       } else if (params.kind === 'boost_pack' || params.kind === 'boost') {
         navigation.navigate('WebHostDashboard' as any);
       } else if (params.isHost) {
-        navigation.navigate('WebHostSubscription' as any);
+        navigation.navigate('WebManageSubscription' as any);
       } else {
         navigation.navigate('WebPlans' as any);
       }

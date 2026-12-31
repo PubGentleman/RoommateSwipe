@@ -23,7 +23,7 @@ describe('Profile remainder (CTO-69)', () => {
   it('web subscription card: renters free, no upsell or cancel; host plan only if real', () => {
     const s = read('screens/web/WebSettingsScreen.tsx');
     expect(s).not.toContain('Renters can buy optional upgrades');
-    expect(s).toContain("go('WebHostSubscription')");
+    expect(s).toContain("go('WebManageSubscription')");
     expect(s).toContain("hostPlanStatus === 'active' ? (");
   });
   it('web email edit is real (Supabase confirmation link)', () => {

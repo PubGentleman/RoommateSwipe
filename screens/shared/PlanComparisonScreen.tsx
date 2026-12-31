@@ -292,7 +292,7 @@ export const PlanComparisonScreen = () => {
             if (isRenter) {
               navigation.navigate('Plans');
             } else {
-              navigation.navigate('HostSubscription');
+              navigation.navigate('ManageSubscription');
             }
           }}
         >

@@ -74,7 +74,7 @@ export default function HostGroupInvitesScreen({ useWebRoutes = false }: { useWe
 
   const goPlans = () => {
     try {
-      navigation.navigate((useWebRoutes ? 'WebHostPricing' : 'HostSubscription') as any);
+      navigation.navigate((useWebRoutes ? 'WebHostPricing' : 'ManageSubscription') as any);
     } catch { /* no-op */ }
   };
 

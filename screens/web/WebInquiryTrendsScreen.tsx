@@ -246,7 +246,7 @@ export default function WebInquiryTrendsScreen() {
                 <Text style={s.lockedTitle}>Charts & Trends</Text>
                 <Text style={s.lockedMsg}>Upgrade to Pro for daily activity charts and response-time trends.</Text>
                 <Pressable
-                  onPress={() => { try { navigation.navigate('WebHostSubscription' as any); } catch { /* no-op */ } }}
+                  onPress={() => { try { navigation.navigate('WebManageSubscription' as any); } catch { /* no-op */ } }}
                   style={s.lockedBtn}
                 >
                   <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Upgrade plan</Text>

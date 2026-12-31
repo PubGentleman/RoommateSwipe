@@ -344,7 +344,7 @@ export default function WebSettingsScreen() {
                   <Badge variant={hostPlanStatus === 'active' ? 'success' : 'warning'}>{hostPlanStatus === 'active' ? 'Active' : hostPlanStatus === 'cancelling' ? 'Ends at period end' : hostPlanStatus || 'Inactive'}</Badge>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                  <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebHostSubscription')} style={{ flex: 1 }} />
+                  <Button label="Manage" variant="outline" size="sm" onPress={() => go('WebManageSubscription')} style={{ flex: 1 }} />
                   {hostPaidPlan && hostPlanStatus === 'active' ? (
                     <Button label="Cancel" variant="ghost" size="sm" onPress={onCancelPlan} style={{ flex: 1 }} />
                   ) : null}

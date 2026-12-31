@@ -3710,7 +3710,7 @@ export const ChatScreen = ({ route, navigation }: ChatScreenProps) => {
           : 'elite'
         }
         role={isHost ? 'host' : 'renter'}
-        onUpgrade={() => { setShowPaywall(false); (navigation as any).navigate(isHost ? 'HostSubscription' : 'Plans'); }}
+        onUpgrade={() => { setShowPaywall(false); (navigation as any).navigate(isHost ? 'ManageSubscription' : 'Plans'); }}
         onDismiss={() => setShowPaywall(false)}
       />
 

@@ -238,7 +238,7 @@ export const BrowseRenterGroupsScreen = () => {
           featureName="Renter Group Outreach"
           featureDescription="Browse renter groups and message them directly with your listing."
           lockStyle="replace"
-          onUpgrade={() => navigation.navigate('Dashboard', { screen: 'HostSubscription' })}
+          onUpgrade={() => navigation.navigate('Dashboard', { screen: 'ManageSubscription' })}
           showPlanCompare
           role="host"
           currentPlan={hostSub?.plan || 'free'}

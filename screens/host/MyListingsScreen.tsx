@@ -763,8 +763,8 @@ export const MyListingsScreen = () => {
                   setShowLimitModal(false);
                   setListingUpgradePrompt(null);
                   const parent = navigation.getParent();
-                  if (parent) parent.navigate('Dashboard', { screen: 'HostSubscription' });
-                  else navigation.navigate('HostSubscription' as any);
+                  if (parent) parent.navigate('Dashboard', { screen: 'ManageSubscription' });
+                  else navigation.navigate('ManageSubscription' as any);
                 }}
                 onDismiss={() => {
                   setShowLimitModal(false);
