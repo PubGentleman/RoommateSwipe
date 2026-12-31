@@ -1,6 +1,11 @@
 /** CTO-66: page frame for boost screens on web (WebPage + back/title) and a plain frame on native. */
-import React from 'react';
-import { View, Text, ScrollView, Pressable, Platform } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, Pressable, Platform, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { inviteLayout } from '../../utils/inviteShareLinks';
+import { InviteOverlayContext } from '../../components/boost/inviteOverlay';
+import { INVITE_COPY } from '../../constants/boostDraftStrings';
+import { heading, DISPLAY_INVITE, InviteWebStyles } from '../../components/boost/InviteKit';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { WebPage } from './_shell';
@@ -28,4 +33,58 @@ export function BoostWebFrame({ title, children, testID }: { title: string; chil
     </ScrollView>
   );
   return Platform.OS === 'web' ? <WebPage bg={T.canvas}>{body}</WebPage> : body;
+}
+
+/** Invite friends only: other boost screens keep the shared frame above. */
+export function InviteFriendsFrame({ title, children, testID }: { title: string; children: React.ReactNode; testID?: string }) {
+  const navigation = useNavigation<any>();
+  const [overlay, setOverlay] = useState<React.ReactNode>(null);
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const layout = inviteLayout(width);
+  const bottomDistance = insets.bottom || 12;
+  const body = (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: T.canvas }}
+      contentContainerStyle={{
+        paddingTop: layout.wide ? 24 : 8,
+        paddingHorizontal: layout.side,
+        paddingBottom: layout.wide ? 32 : 70 + bottomDistance + 16,
+        width: '100%',
+        maxWidth: layout.maxWidth,
+        alignSelf: 'center',
+      }}
+      testID={testID}
+    >
+      <InviteWebStyles />
+      <View style={{ gap: layout.wide ? 18 : 12, width: '100%' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -10, minHeight: layout.wide ? 52 : 48 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={INVITE_COPY.a11yBack}
+            {...(Platform.OS === 'web' ? ({ dataSet: { inviteControl: 'plain' } } as any) : {})}
+            onPress={() => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate((Platform.OS === 'web' ? 'WebProfile' : 'ProfileMain') as never); } catch { /* */ } }}
+            style={{ width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Feather name="arrow-left" size={20} color={T.ink} />
+          </Pressable>
+          <Text {...heading(1)} style={[DISPLAY_INVITE, {
+            flexShrink: 1, color: T.ink,
+            fontSize: layout.wide ? 36 : layout.narrow ? 22 : 24,
+            lineHeight: layout.wide ? 42 : layout.narrow ? 28 : 30,
+          }]}>{title}</Text>
+        </View>
+        {children}
+      </View>
+    </ScrollView>
+  );
+  const wrapped = (
+    <InviteOverlayContext.Provider value={setOverlay}>
+      <View style={{ flex: 1 }}>
+        {body}
+        {overlay}
+      </View>
+    </InviteOverlayContext.Provider>
+  );
+  return Platform.OS === 'web' ? <WebPage bg={T.canvas}>{wrapped}</WebPage> : wrapped;
 }

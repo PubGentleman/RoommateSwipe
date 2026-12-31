@@ -211,6 +211,11 @@ export const INVITE_COPY = {
   a11yLink: 'Invite link',
   a11yMessage: 'Invite message',
   a11yQr: 'QR code for your invite link',
+  // Additional strings for the invite screen.
+  friendFallback: 'Friend',
+  a11yEmail: 'Invite email',
+  loadedAnnouncement: 'Your invite link is ready.',
+  monthlyCap: (n: number) => 'Up to ' + n + ' invite boosts a month.',
 } as const;
 
 export const INVITE_EMAIL_SUBJECT_PREFIX = 'Subject: '; // Draft, pending Editor/Legal

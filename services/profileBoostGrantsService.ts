@@ -345,6 +345,9 @@ export async function qualifyMyReferral(): Promise<ReferralQualifyStatus> {
 
 export type ReferralsOverview = {
   available: boolean;
+  /** True only when loading failed; a successful response can still be unavailable. */
+  error?: boolean;
+  monthlyCap?: number | null;
   code: string;
   link: string;
   friends: { referralId: string; firstName: string | null; avatarUrl: string | null; status: 'pending' | 'joined' | 'boost_earned' }[];
@@ -355,17 +358,32 @@ export type ReferralsOverview = {
 };
 
 export async function getMyReferralsOverview(): Promise<ReferralsOverview> {
-  const { data, error } = await supabase.rpc('get_my_referrals_overview');
-  const d: any = data || {};
+  try {
+    const { data, error } = await supabase.rpc('get_my_referrals_overview');
+    if (error) return referralFailure(true);
+    if (!data) return referralFailure(false);
+    const d: any = data;
+    return {
+      available: d.available !== false,
+      error: false,
+      code: typeof d.code === 'string' ? d.code : '',
+      link: d.code ? 'https://rhomeapp.io/invite/' + encodeURIComponent(d.code) : '',
+      friends: (d.friends ?? []).map((f: any) => ({ referralId: f.referral_id, firstName: f.first_name ?? null, avatarUrl: f.avatar_url ?? null, status: f.status })),
+      boostsEarned: Number(d.boosts_earned ?? 0),
+      invitedByLinked: !!d.invited_by_linked,
+      canEnterCodeLate: !!d.can_enter_code_late,
+      lateEntryUntil: d.late_entry_until ?? null,
+      ...(typeof d.monthly_cap === 'number' ? { monthlyCap: d.monthly_cap } : {}),
+    };
+  } catch {
+    return referralFailure(true);
+  }
+}
+
+function referralFailure(error: boolean): ReferralsOverview {
   return {
-    available: !error && !!data,
-    code: d.code ?? '',
-    link: d.code ? 'https://rhomeapp.io/invite/' + encodeURIComponent(d.code) : '',
-    friends: (d.friends ?? []).map((f: any) => ({ referralId: f.referral_id, firstName: f.first_name ?? null, avatarUrl: f.avatar_url ?? null, status: f.status })),
-    boostsEarned: Number(d.boosts_earned ?? 0),
-    invitedByLinked: !!d.invited_by_linked,
-    canEnterCodeLate: !!d.can_enter_code_late,
-    lateEntryUntil: d.late_entry_until ?? null,
+    available: false, error, code: '', link: '', friends: [], boostsEarned: 0,
+    invitedByLinked: false, canEnterCodeLate: false, lateEntryUntil: null,
   };
 }
 
