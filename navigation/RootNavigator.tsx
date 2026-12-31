@@ -18,7 +18,7 @@ import WhatAreYouLookingForScreen from '../screens/renter/WhatAreYouLookingForSc
 import { RenterTabNavigator } from './RenterTabNavigator';
 import { HostTabNavigator } from './HostTabNavigator';
 import { ProfileReminderOverlay } from '../components/ProfileReminderOverlay';
-import { PlansScreen } from '../screens/shared/PlansScreen';
+import PlansScreen from '../screens/shared/PlansB8Screen';
 import { PaymentScreen } from '../screens/shared/PaymentScreen';
 import { NotificationsScreen } from '../screens/shared/NotificationsScreen';
 import { OccupationPickerScreen } from '../screens/shared/OccupationPickerScreen';
