@@ -1,3 +1,4 @@
+import { resolveAccountPlan, resolvePlanId } from '../../supabase/functions/_shared/pricing.ts';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { BetaPlanNotice } from '../../components/superMessage/SuperMessagePlanChart';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -46,12 +47,11 @@ function planOrder(id: string) {
   return PLAN_ORDER[id] ?? 0;
 }
 
-// Redesign Batch 3 (P03): individual hosts in beta see the redesigned public pricing.
-// Agents/companies and hosts with an existing subscription keep the previous management screen.
-export default function WebHostPricingScreen() {
-  const { user } = useAuth();
-  const type = (user?.hostType as HostType) ?? 'individual';
-  if (Platform.OS === 'web' && BETA_MODE && type === 'individual') {
+// Redesign Batch 3 (P03): every host, agent and company sees the redesigned pricing.
+// The previous screen stays reachable from Manage subscription because it offers billing-cycle
+// selection, enterprise Contact Sales, and (after beta) plan checkout.
+export default function WebHostPricingScreen({ route }: { route?: { params?: { legacyManagement?: boolean } } }) {
+  if (Platform.OS === 'web' && !route?.params?.legacyManagement) {
     return <HostPricingRedesign />;
   }
   return <HostPricingManagementScreen />;
@@ -59,19 +59,39 @@ export default function WebHostPricingScreen() {
 
 function HostPricingRedesign() {
   const { user } = useAuth();
-  const [hasSubscription, setHasSubscription] = useState<boolean | null>(null);
+  const type = (user?.hostType as HostType) ?? 'individual';
+  const accountType = type === 'agent' || type === 'company' ? type : 'host';
+  const [currentPlanId, setCurrentPlanId] = useState<string | null | undefined>(undefined);
+  const agentPlan = (user as any)?.agentPlan as string | undefined;
+
   useEffect(() => {
     let live = true;
-    if (!user?.id) { setHasSubscription(false); return; }
+    setCurrentPlanId(undefined);
+    if (!user?.id) { setCurrentPlanId(null); return; }
     getSubscription(user.id)
-      .then((sub) => { if (live) setHasSubscription(!!sub && sub.plan !== 'free'); })
-      .catch(() => { if (live) setHasSubscription(true); });
+      .then((sub) => {
+        if (!live) return;
+        if (accountType === 'agent') {
+          const raw = agentPlan || (sub?.plan as string | undefined);
+          if (!raw) { setCurrentPlanId('agent_free'); return; }
+          const id = String(raw).startsWith('agent_') || raw === 'free' || raw === 'none' ? String(raw) : 'agent_' + raw;
+          setCurrentPlanId(resolvePlanId(id, 'agent'));
+        } else {
+          setCurrentPlanId(resolveAccountPlan({
+            role: 'host',
+            hostType: accountType === 'company' ? 'company' : 'individual',
+            subscriptionPlan: (sub?.plan as string | undefined) || undefined,
+          }));
+        }
+      })
+      .catch(() => { if (live) setCurrentPlanId(null); });
     return () => { live = false; };
-  }, [user?.id]);
-  if (hasSubscription === null) {
+  }, [user?.id, accountType, agentPlan]);
+
+  if (currentPlanId === undefined) {
     return <PublicBatch3Shell active="WebPricing"><View style={{ padding: 64, alignItems: 'center' }}><ActivityIndicator color="#111111" /></View></PublicBatch3Shell>;
   }
-  return hasSubscription ? <HostPricingManagementScreen /> : <WebPricingScreen initialTab="hosts" />;
+  return <WebPricingScreen initialTab="hosts" hostContext={{ accountType, currentPlanId }} />;
 }
 
 function HostPricingManagementScreen() {

@@ -2,10 +2,10 @@ import React, { useRef, useState } from 'react';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { PublicBatch3Shell } from './_publicBatch3Shell';
-import { B3, B3Container, B3Display, B3Lead, B3Sub, B3H2, B3H3, B3Pill, B3Button, B3Card, B3Grid, useB3Width } from './_batch3';
+import { B3, B3Link, B3Container, B3Display, B3Lead, B3Sub, B3H2, B3H3, B3Pill, B3Button, B3Card, B3Grid, useB3Width } from './_batch3';
 import { FONT_BODY, FONT_DISPLAY } from './_shell';
-import { PLANS, RENTER_PAID_PLANS, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
-import { RENTER_SUPER_MESSAGE_PLANS, HOST_SUPER_MESSAGE_PLANS, SUPER_MESSAGE_DAILY_LIMIT } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
+import { PLANS, plansFor, RENTER_PAID_PLANS, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
+import { weeklyAllowanceForPlan, RENTER_SUPER_MESSAGE_PLANS, HOST_SUPER_MESSAGE_PLANS, SUPER_MESSAGE_DAILY_LIMIT } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
 import { BETA_MODE } from '../../../constants/betaConfig';
 import { RENTER_PLAN_LIMITS } from '../../../constants/renterPlanLimits';
 
@@ -107,7 +107,13 @@ function SegButton({ label, on, onPress, testID }: { label: string; on: boolean;
   );
 }
 
-export default function WebPricingScreen({ initialTab = 'renters' }: { initialTab?: 'renters' | 'hosts' } = {}) {
+type HostPricingContext = {
+  accountType: 'host' | 'agent' | 'company';
+  currentPlanId: string | null;
+};
+export type { HostPricingContext };
+
+export default function WebPricingScreen({ initialTab = 'renters', hostContext }: { initialTab?: 'renters' | 'hosts'; hostContext?: HostPricingContext } = {}) {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
   const { mobile } = useB3Width();
@@ -129,6 +135,11 @@ export default function WebPricingScreen({ initialTab = 'renters' }: { initialTa
     { d: PLANS.host_pro, superId: 'pro' },
     { d: PLANS.host_business, superId: 'business' },
   ];
+  let visibleHosts = hosts;
+  if (hostContext && hostContext.accountType !== 'host') {
+    visibleHosts = plansFor(hostContext.accountType).map((d) => ({ d, superId: '' }));
+  }
+  const hostTitle = hostContext?.accountType === 'agent' ? 'Agent plans' : hostContext?.accountType === 'company' ? 'Company plans' : 'Host plans';
   const paidComingSoon = BETA_MODE; // plans visible, nothing charged
 
   return (
@@ -171,17 +182,26 @@ export default function WebPricingScreen({ initialTab = 'renters' }: { initialTa
 
         <View ref={hostRef}>
           <B3Card testID="pricing-host-plans" style={{ gap: 14 }}>
-            <B3H2>Host plans</B3H2>
+            <B3H2>{hostTitle}</B3H2>
+            {hostContext ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
+                {/* TODO(Batch 8): point this to Settings › Plans & billing › Manage subscription (S17). */}
+                <B3Link label="Manage subscription" href="/profile/subscription" onPress={() => go('WebManageSubscription')} testID="pricing-manage-subscription" />
+              </View>
+            ) : null}
             <B3Sub>Free to start for hosts and renters. Paid host tiers launch after beta.</B3Sub>
-            <B3Grid cols={4} gap={16}>
-              {hosts.map(({ d, superId }) => {
-                const free = !d.monthlyCents;
+            <B3Grid cols={visibleHosts.length === 3 ? 3 : 4} gap={16}>
+              {visibleHosts.map(({ d, superId }) => {
+                const free = !d.monthlyCents && !d.contractOnly;
+                const current = hostContext?.currentPlanId === d.id;
+                const weekly = superId ? hostSuper(superId) : weeklyAllowanceForPlan(d.accountType, d.id);
                 return (
                   <View key={d.id} testID={`pricing-${d.id}`} style={{ flexGrow: 1, backgroundColor: B3.canvas, borderRadius: 16, borderWidth: 1, borderColor: B3.line, padding: mobile ? 18 : 24, gap: 10 }}>
-                    {!free ? <B3Pill label="Free during beta · Coming soon" tone="tint" /> : null}
+                    {current ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : null}
+                    {!free ? <B3Pill label="Free during beta · Coming soon" tone="tint" style={{ height: 'auto' as any, minHeight: 32, maxWidth: '100%', paddingVertical: 4 }} /> : null}
                     <B3H3>{d.label}</B3H3>
-                    <Price amount={usd(d.monthlyCents ?? 0)} period={free ? undefined : '/mo'} />
-                    <FeatureList items={hostFeatures(d, hostSuper(superId))} size={14} />
+                    {d.contractOnly ? <Price amount="Custom" /> : <Price amount={usd(d.monthlyCents ?? 0)} period={free ? undefined : '/mo'} />}
+                    <FeatureList items={hostFeatures(d, weekly)} size={14} />
                   </View>
                 );
               })}
