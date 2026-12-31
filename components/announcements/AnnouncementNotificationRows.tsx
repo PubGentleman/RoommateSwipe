@@ -3,6 +3,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useAnnouncements } from './AnnouncementBanner';
+import AnnouncementBody from './AnnouncementBody';
 import { ANNOUNCEMENT_STRINGS as S } from '../../constants/announcementStrings';
 
 function ago(iso: string): string {
@@ -25,7 +26,7 @@ export default function AnnouncementNotificationRows() {
           <View style={st.icon}><Feather name="volume-2" size={20} color="#C62F28" /></View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={st.title}>{x.title}</Text>
-            <Text style={st.body} numberOfLines={3}>{x.body}</Text>
+            <AnnouncementBody body={x.body} style={st.body} numberOfLines={3} />
             <Text style={st.meta}>{S.rowMeta} · {ago(x.created_at)}</Text>
           </View>
           {!x.read ? <View style={st.dot} testID="announcement-row-unread-dot" /> : null}

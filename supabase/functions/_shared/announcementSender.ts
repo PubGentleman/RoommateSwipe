@@ -7,6 +7,8 @@
  * with admin_send_announcement. There is no cron or trigger.
  */
 
+import { announcementPlainText } from './announcementMarkdown.ts';
+
 export const ANNOUNCEMENT_FROM = 'Rhome <noreply@rhomeapp.io>'; // same sender as the existing Resend mailers
 export const SITE_URL = 'https://rhomeapp.io';
 export const COMPANY_NAME = 'Always Rhome Inc.';
@@ -529,7 +531,7 @@ export async function processAnnouncement(announcementId: string, deps: Deps, ma
           // Legal (Dec 30, 2026): marketing push is opt-in. OS permission alone is not consent.
           if (pushPrefs.get(d.user_id)?.push_marketing !== true) { await finishAll([d], { status: 'skipped', skip_reason: 'no_push_consent' }, 'skipped'); continue; }
           if (!tk.length) { await finishAll([d], { status: 'skipped', skip_reason: 'no_tokens' }, 'skipped'); continue; }
-          for (const to of tk) msgs.push({ to, title: a.title, body: markdownToText(a.body_markdown).slice(0, 240), data: { type: 'announcement', announcementId: a.id }, sound: 'default' });
+          for (const to of tk) msgs.push({ to, title: a.title, body: announcementPlainText(a.body_markdown).slice(0, 240), data: { type: 'announcement', announcementId: a.id }, sound: 'default' });
           owners.push(d);
         }
         if (msgs.length) {
