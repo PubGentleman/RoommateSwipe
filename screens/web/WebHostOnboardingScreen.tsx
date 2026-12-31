@@ -1,7 +1,9 @@
 import { fetchMyUserRow } from '../../lib/publicColumns';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
+import { BackHandler } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from './host/_shell';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -59,12 +61,18 @@ const EMPTY: State = {
   title: '', address: '', city: '', rent: '', bedrooms: '1', bathrooms: '1', roomType: 'Entire place',
 };
 
-export default function WebHostOnboardingScreen() {
+type NativeContinuation = {
+  role: HostListingRole;
+  onBack: () => void;
+  onFinish: (target: 'dashboard' | 'listing', listingId: string | null, profile: { name: string; bio: string }) => Promise<void>;
+};
+
+export default function WebHostOnboardingScreen({ nativeContinuation }: { nativeContinuation?: NativeContinuation } = {}) {
   const { width } = useWindowDimensions();
   const narrow = width < 768;
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(nativeContinuation ? 2 : 1);
   const [s, setS] = useState<State>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -80,7 +88,7 @@ export default function WebHostOnboardingScreen() {
       const { data } = await fetchMyUserRow();
       if (data) {
         const savedHt = (data as any).host_type;
-        const ht: HostType = listingRoleFromSettings((data as any).privacy_settings)
+        const ht: HostType = nativeContinuation?.role ?? listingRoleFromSettings((data as any).privacy_settings)
           ?? (savedHt === 'agent' || savedHt === 'company' || savedHt === 'landlord' ? savedHt : 'live_in_host');
         const licenseValue =
           ht === 'agent' ? ((data as any).license_number ?? '')
@@ -137,6 +145,7 @@ export default function WebHostOnboardingScreen() {
   }, [step, s]);
 
   const back = () => {
+    if (nativeContinuation && step === 2) { nativeContinuation.onBack(); return; }
     if (step === 1) { try { navigation.goBack(); } catch {} return; }
     setStep((n) => n - 1);
     setError(null);
@@ -213,7 +222,27 @@ export default function WebHostOnboardingScreen() {
     }
   };
 
+  const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!nativeContinuation || Platform.OS === 'web' || !focused) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!saving) back();
+      return true;
+    });
+    return () => sub.remove();
+  });
+
   const finish = (target: 'dashboard' | 'listing') => {
+    if (nativeContinuation) {
+      if (saving) return;
+      setSaving(true);
+      setError(null);
+      nativeContinuation.onFinish(target, listingId, { name: s.fullName.trim(), bio: s.bio.trim() })
+        .catch((e: any) => setError(e?.message || 'Could not save. Please try again.'))
+        .finally(() => setSaving(false));
+      return;
+    }
     try {
       if (target === 'listing' && listingId) {
         navigation.navigate('WebHostListingDetail' as any, { listingId });
@@ -374,8 +403,8 @@ export default function WebHostOnboardingScreen() {
       {s.rent ? <Text style={ob.row}>Rent: <Text style={ob.rowVal}>{'$' + Number(s.rent).toLocaleString()}/mo</Text></Text> : null}
       <Text style={ob.hint}>Add photos to your draft listing and publish it from your dashboard.</Text>
       <View style={ob.btnRow}>
-        <Pressable onPress={() => finish('listing')} disabled={!listingId} accessibilityRole="button" style={[ob.btn, ob.btnOutline, !listingId && { opacity: 0.5 }]}><Text style={ob.btnText}>Edit listing</Text></Pressable>
-        <Pressable onPress={() => finish('dashboard')} accessibilityRole="button" style={[ob.btn, ob.btnCoral]}><Text style={ob.btnText}>Go to dashboard</Text></Pressable>
+        <Pressable onPress={() => finish('listing')} disabled={!listingId || (!!nativeContinuation && saving)} accessibilityRole="button" style={[ob.btn, ob.btnOutline, !listingId && { opacity: 0.5 }]}><Text style={ob.btnText}>Edit listing</Text></Pressable>
+        <Pressable onPress={() => finish('dashboard')} disabled={!!nativeContinuation && saving} accessibilityRole="button" style={[ob.btn, ob.btnCoral]}><Text style={ob.btnText}>Go to dashboard</Text></Pressable>
       </View>
     </View>
   );
@@ -390,7 +419,9 @@ export default function WebHostOnboardingScreen() {
   ) : step === 3 ? listingCard : reviewCard;
 
   const page = (
-    <ScrollView style={{ flex: 1, backgroundColor: B6.canvas }} contentContainerStyle={{ paddingBottom: 96 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: B6.canvas, ...(Platform.OS !== 'web' && nativeContinuation ? { paddingTop: insets.top } : {}) }}
+      contentContainerStyle={{ paddingBottom: 96 + (Platform.OS !== 'web' && nativeContinuation ? insets.bottom : 0) }}
+      {...(Platform.OS !== 'web' && nativeContinuation ? { keyboardShouldPersistTaps: 'handled' as const, automaticallyAdjustKeyboardInsets: true } : {})}>
       {!desktop ? (
         <View style={ob.mobileBar}>
           <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Back" style={ob.backBtn}>

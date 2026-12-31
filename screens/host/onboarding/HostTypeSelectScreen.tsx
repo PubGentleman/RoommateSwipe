@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
+  Platform,
   Text,
 } from 'react-native';
 import { Feather } from '../../../components/VectorIcons';
@@ -11,6 +12,9 @@ import { Typography, Spacing } from '../../../constants/theme';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import WebHostOnboardingScreen from '../../web/WebHostOnboardingScreen';
+import { nativeHostOnboardingPending, setNativeHostOnboardingPending } from '../../../utils/nativeHostOnboarding';
+import { navigationRef } from '../../../navigation/navigationRef';
 import { useNavigation } from '@react-navigation/native';
 import { isHostTypeEditable } from '../../../utils/hostTypeUtils';
 import {
@@ -82,6 +86,20 @@ export function HostTypeSelectScreen() {
   const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState<HostListingRole | null>(initialRole(user));
   const [saving, setSaving] = useState(false);
+  const initialRoleRef = useRef(initialRole(user));
+  const [continuation, setContinuation] = useState<{
+    role: HostListingRole;
+    merged: Record<string, unknown> | null;
+    lockedAt: string;
+  } | null>(() => {
+    const role = initialRoleRef.current;
+    if (Platform.OS !== 'web' && user?.role === 'host' && user.onboardingStep !== 'complete' &&
+        nativeHostOnboardingPending(user) && (role === 'live_in_host' || role === 'landlord')) {
+      return { role, merged: user.privacySettings as unknown as Record<string, unknown>, lockedAt: user.hostTypeLockedAt || new Date().toISOString() };
+    }
+    return null;
+  });
+  const finishing = useRef(false);
 
   const isRenterSwitching = user?.role === 'renter' || user?.onboardingStep === 'complete';
   const hasValidLock = !!user?.hostTypeLockedAt && !!user?.hostType;
@@ -139,6 +157,10 @@ export function HostTypeSelectScreen() {
       } else if (hostType === 'agent') {
         await updateUser({ hostType, role: 'host', hostTypeLockedAt: undefined, privacySettings: merged as any });
         navigation.navigate('HostAgentSetup');
+      } else if (Platform.OS !== 'web') {
+        // Continue with the shared Profile, First listing and Review steps. The navigator changes only when they finish.
+        const nextSettings = isFromSettings ? merged : await setNativeHostOnboardingPending(user!.id, true);
+        setContinuation({ role, merged: nextSettings, lockedAt: new Date().toISOString() });
       } else {
         await updateUser({
           hostType: hostType as any,
@@ -164,8 +186,70 @@ export function HostTypeSelectScreen() {
     }
   }
 
+  if (continuation && user) {
+    const finishContinuation = async (target: 'dashboard' | 'listing', listingId: string | null, profile: { name: string; bio: string }) => {
+      if (finishing.current) return;
+      finishing.current = true;
+      try {
+        const isFromSettings = user.onboardingStep === 'complete';
+        const hostType = storedHostTypeForRole(continuation.role);
+        const settings = nativeHostOnboardingPending({ privacySettings: continuation.merged })
+          ? await setNativeHostOnboardingPending(user.id, false)
+          : continuation.merged;
+        await updateUser({
+          hostType: hostType as any,
+          role: 'host',
+          hostTypeLockedAt: continuation.lockedAt,
+          hasCompletedHostOnboarding: true,
+          activeMode: 'host' as 'renter' | 'host',
+          privacySettings: settings as any,
+          name: profile.name,
+          profileData: { ...(user.profileData || {}), bio: profile.bio },
+        });
+        if (isFromSettings) {
+          if (target === 'listing' && listingId) navigation.replace('Main', { screen: 'Dashboard', params: { screen: 'CreateEditListing', params: { propertyId: listingId } } });
+          else navigation.replace('HostSubscription');
+        } else {
+          if (user.onboardingStep === 'plan') await completeOnboardingStep('complete');
+          else await completeOnboardingStep('plan');
+          if (target === 'listing' && listingId) {
+            let tries = 0;
+            const timer = setInterval(() => {
+              tries += 1;
+              try {
+                const ref = navigationRef as any;
+                const names: string[] = ref.isReady() ? (ref.getRootState()?.routeNames || []) : [];
+                if (names.includes('WebHostListingDetail')) {
+                  clearInterval(timer);
+                  ref.navigate('WebHostListingDetail', { listingId });
+                  return;
+                }
+              } catch { clearInterval(timer); }
+              if (tries >= 40) clearInterval(timer);
+            }, 250);
+          }
+        }
+      } finally {
+        finishing.current = false;
+      }
+    };
+    return (
+      <WebHostOnboardingScreen
+        nativeContinuation={{
+          role: continuation.role,
+          onBack: () => {
+            // Keep the resume marker until the host finishes; choosing a role again continues from the saved draft.
+            setSelected(continuation.role);
+            setContinuation(null);
+          },
+          onFinish: finishContinuation,
+        }}
+      />
+    );
+  }
+
   // --- Locked state: user already has a confirmed host type ---
-  if (isLocked && lockedType) {
+  if (isLocked && lockedType && !(Platform.OS !== 'web' && user?.onboardingStep !== 'complete' && nativeHostOnboardingPending(user))) {
     return (
       <View
         style={[
