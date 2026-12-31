@@ -59,12 +59,28 @@ const okResend = () => vi.fn(async (_url: string, init: any) => {
 const ADDR = '123 Example St, Brooklyn, NY 11211';
 
 describe('CTO-246 announcement sender', () => {
-  it('default postal address is the placeholder and blocks email with ADDRESS_PENDING', async () => {
-    expect(POSTAL_ADDRESS).toBe('{POSTAL_ADDRESS}');
+  it('default postal address is the approved corporate address in text and HTML email', async () => {
+    expect(POSTAL_ADDRESS).toBe('101 Bedford Ave, Suite B402, Brooklyn, NY 11211');
+    const w = makeWorld({ channels: ['email'] });
+    w.add('u1', 'a@example.com');
+    const f = okResend();
+    await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k', SUPABASE_URL: 'https://x.supabase.co' }, fetch: f as any, sleep: async () => {} });
+    expect(f).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse((f.mock.calls[0] as any)[1].body);
+    for (const part of [payload[0].html, payload[0].text]) {
+      expect(part).toContain('Always Rhome Inc., 101 Bedford Ave, Suite B402, Brooklyn, NY 11211');
+      expect(part).not.toContain('Always Rhome Inc., Always Rhome Inc.');
+      expect(part).not.toContain('{POSTAL_ADDRESS}');
+      expect(part).not.toContain('ADDRESS_PENDING');
+    }
+    expect(w.rows[0].status).toBe('sent');
+  });
+
+  it('placeholder postal address blocks email with ADDRESS_PENDING', async () => {
     const w = makeWorld({ channels: ['email', 'in_app'] });
     w.add('u1', 'a@example.com');
     const f = okResend();
-    const res = await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k', SUPABASE_URL: 'https://x.supabase.co' }, fetch: f as any });
+    const res = await processAnnouncement('a1', { store: w.store, env: { RESEND_API_KEY: 'k', SUPABASE_URL: 'https://x.supabase.co' }, fetch: f as any, postalAddress: '{POSTAL_ADDRESS}' });
     expect(res.status).toBe('ADDRESS_PENDING');
     expect(f).not.toHaveBeenCalled();
     expect(w.rows.find((r) => r.channel === 'email')!.status).toBe('queued');
@@ -238,7 +254,7 @@ describe('CTO-246 announcement sender', () => {
     expect(isTestEmail('A+XPLAT2-b@example.com')).toBe(true);
     expect(unsubscribeTokenFromSearch('?t=' + tok(5))).toBe(tok(5));
     expect(unsubscribeTokenFromSearch('?t=abc')).toBeNull();
-    expect(buildEmail({ id: 'a', title: 't', body_markdown: 'b', audience: 'all', channels: ['email'], status: 'sending', is_test: false, created_by: null }, tok(1), 'https://x.supabase.co').text).toContain('{POSTAL_ADDRESS}');
+    expect(buildEmail({ id: 'a', title: 't', body_markdown: 'b', audience: 'all', channels: ['email'], status: 'sending', is_test: false, created_by: null }, tok(1), 'https://x.supabase.co').text).toContain('Always Rhome Inc., 101 Bedford Ave, Suite B402, Brooklyn, NY 11211');
   });
 });
 

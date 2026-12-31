@@ -119,8 +119,8 @@ export const BOOST_COPY = {
   badgeA11y: 'Boosted profile',
 } as const;
 
-/** BLOCKER BEFORE DEPLOY: Legal requires the real postal address. */
-export const POSTAL_ADDRESS = 'ADDRESS_PENDING';
+/** Corporate address approved by Errol on Dec 31, 2026. Footers prefix the company name. */
+export const POSTAL_ADDRESS = '101 Bedford Ave, Suite B402, Brooklyn, NY 11211';
 export const INVITE_POSTAL_ADDRESS = POSTAL_ADDRESS;
 
 export const INVITE_COPY = {
@@ -160,7 +160,7 @@ export const INVITE_COPY = {
     'Join me on Rhome to find roommates in NYC: https://rhomeapp.io/invite/' + encodeURIComponent(code)
     + ' Finish signing up and we both get a 24-hour profile boost. 18+.',
   emailSubject: 'Join me on Rhome to find roommates in NYC',
-  // Legal final wording; postal address still pending.
+  // Legal final wording.
   emailFooter: (postalAddress: string = INVITE_POSTAL_ADDRESS) =>
     'This is an invitation to join Rhome, sent by a friend. Always Rhome Inc., ' + postalAddress
     + '. To stop marketing email from Rhome, visit https://rhomeapp.io/invite-optout',
