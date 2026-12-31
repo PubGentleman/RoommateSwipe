@@ -27,6 +27,7 @@ import { setMobileDiscoverSearch, useMobileDiscoverSearch } from './MobileDiscov
 import { getCityMarket } from '../../constants/cityAreas';
 import { SearchModeSwitcherPill } from '../SearchModeSwitcherPill';
 import { PLACES_SEARCH_PLACEHOLDER } from '../../constants/mapPinSpec';
+import { useDiscoverPlacesChrome } from './DiscoverPlacesLayout';
 import { isWholeRenterProfile, isWholeOrGroupRenterProfile, shouldShowGroupFeatures } from '../../utils/wholeApartment';
 import EmailSettingsSheet from '../EmailSettingsSheet';
 import { pickAvatar } from '../../utils/avatar';
@@ -576,6 +577,8 @@ export function SidebarPanelBody({ items, activeKey, onSelect, onNavigateAway }:
  */
 export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   const mode = useSidebarMode();
+  // DES-66: the Places / Discover route has its own header row, so the marketplace top bar is hidden there.
+  const placesChrome = useDiscoverPlacesChrome();
   const { isDark } = useThemeContext();
   const { user } = useAuth();
   const navigation = useNavigation<any>();
@@ -585,6 +588,7 @@ export function MarketplaceTopBar({ activeKey }: { activeKey?: string }) {
   if (mode !== 'wide' || !user) return null;
   const appRole = resolveAppRole(user);
   const isRenter = appRole === 'renter';
+  if (placesChrome && isRenter) return null;
   if (!isRenter) {
     const goHost = (key: string, params?: any) => { try { navigation.navigate(key as any, params); } catch { /* no-op */ } };
     return (
@@ -919,6 +923,7 @@ function GlassMobileBottomBar(props: {
  */
 export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string; onSelect: (key: string) => void }) {
   const mode = useSidebarMode();
+  const placesChromeFrame = useDiscoverPlacesChrome();
   const { isDark } = useThemeContext();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -953,7 +958,7 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
     return (
       <>
         <MarketplaceTopBar activeKey={props.activeKey} />
-        <View style={[ss.sidebar, !isRenter && { top: 0 }]}>
+        <View style={[ss.sidebar, (!isRenter || placesChromeFrame) && { top: 0 }]}>
           <SidebarPanelBody {...props} />
         </View>
       </>
@@ -1003,7 +1008,8 @@ export function SidebarFrame(props: { items: SidebarNavItem[]; activeKey: string
 /** Left padding for page content next to the sidebar, top padding under the narrow top bar. */
 export function useSidebarInsets(): { paddingLeft: number; paddingTop: number } {
   const mode = useSidebarMode();
-  if (mode === 'wide') return { paddingLeft: SIDEBAR_PANEL_WIDTH, paddingTop: MARKETPLACE_TOPBAR_HEIGHT };
+  const placesChromeInsets = useDiscoverPlacesChrome();
+  if (mode === 'wide') return { paddingLeft: SIDEBAR_PANEL_WIDTH, paddingTop: placesChromeInsets ? 0 : MARKETPLACE_TOPBAR_HEIGHT };
   if (mode === 'narrow') return { paddingLeft: 0, paddingTop: SIDEBAR_TOPBAR_HEIGHT };
   return { paddingLeft: 0, paddingTop: 0 };
 }
