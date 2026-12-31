@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { Batch1ProfileBoostCard } from './Batch1ProfileBoostCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfileMedia } from '../../hooks/useProfileMedia';
 import { getMyProfile } from '../../services/profileService';
@@ -242,25 +243,10 @@ export function D3ProfileAndSettingsView({
         />
       </D3Card>
 
-      <D3Card tint testID="profile-boost-card">
-        <Text style={[s.cardTitle, { marginBottom: 6 }]}>Boost your profile</Text>
-        <Text style={s.bioText}>
-          1 free weekly boost ready. Put your profile in front of more NYC roommates for 24 hours.
-        </Text>
-        <D3Button
-          label="Activate free boost"
-          onPress={() => onNavigate('WebProfileBoost', 'WebProfileBoost')}
-          style={{ marginTop: 12, width: '100%' }}
-          testID="profile-activate-boost"
-        />
-        <Pressable
-          onPress={() => onNavigate('WebInviteFriends', 'InviteFriends')}
-          accessibilityRole="link"
-          style={s.boostInviteBtn}
-        >
-          <Text style={s.editLinkText}>Invite a friend for an extra boost →</Text>
-        </Pressable>
-      </D3Card>
+      <Batch1ProfileBoostCard
+        onOpenBoost={() => onNavigate('WebProfileBoost', 'WebProfileBoost')}
+        onInvite={() => onNavigate('WebInviteFriends', 'InviteFriends')}
+      />
     </View>
   ) : null;
 
