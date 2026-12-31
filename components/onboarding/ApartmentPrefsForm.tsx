@@ -167,20 +167,30 @@ export function ApartmentPrefsForm({
       {show('movein') ? <View style={[s.field, s.stacked]}>
         <Text style={[s.lbl, FONT_SANS]}>Target move-in date</Text>
         {Platform.OS === 'web' ? (
-          React.createElement('input', {
-            type: 'date',
-            value: value.moveInDate,
-            disabled,
-            'data-testid': 'apt-prefs-move-in',
-            'aria-label': 'Target move-in date',
-            onChange: (e: any) => onChange({ ...value, moveInDate: String(e?.target?.value || '') }),
-            style: {
-              boxSizing: 'border-box', width: '100%', height: 48, borderRadius: 12,
-              border: '1px solid ' + D3B2.lineInput, backgroundColor: D3B2.surface,
-              color: D3B2.ink, fontSize: 16, padding: '0 14px',
-              fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
-            },
-          })
+          // The browser date input opens the picker, but its text follows the browser locale.
+          // Show the stored day as "Feb 1, 2027" on top and keep the input (transparent) as the control.
+          <View style={{ position: 'relative' }}>
+            {React.createElement('input', {
+              type: 'date',
+              value: value.moveInDate,
+              disabled,
+              'data-testid': 'apt-prefs-move-in',
+              'aria-label': 'Target move-in date',
+              onClick: (e: any) => { try { if (!disabled) e?.currentTarget?.showPicker?.(); } catch { /* picker opens natively */ } },
+              onChange: (e: any) => onChange({ ...value, moveInDate: String(e?.target?.value || '') }),
+              style: {
+                boxSizing: 'border-box', width: '100%', height: 48, borderRadius: 12,
+                border: '1px solid ' + D3B2.lineInput, backgroundColor: D3B2.surface,
+                color: 'transparent', fontSize: 16, padding: '0 14px',
+                fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+              },
+            })}
+            <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 44, top: 0, bottom: 0, justifyContent: 'center' }}>
+              <Text testID="apt-prefs-move-in-display" style={[{ fontSize: 16, color: value.moveInDate ? D3B2.ink : D3B2.ink2 }, FONT_SANS]}>
+                {value.moveInDate ? formatDate(value.moveInDate) : 'Pick a date'}
+              </Text>
+            </View>
+          </View>
         ) : (
           <>
             <Pressable disabled={disabled} onPress={() => setDateOpen(true)} accessibilityRole="button"
