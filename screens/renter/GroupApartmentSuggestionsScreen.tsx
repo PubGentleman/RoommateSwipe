@@ -1,3 +1,4 @@
+import WebGroupApartmentSuggestionsScreen from '../web/WebGroupApartmentSuggestionsScreen';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, Pressable, FlatList, ActivityIndicator, Text } from 'react-native';
@@ -28,6 +29,9 @@ import { excludeOwnListings } from '../../supabase/functions/_shared/hostRoommat
 import { palette } from '../../constants/tokens';
 const CORAL = palette.coral;
 export default function GroupApartmentSuggestionsScreen() {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebGroupApartmentSuggestionsScreen />;
+
   const navigation = useNavigation();
   const route = useRoute<any>();
   const { theme } = useTheme();

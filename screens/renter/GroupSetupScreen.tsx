@@ -43,7 +43,10 @@ interface Props {
   onSkip?: () => void;
 }
 
-export default function GroupSetupScreen({ onComplete, onSkip }: Props) {
+export default function GroupSetupScreen({
+ onComplete, onSkip }: Props) {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebGroupSetupScreen />;
   if (Platform.OS === 'web') return <WebGroupSetupScreen />;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();

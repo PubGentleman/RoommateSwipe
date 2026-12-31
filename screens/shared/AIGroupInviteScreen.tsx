@@ -1,3 +1,4 @@
+import WebAiGroupInviteScreen from '../web/WebAiGroupInviteScreen';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { PrivateImage as Image } from '../../components/PrivateImage';
@@ -16,6 +17,9 @@ import { palette } from '../../constants/tokens';
 const ACCENT = palette.coral;
 
 export function AIGroupInviteScreen() {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebAiGroupInviteScreen />;
+
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const route = useRoute<any>();

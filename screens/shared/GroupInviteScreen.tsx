@@ -1,3 +1,4 @@
+import WebGroupInviteScreen from '../web/WebGroupInviteScreen';
 import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, Pressable, FlatList, TextInput,
@@ -23,7 +24,10 @@ import { supabase } from '../../lib/supabase';
 
 type Tab = 'matches' | 'code' | 'listing' | 'requests';
 
-export function GroupInviteScreen({ navigation, route }: any) {
+export function GroupInviteScreen({
+ navigation, route }: any) {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebGroupInviteScreen />;
   const { groupId, groupName, listingId } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);

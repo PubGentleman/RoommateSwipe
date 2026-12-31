@@ -51,6 +51,9 @@ import { palette } from '../../constants/tokens';
 type Tab = 'members' | 'shortlist' | 'tours' | 'settings';
 
 export default function MyGroupScreen() {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebMyGroupScreen />;
+
   if (Platform.OS === 'web') return <WebMyGroupScreen />;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();

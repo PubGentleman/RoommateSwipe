@@ -1,3 +1,4 @@
+import WebPromoteAdminScreen from '../web/WebPromoteAdminScreen';
 import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, Pressable, FlatList, ActivityIndicator,
@@ -12,7 +13,10 @@ import { PrivateImage as Image } from '../../components/PrivateImage';
 import { supabase } from '../../lib/supabase';
 import { promoteMember, leaveGroup } from '../../services/groupService';
 
-export function PromoteAdminScreen({ navigation, route }: any) {
+export function PromoteAdminScreen({
+ navigation, route }: any) {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebPromoteAdminScreen />;
   const { groupId, groupName } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);

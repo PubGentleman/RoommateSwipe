@@ -1,3 +1,4 @@
+import WebPromoteAdminScreen from '../web/WebPromoteAdminScreen';
 import { HostRenterGender } from '../../components/HostRenterGender';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -36,7 +37,10 @@ interface Liker {
   adminLikedBack: boolean;
 }
 
-export const InterestedUsersScreen = ({ route }: any) => {
+export const InterestedUsersScreen = ({
+ route }: any) => {
+  // Batch 5 native delegate: group interested users use the R19 screen. Web host interested-renters stays.
+  if (Platform.OS !== "web") return <WebPromoteAdminScreen />;
   if (Platform.OS === 'web') return <WebInterestedUsersScreen />;
   const { groupId, groupName } = route.params;
   const { theme } = useTheme();

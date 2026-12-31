@@ -42,6 +42,9 @@ const ACCENT = '#C62F28';
 type Tab = 'members' | 'shortlist' | 'tours';
 
 export default function ApartmentGroupScreen() {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebApartmentGroupScreen />;
+
   if (Platform.OS === 'web') return <WebApartmentGroupScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);

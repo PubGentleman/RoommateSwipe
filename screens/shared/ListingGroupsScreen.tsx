@@ -1,3 +1,4 @@
+import WebListingGroupsScreen from '../web/WebListingGroupsScreen';
 import React, { useState, useEffect } from 'react';
 import { GroupMemberStack } from '../../components/groups/GroupMemberStack';
 import { useGroupCardMembers } from '../../hooks/useGroupCardMembers';
@@ -15,7 +16,10 @@ import {
   requestToJoinGroup,
 } from '../../services/groupService';
 
-export function ListingGroupsScreen({ navigation, route }: any) {
+export function ListingGroupsScreen({
+ navigation, route }: any) {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebListingGroupsScreen />;
   const { listingId } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);

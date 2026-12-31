@@ -1,3 +1,4 @@
+import WebGroupInfoScreen from '../web/WebGroupInfoScreen';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useVerificationStatuses } from '../../hooks/useVerificationStatuses';
@@ -123,7 +124,10 @@ function SettingRow({ icon, label, description, value, onChange, theme }: {
   );
 }
 
-export function GroupInfoScreen({ route, navigation }: Props) {
+export function GroupInfoScreen({
+ route, navigation }: Props) {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebGroupInfoScreen />;
   const { groupId, groupName: routeGroupName } = route.params;
   const { theme } = useTheme();
   const styles = createStyles(theme);

@@ -1,3 +1,4 @@
+import WebPiInviteScreen from '../web/WebPiInviteScreen';
 import { displayNameOf } from '../../utils/displayName';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView } from 'react-native';
@@ -57,6 +58,9 @@ function getCompatibilityColor(score: number): string {
 }
 
 export const PiGroupInviteScreen = () => {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebPiInviteScreen />;
+
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user, blockUser: blockUserLocal } = useAuth();

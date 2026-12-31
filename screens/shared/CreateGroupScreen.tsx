@@ -1,3 +1,4 @@
+import WebStreamlinedCreateGroupScreen from '../web/WebStreamlinedCreateGroupScreen';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, StyleSheet, Pressable, TextInput, ActivityIndicator, Switch, ScrollView, Platform,
@@ -37,7 +38,10 @@ interface InviteEntry {
   isCouple: boolean;
 }
 
-export const CreateGroupScreen = ({ navigation, route }: any) => {
+export const CreateGroupScreen = ({
+ navigation, route }: any) => {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebStreamlinedCreateGroupScreen />;
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const { user } = useAuth();

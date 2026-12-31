@@ -58,6 +58,9 @@ const CARD_WIDTH = SCREEN_WIDTH - Spacing.xxl;
 type Tab = 'my-groups' | 'discover' | 'create';
 
 export const GroupsScreen = () => {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebGroupsScreen />;
+
   if (Platform.OS === 'web') return <WebGroupsScreen />;
   const { theme, isDark } = useTheme();
   // Wave 1 D3 P0: native light primary is coralDeep #BD2B24 (white 5.9:1); dark primary is coral #FF5A4A (ink 6.1:1).

@@ -1,3 +1,4 @@
+import WebPiReplacementVoteScreen from '../web/WebPiReplacementVoteScreen';
 import { displayNameOf } from '../../utils/displayName';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView } from 'react-native';
@@ -50,6 +51,9 @@ function getCompatibilityColor(score: number): string {
 }
 
 export function PiReplacementVoteScreen() {
+  // Batch 5 native delegate: same renter-group screen as web.
+  return <WebPiReplacementVoteScreen />;
+
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
