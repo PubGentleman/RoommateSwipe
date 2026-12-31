@@ -219,7 +219,7 @@ export default function Batch4Shell({ children, screen }: { children: React.Reac
                 {tabs.map((t) => (
                   <Pressable key={t.key} onPress={() => go(t)} accessibilityRole="tab" accessibilityLabel={t.label} style={{ flex: 1, minWidth: 0, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
                     <TabIcon index={t.index} active={false} />
-                    <Text numberOfLines={1} style={[body, { fontSize: 14, fontWeight: '500', color: '#4A4F55' }]}>{t.label}</Text>
+                    <Text style={[body, { fontSize: 14, fontWeight: '500', color: '#4A4F55' }, web ? ({ whiteSpace: 'nowrap' } as any) : null]}>{t.label}</Text>
                     {t.key === 'Messages' && unreadMessages > 0 ? (
                       <View style={[s.badge, { position: 'absolute', top: 2, right: 8 }]}><Text style={s.badgeText}>{unreadMessages > 99 ? '99+' : String(unreadMessages)}</Text></View>
                     ) : null}
