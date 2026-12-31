@@ -1,12 +1,28 @@
+import { useDeckFit, useDeckFitPart } from './DeckFit';
+import { DeckMetaGenderContext } from './DeckCompactContext';
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type PressableProps } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { PrivateRNImage as Image } from '../PrivateImage';
+import * as PrivateImages from '../PrivateImage';
 import { DeckBookmark, DeckCardShell, DeckPhotoArrow, DeckViewFullProfile } from './SharedDeckCard';
 
 export type DeckRole = 'host' | 'renter';
 const font = Platform.OS === 'web' ? "'Inter', system-ui, sans-serif" : 'Inter';
 const heading = Platform.OS === 'web' ? "'Plus Jakarta Sans', Inter, system-ui, sans-serif" : undefined;
+
+/** Optional face focal point, expressed as percentages of the photo (0–100). */
+export type DeckPhotoFocus = { x: number; y: number };
+
+function focusPercent(v: number | undefined, fallback: number) {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : fallback;
+}
+
+function DeckPhoto({ uri, focus }: { uri: string; focus?: DeckPhotoFocus | null }) {
+  const x = focusPercent(focus?.x, 50);
+  const y = focusPercent(focus?.y, 25);
+  const Image = PrivateImages.PrivateImage;
+  return <Image source={{ uri }} contentFit="cover" contentPosition={{ left: (x + '%') as any, top: (y + '%') as any }} style={StyleSheet.absoluteFill} />;
+}
 
 export interface SharedCardCommon {
   role: DeckRole;
@@ -42,6 +58,7 @@ export interface RoommateCardProps extends SharedCardCommon {
   firstName: string;
   initials?: string;
   photos: string[];
+  photoFocus?: Record<string, DeckPhotoFocus>;
   photoIndex?: number;
   onPhotoIndexChange?: (index: number) => void;
   idChecked?: boolean;
@@ -54,6 +71,7 @@ export interface SharedGroupMember {
   firstName: string;
   photo?: string | null;
   initials?: string;
+  focus?: DeckPhotoFocus | null;
 }
 
 export interface GroupCardProps extends SharedCardCommon {
@@ -157,19 +175,86 @@ const lst = StyleSheet.create({
 });
 
 export function SharedFitStrip({ role, fit, testID }: { role: DeckRole; fit?: string | null; testID?: string }) {
+  const compact = useDeckFit()?.compact ?? 0;
   if (role !== 'host' || !fit) return null;
   return (
-    <View style={st.fit} testID={testID}>
+    <View style={[st.fit, compact >= 1 && { paddingVertical: compact >= 3 ? 0 : 2, paddingHorizontal: 10 }]} testID={testID}>
       <View style={st.dot} />
-      <Text style={st.fitText} numberOfLines={2}>{fit}</Text>
+      <Text style={st.fitText} numberOfLines={compact > 0 ? 1 : 2}>{fit}</Text>
     </View>
   );
 }
 
-function usePhotoHeight(group = false) {
+function usePhotoAspect() {
   const { width } = useWindowDimensions();
-  if (Platform.OS === 'web' && width >= 1024) return group ? 244 : 252;
-  return width < 360 ? 172 : 192;
+  return Platform.OS === 'web' && width >= 1024 ? 4 / 3 : 4 / 5;
+}
+
+function usePhotoLayout() {
+  const aspectRatio = usePhotoAspect();
+  const { fit: deckFit, ref: photoRef } = useDeckFitPart('photo');
+  const [height, setHeight] = useState<number | undefined>(undefined);
+  const onLayout = (e: any) => {
+    const next = e.nativeEvent.layout.height;
+    setHeight((prev) => prev === next ? prev : next);
+  };
+  const fitted = deckFit?.photoHeight;
+  const photoStyle = fitted != null ? { aspectRatio: undefined, height: fitted } : { aspectRatio };
+  const layout = (e: any) => { onLayout(e); deckFit?.schedule(); };
+  return { aspectRatio, height: fitted ?? height, onLayout: layout, photoRef, photoStyle };
+}
+
+function OneRowTags({ tags }: { tags: string[] }) {
+  const [container, setContainer] = useState(0);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const key = tags.join('\u0000');
+  const measure = (id: string) => (e: any) => {
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    setWidths((prev) => prev[id] === w ? prev : { ...prev, [id]: w });
+  };
+  const measured = container > 0 && tags.every((_, i) => widths[key + ':' + i] != null);
+  let count = tags.length;
+  if (measured) {
+    let total = 0;
+    count = 0;
+    for (let i = 0; i < tags.length; i++) {
+      total += widths[key + ':' + i] + (i > 0 ? 6 : 0);
+      const remaining = tags.length - i - 1;
+      const more = remaining > 0 ? (widths['more:' + remaining] ?? 42) + 6 : 0;
+      if (total + more <= container) count = i + 1;
+      else break;
+    }
+  }
+  // Before measurement, keep a full row clipped to one line; never wrap into a second row.
+  const hidden = tags.length - count;
+  return (
+    <View style={[st.tags, { flexWrap: 'nowrap', overflow: 'hidden', position: 'relative' }]} testID="deck-card-tags"
+      onLayout={(e) => { const w = Math.floor(e.nativeEvent.layout.width); setContainer((p) => p === w ? p : w); }}>
+      {(measured ? tags.slice(0, count) : tags).map((t, i) => (
+        <View key={i + t} style={[st.tag, { flexShrink: 0 }]}><Text style={st.tagText} numberOfLines={1}>{t}</Text></View>
+      ))}
+      {measured && hidden > 0 ? (
+        <View style={[st.tag, { flexShrink: 0 }]} testID="deck-card-tags-more" accessibilityLabel={hidden + ' more tags'}>
+          <Text style={st.tagText}>{'+' + hidden}</Text>
+        </View>
+      ) : null}
+      <View pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', top: 0, left: 0, width: 2000, opacity: 0, flexDirection: 'row', alignItems: 'flex-start' }}>
+        <View style={{ position: 'absolute', left: 0, top: 0, flexDirection: 'row', gap: 6 }}>
+          {tags.map((t, i) => (
+            <View key={'m' + i + t} style={[st.tag, { flexShrink: 0 }]} onLayout={measure(key + ':' + i)}>
+              <Text style={st.tagText} numberOfLines={1}>{t}</Text>
+            </View>
+          ))}
+        </View>
+        {tags.map((_, i) => (
+          <View key={'n' + i} style={[st.tag, { position: 'absolute', left: 0, top: 0 }]} onLayout={measure('more:' + (i + 1))}>
+            <Text style={st.tagText}>{'+' + (i + 1)}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 function first(name: string) {
@@ -183,22 +268,80 @@ function CardDetails(p: SharedCardCommon & {
   group?: boolean;
   groupGender?: React.ReactNode;
 }) {
-  const gender = p.group ? null : p.gender;
-  const narrowCard = useWindowDimensions().width < 360;
+  const gender = p.group ? p.groupGender : p.gender;
+  const { width } = useWindowDimensions();
+  const narrowCard = width < 360;
+  const deckFit = useDeckFit();
+  const mobile = !!deckFit && !deckFit.desktop;
+  const compact = deckFit?.compact ?? 0;
+  const viewportHeight = deckFit?.viewportHeight ?? 844;
+  const showDetails = !mobile || (viewportHeight >= 800 && compact < 2);
   const moveIn = p.moveIn ? (/^move-in/i.test(p.moveIn) ? p.moveIn : 'Move-in ' + p.moveIn) : '';
+  const tight = mobile && (compact >= 1 || viewportHeight < 800);
+  const tightest = mobile && compact >= 3;
+  const metaStyle = mobile ? {
+    fontSize: narrowCard ? 12 : 13,
+    lineHeight: tightest ? 16 : 18,
+    includeFontPadding: false,
+  } : null;
+  const renterGroupMeta = mobile && !!p.group && p.role === 'renter' && viewportHeight >= 667 && viewportHeight < 800;
+  const separator = <Text style={[st.metaText, metaStyle, renterGroupMeta && { fontSize: 14, lineHeight: 18 }, { color: '#5F6368' }]} aria-hidden>·</Text>;
+
+  if (mobile) {
+    return (
+      <>
+        {compact >= 4 ? null : <SharedFitStrip role={p.role} fit={p.fit} testID={p.testID + '-fit'} />}
+        <View style={[st.body, tight && { paddingTop: tightest ? 3 : 6, paddingBottom: tightest ? 2 : 4, gap: tightest ? 1 : 3 }, p.group && { paddingHorizontal: narrowCard ? 6 : 8 }]}>
+          <View style={[st.head, { flexWrap: 'nowrap', gap: 6 }]}>
+            <View style={[st.nameWrap, { flex: 1, minWidth: 0, flexWrap: 'nowrap' }]}>
+              <Text style={[st.name, { flexShrink: 1 }, narrowCard && { fontSize: 18 }, tight && { fontSize: narrowCard ? 18 : 20, lineHeight: narrowCard ? 21 : 24 }, tightest && { lineHeight: 20 }]}
+                numberOfLines={p.group ? 2 : 1} testID={p.nameTestID}>{p.title}</Text>
+            </View>
+            {p.budget ? (
+              <Text style={[st.budget, narrowCard && { fontSize: 14 }, { flexShrink: 0, maxWidth: '100%' }, Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as any) : null]}
+                testID={p.testID + '-price'}>{p.budget}</Text>
+            ) : null}
+          </View>
+          <View style={[st.meta, { flexWrap: renterGroupMeta ? 'wrap' : 'nowrap', columnGap: p.group ? (narrowCard ? 2 : 3) : 5, rowGap: 0, minWidth: 0 }]} testID={p.testID + '-meta'}>
+            <DeckMetaGenderContext.Provider value={!!(moveIn || p.location)}>{gender}</DeckMetaGenderContext.Provider>
+            {moveIn ? (p.group ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1, minWidth: 0 }} accessible accessibilityLabel={moveIn}>
+                <Feather name="calendar" size={narrowCard ? 11 : 12} color="#4B5563" />
+                <Text style={[st.metaText, metaStyle, { fontSize: renterGroupMeta ? 14 : narrowCard ? 11 : 12, flexShrink: 1 }, renterGroupMeta && { lineHeight: 18 }]} numberOfLines={renterGroupMeta ? 2 : 1}>
+                  {moveIn.replace(/^move-in\s*/i, '').replace(/^([A-Za-z]{3,9}\s+\d{1,2}),?\s+\d{4}$/, '$1')}
+                </Text>
+              </View>
+            ) : <Text style={[st.metaText, metaStyle, { flexShrink: 1 }]} numberOfLines={1}>{moveIn}</Text>) : null}
+            {moveIn && p.location ? separator : null}
+            {p.location ? <Text style={[st.metaText, metaStyle, p.group && { fontSize: renterGroupMeta ? 14 : narrowCard ? 11 : 12 }, renterGroupMeta && { lineHeight: 18, maxWidth: '100%' }, { flexShrink: 0.1, minWidth: 0 }]} numberOfLines={renterGroupMeta ? 2 : 1} testID={p.testID + '-area'}>{p.location}</Text> : null}
+            {mobile && React.isValidElement(p.side) ? React.cloneElement(p.side as React.ReactElement<any>, {
+              style: [st.spot, { flexShrink: 0, paddingHorizontal: narrowCard ? 4 : 6 }],
+              children: React.isValidElement((p.side as any).props.children)
+                ? React.cloneElement((p.side as any).props.children, { style: [st.openText, { fontSize: renterGroupMeta ? 14 : narrowCard ? 11 : 12, lineHeight: renterGroupMeta ? 18 : 16 }] })
+                : (p.side as any).props.children,
+            }) : p.side}
+          </View>
+          {p.bio && showDetails ? <Text style={st.bio} numberOfLines={1}>{p.bio}</Text> : null}
+          {p.tags && p.tags.length > 0 && showDetails ? <OneRowTags tags={p.tags.filter(Boolean)} /> : null}
+        </View>
+        <View style={{ marginHorizontal: 0 }}>
+          <DeckViewFullProfile inset testID={p.viewTestID} label={p.group ? 'View group' : 'View full profile'} />
+        </View>
+      </>
+    );
+  }
+
   return (
     <>
       <SharedFitStrip role={p.role} fit={p.fit} testID={p.testID + '-fit'} />
-      <View style={st.body}>
-        <View style={st.head}>
-          <View style={st.nameWrap}>
-            <Text style={[st.name, useWindowDimensions().width < 360 && { fontSize: 20 }]} numberOfLines={2} testID={p.nameTestID}>{p.title}</Text>
-            {p.side}
+      <View style={[st.body, deckFit?.desktop && compact >= 2 && { paddingTop: 6, paddingBottom: 3, gap: 3 }]}>
+        <View style={[st.head, { flexWrap: 'nowrap' }]}>
+          <View style={[st.nameWrap, { flex: 1, minWidth: 0 }]}>
+            <Text style={[st.name, narrowCard && { fontSize: 20 }]} numberOfLines={2} testID={p.nameTestID}>{p.title}</Text>
           </View>
-          {p.budget ? <Text style={[st.budget, narrowCard && { fontSize: 15 }, p.group && { flexShrink: 1 }]} numberOfLines={2}>{p.budget}</Text> : null}
+          {p.budget ? <Text style={[st.budget, narrowCard && { fontSize: 15 }, { flexShrink: 0 }]} testID={p.testID + '-price'}>{p.budget}</Text> : null}
         </View>
-        {p.groupGender}
-        <View style={st.meta}>
+        <View style={[st.meta, { flexWrap: deckFit?.desktop ? 'wrap' : 'nowrap', columnGap: deckFit?.desktop ? 8 : 8, rowGap: 2 }]} testID={p.testID + '-meta'}>
           {gender}
           {p.personal ? <Text style={st.metaText}>{p.personal}</Text> : null}
           {moveIn ? (
@@ -207,12 +350,14 @@ function CardDetails(p: SharedCardCommon & {
           {p.location ? (
             <View style={st.metaItem}><Feather name="map-pin" size={15} color="#5F6368" /><Text style={[st.metaText, { flexShrink: 1 }]}>{p.location}</Text></View>
           ) : null}
+          {p.side}
         </View>
-        {p.bio ? <Text style={st.bio} numberOfLines={2}>{p.bio}</Text> : null}
-        {p.tags && p.tags.length > 0 ? (
+        {p.bio && !(deckFit?.desktop && compact >= 3) ? <Text style={st.bio} numberOfLines={deckFit?.desktop && compact >= 1 ? 1 : 2}>{p.bio}</Text> : null}
+        {p.tags && p.tags.length > 0 && !(deckFit?.desktop && compact >= 3) ? (
+          deckFit?.desktop && compact >= 1 ? <OneRowTags tags={p.tags.filter(Boolean)} /> : (
           <View style={st.tags}>
             {p.tags.slice(0, 8).map((t, i) => <View key={i + t} style={st.tag}><Text style={st.tagText}>{t}</Text></View>)}
-          </View>
+          </View>)
         ) : null}
         {p.extras}
       </View>
@@ -225,10 +370,12 @@ function CardDetails(p: SharedCardCommon & {
 
 function Top({ match, matchLabel, idChecked }: { match?: number | null; matchLabel?: string; idChecked?: boolean }) {
   const { width } = useWindowDimensions();
+  const compact = useDeckFit()?.compact ?? 0;
   const narrow = width < 360;
-  const score = matchLabel || (match != null && Number.isFinite(Number(match)) ? Math.round(Number(match)) + '% match' : '');
+  const numeric = matchLabel ? /^(\d+(?:\.\d+)?)%\s*(?:Listing fit|Pi Match|match)\b.*$/i.exec(matchLabel) : null;
+  const score = numeric ? Math.round(Number(numeric[1])) + '% match' : matchLabel || (match != null && Number.isFinite(Number(match)) ? Math.round(Number(match)) + '% match' : '');
   return (
-    <View pointerEvents="none" style={st.top}>
+    <View pointerEvents="none" style={[st.top, compact > 0 && { top: 12 }]}>
       <View style={[st.topLeft, narrow && { flexWrap: 'nowrap', gap: 4 }]}>
         {score ? <View style={[st.pill, narrow && st.pillNarrow]}><Text style={st.score} numberOfLines={1}>{score}</Text></View> : null}
         {idChecked ? (
@@ -243,8 +390,9 @@ function Top({ match, matchLabel, idChecked }: { match?: number | null; matchLab
 }
 
 function Stack({ count, children }: { count?: number; children: React.ReactNode }) {
+  const compact = useDeckFit()?.compact ?? 0;
   return (
-    <View style={count ? { paddingBottom: 10, position: 'relative' } : { position: 'relative' }}>
+    <View style={count ? { paddingBottom: compact > 0 ? 0 : 10, position: 'relative' } : { position: 'relative' }}>
       {count && count > 1 ? <View pointerEvents="none" style={[st.back, { left: 18, right: 18, bottom: 0, opacity: 0.7 }]} /> : null}
       {count ? <View pointerEvents="none" style={[st.back, { left: 9, right: 9, bottom: 7 }]} /> : null}
       {children}
@@ -268,7 +416,7 @@ function bookmarkNode(p: SharedCardCommon, name: string, group = false) {
 
 export function RoommateCard(p: RoommateCardProps) {
   const [localIndex, setLocalIndex] = useState(0);
-  const height = usePhotoHeight(false);
+  const { aspectRatio, height, onLayout: onPhotoLayout, photoRef, photoStyle } = usePhotoLayout();
   const photos = (p.photos || []).filter(Boolean);
   useEffect(() => { setLocalIndex(0); }, [photos.join('|')]);
   const index = photos.length ? Math.min(Math.max(0, p.photoIndex ?? localIndex), photos.length - 1) : 0;
@@ -289,7 +437,7 @@ export function RoommateCard(p: RoommateCardProps) {
         label={"Open " + name + "'s profile"}
         onOpen={p.onOpen}
         testID={p.testID}
-        photoHeight={height}
+        photoHeight={height} photoAspectRatio={aspectRatio}
         style={st.front}
         accessibilityActions={[
           { name: 'activate', label: 'Open profile' },
@@ -311,9 +459,9 @@ export function RoommateCard(p: RoommateCardProps) {
           </>
         ) : null}
       >
-        <View style={[st.photo, { height }]}>
+        <View ref={photoRef} collapsable={false} style={[st.photo, photoStyle]} onLayout={onPhotoLayout} testID={p.testID + '-photo'}>
           {photos[index] ? (
-            <Image source={{ uri: photos[index] }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            <DeckPhoto uri={photos[index]} focus={p.photoFocus?.[photos[index]]} />
           ) : (
             <View style={[StyleSheet.absoluteFill, st.fallback]}>
               <Text style={st.initials}>{p.initials || name.slice(0, 1)}</Text>
@@ -338,17 +486,17 @@ export function RoommateCard(p: RoommateCardProps) {
 
 export function GroupCard(p: GroupCardProps) {
   if (p.list) return <GroupCardList p={p} list={p.list} />;
-  const height = usePhotoHeight(true);
+  const { aspectRatio, height, onLayout: onPhotoLayout, photoRef, photoStyle } = usePhotoLayout();
   const open = Math.max(0, p.openSpots || 0);
   const members = p.members.slice(0, open > 0 ? 2 : 3);
   return (
     <Stack count={p.stacked}>
       <DeckCardShell label={'View group ' + p.name} onOpen={p.onOpen} testID={p.testID} style={st.front}
-        photoHeight={height} bookmark={bookmarkNode(p, p.name, true)}>
-        <View style={[st.photo, st.mosaic, { height }]}>
+        photoHeight={height} photoAspectRatio={aspectRatio} bookmark={bookmarkNode(p, p.name, true)}>
+        <View ref={photoRef} collapsable={false} style={[st.photo, st.mosaic, photoStyle]} onLayout={onPhotoLayout} testID={p.testID + "-photo"}>
           {members.map((m) => (
             <View key={m.id} style={st.tile}>
-              {m.photo ? <Image source={{ uri: m.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : (
+              {m.photo ? <DeckPhoto uri={m.photo} focus={m.focus} /> : (
                 <View style={[StyleSheet.absoluteFill, st.fallback]}>
                   <Text style={st.initials}>{m.initials || first(m.firstName).slice(0, 1)}</Text>
                 </View>
@@ -367,17 +515,20 @@ export function GroupCard(p: GroupCardProps) {
           {p.photoBadge}
         </View>
         <CardDetails {...p} title={p.name} group groupGender={p.gender}
-          side={open > 0 ? <View style={st.spot}><Text style={st.openText}>{open + (open === 1 ? ' spot open' : ' spots open')}</Text></View> : null} />
+          side={open > 0 ? <View style={[st.spot, { flexShrink: 0 }]}><Text style={st.openText}>{open + (open === 1 ? ' spot open' : ' spots open')}</Text></View> : null} />
       </DeckCardShell>
     </Stack>
   );
 }
 
 export function DeckHelperLine({ testID }: { testID?: string }) {
+  const { fit, ref } = useDeckFitPart('helper');
+  if (fit && !fit.desktop && fit.viewportHeight < 667) return null;
   return (
-    <View style={st.helper} testID={testID}>
+    <View ref={ref} collapsable={false} onLayout={fit?.schedule} style={[st.helper, fit?.desktop ? (fit.compact >= 2 ? { marginTop: 6 } : null) : fit ? { marginTop: fit.compact >= 3 ? 2 : 4 } : null]} testID={testID}
+      {...(fit && Platform.OS === 'web' ? ({ dataSet: { deckHelper: 'true' } } as any) : {})}>
       <Feather name="lock" size={14} color="#5F6368" />
-      <Text style={st.helperText}>Likes stay private until they're mutual.</Text>
+      <Text style={[st.helperText, fit && fit.viewportHeight < 800 ? { fontSize: 12, textAlign: 'center', flexShrink: 1 } : null]}>Likes stay private until they're mutual.</Text>
     </View>
   );
 }
@@ -423,3 +574,5 @@ const st = StyleSheet.create({
   helper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12 },
   helperText: { fontFamily: font, fontSize: 14, color: '#5F6368' },
 });
+
+

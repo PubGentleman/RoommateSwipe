@@ -1,3 +1,5 @@
+import { useDeckFit, useDeckFitPart } from './DeckFit';
+import { useDeckToastAnchor } from './DeckToast';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type PressableProps } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -29,7 +31,7 @@ const overlayAttr = Platform.OS === 'web' ? ({ dataSet: { deckOverlay: 'true', h
 const controlAttr = Platform.OS === 'web' ? ({ dataSet: { hostDeckControl: 'true' } } as any) : {};
 
 export function DeckCardShell({
-  label, onOpen, children, style, bookmark, photoOverlay, photoHeight = 320, ...rest
+  label, onOpen, children, style, bookmark, photoOverlay, photoHeight: photoHeightProp, photoAspectRatio, ...rest
 }: Omit<PressableProps, 'onPress' | 'children' | 'style'> & {
   label: string;
   onOpen: () => void;
@@ -38,7 +40,11 @@ export function DeckCardShell({
   bookmark?: React.ReactNode;
   photoOverlay?: React.ReactNode;
   photoHeight?: number;
+  photoAspectRatio?: number;
 }) {
+  const shellFit = useDeckFit();
+  const deckCompact = shellFit?.desktop ? 0 : shellFit?.compact ?? 0;
+  const photoHeight = photoHeightProp ?? (photoAspectRatio ? undefined : 320);
   return (
     <>
       {Platform.OS === 'web' ? React.createElement('style', null, DECK_CARD_CSS) : null}
@@ -52,27 +58,29 @@ export function DeckCardShell({
         style={({ focused }: any) => [
           st.card,
           typeof style === 'function' ? (style as any)({ focused }) : style,
+          shellFit?.desktop && shellFit.cardMaxHeight != null ? { maxHeight: shellFit.cardMaxHeight } : null,
           focused && Platform.OS === 'web' ? ({ outlineWidth: 3, outlineStyle: 'solid', outlineColor: '#111111', outlineOffset: 2 } as any) : null,
         ]}
       >
         {children}
       </Pressable>
-      {photoOverlay ? <View pointerEvents="box-none" style={[st.photoOverlay, { height: photoHeight }]} {...overlayAttr}>{photoOverlay}</View> : null}
+      {photoOverlay ? <View pointerEvents="box-none" style={[st.photoOverlay, photoHeight != null ? { height: photoHeight } : { height: undefined, aspectRatio: photoAspectRatio }]} {...overlayAttr}>{photoOverlay}</View> : null}
       {/* Sibling controls keep the web card from containing nested buttons. */}
-      {bookmark ? <View pointerEvents="box-none" style={st.bookmarkOverlay} {...(Platform.OS === 'web' ? ({ dataSet: { deckOverlay: 'true' } } as any) : {})}>{bookmark}</View> : null}
+      {bookmark ? <View pointerEvents="box-none" style={[st.bookmarkOverlay, deckCompact > 0 && { top: 2 }]} {...(Platform.OS === 'web' ? ({ dataSet: { deckOverlay: 'true' } } as any) : {})}>{bookmark}</View> : null}
     </>
   );
 }
 
 export function DeckPhotoArrow({ direction, onPress }: { direction: 'previous' | 'next'; onPress: () => void }) {
   const { width } = useWindowDimensions();
+  const fitted = useDeckFit()?.photoHeight;
   return (
     <Pressable
       onPress={(e) => { e?.stopPropagation?.(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={direction === 'previous' ? 'Previous photo' : 'Next photo'}
       {...controlAttr}
-      style={[st.carouselArrow, width < 360 && { top: '64%' }, direction === 'previous' ? { left: 10 } : { right: 10 }]}
+      style={[st.carouselArrow, width < 360 && { top: '64%' }, fitted != null && { top: '50%' }, fitted != null && fitted < 140 && { top: '65%', width: 32, height: 32, marginTop: -16 }, direction === 'previous' ? { left: 10 } : { right: 10 }]}
     >
       <Feather name={direction === 'previous' ? 'chevron-left' : 'chevron-right'} size={18} color={HOST_D3.ink} />
     </Pressable>
@@ -80,8 +88,10 @@ export function DeckPhotoArrow({ direction, onPress }: { direction: 'previous' |
 }
 
 export function DeckViewFullProfile({ testID, label = 'View full profile', inset = false }: { testID?: string; label?: string; inset?: boolean }) {
+  const deckFit = useDeckFit();
+  const compact = deckFit?.compact ?? 0;
   return (
-    <View style={[st.viewFullProfileRow, inset && { paddingHorizontal: 16 }]} testID={testID}>
+    <View style={[st.viewFullProfileRow, inset && { paddingHorizontal: 16 }, deckFit?.desktop ? (compact >= 2 ? { height: 34 } : null) : [deckFit && { height: 34 }, compact >= 1 && { height: 30 }, compact >= 3 && { height: 24 }]]} testID={testID}>
       <Text style={st.viewFullProfileText}>{label}</Text>
       <Feather name="chevron-right" size={18} color="#C62F28" />
     </View>
@@ -193,34 +203,42 @@ export function DeckActionRow({
   const gap = showSuper ? mix(compact.gap, regular.gap) : mix(compact.threeButtonGap, regular.threeButtonGap);
   const size = Math.round(mix(compact.circle, regular.circle));
   const iconSize = progress === 1 ? regular.icon : compact.icon;
+  const actionFit = useDeckFit();
+  const hideActionLabels = !!actionFit && actionFit.viewportHeight < 667;
   const column = { width: size, alignItems: 'center' as const, gap: 6 };
   const target = { width: size, height: size, alignItems: 'center' as const, justifyContent: 'center' as const };
   const circle = { width: size, height: size, borderRadius: size / 2 };
   const superUnavailable = superState === 'unavailable';
   const superSent = superState === 'sent';
   const undoDisabled = !canUndo || busy;
+  const toastAnchor = useDeckToastAnchor(buttonSize === DECK_PROFILE_BUTTON_SIZE);
+  const { fit: deckFit, ref: deckRef } = useDeckFitPart('actions', toastAnchor.ref);
 
   return (
-    <View style={[st.actionsRow, { columnGap: gap }, style]} testID={rowTestID}
+    <View ref={deckFit ? deckRef : toastAnchor.ref} collapsable={false} onLayout={deckFit?.schedule}
+      {...(deckFit && Platform.OS === 'web' ? ({ dataSet: { deckActions: 'true' } } as any) : {})}
+      style={[st.actionsRow, { columnGap: gap }, deckFit?.desktop ? (deckFit.compact >= 2 ? { marginTop: 8 } : null) : deckFit ? { marginTop: deckFit.compact >= 3 ? 4 : 8 } : null, style,
+      deckFit && deckFit.compact >= 3 ? { marginTop: 4 } : null, !!toastAnchor.toast ? { zIndex: 40 } : null]} testID={rowTestID}
 >
+      {toastAnchor.toast}
       <View style={column}>
         <Pressable onPress={onPass} disabled={disabled || busy} accessibilityRole="button"
           accessibilityLabel={accessibilityLabels?.pass ?? (name ? 'Pass on ' + name : 'Pass')} testID={testIDPrefix + '-pass-btn'}
           {...controlAttr} style={target}>
           <View style={[st.passCircle, circle]}><Feather name="x" size={iconSize} color="#111111" /></View>
         </Pressable>
-        <Text style={st.actionLabel}>Pass</Text>
+        <Text style={[st.actionLabel, hideActionLabels && st.hiddenActionLabel, hideActionLabels && st.hiddenActionLabel]}>Pass</Text>
       </View>
 
       <View style={column}>
         <Pressable onPress={() => { if (!undoDisabled) onUndo(); }} disabled={undoDisabled} accessibilityRole="button"
           accessibilityLabel={accessibilityLabels?.undo ?? "Undo"} accessibilityState={{ disabled: undoDisabled }} aria-disabled={undoDisabled}
           testID={testIDPrefix + '-undo-btn'} {...controlAttr} style={target}>
-          <View style={[st.undoCircle, circle, !canUndo && st.disabledCircle]}>
-            <Feather name="rotate-ccw" size={iconSize} color={canUndo ? '#111111' : '#9AA0A6'} />
+          <View style={[st.undoCircle, circle, undoDisabled && st.disabledCircle]}>
+            <Feather name="rotate-ccw" size={iconSize} color={undoDisabled ? '#9AA0A6' : '#111111'} />
           </View>
         </Pressable>
-        <Text style={[st.actionLabel, !canUndo && { color: '#9AA0A6' }]} numberOfLines={1}>Undo</Text>
+        <Text style={[st.actionLabel, hideActionLabels && st.hiddenActionLabel, undoDisabled && { color: '#9AA0A6' }]} numberOfLines={1}>Undo</Text>
       </View>
 
       {showSuper ? (
@@ -235,7 +253,7 @@ export function DeckActionRow({
                 : <Feather name="star" size={iconSize} color={superUnavailable ? '#9AA0A6' : '#C62F28'} />}
             </View>
           </Pressable>
-          <Text style={[st.actionLabel, st.middleLabel, superUnavailable && { color: '#9AA0A6' }]} numberOfLines={1}>
+          <Text style={[st.actionLabel, hideActionLabels && st.hiddenActionLabel, st.middleLabel, superUnavailable && { color: '#9AA0A6' }]} numberOfLines={1}>
             {superSent ? 'Super sent' : 'Super'}
           </Text>
         </View>
@@ -247,7 +265,7 @@ export function DeckActionRow({
           {...controlAttr} style={target}>
           <View style={[st.likeCircle, circle]}><Feather name="heart" size={iconSize} color="#111111" /></View>
         </Pressable>
-        <Text style={st.actionLabel} numberOfLines={1}>Like</Text>
+        <Text style={[st.actionLabel, hideActionLabels && st.hiddenActionLabel, hideActionLabels && st.hiddenActionLabel]} numberOfLines={1}>Like</Text>
       </View>
     </View>
   );
@@ -365,6 +383,7 @@ const st = StyleSheet.create({
   carouselArrow: { position: 'absolute', top: '50%', marginTop: -22, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
   viewFullProfileText: { fontFamily: Platform.OS === 'web' ? "'Inter', system-ui, sans-serif" : 'Inter', fontSize: 14, fontWeight: '600', color: '#C62F28' },
   viewFullProfileRow: { width: '100%', height: 44, borderTopWidth: 1, borderTopColor: HOST_D3.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  hiddenActionLabel: { display: 'none' },
   actionsRow: { alignSelf: 'stretch', width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', marginTop: 16 },
   outerCol: { width: 64, alignItems: 'center', gap: 6 },
   middleCol: { width: 52, alignItems: 'center', gap: 6 },
@@ -377,3 +396,4 @@ const st = StyleSheet.create({
   actionLabel: { maxWidth: 72, textAlign: 'center', fontFamily: Platform.OS === 'web' ? "'Inter', system-ui, sans-serif" : 'Inter', fontSize: 14, lineHeight: 20, fontWeight: '500', color: '#111111' },
   middleLabel: { width: 80, textAlign: 'center' },
 });
+
