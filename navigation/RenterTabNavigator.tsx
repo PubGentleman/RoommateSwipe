@@ -30,6 +30,7 @@ import { FeatureErrorBoundary } from '../components/FeatureErrorBoundary';
 import { WebNavBar } from '../components/WebNavBar';
 import { WebSidebar, SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '../components/WebSidebar';
 import { MarketplaceTopBar, MARKETPLACE_TOPBAR_HEIGHT } from '../components/web/SidebarPanel';
+import { useDiscoverPlacesChrome } from '../components/web/DiscoverPlacesLayout';
 import { TabSidebarProvider } from '../components/web/sidebarHost';
 import { useIsDesktop, useIsWideDesktop } from '../components/WebLayout';
 
@@ -453,6 +454,7 @@ const MemoCustomTabBar = React.memo(CustomTabBar);
 
 export const RenterTabNavigator = () => {
   const { user } = useAuth();
+  const placesChrome = useDiscoverPlacesChrome();
   const isDesktop = useIsDesktop();
   const isWideDesktop = useIsWideDesktop();
   const { width } = useWindowDimensions();
@@ -494,8 +496,8 @@ export const RenterTabNavigator = () => {
   const sceneStyle = useMemo(
     // Pass 20: desktop renter tabs (incl. signed-in home /Explore/ExploreMain) now show the D3 marketplace top bar,
     // so scenes start below it, exactly like WebPage content on /explore.
-    () => (isDesktop ? { marginLeft: sidebarW, paddingTop: MARKETPLACE_TOPBAR_HEIGHT } : undefined),
-    [isDesktop, sidebarW]
+    () => (isDesktop ? { marginLeft: sidebarW, paddingTop: placesChrome ? 0 : MARKETPLACE_TOPBAR_HEIGHT } : undefined),
+    [isDesktop, sidebarW, placesChrome]
   );
 
   return (

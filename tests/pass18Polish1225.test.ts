@@ -38,8 +38,11 @@ describe('Pass 18 polish batch', () => {
   it('5. Explore, Groups, MyGroup, and OpenGroups handle 390px narrow viewports without right-edge clipping', () => {
     const explore = read('screens/web/WebExploreScreen.tsx');
     expect(explore).toContain('const isNarrow = width < 520;');
-    expect(explore).toContain("flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap'");
-    expect(explore).toContain('minWidth: 0, height: 40');
+    // DES-66: desktop search lives in the shared 64px header row (flex pill, minWidth 0).
+    expect(explore).toContain('<DiscoverHeaderRow');
+    const layout = read('components/web/DiscoverPlacesLayout.tsx');
+    expect(layout).toContain('flex: 1, minWidth: 0, height: 44, borderRadius: 999');
+    expect(layout).toContain('flexShrink: 0');
     expect(explore).toContain('flexShrink: 0');
 
     const groups = read('screens/web/WebGroupsScreen.tsx');

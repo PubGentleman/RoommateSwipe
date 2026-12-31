@@ -158,14 +158,12 @@ describe('Fix 2: presence reload throttle', () => {
 describe('Fix 3: Discover/Explore card grid', () => {
   it('sort header is wrapped in a full-width row outside the card flow', () => {
     const e = read('screens/web/WebExploreScreen.tsx');
-    const open = e.indexOf('testID="explore-sort-header"');
-    const bar = e.indexOf('<SortedByFitBar');
-    const opts = e.indexOf('testID="explore-sort-options"');
+    // DES-66: the sort controls are one Sort dropdown in the combined filter + sort row, above the layout and card grid.
+    const open = e.indexOf('<DiscoverFilterSortRow');
     const cards = e.indexOf("loadState === 'ready' && displayListings.map");
     expect(open).toBeGreaterThan(-1);
-    expect(open).toBeLessThan(bar);
-    expect(bar).toBeLessThan(opts);
-    expect(opts).toBeLessThan(cards);
+    expect(open).toBeLessThan(cards);
+    expect(e).not.toContain('testID="explore-sort-options"');
     expect(e).toContain("sortHeader: { width: '100%', flexBasis: '100%' as any }");
   });
 
@@ -189,7 +187,7 @@ describe('Fix 4: signed-in renter home desktop top bar', () => {
   it('renter tab navigator renders the shared MarketplaceTopBar on desktop and pads scenes below it', () => {
     const nav = read('navigation/RenterTabNavigator.tsx');
     expect(nav).toContain('{isDesktop ? <MarketplaceTopBar /> : null}');
-    expect(nav).toContain('paddingTop: MARKETPLACE_TOPBAR_HEIGHT');
+    expect(nav).toContain('paddingTop: placesChrome ? 0 : MARKETPLACE_TOPBAR_HEIGHT');
     const sb = read('components/web/SidebarPanel.tsx');
     expect(sb).toContain('export function MarketplaceTopBar(');
     expect(sb).toContain('<MarketplaceTopBar activeKey={props.activeKey} />');
@@ -217,7 +215,8 @@ describe('Fix 5: role gating and polish', () => {
   it('narrow Explore search uses the short "Search NYC" placeholder and a full-width input', () => {
     const e = read('screens/web/WebExploreScreen.tsx');
     expect(e).toContain('placeholder={PLACES_SEARCH_PLACEHOLDER}');
-    expect(e).toContain('isNarrow && s.inputNarrow');
+    // DES-66: below 1280 the header search uses the short placeholder.
+    expect(read('components/web/DiscoverPlacesLayout.tsx')).toContain("width >= 1280 ? PLACES_SEARCH_PLACEHOLDER : 'Search NYC'");
   });
 
   it('onboarding says Group apartment shortlisting', () => {

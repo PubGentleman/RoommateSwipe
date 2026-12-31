@@ -84,7 +84,24 @@ export function cardSubwayLines(l: SpotlightListing): string[] {
   return [...new Set(listingStations(l, 4).flatMap((s) => s.lines))];
 }
 
-function A1Carousel({ photos, desktop, onOpen, label, height }: { photos: string[]; desktop: boolean; onOpen: () => void; label: string; height?: number }) {
+const DISCOVER_CARD_CSS = [
+  '@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {',
+  '[data-discover-card="true"] [data-testid="carousel-prev"], [data-discover-card="true"] [data-testid="carousel-next"] { opacity: 0 !important; pointer-events: none !important; }',
+  ['[data-discover-card="true"]:hover', '[data-discover-card="true"]:has(:focus-visible)']
+    .flatMap((s) => [s + ' [data-testid="carousel-prev"]', s + ' [data-testid="carousel-next"]']).join(', ')
+    + ' { opacity: 1 !important; pointer-events: auto !important; }',
+  '}',
+].join('\n');
+function ensureDiscoverCardStyles() {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  if (document.getElementById('discover-card-carousel-css')) return;
+  const el = document.createElement('style');
+  el.id = 'discover-card-carousel-css';
+  el.textContent = DISCOVER_CARD_CSS;
+  document.head.appendChild(el);
+}
+
+function A1Carousel({ photos, desktop, onOpen, label, height, discover = false }: { photos: string[]; desktop: boolean; onOpen: () => void; label: string; height?: number; discover?: boolean }) {
   const [index, setIndex] = useState(0);
   const [w, setW] = useState(0);
   const key = photos.join('|');
@@ -102,13 +119,13 @@ function A1Carousel({ photos, desktop, onOpen, label, height }: { photos: string
           style={StyleSheet.absoluteFill}>
           {photos.map((u, k) => (
             <Pressable key={k} onPress={onOpen} style={{ width: w, height: h }} accessibilityRole="button" accessibilityLabel={label}>
-              {Math.abs(k - i) <= 1 ? <ListingPhoto uri={u} style={st.fill} /> : null}
+              {Math.abs(k - i) <= 1 ? <ListingPhoto uri={u} style={st.fill} discoverPlaceholder={discover} /> : null}
             </Pressable>
           ))}
         </ScrollView>
       ) : (
         <Pressable onPress={onOpen} style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={label}>
-          <ListingPhoto uri={photos[i]} style={st.fill} />
+          <ListingPhoto uri={photos[i]} style={st.fill} discoverPlaceholder={discover} />
         </Pressable>
       )}
       {n > 1 ? (
@@ -149,16 +166,20 @@ export interface A1ApartmentCardProps {
   /** Contextual extras only (fit-sort reason, group shortlist). */
   extra?: React.ReactNode;
   photoHeight?: number;
+  /** Web Discover: hover/focus carousel arrows and Designer photo placeholder. */
+  discover?: boolean;
   /** When set (signed-in renter), the Copy link action opens share options (Copy link / Share to group). Layout unchanged. */
   onCopyLink?: (listing: { id: string; title?: string | null; rent?: number | null; neighborhood?: string | null; city?: string | null }) => void;
 }
 
-export function A1ApartmentCard({ data: d, desktop = false, isDark = false, saved, onOpen, onSave, onPrimary, primaryLabel, primaryDone, style, testID, saveTestID, primaryTestID, extra, photoHeight, onCopyLink }: A1ApartmentCardProps) {
+export function A1ApartmentCard({ data: d, desktop = false, isDark = false, saved, onOpen, onSave, onPrimary, primaryLabel, primaryDone, style, testID, saveTestID, primaryTestID, extra, photoHeight, onCopyLink, discover = false }: A1ApartmentCardProps) {
   const P = apartmentDetailD3(isDark);
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
   const [w, setW] = useState(0);
   const timer = useRef<any>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const discoverWeb = discover && Platform.OS === 'web';
+  useEffect(() => { if (discoverWeb) ensureDiscoverCardStyles(); }, [discoverWeb]);
   const photos = normalizeCardPhotos(d.photos, d.photo ?? undefined);
   const per = formatPerPersonSplit({ monthlyRent: d.rent, bedroomsNum: d.bedrooms, roomType: d.roomType, roomTypeRaw: d.roomTypeRaw, listingType: d.listingType, perRoomPrice: d.perRoomPrice });
   const promo = cardConcession({ rent: d.rent, amenities: d.amenities, description: d.description, noFee: d.noFee, brokerFee: d.brokerFee });
@@ -182,8 +203,8 @@ export function A1ApartmentCard({ data: d, desktop = false, isDark = false, save
   const beds = d.bedrooms;
   return (
     <View style={[st.outer, { backgroundColor: P.card }, style]} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} testID={testID || 'apartment-card'}>
-      <View style={[st.inner, { borderColor: isDark ? P.border : '#E5E7EB' }]} testID="apartment-card">
-        <A1Carousel photos={photos} desktop={desktop} onOpen={onOpen} label={label} height={photoHeight} />
+      <View style={[st.inner, { borderColor: isDark ? P.border : '#E5E7EB' }]} testID="apartment-card" {...(discoverWeb ? ({ dataSet: { discoverCard: 'true' } } as any) : {})}>
+        <A1Carousel photos={photos} desktop={desktop} onOpen={onOpen} label={label} height={photoHeight} discover={discoverWeb} />
         <Pressable onPress={onOpen} style={[st.body, compact && { paddingHorizontal: 14 }, tight && { paddingHorizontal: 12 }, mini && { paddingHorizontal: 10, paddingVertical: 10 }]} accessibilityRole="button" accessibilityLabel={label + ', ' + (d.priceLabel || money(d.rent) + '/mo')}>
           <View style={[st.line1, compact && { columnGap: 8 }]} testID="card-line-price">
             <Text style={[st.price, { color: P.ink }, mini && { fontSize: 18, lineHeight: 23 }]} testID={d.perRoomPrice ? 'card-rooms-from-' + d.id : 'card-price'}>
