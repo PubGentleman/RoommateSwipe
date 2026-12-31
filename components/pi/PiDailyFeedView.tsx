@@ -242,6 +242,14 @@ export default function PiDailyFeedView() {
   }, [uid]);
 
   useEffect(() => { load(); }, [load]);
+  const piFocusedOnce = useRef(false);
+  useEffect(() => {
+    const unsub = navigation?.addListener?.('focus', () => {
+      if (!piFocusedOnce.current) { piFocusedOnce.current = true; return; }
+      void load();
+    });
+    return () => { try { unsub?.(); } catch { /* ignore */ } };
+  }, [navigation, load]);
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
 
   const visibleCards = useMemo(() => (data?.cards ?? []).filter((c) => !dismissed.includes(c.kind) && !(soloWhole && c.kind === 'rent_split_proposal')), [data, dismissed, soloWhole]);
@@ -309,6 +317,17 @@ export default function PiDailyFeedView() {
   };
 
   const openPreferences = () => setLearningOpen(true);
+
+  const openPiRootRoute = (name: string, params?: any) => {
+    let root = navigation;
+    while (root?.getParent?.()) root = root.getParent();
+    const target = root?.getState?.()?.routeNames?.includes(name) ? root : navigation;
+    target.navigate(name, params);
+  };
+  const openMoveDetails = () => {
+    if (Platform.OS === 'web') openPiRootRoute('WebProfileQuestionnaire', { section: 'move' });
+    else openPiRootRoute('Main', { screen: 'Profile', params: { screen: 'ProfileQuestionnaire', params: { missingSteps: ['moveBasics'] } } });
+  };
 
   const openExplore = (sortByFit = false) => {
     const params = sortByFit ? { piSortByFit: true } : undefined;
@@ -569,7 +588,12 @@ export default function PiDailyFeedView() {
               </View>
             ) : null}
             {!loading && !error && !topPick ? (
-              <Text style={s.secondary} testID="pi-no-picks">No active picks for you right now. Check back later or browse Places.</Text>
+              <View style={{ gap: 4 }} testID="pi-no-picks">
+                <Text style={s.secondary}>Set your move details and Pi will pick a place for you each day.</Text>
+                <Pressable onPress={openMoveDetails} style={{ alignSelf: 'flex-start' }} accessibilityRole="link" accessibilityLabel="Set move details" testID="pi-set-move-details">
+                  <Text style={[BODY, { color: '#C62F28', fontWeight: '600', fontSize: 14, lineHeight: 20 }]}>Set move details</Text>
+                </Pressable>
+              </View>
             ) : null}
 
               </>
@@ -597,11 +621,11 @@ export default function PiDailyFeedView() {
 
             {turns.length > 0 || asking ? (
               <View style={{ gap: 14 }} testID="pi-qa-thread">                  {turns.map((t) => t.role === 'user' ? (
-                    <View key={t.id} style={[s.bubble, s.bubbleUser]}><Text style={s.body}>{t.text}</Text></View>
+                    <View key={t.id} style={[s.bubble, s.bubbleUser]} testID="pi-user-question"><Text style={[s.body, { color: '#111111' }]}>{t.text}</Text></View>
                   ) : (
-                    <View key={t.id} style={{ gap: 8 }}>
-                      <View style={[d3Card, { flexDirection: 'row', gap: 10, alignItems: 'flex-start' }]}>
-                        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><PiD3Mark /></View>
+                    <View key={t.id} style={{ gap: 8, alignItems: 'flex-start', width: '100%' }}>
+                      <View style={[d3Card, { flexDirection: 'row', gap: 10, alignItems: 'flex-start', alignSelf: 'flex-start', maxWidth: '92%' }]} testID="pi-answer">
+                        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><SharedPiMark size={14} /></View>
                         {t.draft && !t.hidden ? (
                           <View style={s.draftCard} testID="pi-draft-card">
                             <Text style={s.tagText}>{PI_DRAFT_COPY.feedIntroTag}</Text>
@@ -613,11 +637,11 @@ export default function PiDailyFeedView() {
                             <Text style={s.meta}>{PI_PREFILL_NOTE}</Text>
                           </View>
                         ) : (
-                          <View style={{ flex: 1, minWidth: 0 }}><Text style={[BODY, { fontSize: 15, lineHeight: 22.5, color: '#111111' }]}>{t.text}</Text></View>
+                          <View style={{ flexShrink: 1, minWidth: 0 }}><Text style={[BODY, { fontSize: 15, lineHeight: 22.5, color: '#111111' }]}>{t.text}</Text></View>
                         )}
                       </View>
                       {t.res?.filterDiff?.length && !t.hidden ? (
-                        <View style={[s.draftCard, { marginLeft: 36 }]} testID="pi-filter-card">
+                        <View style={[s.draftCard, { marginLeft: 36, alignSelf: 'stretch' }]} testID="pi-filter-card">
                           <Text style={s.tagText}>Suggested filters · not applied</Text>
                           {t.res.filterDiff.map((f, i) => <Text key={i} style={s.secondary}>{`${f.filter.replace(/_/g, ' ')}: ${f.from ?? '—'} → ${f.to}`}</Text>)}
                           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -631,8 +655,8 @@ export default function PiDailyFeedView() {
                     </View>
                   ))}
                   {asking ? (
-                    <View style={[d3Card, { flexDirection: 'row', gap: 10, alignItems: 'center' }]}>
-                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}><PiD3Mark /></View>
+                    <View style={[d3Card, { flexDirection: 'row', gap: 10, alignItems: 'center', alignSelf: 'flex-start', maxWidth: '92%' }]}>
+                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}><SharedPiMark size={14} /></View>
                       <Text style={s.secondary} accessibilityLiveRegion="polite">Pi is thinking…</Text>
                     </View>
                   ) : null}
@@ -1037,7 +1061,7 @@ const s = StyleSheet.create({
   optIn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 4 },
   undoRow: { minHeight: 44, backgroundColor: PI.surface, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 16, ...CARD_SHADOW },
   bubble: { padding: 10, maxWidth: '92%', borderRadius: 16 },
-  bubbleUser: { alignSelf: 'flex-end', backgroundColor: '#FFE9E6' },
+  bubbleUser: { alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: '#FFF1EF', paddingHorizontal: 14, paddingVertical: 10 },
   bubblePi: { flexShrink: 1, alignSelf: 'flex-start', backgroundColor: PI.surface, ...CARD_SHADOW },
   composer: { backgroundColor: PI.surface, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, maxWidth: '100%', overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16, ...CARD_SHADOW },
   chip: { minHeight: 44, maxWidth: '100%', paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#FF5A4A' },
