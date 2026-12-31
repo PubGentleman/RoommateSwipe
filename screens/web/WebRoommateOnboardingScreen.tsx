@@ -1,3 +1,4 @@
+import { nextAfterLifestyle } from '../../utils/renterOnboardingFlow';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { D3B2, D3OnboardingProgress } from '../../components/d3/batch2Tokens';
 import { isWholeRenterProfile } from '../../utils/wholeApartment';
@@ -185,7 +186,7 @@ export default function WebRoommateOnboardingScreen() {
       } catch { /* non-blocking */ }
       await draft.clear();
       notify('Roommate preferences saved.');
-      nav.navigate('WebExplore' as any);
+      nav.navigate((user?.onboardingStep === 'profile' ? nextAfterLifestyle() : 'WebExplore') as any);
     } catch (e: any) {
       notify(e?.message || 'Could not save');
     }

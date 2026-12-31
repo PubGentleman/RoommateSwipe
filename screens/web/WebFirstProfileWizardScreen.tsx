@@ -13,6 +13,7 @@ import { navigationRef } from '../../navigation/navigationRef';
 import { navigateWhenReady } from '../../utils/navigateWhenReady';
 import { readPendingRedirect, savePendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
 import { nextStepAfterProfile } from '../../utils/onboardingGate';
+import { nextAfterProfileWizard } from '../../utils/renterOnboardingFlow';
 import { namePartsFromStored, cleanNamePart, joinNameParts } from '../../utils/signupValidation';
 import { useCommuteDraft } from '../../components/TransitInputs';
 import { resetMyTransitCache } from '../../hooks/useMyTransit';
@@ -268,11 +269,11 @@ export default function WebFirstProfileWizardScreen() {
         savePendingRedirect(pendingBefore!);
       }
       await refreshAuthUser();
-      await completeOnboardingStep(nextStepAfterProfile(user));
       if (pendingCode) {
+        await completeOnboardingStep(nextStepAfterProfile(user));
         await navigateWhenReady(navigationRef as any, 'WebAcceptGroupInvite', { params: { code: pendingCode } });
-      } else if (target === 'boost' && !isPendingGroupInviteRedirect(readPendingRedirect())) {
-        const ok = await navigateWhenReady(navigationRef as any, boostRouteFor(searchType));
+      } else if (!isPendingGroupInviteRedirect(readPendingRedirect())) {
+        const ok = await navigateWhenReady(navigationRef as any, nextAfterProfileWizard(searchType));
         if (!ok) notify('Your profile is saved.');
       }
     } catch (e: any) {

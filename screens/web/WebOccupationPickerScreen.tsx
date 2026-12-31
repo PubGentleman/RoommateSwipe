@@ -1,3 +1,4 @@
+import { nextAfterOccupation } from '../../utils/renterOnboardingFlow';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -62,6 +63,7 @@ export default function WebOccupationPickerScreen() {
 
   const goBack = () => {
     try {
+      if (user?.onboardingStep === 'profile') { navigation.navigate(nextAfterOccupation() as any); return; }
       if (navigation.canGoBack()) navigation.goBack();
       else navigation.navigate('WebProfile' as any);
     } catch { /* no-op */ }
