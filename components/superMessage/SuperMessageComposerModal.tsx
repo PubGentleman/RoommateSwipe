@@ -1,3 +1,4 @@
+import { SUPER_EXPLAINER } from '../../constants/boostVsSuperCopy';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -213,6 +214,7 @@ export function SuperMessageComposerModal({
           <Feather name="x" size={20} color={INK} />
         </Pressable>
       </View>
+      <Text testID="super-confirm-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', marginTop: 4, marginBottom: 8 }}>{SUPER_EXPLAINER}</Text>
       <Text style={st.plainText}>{SUPER_MESSAGE_COPY.dailyLimitReset}</Text>
       <Text style={[st.plainText, { marginTop: 8 }]}>{SUPER_MESSAGE_COPY.dailyLimitBody}</Text>
       {!charging ? (
@@ -234,6 +236,7 @@ export function SuperMessageComposerModal({
           <Feather name="x" size={20} color={INK} />
         </Pressable>
       </View>
+      <Text testID="super-confirm-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', marginTop: 4, marginBottom: 8 }}>{SUPER_EXPLAINER}</Text>
       <Text style={st.plainText}>{SUPER_MESSAGE_COPY.outOfCreditsBody}</Text>
       <Text style={[st.plainText, { marginTop: 8 }]}>{SUPER_MESSAGE_COPY.noGuaranteeLine}</Text>
       <View style={st.rowBtns}>
@@ -352,6 +355,7 @@ export function SuperMessageComposerModal({
           <Feather name="x" size={20} color={INK} />
         </Pressable>
       </View>
+      <Text testID="super-confirm-explainer" style={{ fontSize: 14, lineHeight: 20, color: '#4B5563', marginTop: 4, marginBottom: 8 }}>{SUPER_EXPLAINER}</Text>
 
       <View style={st.recipientRow}>
         {recipientAvatar ? (
