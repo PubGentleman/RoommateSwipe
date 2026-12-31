@@ -168,8 +168,10 @@ describe('roommate swipe chrome', () => {
 
   it('native roommates strip keeps Filters and drops the neighborhood, budget and move-in chips', () => {
     const native = read('screens/renter/RoommatesScreen.tsx');
-    expect(native).toContain('chips={[]}');
-    expect(native).toContain('onOpenFilters={() => setShowFilterSheet(true)}');
+    expect(native).not.toContain('<NativeDiscoverFilterStrip');
+    expect(native).toContain('<RenterGroupsCompactHeader');
+    expect(native).toContain('{renderCompactRoommatesHeader()}');
+    expect(native).toContain('setShowFilterSheet(true)');
     expect(native).not.toContain("{ key: 'neighborhood', label: 'Neighborhood', onPress: () => setShowFilterSheet(true) }");
   });
 });
