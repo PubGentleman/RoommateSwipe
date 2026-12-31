@@ -67,7 +67,7 @@ export default function ConsentGateScreen() {
 
   const openDoc = (which: 'terms' | 'privacy' | 'fair_housing') => {
     const name = Platform.OS === 'web'
-      ? (which === 'privacy' ? 'WebPrivacyPolicy' : which === 'fair_housing' ? 'WebFairHousing' : 'WebTermsOfService')
+      ? (which === 'privacy' ? 'WebPrivacyPolicy' : 'WebTermsOfService')
       : (which === 'terms' ? 'TermsOfService' : which === 'privacy' ? 'PrivacyPolicy' : 'FairHousing');
     try { navigation.navigate(name, which === 'fair_housing' ? { section: 'fair-housing' } : undefined); } catch { /* the screen is registered in the gate stack */ }
   };

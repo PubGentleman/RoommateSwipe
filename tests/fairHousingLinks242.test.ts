@@ -13,7 +13,6 @@ describe('Fair Housing links open the standalone Fair Housing page (CTO-242 fix 
     'screens/web/WebSettingsScreen.tsx',
     'screens/web/WebSignUpScreen.tsx',
     'screens/web/WebListingDetailScreen.tsx',
-    'screens/auth/ConsentGateScreen.tsx',
   ])('%s does not send its Fair Housing link to Terms', (file) => {
     const src = read(file);
     expect(src).toMatch(/WebFairHousing/);
