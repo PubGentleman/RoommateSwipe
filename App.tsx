@@ -579,14 +579,18 @@ function App() {
         const target = hostHighMatchPushTarget(data as any);
         if (target) (navigationRef.current as any)?.navigate(target.name, target.params);
       } else if (data?.type === 'new_group_message' && data?.groupId) {
+        // CTO-248: roommate groups open as 'group-<id>'; listing inquiry groups as 'inquiry_<id>'. The server sends
+        // conversationId; older pushes without it keep opening the inquiry route.
+        const cid = typeof data.conversationId === 'string' && /^(group-|inquiry_)[0-9a-f-]{36}$/i.test(data.conversationId)
+          ? data.conversationId
+          : `inquiry_${data.groupId}`;
         navigationRef.current?.navigate('Main', {
           screen: 'Messages',
           params: {
             screen: 'Chat',
-            params: {
-              conversationId: `inquiry_${data.groupId}`,
-              inquiryGroup: { id: data.groupId },
-            },
+            params: cid.startsWith('group-')
+              ? { conversationId: cid }
+              : { conversationId: cid, inquiryGroup: { id: data.groupId } },
           },
         });
       }

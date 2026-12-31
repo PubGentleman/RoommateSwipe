@@ -8,6 +8,10 @@ interface PushPayload {
   sound?: string;
   badge?: number;
   channelId?: string;
+  /** CTO-248: collapse a burst in one chat into one notification (Android / FCM) */
+  collapseId?: string;
+  /** CTO-248: group notifications from one chat together (iOS) */
+  threadId?: string;
 }
 
 export async function sendPushToUser(
@@ -74,6 +78,8 @@ export async function sendPushToUser(
     sound: payload.sound || 'default',
     badge: payload.badge || 1,
     ...(payload.channelId ? { channelId: payload.channelId } : {}),
+    ...(payload.collapseId ? { collapseId: payload.collapseId } : {}),
+    ...(payload.threadId ? { threadId: payload.threadId } : {}),
   }));
 
   try {

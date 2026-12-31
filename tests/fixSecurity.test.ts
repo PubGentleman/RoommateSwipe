@@ -58,7 +58,8 @@ describe('fix 02: verify-selfie and send-push-notification', () => {
   const push = read('supabase/functions/send-push-notification/index.ts');
   it('push webhook branch requires service key or secret', () => {
     expect(push).toContain('PUSH_WEBHOOK_SECRET');
-    expect(push).toContain('if (!isServer) return json({ error: \'Unauthorized\' }, 401);');
+    // CTO-248: the webhook branch also accepts the DB hook secret (message_push_hook_secret_matches); anything else is 401.
+    expect(push).toContain('if (!hookOk) return json({ error: \'Unauthorized\' }, 401);');
     expect(read(drafts + 'functions/send-push-notification/index.ts')).toBe(push);
   });
   it('client push uses server templates and needs a relationship', () => {
