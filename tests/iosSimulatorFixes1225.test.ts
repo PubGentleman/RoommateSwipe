@@ -183,8 +183,9 @@ describe('7. Pricing renter subtitle', () => {
   it('says paid upgrades are off during beta', () => {
     const src = read('screens/web/marketing/WebPricingScreen.tsx');
     // Dec 27 2026: the single renter card became three renter cards; the beta note now sits under the grid.
-    expect(src).toContain('Paid upgrades are turned off during beta.');
-    expect(src).toContain('sub="Free during beta · Coming soon"');
+    // Redesign Batch 3 lead: "Paid upgrades are off during beta".
+    expect(src).toContain('Paid upgrades are off during beta');
+    expect(src).toContain('<B3Pill label="Free during beta · Coming soon" tone="tint" wrap testID="pricing-beta-plan-pill" />');
     expect(src).not.toContain('sub="Optional paid upgrades are available"');
   });
 });

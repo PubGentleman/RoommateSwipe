@@ -1,244 +1,214 @@
 import React, { useState } from 'react';
+import { useAuth } from '../../../contexts/AuthContext';
+import { isHostSide, resolveAppRole } from '../../../utils/roleAccess';
+import { SUPER_MESSAGE_COPY } from '../../../constants/superMessageCopy';
 import { View, Text, Pressable, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Body, Btn, Card, Grid, FONT_BODY, FONT_DISPLAY } from './_shell';
-import { CheckIcon, XIcon } from '../../../components/ui/LucideIcons';
-import { PhotoBanner } from './_photos';
-import { BADGE_DISCLAIMER } from '../../../constants/verification';
-import { PLANS, RENTER_PAID_PLANS, plansFor, priceLabel, type AccountType, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
-import { SUPER_MESSAGE_PACKS } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
+import { PublicBatch3Shell } from './_publicBatch3Shell';
+import { B3, B3Link, B3Container, B3Display, B3Lead, B3Sub, B3H2, B3H3, B3Pill, B3Button, B3Card, B3Grid, useB3Width } from './_batch3';
+import { FONT_BODY, FONT_DISPLAY } from './_shell';
+import { PLANS, plansFor, RENTER_PAID_PLANS, type PlanDef, type RenterPaidPlanDef } from '../../../supabase/functions/_shared/pricing.ts';
+import { weeklyAllowanceForPlan, RENTER_SUPER_MESSAGE_PLANS, HOST_SUPER_MESSAGE_PLANS, SUPER_MESSAGE_DAILY_LIMIT } from '../../../supabase/functions/_shared/superMessageCatalog.ts';
+import { BETA_MODE } from '../../../constants/betaConfig';
+import { RENTER_PLAN_LIMITS } from '../../../constants/renterPlanLimits';
 
-type PlanFeat = { txt: string; ok: boolean };
+/**
+ * /pricing — Redesign Batch 3 (P03). Layout and styling from BATCH-3-SPEC.md.
+ * Plan names, prices, bullets and limits come from the approved code data, not the mock:
+ *  - prices/limits: supabase/functions/_shared/pricing.ts (PLANS, RENTER_PAID_PLANS)
+ *  - Super message weekly allowances: supabase/functions/_shared/superMessageCatalog.ts
+ * BETA_MODE stays on: paid plans are shown as "Coming soon" with an informational
+ * "Available at launch" button. Nothing here starts a purchase.
+ */
 
-function PlanCard({ title, sub, price, period, accent, features, ctaLabel, ctaVariant, popular, onCta, footnote }: {
-  title: string; sub: string; price: string; period?: string;
-  accent: string; features: PlanFeat[]; ctaLabel: string;
-  ctaVariant: 'primary' | 'secondary' | 'outline'; popular?: boolean; onCta?: () => void; footnote?: string;
-}) {
-  return (
-    <View style={{ position: 'relative' as any, flexGrow: 1 }}>
-      {popular ? (
-        <View style={{ position: 'absolute' as any, top: -14, left: 20, backgroundColor: M.primaryLight, borderWidth: 1, borderColor: M.primary, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, zIndex: 2 }}>
-          <Text style={[{ color: M.primaryText, fontSize: 14, fontWeight: '700' }, FONT_BODY]}>Most popular</Text>
-        </View>
-      ) : null}
-      <Card style={[{ flexGrow: 1 }, popular ? { borderColor: M.primary, borderWidth: 2 } : null]}>
-        <H3>{title}</H3>
-        <Text style={[{ color: M.ink2, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 14 }, FONT_BODY]}>{sub}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: footnote ? 4 : 18, flexWrap: 'wrap' }}>
-          <Text style={[{ fontSize: 32, fontWeight: '800', color: accent }, FONT_DISPLAY]}>{price}</Text>
-          {period ? <Text style={[{ color: M.ink3, fontSize: 14 }, FONT_BODY]}>{period}</Text> : null}
-        </View>
-        {footnote ? <Text style={[{ fontSize: 14, color: M.success, fontWeight: '600', marginBottom: 16 }, FONT_BODY]}>{footnote}</Text> : null}
-        <Btn label={ctaLabel} variant={ctaVariant} style={{ width: '100%', marginBottom: 20 }} onPress={onCta} />
-        <View style={{ borderTopWidth: 1, borderTopColor: M.line, paddingTop: 16, gap: 10 }}>
-          {features.map((f, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-              <View style={{ marginTop: 2 }}>{f.ok ? <CheckIcon size={16} color={M.success} /> : <XIcon size={16} color={M.ink3} />}</View>
-              <Text style={[{ flex: 1, fontSize: 14, lineHeight: 20, color: f.ok ? M.ink2 : M.ink3 }, FONT_BODY]}>{f.txt}</Text>
-            </View>
-          ))}
-        </View>
-      </Card>
-    </View>
-  );
-}
-
-// Prices and allowances come from the single source of truth (supabase/functions/_shared/pricing.ts).
-// Legal / pricing (Dec 2 2026): free to start for renters and hosts; renter upgrades coming, not for sale yet; flat plans; no per-match/per-lease/placement fees; no "verified badge" perk.
 const usd = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
 const plural = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
+const superWeek = (n: number) => `${plural(n, 'Super message', 'Super messages')}/week`;
 
-// Renter cards (Errol, Dec 27 2026 5:27 AM ET). Paid-plan values come from RENTER_PAID_PLANS and the
-// Super message allowances/packs from renterMonetization.ts so the cards can't drift from the source of truth.
-const RENTER_FREE_FEATURES: PlanFeat[] = [
-  { txt: 'Browse listings', ok: true },
-  { txt: '"I\'m Interested" and host messaging included', ok: true },
-  { txt: 'Blurred Roommates preview', ok: true },
-  { txt: 'Join unlimited roommate groups', ok: true },
-  { txt: `${PLANS.renter_free.aiChatPerDay} Pi AI messages/day`, ok: true },
-  { txt: 'Up to 5 free Super messages/day during beta', ok: true },
+const renterSuper = (id: string) => RENTER_SUPER_MESSAGE_PLANS.find((p) => p.id === id)?.weekly ?? 0;
+const hostSuper = (id: string) => HOST_SUPER_MESSAGE_PLANS.find((p) => p.id === id)?.weekly ?? 0;
+
+const FREE_RENTER = RENTER_PLAN_LIMITS.free;
+
+// Free renter bullets come from constants/renterPlanLimits.ts (raw tier, not the beta entitlement override).
+const RENTER_FREE_FEATURES: string[] = [
+  FREE_RENTER.dailySwipes === -1 ? 'Unlimited roommate swipes' : plural(FREE_RENTER.dailySwipes, 'roommate swipe', 'roommate swipes') + '/day',
+  FREE_RENTER.maxGroups === -1 ? 'Unlimited created roommate groups' : 'Create ' + plural(FREE_RENTER.maxGroups, 'roommate group', 'roommate groups'),
+  FREE_RENTER.piMessagesPerDay + ' Pi AI messages/day',
+  ...(FREE_RENTER.savedSearchLimit > 0 ? [plural(FREE_RENTER.savedSearchLimit, 'saved search', 'saved searches')] : []),
+  ...(FREE_RENTER.hasApartmentPreferences ? ['Apartment preferences'] : []),
+  ...(renterSuper('free') > 0 ? [superWeek(renterSuper('free'))] : []),
+  'Up to ' + SUPER_MESSAGE_DAILY_LIMIT + ' free Super messages/day during beta',
 ];
 
-function paidRenterFeatures(d: RenterPaidPlanDef, superInterests: number): PlanFeat[] {
-  const out: PlanFeat[] = [];
-  if (d.dailyRoommateSwipes === -1) out.push({ txt: d.undoLastSwipe ? 'Unlimited roommate swipes & Undo' : 'Unlimited roommate swipes', ok: true });
+// Paid renter bullets, same rules as the live page (paidRenterFeatures), minus "See who liked you" (unconfirmed).
+function paidRenterFeatures(d: RenterPaidPlanDef, weeklySuper: number): string[] {
+  const out: string[] = [];
+  if (d.dailyRoommateSwipes === -1) out.push(d.undoLastSwipe ? 'Unlimited roommate swipes & Undo' : 'Unlimited roommate swipes');
   else {
-    out.push({ txt: `${d.dailyRoommateSwipes} roommate swipes/day`, ok: true });
-    if (d.undoLastSwipe) out.push({ txt: 'Undo last swipe', ok: true });
+    out.push(`${d.dailyRoommateSwipes} roommate swipes/day`);
+    if (d.undoLastSwipe) out.push('Undo last swipe');
   }
-  if (d.seeWhoLiked) out.push({ txt: 'See who liked you', ok: true });
-  out.push({ txt: 'Unlimited matches & 1:1 roommate chats', ok: true });
-  out.push({
-    txt: d.activeRoommateGroups === -1 ? 'Unlimited created roommate groups'
-      : `Create ${plural(d.activeRoommateGroups, 'roommate group', 'roommate groups')}`,
-    ok: true,
-  });
-  out.push({ txt: `${d.piPerDay} Pi AI messages/day with ${d.piInsight === 'full' ? 'full insights' : 'highlights'}`, ok: true });
-  if (d.priority) out.push({ txt: 'Priority deck placement', ok: true });
-  if (d.freeBoostsPerMonth > 0) out.push({ txt: `${d.freeBoostsPerMonth} free ${d.freeBoostHours}h profile boost/mo`, ok: true });
-  out.push({ txt: d.filters === 'advanced' ? (d.readReceipts ? 'Advanced filters & read receipts' : 'Advanced filters') : (d.readReceipts ? 'Basic filters & read receipts' : 'Basic filters'), ok: true });
-  out.push({ txt: `${plural(superInterests, 'Super message', 'Super messages')}/week (planned)`, ok: true });
+  out.push(d.activeRoommateGroups === -1 ? 'Unlimited created roommate groups' : `Create ${plural(d.activeRoommateGroups, 'roommate group', 'roommate groups')}`);
+  out.push(`${d.piPerDay} Pi AI messages/day with ${d.piInsight === 'full' ? 'full insights' : 'highlights'}`);
+  if (d.compatibilityBreakdown) out.push('Compatibility breakdown');
+  if (d.priority) out.push('Priority deck placement');
+  if (d.freeBoostsPerMonth > 0) out.push(`${d.freeBoostsPerMonth} free ${d.freeBoostHours}h profile boost/mo`);
+  out.push(d.filters === 'advanced' ? (d.readReceipts ? 'Advanced filters & read receipts' : 'Advanced filters') : (d.readReceipts ? 'Basic filters & read receipts' : 'Basic filters'));
+  out.push(superWeek(weeklySuper));
   return out;
 }
 
 const n = (v: number, one: string, many: string) => (v === -1 ? `Unlimited ${many}` : `${v} ${v === 1 ? one : many}`);
-function planFeatures(d: PlanDef): PlanFeat[] {
-  const out: PlanFeat[] = [];
-  if (d.accountType !== 'renter') {
-    out.push({ txt: n(d.listings, 'active listing', 'active listings'), ok: true });
-    if (d.claimsPerMonth !== 0) out.push({ txt: `${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`, ok: true });
-    if (d.seats > 1 || d.seats === -1) out.push({ txt: n(d.seats, 'seat', 'seats'), ok: true });
-  }
+// Host bullets, same rules as the live page (planFeatures) plus the weekly Super allowance.
+function hostFeatures(d: PlanDef, weeklySuper: number): string[] {
+  const out: string[] = [n(d.listings, 'active listing', 'active listings')];
+  // Business already lists its monthly claims in features ('40 claims a month (fair use)').
+  if (d.claimsPerMonth !== 0 && !(d.id === 'host_business' && d.features.some((f) => f.includes('claims a month')))) out.push(`${d.claimsPerMonth === -1 ? 'Unlimited' : d.claimsPerMonth} group request${d.claimsPerMonth === 1 ? '' : 's'} a month`);
+  if (d.seats > 1 || d.seats === -1) out.push(n(d.seats, 'seat', 'seats'));
   for (const f of d.features) {
-    // The listing count is already stated above; skip the duplicate "N listings" line.
-    if (d.accountType !== 'renter' && /^(\d+|unlimited) listings?$/i.test(f.trim())) continue;
-    out.push({ txt: f, ok: true });
+    if (/^(\d+|unlimited) listings?$/i.test(f.trim())) continue;
+    out.push(f);
   }
+  out.push(superWeek(weeklySuper));
   return out;
 }
 
-function PlanGroup({ title, lead, type, annual, onCta }: { title: string; lead: string; type: AccountType; annual: boolean; onCta: () => void }) {
-  const defs = plansFor(type);
+function FeatureList({ items, size = 15 }: { items: string[]; size?: number }) {
   return (
-    <Section bg={M.bg}>
-      <View style={{ alignItems: 'center', marginBottom: 32 }}>
-        <H2 style={{ textAlign: 'center' }}>{title}</H2>
-        <Lead style={{ marginTop: 10, textAlign: 'center' }}>{lead}</Lead>
-      </View>
-      <Grid cols={Math.min(defs.length, 4) as any}>
-        {defs.map((d) => {
-          const cycle = annual && d.monthlyCents ? 'annual' : 'monthly';
-          const label = d.monthlyCents === 0 ? '$0' : priceLabel(d, cycle);
-          const [amount, suffix] = label.split('/');
-          return (
-            <PlanCard
-              key={d.id}
-              title={d.label}
-              sub={d.contractOnly ? 'Custom contract' : d.monthlyCents === 0 ? 'Free core access' : 'Free during beta · Coming soon'}
-              price={d.contractOnly ? 'Contact us' : amount}
-              period={!d.contractOnly && suffix ? '/' + suffix : undefined}
-              accent={M.ink}
-              features={planFeatures(d)}
-              ctaLabel={d.contractOnly ? 'Contact us' : d.monthlyCents === 0 ? 'Sign up free' : 'Join free beta'}
-              ctaVariant={d.monthlyCents === 0 ? 'outline' : 'primary'}
-              onCta={onCta}
-            />
-          );
-        })}
-      </Grid>
-    </Section>
+    <View style={{ gap: 8 }}>
+      {items.map((t, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+          <Text style={[{ fontSize: size, lineHeight: 22, fontWeight: '800', color: B3.ink }, FONT_BODY]}>✓</Text>
+          <Text style={[{ flex: 1, fontSize: size, lineHeight: 22, color: B3.ink }, FONT_BODY]}>{t}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
-// Agents and companies are on legal hold: parked "Coming soon" cards, no prices and no signup CTA.
-const PARKED = [
-  { title: 'Licensed agents', body: 'Plans for licensed real estate agents are not open yet.' },
-  { title: 'Management companies', body: 'Plans for brokerages and property management companies are not open yet.' },
-];
+function Price({ amount, period }: { amount: string; period?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' }}>
+      <Text style={[{ fontSize: 32, fontWeight: '800', color: B3.ink, letterSpacing: -0.8 }, FONT_DISPLAY]}>{amount}</Text>
+      {period ? <Text style={[{ fontSize: 14, color: B3.ink2, marginLeft: 4 }, FONT_BODY]}>{period}</Text> : null}
+    </View>
+  );
+}
 
-function CycleOption({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function SegButton({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      testID={testID}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
       onPress={onPress}
-      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 28, borderRadius: 999, backgroundColor: selected ? M.primary : 'transparent' }}
+      style={{ height: 40, paddingHorizontal: 20, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? B3.surface : 'transparent', ...(on && Platform.OS === 'web' ? ({ boxShadow: '0 1px 3px rgba(17,17,17,0.08)' } as any) : {}), ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
     >
-      <Text style={[{ fontSize: 15, fontWeight: '700', color: M.ink }, FONT_BODY]}>{label}</Text>
+      <Text style={[{ fontSize: 15, fontWeight: '700', color: on ? B3.ink : B3.ink2 }, FONT_BODY]}>{label}</Text>
     </Pressable>
   );
 }
 
-export default function WebPricingScreen() {
+type HostPricingContext = {
+  accountType: 'host' | 'agent' | 'company';
+  currentPlanId: string | null;
+};
+export type { HostPricingContext };
+
+export default function WebPricingScreen({ initialTab = 'renters', hostContext }: { initialTab?: 'renters' | 'hosts'; hostContext?: HostPricingContext } = {}) {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
-  const go = (k: string) => { try { navigation.navigate(k); } catch {} };
-  const [annual, setAnnual] = useState(false);
+  const { mobile } = useB3Width();
+  const { user } = useAuth();
+  const signedInHost = !!user && isHostSide(resolveAppRole(user as any));
+  const defaultTab: 'renters' | 'hosts' = hostContext || initialTab === 'hosts' || signedInHost ? 'hosts' : 'renters';
+  const [selectedTab, setTab] = useState<'renters' | 'hosts' | null>(null);
+  const tab = selectedTab ?? defaultTab;
+  const go = (k: string) => { try { navigation.navigate(k); } catch { /* no-op */ } };
+
+  const plus = RENTER_PAID_PLANS.renter_plus;
+  const elite = RENTER_PAID_PLANS.renter_elite;
+  const hosts: { d: PlanDef; superId: string }[] = [
+    { d: PLANS.host_free, superId: 'host-free' },
+    { d: PLANS.host_starter, superId: 'starter' },
+    { d: PLANS.host_pro, superId: 'pro' },
+    { d: PLANS.host_business, superId: 'business' },
+  ];
+  let visibleHosts = hosts;
+  if (hostContext && hostContext.accountType !== 'host') {
+    visibleHosts = plansFor(hostContext.accountType).map((d) => ({ d, superId: '' }));
+  }
+  const hostTitle = hostContext?.accountType === 'agent' ? 'Agent plans' : hostContext?.accountType === 'company' ? 'Company plans' : 'Host plans';
+  const paidComingSoon = BETA_MODE; // plans visible, nothing charged
 
   return (
-    <MarketingShell active="WebPricing">
-      <Section bg={M.bg2} pad={60}>
-        <View style={{ alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Eyebrow>Pricing</Eyebrow>
-            <View testID="pricing-beta-pill" style={{ backgroundColor: M.amber, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-              <Text style={[{ fontSize: 14, fontWeight: '700', color: M.ink }, FONT_BODY]}>Coming soon · Free during beta</Text>
-            </View>
+    <PublicBatch3Shell active="WebPricing">
+      <B3Container>
+        <View style={{ gap: 14, alignItems: 'flex-start' }}>
+          <B3Pill label="Paid plans coming soon" tone="tint" testID="pricing-beta-pill" />
+          <B3Display>Simple pricing for NYC renters and hosts.</B3Display>
+          <Text testID="pricing-beta-notice" style={[{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: B3.ink }, FONT_BODY]}>{SUPER_MESSAGE_COPY.betaLabel}</Text>
+          <B3Lead>Free to start for hosts and renters. Paid upgrades are off during beta — every core browse, match, and direct messaging tool is open today.</B3Lead>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: B3.segBg, borderRadius: 12, padding: 4, gap: 4 }}>
+            <SegButton label="Renters" testID="pricing-tab-renters" on={tab === 'renters'} onPress={() => setTab('renters')} />
+            <SegButton label="Hosts" testID="pricing-tab-hosts" on={tab === 'hosts'} onPress={() => setTab('hosts')} />
           </View>
-          <H1 style={{ marginTop: 14, marginBottom: 16, textAlign: 'center' }}>Free to start for hosts and renters.</H1>
-          <Lead style={{ maxWidth: 680, textAlign: 'center' }}>
-            Paid subscriptions, boosts, and Super message packs are turned off during beta. When enabled, plans are flat monthly fees. Nothing is priced per match, per renter, per lease, or per placement.
-          </Lead>
-          <View style={{ flexDirection: 'row', backgroundColor: M.bg, borderWidth: 1, borderColor: M.line, borderRadius: 999, padding: 4, gap: 4, marginTop: 28 }}>
-            <CycleOption label="Monthly" selected={!annual} onPress={() => setAnnual(false)} />
-            <CycleOption label="Annual" selected={annual} onPress={() => setAnnual(true)} />
-          </View>
-          <Text style={[{ color: M.ink3, fontSize: 14, marginTop: 12, textAlign: 'center' }, FONT_BODY]}>Annual plans: 2 months free (10 × monthly)</Text>
         </View>
-      </Section>
 
-      <Section bg={M.bg2} style={{ paddingTop: 0 }}>
-        <View style={{ alignItems: 'center', marginBottom: 36 }}>
-          <H2>Renters</H2>
-        </View>
-        <Grid cols={3}>
-          <PlanCard title="Renter Free" sub="Free core access" price="$0" accent={M.ink}
-            features={RENTER_FREE_FEATURES} ctaLabel="Sign up free" ctaVariant="outline" onCta={() => go('WebSignUp')} />
-          <PlanCard title={RENTER_PAID_PLANS.renter_plus.label} sub="Free during beta · Coming soon"
-            price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)} period="/mo" accent={M.ink}
-            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_plus, 3)}
-            ctaLabel="Join free beta" ctaVariant="primary" popular onCta={() => go('WebSignUp')} />
-          <PlanCard title={RENTER_PAID_PLANS.renter_elite.label} sub="Free during beta · Coming soon"
-            price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)} period="/mo" accent={M.ink}
-            features={paidRenterFeatures(RENTER_PAID_PLANS.renter_elite, 7)}
-            ctaLabel="Join free beta" ctaVariant="outline" onCta={() => go('WebSignUp')} />
-        </Grid>
-        <Text style={[{ fontSize: 14, lineHeight: 20, color: M.ink3, textAlign: 'center', marginTop: 20 }, FONT_BODY]}>
-          Paid upgrades are turned off during beta. Super message packs: {SUPER_MESSAGE_PACKS.map((p) => p.credits + ' for ' + p.priceLabel).join(' or ')} · Free during beta · Coming soon
-        </Text>
-      </Section>
-
-      <PlanGroup title="Hosts & landlords" lead="For people who own or manage the property they list." type="host" annual={annual} onCta={() => go('WebSignUp')} />
-      <Section bg={M.bg2}>
-        <View style={{ alignItems: 'center', marginBottom: 28 }}>
-          <H2 style={{ textAlign: 'center' }}>Agents & companies</H2>
-          <Lead style={{ marginTop: 10, textAlign: 'center' }}>Not active during beta.</Lead>
-        </View>
-        <View testID="pricing-parked-plans" style={{ maxWidth: 760, width: '100%', marginHorizontal: 'auto' as any }}>
-          <Grid cols={2}>
-            {PARKED.map((x) => (
-              <Card key={x.title}>
-                <View style={{ alignSelf: 'flex-start', backgroundColor: M.amberTint, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 12 }}>
-                  <Text style={[{ fontSize: 14, fontWeight: '700', color: M.amberText }, FONT_BODY]}>Coming soon</Text>
+        {tab === 'renters' ? (<View testID="pricing-renters-view">
+          <B3Grid cols={3}>
+            <B3Card style={{ flexGrow: 1 }} testID="pricing-renter-free">
+              <B3Pill label="Active today" tone="coral" />
+              <B3H3>Renter {FREE_RENTER.label}</B3H3>
+              <Price amount={FREE_RENTER.price} period="/ mo" />
+              <FeatureList items={RENTER_FREE_FEATURES} />
+              <View style={{ marginTop: 'auto' as any }}>
+                <B3Button label="Get started free" full onPress={() => go('WebSignUp')} href="/signup" />
+              </View>
+            </B3Card>
+            {[plus, elite].map((d) => (
+              <B3Card key={d.id} style={d.id === 'renter_plus' ? { flexGrow: 1, borderWidth: 2, borderColor: B3.ink } : { flexGrow: 1 }} testID={`pricing-${d.id}`}>
+                <B3Pill label="Free during beta · Coming soon" tone="tint" wrap testID="pricing-beta-plan-pill" />
+                <B3H3>{d.label}</B3H3>
+                <Price amount={usd(d.monthlyCents)} period="/ mo" />
+                <FeatureList items={paidRenterFeatures(d, renterSuper(d.tier))} />
+                <View style={{ marginTop: 'auto' as any }}>
+                  <B3Button label={paidComingSoon ? 'Available at launch' : 'Available at launch'} variant="outline" full disabled />
                 </View>
-                <H3 style={{ marginBottom: 8 }}>{x.title}</H3>
-                <Body>{x.body}</Body>
-              </Card>
+              </B3Card>
             ))}
-          </Grid>
-        </View>
-      </Section>
+          </B3Grid>
+        </View>) : null}
 
-      <Section bg={M.bg} pad={40}>
-        <Text style={[{ fontSize: 14, lineHeight: 21, color: M.ink3, textAlign: 'center', maxWidth: 720, marginHorizontal: 'auto' as any }, FONT_BODY]}>
-          Optional extras (listing boosts, fixed-price top-ups) are priced separately and are never tied to a match, lease or rental. Prices shown are for the preview and may change. No plan includes a "verified" badge: ID checks are optional and identity only. {BADGE_DISCLAIMER}
-        </Text>
-      </Section>
-
-      <Section bg={M.bg} pad={60} style={{ paddingTop: 8 }}>
-        <View style={{ marginBottom: 40 }}>
-          <PhotoBanner photo="cabs" height={260} mobileHeight={190} />
-        </View>
-        <View style={{ alignItems: 'center' }}>
-          <H2 style={{ marginBottom: 12, textAlign: 'center' }}>Questions About Pricing?</H2>
-          <Lead style={{ marginBottom: 32, textAlign: 'center' }}>Check out our FAQ or contact our team</Lead>
-          <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Btn label="View FAQ" variant="outline" onPress={() => go('WebFAQ')} />
-            <Btn label="Contact Us" onPress={() => go('WebContact')} />
-          </View>
-        </View>
-      </Section>
-    </MarketingShell>
+        {tab === 'hosts' ? (<View testID="pricing-hosts-view">
+          <B3Card testID="pricing-host-plans" style={{ gap: 14 }}>
+            <B3H2>{hostTitle}</B3H2>
+            {hostContext ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
+                {/* TODO(Batch 8): point this to Settings › Plans & billing › Manage subscription (S17). */}
+                <B3Link label="Manage subscription" href="/profile/subscription" onPress={() => go('WebManageSubscription')} testID="pricing-manage-subscription" />
+              </View>
+            ) : null}
+            <B3Sub>Free to start for hosts and renters. Paid host tiers launch after beta.</B3Sub>
+            <B3Grid cols={visibleHosts.length === 3 ? 3 : 4} gap={16}>
+              {visibleHosts.map(({ d, superId }) => {
+                const free = !d.monthlyCents && !d.contractOnly;
+                const current = hostContext?.currentPlanId === d.id;
+                const weekly = superId ? hostSuper(superId) : weeklyAllowanceForPlan(d.accountType, d.id);
+                return (
+                  <View key={d.id} testID={`pricing-${d.id}`} style={{ flexGrow: 1, backgroundColor: B3.canvas, borderRadius: 16, borderWidth: 1, borderColor: B3.line, padding: mobile ? 18 : 24, gap: 10 }}>
+                    {current ? <B3Pill label="Current plan" tone="coral" testID="pricing-current-plan" /> : !free ? <B3Pill label="Free during beta · Coming soon" tone="tint" wrap testID="pricing-beta-plan-pill" /> : null}
+                    <B3H3>{d.label}</B3H3>
+                    {d.contractOnly ? <Price amount="Custom" /> : <Price amount={usd(d.monthlyCents ?? 0)} period={free ? undefined : '/mo'} />}
+                    <FeatureList items={hostFeatures(d, weekly)} size={14} />
+                  </View>
+                );
+              })}
+            </B3Grid>
+          </B3Card>
+        </View>) : null}
+      </B3Container>
+    </PublicBatch3Shell>
   );
 }

@@ -1,80 +1,49 @@
 import React from 'react';
 import { View, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Feather } from '../../../components/VectorIcons';
-import { MarketingShell, M, Section, Eyebrow, H1, H2, H3, Lead, Body, Card, Grid, Row, IconCircle, CTABanner } from './_shell';
-import { MarketingPhoto, PhotoBanner } from './_photos';
-import { CityAreasLink } from './_cityAreasLink';
+import { PublicBatch3Shell } from './_publicBatch3Shell';
+import { B3, B3_PHOTOS, B3Container, B3Display, B3Lead, B3Sub, B3H1, B3H3, B3Pill, B3Button, B3Card, B3Grid, B3Hero, B3CoralBand } from './_batch3';
 
+/** /about — Redesign Batch 3 (P04). The old sign-up band at the bottom is removed. */
 const VALUES = [
-  { icon: 'shield' as const, title: 'Trust', body: 'We tell you what we checked and what we did not. ID checks confirm identity only, and you decide who you meet.' },
-  { icon: 'users' as const, title: 'Community', body: "Rhome isn't just an app—it's a community of people supporting each other to find their home and their people." },
-  { icon: 'zap' as const, title: 'Simplicity', body: "We obsess over making complex things simple. If it's not easy, we redesign it." },
+  { n: '01', title: 'Transparency', body: 'We show what was checked and what was not. Optional ID checks confirm identity only, and you always choose who you message and meet.' },
+  { n: '02', title: 'Community', body: 'Match on budget, move-in timing, NYC neighborhoods, and daily habits — or team up into a group before messaging hosts.' },
+  { n: '03', title: 'Simplicity', body: 'Clear monthly rent, MTA commute context, and direct host messaging in one calm workspace.' },
 ];
 
 export default function WebAboutScreen() {
   if (Platform.OS !== 'web') return null;
   const navigation = useNavigation<any>();
-  const go = (k: string) => { try { navigation.navigate(k); } catch {} };
+  const go = (k: string) => { try { navigation.navigate(k); } catch { /* no-op */ } };
 
   return (
-    <MarketingShell active="WebAbout">
-      <Section bg={M.bg2} pad={60}>
-        <View style={{ alignItems: 'center' }}>
-          <Eyebrow center>Our Story</Eyebrow>
-          <H1 style={{ marginTop: 12, marginBottom: 16, textAlign: 'center' }}>About Rhome</H1>
-          <Lead style={{ maxWidth: 600, textAlign: 'center' }}>We're on a mission to make finding roommates and homes as easy and enjoyable as it should be.</Lead>
-        </View>
-      </Section>
+    <PublicBatch3Shell active="WebAbout">
+      <B3Container>
+        <B3Hero photo={B3_PHOTOS.livingRoom} testID="about-hero">
+          <B3Pill label="NYC only · 18+" tone="coral" />
+          <B3Display color="#FFFFFF">Finding a home in New York shouldn't feel like a second job.</B3Display>
+          <B3Lead color="rgba(255,255,255,0.92)" style={{ maxWidth: 620 }}>Rhome is a NYC roommate and housing tech platform — built so renters and hosts connect directly, with no broker fees.</B3Lead>
+        </B3Hero>
 
-      {/* Mission */}
-      <Section bg={M.bg}>
-        <Row>
-          <View style={{ flex: 1, gap: 20 }}>
-            <H2>Our Mission</H2>
-            <Body>Finding a place to live is one of life's biggest decisions, but it doesn't have to be stressful. At Rhome, we believe everyone deserves an easy, fun way to find compatible roommates and the home that's right for them.</Body>
-            <Body>We're building a platform that puts control in your hands, connects you with genuine people who share your values, and makes the entire process transparent and collaborative.</Body>
-            <Body>Whether you're a recent grad, a young professional, or just looking for your next move, Rhome is here to help you find your people and your home.</Body>
-            <CityAreasLink />
-          </View>
-          <View style={{ flex: 1 }}>
-            <MarketingPhoto photo="neighborhood" aspect={4 / 3} caption testID="about-nyc-photo" />
-          </View>
-        </Row>
-      </Section>
-
-      {/* Founding: founder story and team to be written by Errol (TBD). The previous story, team and impact numbers were placeholders and are removed. */}
-      <Section bg={M.bg2}>
-        <H2 style={{ textAlign: 'center', marginBottom: 24 }}>Where we are</H2>
-        <Card style={{ maxWidth: 800, width: '100%', marginHorizontal: 'auto' as any, padding: 24 }}>
-          <Body>Rhome is in early preview. We're building roommate matching and group apartment search, and we'd love your feedback.</Body>
-        </Card>
-        <PhotoBanner photo="sofa" height={360} mobileHeight={240} style={{ marginTop: 32 }} />
-      </Section>
-
-      {/* Values */}
-      <Section bg={M.bg2} style={{ paddingTop: 8 }}>
-        <View style={{ alignItems: 'center', marginBottom: 32 }}>
-          <H2>Our Values</H2>
-          <Lead style={{ marginTop: 12 }}>What we stand for</Lead>
-        </View>
-        <Grid cols={3}>
+        <B3Grid cols={3}>
           {VALUES.map((v) => (
-            <Card key={v.title}>
-              <View style={{ marginBottom: 16 }}><IconCircle><Feather name={v.icon} size={20} color={M.primaryText} /></IconCircle></View>
-              <H3 style={{ marginBottom: 10 }}>{v.title}</H3>
-              <Body>{v.body}</Body>
-            </Card>
+            <B3Card key={v.n} style={{ flexGrow: 1 }}>
+              <B3Pill label={v.n} tone="tint" />
+              <B3H3>{v.title}</B3H3>
+              <B3Sub>{v.body}</B3Sub>
+            </B3Card>
           ))}
-        </Grid>
-      </Section>
+        </B3Grid>
 
-      <CTABanner
-        title="Ready to Join Our Community?"
-        sub="Rhome is in private beta. Join the waitlist for the apps."
-        ctaLabel="Join the Waitlist"
-        onPress={() => go('WebDownload')}
-      />
-    </MarketingShell>
+        <B3CoralBand testID="about-cta-band">
+          <B3H1 level={2}>Ready to explore NYC rooms and roommates?</B3H1>
+          <B3Lead color={B3.ink} style={{ maxWidth: 560 }}>Free to start for hosts and renters. Browse open listings across all five boroughs right now.</B3Lead>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
+            <B3Button label="Browse NYC places" variant="dark" href="/discover" onPress={() => go('WebDiscover')} />
+            <B3Button label="Create account" variant="inkOutline" href="/signup" onPress={() => go('WebSignUp')} />
+          </View>
+        </B3CoralBand>
+      </B3Container>
+    </PublicBatch3Shell>
   );
 }

@@ -145,7 +145,7 @@ function ThemedNavigation() {
           if (Platform.OS === 'web') {
             const teamMatch = rawPathname.match(/^\/join-team\/([^/]+)\/?$/i);
             if (teamMatch) normalized = '/team/join/' + teamMatch[1] + query;
-            const joinCodeMatch = rawPathname.match(/^\/join\/([^/]+)\/?$/i);
+            const joinCodeMatch = rawPathname.match(/^\/(?:join|groups\/invite)\/([^/]+)\/?$/i);
             if (joinCodeMatch) {
               const code = decodeURIComponent(joinCodeMatch[1]).trim().toUpperCase();
               normalized = code ? `/groups/accept?code=${encodeURIComponent(code)}` : '/groups/accept';
