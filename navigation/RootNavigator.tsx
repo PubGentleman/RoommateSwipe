@@ -1,3 +1,4 @@
+import { nativeHostOnboardingPending } from '../utils/nativeHostOnboarding';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
@@ -843,6 +844,14 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="FairHousing" component={FairHousingScreen} options={nativeLegalScreenOptions('Fair Housing Disclaimer')} />
           </>
         )}
+      </Stack.Navigator>
+    );
+  }
+
+  if (Platform.OS !== 'web' && user.role === 'host' && (step === 'plan' || step === 'hostType') && nativeHostOnboardingPending(user)) {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="OnboardingHostType" component={HostTypeSelectScreen} />
       </Stack.Navigator>
     );
   }
