@@ -1,3 +1,4 @@
+import PiAutoMatchCard from '../../components/batch8/PiAutoMatchCard';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { GENDER_PREFERENCES_ENABLED } from '../../constants/featureFlags';
 import { RoommateGenderOptIn, genderOptInSavedFields } from '../../components/RoommateGenderOptIn';
@@ -38,12 +39,12 @@ type ScreenNavProp = NativeStackNavigationProp<ProfileStackParamList, 'PiAutoMat
 type AutoMatchStatusType = 'forming' | 'pending_acceptance' | 'partial' | 'ready' | 'invited' | 'claimed' | 'placed' | 'expired' | 'dissolved';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: string }> = {
-  forming: { label: 'Forming', color: '#7A4B00', icon: 'loader' },
-  pending_acceptance: { label: 'Pending', color: '#7A4B00', icon: 'clock' },
-  partial: { label: 'Partial', color: '#7A4B00', icon: 'users' },
+  forming: { label: 'Forming', color: '#5F6368', icon: 'loader' },
+  pending_acceptance: { label: 'Pending', color: '#5F6368', icon: 'clock' },
+  partial: { label: 'Partial', color: '#5F6368', icon: 'users' },
   ready: { label: 'Ready', color: '#166534', icon: 'check-circle' },
   invited: { label: 'Invited', color: '#C62F28', icon: 'send' },
-  claimed: { label: 'Claimed', color: '#7A4B00', icon: 'home' },
+  claimed: { label: 'Claimed', color: '#5F6368', icon: 'home' },
   placed: { label: 'Moved in', color: '#166534', icon: 'award' },
   expired: { label: 'Expired', color: '#4B5563', icon: 'x-circle' },
   dissolved: { label: 'Dissolved', color: '#B91C1C', icon: 'slash' },
@@ -289,19 +290,6 @@ const PiAutoMatchSettingsScreenInner = () => {
         contentContainerStyle={[styles.scrollInner, { paddingBottom: insets.bottom + 40 }]}
         showsVerticalScrollIndicator={false}
       >
-        <LinearGradient
-          colors={['#FFF1EF', '#FFF1EF']}
-          style={styles.heroCard}
-        >
-          <View style={styles.piIconWrapper}>
-            <Text style={styles.piIcon}>π</Text>
-          </View>
-          <ThemedText style={styles.heroTitle}>Pi Auto-Match</ThemedText>
-          <ThemedText style={styles.heroSubtitle}>
-            Let Pi automatically find and group you with compatible roommates based on your profile and preferences.
-          </ThemedText>
-        </LinearGradient>
-
         <View style={[styles.statusIndicator, { backgroundColor: overallStatus.color + '15', borderColor: overallStatus.color + '40' }]}>
           <Feather name={overallStatus.icon as React.ComponentProps<typeof Feather>['name']} size={16} color={overallStatus.color} />
           <Text style={[styles.statusIndicatorText, { color: overallStatus.color }]}>
@@ -312,23 +300,7 @@ const PiAutoMatchSettingsScreenInner = () => {
           ) : null}
         </View>
 
-        <View style={[styles.settingCard, { backgroundColor: theme.card }]}>
-          <View style={styles.settingRow}>
-            <View style={styles.settingInfo}>
-              <ThemedText style={styles.settingLabel}>Enable Auto-Match</ThemedText>
-              <ThemedText style={[styles.settingDesc, { color: theme.textSecondary }]}>
-                Pi will scan for compatible roommates and invite you to groups automatically
-              </ThemedText>
-            </View>
-            <Switch
-              value={enabled}
-              onValueChange={handleToggle}
-              disabled={toggling}
-              trackColor={{ false: '#E4E6EB', true: '#FF5A4A' }}
-              thumbColor={enabled ? palette.white : '#FFFFFF'}
-            />
-          </View>
-        </View>
+        <PiAutoMatchCard enabled={enabled} disabled={toggling} onToggle={handleToggle} roommates={desiredRoommateCount} onRoommates={handleRoommateCountChange} />
 
         <View style={[styles.prefsCard, { backgroundColor: theme.card }]}>
           <View style={styles.prefsHeader}>
@@ -338,22 +310,22 @@ const PiAutoMatchSettingsScreenInner = () => {
 
           <View style={styles.prefSection}>
             <ThemedText style={[styles.prefLabel, { color: theme.textSecondary }]}>
-              Desired Roommates
+              Other group size options
             </ThemedText>
             <View style={styles.optionsRow}>
-              {ROOMMATE_COUNT_OPTIONS.map(opt => (
+              {ROOMMATE_COUNT_OPTIONS.filter(opt => opt.value === 0 || opt.value === 4).map(opt => (
                 <Pressable
                   key={opt.value}
                   style={[
                     styles.optionChip,
-                    { borderColor: desiredRoommateCount === opt.value ? theme.primary : theme.border },
-                    desiredRoommateCount === opt.value ? { backgroundColor: theme.primary + '20' } : null,
+                    { borderColor: desiredRoommateCount === opt.value ? '#111111' : theme.border },
+                    desiredRoommateCount === opt.value ? { backgroundColor: '#111111' } : null,
                   ]}
                   onPress={() => handleRoommateCountChange(opt.value)}
                 >
                   <Text style={[
                     styles.optionChipText,
-                    { color: desiredRoommateCount === opt.value ? theme.primary : theme.textSecondary },
+                    { color: desiredRoommateCount === opt.value ? '#FFFFFF' : theme.textSecondary },
                   ]}>
                     {opt.label}
                   </Text>
@@ -372,14 +344,14 @@ const PiAutoMatchSettingsScreenInner = () => {
                   key={opt.value}
                   style={[
                     styles.optionChip,
-                    { borderColor: desiredBedroomCount === opt.value ? theme.primary : theme.border },
-                    desiredBedroomCount === opt.value ? { backgroundColor: theme.primary + '20' } : null,
+                    { borderColor: desiredBedroomCount === opt.value ? '#111111' : theme.border },
+                    desiredBedroomCount === opt.value ? { backgroundColor: '#111111' } : null,
                   ]}
                   onPress={() => handleBedroomCountChange(opt.value)}
                 >
                   <Text style={[
                     styles.optionChipText,
-                    { color: desiredBedroomCount === opt.value ? theme.primary : theme.textSecondary },
+                    { color: desiredBedroomCount === opt.value ? '#FFFFFF' : theme.textSecondary },
                   ]}>
                     {opt.label}
                   </Text>
@@ -443,7 +415,7 @@ const PiAutoMatchSettingsScreenInner = () => {
           </View>
           {renterPlan === 'free' ? (
             <Pressable
-              style={[styles.upgradeBtn, { backgroundColor: '#FF5A4A' }]}
+              style={[styles.upgradeBtn, { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#111111' }]}
               onPress={() => (navigation as NativeStackNavigationProp<ProfileStackParamList>).navigate('Plans')}
             >
               <Feather name="arrow-up-circle" size={16} color="#111111" />
