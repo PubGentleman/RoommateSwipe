@@ -1,3 +1,4 @@
+import { ThreadMenu, IconButton } from '../messages/MessagesD3';
 import PiHostTopMatch from './PiHostTopMatch';
 import { isHostSide, resolveAppRole } from '../../utils/roleAccess';
 import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
@@ -100,6 +101,7 @@ export default function PiDailyFeedView() {
   const myTransit = useMyTransit();
   const [tab, setTab] = useState<PiTabId>('ask');
   const [learningOpen, setLearningOpen] = useState(false);
+  const [piMenuOpen, setPiMenuOpen] = useState(false);
   const [learningOn, setLearningOn] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
 
@@ -317,6 +319,10 @@ export default function PiDailyFeedView() {
   };
 
   const openPreferences = () => setLearningOpen(true);
+  const openPiSettings = () => {
+    if (Platform.OS === 'web') openPiRootRoute('WebPiAutoMatchSettings');
+    else openPiRootRoute('Main', { screen: 'Profile', params: { screen: 'PiAutoMatchSettings' } });
+  };
 
   const openPiRootRoute = (name: string, params?: any) => {
     let root = navigation;
@@ -567,7 +573,11 @@ export default function PiDailyFeedView() {
                 <Text style={[s.h1, width <= 340 ? { fontSize: 21, lineHeight: 25 } : null]} accessibilityRole="header">Pi daily feed</Text>
                 <Text style={[BODY, { fontSize: 14, lineHeight: 20, color: '#4A4F55' }]}>NYC picks & quick answers</Text>
               </View>
+              <IconButton icon="more-horizontal" label="Pi options" onPress={() => setPiMenuOpen(true)} expanded={piMenuOpen} testID="pi-feed-menu" />
             </View>
+            <ThreadMenu visible={piMenuOpen} onClose={() => setPiMenuOpen(false)} anchorTop={isDesktop ? 132 : 128 + insets.top} items={[{
+              id: 'pi-settings', label: 'Pi settings', icon: 'settings', onPress: openPiSettings,
+            }]} />
 
             {isHost ? <PiHostTopMatch userId={uid} listingContextId={listingContextId} /> : (
               <>
