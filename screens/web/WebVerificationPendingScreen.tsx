@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { useRoute, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { AUTH, WebAuthLayout, AuthIcon, AuthTitle, AuthSub, AuthStrong, AuthButton, AuthHint, AuthLink } from '../../components/auth/AuthD3';
 import { AUTH_FONT_BODY } from '../../theme/authD3';
 import { WebToastHost } from '../../components/WebToastHost';
@@ -8,12 +8,13 @@ import { notify, openUrl } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
+import { getVerificationPendingEmail, setVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
 
 export default function WebVerificationPendingScreen() {
-  const route = useRoute<any>();
   const { user } = useAuth();
   const navigation = useNavigation<any>();
-  const rawEmail: string | undefined = route.params?.email || user?.email;
+  // Email comes from this tab's session storage or the signed-in user, never from the URL.
+  const rawEmail: string | undefined = getVerificationPendingEmail() || user?.email;
   const email = rawEmail || 'your email';
   const [cooldown, setCooldown] = React.useState(0);
   const [sending, setSending] = React.useState(false);
@@ -60,7 +61,7 @@ export default function WebVerificationPendingScreen() {
       setSending(false);
     }
   };
-  const onChangeEmail = () => { try { navigation.navigate('WebSignUp'); } catch { /* no-op */ } };
+  const onChangeEmail = () => { setVerificationPendingEmail(''); try { navigation.navigate('WebSignUp'); } catch { /* no-op */ } };
   const onBackToLogin = () => { try { navigation.navigate('Login'); } catch { /* no-op */ } };
   return (
     <WebAuthLayout onLogin={onBackToLogin} cardTestID="verification-pending-card" overlay={<WebToastHost />}>

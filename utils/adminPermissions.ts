@@ -4,7 +4,7 @@
  */
 
 export type AdminRole = 'super_admin' | 'moderator' | 'support' | 'read_only';
-export type AdminTabKey = 'overview' | 'inbox' | 'moderation' | 'users' | 'listings' | 'controls' | 'products' | 'audit' | 'team';
+export type AdminTabKey = 'overview' | 'inbox' | 'moderation' | 'users' | 'listings' | 'controls' | 'products' | 'audit' | 'team' | 'offers' | 'announcements';
 
 export type AdminActionKey =
   | 'inbox.handle'
@@ -57,6 +57,8 @@ const TAB_ACCESS: Record<AdminTabKey, readonly AdminRole[]> = {
   products: ['super_admin', 'read_only'],
   audit: ['super_admin', 'read_only'],
   team: ['super_admin'],
+  offers: ['super_admin'],
+  announcements: ['super_admin'],
 };
 
 const ACTION_ACCESS: Record<AdminActionKey, readonly AdminRole[]> = {

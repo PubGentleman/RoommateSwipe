@@ -53,7 +53,7 @@ function formatPrice(n?: number): string {
 }
 
 function formatMeta(p: Property): string {
-  const beds = p.bedrooms ? `${p.bedrooms}BR` : null;
+  const beds = p.bedrooms === 0 ? 'Studio' : p.bedrooms ? `${p.bedrooms}BR` : null;
   const baths = p.bathrooms ? `${p.bathrooms}BA` : null;
   const sqft = p.sqft ? `${p.sqft} sqft` : null;
   return [beds, baths, sqft].filter(Boolean).join(' · ');

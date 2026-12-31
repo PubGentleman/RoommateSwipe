@@ -1,17 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { WebAuthLayout, AuthIcon, AuthTitle, AuthSub, AuthStrong, AuthNotice, AuthButton, AuthHint, AuthLink } from '../../components/auth/AuthD3';
 import { WebToastHost } from '../../components/WebToastHost';
 import { notify, openUrl } from './_actions';
 import { supabase } from '../../lib/supabase';
+import { requestWebPasswordReset, isAuthRateLimitError, RESET_RATE_LIMIT_MESSAGE } from '../../utils/webPasswordReset';
+import { clearPasswordResetDone } from '../../utils/webPasswordResetDone';
 import { formatAuthErrorMessage } from '../../utils/authErrorMessage';
 import { getWebEmailRedirectUrl } from '../../utils/authCallbackUrl';
+import { getResetSentEmail, setResetSentEmail } from '../../utils/authRecoveryGuidance';
 
 export default function WebResetEmailSentScreen() {
   const navigation = useNavigation<any>();
-  const route = useRoute<RouteProp<Record<string, { email?: string }>, string>>();
-  const email: string = route.params?.email || 'your email';
+  // Email comes from this tab's session storage (set by the forgot-password screen), never from the URL.
+  const sentEmail = getResetSentEmail();
+  const email: string = sentEmail || 'your email';
   const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
@@ -22,14 +26,15 @@ export default function WebResetEmailSentScreen() {
 
   const onResend = async () => {
     if (cooldown > 0) return;
-    if (!route.params?.email) {
+    if (!sentEmail) {
       notify('Open the forgot-password page to request another link');
       return;
     }
     const redirectTo = getWebEmailRedirectUrl('/auth/new-password');
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
-      if (error) { notify(formatAuthErrorMessage(error, 'Could not resend. Please try again.')); return; }
+      const { error } = await requestWebPasswordReset(supabase.auth, email, redirectTo ? { redirectTo } : undefined);
+      if (error) { notify(isAuthRateLimitError(error) ? RESET_RATE_LIMIT_MESSAGE : formatAuthErrorMessage(error, 'Could not resend. Please try again.')); return; }
+      clearPasswordResetDone();
       notify('If an account exists, a new reset link has been sent.');
       setCooldown(30);
     } catch {
@@ -66,7 +71,7 @@ export default function WebResetEmailSentScreen() {
       />
 
       <AuthHint>Didn't get it? Check your spam folder.</AuthHint>
-      <AuthLink label="Try a different email" underline onPress={() => { try { navigation.navigate('WebForgotPassword'); } catch { onBack(); } }} />
+      <AuthLink label="Try a different email" underline onPress={() => { setResetSentEmail(''); try { navigation.navigate('WebForgotPassword'); } catch { onBack(); } }} />
       <AuthLink label="← Back to login" onPress={onBack} />
     </WebAuthLayout>
   );

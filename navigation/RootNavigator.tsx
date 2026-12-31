@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, getInitialRoute } from '../contexts/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { peekOAuthError } from '../services/socialAuthService';
+import { clearExpiredAuthLinkForSignedInUser, clearPendingExpiredLinkNavigation } from '../utils/authCallbackUrl';
 import { consumePendingRedirect, readPendingRedirect, savePendingRedirect, resolveRedirectTarget, isPendingGroupInviteRedirect, normalizeGroupInvitePath } from '../utils/pendingRedirect';
 import { consumePendingNativeDeepLink, getNativeDeepLinkNavigationArgs, peekPendingNativeDeepLink, subscribePendingNativeDeepLink } from '../utils/nativeDeepLink';
 import { navigationRef } from './navigationRef';
@@ -126,6 +127,10 @@ import WebCreateListingScreen from '../screens/web/WebCreateListingScreen';
 import WebDownloadDataScreen from '../screens/web/WebDownloadDataScreen';
 import WebNotFoundScreen from '../screens/web/WebNotFoundScreen';
 import WebReferralInviteScreen from '../screens/web/WebReferralInviteScreen';
+import WebOfferLinkScreen from '../screens/web/WebOfferLinkScreen';
+import { offerCodeFromUrl, savePendingOfferCode, loadPendingOfferCode, clearPendingOfferCode } from '../utils/offerLink';
+import { redeemOfferLink } from '../services/offerLinkService';
+import WebUnsubscribeScreen from '../screens/web/WebUnsubscribeScreen';
 import WebSignedOutGateScreen from '../screens/web/WebSignedOutGateScreen';
 import { isSignedOutPublicRoute } from './signedOutRoutes';
 import WelcomeHeroScreen from '../screens/welcome/WelcomeHeroScreen';
@@ -181,7 +186,7 @@ import WebPrivacyPolicyScreen from '../screens/web/WebPrivacyPolicyScreen';
 import WebProfileQuestionnaireScreen from '../screens/web/WebProfileQuestionnaireScreen';
 import WebProfileViewsScreen from '../screens/web/WebProfileViewsScreen';
 import WebPropertyReviewsScreen from '../screens/web/WebPropertyReviewsScreen';
-import WebRedeemPromoScreen from '../screens/web/WebRedeemPromoScreen';
+import OfferRedeemRedirectScreen from '../screens/shared/OfferRedeemRedirectScreen';
 import WebRenterProfileDetailScreenImpl from '../screens/web/WebRenterProfileDetailScreen';
 import WebRoommateDetailScreen from '../screens/web/WebRoommateDetailScreen';
 import WebHostPricingScreen from '../screens/web/WebHostPricingScreen';
@@ -231,6 +236,8 @@ export type RootStackParamList = {
   WelcomeHero: undefined;
   NotFound: undefined;
   WebReferralInvite: { code: string } | undefined;
+  WebOfferLink: { code: string } | undefined;
+  WebUnsubscribe: undefined;
   Main: undefined;
   OnboardingProfile: undefined;
   ConsentGate: undefined;
@@ -332,6 +339,15 @@ const RootNavigatorInner = () => {
     }
   }, [user?.id]);
 
+  // CTO-245: keep /offer/:code for a signed-out visitor so it survives sign-up / login.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || user?.id) return;
+    const code = offerCodeFromUrl(`${window.location.pathname || ''}`);
+    if (!code) return;
+    savePendingOfferCode(code);
+    savePendingRedirect(`/offer/${encodeURIComponent(code)}`);
+  }, [user?.id]);
+
   // Preserve /invite/:code, /join-team/:id, and /groups/accept?code=... across login/signup AND every onboarding gate
   // that hides the main authenticated Stack.Navigator. Only consume once the target route is mounted.
   const gateStep = user?.onboardingStep || 'complete';
@@ -369,6 +385,20 @@ const RootNavigatorInner = () => {
       if (tries > 40) clearInterval(t);
     }, 100);
     return () => clearInterval(t);
+  }, [user?.id, waitingOnGate]);
+
+  // CTO-245: native has no offer screen yet (Designer / native batch). Once the user is signed in and past
+  // the onboarding gates, redeem an offer link that was opened while signed out, then clear it.
+  useEffect(() => {
+    if (Platform.OS === 'web' || !user?.id || waitingOnGate) return;
+    let cancelled = false;
+    (async () => {
+      const code = await loadPendingOfferCode();
+      if (!code || cancelled) return;
+      const result = await redeemOfferLink(code);
+      if (result.status !== 'error' && result.status !== 'unauthenticated') clearPendingOfferCode();
+    })();
+    return () => { cancelled = true; };
   }, [user?.id, waitingOnGate]);
 
   // Flush queued native deep links (cold-start getInitialURL and warm-start 'url' events)
@@ -419,6 +449,14 @@ const RootNavigatorInner = () => {
     };
   }, [user?.id, waitingOnGate]);
 
+  // Discard an expired email-link notice once the initial auth load finishes with a signed-in user.
+  const initialExpiredLinkChecked = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || isLoading || initialExpiredLinkChecked.current) return;
+    initialExpiredLinkChecked.current = true;
+    if (user) clearExpiredAuthLinkForSignedInUser();
+  }, [isLoading, user]);
+
   // A social provider sent the visitor back with an error (cancelled, signup off, ...): show it on the login screen.
   useEffect(() => {
     if (Platform.OS !== 'web' || user || !peekOAuthError()) return;
@@ -428,6 +466,7 @@ const RootNavigatorInner = () => {
       if (navigationRef.isReady()) {
         clearInterval(t);
         try { navigationRef.navigate('Login' as never); } catch { /* ignore */ }
+        clearPendingExpiredLinkNavigation();
       } else if (tries > 20) clearInterval(t);
     }, 100);
     return () => clearInterval(t);
@@ -618,6 +657,10 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebAcceptGroupInvite" component={signedOutScreen('WebAcceptGroupInvite', WebAcceptGroupInviteScreen)} />
             {/* bugfix-batch-1222: referral links /invite/:code */}
             <Stack.Screen name="WebReferralInvite" component={WebReferralInviteScreen} />
+            {/* CTO-245: offer links /offer/:code */}
+            <Stack.Screen name="WebOfferLink" component={WebOfferLinkScreen} />
+            {/* CTO-246: /unsubscribe?t=token */}
+            <Stack.Screen name="WebUnsubscribe" component={WebUnsubscribeScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={signedOutScreen('WebBackgroundCheck', WebBackgroundCheckScreen)} />
             <Stack.Screen name="WebBlockedUsers" component={signedOutScreen('WebBlockedUsers', WebBlockedUsersScreen)} />
             <Stack.Screen name="WebBoostManagement" component={signedOutScreen('WebBoostManagement', WebBoostManagementScreen)} />
@@ -697,7 +740,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebPropertyReviews" component={signedOutScreen('WebPropertyReviews', WebPropertyReviewsScreen)} />
             <Stack.Screen name="WebMoveInCheckIn" component={signedOutScreen('WebMoveInCheckIn', WebMoveInCheckInScreen)} />
             <Stack.Screen name="WebMoveInSuccess" component={signedOutScreen('WebMoveInSuccess', WebMoveInSuccessScreen)} />
-            <Stack.Screen name="WebRedeemPromo" component={signedOutScreen('WebRedeemPromo', WebRedeemPromoScreen)} />
+            <Stack.Screen name="WebRedeemPromo" component={signedOutScreen('WebRedeemPromo', OfferRedeemRedirectScreen)} />
             <Stack.Screen name="WebRenterProfileDetail" component={signedOutScreen('WebRenterProfileDetail', WebRenterProfileDetailScreen)} />
             <Stack.Screen name="WebRoommateDetail" component={signedOutScreen('WebRoommateDetail', WebRoommateDetailScreen)} />
             <Stack.Screen name="WebHostPricing" component={signedOutScreen('WebHostPricing', WebHostPricingScreen)} />
@@ -963,6 +1006,10 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebPlaceSeekerOnboarding" component={roleScreen('WebPlaceSeekerOnboarding', WebPlaceSeekerOnboardingScreen)} />
             <Stack.Screen name="WebAcceptGroupInvite" component={WebAcceptGroupInviteScreen} />
             <Stack.Screen name="WebReferralInvite" component={WebReferralInviteScreen} />
+            {/* CTO-245: offer links /offer/:code */}
+            <Stack.Screen name="WebOfferLink" component={WebOfferLinkScreen} />
+            {/* CTO-246: /unsubscribe?t=token */}
+            <Stack.Screen name="WebUnsubscribe" component={WebUnsubscribeScreen} />
             <Stack.Screen name="WebBackgroundCheck" component={WebBackgroundCheckScreen} />
             <Stack.Screen name="WebBlockedUsers" component={WebBlockedUsersScreen} />
             <Stack.Screen name="WebBoostManagement" component={roleScreen('WebBoostManagement', WebBoostManagementScreen)} />
@@ -1040,7 +1087,7 @@ const RootNavigatorInner = () => {
             <Stack.Screen name="WebPropertyReviews" component={WebPropertyReviewsScreen} />
             <Stack.Screen name="WebMoveInCheckIn" component={WebMoveInCheckInScreen} />
             <Stack.Screen name="WebMoveInSuccess" component={WebMoveInSuccessScreen} />
-            <Stack.Screen name="WebRedeemPromo" component={WebRedeemPromoScreen} />
+            <Stack.Screen name="WebRedeemPromo" component={OfferRedeemRedirectScreen} />
             <Stack.Screen name="WebRenterProfileDetail" component={WebRenterProfileDetailScreen} />
             <Stack.Screen name="WebRoommateDetail" component={roleScreen('WebRoommateDetail', WebRoommateDetailScreen)} />
             <Stack.Screen name="WebHostPricing" component={WebHostPricingScreen} />

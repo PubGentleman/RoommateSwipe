@@ -80,7 +80,8 @@ const LIGHT = getRhomeColors('light');
 import { isWholeOrGroupRenterProfile, isGroupSeekerProfile, isWholeUnit, shouldShowGroupFeatures, listingEligibleForGroup } from '../../utils/wholeApartment';
 import { getMyGroups } from '../../services/groupService';
 import { getGroupVotes, setGroupVote, groupShortlistFromTallies, groupShortlistCountLabel } from '../../services/groupFeaturesService';
-import { piPrefillParams, PI_DRAFT_INTRO_PROMPT } from '../../utils/piPrefill';
+import { piPrefillParams, DISCOVER_PI_SHORTCUTS, discoverPiShortcutPrompt, type DiscoverPiShortcutId } from '../../utils/piPrefill';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import { ListingTypeTag } from '../../components/ui/DirectionACard';
 import { CardPhotoCarousel } from '../../components/CardPhotoCarousel';
 import { CardHostRow } from '../../components/CardHostRow';
@@ -896,8 +897,8 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
   };
   const openAi = () => nav.navigate('WebAIAssistant' as any);
   // Pass 19: rail prompts open Pi with the prompt prefilled in the composer (never auto-sent).
-  const openAiWithPrompt = (label: string) => {
-    try { nav.navigate('WebAIAssistant' as any, piPrefillParams(label === 'Draft intro note' ? PI_DRAFT_INTRO_PROMPT : label)); } catch { /* no-op */ }
+  const openAiWithPrompt = (id: DiscoverPiShortcutId) => {
+    try { nav.navigate('WebAIAssistant' as any, piPrefillParams(discoverPiShortcutPrompt(id))); } catch { /* no-op */ }
   };
   const openNotifications = () => nav.navigate('WebNotifications' as any);
   const openProfile = () => nav.navigate('WebProfile' as any);
@@ -1344,9 +1345,10 @@ export default function WebExploreScreen({ embedded = false, hubScope = 'all', i
         <View style={s.marketRail} testID="discover-right-rail">
           <View style={s.railCardAmber}>
             <Text style={s.railTitle}>Pi Daily Feed</Text>
-            {['Compare top 2', 'Estimate rent split', 'Draft intro note'].filter((label) => label !== 'Estimate rent split' || !authUser || shouldShowGroupFeatures(authUser)).map((label) => (
-              <Pressable key={label} onPress={() => openAiWithPrompt(label)} style={[s.railPrompt, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]} accessibilityRole="button">
-                <Text style={[s.railPromptText, { color: '#C62F28' }]}>{label}</Text>
+            {DISCOVER_PI_SHORTCUTS.filter((shortcut) => shortcut.id !== 'rent_split' || !authUser || shouldShowGroupFeatures(authUser)).map((shortcut) => (
+              <Pressable key={shortcut.id} onPress={() => openAiWithPrompt(shortcut.id)} style={[s.railPrompt, { backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: '#FF5A4A' }]} accessibilityRole="button"
+                accessibilityLabel={shortcut.id === 'write_intro' ? PI_DRAFT_COPY.discoverIntroLabel : undefined}>
+                <Text style={[s.railPromptText, { color: '#C62F28' }]}>{shortcut.label}</Text>
               </Pressable>
             ))}
             <Text style={s.railNote}>Pi learning is off by default</Text>

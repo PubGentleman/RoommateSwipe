@@ -27,6 +27,7 @@ export default defineConfig({
   }],
   resolve: {
     alias: {
+      'react-native-svg': path.resolve(__dirname, 'tests/mocks/svg.tsx'),
       'react-native': 'react-native-web',
       '@': path.resolve(__dirname),
       'react-native-reanimated': path.resolve(__dirname, 'tests/mocks/reanimated.tsx'),

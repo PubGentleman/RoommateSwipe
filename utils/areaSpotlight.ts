@@ -221,6 +221,8 @@ export interface AreaSpotlight {
   label: string;
   teaser: string;
   writeup: string;
+  /** True only when the displayed saved write-up differs from the generated one. */
+  editedByHost?: boolean;
   highlights: SpotlightPoi[];
   pois: SpotlightPoi[];
   hostNote: string | null;
@@ -282,6 +284,7 @@ export function buildAreaSpotlight(l: SpotlightListing, places: SpotlightPoi[], 
     label: stored?.neighborhoodLabel?.trim() || hood,
     teaser,
     writeup: customWriteup || sentences.join(' '),
+    editedByHost: !!customWriteup && customWriteup !== cleanSpotlightText(sentences.join(' ')),
     highlights,
     pois,
     hostNote: note || null,

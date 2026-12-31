@@ -109,7 +109,7 @@ describe('Apartment Detail D3 web element parity with live main', () => {
     'Amenities & lease highlights', '<WebWalkScoreRow', 'Neighborhood scores', '<LeaseDetailsCard', '<AreaSpotlightCard',
     'Estimated by subway and walking from your private work location.', 'Reviews ', 'No reviews yet.',
     'Request a tour', 'Inquiry sent · View chat', 'Message host', 'Send another message', 'Message sent · View chat',
-    'variant={canPickRooms ? "outline" : "primary"}', '<Button label="Draft an intro"', 'Add to group shortlist', 'On group shortlist',
+    'variant={canPickRooms ? "outline" : "primary"}', '<Button label={PI_DRAFT_COPY.listingIntro}', 'Add to group shortlist', 'On group shortlist',
     'View on map', 'label="Report this listing"', 'Share listing', 'Hosted by', 'safeInitials(hostProfile?.name',
     'liveInHostAgeForListing(', 'View profile', 'average', 'First room available ', 'Available ',
     '<ApartmentInquirySheet', '<ApplicationDraftSheet', '<RoomInterestSheet', '<ReportBlockSheet', 'type="listing"',
@@ -151,7 +151,7 @@ describe('Apartment Detail D3 native iOS + Android', () => {
     expect(nd).toContain('paddingBottom: Math.max(insets.bottom + 10, 14)');
     expect(nd).toContain('apt-detail-native-dock-save');
     expect(nd).toContain('apt-detail-native-dock-super');
-    for (const s of ['Pending Response', 'Accepted — Chat Now', 'Passed', 'Send group inquiry', 'accessibilityLabel="Draft an intro"', '>Draft an intro</Text>']) expect(nd, s).toContain(s);
+    for (const s of ['Pending Response', 'Accepted — Chat Now', 'Passed', 'Send group inquiry', 'accessibilityLabel={PI_DRAFT_COPY.listingIntro}', '>{PI_DRAFT_COPY.listingIntro}</Text>']) expect(nd, s).toContain(s);
   });
   it('splits Android elevation onto wrappers without overflow hidden', () => {
     const styles = native.slice(native.indexOf('const aptD3Styles = StyleSheet.create({'));

@@ -1,6 +1,8 @@
+import SignupMarketingOptIns, { signupSmsPhoneProblem } from '../../components/announcements/SignupMarketingOptIns';
 import { InviteCodeField } from '../../components/boost/InviteCodeField';
 import React from 'react';
-import { isExistingSignupError, setAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
+import { isExistingSignupError, setAuthEmailPrefill, setVerificationPendingEmail } from '../../utils/authRecoveryGuidance';
+import { ExistingAccountNotice } from '../../components/auth/ExistingAccountNotice';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -90,6 +92,10 @@ export default function WebSignUpScreen() {
     const problem = validateSignup({ firstName, lastName, email, password, birthday });
     setFormError(null);
     setExistingAccount(false);
+    {
+      const smsProblem = signupSmsPhoneProblem();
+      if (smsProblem) { setFormError(smsProblem); return; }
+    }
     if (problem) {
       // Name problems are shown inline under each name box; show other problems inline (no browser alert).
       if (!fieldErrors.firstName && !fieldErrors.lastName) setFormError(problem);
@@ -106,7 +112,8 @@ export default function WebSignUpScreen() {
       const last = cleanNamePart(lastName);
       const result = await register(email.trim(), password, joinNameParts(first, last), userRole as any, hostType as any, undefined, first, last, birthday.trim());
       if (result?.needsEmailConfirmation) {
-        try { navigation.navigate('WebVerificationPending' as any, { email: result.email }); } catch { /* no-op */ }
+        try { setVerificationPendingEmail(result.email);
+        navigation.navigate('WebVerificationPending' as any); } catch { /* no-op */ }
         return;
       }
       if (role === 'host') {
@@ -233,12 +240,13 @@ export default function WebSignUpScreen() {
               </View>
               {/* CTO-66: optional invite code, prefilled from ?ref= or the invite link. Never blocks Create account. */}
               <InviteCodeField initial={typeof route?.params?.ref === 'string' ? route.params.ref : null} />
+              <SignupMarketingOptIns />
             </WebSignupForm>
 
             <Text role="heading" aria-level={2} style={s.h3}>What are you looking for?</Text>
             <Text style={[s.sub, { marginBottom: 16 }]}>Pick one to get started</Text>
 
-            <View style={s.roleGrid}>
+            <View style={[s.roleGrid, formError && existingAccount ? { marginBottom: 0 } : null]}>
               {ROLES.filter((r) => isHostTypeSelectable(r.key)).map((r) => {
                 const sel = role === r.key;
                 return (
@@ -261,19 +269,14 @@ export default function WebSignUpScreen() {
               })}
             </View>
 
-            {formError ? (
+            {formError && existingAccount ? (
+              <ExistingAccountNotice
+                onLogIn={() => goToExistingAccount('Login')}
+                onResetPassword={() => goToExistingAccount('WebForgotPassword')}
+              />
+            ) : formError ? (
               <View accessibilityRole="alert" style={{ marginBottom: 12, padding: 10, borderRadius: 8, backgroundColor: 'rgba(239,68,68,0.10)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}>
                 <Text style={{ color: '#DC2626', fontSize: 14, fontWeight: '600' }}>{formError}</Text>
-                {existingAccount ? (
-                  <View testID="signup-existing-account-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 10 }}>
-                    <Pressable accessibilityRole="link" onPress={() => goToExistingAccount('Login')}>
-                      <Text style={{ color: AA.primaryText, fontSize: 14, fontWeight: '700' }}>Log in</Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="link" onPress={() => goToExistingAccount('WebForgotPassword')}>
-                      <Text style={{ color: AA.primaryText, fontSize: 14, fontWeight: '700' }}>Reset password</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
               </View>
             ) : null}
             <Btn label={busy ? 'Creating…' : 'Continue'} full onPress={onContinue} />
@@ -284,7 +287,7 @@ export default function WebSignUpScreen() {
               {' '}and{' '}
               <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebPrivacyPolicy' as any); } catch { /* no-op */ } }}>Privacy Policy</Text>
               {', and acknowledge our '}
-              <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebTermsOfService' as any, { section: 'fair-housing' }); } catch { /* no-op */ } }}>Fair Housing Notice</Text>
+              <Text accessibilityRole="link" style={{ color: C.primaryText, fontWeight: '700' }} onPress={() => { try { navigation.navigate('WebFairHousing' as any); } catch { /* no-op */ } }}>Fair Housing Notice</Text>
               {'.'}
             </Text>
           </View>

@@ -151,7 +151,7 @@ describe('Draft with Pi', () => {
     for (const f of ['screens/shared/ChatScreen.tsx', 'screens/web/WebChatScreen.tsx']) {
       const src = read(f);
       expect(src).toContain('<DraftWithPiButton');
-      expect(src).toMatch(/onPrefill=\{\(text\) => set(InputText|Draft)\(text\)\}/);
+      expect(src).toMatch(/onPrefill=\{\(text\) => fillIfComposerEmpty\(set(InputText|Draft), text\)\}/);
     }
   });
 });

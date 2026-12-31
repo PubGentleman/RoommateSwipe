@@ -85,7 +85,7 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
     <View>
       <View style={s.orRow}>
         <View style={s.orLine} />
-        <Text style={s.orText}>{mode === 'signup' ? 'or sign up with' : 'or continue with'}</Text>
+        <Text style={[s.orText, mode === 'signup' ? s.signupSpecText : null]}>{mode === 'signup' ? 'or sign up with' : 'or continue with'}</Text>
         <View style={s.orLine} />
       </View>
       <View style={{ gap: 10 }}>
@@ -108,7 +108,7 @@ export function SocialAuthButtons({ mode, onBusyChange }: { mode: 'login' | 'sig
         })}
       </View>
       {mode === 'signup' ? (
-        <Text style={s.note}>Signing up with a social account creates a renter account.</Text>
+        <Text style={[s.note, s.signupSpecText]}>Signing up with a social account creates a renter account.</Text>
       ) : null}
       {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
     </View>
@@ -119,6 +119,8 @@ const s = StyleSheet.create({
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 },
   orLine: { flex: 1, height: 1, backgroundColor: '#E2E8F0' },
   orText: { fontSize: 12, color: '#64748B', fontWeight: '600' },
+  // Designer spec Dec 30 2026: sign-up social helper text.
+  signupSpecText: { fontSize: 14, color: '#5F6368', fontFamily: "'Inter', system-ui, sans-serif" } as any,
   // White button with Google's hairline grey border, used for all three providers for a consistent stack.
   btn: {
     width: '100%', minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,

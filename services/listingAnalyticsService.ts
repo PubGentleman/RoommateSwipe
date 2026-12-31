@@ -1,7 +1,10 @@
 import { supabase } from '../lib/supabase';
+import { fetchHostListingViewCounts } from './hostViewCounts';
 
 export interface ListingPerformanceData {
   listingId: string;
+  /** Actual number of days returned by the server. */
+  windowDays?: number | null;
   totalViews: number;
   uniqueViews: number;
   totalSaves: number;
@@ -54,6 +57,51 @@ export async function getListingPerformance(
   const since = new Date();
   since.setDate(since.getDate() - days);
   const sinceISO = since.toISOString();
+
+  // CTO-242: use the shared view source (listing_analytics_events via get_host_listing_view_counts),
+  // the same definition and New York day window as Analytics. listing_events is no longer written,
+  // which is why this screen showed 0. If the RPC is unavailable, fall back to the old read.
+  const shared = await fetchHostListingViewCounts([listingId], days);
+  if (shared) {
+    const row = shared.get(listingId);
+    const daily = row?.daily ?? [];
+    const windowDays = row?.windowDays ?? null;
+    let responseSince = sinceISO;
+    if (windowDays != null && windowDays < days) {
+      const actualSince = new Date();
+      actualSince.setDate(actualSince.getDate() - windowDays);
+      responseSince = actualSince.toISOString();
+    }
+    const { data: cards } = await supabase
+      .from('interest_cards')
+      .select('created_at, responded_at')
+      .eq('listing_id', listingId)
+      .not('responded_at', 'is', null)
+      .gte('created_at', responseSince);
+    let avgResponseTimeHours: number | null = null;
+    if (cards && cards.length > 0) {
+      const totalMs = cards.reduce((sum, c) => {
+        return sum + (new Date(c.responded_at).getTime() - new Date(c.created_at).getTime());
+      }, 0);
+      avgResponseTimeHours = Math.round((totalMs / cards.length / 3600000) * 10) / 10;
+    }
+    return {
+      listingId,
+      windowDays,
+      totalViews: row?.views ?? 0,
+      uniqueViews: row?.uniqueViewers ?? 0,
+      totalSaves: row?.saves ?? 0,
+      totalInquiries: row?.inquiries ?? 0,
+      totalShares: 0,
+      avgResponseTimeHours,
+      viewsByDay: daily.map(d => ({ date: d.day, count: d.views })),
+      inquiriesByDay: daily.map(d => ({ date: d.day, count: d.inquiries })),
+      savesByDay: daily.map(d => ({ date: d.day, count: d.saves })),
+      viewsBySource: [],
+      // Boost impact was computed from listing_events, which is empty; leave it hidden rather than show zeros.
+      boostImpact: null,
+    };
+  }
 
   const { data: events, error } = await supabase
     .from('listing_events')

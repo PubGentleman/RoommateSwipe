@@ -24,4 +24,16 @@ describe('Designer spec: existing-account box (Dec 30 2026)', () => {
   it('is used on the native sign-up flow', () => {
     expect(read('screens/auth/SignUpFlow.tsx')).toContain('<ExistingAccountNotice');
   });
+  it('is used on the web sign-up screen', () => {
+    expect(read('screens/web/WebSignUpScreen.tsx')).toContain('<ExistingAccountNotice');
+  });
+  it('does not put the email in the URL from a failed login', () => {
+    const login = read('screens/web/WebLoginScreen.tsx');
+    expect(login).not.toMatch(/WebForgotPassword' as any,\s*email/);
+    expect(login).toContain('setAuthEmailPrefill(email)');
+    expect(read('screens/web/WebForgotPasswordScreen.tsx')).not.toContain('route?.params?.email');
+  });
+  it('sets the sign-up social helper text to 14px #5F6368', () => {
+    expect(read('screens/web/SocialAuthButtons.tsx')).toContain("signupSpecText: { fontSize: 14, color: '#5F6368'");
+  });
 });

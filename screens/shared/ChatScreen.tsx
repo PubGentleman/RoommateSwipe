@@ -100,7 +100,7 @@ import { displayNameOf } from '../../utils/displayName';
 import { useRoommateChatLock } from '../../hooks/useRoommateChatLock';
 import { RenterFeatureLock } from '../../components/renterPaywall/RenterFeatureLock';
 import { useRenterAccess } from '../../hooks/useRenterAccess';
-import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
+import { DraftWithPiButton, fillIfComposerEmpty, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 
 import { palette } from '../../constants/tokens';
@@ -3193,13 +3193,15 @@ const ChatScreenContent = ({ route, navigation }: ChatScreenProps) => {
         onCancel={() => { uploadCancelledRef.current = true; setUploadProgress({ uploading: false, sent: 0, total: 0, previewUri: '' }); setUploadingAttachment(false); }}
       />
       <DraftWithPiButton
+          key={conversationId}
         visible={showDraftWithPi}
         kind={draftKind}
         myProfile={myPiProfile}
         otherProfile={(otherUser as any)?.profile ?? otherUser}
         otherFirstName={otherUser?.name ?? null}
         listing={null}
-        onPrefill={(text) => setInputText(text)}
+        value={inputText}
+          onPrefill={(text) => fillIfComposerEmpty(setInputText, text)}
       />
       {messagingLocked ? null : (
       <View testID="chat-composer" style={[styles.inputContainer, narrowHeader && { paddingHorizontal: 8, gap: 6 }, { backgroundColor: theme.backgroundRoot, paddingBottom: composerBottomPadding }]}>

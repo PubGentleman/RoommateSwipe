@@ -1,3 +1,4 @@
+import AnnouncementBanner from '../../components/announcements/AnnouncementBanner';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -181,6 +182,7 @@ function DiscoverScreenInner({ initialTab = 'rooms' }: { initialTab?: DiscoverTa
         </View>
       ) : null}
 
+      <AnnouncementBanner />
       <View style={styles.body}>
         <DiscoverEmbedProvider value>
           {effectiveTab === 'rooms' ? <ExploreStackNavigator /> : <RoommatesStackNavigator />}

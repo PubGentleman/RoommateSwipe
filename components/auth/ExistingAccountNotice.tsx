@@ -29,13 +29,13 @@ function ActionLink({ label, onPress, testID }: { label: string; onPress: () => 
       onBlur={() => setFocused(false)}
       style={({ hovered, pressed }: any) => [
         s.link,
-        focused && Platform.OS === 'web' ? s.linkFocused : null,
+        focused && Platform.OS === 'web' ? s.linkFocusArea : null,
         // keep hover/pressed colour on the text via child style below
         (hovered || pressed) ? s.linkActive : null,
       ]}
     >
       {({ hovered, pressed }: any) => (
-        <Text style={[s.linkText, INTER_600, webUnderline, (hovered || pressed) ? s.linkTextActive : null]}>{label}</Text>
+        <Text style={[s.linkText, INTER_600, webUnderline, focused && Platform.OS === 'web' ? s.linkFocused : null, (hovered || pressed) ? s.linkTextActive : null]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -46,7 +46,7 @@ export function ExistingAccountNotice({ onLogIn, onResetPassword, onLayout }: { 
     <View testID="signup-existing-account-actions" style={s.box} onLayout={onLayout}>
       <Text
         accessibilityRole="alert"
-        {...(Platform.OS === 'web' ? ({ role: 'alert' } as any) : {})}
+        {...(Platform.OS === 'web' ? ({ role: 'alert' } as any) : { accessibilityLiveRegion: 'polite' as const })}
         style={[s.message, INTER]}
       >
         {EXISTING_SIGNUP_MESSAGE}
@@ -95,11 +95,14 @@ const s = StyleSheet.create({
     borderRadius: 6,
   },
   linkActive: {},
+  linkFocusArea: {
+    outlineStyle: 'none',
+  } as any,
   linkFocused: {
     outlineStyle: 'solid',
     outlineWidth: 2,
     outlineColor: '#111111',
-    outlineOffset: 2,
+    outlineOffset: 4,
     borderRadius: 6,
   } as any,
   linkText: {

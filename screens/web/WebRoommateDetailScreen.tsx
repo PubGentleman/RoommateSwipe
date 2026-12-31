@@ -1,5 +1,6 @@
 import { HostRenterGender } from '../../components/HostRenterGender';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useGlassTabBarDockReplacement } from '../../components/navigation/glassTabBarDock';
 import { View, Text, ScrollView, ActivityIndicator, StyleSheet, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { SubwayBullets } from '../../components/ui/DirectionACard';
 import { PrivateRNImage as Image } from '../../components/PrivateImage';
@@ -242,6 +243,11 @@ export default function WebRoommateDetailScreen() {
       notify(r.message);
     } finally { setBusy(false); }
   };
+
+  // CTO-233: on mobile web (<768) the dock replaces the glass tab bar and sits at the bottom of the screen.
+  const dockReplacesTabBar = Platform.OS === 'web' && width < 768 && !loading && !!target?.user;
+  useGlassTabBarDockReplacement(dockReplacesTabBar);
+  const [dockHeight, setDockHeight] = useState(0);
 
   if (loading) {
     return <WebPage bg={D3.canvas}><View style={s.centered}><ActivityIndicator color={C.primary} /></View></WebPage>;
@@ -805,7 +811,7 @@ export default function WebRoommateDetailScreen() {
           ) : null}
         </View>
       ) : null}
-      <ScrollView style={{ flex: 1, backgroundColor: D3.canvas }} contentContainerStyle={[s.page, !isTwoCol ? { padding: 12, paddingBottom: 120 } : null]}>
+      <ScrollView style={{ flex: 1, backgroundColor: D3.canvas }} contentContainerStyle={[s.page, !isTwoCol ? { padding: 12, paddingBottom: dockReplacesTabBar && dockHeight ? dockHeight + 16 : 120 } : null]}>
         {isTwoCol ? (
           <View style={s.deskTopRow}>
             <Pressable onPress={goBack} style={s.backLink} accessibilityRole="button" accessibilityLabel="Back to Roommates">
@@ -854,7 +860,7 @@ export default function WebRoommateDetailScreen() {
         )}
       </ScrollView>
       {!isTwoCol ? (
-        <View style={s.dock} testID="roommate-detail-dock">
+        <View style={[s.dock, dockReplacesTabBar && { bottom: 0 }]} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)} testID="roommate-detail-dock">
           {primaryActions}
         </View>
       ) : null}

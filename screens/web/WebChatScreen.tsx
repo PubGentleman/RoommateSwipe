@@ -15,8 +15,8 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { Feather } from '@expo/vector-icons';
 import { C, Avatar, Badge, Button, WebPage } from './_shell';
 import { useAuth } from '../../contexts/AuthContext';
-import { DraftWithPiButton, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
-import { fetchMyProfileRow } from '../../lib/publicColumns';
+import { DraftWithPiButton, fillIfComposerEmpty, takeComposerPrefill } from '../../components/pi/DraftWithPiButton';
+import { useWebPiProfile, webChatPiContext, webChatPiVisible } from '../../components/pi/WebChatPiDraft';
 import {
   getConversations,
   getMessages,
@@ -144,7 +144,7 @@ export default function WebChatScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [myPiProfile, setMyPiProfile] = useState<any>(null);
+  const myPiProfile = useWebPiProfile(user?.id);
   const routePrefill = route?.params?.prefill;
   useEffect(() => {
     let alive = true;
@@ -159,10 +159,6 @@ export default function WebChatScreen() {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchId, routePrefill]);
-  useEffect(() => {
-    if (!user?.id) return;
-    fetchMyProfileRow().then(({ data }) => setMyPiProfile(data ?? null)).catch(() => undefined);
-  }, [user?.id]);
   const [sending, setSending] = useState(false);
   const [listingPickerOpen, setListingPickerOpen] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
@@ -640,12 +636,11 @@ export default function WebChatScreen() {
         ) : chatLock.locked ? <RenterFeatureLock variant="bar" reason={chatLock.reason} testID="chat-renter-lock" /> : (
         <>
         <DraftWithPiButton
-          visible={!loading && loadedForMatchId === matchId && messages.length === 0 && !chatGroupId && !!matchId}
-          kind={effectiveListingId ? 'host' : 'roommate'}
-          myProfile={myPiProfile}
-          otherFirstName={null}
-          listing={effectiveListingId ? { title: effectiveListingTitle } : null}
-          onPrefill={(text) => setDraft(text)}
+          key={matchId}
+          visible={webChatPiVisible({ loading, loadedForMatchId, matchId, messageCount: messages.length, isGroup: !!chatGroupId })}
+          {...webChatPiContext(effectiveListingId, effectiveListingTitle, myPiProfile)}
+          value={draft}
+          onPrefill={(text) => fillIfComposerEmpty(setDraft, text)}
         />
         <View testID="chat-composer" style={s.composer}>
           <TextInput

@@ -1,3 +1,4 @@
+import MarketingUpdatesPreferences from '../../components/announcements/MarketingUpdatesPreferences';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
@@ -327,6 +328,7 @@ export const NotificationPreferencesScreen = () => {
           </ThemedText>
         </View>
       </View>
+        <MarketingUpdatesPreferences source="settings" />
     </ScreenScrollView>
   );
 };

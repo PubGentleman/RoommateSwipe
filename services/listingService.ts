@@ -135,7 +135,8 @@ export function mapListingToProperty(l: any, fallbackHostName?: string): Propert
     title: l.title || '',
     description: l.description || '',
     price: l.rent || 0,
-    bedrooms: l.bedrooms || 1,
+    // Keep a studio's 0 (shown as "Studio"); only null/undefined/blank falls back to 1.
+    bedrooms: l.bedrooms == null || l.bedrooms === '' ? 1 : Number(l.bedrooms),
     bathrooms: l.bathrooms || 1,
     sqft: l.sqft || 0,
     // One set of kinds (utils/listingKinds.ts): web 'private'/'shared' read as 'room'/'shared_room'; web building types read as 'lease'.

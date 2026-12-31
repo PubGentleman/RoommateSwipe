@@ -97,7 +97,7 @@ export function AssignListingsScreen() {
             {item.neighborhood ? `${item.neighborhood}, ` : ''}{item.city}
           </Text>
           <Text style={[styles.listingPrice, { color: theme.textSecondary }]}>
-            ${item.price?.toLocaleString()}/mo · {item.bedrooms} bd {item.bathrooms} ba
+            ${item.price?.toLocaleString()}/mo · {item.bedrooms === 0 ? 'Studio' : `${item.bedrooms} bd`} {item.bathrooms} ba
           </Text>
           {isAssignedToOther ? (
             <Text style={styles.assignedToOther}>Assigned to another agent</Text>

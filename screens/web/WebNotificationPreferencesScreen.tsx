@@ -1,3 +1,4 @@
+import MarketingUpdatesPreferences from '../../components/announcements/MarketingUpdatesPreferences';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
@@ -199,6 +200,7 @@ export default function WebNotificationPreferencesScreen() {
             System alerts cannot be disabled as they contain important account and security information.
           </Text>
         </View>
+        <MarketingUpdatesPreferences source="settings" />
       </ScrollView>
     </WebPage>
   );

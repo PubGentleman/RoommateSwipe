@@ -1,3 +1,4 @@
+import AnnouncementNotificationRows from '../../components/announcements/AnnouncementNotificationRows';
 import { WAVE2_D3 } from '../../theme/wave2D3';
 import { supabase } from '../../lib/supabase';
 import { displayNameOf } from '../../utils/displayName';
@@ -190,6 +191,7 @@ export default function WebNotificationsScreen() {
           ) : null}
         </View>
 
+        <AnnouncementNotificationRows />
         {loading ? (
           <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={C.primary} /></View>
         ) : items.length === 0 ? (

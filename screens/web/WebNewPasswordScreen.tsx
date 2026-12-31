@@ -6,8 +6,15 @@ import { WebToastHost } from '../../components/WebToastHost';
 import { notify } from './_actions';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { setResetSentEmail, setAuthEmailPrefill, getResetSentEmail } from '../../utils/authRecoveryGuidance';
+import {
+  markPasswordResetDone,
+  replaceUrlWithLogin,
+  shouldReturnToLoginAfterReset,
+} from '../../utils/webPasswordResetDone';
 import { forceLocalSignOut } from '../../utils/authSignOut';
 import {
+  isRecoveryPath,
   setPasswordRecoveryActive,
   storeAuthLoginNotice,
   stripAuthCallbackParams,
@@ -41,6 +48,12 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
     supabase.auth.getSession().then(({ data, error }) => {
       if (!live) return;
       const ok = !error && !!data?.session;
+      // Reload or Back onto /auth/new-password right after a successful reset in this tab: go to login, not the error.
+      if (!ok && shouldReturnToLoginAfterReset(typeof window !== 'undefined' ? window.location : null)) {
+        replaceUrlWithLogin();
+        try { window.location.replace('/login'); } catch { /* ignore */ }
+        return;
+      }
       setHasRecoverySession(ok);
       if (!ok && Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
         try {
@@ -56,6 +69,13 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
     return () => { live = false; };
   }, [passwordRecoveryMode]);
 
+  React.useEffect(() => {
+    // Opening the reset link uses the stored reset address.
+    if (Platform.OS === 'web' && (passwordRecoveryMode || isRecoveryPath(typeof window !== 'undefined' ? window.location?.pathname : undefined) && hasRecoverySession)) {
+      setResetSentEmail('');
+    }
+  }, [passwordRecoveryMode, hasRecoverySession]);
+
   const rules: Rule[] = useMemo(() => ([
     { key: 'len', label: 'At least 8 characters', ok: pw.length >= 8 },
     { key: 'upper', label: 'One uppercase letter', ok: /[A-Z]/.test(pw) },
@@ -68,9 +88,7 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
   const canSubmit = allOk && matches && !submitting && hasRecoverySession === true;
 
   const goToLogin = () => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.history) {
-      try { window.history.replaceState(null, '', '/login'); } catch { /* ignore */ }
-    }
+    replaceUrlWithLogin();
     try { navigation.navigate('Login' as any); } catch { /* no-op */ }
   };
 
@@ -97,16 +115,35 @@ export default function WebNewPasswordScreen({ onComplete }: WebNewPasswordScree
     if (!canSubmit) return;
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: pw });
+      const { data: updated, error } = await supabase.auth.updateUser({ password: pw });
       if (error) { notify(`Error: ${error.message}`); return; }
-      setPasswordRecoveryActive(false);
-      clearPasswordRecovery();
+      // Carry the account email to login in memory (never in the URL). The stored reset address is cleared
+      // when the link opens, so fall back to the recovery session's user.
+      let accountEmail = '';
+      try { accountEmail = getResetSentEmail(); } catch { /* ignore */ }
+      if (!accountEmail) accountEmail = (updated as any)?.user?.email || '';
+      if (!accountEmail) {
+        try { accountEmail = (await supabase.auth.getSession()).data?.session?.user?.email || ''; } catch { /* ignore */ }
+      }
+      if (accountEmail) setAuthEmailPrefill(accountEmail);
       storeAuthLoginNotice({ message: 'Password updated. You can now log in.', tone: 'success' });
       notify('Password updated. You can now log in.');
+      markPasswordResetDone();
+      // Leave /auth/new-password BEFORE recovery mode ends: ending it swaps RootNavigator to the signed-out
+      // stack, which would otherwise reopen /auth/new-password with no session ("Reset link invalid or expired").
+      replaceUrlWithLogin();
+      setPasswordRecoveryActive(false);
+      clearPasswordRecovery();
       if (onComplete) {
         await onComplete();
       } else {
         try { await forceLocalSignOut(supabase.auth); } catch { /* ignore */ }
+      }
+      // React Navigation linking restores its own copy of the reset URL (with ?code=) after a replaceState,
+      // which put the reset screen back with no session. A full navigation to /login starts clean; the
+      // success notice and email prefill are in this tab's sessionStorage.
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
+        try { window.location.replace('/login'); return; } catch { /* fall through */ }
       }
       goToLogin();
     } finally {

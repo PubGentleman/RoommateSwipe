@@ -124,6 +124,13 @@ export function resolveRedirectTarget(path: string | null | undefined): { screen
   if (teamMatch) {
     return { screen: 'WebJoinTeam', params: { inviteId: decodeURIComponent(teamMatch[1]) } };
   }
+  // CTO-245: offer links resume on the offer screen, which redeems for the signed-in user.
+  const offerMatch = clean.match(/^\/offer\/([^/]+)$/i);
+  if (offerMatch) {
+    let code = offerMatch[1];
+    try { code = decodeURIComponent(code); } catch { /* keep */ }
+    return { screen: 'WebOfferLink', params: { code } };
+  }
   const inviteMatch = clean.match(/^\/invite\/([^/]+)$/i);
   if (inviteMatch) {
     return { screen: 'WebReferralInvite', params: { code: decodeURIComponent(inviteMatch[1]) } };

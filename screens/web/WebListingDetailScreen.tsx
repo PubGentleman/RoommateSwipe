@@ -1,5 +1,6 @@
 import { showTransitOverride } from '../../utils/locationMiniMap';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useGlassTabBarDockReplacement } from '../../components/navigation/glassTabBarDock';
 import { SaveHeartIcon } from '../../components/ui/SaveHeartIcon';
 import { getAuthUser } from '../../lib/authUser';
 import { formatFriendlyMoveInDate } from '../../utils/dateUtils';
@@ -50,6 +51,7 @@ import { ListingTypeTag, AttributeChips } from '../../components/ui/DirectionACa
 import { leaseTermLabel } from '../../utils/leaseTerm';
 import { nameWithAge, liveInHostAgeForListing } from '../../utils/ageDisplay';
 import ApplicationDraftSheet from '../../components/ApplicationDraftSheet';
+import { PI_DRAFT_COPY } from '../../constants/piDraftCopy';
 import { canShowApplicationDraft } from '../../utils/applicationDraft';
 import { LIGHT as WA_LIGHT } from '../../components/wholeApartment/ui';
 import { ApartmentCardPhotoActions } from '../../components/ApartmentCardPhotoActions';
@@ -294,6 +296,12 @@ export default function WebListingDetailScreen() {
     return () => { alive = false; };
   }, [listingId, authUser?.id]);
 
+  const detailWinW = useWindowDimensions().width;
+  // CTO-233: on mobile web (<768) the dock replaces the glass tab bar and sits at the bottom of the screen.
+  const dockReplacesTabBar = Platform.OS === 'web' && detailWinW < 768 && !loading && !!property;
+  useGlassTabBarDockReplacement(dockReplacesTabBar);
+  const [dockHeight, setDockHeight] = useState(0);
+
   if (loading) {
     return (
       <WebPage bg={D3.canvas}>
@@ -381,7 +389,7 @@ export default function WebListingDetailScreen() {
   const openPi = () => nav.navigate('WebAIAssistant' as any, piAskListingParams(piAskListingPrompt({ title: property.title, neighborhood: property.neighborhood, whole }), property.id));
   const openMap = () => nav.navigate('WebExplore', { focusListingId: property.id });
   const openReport = () => (authUser ? setReportOpen(true) : notify('Sign in to report a listing'));
-  const openFairHousing = () => { try { nav.navigate('WebTermsOfService' as any, { section: 'fair-housing' }); } catch { /* no-op */ } };
+  const openFairHousing = () => { try { nav.navigate('WebFairHousing' as any); } catch { /* no-op */ } };
   const openHostProfile = () => { if (property.hostProfileId) nav.navigate('WebHostPublicProfile', { hostId: property.hostProfileId }); };
   const onShareListing = async () => {
     const outcome = await shareListing({ id: property.id, title: property.title, neighborhood: property.neighborhood, priceLabel: priceText });
@@ -702,7 +710,7 @@ export default function WebListingDetailScreen() {
         )}
         {showDraft ? (
           <View style={st.pairItem}>
-            <Button label="Draft an intro" variant="outline" onPress={() => setDraftOpen(true)} full />
+            <Button label={PI_DRAFT_COPY.listingIntro} variant="outline" onPress={() => setDraftOpen(true)} full />
           </View>
         ) : null}
       </View>
@@ -761,9 +769,9 @@ export default function WebListingDetailScreen() {
           </Pressable>
         ) : null}
         {showDraft ? (
-          <Pressable onPress={() => setDraftOpen(true)} style={st.quietExtra} accessibilityRole="button" accessibilityLabel="Draft an intro" testID="apt-detail-draft">
+          <Pressable onPress={() => setDraftOpen(true)} style={st.quietExtra} accessibilityRole="button" accessibilityLabel={PI_DRAFT_COPY.listingIntro} testID="apt-detail-draft">
             <Feather name="edit-3" size={15} color={D3.ink} />
-            <Text style={st.quietExtraText}>Draft an intro</Text>
+            <Text style={st.quietExtraText}>{PI_DRAFT_COPY.listingIntro}</Text>
           </Pressable>
         ) : null}
         {showGroupShortlist ? (
@@ -923,7 +931,7 @@ export default function WebListingDetailScreen() {
           </Pressable>
         </View>
       ) : null}
-      <ScrollView style={{ flex: 1, backgroundColor: D3.canvas }} contentContainerStyle={{ paddingBottom: narrow ? 170 : 40 }} testID="apt-detail-scroll">
+      <ScrollView style={{ flex: 1, backgroundColor: D3.canvas }} contentContainerStyle={{ paddingBottom: dockReplacesTabBar && dockHeight ? dockHeight + 16 : narrow ? 170 : 40 }} testID="apt-detail-scroll">
       {/* Wave 1 D3 P1: centered desktop maxWidth shell */}
       <View style={[st.pageShell, narrow && { paddingHorizontal: 12 }]}>
       {narrow ? (
@@ -967,7 +975,7 @@ export default function WebListingDetailScreen() {
       </View>
       </ScrollView>
       {narrow ? (
-        <View style={st.dock} testID="apt-detail-dock">
+        <View style={[st.dock, dockReplacesTabBar && { bottom: 0 }]} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)} testID="apt-detail-dock">
           <ApartmentCardActionBar
             saved={saved}
             interested={interestedNow}

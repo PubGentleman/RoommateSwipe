@@ -17,6 +17,10 @@ export const SIGNED_OUT_PUBLIC_ROUTES = [
   'WebDiscover',
   // referral links must open their landing page before sign-in (bugfix-batch-1222)
   'WebReferralInvite',
+  // CTO-245: offer links /offer/:code show the gift before sign-in
+  'WebOfferLink',
+  // CTO-246: email unsubscribe links must work signed out
+  'WebUnsubscribe',
   // qa12: team invite links (/team/join/:id, and /join-team/:id aliased to it on web) show the invite + sign-in prompt signed out
   'WebJoinTeam',
 ] as const;

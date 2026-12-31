@@ -4,7 +4,7 @@ import { readPendingRedirect, isPendingGroupInviteRedirect, extractGroupInviteCo
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
-import { INVALID_LOGIN_MESSAGE, isInvalidLoginError, takeAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
+import { INVALID_LOGIN_MESSAGE, isInvalidLoginError, takeAuthEmailPrefill, setAuthEmailPrefill } from '../../utils/authRecoveryGuidance';
 import { useAuth } from '../../contexts/AuthContext';
 import { Btn } from './host/_shell';
 import { notify } from './_actions';
@@ -12,7 +12,7 @@ import { isValidEmailFormat } from '../../utils/signupValidation';
 import { SocialAuthButtons } from './SocialAuthButtons';
 import { WebBrandLogo } from '../../components/WebBrandLogo';
 import { consumeAccountDeletedNotice } from '../../utils/postDeleteNotice';
-import { consumeAuthLoginNotice, type AuthLoginNotice } from '../../utils/authCallbackUrl';
+import { captureExpiredAuthLinkNotice, consumeAuthLoginNotice, type AuthLoginNotice } from '../../utils/authCallbackUrl';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { PENDING_REFERRAL_KEY } from '../../utils/referralLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -49,7 +49,10 @@ export default function WebLoginScreen() {
     if (typeof fromParam === 'string' && fromParam.trim()) return fromParam;
     return consumeAccountDeletedNotice();
   });
-  const [authNotice, setAuthNotice] = React.useState<AuthLoginNotice | null>(() => consumeAuthLoginNotice());
+  const [authNotice, setAuthNotice] = React.useState<AuthLoginNotice | null>(() => {
+    captureExpiredAuthLinkNotice();
+    return consumeAuthLoginNotice();
+  });
   React.useEffect(() => {
     const r = route?.params?.redirect;
     if (typeof r === 'string' && r.trim()) savePendingRedirect(r);
@@ -189,7 +192,8 @@ export default function WebLoginScreen() {
               ) : null}
               <Pressable
                 onPress={() => {
-                  try { navigation.navigate('WebForgotPassword' as any, email.trim() ? { email: email.trim() } : undefined); }
+                  try { if (email.trim()) setAuthEmailPrefill(email);
+                  navigation.navigate('WebForgotPassword' as any); }
                   catch { notify('Could not open password reset page'); }
                 }}
                 style={{ alignSelf: 'flex-end' }}

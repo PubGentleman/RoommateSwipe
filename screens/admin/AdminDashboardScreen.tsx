@@ -8,6 +8,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { getDashboardStats } from '../../services/adminService';
 
 import { palette } from '../../constants/tokens';
+import { NativeAdminRolePill } from '../../components/offerLinks/AdminRolePill';
 export default function AdminDashboardScreen({ navigation }: any) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -40,9 +41,10 @@ export default function AdminDashboardScreen({ navigation }: any) {
     { label: 'Support Inbox', icon: 'headphones', screen: 'AdminSupport' },
     { label: 'User Management', icon: 'users', screen: 'AdminUsers' },
     { label: 'Moderation', icon: 'shield', screen: 'AdminModeration' },
-    { label: 'Promotions', icon: 'tag', screen: 'AdminPromotions' },
+    { label: 'Offer links', icon: 'gift', screen: 'AdminPromotions' },
     { label: 'Affiliate Payouts', icon: 'dollar-sign', screen: 'AdminAffiliatePayouts' },
     { label: 'Notifications', icon: 'bell', screen: 'AdminNotifications' },
+    { label: 'Announcements', icon: 'volume-2', screen: 'AdminAnnouncements' },
     { label: 'Feature Flags', icon: 'toggle-left', screen: 'AdminSettings' },
     { label: 'Affiliate Receipts', icon: 'mail', screen: 'AdminAffiliateReceipts' },
     { label: 'Yearly Summary Emails', icon: 'calendar', screen: 'AdminAffiliateSummaryEmails' },
@@ -59,6 +61,7 @@ export default function AdminDashboardScreen({ navigation }: any) {
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]}>Admin Dashboard</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Rhome overview</Text>
+        <NativeAdminRolePill />
       </View>
 
       {loading ? (

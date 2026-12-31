@@ -1,3 +1,4 @@
+import AnnouncementBanner from '../../components/announcements/AnnouncementBanner';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -161,6 +162,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
       </View>
       ) : null}
 
+          <AnnouncementBanner />
           <View style={s.contentFlow}>
         {activeTab === 'rooms' || roomsOnly ? (
           <WebExploreScreen embedded hubScope={hubScope} initialSearch={hubSearch} />
@@ -224,6 +226,7 @@ export function DiscoverHubView({ initialTab = 'rooms' }: { initialTab?: Discove
         </View>
       </View>
 
+      <AnnouncementBanner />
       <View style={s.content}>
         {activeTab === 'rooms' || roomsOnly ? (
           <WebExploreScreen embedded hubScope={hubScope} initialSearch={hubSearch} />

@@ -18,6 +18,7 @@ import { applyActiveListingsToSidebarCache } from '../../services/sidebarService
 import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
 import { countListingInquiries } from '../../utils/hostInbox';
 import { supabase } from '../../lib/supabase';
+import { fetchHostListingViewCounts } from '../../services/hostViewCounts';
 import { hasVerifiedBadge as planHasVerifiedBadge } from '../../utils/planGates';
 import { ListingCard, getStatus, type Status } from './host/_listingCard';
 import type { Property, HostPlanType } from '../../types/models';
@@ -95,6 +96,12 @@ export default function WebMyListingsScreen() {
       const views: Record<string, number> = {};
       for (const r of (statsRes as any)?.data || []) {
         if (r.listing_id) views[r.listing_id] = r.unique_viewers || 0;
+      }
+      // CTO-242: shared view counts (listing_analytics_events, all time), same as Dashboard.
+      // If the RPC is not available yet, keep the previous listing_view_stats numbers.
+      const shared = await safe<Awaited<ReturnType<typeof fetchHostListingViewCounts>>>('view_counts', fetchHostListingViewCounts(ids, null), null);
+      if (shared) {
+        for (const id of ids) views[id] = shared.get(String(id))?.views ?? 0;
       }
       setViewsByListing(views);
       setInquiriesByListing(countListingInquiries(user.id, (cardsRes as any)?.data || [], (matchesRes as any)?.data || []));

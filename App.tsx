@@ -1,3 +1,4 @@
+import { AnnouncementsProvider } from "./components/announcements/AnnouncementBanner";
 import React, { useEffect, useRef } from "react";
 import { getAuthUser } from './lib/authUser';
 import { AppState, StyleSheet } from "react-native";
@@ -27,6 +28,7 @@ import { RootNavigator } from "./navigation/RootNavigator";
 import { UNLINKED_WEB_SCREEN_PATHS } from "./navigation/unlinkedWebScreenPaths";
 import { getLegalLinkingScreens, getLegalPathAliases } from "./utils/legalRoutes";
 import { parseNativeDeepLink, savePendingNativeDeepLink } from "./utils/nativeDeepLink";
+import { savePendingOfferCode } from "./utils/offerLink";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./contexts/AuthContext";
 import { SaveDestinationHost } from "./components/groupShare/SaveDestinationSheet";
@@ -158,6 +160,9 @@ function ThemedNavigation() {
               normalized = `/Explore/ExploreMain?viewListingId=${encodeURIComponent(nativeTarget.listingId)}`;
             } else if (nativeTarget?.kind === 'group_invite') {
               normalized = `/join/${encodeURIComponent(nativeTarget.code)}`;
+            } else if (nativeTarget?.kind === 'offer_link') {
+              // CTO-245: rhome://offer/:code opens the offer screen
+              normalized = `/offer/${encodeURIComponent(nativeTarget.code)}`;
             } else if (nativeTarget?.kind === 'groups_list' || /^\/groups\/accept\/?$/i.test(rawPathname)) {
               normalized = '/GroupsList';
             }
@@ -293,6 +298,10 @@ function ThemedNavigation() {
             WebSignUp: 'signup',
             // bugfix-batch-1222: referral links (https://rhomeapp.io/invite/RHOME-...) used to hit the NotFound '*' page.
             WebReferralInvite: 'invite/:code',
+            // CTO-245: admin offer links /offer/:code
+            WebOfferLink: 'offer/:code',
+            // CTO-246: one-click email unsubscribe link from announcement emails.
+            WebUnsubscribe: 'unsubscribe',
             WebAgentDashboard: 'agent',
             WebAgentGroups: 'agent/groups',
             WebAgentBuildGroup: 'agent/build-group',
@@ -392,6 +401,7 @@ function ThemedNavigation() {
       <RenterPaywallHost />
       {/* "What are you looking for?" the first time a host opens renter mode (renders nothing while LIVE_IN_HOST_MATCHING_ENABLED is off). */}
       <HostRenterSearchPrompt />
+      <CardShareMenuHost />
     </NavigationContainer>
   );
 }
@@ -427,6 +437,8 @@ function App() {
           const nativeTarget = parseNativeDeepLink(initialUrl);
           if (nativeTarget) {
             savePendingNativeDeepLink(nativeTarget);
+            // CTO-245: keep an offer link opened while signed out until the user signs in.
+            if (nativeTarget.kind === 'offer_link') savePendingOfferCode(nativeTarget.code);
             if (nativeTarget.kind === 'group_invite') {
               const { data: { user } } = await getAuthUser();
               if (!user) {
@@ -460,6 +472,8 @@ function App() {
           const nativeTarget = parseNativeDeepLink(event.url);
           if (nativeTarget) {
             savePendingNativeDeepLink(nativeTarget);
+            // CTO-245: keep an offer link opened while signed out until the user signs in.
+            if (nativeTarget.kind === 'offer_link') savePendingOfferCode(nativeTarget.code);
             if (nativeTarget.kind === 'group_invite') {
               const { data: { user } } = await getAuthUser();
               if (!user) {
@@ -589,6 +603,7 @@ function App() {
           <GestureHandlerRootView style={styles.root}>
             <KeyboardProvider>
               <AuthProvider>
+                <AnnouncementsProvider>
                 <CityProvider>
                   <ProfileReminderProvider>
                     <NotificationProvider>
@@ -599,7 +614,6 @@ function App() {
                           <TourProvider>
                           <ThemedNavigation />
                           <SaveDestinationHost />
-                          <CardShareMenuHost />
                           <ThemedStatusBar />
                           </TourProvider>
                         </RevenueCatProvider>
@@ -609,6 +623,7 @@ function App() {
                     </NotificationProvider>
                   </ProfileReminderProvider>
                 </CityProvider>
+              </AnnouncementsProvider>
               </AuthProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>

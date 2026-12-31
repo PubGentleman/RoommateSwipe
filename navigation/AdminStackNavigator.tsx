@@ -7,8 +7,9 @@ import AdminSupportScreen from '../screens/admin/AdminSupportScreen';
 import AdminUsersScreen from '../screens/admin/AdminUsersScreen';
 import AdminModerationScreen from '../screens/admin/AdminModerationScreen';
 import AdminNotificationsScreen from '../screens/admin/AdminNotificationsScreen';
+import AdminAnnouncementsScreen from '../screens/admin/AdminAnnouncementsScreen';
 import AdminSettingsScreen from '../screens/admin/AdminSettingsScreen';
-import PromotionsScreen from '../screens/admin/PromotionsScreen';
+import AdminOfferLinksScreen from '../screens/admin/AdminOfferLinksScreen';
 import AdminAffiliatePayoutsScreenImpl from '../screens/admin/AdminAffiliatePayoutsScreen';
 import ModerationQueueScreen from '../screens/admin/ModerationQueueScreen';
 import AdminAffiliateReceiptsScreenImpl from '../screens/admin/AdminAffiliateReceiptsScreen';
@@ -36,8 +37,9 @@ export function AdminStackNavigator() {
       <Stack.Screen name="AdminUsers" component={AdminUsersScreen} options={{ title: 'Users' }} />
       <Stack.Screen name="AdminModeration" component={AdminModerationScreen} options={{ title: 'Moderation' }} />
       <Stack.Screen name="AdminNotifications" component={AdminNotificationsScreen} options={{ title: 'Notifications' }} />
+      <Stack.Screen name="AdminAnnouncements" component={AdminAnnouncementsScreen} options={{ title: 'Announcements' }} />
       <Stack.Screen name="AdminSettings" component={AdminSettingsScreen} options={{ title: 'Settings' }} />
-      <Stack.Screen name="AdminPromotions" component={PromotionsScreen} options={{ title: 'Promotions' }} />
+      <Stack.Screen name="AdminPromotions" component={AdminOfferLinksScreen} options={{ title: 'Offer links', headerShown: false }} />
       <Stack.Screen name="AdminAffiliatePayouts" component={AdminAffiliatePayoutsScreen} options={{ title: 'Affiliate Payouts' }} />
       <Stack.Screen name="AdminModerationQueue" component={ModerationQueueScreen} options={{ title: 'Moderation Queue' }} />
       <Stack.Screen name="AdminAffiliateReceipts" component={AdminAffiliateReceiptsScreen} options={{ title: 'Affiliate Receipts' }} />
