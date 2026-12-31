@@ -57,9 +57,9 @@ export default function SidebarFeatherIcon({ name, size = 22 }: { name: SidebarI
       <Path d="M21 13v2a4 4 0 0 1-4 4H3" {...stroke} />
     </>,
     'log-out': <>
-      <Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" {...stroke} />
-      <Polyline points="16 17 21 12 16 7" {...stroke} />
-      <Line x1="21" y1="12" x2="9" y2="12" {...stroke} />
+      <Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" {...stroke} stroke="#C62F28" />
+      <Polyline points="16 17 21 12 16 7" {...stroke} stroke="#C62F28" />
+      <Line x1="21" y1="12" x2="9" y2="12" {...stroke} stroke="#C62F28" />
     </>,
   };
   return (
