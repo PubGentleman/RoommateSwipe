@@ -12,7 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { HostShell, Card, Btn, H1, Sub, H } from './host/_shell';
 import { notify, confirmAction } from './_actions';
-import { getMyListings, deleteListing, updateListing, mapListingToProperty, getCompanyAgents, reassignListingAgent, countActiveFromListingRows } from '../../services/listingService';
+import { getMyListings, deleteListing, updateListing, duplicateListingAsDraft, mapListingToProperty, getCompanyAgents, reassignListingAgent, countActiveFromListingRows } from '../../services/listingService';
 import { withTimeout } from '../../utils/asyncHelpers';
 import { applyActiveListingsToSidebarCache } from '../../services/sidebarService';
 import { notifySidebarActiveListings } from '../../utils/sidebarRefresh';
@@ -46,6 +46,7 @@ export default function WebMyListingsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const duplicatingRef = useRef(new Set<string>());
   const [companyAgents, setCompanyAgents] = useState<{ id: string; full_name: string; avatar_url?: string }[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(false);
   const [agentsError, setAgentsError] = useState<string | null>(null);
@@ -237,6 +238,23 @@ export default function WebMyListingsScreen() {
     }
   };
 
+  const duplicateListing = async (p: Property) => {
+    setMenuOpenId(null);
+    if (!user?.id) { notify('You must be signed in to duplicate listings'); return; }
+    if (duplicatingRef.current.has(p.id)) return;
+    duplicatingRef.current.add(p.id);
+    try {
+      await duplicateListingAsDraft(user.id, p.id);
+      notify('Draft copy created');
+      await load();
+    } catch (e: any) {
+      notify('Could not duplicate listing: ' + (e?.message || 'unknown error'));
+      await load();
+    } finally {
+      duplicatingRef.current.delete(p.id);
+    }
+  };
+
   const archiveListing = async (p: Property) => {
     setMenuOpenId(null);
     if (!(await confirmAction(`Archive "${p.title}"? You can restore it later.`))) return;
@@ -379,6 +397,7 @@ export default function WebMyListingsScreen() {
               onMarkRented={() => markRented(p)}
               onMarkAvailable={() => markAvailable(p)}
               onPublish={() => publishDraft(p)}
+              onDuplicate={() => duplicateListing(p)}
               onArchive={() => archiveListing(p)}
               onRestore={() => restoreListing(p)}
               onDelete={() => remove(p)}

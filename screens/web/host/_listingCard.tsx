@@ -66,6 +66,7 @@ export interface ListingCardProps {
   onMarkRented: () => void;
   onMarkAvailable: () => void;
   onPublish?: () => void;
+  onDuplicate?: () => void;
   onArchive: () => void;
   onRestore: () => void;
   onDelete: () => void;
@@ -79,7 +80,7 @@ export interface ListingCardProps {
 
 export function ListingCard({
   p, views, inquiries, menuOpen, onMenu, onClose, go,
-  onTogglePause, onMarkRented, onMarkAvailable, onPublish, onArchive, onRestore, onDelete,
+  onTogglePause, onMarkRented, onMarkAvailable, onPublish, onDuplicate, onArchive, onRestore, onDelete,
   isCompany, assignedAgent, onAssignAgent, onToggleVisible,
 }: ListingCardProps) {
   const status = getStatus(p);
@@ -113,6 +114,7 @@ export function ListingCard({
   } else if (status === 'archived') {
     menuItems.push(menuItem('restore', 'Restore', onRestore));
   }
+  if (onDuplicate) menuItems.push(menuItem('duplicate', 'Duplicate', onDuplicate));
   if (isCompany && onAssignAgent) menuItems.push(menuItem('agent', 'Assign agent', onAssignAgent));
   if (status !== 'archived') menuItems.push(menuItem('archive', 'Archive', onArchive));
   menuItems.push(menuItem('delete', 'Delete', onDelete, true));
