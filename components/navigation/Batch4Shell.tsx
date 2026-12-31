@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 /** Designer Batch 4 shell: desktop sidebar + top tabs; mobile logo header and, on Pi, bottom tabs. */
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Image, Modal, Platform, useWindowDimensions } from 'react-native';
@@ -29,10 +30,6 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 const emit = () => listeners.forEach((l) => l());
 export function useBatch4ShellActive(): boolean {
   return useSyncExternalStore(subscribe, () => activeShells.size > 0, () => false);
-}
-
-function PiIcon() {
-  return <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#111111" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" /></Svg>;
 }
 
 function TabIcon({ index, active }: { index: number; active: boolean }) {
@@ -188,9 +185,7 @@ export default function Batch4Shell({ children, screen }: { children: React.Reac
               <Pressable onPress={() => setDrawer(true)} accessibilityRole="button" accessibilityLabel="Open account menu" style={{ minHeight: 44, justifyContent: 'center' }} testID="batch4-logo">
                 <Image source={logo} style={s.logo} resizeMode="contain" accessibilityLabel="Rhome" />
               </Pressable>
-              <Pressable onPress={openPi} accessibilityRole="button" accessibilityLabel="Open Pi" style={s.piPill}>
-                <PiIcon /><Text style={[semi, { fontSize: 14, fontWeight: '700', color: '#111111' }]}>Pi</Text>
-              </Pressable>
+              <SharedPiPill onPress={openPi} label="Open Pi" />
             </View>
           </View>
         )}
@@ -207,9 +202,7 @@ export default function Batch4Shell({ children, screen }: { children: React.Reac
                   );
                 })}
               </View>
-              <Pressable onPress={openPi} accessibilityRole="button" accessibilityLabel="Ask Pi" style={s.piPill}>
-                <PiIcon /><Text style={[semi, { fontSize: 14, fontWeight: '700', color: '#111111' }]}>Ask Pi</Text>
-              </Pressable>
+              <SharedPiPill onPress={openPi} label="Ask Pi" />
             </View>
           ) : null}
           <View style={{ flex: 1, minHeight: 0 }}>{children}</View>

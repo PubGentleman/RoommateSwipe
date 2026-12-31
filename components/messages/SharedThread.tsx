@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 /**
  * Shared chat thread pieces (Batch 4, R22). One thread look for renters and hosts,
  * 1:1 and group chats, on mobile web, desktop web, iOS and Android.
@@ -82,8 +83,6 @@ export function SharedThreadHeader({
   below?: React.ReactNode;
 }) {
   const name = rawName;
-  const { width } = useWindowDimensions();
-  const compact = width <= 359;
   const identity = (
     <>
       {loading ? <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: M3.avatarBg }} accessibilityLabel="Loading conversation" />
@@ -111,11 +110,7 @@ export function SharedThreadHeader({
           </Pressable>
         ) : <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>{identity}</View>}
         {onPi ? (
-          <Pressable onPress={onPi} accessibilityRole="button" accessibilityLabel={MSG_PI_A11Y} testID="chat-pi-pill"
-            style={{ height: 36, minWidth: compact ? 36 : 0, paddingHorizontal: compact ? 0 : 14, borderRadius: 999, backgroundColor: '#FF5A4A', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0 }}>
-            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#111111" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" /></Svg>
-            {compact ? null : <Text style={{ fontSize: 14, fontWeight: '700', color: '#111111', fontFamily: BODY }}>Pi</Text>}
-          </Pressable>
+          <SharedPiPill onPress={onPi} label={MSG_PI_A11Y} testID="chat-pi-pill" />
         ) : null}
         {onMenu ? <IconButton icon="more-horizontal" label={menuLabel} onPress={onMenu} testID={menuTestID} expanded={menuOpen} /> : null}
       </View>

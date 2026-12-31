@@ -1,3 +1,4 @@
+import { SharedPiPill, SharedPiContent, SharedPiMark, sharedPiPillStyle } from '../ui/SharedPiPill';
 import React from 'react';
 import { SaveHeartIcon } from '../ui/SaveHeartIcon';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,10 +10,7 @@ import { BODY, TAP, ripple } from './BatchPrimitives';
 /** Compact amber Ask Pi pill for signed-out viewers. */
 export function AskPiPill({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={st.ask} android_ripple={ripple} accessibilityRole="button" accessibilityLabel="Ask Pi about this listing" testID="ask-pi">
-      <PiBadge size={28} />
-      <Text style={st.askText}>Ask Pi</Text>
-    </Pressable>
+    <SharedPiPill onPress={onPress} label="Ask Pi about this listing" testID="ask-pi" />
   );
 }
 

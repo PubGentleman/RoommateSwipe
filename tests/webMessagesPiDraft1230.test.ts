@@ -34,7 +34,7 @@ function createApp(screen: 'messages' | 'chat' = 'messages') {
   let dirty = true;
   let nodes: any[] = [];
   let rootComponent: any;
-  const expandable = new Set(['SharedThread', 'SharedThreadKeyboard', 'SharedThreadHeader', 'SharedThreadBubble', 'SharedThreadComposer', 'SharedThreadSendButton', 'SharedThreadInput', 'SharedThreadAttachButton', 'SharedThreadSendIcon', 'SharedThreadTyping', 'SharedThreadReceiptText', 'IconButton', 'WebMessagesScreen', 'MessagesShell', 'InboxPiDraft', 'DraftWithPiButton', 'Bubble']);
+  const expandable = new Set(['SharedThread', 'SharedThreadKeyboard', 'SharedThreadHeader', 'SharedThreadBubble', 'SharedThreadComposer', 'SharedThreadSendButton', 'SharedThreadInput', 'SharedThreadAttachButton', 'SharedThreadSendIcon', 'SharedThreadTyping', 'SharedThreadReceiptText', 'SharedPiPill', 'SharedPiContent', 'SharedPiMark', 'IconButton', 'WebMessagesScreen', 'MessagesShell', 'InboxPiDraft', 'DraftWithPiButton', 'Bubble']);
 
   const slot = (init: () => any) => {
     const i = current.cursor++;
@@ -219,7 +219,7 @@ function createApp(screen: 'messages' | 'chat' = 'messages') {
     'utils/sidebarRefresh': { notifySidebarRefresh: () => {}, notifySidebarUnread: () => {} },
   };
 
-  const real = new Set(['components/messages/SharedThread', 'components/messages/MessagesD3',
+  const real = new Set(['components/ui/SharedPiPill', 'components/messages/SharedThread', 'components/messages/MessagesD3',
     'screens/web/WebMessagesScreen', 'components/pi/WebChatPiDraft', 'components/pi/DraftWithPiButton',
     'constants/piDraftCopy', 'utils/hostInbox', 'utils/messagingAccess',
   ]);
