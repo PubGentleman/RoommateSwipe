@@ -6,7 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isAutoMatchEnabled, setAutoMatchEnabled, updateAutoMatchPreferences } from '../../services/piAutoMatchService';
 import { fetchMyProfileRow } from '../../lib/publicColumns';
 import { needsRoommates } from '../../utils/renterIntentUtils';
-import { notify } from '../web/_actions';
+import { notify } from '../../components/batch8/b8notify';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import {
   B8, B8Page, B8Grid, B8Card, B8ToggleRow, B8LinkRow, B8Text, B8Pill, BODY, DISPLAY,

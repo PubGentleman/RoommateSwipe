@@ -3,7 +3,8 @@ import { View, Text, ActivityIndicator, Platform, Alert } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { getBlockedUsers, unblockUser } from '../../services/moderationService';
 import { displayNameOf } from '../../utils/displayName';
-import { notify, confirmAction } from '../web/_actions';
+import { confirmAction } from '../web/_actions';
+import { notify } from '../../components/batch8/b8notify';
 import { B8, B8Page, B8Card, B8Button, B8Text, B8Divider, BODY, DISPLAY } from '../../components/batch8/b8ui';
 
 function fmtDate(v: any): string {
