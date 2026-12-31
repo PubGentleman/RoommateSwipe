@@ -6,7 +6,7 @@ W = pathlib.Path(__file__).resolve().parent.parent
 PG = pathlib.Path("/usr/lib/postgresql/17/bin")
 M = W / "supabase/migrations"
 T = tempfile.mkdtemp(prefix="announcements-246-", dir="/tmp")
-PORT = "55467"
+PORT = "55468"
 passed = failed = 0
 
 def run(args, **kw):
@@ -75,7 +75,8 @@ try:
               "tests/fixtures/announcements246ProductionSchema.sql",
               "supabase/migrations/20261230260000_announcements_schema.sql",
               "supabase/migrations/20261230261000_announcements_rpcs.sql",
-              "supabase/migrations/20261230262000_announcements_worker.sql"]:
+              "supabase/migrations/20261230262000_announcements_worker.sql",
+              "supabase/migrations/20261230263000_announcements_step2.sql"]:
         p = run(psql_args() + ["-f", str(W/f) if not f.startswith("/") else f])
         if p.returncode: raise RuntimeError(f + ": " + p.stderr)
 
@@ -136,7 +137,7 @@ try:
     check("renters audience", pr["recipients"], 6)
     ph = j(sql("select public.admin_preview_audience_count('hosts')", user=admin))
     check("hosts audience", ph["recipients"], 2)
-    check("push only counts users with tokens", pa["by_channel"]["push"], 2)
+    check("push excludes users without marketing push opt-in (step 2)", pa["by_channel"]["push"], 0)
     check("sms none consented", pa["by_channel"]["sms"], 0)
     sql("select public.set_my_marketing_preferences(false, null)", user=r[1])
     check("email excludes opted-out user", j(sql("select public.admin_preview_audience_count('all', '{email}')", user=admin))["by_channel"]["email"], 7)
@@ -146,6 +147,7 @@ try:
     mp = j(sql("select public.get_my_marketing_preferences()", user=r[2]))
     check("defaults email on, sms off", (mp["email_marketing"], mp["sms_marketing"]), (True, False))
     check("sms on requires consent version", j(sql("select public.set_my_marketing_preferences(null, true)", user=r[2]))["status"], "sms_consent_required")
+    j(sql("select public.set_my_marketing_sms_phone('2125550100')", user=r[2]))
     s = j(sql("select public.set_my_marketing_preferences(null, true, 'settings', 'v1')", user=r[2]))
     check("sms consent recorded", s["sms_marketing"], True)
     check("consent evidence stored", db("select sms_consent_at is not null and sms_consent_source='settings' and sms_consent_text_version='v1' from marketing_preferences where user_id='%s'" % r[2]), "t")
@@ -173,7 +175,7 @@ try:
     snd = j(sql("select public.admin_send_announcement('%s')" % aid, user=admin))
     check("send marks sending", (snd["status"], snd["announcement"]["status"]), ("sending", "sending"))
     n1 = db("select count(*) from announcement_deliveries where announcement_id='%s'" % aid)
-    check("enqueued email+in_app+push", n1, str(7 + 8 + 2))
+    check("enqueued email+in_app+push (push needs opt-in, step 2)", n1, str(7 + 8 + 0))
     again = j(sql("select public.admin_send_announcement('%s')" % aid, user=admin))
     check("second send is idempotent", again["status"], "already_sending")
     check("no duplicate deliveries", db("select count(*) from announcement_deliveries where announcement_id='%s'" % aid), n1)
@@ -217,7 +219,75 @@ try:
     check("finish marks sent", db("select status from announcements where id='%s'" % ts["announcement"]["id"]), "sent")
     check("cannot cancel sent", j(sql("select public.admin_cancel_announcement('%s')" % ts["announcement"]["id"], user=admin))["status"], "not_cancellable")
 
+
+    # ---------- step 2 (263000) ----------
+    db("alter table public.users drop constraint users_role_check"); ag = user("agent"); co = user("company"); ll = user("landlord")
+    ph = j(sql("select public.admin_preview_audience_count('hosts', '{in_app}')", user=admin))
+    check("hosts includes agent, company, landlord", ph["recipients"], 5)
+    pp = j(sql("select public.admin_preview_audience_count('all', '{push}')", user=admin))
+    check("push preview excludes users without push opt-in", pp["by_channel"]["push"], 0)
+    check("push opt-in default false", j(sql("select public.get_my_marketing_preferences()", user=r[0]))["push_marketing"], False)
+    j(sql("select public.set_my_marketing_push(true, 'settings')", user=r[0]))
+    pp = j(sql("select public.admin_preview_audience_count('all', '{push}')", user=admin))
+    check("push preview counts consented user with token", pp["by_channel"]["push"], 1)
+    check("anon cannot set push", sql("select public.set_my_marketing_push(true)", role="anon", error=True).startswith("42501"), True)
+    bad = j(sql("select public.set_my_marketing_sms_phone('123')", user=r[1]))
+    check("invalid phone rejected", bad["status"], "invalid_phone")
+    nop = j(sql("select public.set_my_marketing_preferences(null, true, 'settings', 'sms_marketing_consent_v1_2026-12-30')", user=r[1]))
+    check("sms on without phone refused", nop["status"], "sms_phone_required")
+    sp = j(sql("select public.set_my_marketing_sms_phone('(212) 555-0142')", user=r[1]))
+    check("phone normalized to E.164", sp["sms_phone"], "+12125550142")
+    on = j(sql("select public.set_my_marketing_preferences(null, true, 'settings', 'sms_marketing_consent_v1_2026-12-30')", user=r[1]))
+    check("sms on with phone and consent", on["sms_marketing"], True)
+    check("exact consent text stored", db("select sms_consent_text like 'Text me Rhome updates and offers. I agree Always Rhome Inc. may send marketing texts to this number%%Terms · Privacy' and sms_consent_phone = sms_phone from marketing_preferences where user_id='%s'" % r[1]), "t")
+    check("welcome text queued", db("select count(*) from marketing_sms_outbox where user_id='%s' and status='queued'" % r[1]), "1")
+    check("consent log opt_in", db("select count(*) from marketing_consent_log where user_id='%s' and channel='sms' and action='opt_in'" % r[1]), "1")
+    ps2 = j(sql("select public.admin_preview_audience_count('all', '{sms}')", user=admin))
+    check("sms preview counts consented with phone", ps2["by_channel"]["sms"], 2)
+    ch = j(sql("select public.set_my_marketing_sms_phone('6465550199')", user=r[1]))
+    check("phone change clears consent", ch["sms_marketing"], False)
+    check("phone change cancels welcome", db("select status from marketing_sms_outbox where user_id='%s'" % r[1]), "cancelled")
+    check("rls hides others' prefs", sql("select count(*) from public.marketing_preferences where user_id='%s'" % r[1], user=r[2]), "0")
+    check("anon cannot read prefs", sql("select count(*) from public.marketing_preferences", role="anon", error=True).startswith("42501"), True)
+    check("client cannot write prefs directly", sql("update public.marketing_preferences set sms_phone='+12125550100'", user=r[1], error=True).startswith("42501"), True)
+    check("client cannot read consent log", sql("select count(*) from public.marketing_consent_log", user=r[1], error=True).startswith("42501"), True)
+    check("client cannot read user state table", sql("select count(*) from public.announcement_user_state", user=r[1], error=True).startswith("42501"), True)
+    ex = create(admin, "renters", "{in_app,push}")
+    eid = ex["announcement"]["id"]
+    check("bad link rejected", j(sql("select public.admin_set_announcement_extras('%s', 'Go', 'https://evil.com', null)" % eid, user=admin))["status"], "invalid_link")
+    ok = j(sql("select public.admin_set_announcement_extras('%s', 'See places', 'rhomeapp.io/places', null)" % eid, user=admin))
+    check("extras saved", ok["announcement"]["cta_label"], "See places")
+    check("support cannot set extras", sql("select public.admin_set_announcement_extras('%s')" % eid, user=support, error=True).startswith("42501"), True)
+    j(sql("select public.admin_send_announcement('%s')" % eid, user=admin))
+    db("update announcement_deliveries set status = case when channel='push' then 'failed' else 'sent' end where announcement_id='%s'" % eid)
+    db("select public.announcement_worker_finish('%s')" % eid)
+    det = j(sql("select public.admin_get_announcement('%s')" % eid, user=admin))
+    check("detail has channels", len(det["by_channel"]), 2)
+    rt = j(sql("select public.admin_retry_announcement_channel('%s', 'push')" % eid, user=admin))
+    check("retry requeues failed push", rt["status"], "sending")
+    check("retry leaves in_app sent", db("select count(*) from announcement_deliveries where announcement_id='%s' and channel='in_app' and status='sent'" % eid), db("select count(*) from announcement_deliveries where announcement_id='%s' and channel='in_app'" % eid))
+    check("retry push queued", db("select count(*) from announcement_deliveries where announcement_id='%s' and channel='push' and status<>'queued'" % eid), "0")
+    check("retry with nothing failed", j(sql("select public.admin_retry_announcement_channel('%s', 'in_app')" % eid, user=admin))["status"], "nothing_to_retry")
+    db("insert into notifications(user_id, type, title, body, data) select user_id, 'announcement', 'T', 'B', jsonb_build_object('announcement_id', '%s') from announcement_deliveries where announcement_id='%s' and channel='in_app'" % (eid, eid))
+    mine = j(sql("select public.get_my_announcements()", user=r[0]))
+    check("renter sees announcement", len(mine["items"]) >= 1, True)
+    j(sql("select public.set_my_announcement_state('%s', 'dismiss_card')" % eid, user=r[0]))
+    m2 = [x for x in j(sql("select public.get_my_announcements()", user=r[0]))["items"] if x["id"] == eid][0]
+    check("card dismissed persists", m2["card_dismissed"], True)
+    check("row stays after card dismiss", m2["row_dismissed"], False)
+    j(sql("select public.set_my_announcement_state('%s', 'undo_card')" % eid, user=r[0]))
+    m3 = [x for x in j(sql("select public.get_my_announcements()", user=r[0]))["items"] if x["id"] == eid][0]
+    check("undo restores card", m3["card_dismissed"], False)
+    j(sql("select public.set_my_announcement_state('%s', 'dismiss_row')" % eid, user=r[0]))
+    m4 = [x for x in j(sql("select public.get_my_announcements()", user=r[0]))["items"] if x["id"] == eid][0]
+    check("row dismissed", m4["row_dismissed"], True)
+    check("cannot dismiss someone else's", j(sql("select public.set_my_announcement_state('%s', 'dismiss_card')" % eid, user=h[1]))["status"], "not_found")
+    check("anon cannot get announcements", sql("select public.get_my_announcements()", role="anon", error=True).startswith("42501"), True)
+
     # rollbacks
+    p = run(psql_args() + ["-f", str(W/"supabase/migrations/rollbacks/20261230263000_announcements_step2.rollback.sql")])
+    check("rollback 20261230263000_announcements_step2.rollback.sql", p.returncode, 0)
+    if p.returncode: print(p.stderr)
     for f in ["supabase/migrations/rollbacks/20261230262000_announcements_worker.rollback.sql",
               "supabase/migrations/rollbacks/20261230261000_announcements_rpcs.rollback.sql",
               "supabase/migrations/rollbacks/20261230260000_announcements_schema.rollback.sql"]:
