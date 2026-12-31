@@ -131,9 +131,9 @@ export function PublicBatch3Shell({ children, active }: { children: React.ReactN
         ) : null}
       </View>
 
-      <View role="main" style={{ flexGrow: 1 }}>{children}</View>
+      <View role="main" style={{ flexGrow: 1, flexShrink: 0 }}>{children}</View>
 
-      <View role="contentinfo" style={{ backgroundColor: B3.surface, borderTopWidth: 1, borderTopColor: B3.line }}>
+      <View role="contentinfo" style={{ flexShrink: 0, backgroundColor: B3.surface, borderTopWidth: 1, borderTopColor: B3.line }}>
         <View style={{ paddingVertical: mobile ? 22 : 28, paddingHorizontal: mobile ? 16 : 36, gap: 14 }}>
           <View testID="marketing-footer-fair-housing">
             <Text style={[{ fontSize: 14, lineHeight: 20, color: B3.ink }, FONT_BODY]}>
