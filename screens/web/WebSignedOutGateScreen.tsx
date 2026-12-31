@@ -1,12 +1,14 @@
 import React from 'react';
-import { View, Text, Pressable, Platform } from 'react-native';
+import { View, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MarketingShell, M, Section, Eyebrow, H1, Lead, Btn, FONT_BODY } from './marketing/_shell';
+import { PublicBatch3Shell } from './marketing/_publicBatch3Shell';
+import { B3, B3_PHOTOS, B3Lead, B3H1, B3Pill, B3Button, B3Card, B3Link, B3PhotoBox } from './marketing/_batch3';
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 
 /**
  * Shown instead of the member app for signed-out visitors on member-only routes
  * (/explore, /roommates, /plans, /groups, /messages, /profile, ...).
+ * Redesign Batch 3 (P15).
  */
 export default function WebSignedOutGateScreen() {
   const navigation = useNavigation<any>();
@@ -23,31 +25,28 @@ export default function WebSignedOutGateScreen() {
   // Discover is public for signed-out visitors (Option H1). Browsing does not overwrite the pending redirect.
   const canBrowse = (navigation.getState?.()?.routeNames || []).includes('WebDiscover');
   return (
-    <MarketingShell>
-      <Section bg={M.bg2} pad={96}>
-        <View style={{ alignItems: 'center' }}>
-          <Eyebrow center>Members only</Eyebrow>
-          <H1 style={{ marginTop: 16, marginBottom: 12, textAlign: 'center' }}>Log in to continue</H1>
-          <Lead style={{ maxWidth: 520, textAlign: 'center', marginBottom: 28 }}>
-            This page is part of the Rhome app. Log in, or create an account, to open it.
-          </Lead>
-          <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Btn label="Log in" onPress={() => go('Login')} />
-            <Btn label="Create an account" variant="outline" onPress={() => go('WebSignUp')} />
+    <PublicBatch3Shell>
+      <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 28, paddingHorizontal: 16 }}>
+        <B3Card testID="signed-out-gate-card" style={{ maxWidth: 500, width: '100%', alignItems: 'center', paddingVertical: 32, paddingHorizontal: 26 }}>
+          <B3PhotoBox photo={B3_PHOTOS.cabs} height={150} radius={14} style={{ width: '100%' }} />
+          <B3Pill label="Members only · NYC 18+" tone="tint" style={{ alignSelf: 'center' }} />
+          <B3H1 style={{ textAlign: 'center' }}>Log in to open this page</B3H1>
+          <B3Lead style={{ fontSize: 16, lineHeight: 25, textAlign: 'center' }}>Sign in or create a free account to continue. We'll bring you right back where you left off.</B3Lead>
+          <View style={{ gap: 10, width: '100%', marginTop: 4 }}>
+            <B3Button label="Log in" full onPress={() => go('Login')} testID="gate-login" />
+            <B3Button label="Create account" variant="outline" full onPress={() => go('WebSignUp')} testID="gate-signup" />
           </View>
           {canBrowse ? (
-            <Pressable
-              accessibilityRole="link"
+            <B3Link
+              label="Or browse NYC rooms and roommates first →"
+              href="/discover"
               testID="gate-browse-discover"
-              {...({ href: '/discover' } as any)}
-              onPress={(e: any) => { try { e?.preventDefault?.(); } catch { /* no-op */ } try { navigation.navigate('WebDiscover'); } catch { /* no-op */ } }}
-              style={{ minHeight: 44, justifyContent: 'center', marginTop: 12, paddingHorizontal: 8 }}
-            >
-              <Text style={[{ color: M.primaryText, fontSize: 15, fontWeight: '700', textAlign: 'center' }, FONT_BODY]}>Or browse rooms and roommates first →</Text>
-            </Pressable>
+              style={{ paddingHorizontal: 8, alignSelf: 'center' }}
+              onPress={() => { try { navigation.navigate('WebDiscover'); } catch { /* no-op */ } }}
+            />
           ) : null}
-        </View>
-      </Section>
-    </MarketingShell>
+        </B3Card>
+      </View>
+    </PublicBatch3Shell>
   );
 }
