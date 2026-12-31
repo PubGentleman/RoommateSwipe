@@ -241,6 +241,7 @@ describe('P0: no white-on-coral regressions', () => {
     expect(read('components/PaywallSheet.tsx')).toMatch(/upgradeButtonText: \{\s*color: '#111111'/);
     expect(read('components/batch8/b8primitives.tsx')).toContain("btnCoral: { backgroundColor: B8.coral },");
     expect(read('components/batch8/b8primitives.tsx')).toContain("btnText: { fontSize: 15, fontWeight: '700', color: B8.ink, textAlign: 'center' }");
+    expect(read('screens/web/marketing/_batch3.tsx')).toContain("ink: '#111111'");
     expect(read('components/EmailSettingsSheet.tsx')).toContain("disabled ? '#65676B' : '#111111'");
   });
   it('status badges use tint fills with ink text', () => {

@@ -23,7 +23,12 @@ describe('host plans are not charged during beta', () => {
     'screens/shared/PlanComparisonScreen.tsx',
   ])('%s shows the beta notice', (p) => {
     const source = read(p);
-    if (batch8Target(p) !== p) {
+    if (source.includes('legacyManagement?: boolean')) {
+      expect(source).toContain('<ManageSubscriptionPanel />');
+      const pricing = read(p.startsWith('screens/web/') ? 'screens/web/marketing/WebPricingScreen.tsx' : 'screens/host/NativeHostPricingRedesign.tsx');
+      expect(pricing).toContain('pricing-beta-notice');
+      expect(pricing).toContain('Free during beta · Coming soon');
+    } else if (batch8Target(p) !== p) {
       expect(source).toMatch(/<B8Notice[^>]*>\{BETA_LINE\}<\/B8Notice>/);
       expect(BETA_LINE).toBe("Free during beta. You won't be charged.");
     } else {

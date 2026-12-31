@@ -24,6 +24,10 @@ export function batch8Target(p: string): string {
         }
       }
     }
+    if (!target && (cur === 'screens/web/WebHostPricingScreen.tsx' || cur === 'screens/host/HostPricingScreen.tsx') &&
+        s.includes('legacyManagement?: boolean') && s.includes('<ManageSubscriptionPanel />')) {
+      target = 'components/batch8/ManageSubscriptionPanel.tsx';
+    }
     if (!target || !fs.existsSync(path.join(ROOT, target))) break;
     cur = target;
   }
@@ -33,6 +37,11 @@ export function batch8Target(p: string): string {
 export function readBatch8(p: string): string {
   const target = batch8Target(p);
   let s = fs.readFileSync(path.join(ROOT, target), 'utf8');
+  // Merged pricing routes show Batch 3 pricing normally and Batch 8 management on request.
+  if ((p === 'screens/web/WebHostPricingScreen.tsx' || p === 'screens/host/HostPricingScreen.tsx') &&
+      s.includes('legacyManagement?: boolean') && s.includes('<ManageSubscriptionPanel />')) {
+    s += '\n' + fs.readFileSync(path.join(ROOT, 'components/batch8/ManageSubscriptionPanel.tsx'), 'utf8');
+  }
   if (s.includes("import BillingPortalB8 from '../../components/batch8/BillingPortalB8'") && /<BillingPortalB8\b/.test(s)) {
     s += '\n' + fs.readFileSync(path.join(ROOT, 'components/batch8/BillingPortalB8.tsx'), 'utf8');
   }
