@@ -1,3 +1,4 @@
+import { RenterGroupsCompactHeader } from '../../components/deck/DeckHeader';
 import { groupMemberCount } from '../../utils/groupCounts';
 import { getGroupRoomsNeeded } from '../../utils/groupUtils';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -1383,9 +1384,12 @@ export const GroupsScreen = () => {
 
       return (
         <ScrollView style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
-            <DeckShortlistButton count={groupShortlist.ids.size} onPress={() => groupShortlist.setOpen(true)} testID="renter-groups-shortlist-chip" />
-          </View>
+          <RenterGroupsCompactHeader
+            activeFilterCount={activeCity || activeSubArea ? 1 : 0}
+            onOpenFilters={() => setShowCityPicker(true)}
+            onOpenShortlist={() => groupShortlist.setOpen(true)}
+            shortlistCount={groupShortlist.ids.size}
+          />
           <RenterGroupDeckCard
             wrapCard={(card) => (
               <GestureDetector gesture={cardGesture}>
@@ -1459,7 +1463,7 @@ export const GroupsScreen = () => {
       </View>
 
       <Animated.View style={grpCollapsibleStyle}>
-        {activeTab === 'discover' ? (
+        {activeTab === 'discover' && !currentGroup ? (
           <View style={styles.citySelectorRow}>
             <CityPillButton activeCity={activeCity} activeSubArea={activeSubArea} onPress={() => setShowCityPicker(true)} />
           </View>
