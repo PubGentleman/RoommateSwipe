@@ -1,67 +1,68 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, TextInput, useWindowDimensions } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { Feather } from '@expo/vector-icons';
-import { C, R, Card, Avatar, Badge, Button, H2, H3, Sub, WebPage } from './_shell';
-import { notify, confirmAction, withTimeout } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
 import { getMyGroups, getOpenGroupsPublic, joinGroup } from '../../services/groupService';
-import { displayNameOf, safeInitials } from '../../utils/displayName';
-import { GroupFacts } from './_groupInvite';
+import { notify, confirmAction, withTimeout } from './_actions';
 import {
-  listMyGroupInvites, listMyDeclinedInviteGroupIds, listGroupSuggestions, respondToGroupInvite, respondToSuggestion, getGroupCard, getGroupFit,
-  type MyInviteRow, type SuggestionRow, type GroupCard,
+  listMyGroupInvites, listMyDeclinedInviteGroupIds, listGroupSuggestions, respondToGroupInvite, respondToSuggestion,
+  type MyInviteRow, type SuggestionRow,
 } from '../../services/groupInviteService';
-import type { GroupFit } from '../../utils/groupFit';
-import { dealbreakerNote, friendlyInviteError } from '../../utils/groupInvite';
-import { parseLocalDate } from '../../utils/dateUtils';
+import { friendlyInviteError } from '../../utils/groupInvite';
 import { formatGroupBudget } from '../../utils/groupBudget';
-import { pointerCursor } from '../../components/groups/GroupMemberStack';
-import { LiveG1Card, G1Grid } from '../../components/groups/LiveG1Card';
-import { G1, fromGroupRow } from '../../utils/groupG1';
 import { ReportBlockModal } from '../../components/ReportBlockModal';
 import { reportGroup } from '../../services/moderationService';
+import { GroupCard } from '../../components/deck/UnifiedCards';
+import { b5GroupSummary, b5Initials } from '../../components/groups/batch5/groupSummary';
+import { B5Page, B5CardGrid, B5TwoCol } from '../../components/groups/batch5/Batch5Page';
+import {
+  B5, B5Avatar, B5Badge, B5Button, B5ButtonRow, B5Card, B5Chip, B5Chips, B5Flex, B5H1, B5H3, B5Muted, B5RowBetween, B5RowStart,
+  B5SectionLabel, B5Strong, useB5Desktop,
+} from '../../components/groups/batch5/Batch5UI';
 
-import { palette } from '../../constants/tokens';
 type GroupRow = any;
-
-/** Active members in join order, the same order /WebMyGroup shows (getGroupMembers orders by joined_at). */
-function orderedMembers(members: any[]): any[] {
-  return members
-    .filter((m) => !m?.status || m.status === 'active')
-    .slice()
-    .sort((a, b) => String(a?.joined_at || '').localeCompare(String(b?.joined_at || '')));
-}
-
-function initialsOf(name?: string) {
-  return safeInitials(name);
-}
-
-const AV_GRADIENTS: [string, string][] = [
-  [palette.coral, '#FFA500'], ['#15803D', '#166534'], ['#15803D', '#3ECF8E'],
-  [palette.amber, palette.coral], ['#374151', palette.amber], ['#FFA500', palette.coral],
+type ChipKey = 'all' | 'brooklyn' | 'queens' | 'manhattan' | 'open';
+const CHIPS: { key: ChipKey; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'brooklyn', label: 'Brooklyn' },
+  { key: 'queens', label: 'Queens' },
+  { key: 'manhattan', label: 'Manhattan' },
+  { key: 'open', label: 'Open spots' },
 ];
 
+function inBorough(g: any, borough: string): boolean {
+  const desc = typeof g?.description === 'string' ? g.description : '';
+  const hay = [g?.city, g?.state, ...(Array.isArray(g?.preferred_neighborhoods) ? g.preferred_neighborhoods : []), ...(Array.isArray(g?.neighborhoods) ? g.neighborhoods : []), desc]
+    .filter(Boolean).join(' ').toLowerCase();
+  if (hay.includes(borough)) return true;
+  // Neighborhood → borough fallback for the three borough chips in the Batch 5 render.
+  const hoods: Record<string, string[]> = {
+    brooklyn: ['williamsburg', 'bushwick', 'bed-stuy', 'bedford', 'greenpoint', 'park slope', 'crown heights', 'fort greene', 'clinton hill', 'prospect', 'flatbush', 'dumbo', 'cobble hill', 'gowanus', 'sunset park', 'bay ridge', 'bushwick'],
+    queens: ['astoria', 'sunnyside', 'long island city', 'lic', 'jackson heights', 'flushing', 'ridgewood', 'forest hills', 'woodside', 'elmhurst'],
+    manhattan: ['harlem', 'east village', 'west village', 'lower east side', 'chelsea', 'soho', 'midtown', 'upper west', 'upper east', 'washington heights', 'inwood', 'hells kitchen', "hell's kitchen", 'financial district', 'murray hill', 'gramercy', 'chinatown', 'tribeca'],
+  };
+  return (hoods[borough] || []).some((h) => hay.includes(h));
+}
+
+/** R05 — Groups list (Batch 5). */
 export default function WebGroupsScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
-  const isNarrow = width < 520;
-  const [groupTab, setGroupTab] = useState<'all' | 'open'>('open');
+  const desktop = useB5Desktop();
   const [myGroups, setMyGroups] = useState<GroupRow[]>([]);
   const [discover, setDiscover] = useState<GroupRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [joining, setJoining] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [chip, setChip] = useState<ChipKey>('all');
   const [invites, setInvites] = useState<MyInviteRow[]>([]);
   const [declinedGroupIds, setDeclinedGroupIds] = useState<Set<string>>(new Set());
   const [suggestions, setSuggestions] = useState<SuggestionRow[]>([]);
   const [answering, setAnswering] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<any | null>(null);
 
   const loadedOnce = React.useRef(false);
   const load = useCallback(async () => {
-    // Leave-group glitch fix: only the very first load swaps the page for a spinner; later focus reloads refresh in
-    // place so returning from a group you just left doesn't flicker.
     if (!loadedOnce.current) setLoading(true);
     try {
       const [mine, all] = await withTimeout(Promise.all([
@@ -70,8 +71,6 @@ export default function WebGroupsScreen() {
       ]), 10000, 'groups');
       setMyGroups(mine || []);
       const myIds = new Set((mine || []).map((g: any) => g.id));
-      // group-invites-1215: invites waiting for me, and member suggestions waiting for me as an admin.
-      // Never show a pending direct invite card for a group the user is already a member of (e.g. joined via share link).
       Promise.all([
         listMyGroupInvites(),
         listGroupSuggestions(null),
@@ -84,8 +83,9 @@ export default function WebGroupsScreen() {
         })
         .catch(() => { /* no-op */ });
       setDiscover((all || []).filter((g: any) => !myIds.has(g.id) && !g.is_member));
-    } catch (e: any) {
-      notify(e?.message || 'Could not load groups');
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       loadedOnce.current = true;
       setLoading(false);
@@ -94,19 +94,19 @@ export default function WebGroupsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const tabDiscover = useMemo(() => {
-    if (groupTab === 'open') {
-      return discover.filter((g: any) => {
-        return (g.member_count ?? 0) < (g.max_members || 4);
-      });
-    }
-    return discover;
-  }, [discover, groupTab]);
-  const q = query.trim().toLowerCase();
-  const filteredDiscover = useMemo(
-    () => (q ? tabDiscover.filter((g: any) => [g.name, g.city, g.state].filter(Boolean).join(' ').toLowerCase().includes(q)) : tabDiscover),
-    [tabDiscover, q],
-  );
+  const filteredDiscover = useMemo(() => {
+    if (chip === 'open') return discover.filter((g: any) => (g.member_count ?? 0) < (g.max_members || 4));
+    if (chip === 'all') return discover;
+    return discover.filter((g: any) => inBorough(g, chip));
+  }, [discover, chip]);
+
+  const go = (route: string, params?: any) => { try { navigation.navigate(route as any, params); } catch { /* no-op */ } };
+  const onCreate = () => go('WebGroupSetup');
+  const openGroupDetail = (id: string) => { if (id) go('WebRoommateGroupDetail', { id, groupId: id }); };
+  const openMyGroup = (id: string) => { if (id) go('WebMyGroup', { groupId: id }); };
+  const openInvite = (id: string) => go('WebGroupInvite', id ? { groupId: id } : undefined);
+  // Group chat opens the shared Messages thread (Batch 4 shared chat thread entry point).
+  const openChat = (id: string) => go('WebMessages', { groupId: id });
 
   const onJoin = async (g: any) => {
     if (!user) { notify('Please log in to join'); return; }
@@ -131,36 +131,12 @@ export default function WebGroupsScreen() {
     }
   };
 
-  const onCreate = () => {
-    try { navigation.navigate('WebGroupSetup' as any); }
-    catch { notify('Group creation coming soon'); }
-  };
-
-  const onManagePrimary = () => {
-    if (!primaryGroup?.id) { onCreate(); return; }
-    try { navigation.navigate('WebMyGroup' as any, { groupId: primaryGroup.id }); }
-    catch { notify('Open My Group to manage'); }
-  };
-
-  const primaryGroup = myGroups[0];
-  const [reportTarget, setReportTarget] = useState<any | null>(null);
-  const openGroupDetail = (id: string) => {
-    if (!id) return;
-    try { navigation.navigate('WebRoommateGroupDetail' as any, { id, groupId: id }); } catch { /* no-op */ }
-  };
-  const openGroupInfo = (id: string) => {
-    if (!id) return;
-    try { navigation.navigate('WebGroupInfo' as any, { id, groupId: id }); } catch { /* no-op */ }
-  };
-  const openChat = (id: string) => { try { navigation.navigate('WebMessages' as any, { groupId: id }); } catch { /* no-op */ } };
-  const wide = width >= 1100;
-
   const answerInvite = async (inv: MyInviteRow, accept: boolean) => {
     setAnswering(inv.id);
     try {
       const r = await respondToGroupInvite(inv.id, accept);
       notify(accept ? `You joined "${inv.group_name}"` : 'Invite declined');
-      if (accept) { try { navigation.navigate('WebMessages' as any, { groupId: r.groupId || inv.group_id }); } catch { /* no-op */ } }
+      if (accept) go('WebMessages', { groupId: r.groupId || inv.group_id });
       await load();
     } catch (e) { notify(friendlyInviteError(e)); await load(); } finally { setAnswering(null); }
   };
@@ -173,135 +149,223 @@ export default function WebGroupsScreen() {
     } catch (e) { notify(friendlyInviteError(e)); await load(); } finally { setAnswering(null); }
   };
 
+  const primaryGroup = myGroups[0];
+
+  const header = desktop ? (
+    <View style={{ marginBottom: 18 }}>
+      <B5H1 style={{ marginBottom: 18 }}>Groups</B5H1>
+      <B5RowBetween style={{ flexWrap: 'wrap' }}>
+        <B5Muted>Browse open groups, manage your active group, and respond to invites.</B5Muted>
+        <B5Button label="+ Create group" onPress={onCreate} testID="groups-create" />
+      </B5RowBetween>
+    </View>
+  ) : (
+    <B5RowBetween>
+      <View style={{ flexShrink: 1, minWidth: 0 }}>
+        <B5H1>Groups</B5H1>
+        <B5Muted>Browse listings and plan together</B5Muted>
+      </View>
+      <B5Button label="+ Create" onPress={onCreate} testID="groups-create" accessibilityLabel="Create group" />
+    </B5RowBetween>
+  );
+
   if (loading) {
     return (
-      <WebPage>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
-          <ActivityIndicator color={C.primary} />
-        </View>
-      </WebPage>
+      <B5Page testID="groups-loading">
+        {header}
+        {[0, 1].map((i) => (
+          <View key={i} style={{ backgroundColor: B5.card, borderRadius: 16, borderWidth: 1, borderColor: B5.line, padding: 16, gap: 10 }}>
+            <View style={{ height: 20, width: '55%', borderRadius: 6, backgroundColor: B5.bg }} />
+            <View style={{ height: 14, width: '40%', borderRadius: 6, backgroundColor: B5.bg }} />
+            <View style={{ height: 36, width: '70%', borderRadius: 999, backgroundColor: B5.bg }} />
+          </View>
+        ))}
+        <ActivityIndicator color={B5.coral} />
+      </B5Page>
     );
   }
 
-  return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: isNarrow ? 16 : 32, width: '100%', maxWidth: 1320, alignSelf: 'center' }}>
-        <View style={s.headerRow}>
-          <View style={{ flexShrink: 1, minWidth: 0 }}>
-            <Text style={s.h1}>My groups</Text>
-            <Sub>Browse listings and plan together</Sub>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', maxWidth: '100%', flexShrink: 1 }}>
-            <Button label="Swipe groups" variant="outline" onPress={() => navigation.navigate('WebGroupSwipe' as any)} />
-            <Button label="Search & filters" variant="outline" onPress={() => navigation.navigate('WebOpenGroups' as any)} />
-            <Button label="+ Create group" onPress={onCreate} />
-          </View>
+  const errorBanner = loadError ? (
+    <B5Card testID="groups-error">
+      <B5RowBetween>
+        <B5Strong style={{ flex: 1 }}>Couldn't load groups</B5Strong>
+        <B5Button label="Try again" variant="outline" onPress={() => { loadedOnce.current = false; load(); }} />
+      </B5RowBetween>
+    </B5Card>
+  ) : null;
+
+  const invitesCard = invites.length > 0 ? (
+    <View style={{ gap: 14 }} testID="groups-pending-invites">
+      {invites.map((inv, idx) => {
+        const budget = formatGroupBudget({ budget_min: (inv as any).budget_min ?? null, budget_max: (inv as any).budget_max ?? null });
+        const meta = [
+          `${inv.inviter_name} invited you`,
+          `${inv.member_count}/${inv.max_members} filled`,
+          budget && budget !== 'Budget TBD' ? budget + '/mo' : null,
+        ].filter(Boolean).join(' · ');
+        return (
+          <B5Card key={inv.id} testID={`pending-invite-${inv.id}`}>
+            <B5RowBetween>
+              <B5SectionLabel>Group invites</B5SectionLabel>
+              {idx === 0 ? <B5Badge label={`${invites.length} new`} tone="coral" /> : null}
+            </B5RowBetween>
+            <B5RowStart>
+              <B5Avatar initials={b5Initials(inv.inviter_name)} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <B5H3>{inv.group_name}</B5H3>
+                <B5Muted>{meta}</B5Muted>
+              </View>
+            </B5RowStart>
+            <B5ButtonRow>
+              <B5Flex><B5Button label={answering === inv.id ? 'Working…' : 'Accept'} onPress={() => answerInvite(inv, true)} disabled={answering === inv.id} full testID="pending-invite-join" /></B5Flex>
+              <B5Flex><B5Button label="Decline" variant="outline" onPress={() => answerInvite(inv, false)} disabled={answering === inv.id} full testID="pending-invite-decline" accessibilityLabel="Decline invite" /></B5Flex>
+            </B5ButtonRow>
+          </B5Card>
+        );
+      })}
+    </View>
+  ) : null;
+
+  const suggestionsCard = suggestions.length > 0 ? (
+    <B5Card testID="groups-pending-suggestions">
+      <B5SectionLabel>Member suggestions to review</B5SectionLabel>
+      {suggestions.map((sg, i) => (
+        <View key={sg.id} testID={`suggestion-${sg.id}`} style={{ gap: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: B5.line }}>
+          <B5RowStart>
+            <B5Avatar initials={b5Initials(sg.invitee_name)} tone={2} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <B5H3>{sg.invitee_name}</B5H3>
+              <B5Muted>{`Suggested by ${sg.suggester_name}`}</B5Muted>
+            </View>
+          </B5RowStart>
+          <B5ButtonRow>
+            <B5Flex><B5Button label="Approve" onPress={() => answerSuggestion(sg, true)} disabled={answering === sg.id} full testID="suggestion-approve" /></B5Flex>
+            <B5Flex><B5Button label="Decline" variant="outline" onPress={() => answerSuggestion(sg, false)} disabled={answering === sg.id} full testID="suggestion-decline" accessibilityLabel="Decline suggestion" /></B5Flex>
+          </B5ButtonRow>
         </View>
+      ))}
+    </B5Card>
+  ) : null;
 
-        <View style={wide && primaryGroup ? { flexDirection: 'row', gap: 20, alignItems: 'flex-start' } : null}>
-        <View style={wide && primaryGroup ? { width: 440 } : null}>
-        {primaryGroup ? <PrimaryGroupCard group={primaryGroup} viewerId={user?.id} onManage={onManagePrimary} onChat={() => openChat(primaryGroup.id)} onInfo={() => openGroupInfo(primaryGroup.id)} onOpen={() => openGroupDetail(primaryGroup.id)} /> : (
-          <Card style={{ marginBottom: 32, padding: 32, alignItems: 'center' }}>
-            <H3 style={{ marginBottom: 8 }}>You're not in a group yet</H3>
-            <Sub style={{ marginBottom: 18, textAlign: 'center', maxWidth: 420 }}>Create your own group and invite roommates, or browse open groups below and join one.</Sub>
-            <Button label="+ Create your group" onPress={onCreate} />
-          </Card>
-        )}
+  const activeCard = (g: any, label = 'Active group') => {
+    const sum = b5GroupSummary(g);
+    return (
+      <GroupCard
+        key={g.id}
+        role="renter"
+        name={sum.name}
+        members={[]}
+        testID={`group-card-${g.id}`}
+        onOpen={() => openMyGroup(g.id)}
+        list={{
+          subtitle: sum.subtitle,
+          badge: label,
+          members: sum.members,
+          filledLabel: sum.filledLabel,
+          chips: sum.chips,
+          footerLabel: 'Open My Group',
+          onFooter: () => openMyGroup(g.id),
+          actions: (
+            <B5ButtonRow>
+              <B5Flex><B5Button label="Group chat" onPress={() => openChat(g.id)} full /></B5Flex>
+              <B5Flex><B5Button label="Invite" variant="outline" onPress={() => openInvite(g.id)} full /></B5Flex>
+            </B5ButtonRow>
+          ),
+        }}
+      />
+    );
+  };
 
+  const activeBlock = (
+    <View style={{ gap: desktop ? 16 : 14 }}>
+      <B5SectionLabel>Your active group</B5SectionLabel>
+      {primaryGroup ? activeCard(primaryGroup) : (
+        <B5Card testID="groups-empty" style={{ alignItems: 'center', padding: 32 }}>
+          <B5H3>You're not in a group yet</B5H3>
+          <B5Muted style={{ textAlign: 'center' }}>Create your own group and invite roommates, or browse open groups below and join one.</B5Muted>
+          <B5ButtonRow style={{ width: '100%' }}>
+            <B5Flex><B5Button label="Create group" onPress={onCreate} full /></B5Flex>
+            <B5Flex><B5Button label="Browse open groups" variant="outline" onPress={() => setChip('open')} full /></B5Flex>
+          </B5ButtonRow>
+        </B5Card>
+      )}
+      {myGroups.length > 1 ? (
+        <View style={{ gap: 14 }} testID="groups-other-mine">
+          <B5SectionLabel>Other groups you're in</B5SectionLabel>
+          {myGroups.slice(1).map((g: any) => activeCard(g))}
         </View>
-        <View style={wide && primaryGroup ? { flex: 1, minWidth: 0 } : null}>
-        {invites.length > 0 ? (
-          <View style={{ marginBottom: 28 }} testID="groups-pending-invites">
-            <H3 style={{ marginBottom: 12 }}>Group invites</H3>
-            {invites.map((inv) => (
-              <InviteRowCard key={inv.id} inv={inv} viewerId={user?.id || ''} busy={answering === inv.id}
-                onJoin={() => answerInvite(inv, true)} onDecline={() => answerInvite(inv, false)} />
-            ))}
-          </View>
-        ) : null}
+      ) : null}
+    </View>
+  );
 
-        {suggestions.length > 0 ? (
-          <View style={{ marginBottom: 28 }} testID="groups-pending-suggestions">
-            <H3 style={{ marginBottom: 12 }}>Member suggestions to review</H3>
-            {suggestions.map((sg) => (
-              <Card key={sg.id} style={{ marginBottom: 10 }}>
-                <View testID={`suggestion-${sg.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <Text style={{ flex: 1, color: C.ink, minWidth: 220 }}>
-                    {`${sg.suggester_name} suggested adding ${sg.invitee_name} to "${sg.group_name}"`}
-                  </Text>
-                  <Pressable testID="suggestion-approve" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, true)} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
-                    <Text style={{ color: C.onPrimary, fontWeight: '700' }}>Approve</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Decline suggestion" testID="suggestion-decline" disabled={answering === sg.id} onPress={() => answerSuggestion(sg, false)} style={s.smallBtn}>
-                    <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
-                  </Pressable>
-                </View>
-              </Card>
-            ))}
-          </View>
-        ) : null}
-
-        {myGroups.length > 1 ? (
-          <View style={{ marginBottom: 32 }} testID="groups-other-mine">
-            <H3 style={{ marginBottom: 12 }}>Other groups you're in</H3>
-            <G1Grid max={2}>
-              {myGroups.slice(1).map((g: any) => (
-                <PrimaryGroupCard key={g.id} group={g} viewerId={user?.id} onChat={() => openChat(g.id)} onInfo={() => openGroupInfo(g.id)} onOpen={() => openGroupDetail(g.id)} onManage={() => { try { navigation.navigate('WebMyGroup' as any, { groupId: g.id }); } catch { /* no-op */ } }} />
-              ))}
-            </G1Grid>
-          </View>
-        ) : null}
-
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
-          <H3>Discover groups</H3>
-          <View style={s.tabsBar}>
-            {(['open', 'all'] as const).map((t) => (
-              <Pressable key={t} style={[s.tabBtn, groupTab === t && s.tabBtnActive]} onPress={() => setGroupTab(t)}>
-                <Text style={[s.tabBtnText, groupTab === t && s.tabBtnTextActive]}>
-                  {t === 'open' ? 'Open' : 'All'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search groups by name or city"
-          placeholderTextColor={C.ink3}
-          accessibilityLabel="Search groups"
-          style={s.search}
-        />
-        {filteredDiscover.length === 0 ? (
-          <Card style={{ padding: 32, alignItems: 'center' }}>
-            <Sub>{q && tabDiscover.length > 0
-              ? `No groups match "${query.trim()}". Try another name or city.`
-              : groupTab === 'open' && discover.length > 0
-                ? 'Every public group is full right now. Check the All tab, or create your own group.'
-                : 'No public groups yet — be the first to create one in your city.'}</Sub>
-          </Card>
-        ) : (
-          <G1Grid max={wide && primaryGroup ? 2 : 3}>
-            {filteredDiscover.slice(0, 6).map((g: any) => (
-              <DiscoverCard
+  const discoverBlock = (
+    <View style={{ gap: desktop ? 16 : 14 }}>
+      <B5SectionLabel>Discover open groups</B5SectionLabel>
+      <B5Chips>
+        {CHIPS.map((c) => <B5Chip key={c.key} label={c.label} active={chip === c.key} onPress={() => setChip(c.key)} testID={`groups-chip-${c.key}`} />)}
+      </B5Chips>
+      {filteredDiscover.length === 0 ? (
+        <B5Card style={{ alignItems: 'center', padding: 32 }}>
+          <B5Muted style={{ textAlign: 'center' }}>No open groups match this filter yet.</B5Muted>
+        </B5Card>
+      ) : (
+        <B5CardGrid>
+          {filteredDiscover.map((g: any) => {
+            const sum = b5GroupSummary(g);
+            const full = (g.member_count ?? 0) >= (g.max_members || 4);
+            return (
+              <GroupCard
                 key={g.id}
-                group={g}
+                role="renter"
+                name={sum.name}
+                members={[]}
+                testID={`group-card-${g.id}`}
                 onOpen={() => openGroupDetail(g.id)}
-                onReport={() => setReportTarget(g)}
-                onAction={() => { if ((g.member_count ?? 0) >= (g.max_members || 4)) openGroupDetail(g.id); else onJoin(g); }}
-                actionLabel={(g.member_count ?? 0) >= (g.max_members || 4) ? 'Full · View' : joining === g.id ? 'Joining…' : 'Join group'}
+                list={{
+                  subtitle: sum.subtitle,
+                  badge: full ? 'Full' : 'Open group',
+                  members: sum.members,
+                  filledLabel: sum.filledLabel,
+                  chips: sum.chips,
+                  footerLabel: 'View group',
+                }}
               />
-            ))}
-          </G1Grid>
-        )}
-        {filteredDiscover.length > 6 ? (
-          <View style={{ alignItems: 'center', marginTop: 8 }}>
-            <Button label={`See all open groups (${filteredDiscover.length})`} variant="outline" onPress={() => { try { navigation.navigate('WebOpenGroups' as any); } catch { /* no-op */ } }} />
-          </View>
-        ) : null}
+            );
+          })}
+        </B5CardGrid>
+      )}
+    </View>
+  );
+
+  const right = (invitesCard || suggestionsCard) ? (
+    <View style={{ gap: 16 }}>{invitesCard}{suggestionsCard}</View>
+  ) : null;
+
+  return (
+    <B5Page testID="groups-list">
+      <View style={{ gap: desktop ? 0 : 14 }}>
+        {header}
+        <View style={{ gap: 14, marginTop: desktop ? 0 : 0 }}>
+          {errorBanner}
+          {desktop ? (
+            right ? (
+              <B5TwoCol
+                left={<View style={{ gap: 16 }}>{activeBlock}{discoverBlock}</View>}
+                right={right}
+              />
+            ) : (
+              <View style={{ gap: 16 }}>{activeBlock}{discoverBlock}</View>
+            )
+          ) : (
+            <View style={{ gap: 14 }}>
+              {invitesCard}
+              {activeBlock}
+              {discoverBlock}
+              {suggestionsCard}
+            </View>
+          )}
         </View>
-        </View>
-      </ScrollView>
+      </View>
       <ReportBlockModal
         visible={!!reportTarget}
         onClose={() => setReportTarget(null)}
@@ -309,109 +373,6 @@ export default function WebGroupsScreen() {
         type="group"
         onReport={async (reason: string) => { try { if (reportTarget && user) await reportGroup(user.id, reportTarget.id, reason); } catch { /* no-op */ } }}
       />
-    </WebPage>
+    </B5Page>
   );
 }
-
-function fmtDate(v: any): string {
-  const d = parseLocalDate(v);
-  if (!d) return 'TBD';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
-function PrimaryGroupCard({ group, viewerId, onManage, onChat, onInfo, onOpen }: { group: any; viewerId?: string; onManage: () => void; onChat: () => void; onInfo: () => void; onOpen?: () => void }) {
-  const model = useMemo(() => {
-    const members = orderedMembers(group.members || []);
-    const g = fromGroupRow({ ...group, members, member_count: members.length || group.member_count });
-    const me = members.find((m: any) => m.user_id === viewerId);
-    return { ...g, isAdmin: !!viewerId && (group.created_by === viewerId || me?.role === 'admin' || me?.role === 'leader'), roomsNeeded: members.length || null };
-  }, [group, viewerId]);
-  return (
-    <View testID={`group-card-${group.id}`} style={[pointerCursor, { marginBottom: 24 }]}>
-      <LiveG1Card
-        group={model}
-        variant="mine"
-        onOpen={onOpen}
-        statuses={group.listing ? [{ key: 'linked', label: 'Property linked', icon: 'home' }] : []}
-        actions={[
-          { key: 'chat', label: 'Chat', icon: 'message-circle', kind: 'primary', onPress: onChat },
-          { key: 'manage', label: 'Manage', onPress: onManage },
-          { key: 'info', icon: 'info', a11y: 'Group info', onPress: onInfo },
-        ]}
-      />
-    </View>
-  );
-}
-
-function InviteRowCard({ inv, viewerId, busy, onJoin, onDecline }: { inv: MyInviteRow; viewerId: string; busy: boolean; onJoin: () => void; onDecline: () => void }) {
-  const [card, setCard] = useState<GroupCard | null>(null);
-  const [fit, setFit] = useState<GroupFit | null>(null);
-  useEffect(() => {
-    let live = true;
-    getGroupCard(inv.group_id).then((c) => {
-      if (!live) return;
-      setCard(c);
-      if (c && viewerId) getGroupFit(viewerId, c.members.map((m) => m.id)).then((f) => { if (live) setFit(f); }).catch(() => {});
-    });
-    return () => { live = false; };
-  }, [inv.group_id, viewerId]);
-  return (
-    <Card style={{ marginBottom: 10 }}>
-      <View testID={`pending-invite-${inv.id}`} style={{ gap: 6 }}>
-        <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }}>{inv.group_name}</Text>
-        <Sub>{`Invited by ${inv.inviter_name} · expires ${new Date(inv.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}</Sub>
-        <GroupFacts card={card} fit={fit} />
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-          <Pressable testID="pending-invite-join" disabled={busy} onPress={onJoin} style={[s.smallBtn, { backgroundColor: C.primary, borderColor: C.primary }]}>
-            <Text style={{ color: C.onPrimary, fontWeight: '700' }}>{busy ? 'Working…' : 'Join'}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Decline invite" testID="pending-invite-decline" disabled={busy} onPress={onDecline} style={s.smallBtn}>
-            <Text style={{ color: C.ink, fontWeight: '700' }}>Decline</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Card>
-  );
-}
-
-function DiscoverCard({ group, onAction, actionLabel, onOpen, onReport }: { group: any; onAction: () => void; actionLabel: string; onOpen?: () => void; onReport?: () => void }) {
-  const model = useMemo(() => fromGroupRow(group), [group]);
-  const full = (group.member_count ?? 0) >= (group.max_members || 4);
-  return (
-    <View testID={`group-card-${group.id}`} style={pointerCursor}>
-      <LiveG1Card
-        group={model}
-        variant="open"
-        onOpen={onOpen}
-        actions={[
-          { key: 'join', label: actionLabel, kind: 'primary', onPress: onAction, disabled: actionLabel === 'Joining…' },
-          ...(full || !onOpen ? [] : [{ key: 'view', label: 'View group', onPress: onOpen }]),
-          ...(onReport ? [{ key: 'report', icon: 'flag', a11y: 'Report group', onPress: onReport }] : []),
-        ]}
-      />
-    </View>
-  );
-}
-
-const s = StyleSheet.create({
-  smallBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
-  search: { marginBottom: 16, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, minHeight: 44, color: C.ink, backgroundColor: C.bg },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 },
-  h1: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
-  membersRow: {
-    flexDirection: 'row', flexWrap: 'wrap', gap: 16, padding: 16, backgroundColor: C.bg2,
-    borderRadius: R.md, marginBottom: 20, justifyContent: 'space-around',
-  },
-  memberTile: { alignItems: 'center', flexGrow: 1, minWidth: 72 },
-  kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 8 },
-  kpiCard: {
-    flexGrow: 1, flexBasis: 0, minWidth: 130, padding: 14, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: C.line, borderRadius: R.md, backgroundColor: C.bg,
-  },
-  suggestRow: { flexDirection: 'row', gap: 16, flexWrap: 'wrap' },
-  tabsBar: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
-  tabBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
-  tabBtnActive: { backgroundColor: C.primary },
-  tabBtnText: { fontSize: 14, color: C.ink3, fontWeight: '600' },
-  tabBtnTextActive: { color: '#111111', fontWeight: '700' },
-});

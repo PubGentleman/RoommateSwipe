@@ -1,34 +1,51 @@
-import { displayNameOf, safeInitials } from '../../utils/displayName';
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, Platform } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { C, WebPage } from './_shell';
 import { notify } from './_actions';
 import { useAuth } from '../../contexts/AuthContext';
-import { getGroup, getGroupMembers, promoteMember, leaveGroup } from '../../services/groupService';
+import { supabase } from '../../lib/supabase';
+import {
+  getGroup, getGroupMembers, promoteMember, leaveGroup,
+  getGroupLikers, adminLikeBack, dismissGroupLiker,
+} from '../../services/groupService';
+import { displayNameOf, safeInitials } from '../../utils/displayName';
 import type { GroupMember } from '../../types/models';
+import { B5Page, B5TwoCol } from '../../components/groups/batch5/Batch5Page';
+import { b5MoveIn, b5Initials } from '../../components/groups/batch5/groupSummary';
+import {
+  B5, B5Avatar, B5Badge, B5Button, B5ButtonRow, B5Card, B5Divider, B5Flex, B5H2, B5MemberRow, B5Muted, B5RowBetween, B5RowStart, B5Strong, useB5Desktop,
+} from '../../components/groups/batch5/Batch5UI';
 
-import { palette } from '../../constants/tokens';
-const GRADIENTS: [string, string][] = [
-  ['#F59E0B', '#EF4444'],
-  ['#4ADE80', '#3B82F6'],
-  ['#667EEA', '#764BA2'],
-  ['#EC4899', palette.amber],
-  ['#06B6D4', '#3B82F6'],
-];
+type Liker = {
+  likeId: string;
+  userId: string;
+  name: string;
+  adminLikedBack: boolean;
+  meta: string | null;
+};
 
+function fmtBudget(n?: number | null) {
+  return typeof n === 'number' ? '$' + n.toLocaleString() + ' budget' : null;
+}
+
+/** R19 — Interested users & promote admin (Batch 5). */
 export default function WebPromoteAdminScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
+  const desktop = useB5Desktop();
   const groupId: string | undefined = route?.params?.id || route?.params?.groupId;
 
   const [groupName, setGroupName] = useState<string>(route?.params?.group || 'this group');
   const [members, setMembers] = useState<GroupMember[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [openSpots, setOpenSpots] = useState<number | null>(null);
+  const [likers, setLikers] = useState<Liker[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [actingOn, setActingOn] = useState<string | null>(null);
 
   const back = () => { try { navigation.goBack(); } catch { /* no-op */ } };
 
@@ -36,14 +53,36 @@ export default function WebPromoteAdminScreen() {
     if (!groupId) { setErr('No group selected'); setLoading(false); return; }
     setLoading(true); setErr(null);
     try {
-      const [g, ms] = await Promise.all([
+      const [g, ms, likes] = await Promise.all([
         getGroup(groupId).catch(() => null),
         getGroupMembers(groupId),
+        getGroupLikers(groupId).catch(() => []),
       ]);
       if (g?.name) setGroupName(g.name);
+      const max = Number((g as any)?.max_members) || 0;
+      const count = (ms || []).length;
+      setOpenSpots(max ? Math.max(0, max - count) : null);
+      const me = (ms || []).find((m: GroupMember) => m.userId === user?.id);
+      setIsAdmin(!!me && (me.role === 'admin' || me.role === 'creator' || (g as any)?.created_by === user?.id));
       const others = (ms || []).filter((m: GroupMember) => m.userId !== user?.id);
       setMembers(others);
-      if (others.length > 0) setSelected(others[0].userId);
+      if (others.length > 0) setSelected((cur) => cur || others[0].userId);
+
+      const ids = (likes || []).map((l: any) => l.userId).filter(Boolean);
+      let extra = new Map<string, any>();
+      if (ids.length) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('user_id, budget_max, preferred_neighborhoods, move_in_date')
+          .in('user_id', ids);
+        extra = new Map((data || []).map((p: any) => [p.user_id, p]));
+      }
+      setLikers((likes || []).map((l: any) => {
+        const p = extra.get(l.userId) || {};
+        const hoods = Array.isArray(p.preferred_neighborhoods) ? p.preferred_neighborhoods.filter(Boolean) : [];
+        const meta = [fmtBudget(p.budget_max), hoods[0] || null, b5MoveIn(p.move_in_date)].filter(Boolean).join(' · ') || null;
+        return { likeId: l.likeId, userId: l.userId, name: l.name, adminLikedBack: !!l.adminLikedBack, meta };
+      }));
     } catch (e: any) {
       setErr(e?.message || 'Could not load group members');
     } finally {
@@ -52,6 +91,33 @@ export default function WebPromoteAdminScreen() {
   }, [groupId, user?.id]);
 
   useEffect(() => { load(); }, [load]);
+
+  const approve = async (l: Liker) => {
+    if (!groupId || actingOn) return;
+    setActingOn(l.userId);
+    try {
+      await adminLikeBack(groupId, l.userId);
+      notify(l.name + ' will be notified they can now request to join.');
+      await load();
+    } catch (e: any) {
+      notify(e?.message || 'Could not approve');
+    } finally {
+      setActingOn(null);
+    }
+  };
+
+  const decline = async (l: Liker) => {
+    if (!groupId || actingOn) return;
+    setActingOn(l.userId);
+    try {
+      await dismissGroupLiker(groupId, l.userId);
+      await load();
+    } catch (e: any) {
+      notify(e?.message || 'Could not decline');
+    } finally {
+      setActingOn(null);
+    }
+  };
 
   const confirm = async () => {
     if (!groupId || !user?.id) return;
@@ -73,135 +139,102 @@ export default function WebPromoteAdminScreen() {
     }
   };
 
-  return (
-    <WebPage>
-      <View style={s.layout}>
-        <View style={s.header}>
-          <Pressable onPress={back} style={{ width: 24 }}>
-            <Text style={s.backArrow}>←</Text>
-          </Pressable>
-          <Text style={s.title}>Choose a New Admin</Text>
-          <View style={{ width: 24 }} />
+  const interested = (
+    <B5Card testID="interested-users">
+      <B5RowBetween>
+        <B5H2>{'Interested users (' + likers.length + ')'}</B5H2>
+        {openSpots != null ? <B5Badge label={openSpots + (openSpots === 1 ? ' spot open' : ' spots open')} tone="coral" /> : null}
+      </B5RowBetween>
+      {likers.length === 0 ? (
+        <B5Muted>No one has shown interest in this group yet.</B5Muted>
+      ) : likers.map((l, i) => (
+        <View key={l.likeId || l.userId} style={{ gap: 10 }}>
+          <B5MemberRow last>
+            <B5RowStart style={{ flex: 1, minWidth: 0 }}>
+              <B5Avatar initials={safeInitials(l.name)} tone={(i % 3) as any} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
+                  <B5Strong numberOfLines={1}>{l.name}</B5Strong>
+                  {l.adminLikedBack ? <B5Badge label="Mutual" tone="ok" style={{ minHeight: 24 }} /> : null}
+                </View>
+                {l.meta ? <B5Muted>{l.meta}</B5Muted> : null}
+              </View>
+            </B5RowStart>
+          </B5MemberRow>
+          <B5ButtonRow>
+            <B5Flex><B5Button label={actingOn === l.userId ? 'Working…' : 'Approve'} onPress={() => approve(l)} disabled={!!actingOn} full /></B5Flex>
+            <B5Flex><B5Button label="Decline" variant="outline" onPress={() => decline(l)} disabled={!!actingOn} full /></B5Flex>
+          </B5ButtonRow>
+          {i < likers.length - 1 ? <B5Divider /> : null}
         </View>
+      ))}
+    </B5Card>
+  );
 
-        <Text style={s.desc}>
-          Select someone to take over &quot;{groupName}&quot; before you leave.
-        </Text>
-
-        {loading ? (
-          <View style={{ padding: 32, alignItems: 'center' }}>
-            <ActivityIndicator color={C.primary} />
-          </View>
-        ) : err ? (
-          <View style={s.emptyBox}>
-            <Text style={{ color: C.error, fontSize: 14, fontWeight: '700', textAlign: 'center' }}>{err}</Text>
-            {groupId ? (
-              <Pressable onPress={load} style={s.retryBtn}>
-                <Text style={s.retryText}>Try again</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : !user?.id ? (
-          <View style={s.emptyBox}>
-            <Text style={{ color: C.ink2, fontSize: 14, textAlign: 'center' }}>Sign in to manage this group.</Text>
-          </View>
-        ) : members.length === 0 ? (
-          <View style={s.emptyBox}>
-            <Text style={{ color: C.ink2, fontSize: 14, fontWeight: '700', textAlign: 'center' }}>No other members</Text>
-            <Text style={{ color: C.ink3, fontSize: 13, textAlign: 'center', marginTop: 6 }}>
-              You&apos;re the only member. Leaving will delete the group.
-            </Text>
-          </View>
-        ) : (
-          members.map((m, idx) => {
-            const grad = GRADIENTS[idx % GRADIENTS.length];
-            const isSel = selected === m.userId;
-            const name = displayNameOf(m.user, 'Member');
-            return (
-              <Pressable
-                key={m.id}
-                onPress={() => setSelected(m.userId)}
-                style={[
-                  s.row,
-                  {
-                    borderColor: isSel ? C.primary : C.line,
-                    backgroundColor: isSel ? 'rgba(255,107,91,0.06)' : C.bg,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    s.avatar,
-                    { backgroundColor: grad[0] },
-                    Platform.OS === 'web'
-                      ? ({ backgroundImage: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` } as any)
-                      : null,
-                  ]}
-                >
-                  <Text style={s.avatarText}>{safeInitials(name).charAt(0)}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.name}>{name}</Text>
-                  {/* Pass 21 (P2-6): no member age or occupation on the promote-admin rows. */}
-                </View>
-                {isSel ? <Text style={[s.check, { color: C.primary }]}>✓</Text> : null}
-              </Pressable>
-            );
-          })
-        )}
-
-        {!loading && !err && user?.id ? (
+  const promote = (
+    <B5Card testID="promote-admin">
+      <B5H2>Promote a new admin</B5H2>
+      <B5Muted>{'Before you leave ' + groupName + ', choose a member to manage invites and settings.'}</B5Muted>
+      {!user?.id ? (
+        <B5Muted>Sign in to manage this group.</B5Muted>
+      ) : members.length === 0 ? (
+        <B5Muted>You're the only member. Leaving will delete the group.</B5Muted>
+      ) : members.map((m, i) => {
+        const name = displayNameOf(m.user, 'Member');
+        const isSel = selected === m.userId;
+        const since = b5MoveIn(m.joinedAt);
+        return (
           <Pressable
-            onPress={confirm}
-            disabled={submitting || (members.length > 0 && !selected)}
-            style={[
-              s.confirmBtn,
-              { backgroundColor: C.primary, opacity: submitting || (members.length > 0 && !selected) ? 0.5 : 1 },
-            ]}
+            key={m.id || m.userId}
+            onPress={() => setSelected(m.userId)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSel }}
+            accessibilityLabel={'Select ' + name}
+            style={{ minHeight: 44 }}
           >
-            <Text style={s.confirmText}>
-              {submitting ? 'Working…' : members.length === 0 ? 'Leave & Delete Group' : 'Promote & Leave'}
-            </Text>
+            <B5MemberRow last={i === members.length - 1}>
+              <B5RowStart style={{ flex: 1, minWidth: 0 }}>
+                <B5Avatar initials={b5Initials(name)} tone={(i % 3) as any} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <B5Strong numberOfLines={1}>{name}</B5Strong>
+                  {since ? <B5Muted>{'Member since ' + since}</B5Muted> : null}
+                </View>
+              </B5RowStart>
+              {isSel ? <B5Badge label="Selected" tone="tint" /> : null}
+            </B5MemberRow>
           </Pressable>
-        ) : null}
-      </View>
-    </WebPage>
+        );
+      })}
+      {user?.id ? (
+        <B5Button
+          label={submitting ? 'Working…' : members.length === 0 ? 'Leave & Delete Group' : 'Promote & leave group'}
+          variant="danger"
+          full
+          disabled={submitting || (members.length > 0 && !selected)}
+          onPress={confirm}
+          testID="promote-and-leave"
+        />
+      ) : null}
+    </B5Card>
+  );
+
+  return (
+    <B5Page subTitle="Requests & admin" desktopTitle="Join requests & admin transfer" testID="requests-admin">
+      {loading ? (
+        <View style={{ padding: 48, alignItems: 'center' }}><ActivityIndicator color={B5.coral} /></View>
+      ) : err ? (
+        <B5Card style={{ alignItems: 'center' }}>
+          <B5Muted>{err}</B5Muted>
+          {groupId ? <B5Button label="Try again" variant="outline" onPress={load} /> : null}
+        </B5Card>
+      ) : desktop ? (
+        <B5TwoCol left={interested} right={isAdmin ? promote : <View />} />
+      ) : (
+        <View style={{ gap: 14 }}>
+          {interested}
+          {isAdmin ? promote : null}
+        </View>
+      )}
+    </B5Page>
   );
 }
-
-const s = StyleSheet.create({
-  layout: { maxWidth: 500, width: '100%', alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 },
-  backArrow: { fontSize: 22, color: C.ink },
-  title: { flex: 1, fontSize: 18, fontWeight: '800', color: C.ink, textAlign: 'center' },
-  desc: { fontSize: 14, color: C.ink2, lineHeight: 21, marginBottom: 24, paddingHorizontal: 4 },
-
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    padding: 14, borderRadius: 14, borderWidth: 1.5,
-    marginBottom: 10,
-  },
-  avatar: {
-    width: 44, height: 44, borderRadius: 22,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#667EEA',
-  },
-  avatarText: { color: '#fff', fontWeight: '800', fontSize: 18 },
-  name: { fontSize: 15, fontWeight: '700', color: C.ink },
-  sub: { fontSize: 12, color: C.ink3, marginTop: 2 },
-  check: { fontSize: 20, fontWeight: '800' },
-
-  emptyBox: {
-    padding: 24, borderRadius: 14, borderWidth: 1, borderColor: C.line,
-    backgroundColor: C.bg2, alignItems: 'center', gap: 12,
-  },
-  retryBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.primary },
-  retryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-
-  confirmBtn: {
-    width: '100%', paddingVertical: 16, borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center',
-    marginTop: 24,
-  },
-  confirmText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-});
