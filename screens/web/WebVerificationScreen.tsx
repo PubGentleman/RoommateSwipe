@@ -16,6 +16,11 @@ import { getMyIdentityCheck, recordConsent, startIdentityCheck } from '../../ser
 import { getVerificationBadges } from '../../utils/verificationBadges';
 
 import { fetchMyUserRow } from '../../lib/publicColumns';
+import { useNavigation } from '@react-navigation/native';
+import { B8, B8Page, B8Card, B8Pill, B8LinkRow, BODY, DISPLAY } from '../../components/batch8/b8ui';
+
+const D3Badge = ({ children, variant }: { children: React.ReactNode; variant?: string }) =>
+  <B8Pill label={String(children)} tone={variant === 'success' ? 'ok' : 'neutral'} />;
 type VerificationState = {
   emailVerified: boolean;
   phoneVerified: boolean;
@@ -49,6 +54,7 @@ function computeScore(v: VerificationState) {
 
 export default function WebVerificationScreen() {
   const { user } = useAuth();
+  const navigation = useNavigation<any>();
   const [state, setState] = useState<VerificationState>(DEFAULT_STATE);
   const [loading, setLoading] = useState(true);
   const [igInput, setIgInput] = useState('');
@@ -192,58 +198,32 @@ export default function WebVerificationScreen() {
 
   if (loading) {
     return (
-      <WebPage>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 64 }}>
-          <ActivityIndicator color={C.primary} />
-        </View>
-      </WebPage>
+      <B8Page title="Verification & screening">
+        <ActivityIndicator color={B8.ink} />
+      </B8Page>
     );
   }
 
+  const ht = String((user as any)?.hostType || (user as any)?.role || '').toLowerCase();
   return (
-    <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: C.bg2 }} contentContainerStyle={{ padding: 32, maxWidth: 880, alignSelf: 'center', width: '100%' }}>
-        <View style={{ marginBottom: 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Feather name="shield" size={22} color={C.primary} />
-            <H2 style={{ marginVertical: 0 }}>Verify Your Identity</H2>
+    <B8Page title="Verification & screening" testID="verification-b8">
+        <B8Card>
+          <Text style={[{ fontSize: 14, lineHeight: 20, color: B8.muted }, BODY]}>Optional checks. Each badge shows only what was checked.</Text>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            {state.emailVerified ? <D3Badge variant="success">Email check complete</D3Badge> : null}
+            <VerificationChips badges={getVerificationBadges({ identity_verified: state.idVerified, selfie_verified: state.selfieVerified, verification: { phone: { verified: state.phoneVerified } } })} />
           </View>
-          <Sub style={{ marginTop: 6 }}>Optional checks. Each badge shows only what was checked.</Sub>
-        </View>
+        </B8Card>
 
-        <Card style={{ marginBottom: 18 }}>
-          <H3 style={{ marginBottom: 14 }}>Your Trust Score</H3>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 24 }}>
-            <View style={[s.scoreRing, Platform.OS === 'web' ? ({ backgroundImage: `conic-gradient(${C.primary} 0deg ${scoreDeg}deg, ${C.bg3} ${scoreDeg}deg 360deg)` } as any) : { backgroundColor: C.primary }]}>
-              <View style={s.scoreInner}>
-                <Text style={{ fontSize: 28, fontWeight: '900', color: C.primary }}>{score}</Text>
-                <Text style={{ fontSize: 10, color: C.ink4, fontWeight: '700' }}>out of 100</Text>
-              </View>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 8 }}>{standing}</Text>
-              <Sub style={{ marginBottom: 14, lineHeight: 20 }}>
-                {score >= 80
-                  ? 'You have completed most of the available checks.'
-                  : 'Complete more checks if you want others to see them on your profile.'}
-              </Sub>
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                {state.emailVerified ? <Badge variant="success">Email verified</Badge> : null}
-                <VerificationChips badges={getVerificationBadges({ identity_verified: state.idVerified, selfie_verified: state.selfieVerified, verification: { phone: { verified: state.phoneVerified } } })} />
-              </View>
-            </View>
-          </View>
-        </Card>
-
-        <Card style={{ marginBottom: 18 }}>
+        <B8Card style={{ marginBottom: 18 }}>
           <View style={s.cardHeader}>
             <View>
               <H3>Phone Verification</H3>
               <Sub style={{ marginTop: 2 }}>Verify with a phone number</Sub>
             </View>
-            <Badge variant={state.phoneVerified ? 'success' : 'warning'}>
-              {state.phoneVerified ? 'Verified' : PHONE_VERIFICATION_ACTIVE ? 'Not verified' : 'Coming soon'}
-            </Badge>
+            <D3Badge variant={state.phoneVerified ? 'success' : 'warning'}>
+              {state.phoneVerified ? 'Completed' : PHONE_VERIFICATION_ACTIVE ? 'Not started' : 'Coming soon'}
+            </D3Badge>
           </View>
           <View style={{ marginTop: 14 }}>
             {PHONE_VERIFICATION_ACTIVE ? (
@@ -256,17 +236,17 @@ export default function WebVerificationScreen() {
               <Sub>Phone verification is coming soon.</Sub>
             )}
           </View>
-        </Card>
+        </B8Card>
 
-        <Card style={{ marginBottom: 18 }}>
+        <B8Card style={{ marginBottom: 18 }}>
           <View style={s.cardHeader}>
             <View>
-              <H3>Government ID</H3>
-              <Sub style={{ marginTop: 2 }}>Verify with a government-issued ID</Sub>
+              <H3 style={DISPLAY}>Identity check</H3>
+              <Sub style={{ marginTop: 2 }}>Optional. Confirm your government ID through our screening partner.</Sub>
             </View>
-            <Badge variant={state.idVerified ? 'success' : 'warning'}>
-              {state.idVerified ? 'Verified' : 'Not verified'}
-            </Badge>
+            <D3Badge variant={state.idVerified ? 'success' : 'warning'}>
+              {state.idVerified ? 'Completed' : 'Optional'}
+            </D3Badge>
           </View>
           {SELFIE_CHECK_ACTIVE ? (
             <View style={{ marginTop: 12 }}>
@@ -278,12 +258,12 @@ export default function WebVerificationScreen() {
             </View>
           ) : (
             <View style={{ marginTop: 12 }}>
-              <Sub>{state.idVerified ? 'Your ID is verified.' : 'ID verification is coming soon.'}</Sub>
+              <Sub>{state.idVerified ? 'Your ID check is complete.' : 'ID verification is coming soon.'}</Sub>
             </View>
           )}
-        </Card>
+        </B8Card>
 
-        <Card style={{ marginBottom: 18 }}>
+        <B8Card style={{ marginBottom: 18 }}>
           <H3 style={{ marginBottom: 6 }}>Social Verification</H3>
           <Sub style={{ marginBottom: 14 }}>Connect your social media accounts to strengthen your profile.</Sub>
 
@@ -303,7 +283,7 @@ export default function WebVerificationScreen() {
                     onChangeText={setIgInput}
                     placeholder="your_handle"
                     placeholderTextColor={C.ink4}
-                    style={[s.input, { flex: 1, paddingVertical: 6 }]}
+                    style={[s.input, { flex: 1, minWidth: 120, paddingVertical: 6 }]}
                     autoCapitalize="none"
                   />
                   <Button
@@ -347,22 +327,22 @@ export default function WebVerificationScreen() {
                   <Text
                     accessibilityRole="alert"
                     testID="ig-feedback"
-                    style={{ marginTop: 4, fontSize: 12, color: igFeedback.kind === 'success' ? '#15803D' : '#B91C1C' }}
+                    style={{ marginTop: 4, fontSize: 14, color: igFeedback.kind === 'success' ? '#15803D' : '#B91C1C' }}
                   >
                     {igFeedback.text}
                   </Text>
                 ) : null}
               </View>
             </View>
-            {state.instagramVerified ? <Badge variant="success">Verified</Badge> : state.instagramHandle ? <Badge variant="warning">Pending</Badge> : null}
+            {state.instagramVerified ? <D3Badge variant="success">Completed</D3Badge> : state.instagramHandle ? <D3Badge variant="warning">Pending</D3Badge> : null}
           </View>
 
           <SocialRow brand="LinkedIn" handle="Not connected" icon="linkedin" solid="#0A66C2" />
           <SocialRow brand="Facebook" handle="Not connected" icon="facebook" solid="#1877F2" last />
-        </Card>
+        </B8Card>
 
         {/* Legal (Nov 30 2026): the paid "Background Check · $29" card was removed — Rhome does not run background checks. */}
-        <Card>
+        <B8Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
             <Feather name="award" size={16} color={C.primary} />
             <H3>What badges mean</H3>
@@ -370,9 +350,12 @@ export default function WebVerificationScreen() {
           <BenefitRow n={1} title="ID check = identity only" desc="An ID check confirms who you are. It is not a background check, and Rhome does not run background checks." />
           <BenefitRow n={2} title="Badges show what was checked" desc={BADGE_DISCLAIMER} />
           <BenefitRow n={3} title="No ranking boost" desc="Checks do not change where you appear in matches or search." />
-        </Card>
-      </ScrollView>
-    </WebPage>
+        </B8Card>
+        <B8Card title="More checks">
+          <B8LinkRow title="Optional third-party check" sub="Identity only. You choose whether to start it." onPress={() => navigation.navigate(Platform.OS === 'web' ? 'WebBackgroundCheck' : 'BackgroundCheck')} testID="verification-screening-link" last={ht !== 'agent' && ht !== 'company'} />
+          {ht === 'agent' || ht === 'company' ? <B8LinkRow title="NY real estate license" onPress={() => navigation.navigate('LicenseVerification')} testID="verification-license-link" last /> : null}
+        </B8Card>
+    </B8Page>
   );
 }
 
@@ -391,10 +374,10 @@ function SocialRow({ brand, handle, connected, icon, gradient, solid, last }: {
         </View>
         <View>
           <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>{brand}</Text>
-          <Sub style={{ fontSize: 12, marginTop: 2 }}>{handle}</Sub>
+          <Sub style={{ fontSize: 14, marginTop: 2 }}>{handle}</Sub>
         </View>
       </View>
-      {connected ? <Badge variant="success">Connected</Badge> : <Button label="Connect" variant="ghost" size="sm" onPress={() => notify(`${brand} connect coming soon`)} />}
+      {connected ? <D3Badge variant="success">Connected</D3Badge> : <Button label="Connect" variant="ghost" size="sm" onPress={() => notify(`${brand} connect coming soon`)} />}
     </View>
   );
 }
@@ -407,7 +390,7 @@ function BenefitRow({ n, title, desc }: { n: number; title: string; desc: string
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: '700', color: C.ink, fontSize: 14 }}>{title}</Text>
-        <Sub style={{ fontSize: 12, marginTop: 2 }}>{desc}</Sub>
+        <Sub style={{ fontSize: 14, marginTop: 2 }}>{desc}</Sub>
       </View>
     </View>
   );
@@ -417,8 +400,8 @@ const s = StyleSheet.create({
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   scoreRing: { width: 120, height: 120, borderRadius: R.full, alignItems: 'center', justifyContent: 'center' },
   scoreInner: { width: 100, height: 100, borderRadius: R.full, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  lbl: { fontSize: 12, fontWeight: '700', color: C.ink2, marginBottom: 6 },
-  input: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 14, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
+  lbl: { fontSize: 14, fontWeight: '700', color: C.ink2, marginBottom: 6 },
+  input: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', fontSize: 16, color: C.ink, ...(({ outlineStyle: 'none' } as any)) },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 0 },
   bgIcon: { width: 56, height: 56, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   numChip: { width: 32, height: 32, borderRadius: R.full, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center' },

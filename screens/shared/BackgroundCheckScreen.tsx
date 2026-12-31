@@ -1,3 +1,5 @@
+import { B8, B8Page, B8Grid, B8Card, B8Pill, B8Text, B8Button, B8Notice, BETA_LINE } from '../../components/batch8/b8ui';
+import { BETA_MODE } from '../../constants/betaConfig';
 import React, { useState, useEffect } from 'react'
 import { View, StyleSheet, ActivityIndicator, Pressable, Platform } from 'react-native'
 import { Feather } from '../../components/VectorIcons'
@@ -101,152 +103,40 @@ export const BackgroundCheckScreen = ({ navigation }: any) => {
     setStarting(false)
   }
 
-  if (loading) {
-    return (
-      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
-        <ActivityIndicator color={theme.primary} size="large" />
-      </View>
-    )
-  }
-
-  if (badge?.status === 'approved') {
-    return (
-      <ScreenScrollView>
-        <View style={[styles.successCard, { backgroundColor: theme.backgroundSecondary }]}>
-          <Feather name="shield" size={60} color="#4CAF50" />
-          <ThemedText style={[Typography.h2, { color: theme.text, marginTop: Spacing.md }]}>
-            ID verified
-          </ThemedText>
-          <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center', marginTop: Spacing.sm }]}>
-            Your profile shows "{ID_VERIFIED_BADGE_LABEL}". This confirms your identity only; it is not a background, criminal or credit check.
-          </ThemedText>
-          <View style={{ marginTop: Spacing.lg }}>
-            <BackgroundCheckBadge badge={badge} size="large" />
-          </View>
-          {badge.expiresAt ? (
-            <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.md }]}>
-              Valid until {new Date(badge.expiresAt).toLocaleDateString()}
-            </ThemedText>
-          ) : null}
-        </View>
-
-        {ENHANCED_CHECK_ENABLED && badge.checkType === 'standard' ? (
-          <Pressable
-            style={[styles.upgradeCard, { backgroundColor: theme.backgroundSecondary }]}
-            onPress={() => {
-              setSelectedPlan('premium')
-              handleStart()
-            }}
-          >
-            <Feather name="credit-card" size={24} color="#FF9800" />
-            <View style={{ flex: 1 }}>
-              <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
-                Upgrade to Premium
-              </ThemedText>
-              <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
-                Enhanced verification with additional checks. Premium renters get priority.
-              </ThemedText>
-            </View>
-            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
-          </Pressable>
-        ) : null}
-      </ScreenScrollView>
-    )
-  }
-
-  if (badge?.status === 'pending' || badge?.status === 'processing') {
-    return (
-      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
-        <ThemedText style={[Typography.h3, { color: theme.text, textAlign: 'center', marginTop: Spacing.lg }]}>
-          Your verification is being processed...
-        </ThemedText>
-        <ThemedText style={[Typography.body, { color: theme.textSecondary, textAlign: 'center', marginTop: Spacing.sm }]}>
-          We'll send you a notification when it's ready.
-        </ThemedText>
-      </View>
-    )
-  }
-
+  const done = badge?.status === 'approved';
+  const pending = badge?.status === 'pending' || badge?.status === 'processing';
+  const label = done ? 'Completed' : pending ? 'In progress' : badge?.status === 'declined' || badge?.status === 'failed' ? 'Action needed' : 'Not started';
   return (
-    <ScreenScrollView>
-      <ThemedText style={[Typography.h2, { color: theme.text }]}>Verify your ID</ThemedText>
-      <ThemedText style={[Typography.body, { color: theme.textSecondary, marginTop: Spacing.sm, marginBottom: Spacing.lg }]}>
-        Confirm you are who you say you are. This is an identity check only, not a background, criminal or credit check.
-      </ThemedText>
-
-      <Pressable
-        style={[
-          styles.planCard,
-          { backgroundColor: theme.backgroundSecondary },
-          selectedPlan === 'standard' ? styles.planCardSelected : undefined,
-        ]}
-        onPress={() => setSelectedPlan('standard')}
-      >
-        <View style={styles.planHeader}>
-          <ThemedText style={[Typography.h3, { color: theme.text, flex: 1 }]}>Identity Check</ThemedText>
-          <ThemedText style={[Typography.h3, { color: theme.primary }]}>$2</ThemedText>
-        </View>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Government ID verification</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Selfie match confirmation</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>"{ID_VERIFIED_BADGE_LABEL}" badge</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>KYC compliance check</ThemedText>
-        <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.sm }]}>Valid for 12 months</ThemedText>
-      </Pressable>
-
-      {/* Legal A3: "Enhanced Check" hidden — it ran the same identity template and its listed extras did not exist. */}
-      {ENHANCED_CHECK_ENABLED ? (
-      <Pressable
-        style={[
-          styles.planCard,
-          { backgroundColor: theme.backgroundSecondary },
-          selectedPlan === 'premium' ? styles.planCardSelected : undefined,
-        ]}
-        onPress={() => setSelectedPlan('premium')}
-      >
-        <View style={styles.planHeader}>
-          <ThemedText style={[Typography.h3, { color: theme.text, flex: 1 }]}>Enhanced Check</ThemedText>
-          <ThemedText style={[Typography.h3, { color: theme.primary }]}>$5</ThemedText>
-          <View style={styles.popularBadge}>
-            <ThemedText style={styles.popularText}>Most Popular</ThemedText>
-          </View>
-        </View>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Everything in Identity Check</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Enhanced document verification</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Address history verification</ThemedText>
-        <ThemedText style={[styles.planFeature, { color: theme.textSecondary }]}>Verified badge on profile</ThemedText>
-        <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: Spacing.sm }]}>Valid for 12 months</ThemedText>
-      </Pressable>
-      ) : null}
-
-      <View style={styles.trustNote}>
-        <Feather name="lock" size={14} color={theme.textSecondary} />
-        <ThemedText style={[Typography.caption, { color: theme.textSecondary, flex: 1, lineHeight: 18 }]}>
-          Your verification details are private. Others see only "{ID_VERIFIED_BADGE_LABEL}". Powered by Plaid.
-        </ThemedText>
-      </View>
-
-      <Pressable
-        style={[styles.startButton, starting ? { opacity: 0.6 } : undefined]}
-        onPress={handleStart}
-        disabled={starting}
-      >
-        {starting ? (
-          <ActivityIndicator color={theme.text} />
-        ) : (
-          <ThemedText style={styles.startButtonText}>
-            Start ID check — $2
-          </ThemedText>
-        )}
-      </Pressable>
-
-      <View style={styles.poweredBy}>
-        <Feather name="shield" size={14} color={theme.textSecondary} />
-        <ThemedText style={[Typography.caption, { color: theme.textSecondary }]}>
-          Powered by Plaid Identity Verification
-        </ThemedText>
-      </View>
-    </ScreenScrollView>
+    <B8Page title="Verification & screening" testID="background-check-b8">
+      {loading ? <ActivityIndicator color={B8.ink} /> : (
+        <B8Grid>
+          <B8Card title="Optional screening report" right={<B8Pill label={label} tone={done ? 'ok' : 'neutral'} />} testID="background-check-status">
+            <B8Text muted>You control whether to run an optional third-party identity check. It is an identity check only, not a background, criminal or credit check.</B8Text>
+            {done ? <View style={{ marginTop: 12 }}><BackgroundCheckBadge badge={badge!} size="large" /></View> : null}
+            {badge?.expiresAt ? <B8Text muted>Valid until {new Date(badge.expiresAt).toLocaleDateString()}</B8Text> : null}
+            {pending ? <B8Text style={{ marginTop: 8 }}>Your identity check is being processed. We'll send you a notification when it's ready.</B8Text> : null}
+            {!done && !pending ? (
+              <>
+                {BETA_MODE ? <View style={{ marginTop: 8 }}><B8Notice>{BETA_LINE}</B8Notice></View> : null}
+                <B8Button label={starting ? 'Starting…' : 'Start identity check'} variant="coral" disabled={starting} onPress={handleStart} testID="background-check-start" style={{ marginTop: 12 }} />
+              </>
+            ) : null}
+            {ENHANCED_CHECK_ENABLED && done && badge?.checkType === 'standard' ? (
+              <B8Button label="Upgrade to Premium" onPress={() => { setSelectedPlan('premium'); handleStart(); }} style={{ marginTop: 12 }} />
+            ) : null}
+          </B8Card>
+          <B8Card title="How it works">
+            <B8Text>Government ID check</B8Text>
+            <B8Text>Selfie match</B8Text>
+            <B8Text muted style={{ marginTop: 8 }}>Your details are private. Others see only "{ID_VERIFIED_BADGE_LABEL}". Powered by Plaid Identity Verification.</B8Text>
+            <B8Text muted>Valid for 12 months</B8Text>
+            {ENHANCED_CHECK_ENABLED && !done && !pending ? (
+              <B8Button label={selectedPlan === 'premium' ? 'Enhanced check selected' : 'Choose enhanced check'} onPress={() => setSelectedPlan(selectedPlan === 'premium' ? 'standard' : 'premium')} style={{ marginTop: 8 }} />
+            ) : null}
+          </B8Card>
+        </B8Grid>
+      )}
+    </B8Page>
   )
 }
 

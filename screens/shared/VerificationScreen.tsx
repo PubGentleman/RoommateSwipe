@@ -1,3 +1,4 @@
+import { B8 as B8Tokens, B8Card as B8VerifyCard, B8Button as B8VerifyButton, B8LinkRow as B8VerifyLink, B8Pill as B8VerifyPill } from '../../components/batch8/b8ui';
 import React, { useState, useMemo } from 'react';
 import WebVerificationScreen from '../web/WebVerificationScreen';
 import { View, StyleSheet, Pressable, TextInput, Modal, ActivityIndicator, Platform } from 'react-native';
@@ -266,26 +267,26 @@ export function VerificationScreen({ navigation, route }: Props) {
   };
 
   const progressPercent = Math.round((level / 3) * 100);
-  const progressColor = level >= 3 ? '#2563EB' : level >= 2 ? '#2563EB' : level >= 1 ? '#F59E0B' : theme.textSecondary;
+  const progressColor = level >= 1 ? B8Tokens.ink : B8Tokens.muted;
 
   return (
     <>
     <AppHeader
-      title="Identity Verification"
+      title="Verification & screening"
       mode="back"
       onBack={() => navigation.goBack()}
       role={user?.role === 'host' ? 'host' : 'renter'}
     />
-    <ScreenKeyboardAwareScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={{ backgroundColor: theme.background }}>
+    <ScreenKeyboardAwareScrollView style={{ backgroundColor: B8Tokens.canvas }} contentContainerStyle={{ backgroundColor: B8Tokens.canvas }}>
       <View style={styles.container}>
-        <View style={[styles.statusCard, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
+        <View style={[styles.statusCard, { backgroundColor: B8Tokens.card, borderColor: B8Tokens.line }]}>
           <View style={styles.statusHeader}>
             <View style={[styles.statusIconContainer, { backgroundColor: progressColor + '20' }]}>
               <Feather name="shield" size={28} color={progressColor} />
             </View>
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.h3]}>{getVerificationLabel(level)}</ThemedText>
-              <ThemedText style={[Typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>
+              <ThemedText style={[Typography.caption, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary, marginTop: 2 }]}>
                 {level}/3 verifications completed
               </ThemedText>
             </View>
@@ -299,13 +300,13 @@ export function VerificationScreen({ navigation, route }: Props) {
           <View style={[styles.progressBarBackground, { backgroundColor: theme.border, marginTop: Spacing.sm }]}>
             <View style={[styles.progressBarFill, { width: `${progressPercent}%`, backgroundColor: progressColor }]} />
           </View>
-          <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm }]}>
-            Checks are optional. Badges show what was checked, not that a person is safe.
+          <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary, marginTop: Spacing.sm }]}>
+            Checks are optional. Each badge shows only what was checked.
           </ThemedText>
         </View>
 
         {isDev && (
-          <View style={[styles.verificationItem, { backgroundColor: theme.card, borderColor: palette.coral }]}>
+          <View style={[styles.verificationItem, { backgroundColor: B8Tokens.card, borderColor: palette.coral }]}>
             <ThemedText style={[Typography.body, { fontWeight: '700', color: palette.coral, marginBottom: 8 }]}>[DEV] Quick Actions</ThemedText>
             <Pressable
               style={[styles.actionButton, { backgroundColor: palette.coral }]}
@@ -321,26 +322,26 @@ export function VerificationScreen({ navigation, route }: Props) {
               }}
             >
               <Feather name="check-circle" size={14} color={theme.text} style={{ marginRight: 4 }} />
-              <ThemedText style={[Typography.small, { color: theme.text, fontWeight: '600' }]}>Skip All Verification</ThemedText>
+              <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.text, fontWeight: '600' }]}>Skip All Verification</ThemedText>
             </Pressable>
           </View>
         )}
 
-        <View style={[styles.verificationItem, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
+        <View style={[styles.verificationItem, { backgroundColor: B8Tokens.card, borderColor: B8Tokens.line }]}>
           <View style={styles.verificationHeader}>
-            <View style={[styles.verificationIcon, { backgroundColor: verification?.phone?.verified ? '#2563EB20' : theme.backgroundDefault }]}>
-              <Feather name="phone" size={22} color={verification?.phone?.verified ? '#2563EB' : theme.textSecondary} />
+            <View style={[styles.verificationIcon, { backgroundColor: verification?.phone?.verified ? '#E8F6EE' : theme.backgroundDefault }]}>
+              <Feather name="phone" size={22} color={verification?.phone?.verified ? '#146C3C' : theme.textSecondary} />
             </View>
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Phone Number</ThemedText>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+              <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary }]}>
                 {PHONE_VERIFICATION_ACTIVE ? 'Verify your phone number with a text message' : 'Coming soon'}
               </ThemedText>
             </View>
             {verification?.phone?.verified ? (
-              <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
-                <Feather name="check" size={14} color="#2563EB" />
-                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Verified</ThemedText>
+              <View style={[styles.verifiedTag, { backgroundColor: '#E8F6EE' }]}>
+                <Feather name="check" size={14} color="#146C3C" />
+                <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: '#146C3C', fontWeight: '600', marginLeft: 4 }]}>Completed</ThemedText>
               </View>
             ) : null}
           </View>
@@ -354,26 +355,26 @@ export function VerificationScreen({ navigation, route }: Props) {
             </View>
           ) : !verification?.phone?.verified ? (
             <View style={styles.verificationAction}>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>Phone verification is coming soon.</ThemedText>
+              <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary }]}>Phone verification is coming soon.</ThemedText>
             </View>
           ) : null}
         </View>
 
-        <View style={[styles.verificationItem, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
+        <View style={[styles.verificationItem, { backgroundColor: B8Tokens.card, borderColor: B8Tokens.line }]}>
           <View style={styles.verificationHeader}>
-            <View style={[styles.verificationIcon, { backgroundColor: verification?.government_id?.verified ? '#2563EB20' : theme.backgroundDefault }]}>
-              <Feather name="credit-card" size={22} color={verification?.government_id?.verified ? '#2563EB' : theme.textSecondary} />
+            <View style={[styles.verificationIcon, { backgroundColor: verification?.government_id?.verified ? '#E8F6EE' : theme.backgroundDefault }]}>
+              <Feather name="credit-card" size={22} color={verification?.government_id?.verified ? '#146C3C' : theme.textSecondary} />
             </View>
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
-              <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Identity Verification</ThemedText>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+              <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Identity check</ThemedText>
+              <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary }]}>
                 ID and selfie match (identity only)
               </ThemedText>
             </View>
             {verification?.government_id?.verified ? (
-              <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
-                <Feather name="check" size={14} color="#2563EB" />
-                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Verified</ThemedText>
+              <View style={[styles.verifiedTag, { backgroundColor: '#E8F6EE' }]}>
+                <Feather name="check" size={14} color="#146C3C" />
+                <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: '#146C3C', fontWeight: '600', marginLeft: 4 }]}>Completed</ThemedText>
               </View>
             ) : null}
           </View>
@@ -389,7 +390,7 @@ export function VerificationScreen({ navigation, route }: Props) {
           ) : !verification?.government_id?.verified ? (
             <View style={styles.verificationAction}>
               <Pressable
-                style={[styles.actionButton, { backgroundColor: '#635BFF', opacity: idUploading ? 0.6 : 1 }]}
+                style={[styles.actionButton, { backgroundColor: B8Tokens.coral, opacity: idUploading ? 0.6 : 1 }]}
                 onPress={handleVerifyId}
                 disabled={idUploading}
               >
@@ -399,33 +400,33 @@ export function VerificationScreen({ navigation, route }: Props) {
                   <Feather name="shield" size={16} color={theme.text} style={{ marginRight: Spacing.xs }} />
                 )}
                 <ThemedText style={[Typography.body, { color: theme.text, fontWeight: '600' }]}>
-                  {idUploading ? 'Starting Verification...' : 'Verify with Plaid Identity'}
+                  {idUploading ? 'Starting identity check...' : 'Start identity check'}
                 </ThemedText>
               </Pressable>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
+              <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary, marginTop: Spacing.sm, textAlign: 'center' }]}>
                 Confirms your ID and matches your selfie. This is an identity check only, not a background check.
               </ThemedText>
             </View>
           ) : null}
         </View>
 
-        <View style={[styles.verificationItem, { backgroundColor: theme.card, borderColor: verification?.social_media?.verified ? '#2563EB' : theme.borderLight }]}>
+        <View style={[styles.verificationItem, { backgroundColor: B8Tokens.card, borderColor: verification?.social_media?.verified ? '#146C3C' : B8Tokens.line }]}>
           <View style={styles.verificationHeader}>
-            <View style={[styles.verificationIcon, { backgroundColor: verification?.social_media?.verified ? '#2563EB20' : theme.backgroundDefault }]}>
-              <Feather name="globe" size={22} color={verification?.social_media?.verified ? '#2563EB' : theme.textSecondary} />
+            <View style={[styles.verificationIcon, { backgroundColor: verification?.social_media?.verified ? '#E8F6EE' : theme.backgroundDefault }]}>
+              <Feather name="globe" size={22} color={verification?.social_media?.verified ? '#146C3C' : theme.textSecondary} />
             </View>
             <View style={{ flex: 1, marginLeft: Spacing.md }}>
               <ThemedText style={[Typography.body, { fontWeight: '600' }]}>Social Media</ThemedText>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+              <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary }]}>
                 {verification?.social_media?.verified
                   ? `@${verification.social_media.username} on ${verification.social_media.platform?.charAt(0).toUpperCase()}${verification.social_media.platform?.slice(1)}`
                   : 'Link a social media account to verify your identity'}
               </ThemedText>
             </View>
             {verification?.social_media?.verified ? (
-              <View style={[styles.verifiedTag, { backgroundColor: '#2563EB20' }]}>
-                <Feather name="check" size={14} color="#2563EB" />
-                <ThemedText style={[Typography.small, { color: '#2563EB', fontWeight: '600', marginLeft: 4 }]}>Linked</ThemedText>
+              <View style={[styles.verifiedTag, { backgroundColor: '#E8F6EE' }]}>
+                <Feather name="check" size={14} color="#146C3C" />
+                <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: '#146C3C', fontWeight: '600', marginLeft: 4 }]}>Linked</ThemedText>
               </View>
             ) : null}
           </View>
@@ -440,12 +441,12 @@ export function VerificationScreen({ navigation, route }: Props) {
                 style={[styles.actionButton, { backgroundColor: theme.backgroundDefault }]}
               >
                 <Feather name="external-link" size={14} color={theme.textMuted} style={{ marginRight: Spacing.xs }} />
-                <ThemedText style={[Typography.small, { color: theme.textMuted, fontWeight: '600' }]}>View Profile</ThemedText>
+                <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textMuted, fontWeight: '600' }]}>View Profile</ThemedText>
               </Pressable>
             </View>
           ) : (
             <View style={styles.verificationAction}>
-              <ThemedText style={[Typography.small, { color: theme.textSecondary, marginBottom: Spacing.sm }]}>
+              <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary, marginBottom: Spacing.sm }]}>
                 Choose a platform to link:
               </ThemedText>
               <View style={styles.socialButtons}>
@@ -483,11 +484,11 @@ export function VerificationScreen({ navigation, route }: Props) {
 
               {socialPlatform ? (
                 <View style={{ marginTop: Spacing.md, gap: Spacing.sm }}>
-                  <ThemedText style={[Typography.small, { color: theme.textSecondary }]}>
+                  <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary }]}>
                     Enter your {socialPlatform.charAt(0).toUpperCase() + socialPlatform.slice(1)} {socialPlatform === 'linkedin' ? 'profile slug' : 'username'}:
                   </ThemedText>
                   <TextInput
-                    style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: theme.borderLight }]}
+                    style={[styles.input, { backgroundColor: theme.backgroundDefault, color: theme.text, borderColor: B8Tokens.line }]}
                     placeholder={socialPlatform === 'linkedin' ? 'e.g. john-doe' : `@${socialPlatform === 'instagram' ? 'yourhandle' : 'yourname'}`}
                     placeholderTextColor={theme.textSecondary}
                     value={socialUsername}
@@ -500,7 +501,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                   />
                   <Pressable
                     style={[styles.actionButton, {
-                      backgroundColor: socialUsername.trim() ? theme.borderLight : theme.backgroundDefault,
+                      backgroundColor: socialUsername.trim() ? B8Tokens.line : theme.backgroundDefault,
                       opacity: socialUsername.trim() ? 1 : 0.5,
                     }]}
                     onPress={handleOpenSocialProfile}
@@ -515,7 +516,7 @@ export function VerificationScreen({ navigation, route }: Props) {
                   {socialProfileOpened ? (
                     <Pressable
                       style={[styles.actionButton, {
-                        backgroundColor: '#2563EB',
+                        backgroundColor: '#146C3C',
                         opacity: socialLinking ? 0.6 : 1,
                       }]}
                       onPress={handleConfirmSocialLink}
@@ -531,9 +532,9 @@ export function VerificationScreen({ navigation, route }: Props) {
                       </ThemedText>
                     </Pressable>
                   ) : socialUsername.trim() ? (
-                    <View style={[styles.infoCard, { backgroundColor: theme.backgroundDefault, borderColor: theme.borderLight }]}>
+                    <View style={[styles.infoCard, { backgroundColor: theme.backgroundDefault, borderColor: B8Tokens.line }]}>
                       <Feather name="info" size={14} color={theme.textSecondary} style={{ marginRight: Spacing.sm, marginTop: 2 }} />
-                      <ThemedText style={[Typography.small, { color: theme.textSecondary, flex: 1 }]}>
+                      <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary, flex: 1 }]}>
                         Open your profile first to verify it belongs to you, then confirm to link it.
                       </ThemedText>
                     </View>
@@ -546,13 +547,19 @@ export function VerificationScreen({ navigation, route }: Props) {
 
         {/* Profile audit P0-6 (Wave 1): the paid "Host Verification Badge" was fake (a 1.5s timer set a client flag, no payment, no ID check). Removed; Legal: a badge only for a real ID check. */}
 
-        <View style={[styles.infoCard, { backgroundColor: theme.card, borderColor: theme.borderLight }]}>
+        <View style={[styles.infoCard, { backgroundColor: B8Tokens.card, borderColor: B8Tokens.line }]}>
           <Feather name="info" size={18} color={theme.textSecondary} />
-          <ThemedText style={[Typography.small, { color: theme.textSecondary, flex: 1, marginLeft: Spacing.sm }]}>
+          <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textSecondary, flex: 1, marginLeft: Spacing.sm }]}>
             Your verification data is securely stored and only used to confirm your identity. 
             Personal documents are not shared with other users.
           </ThemedText>
         </View>
+        <B8VerifyCard title="More checks">
+          <B8VerifyLink title="Optional third-party check" sub="Identity only. You choose whether to start it." onPress={() => navigation.navigate('BackgroundCheck')} testID="verification-screening-link" />
+          {['agent', 'company'].includes(String((user as any)?.hostType || user?.role || '').toLowerCase()) ? (
+            <B8VerifyLink title="NY real estate license" onPress={() => navigation.navigate('LicenseVerification')} testID="verification-license-link" last />
+          ) : null}
+        </B8VerifyCard>
       </View>
     </ScreenKeyboardAwareScrollView>
 
@@ -567,7 +574,7 @@ export function VerificationScreen({ navigation, route }: Props) {
       >
         <View style={{ flex: 1, backgroundColor: theme.background }}>
           <View style={styles.plaidWebViewHeader}>
-            <ThemedText style={[Typography.h3, { flex: 1 }]}>Identity Verification</ThemedText>
+            <ThemedText style={[Typography.h3, { flex: 1 }]}>Identity check</ThemedText>
             <Pressable
               onPress={async () => {
                 const confirmed = await confirm({
@@ -611,7 +618,7 @@ export function VerificationScreen({ navigation, route }: Props) {
           ) : null}
           <View style={styles.plaidWebViewFooter}>
             <Feather name="lock" size={12} color={theme.textFaint} />
-            <ThemedText style={[Typography.small, { color: theme.textFaint, marginLeft: 6 }]}>
+            <ThemedText style={[Typography.small, { fontSize: 14, lineHeight: 20 }, { color: theme.textFaint, marginLeft: 6 }]}>
               Powered by Plaid Identity. Your data is encrypted and secure.
             </ThemedText>
           </View>
@@ -736,9 +743,9 @@ const createStyles = (theme: any) => StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingTop: 56,
     paddingBottom: Spacing.md,
-    backgroundColor: theme.card,
+    backgroundColor: B8Tokens.card,
     borderBottomWidth: 1,
-    borderBottomColor: theme.borderLight,
+    borderBottomColor: B8Tokens.line,
   },
   plaidWebViewFooter: {
     flexDirection: 'row',
@@ -746,8 +753,8 @@ const createStyles = (theme: any) => StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: Spacing.md,
     paddingBottom: 34,
-    backgroundColor: theme.card,
+    backgroundColor: B8Tokens.card,
     borderTopWidth: 1,
-    borderTopColor: theme.borderLight,
+    borderTopColor: B8Tokens.line,
   },
 });
