@@ -667,31 +667,19 @@ export const MessagesScreen = () => {
         accessibilityRole="button"
         accessibilityLabel={[opts.name, opts.superPill ? 'Super message' : opts.tag, opts.preview, opts.time, unread ? unread + ' unread' : ''].filter(Boolean).join(', ')}
         testID={opts.testID || 'chat-row'}
-        style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: 'rgba(17,17,17,0.06)' }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, marginHorizontal: 12, marginBottom: 8, borderRadius: 14, borderWidth: 1, backgroundColor: '#FFFFFF', borderColor: 'rgba(17,17,17,0.08)' }}
       >
-        <MessagesAvatar uri={opts.avatar} name={opts.name} size={52} />
+        <MessagesAvatar uri={opts.avatar} name={opts.name} size={40} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: '#111111', flexShrink: 1 }} numberOfLines={1}>{opts.name}</Text>
-              <VerifiedIcon verified={!!opts.verifiedId && isVerifiedStatus((verifiedMap as any)[opts.verifiedId])} />
-            </View>
-            {opts.time ? <Text style={{ fontSize: 14, color: '#5F6368', marginLeft: 8 }}>{opts.time}</Text> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: '#111111', flexShrink: 1 }} numberOfLines={1}>{opts.tag === 'Group' && !opts.superPill ? opts.name : opts.name + ' · ' + (opts.superPill ? 'Super' : opts.tag)}</Text>
+            <VerifiedIcon verified={!!opts.verifiedId && isVerifiedStatus((verifiedMap as any)[opts.verifiedId])} />
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: '#111111', backgroundColor: '#F2F3F5', borderRadius: 6, paddingHorizontal: 6, flexShrink: 0 }} testID="chat-row-tag">{opts.tag}</Text>
-            {opts.superPill ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: 'rgba(17,17,17,0.16)', borderRadius: 999, paddingHorizontal: 8, backgroundColor: '#FFFFFF' }}>
-                <Text style={{ color: '#FF5A4A', fontSize: 14 }}>★</Text>
-                <Text style={{ fontSize: 14, color: '#111111' }}>Super message</Text>
-              </View>
-            ) : null}
-            {opts.context ? <Text style={{ fontSize: 14, color: '#5F6368', flexShrink: 1 }} numberOfLines={1}>{opts.context}</Text> : null}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-            <Text style={{ flex: 1, fontSize: 14, color: unread ? '#111111' : '#5F6368', fontWeight: unread ? '600' : '400' }} numberOfLines={1}>{opts.preview}</Text>
-            {opts.muted ? <Feather name="bell-off" size={16} color="#5F6368" /> : <UnreadBadge count={unread} />}
-          </View>
+          <Text style={{ fontSize: 14, color: '#4A4F55', marginTop: 2 }} numberOfLines={1}>{opts.preview}</Text>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+          {opts.time ? <Text style={{ fontSize: 14, color: '#4A4F55' }}>{opts.time}</Text> : null}
+          {opts.muted ? <Feather name="bell-off" size={16} color="#4A4F55" /> : <UnreadBadge count={unread} />}
         </View>
       </Pressable>
     );
