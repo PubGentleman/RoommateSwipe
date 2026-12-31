@@ -13,7 +13,7 @@
  * superMessageCatalog.ts.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, Modal, StyleSheet, Platform, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, Pressable, Modal, StyleSheet, Platform, ActivityIndicator, Alert, Linking, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { BETA_MODE } from '../../constants/betaConfig';
@@ -29,10 +29,14 @@ import { getSubscription, cancelSubscription, reactivateSubscription } from '../
 import { getMySuperMessageBalance, type SuperMessageBalance } from '../../services/superMessageService';
 import { openEnterpriseSalesContact } from '../../constants/hostPlansByType';
 import OfferGiftLine from '../OfferGiftLine';
+import { useStripePayment } from '../../hooks/useStripePayment';
+import { createBillingPortalUrl, openBillingPortal } from '../../services/billingPortalService';
+import { configForCycle } from '../../utils/hostPlanPriceDisplay';
+import { HOST_PLAN_CONFIGS, HOST_DOWNGRADE_CONFIG } from '../../constants/purchaseConfig';
 import { confirmAction, notify } from '../../screens/web/_actions';
 import {
   B8, B8Page, B8Grid, B8Card, B8Divider, B8Text, B8LinkRow, B8Button, B8Pill, B8Notice,
-  BETA_LINE, BODY, DISPLAY, useB8Wide,
+  BETA_LINE, BETA_PILL, BODY, DISPLAY, useB8Wide,
 } from './b8ui';
 
 type Cycle = 'monthly' | '3month' | 'annual';
@@ -112,6 +116,7 @@ export default function ManageSubscriptionPanel() {
   const auth = useAuth() as any;
   const user = auth?.user;
   const wide = useB8Wide();
+  const { processPayment } = useStripePayment();
   const isWeb = Platform.OS === 'web';
 
   const hostType: string | undefined = user?.hostType;
@@ -181,8 +186,8 @@ export default function ManageSubscriptionPanel() {
     if (!ok) return;
     setBusy(true);
     try {
-      if (!isWeb && auth?.cancelSubscriptionAtPeriodEnd && isHostSide) await auth.cancelSubscriptionAtPeriodEnd();
-      else await cancelSubscription(user.id);
+      await cancelSubscription(user.id);
+      if (!isWeb && isHostSide && auth?.cancelHostSubscriptionAtPeriodEnd) await auth.cancelHostSubscriptionAtPeriodEnd();
       notify('Subscription cancelled. Access continues until the period ends.');
       await load();
     } catch (e: any) { notify(e?.message || 'Failed to update your plan. Please try again.'); }
@@ -208,6 +213,94 @@ export default function ManageSubscriptionPanel() {
       if (result.success) setRestoreMsg('Purchases Restored. Your previous purchases have been restored.');
       else setRestoreMsg('Restore Failed. ' + (result.error || 'Please try again.'));
     } catch { setRestoreMsg('Error. Could not restore purchases. Please try again.'); }
+  };
+
+  const openPortal = async () => {
+    setBusy(true);
+    try {
+      if (isWeb) await openBillingPortal();
+      else {
+        const url = await createBillingPortalUrl('https://rhomeapp.io/profile/subscription');
+        await Linking.openURL(url);
+      }
+    } catch (e: any) { notify(e?.message || 'Could not open billing management.'); }
+    setBusy(false);
+  };
+
+  const finishFirstTimeHost = async () => {
+    if (!auth?.isFirstTimeHost || !auth?.completeHostOnboarding) return;
+    setBusy(true);
+    try {
+      await auth.completeHostOnboarding();
+      if (nav.canGoBack?.()) nav.goBack();
+      else go('WebHostDashboard', 'HostTabs');
+    } catch (e: any) { notify(e?.message || 'Could not finish setup. Please try again.'); }
+    setBusy(false);
+  };
+
+  // Post-beta only. During beta the confirm button is disabled and has no handler.
+  const confirmPlanChange = async () => {
+    if (BETA_MODE || !review || !user?.id || !isHostSide || busy) return;
+    const target = review;
+    const idx = cards.findIndex((c) => c.id === target.id);
+    setBusy(true);
+    try {
+      if ((target.monthlyCents ?? 0) === 0) {
+        // Downgrade to Free takes effect at the end of the current billing period.
+        try {
+          await cancelSubscription(user.id);
+        } catch (e: any) {
+          if (String(e?.message || '').includes('Manage billing')) {
+            setReview(null);
+            setBusy(false);
+            await openPortal();
+            return;
+          }
+          throw e;
+        }
+        if (auth?.downgradeHostPlan) await auth.downgradeHostPlan(target.id);
+        setReview(null);
+        notify('Scheduled. You will move to the Free plan at the end of your billing period.');
+        await load();
+      } else if (idx < currentIdx && isWeb) {
+        // Existing paid subscriptions change tiers through the payment provider.
+        setReview(null);
+        setBusy(false);
+        await openPortal();
+      } else if (idx < currentIdx && auth?.downgradeHostPlan) {
+        await auth.downgradeHostPlan(target.id);
+        setReview(null);
+        notify('Scheduled. Your plan will change at the end of your billing period.');
+      } else if (isWeb) {
+        setReview(null);
+        nav.navigate('WebPayment' as any, { plan: target.id, billingCycle: cycle, isHost: true });
+      } else {
+        const result = await processPayment(user.id, user.email || '', target.id, cycle, accountType);
+        if (!result.success) throw new Error(result.error || 'Failed to update your plan. Please try again.');
+        if (auth?.isFirstTimeHost && auth?.completeHostOnboarding) await auth.completeHostOnboarding();
+        setReview(null);
+        await load();
+        notify('Payment received. Your plan will update when the payment is confirmed.');
+      }
+    } catch (e: any) {
+      notify(e?.message || 'Failed to update your plan. Please try again.');
+    }
+    setBusy(false);
+  };
+
+  const renewalText = (target: PlanCard): string => {
+    if (cards.findIndex((c) => c.id === target.id) < currentIdx) {
+      return (target.monthlyCents ?? 0) === 0
+        ? HOST_DOWNGRADE_CONFIG.disclaimer
+        : 'Your plan will change at the end of your current billing period.';
+    }
+    const m = (target.monthlyCents ?? 0) / 100;
+    const monthly = {
+      ...HOST_PLAN_CONFIGS.starter,
+      price: usd(target.monthlyCents ?? 0),
+      disclaimer: "You will be charged " + usd(target.monthlyCents ?? 0) + " today and monthly after." + String.fromCharCode(10) + "Cancel anytime in Account Settings.",
+    };
+    return configForCycle(monthly, { monthlyPrice: m, threeMonthPrice: m * 3, annualPrice: (target.annualCents ?? (target.monthlyCents ?? 0) * 10) / 100 }, cycle).disclaimer;
   };
 
   if (!user) {
@@ -317,7 +410,7 @@ export default function ManageSubscriptionPanel() {
     <Modal visible transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={() => setReview(null)}>
       <View style={[st.scrim, wide && { justifyContent: 'center', alignItems: 'center' }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setReview(null)} accessibilityLabel="Close" accessibilityRole="button" />
-        <View style={[st.sheet, wide ? st.dialog : st.bottom]} testID="manage-review-sheet">
+        <ScrollView style={[{ backgroundColor: B8.card, flexGrow: 0, flexShrink: 1, maxHeight: '92%' }, wide ? st.dialog : st.bottom]} contentContainerStyle={{ padding: 20, gap: 10 }} testID="manage-review-sheet">
           {!wide ? <View style={st.grabber} /> : null}
           <Text style={[st.sheetTitle, DISPLAY]} accessibilityRole="header">Confirm Plan Change</Text>
           <View style={st.sheetCompare}>
@@ -341,15 +434,17 @@ export default function ManageSubscriptionPanel() {
           ))}
           {BETA_MODE ? (
             <>
-              <B8Notice testID="manage-review-beta">{BETA_LINE}
-              {isHostSide ? <Text style={[{ fontSize: 14, lineHeight: 20, color: B8.ink, marginTop: 2 }, BODY]}>{'Super messages free during beta (' + SUPER_MESSAGE_DAILY_LIMIT + '/day)'}</Text> : null}</B8Notice>
+              <B8Notice testID="manage-review-beta">{BETA_LINE + (isHostSide ? String.fromCharCode(10) + 'Super messages free during beta (' + SUPER_MESSAGE_DAILY_LIMIT + '/day)' : '')}</B8Notice>
               <B8Button label={BETA_LINE} variant="disabled" testID="manage-review-confirm" />
             </>
           ) : (
-            <B8Button label={reviewIdx > currentIdx ? 'Confirm upgrade' : 'Confirm downgrade'} variant="outline" testID="manage-review-confirm" />
+            <>
+              {isHostSide ? <B8Text muted testID="manage-review-renewal">{renewalText(review)}</B8Text> : <B8Notice>{BETA_PILL}</B8Notice>}
+              <B8Button label={reviewIdx > currentIdx ? 'Confirm upgrade' : 'Confirm downgrade'} variant="outline" disabled={busy || !isHostSide} onPress={confirmPlanChange} testID="manage-review-confirm" />
+            </>
           )}
           <B8Button label={'Keep ' + (current?.label ?? 'current plan')} variant="outline" onPress={() => setReview(null)} testID="manage-review-keep" />
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   ) : null;
@@ -360,7 +455,12 @@ export default function ManageSubscriptionPanel() {
       <B8Grid>
         <B8Card testID="manage-current-plan" right={BETA_MODE ? <B8Pill label="Beta active" tone="ok" /> : null} title="Current plan">
           <Text style={[st.currentName, DISPLAY]}>{current?.label}</Text>
-          <B8Notice>{BETA_LINE}</B8Notice>
+          {BETA_MODE ? <B8Notice>{BETA_LINE}</B8Notice> : null}
+          {!BETA_MODE && sub && !isFreeCurrent ? (
+            <B8Text testID="manage-current-cost">
+              {usd(cycleCents(current?.monthlyCents ?? 0, current?.annualCents ?? 0, (sub.billing_cycle as Cycle) || 'monthly')) + ' · ' + (CYCLES.find((c) => c.id === sub.billing_cycle)?.label ?? 'Monthly')}
+            </B8Text>
+          ) : null}
           <OfferGiftLine audience={audience} />
           {BETA_MODE ? (
             <View style={st.priceRow}><Text style={[st.priceLabel, BODY]}>Charged during beta</Text><Text style={[st.priceVal, BODY, st.bold]}>$0</Text></View>
@@ -369,6 +469,9 @@ export default function ManageSubscriptionPanel() {
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             <B8Button label="View plans" onPress={() => go('WebPlans', 'Plans')} testID="manage-view-plans" />
             <B8Button label="Redeem offer link" onPress={() => go('WebRedeemPromo', 'RedeemPromo')} testID="manage-redeem" />
+            {isHostSide && auth?.isFirstTimeHost ? (
+              <B8Button label="Continue with Free" disabled={busy} onPress={finishFirstTimeHost} testID="manage-first-host-free" />
+            ) : null}
           </View>
         </B8Card>
 
@@ -411,6 +514,9 @@ export default function ManageSubscriptionPanel() {
             <B8LinkRow title="Payment methods" onPress={() => go('WebPaymentMethods', 'Payment')} testID="manage-payment-methods" />
             <B8LinkRow title="View plans" onPress={() => go('WebPlans', 'Plans')} testID="manage-billing-plans" />
             <B8LinkRow title="Redeem offer link" onPress={() => go('WebRedeemPromo', 'RedeemPromo')} testID="manage-billing-redeem" last={isFreeCurrent && !hasPaidSubscription} />
+            {hasPaidSubscription ? (
+              <B8LinkRow title="Manage billing with payment provider" onPress={() => { if (!busy) void openPortal(); }} testID="manage-billing-portal" />
+            ) : null}
             {!isFreeCurrent || hasPaidSubscription ? (
               cancelled ? (
                 <B8LinkRow title={busy ? 'Reactivating…' : 'Reactivate Plan'} onPress={onReactivate} testID="manage-reactivate" last />
