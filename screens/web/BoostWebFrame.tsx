@@ -1,3 +1,4 @@
+import { useNativeInviteHeader } from '../../components/NativeRenterChrome';
 /** CTO-66: page frame for boost screens on web (WebPage + back/title) and a plain frame on native. */
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, Platform, useWindowDimensions } from 'react-native';
@@ -38,6 +39,7 @@ export function BoostWebFrame({ title, children, testID }: { title: string; chil
 /** Invite friends only: other boost screens keep the shared frame above. */
 export function InviteFriendsFrame({ title, children, testID }: { title: string; children: React.ReactNode; testID?: string }) {
   const navigation = useNavigation<any>();
+  useNativeInviteHeader();
   const [overlay, setOverlay] = useState<React.ReactNode>(null);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -47,7 +49,7 @@ export function InviteFriendsFrame({ title, children, testID }: { title: string;
     <ScrollView
       style={{ flex: 1, backgroundColor: T.canvas }}
       contentContainerStyle={{
-        paddingTop: layout.wide ? 24 : 8,
+        paddingTop: layout.wide ? 24 : Platform.OS === 'web' && width < 768 ? 20 : 8,
         paddingHorizontal: layout.side,
         paddingBottom: layout.wide ? 32 : 70 + bottomDistance + 16,
         width: '100%',
