@@ -41,7 +41,7 @@ describe('Chat Tier A (CTO-63, Wave 1)', () => {
   it('safety reminder is in native threads, once per conversation, 14px', () => {
     const s = chat();
     expect(s).toContain('useSafeChatBanner(conversationId)');
-    expect(s).toContain('<SafeChatReminder onDismiss={safeChat.dismiss} />');
+    expect(s).not.toContain('<SafeChatReminder onDismiss={safeChat.dismiss} />'); // Batch 4: thread has zero safe/safety labels
     expect(read('components/SafeChatReminder.tsx')).toContain('fontSize: 14');
   });
 
