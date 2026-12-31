@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import { resolveRevenueCatKeys, revenueCatKeyForPlatform, PURCHASES_UNAVAILABLE_MESSAGE } from '../lib/revenueCatKeys';
@@ -23,7 +24,7 @@ describe('no RevenueCat key in the build (EAS env has none): fail gracefully', (
   });
   it('restore screens show the returned error in an alert instead of throwing', () => {
     for (const f of ['screens/shared/PlanSelectionScreen.tsx', 'screens/shared/PlansScreen.tsx', 'screens/host/HostPricingScreen.tsx']) {
-      const s = fs.readFileSync(f, 'utf8');
+      const s = readBatch8(f);
       expect(s, f).toMatch(/result\.error/);
     }
   });

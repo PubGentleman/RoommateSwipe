@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 /**
  * Renter plans tracked separately from host plans (draft 03; Errol: hosts who opt into a roommate profile need renter Plus or
  * Elite, so a host on a paid host plan must be able to hold one too). Plus the Elite monthly boost for opted-in hosts and the
@@ -16,7 +17,7 @@ import { PLAN_LIMITS } from '../services/subscriptionService';
 import { getUpgradePromptData } from '../services/upgradePromptService';
 
 const ROOT = path.resolve(__dirname, '..');
-const src = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
+const src = readBatch8;
 const UID = '4062bad3-1a72-4688-bb1e-2328e61ab661';
 const future = new Date(Date.now() + 20 * 864e5).toISOString();
 const ON = [{ key: 'renter_paywall_enabled', value: true }];

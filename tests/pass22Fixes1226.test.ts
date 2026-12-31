@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 /** Pass 22: full-app QA fixes (Tracks 1-3). */
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -5,7 +6,7 @@ import path from 'node:path';
 import { smokingAnswered } from '../utils/smokingAnswered';
 import { canAccessRoute } from '../utils/roleAccess';
 
-const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
+const read = readBatch8;
 
 describe('P2-1 mobile /explore scroll', () => {
   it('Discover scrolls header + listings together on phones (<768)', () => {
@@ -70,7 +71,8 @@ describe('P2-4 direct /payment/success', () => {
     expect(s).toContain('const hasCheckout =');
     expect(s).toContain('if (!hasCheckout) {');
     expect(s).toContain('No active checkout session found');
-    expect(s.indexOf('if (!hasCheckout) {')).toBeLessThan(s.indexOf('Payment received!'));
+    expect(s).toContain("const title = confirmed ? 'Confirmed and active'");
+    expect(s.indexOf('if (!hasCheckout) {')).toBeLessThan(s.indexOf("const title = confirmed ? 'Confirmed and active'"));
   });
 });
 

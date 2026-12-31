@@ -1,9 +1,10 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { topUpsEnabled, TOP_UP_FLAGS } from '../supabase/functions/_shared/topUps';
 
-const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
+const read = readBatch8;
 
 describe('Pass 8 QA Fixes (Dec 23, 2026)', () => {
   it('1. topUpsEnabled fails closed unless env is strictly "true"', () => {

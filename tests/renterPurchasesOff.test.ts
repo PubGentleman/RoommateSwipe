@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 /**
  * Renter payments stay off until Errol says go (Elon approved the next-build disable, Dec 2 2026).
  * Buttons are Coming soon + disabled + unwired; handlers refuse; server refuses one-off types.
@@ -9,7 +10,7 @@ import { RENTER_PAYMENTS_ENABLED, RENTER_UPGRADES_COMING_COPY } from '../supabas
 import { refuseRenterOneOffPurchase, isRenterOneOffPurchaseType, PurchaseError } from '../supabase/functions/_shared/billing.ts';
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
+const read = readBatch8;
 const FIXES = '/home/box/shared/roommateswipe/fixes';
 
 describe('renter payments stay off', () => {
@@ -54,6 +55,13 @@ describe('renter payments stay off', () => {
     for (const [f, phrases] of Object.entries(banned)) {
       const s = read(f);
       for (const b of phrases) expect(s, `${f} still has: ${b}`).not.toContain(b);
+      if (f === 'screens/host/HostPricingScreen.tsx') {
+        expect(s).toContain('Free during beta · Coming soon');
+        expect(s).not.toMatch(/(buy|bought) (at|on) rhomeapp\.io/i);
+        expect(s).toContain('<B8Button label={BETA_LINE} variant="disabled" testID="manage-review-confirm" />');
+        expect(read('components/batch8/b8primitives.tsx')).toContain('accessibilityState={{ disabled: off }}');
+        continue;
+      }
       expect(s, f).toMatch(/Coming soon|Not available in the app yet/);
       expect(s, f).not.toMatch(/(buy|bought) (at|on) rhomeapp\.io/i);
       expect(s, f).toMatch(/disabled\s*\n\s*accessibilityState=\{\{ disabled: true \}\}/);
@@ -75,10 +83,10 @@ describe('renter payments stay off', () => {
     // disabled Coming soon button; nothing "purchases" without a real checkout.
     const host = read('screens/host/HostPricingScreen.tsx');
     expect(host).not.toContain('handlePurchase');
-    const rowStart = host.indexOf('ONE_TIME_PURCHASES.map(');
-    const rows = host.slice(rowStart, host.indexOf('))}', rowStart));
-    expect(rows).toContain('Coming soon');
-    expect(rows).not.toMatch(/onPress=\{/);
+    // The retired host pricing route renders the combined subscription panel.
+    // Plan changes during beta stop before any checkout or subscription write.
+    expect(host).toMatch(/const confirmPlanChange = async \(\) => \{\s*if \(BETA_MODE[^)]*\) return;/);
+    expect(host).toContain('<B8Button label={label} variant="outline" onPress={() => setReview(c)}');
     expect(host).not.toMatch(/12 hours of boosted visibility|\$4\.99 \(12 hours\)/);
     // Dec 7 2026 fix list item 16 (Errol t399u): hosts have no super like, so the host one-time list has no Super Interest row.
     expect(host).not.toMatch(/id: 'super'/);

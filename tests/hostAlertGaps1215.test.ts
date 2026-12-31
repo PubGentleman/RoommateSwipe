@@ -1,10 +1,11 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 /** Host alert gaps (Dec 15 2026): push-tap routing, "Strong renter matches" switch, individual hosts saving lease_term. */
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import { hostAlertsWanted, hostHighMatchPushTarget } from '../supabase/functions/_shared/matching/hostAlerts';
 import { showHostMatchAlertsPref, HOST_MATCH_ALERTS_PREF, HOST_MATCH_ALERTS_ENABLED } from '../constants/matchingGapsFlags';
 
-const read = (p: string) => fs.readFileSync(p, 'utf8');
+const read = readBatch8;
 
 describe('hostAlertsWanted', () => {
   it('explicit hostMatchAlerts wins', () => {
@@ -70,8 +71,8 @@ describe('Strong renter matches switch', () => {
       const src = read(f);
       expect(src).toMatch(/showHostMatchAlertsPref\(user/);
       expect(src).toMatch(/HOST_MATCH_ALERTS_PREF/);
-      expect(src).toMatch(/hostAlertsWanted\(preferences/);
-      expect(src).toMatch(/HOST_ALERTS_SECTION\] : \[\]\)/);
+      expect(src).toMatch(/hostAlertsWanted\((?:preferences|prefs)/);
+      expect(src).toMatch(/HOST_ALERTS_SECTION\] : \[\]\)|showHostMatchAlertsPref\(user as any\) \? \[\{ \.\.\.\(HOST_MATCH_ALERTS_PREF as any\) \}\] : \[\]/);
     });
   }
   it('native Enable/Disable All include the switch when shown', () => {

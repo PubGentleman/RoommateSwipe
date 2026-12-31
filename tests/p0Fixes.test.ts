@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,7 +9,7 @@ import { invokeEdge } from '../lib/invokeEdge';
 import { startListingInquiry } from '../services/listingInquiryService';
 
 const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = readBatch8;
 
 describe('P0-1 icon fonts survive the Cloudflare Pages upload', () => {
   it('post-export script renames node_modules asset dirs to _vendor and rewrites URLs', () => {

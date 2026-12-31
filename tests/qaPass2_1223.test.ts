@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { parseLocalDate } from '../utils/dateUtils';
@@ -13,7 +14,7 @@ import {
 import { safeInitials, firstNameOf } from '../utils/displayName';
 import { previewFirstName } from '../utils/firstProfileWizard';
 
-const read = (rel: string) => fs.readFileSync(rel, 'utf8');
+const read = readBatch8;
 
 describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
   it('1. Mark rented no longer sends nonexistent outreach_unlocked_at and surfaces errors', () => {

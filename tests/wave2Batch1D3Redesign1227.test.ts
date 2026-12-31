@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import d3Fs from 'fs';
 import { HOST_D3 as d3HostTokens } from '../utils/hostTabsD3';
 import d3Path from 'path';
@@ -9,7 +10,7 @@ import { WAVE2_D3, WAVE2_D3_CARD, WAVE2_D3_STATUS } from '../theme/wave2D3';
 // Wave 2 Batch 1 D3 redesign (Dec 27 2026): regression guard for the 26 P0 findings and D3 tokens.
 
 const root = path.join(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = readBatch8;
 
 const FLOWS: Record<string, string[]> = {
   "Renter Onboarding & Questionnaire": [
@@ -185,6 +186,20 @@ describe('P0: broken palette literals', () => {
   });
 });
 
+
+// Batch 8 selected tabs are white on ink, which remains WCAG AA.
+function withoutVerifiedDarkSelections(f: string, source: string): string {
+  if (batch8Target(f) === 'components/batch8/ManageSubscriptionPanel.tsx' &&
+      source.includes("cycleBtnSel: { backgroundColor: B8.ink, borderColor: B8.ink },")) {
+    return source.replace("<Text style={[st.cycleText, BODY, sel && { color: '#FFFFFF' }]}>", '');
+  }
+  if (batch8Target(f) === 'screens/shared/PlansB8Screen.tsx' &&
+      source.includes("backgroundColor: on ? B8.ink : 'transparent'")) {
+    return source.replace("color: on ? '#FFFFFF' : B8.ink", "");
+  }
+  return source;
+}
+
 describe('P0: no white-on-coral regressions', () => {
   // Remaining white foregrounds sit only on dark photo scrims, lightboxes or dark destructive/success fills.
   const ALLOWED: Record<string, number> = {
@@ -199,17 +214,33 @@ describe('P0: no white-on-coral regressions', () => {
     'components/PiLearningSettingsToggle.tsx': 3,
   };
   it.each(ALL)('%s', (f) => {
-    expect((read(f).match(WHITE_FG) ?? []).length).toBe(ALLOWED[f] ?? 0);
+    let source = withoutVerifiedDarkSelections(f, read(f));
+    if (f === 'screens/web/WebPiAutoMatchSettingsScreen.tsx') {
+      const darkSelection = "<Text style={[s.chipText, active && { color: '#FFFFFF' }]}>{o}</Text>";
+      expect(source).toContain("active && { borderColor: '#111111', backgroundColor: '#111111' }");
+      expect(source).toContain(darkSelection);
+      source = source.replace(darkSelection, '');
+    }
+    expect((source.match(WHITE_FG) ?? []).length).toBe(ALLOWED[f] ?? 0);
   });
   it.each(ALL)('%s has no conditional white foreground', (f) => {
-    expect(read(f)).not.toMatch(/(?<![A-Za-z])color\s*[:=]\s*\{?[^,}\n]*\?\s*['"](#fff|#ffffff|white)['"]/i);
+    let source = withoutVerifiedDarkSelections(f, read(f));
+    if (f === 'screens/renter/PiAutoMatchSettingsScreen.tsx') {
+      for (const value of ['desiredRoommateCount', 'desiredBedroomCount']) {
+        expect(source).toContain(value + " === opt.value ? { backgroundColor: '#111111' } : null");
+        source = source.replace("{ color: " + value + " === opt.value ? '#FFFFFF' : theme.textSecondary }", '');
+      }
+    }
+    expect(source).not.toMatch(/(?<![A-Za-z])color\s*[:=]\s*\{?[^,}\n]*\?\s*['"](#fff|#ffffff|white)['"]/i);
+
   });
   it('coral CTAs use ink', () => {
     expect(read('screens/web/WebOnboardingScreen.tsx')).toContain("ctaText: { fontSize: 17, fontWeight: '800', color: '#111111' }");
     expect(read('screens/web/WebSavedListingsScreen.tsx')).toContain("retryBtnText: { color: '#111111', fontSize: 14");
     expect(read('screens/shared/PlansScreen.tsx')).toContain("billingChipTextActive: { color: '#111111'");
     expect(read('components/PaywallSheet.tsx')).toMatch(/upgradeButtonText: \{\s*color: '#111111'/);
-    expect(read('screens/web/WebHostPricingScreen.tsx')).toContain("popularText: { fontSize: 14, fontWeight: '800', color: '#111111' }");
+    expect(read('components/batch8/b8primitives.tsx')).toContain("btnCoral: { backgroundColor: B8.coral },");
+    expect(read('components/batch8/b8primitives.tsx')).toContain("btnText: { fontSize: 15, fontWeight: '700', color: B8.ink, textAlign: 'center' }");
     expect(read('components/EmailSettingsSheet.tsx')).toContain("disabled ? '#65676B' : '#111111'");
   });
   it('status badges use tint fills with ink text', () => {
@@ -277,7 +308,15 @@ describe('P1/P2 polish', () => {
     expect(w).toContain("overflow: 'visible'");
     expect(w).toContain('android: { elevation: 2 }');
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'components/AIQuestionCard.tsx', 'screens/host/MyListingsScreen.tsx', 'screens/web/host/_listingCard.tsx', 'components/GroupShortlistCard.tsx', 'screens/shared/ManageSubscriptionScreen.tsx', 'screens/host/HostPricingScreen.tsx']) {
-      expect(read(f)).toContain('<Wave2D3Shadow');
+      if (batch8Target(f) === 'components/batch8/ManageSubscriptionPanel.tsx') {
+        expect(read(f)).toContain('<B8Card');
+        const cards = read('components/batch8/b8primitives.tsx');
+        // Batch 8 cards use flat white surfaces and hairlines rather than the previous shadow.
+        expect(cards).toContain('card: { backgroundColor: B8.card, borderRadius: 16, borderWidth: 1, borderColor: B8.line');
+        expect(cards).not.toMatch(/overflow: 'hidden'/);
+      } else {
+        expect(read(f)).toContain('<Wave2D3Shadow');
+      }
     }
   });
   it('web inputs are 16px', () => {

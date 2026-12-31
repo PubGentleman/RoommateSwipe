@@ -1,3 +1,4 @@
+import { RENTER_PLAN_FEATURES } from '../supabase/functions/_shared/renterPaywall.ts';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { RENTER_PAID_PLANS_ENABLED } from '../utils/planPrice';
@@ -26,7 +27,7 @@ export function PaywallSheet({ visible, featureName, requiredPlan, onUpgrade, on
     summary = {
       title: p.label,
       price: price(p.monthlyCents),
-      lines: [count(p.dailyRoommateSwipes, 'daily swipes'), p.piPerDay + ' Pi messages / day'],
+      lines: [...(requiredPlan === 'elite' ? RENTER_PLAN_FEATURES.elite : RENTER_PLAN_FEATURES.plus)],
     };
   } else {
     const id: PlanId = requiredPlan === 'business' ? 'host_business' : 'host_pro';

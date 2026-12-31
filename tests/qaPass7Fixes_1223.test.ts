@@ -1,9 +1,10 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { mapNotificationToFeedEvent } from '../services/activityFeedService';
 
-const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
+const read = readBatch8;
 
 describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
   it('1. delete-account trigger migration fixes new.user_id -> new.id', () => {
@@ -62,9 +63,9 @@ describe('Pass 7 QA Fixes (Dec 23, 2026)', () => {
     expect(read('contexts/AuthContext.tsx')).toContain("!(subscription.plan === 'basic' && !subscription?.stripe_subscription_id)");
     expect(read('screens/web/WebSettingsScreen.tsx')).toContain("!(pl === 'basic' && !sub?.stripeSubscriptionId && !sub?.stripe_subscription_id)");
     const ms = read('screens/web/WebManageSubscriptionScreen.tsx');
-    expect(ms).toContain("const isFreePlan = !sub?.stripe_subscription_id && (!rawPlan || rawPlan === 'free' || rawPlan === 'basic');");
-    expect(ms).toContain("const plan = isFreePlan ? 'Free' : String(rawPlan);");
-    expect(ms).toContain('{!isFreePlan ? (');
+    expect(ms).toContain("return r === 'plus' || r === 'renter_plus' ? 'plus' : r === 'elite' || r === 'renter_elite' ? 'elite' : 'free';");
+    expect(ms).toContain('{current?.label}');
+    expect(ms).toContain('{!isFreeCurrent || hasPaidSubscription ? (');
   });
 
   it('10. WebWhoLikedMe / sidebarService excludes already-matched senders from likedYou', () => {
