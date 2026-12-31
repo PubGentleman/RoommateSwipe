@@ -83,7 +83,7 @@ describe('Pricing page marks every paid plan as free during beta (Errol, Dec 27 
     const src = read('screens/web/marketing/WebPricingScreen.tsx');
     expect(src).not.toMatch(/Billed monthly|Billed annually/);
     // Redesign Batch 3: paid plans carry a "Coming soon" pill and an informational "Available at launch" button.
-    expect(src).toContain('<B3Pill label="Coming soon" tone="tint" />');
+    expect(src).toContain('<B3Pill label="Free during beta · Coming soon" tone="tint" />');
     expect(src).toContain("'Available at launch'");
     expect(src).toContain('label="Get started free"');
     expect(src).not.toContain('Join free beta');
