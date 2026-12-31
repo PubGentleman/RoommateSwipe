@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, ActivityIndicator, ScrollView, useWindowDimensions } from 'react-native';
+import { View, Text, TextInput, ActivityIndicator, ScrollView, useWindowDimensions, Platform } from 'react-native';
 import { LiveG1Card } from '../../components/groups/LiveG1Card';
 import { G1, fromGroupRow, toMember } from '../../utils/groupG1';
 import { listMyGroupInvites, respondToGroupInvite, type MyInviteRow } from '../../services/groupInviteService';
@@ -17,6 +17,8 @@ import { PublicBatch3Shell } from './marketing/_publicBatch3Shell';
 import { B3, B3Card, B3H1, B3Lead, B3Pill, B3Button, B3Sub } from './marketing/_batch3';
 import { FONT_BODY } from './marketing/_shell';
 import { searchTypeUpdate } from '../../utils/wholeApartment';
+
+const AUTO_JOIN_KEY = 'rhome.group_invite_auto_join';
 
 export default function WebAcceptGroupInviteScreen() {
   const nav = useNavigation<any>();
@@ -106,6 +108,25 @@ export default function WebAcceptGroupInviteScreen() {
     setBusy(false);
   };
 
+  // The signed-out visitor explicitly chose "Create account to join group" or "Log in to join".
+  // Complete that join once after authentication; opening a link while already signed in still asks to confirm.
+  useEffect(() => {
+    if (!user?.id || Platform.OS !== 'web') return;
+    let pending: { code?: string; at?: number } | null = null;
+    try {
+      const raw = window.localStorage.getItem(AUTO_JOIN_KEY);
+      if (!raw) return;
+      window.localStorage.removeItem(AUTO_JOIN_KEY);
+      pending = JSON.parse(raw);
+    } catch { return; }
+    const requested = (route.params?.code || code || '').trim().toUpperCase();
+    if (pending?.code && pending.at && Date.now() - pending.at < 24 * 60 * 60 * 1000 && pending.code === requested) {
+      setCode(pending.code);
+      void submit(pending.code);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
   if (!user) {
     // Redesign Batch 3 (P21): signed-out group invite card. Code stays editable; the pending redirect
     // keeps the (possibly edited) code so login/signup returns here and the existing join flow runs.
@@ -114,6 +135,9 @@ export default function WebAcceptGroupInviteScreen() {
     const showInvalid = malformed || signedOutError;
     const goAuthChecked = (screen: 'Login' | 'WebSignUp') => {
       if (!clean || malformed) { setSignedOutError(true); return; }
+      try {
+        if (Platform.OS === 'web') window.localStorage.setItem(AUTO_JOIN_KEY, JSON.stringify({ code: clean, at: Date.now() }));
+      } catch { /* manual join remains available */ }
       goAuth(screen);
     };
     return (
