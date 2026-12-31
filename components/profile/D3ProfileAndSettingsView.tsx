@@ -26,11 +26,14 @@ export function D3ProfileAndSettingsView({
   onNavigate,
   hostCounts,
   loading = false,
+  footer,
 }: {
   isHost: boolean;
   onNavigate: (webKey: string, nativeKey?: string, params?: any) => void;
   hostCounts?: { activeListings: number; openInquiries: number };
   loading?: boolean;
+  /** Rendered inside the page scroll, after the settings cards (profile menu). */
+  footer?: React.ReactNode;
 }) {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
@@ -367,6 +370,7 @@ export function D3ProfileAndSettingsView({
             ) : null}
           </View>
         )}
+        {footer ? <View style={{ marginTop: 16 }}>{footer}</View> : null}
       </View>
     </ScrollView>
   );

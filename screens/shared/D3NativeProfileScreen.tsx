@@ -51,10 +51,14 @@ export default function D3NativeProfileScreen() {
           isHost={isHost}
           onNavigate={onNavigate}
           hostCounts={{ activeListings, openInquiries: 0 }}
+          footer={(
+            // The role-based profile menu used to end both Profile pages; it keeps Match priorities,
+            // Lifestyle questions, Saved listings, My interests and the other destinations reachable.
+            <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 16 }} testID="profile-menu-section">
+              <ProfileMenu />
+            </View>
+          )}
         />
-        <View style={{ paddingHorizontal: 16, paddingBottom: 32, gap: 16 }} testID="profile-menu-section">
-          <ProfileMenu />
-        </View>
       </View>
     </KeyboardAvoidingView>
   );
