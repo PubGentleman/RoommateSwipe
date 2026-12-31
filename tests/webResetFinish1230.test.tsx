@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 /**
  * Dec 30 2026 web password-reset fixes.
  * Bug 1: after a successful reset the page stayed on /auth/new-password and showed "Reset link invalid or expired".
@@ -379,7 +380,7 @@ const root = path.resolve(__dirname, '..');
 describe('source guards', () => {
   it('every web reset request goes through the verifier-preserving wrapper', () => {
     for (const f of ['screens/web/WebForgotPasswordScreen.tsx', 'screens/web/WebResetEmailSentScreen.tsx', 'screens/web/WebSettingsScreen.tsx', 'screens/web/WebPrivacySecurityScreen.tsx']) {
-      const s = fs.readFileSync(path.join(root, f), 'utf8');
+      const s = readBatch8(f);
       expect(s, f).not.toContain('supabase.auth.resetPasswordForEmail(');
       expect(s, f).toContain('requestWebPasswordReset(');
     }

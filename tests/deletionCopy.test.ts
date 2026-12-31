@@ -1,10 +1,11 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DELETION_COPY, DELETION_REQUEST_URL, PAUSED_SCREEN_DELETE_AVAILABLE, deletionPolicyParagraph } from '../constants/deletionCopy';
 
-const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
-const FILES = ['screens/web/WebSettingsScreen.tsx', 'screens/web/WebPrivacySecurityScreen.tsx', 'screens/shared/PrivacySecurityScreen.tsx', 'screens/shared/ProfileScreen.tsx', 'screens/web/WebPrivacyPolicyScreen.tsx'];
+const read = readBatch8;
+const FILES = ['screens/shared/PrivacyBlockingScreen.tsx', 'screens/web/WebSettingsScreen.tsx', 'screens/web/WebPrivacySecurityScreen.tsx', 'screens/shared/PrivacySecurityScreen.tsx', 'screens/shared/ProfileScreen.tsx', 'screens/web/WebPrivacyPolicyScreen.tsx'];
 const BANNED = ['always free', 'free forever', 'never pay', 'FOR COUNSEL', '[DECISION]'];
 
 describe('deletion wording (text only, Legal Dec 2 2026)', () => {

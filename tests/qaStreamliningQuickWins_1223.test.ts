@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +23,7 @@ import {
   promptAction,
 } from '../screens/web/_actions';
 
-const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+const read = readBatch8;
 
 describe('Pass 9 streamlining quick wins (12/23/2026)', () => {
   beforeEach(() => {

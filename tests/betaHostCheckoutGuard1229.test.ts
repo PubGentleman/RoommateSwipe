@@ -1,10 +1,12 @@
+import { BETA_LINE } from '../components/batch8/b8primitives';
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BETA_MODE } from '../constants/betaConfig';
 import { HOST_BILLING_BETA_MODE, HOST_BILLING_BETA_MESSAGE } from '../supabase/functions/_shared/hostBillingBeta';
 
-const read = (p: string) => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
+const read = readBatch8;
 
 describe('host plans are not charged during beta', () => {
   it('server beta flag matches the app', () => {
@@ -20,11 +22,20 @@ describe('host plans are not charged during beta', () => {
     'screens/shared/PlanSelectionScreen.tsx',
     'screens/shared/PlanComparisonScreen.tsx',
   ])('%s shows the beta notice', (p) => {
-    expect(read(p)).toContain('<BetaPlanNotice />');
+    const source = read(p);
+    if (batch8Target(p) !== p) {
+      expect(source).toMatch(/<B8Notice[^>]*>\{BETA_LINE\}<\/B8Notice>/);
+      expect(BETA_LINE).toBe("Free during beta. You won't be charged.");
+    } else {
+      expect(source).toContain('<BetaPlanNotice />');
+    }
   });
 
   it('checkout screen returns before rendering Stripe checkout', () => {
-    const s = read('screens/web/WebPaymentScreen.tsx');
+    const wrapper = read('screens/web/WebPaymentScreen.tsx');
+    expect(wrapper).toContain("if (!BETA_MODE) return Platform.OS === 'web' ? <WebPaymentCheckoutScreen {...props} /> : <NativePostBetaPayment />;");
+    expect(wrapper).not.toContain('createCheckoutSession');
+    const s = read('screens/web/WebPaymentCheckoutScreen.tsx');
     expect(s.indexOf('if (BETA_MODE) {')).toBeGreaterThan(-1);
     expect(s.indexOf('if (BETA_MODE) {')).toBeLessThan(s.indexOf('Continue to Stripe'));
     expect(s.indexOf('if (BETA_MODE) return;')).toBeLessThan(s.indexOf('await createCheckoutSession'));

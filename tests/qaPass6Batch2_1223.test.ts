@@ -1,10 +1,12 @@
+import { PLANS, resolvePlanId } from '../supabase/functions/_shared/pricing.ts';
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dedupeNotifications } from '../utils/webNotificationCopy';
 
 const ROOT = join(__dirname, '..');
-const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
+const read = readBatch8;
 
 describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
   it('1. WebCreateListing separates savingDraft and publishing states & improves gallery × button', () => {
@@ -65,9 +67,13 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
   it('7. WebHostSubscription says Free host plan and hides Cancel plan on Free plans with confirm', () => {
     const sub = read('screens/web/WebHostSubscriptionScreen.tsx');
     expect(sub).not.toContain('Free renter plan');
-    expect(sub).toContain('Free host plan');
-    expect(sub).toContain('confirmAction(');
-    expect(sub).toContain("!['free', 'basic', 'none', ''].includes(String(planId || '').toLowerCase())");
+    expect(PLANS[resolvePlanId('basic', 'host')].label).toBe('Host Free');
+    expect(PLANS[resolvePlanId('free', 'host')].label).toBe('Host Free');
+    expect(sub).toContain("return resolvePlanId(raw || 'free', 'host');");
+    expect(sub).toContain('await confirmAction(msg,');
+    expect(sub).toContain('const isFreeCurrent = (current?.monthlyCents ?? 0) === 0;');
+    expect(sub).toContain('const hasPaidSubscription = !!sub?.stripe_subscription_id || (!!sub && !isFreeCurrent);');
+    expect(sub).toContain('{!isFreeCurrent || hasPaidSubscription ? (');
   });
 
   it('8. Boost packs and listing boost gate paid buys behind TOP_UPS_ENABLED', () => {
@@ -84,8 +90,11 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
     const hp = read('screens/web/WebHostPricingScreen.tsx');
     expect(hp).not.toContain('3 months · save 10%');
     expect(hp).not.toContain('Yearly · save 20%');
-    expect(hp).toContain('save3 > 0');
-    expect(hp).toContain('saveYr > 0');
+    // Batch 8 displays the exact total for every cycle; three months has no discount.
+    expect(hp).toContain("if (cycle === '3month') return m * 3;");
+    expect(hp).toContain("if (cycle === 'annual') return annualCents ?? m * 10;");
+    expect(hp).toContain('usd(cycleCents(c.monthlyCents, c.annualCents, cy.id))');
+    expect(hp).toContain('plansFor(accountType)');
 
     const ci = read('screens/web/WebComparativeInsightsScreen.tsx');
     expect(ci).toContain('You: ${position.yourPrice.toLocaleString()}');
@@ -103,7 +112,13 @@ describe('Pass 6 Batch 2 regressions (Dec 23, 2026)', () => {
       'screens/web/WebBillingHistoryScreen.tsx',
       'screens/web/WebPiGroupDetailScreen.tsx',
     ]) {
-      expect(read(f), f).toContain('canGoBack');
+      const source = read(f);
+      if (batch8Target(f) !== f) {
+        expect(source, f).toContain('<B8Page');
+        expect(read('components/batch8/b8ui.tsx')).toContain('navigation.canGoBack?.()');
+      } else {
+        expect(source, f).toContain('canGoBack');
+      }
     }
   });
 

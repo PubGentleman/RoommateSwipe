@@ -1,9 +1,10 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = readBatch8;
 const drafts = 'supabase/drafts/fixes/';
 const code = (p: string) => read(p).replace(/^\s*\/\/.*$/gm, '');
 

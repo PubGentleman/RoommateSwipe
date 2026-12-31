@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -6,7 +7,7 @@ import { getLegalPathAliases } from '../utils/legalRoutes';
 import { SUPER_INTEREST_FREE } from '../supabase/functions/_shared/renterMonetization';
 import { handleLegalBack } from '../navigation/legalHeaderOptions';
 
-const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
+const read = readBatch8;
 
 describe('native Super message beta gating + monthly counts', () => {
   it('current free monthly allowances are 0 / 2 / 5', () => {
@@ -126,7 +127,7 @@ describe('settings placement, boost copy, error surfacing', () => {
     for (const f of ['screens/shared/NotificationPreferencesScreen.tsx', 'screens/web/WebNotificationPreferencesScreen.tsx']) {
       const s = read(f);
       expect(s).toContain('if (error) throw error;');
-      expect(s).toContain('setPreferences(previous);');
+      expect(s).toMatch(/set(?:Preferences|Prefs)\(previous\);/);
       expect(s).toContain('notification-prefs-save-error');
     }
   });

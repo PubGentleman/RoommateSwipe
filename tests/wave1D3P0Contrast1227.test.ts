@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import path from 'node:path';
 // Source-level regression guard so none of the 13 P0 contrast issues can come back.
 
 const root = path.join(__dirname, '..');
-const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = readBatch8;
 
 function lum(hex: string) {
   const h = hex.replace('#', '');
@@ -152,7 +153,9 @@ describe('Native counterparts of the Wave 1 screens', () => {
     expect(src).toContain("chatFilterTextActive: {\n    color: '#111111'");
     expect(src).toContain("unreadBadgeText: {\n    fontSize: 14,\n    fontWeight: '800',\n    color: '#111111'");
   });
-  it('Profile appearance segment uses ink on coral', () => {
-    expect(read('screens/shared/ProfileScreen.tsx')).toContain("themeSegmentTextActive: {\n    color: '#111111'");
+  it('Profile appearance segment uses white on ink', () => {
+    const profile = read('screens/shared/ProfileScreen.tsx');
+    expect(profile).toContain("themeSegmentBtnActive: { backgroundColor: '#111111', borderColor: '#111111' }");
+    expect(profile).toContain("themeSegmentTextActive: { color: '#FFFFFF' }");
   });
 });

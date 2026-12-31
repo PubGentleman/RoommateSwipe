@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { parseLocalDate } from '../utils/dateUtils';
 import { endSentence } from '../utils/displayName';
 import { sumUnread } from '../utils/sidebarStats';
 
-const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+const read = readBatch8;
 
 describe('Pass 12 (qa12) fixes (12/23/2026)', () => {
   beforeEach(() => { clearPendingRedirect(); consumeAccountDeletedNotice(); });

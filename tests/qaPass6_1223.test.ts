@@ -1,3 +1,4 @@
+import { readBatch8, batch8Target } from './helpers/batch8Source';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,7 +8,7 @@ import { canLoadHostAnalytics } from '../services/sidebarService';
 import { resolveAppRole, isHostSide } from '../utils/roleAccess';
 
 const ROOT = resolve(__dirname, '..');
-const read = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
+const read = readBatch8;
 
 describe('Pass 6 QA fixes (Dec 23 2026)', () => {
   describe('disposable email blocking & email validation', () => {
@@ -147,7 +148,9 @@ describe('Pass 6 QA fixes (Dec 23 2026)', () => {
       expect(auth).toContain('guestPolicy: profile.guest_policy');
       expect(auth).toContain('prefUpdate.guest_policy');
       const bh = read('screens/web/WebBillingHistoryScreen.tsx');
-      expect(bh).toContain("renterPlanKey).toLowerCase() === 'basic'");
+    expect(bh).toContain("go('WebManageSubscription', 'ManageSubscription')");
+    const manage = read('screens/web/WebManageSubscriptionScreen.tsx');
+    expect(manage).toContain("return r === 'plus' || r === 'renter_plus' ? 'plus' : r === 'elite' || r === 'renter_elite' ? 'elite' : 'free';");
     });
   });
 });
