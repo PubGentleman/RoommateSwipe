@@ -1,3 +1,5 @@
+import { filterGroups as b5FilterGroups, parseMoney as b5Money, parseDateInput as b5Date, DEFAULT_GROUP_FILTERS as B5_DEFAULT_FILTERS } from '../../utils/groupBrowse';
+import { B5Field, B5Input, B5Link } from '../../components/groups/batch5/Batch5UI';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -94,11 +96,26 @@ export default function WebGroupsScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const [minBudget, setMinBudget] = useState('');
+  const [maxBudget, setMaxBudget] = useState('');
+  const [moveInBy, setMoveInBy] = useState('');
+  const [filterSize, setFilterSize] = useState('');
   const filteredDiscover = useMemo(() => {
-    if (chip === 'open') return discover.filter((g: any) => (g.member_count ?? 0) < (g.max_members || 4));
-    if (chip === 'all') return discover;
-    return discover.filter((g: any) => inBorough(g, chip));
-  }, [discover, chip]);
+    const base = chip === 'open'
+      ? discover.filter((g: any) => (g.member_count ?? 0) < (g.max_members || 4))
+      : chip === 'all' ? discover : discover.filter((g: any) => inBorough(g, chip));
+    const active = !!(b5Money(minBudget) || b5Money(maxBudget) || b5Date(moveInBy) || Number(filterSize));
+    if (!active) return base;
+    return b5FilterGroups(base, {
+      ...B5_DEFAULT_FILTERS,
+      minBudget: b5Money(minBudget),
+      maxBudget: b5Money(maxBudget),
+      moveInBy: b5Date(moveInBy),
+      size: Number(filterSize) || null,
+      minOpenSpots: 0,
+    });
+  }, [discover, chip, minBudget, maxBudget, moveInBy, filterSize]);
 
   const go = (route: string, params?: any) => { try { navigation.navigate(route as any, params); } catch { /* no-op */ } };
   const onCreate = () => go('WebGroupSetup');
@@ -304,6 +321,18 @@ export default function WebGroupsScreen() {
       <B5Chips>
         {CHIPS.map((c) => <B5Chip key={c.key} label={c.label} active={chip === c.key} onPress={() => setChip(c.key)} testID={`groups-chip-${c.key}`} />)}
       </B5Chips>
+      <B5Link label={showMoreFilters ? 'Hide filters' : 'Budget, move-in & size filters'} onPress={() => setShowMoreFilters((v) => !v)} testID="groups-more-filters" />
+      {showMoreFilters ? (
+        <B5Card testID="groups-filter-panel">
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <B5Field label="Budget from" style={{ flex: 1 }}><B5Input accessibilityLabel="Filter min budget" value={minBudget} onChangeText={setMinBudget} placeholder="$ min" keyboardType="numeric" /></B5Field>
+            <B5Field label="Budget up to" style={{ flex: 1 }}><B5Input accessibilityLabel="Filter max budget" value={maxBudget} onChangeText={setMaxBudget} placeholder="$ max" keyboardType="numeric" /></B5Field>
+          </View>
+          <B5Field label="Move in by"><B5Input accessibilityLabel="Filter move in by" value={moveInBy} onChangeText={setMoveInBy} placeholder="YYYY-MM-DD" /></B5Field>
+          <B5Field label="Group size"><B5Input accessibilityLabel="Filter group size" value={filterSize} onChangeText={setFilterSize} placeholder="Any size" keyboardType="numeric" /></B5Field>
+          <B5Link label="Clear filters" onPress={() => { setMinBudget(''); setMaxBudget(''); setMoveInBy(''); setFilterSize(''); }} />
+        </B5Card>
+      ) : null}
       {filteredDiscover.length === 0 ? (
         <B5Card style={{ alignItems: 'center', padding: 32 }}>
           <B5Muted style={{ textAlign: 'center' }}>No open groups match this filter yet.</B5Muted>

@@ -1,3 +1,6 @@
+import { GroupCard as B5GroupCard } from '../../components/deck/UnifiedCards';
+import { b5GroupSummary } from '../../components/groups/batch5/groupSummary';
+import { B5Button, B5ButtonRow } from '../../components/groups/batch5/Batch5UI';
 import { safeInitials } from '../../utils/displayName';
 import { parseLocalDate } from '../../utils/dateUtils';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -181,16 +184,28 @@ export default function WebOpenGroupsScreen() {
               {shown.slice(0, limit).map((g) => {
                 const openDetail = () => navigation.navigate('WebRoommateGroupDetail' as any, { id: g.id, groupId: g.id });
                 return (
-                  <View key={g.id} testID={`group-card-${g.id}`}>
-                    <LiveG1Card
-                      group={fromGroupRow(g)}
-                      variant="open"
+                  <View key={g.id}>
+                    <B5GroupCard
+                      role="renter"
+                      name={b5GroupSummary(g).name}
+                      members={[]}
+                      testID={'group-card-' + g.id}
                       onOpen={openDetail}
-                      actions={[
-                        { key: 'join', label: joining === g.id ? 'Joining…' : 'Join group', kind: 'primary', disabled: joining === g.id, onPress: () => onJoin(g) },
-                        { key: 'view', label: 'View group', onPress: openDetail },
-                        { key: 'report', icon: 'flag', a11y: 'Report group', onPress: () => setReportTarget(g) },
-                      ]}
+                      list={{
+                        subtitle: b5GroupSummary(g).subtitle,
+                        badge: 'Open group',
+                        members: b5GroupSummary(g).members,
+                        filledLabel: b5GroupSummary(g).filledLabel,
+                        chips: b5GroupSummary(g).chips,
+                        footerLabel: 'View group',
+                        onFooter: openDetail,
+                        actions: (
+                          <B5ButtonRow>
+                            <B5Button label={joining === g.id ? 'Joining…' : 'Join group'} disabled={joining === g.id} onPress={() => onJoin(g)} />
+                            <B5Button label="Report" variant="outline" onPress={() => setReportTarget(g)} accessibilityLabel="Report group" />
+                          </B5ButtonRow>
+                        ),
+                      }}
                     />
                   </View>
                 );
