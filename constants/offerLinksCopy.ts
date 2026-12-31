@@ -137,6 +137,10 @@ export const OFFER_COPY = {
   startsAtLaunch: 'Starts at launch',
   giftRevoked: 'Gift revoked',
   revokeGift: 'Revoke gift',
+  revokeReasonLabel: 'Reason',
+  revokeReasonRequired: 'Choose a reason.',
+  revokeNoteLabel: 'Note (optional)',
+  revokeError: "We couldn't confirm the revocation. Try again.",
   revokeConfirm: 'Revoke this gift? This person loses the free time. Any later gifts for the same plan will start sooner.',
   noRedemptions: 'Nobody has claimed this link yet.',
   showAll: (n: number) => `Show all ${n}`,
@@ -159,7 +163,7 @@ export const OFFER_COPY = {
   markLaunched: 'Mark paid plans as launched now',
   launchCardTitle: 'Paid plans and gifts',
   launchTitle: 'Start all gifts now?',
-  launchBody: "Every claimed gift starts counting today. This can't be undone.",
+  launchBody: (date: string) => `This only starts the clock on gifted time. It doesn't turn on paid plans or charge anyone. Every claimed gift starts counting today, ${date}. This can't be undone.`,
   launchConfirm: 'Start gifts',
   launchCancel: 'Cancel',
   launchError: "We couldn't confirm the launch. Try again.",
@@ -179,7 +183,7 @@ export const OFFER_COPY = {
   headlinePre: "You've been gifted ",
   headlinePost: (plan: string) => ` of ${plan}`,
   betaNoteTitle: 'Starts when paid plans launch',
-  betaNoteBody: "Your free time starts when paid plans launch, so you won't lose any days during the beta.",
+  betaNoteBody: "Your free time starts when paid plans launch, so you won't lose any days during the beta. Plan features may change before then.",
   chipNewOnly: 'New accounts only',
   signedOutBody: 'Sign up or log in to add this gift to your account.',
   signUpToClaim: 'Sign up to claim',
@@ -195,6 +199,8 @@ export const OFFER_COPY = {
   successEyebrow: 'Gift claimed',
   successTitle: 'Added to your account',
   youHave: 'You have ',
+  giftAfterEnd: "After that, you'll be on the free plan. No charge.",
+  giftTerms: "When your gift ends, your account goes back to the free plan. You won't be charged unless you choose a paid plan. Gifts have no cash value and can't be transferred. Rhome may remove a gift that was claimed by mistake, through misuse or in violation of our Terms.",
   runsUntil: (plan: string, date: string) => `Your ${plan} runs until ${date}.`,
   startingToday: (dur: string, plan: string) => `${dur} of ${plan}, starting today.`,
   explore: 'Explore Rhome',
@@ -239,6 +245,14 @@ export const OFFER_COPY = {
   giftTurnedOff: 'This gift link is off, but your gift stays on your account.',
   currentPlanGift: (plan: string) => `${plan} (gift)`,
 } as const;
+
+export const OFFER_REVOKE_REASONS = [
+  { key: 'mistake', label: 'Mistake' },
+  { key: 'misuse', label: 'Misuse' },
+  { key: 'fraud', label: 'Fraud' },
+  { key: 'terms_violation', label: 'Terms violation' },
+  { key: 'other', label: 'Other' },
+] as const;
 
 export const OFFER_PLAN_LABELS: Record<string, { admin: string; public: string; short: string; price: string; audience: 'renter' | 'host' }> = {
   plus: { admin: 'Renter Plus', public: 'Rhome Plus', short: 'Plus', price: '$14.99', audience: 'renter' },

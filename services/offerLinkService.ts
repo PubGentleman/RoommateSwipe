@@ -130,8 +130,9 @@ export async function adminSetBillingLaunchedAt(at: string | null): Promise<any>
 export async function adminSetOfferNewAccountDays(days: number): Promise<any> {
   return rpc('admin_set_offer_new_account_days', { p_days: days });
 }
-export async function adminRevokePlanGrant(grantId: string, reason?: string | null): Promise<any> {
-  return rpc('admin_revoke_plan_grant', { p_grant_id: grantId, p_reason: reason ?? null });
+export type OfferRevokeReason = 'mistake' | 'misuse' | 'fraud' | 'terms_violation' | 'other';
+export async function adminRevokePlanGrant(grantId: string, reason: OfferRevokeReason, note: string | null = null): Promise<any> {
+  return rpc('admin_revoke_plan_grant', { p_grant_id: grantId, p_reason: reason, p_note: reason === 'other' ? note : null });
 }
 export interface MyOfferGift {
   grant_id: string;

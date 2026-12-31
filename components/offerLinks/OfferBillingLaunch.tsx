@@ -62,7 +62,7 @@ export function OfferLaunchAction({ onLaunched, write }: { onLaunched: (at: stri
           <OfferSheetIn desktop style={{ width: '100%', maxWidth: 440 }}>
             <Pressable style={s.dialog} onPress={() => {}} accessible={false} accessibilityViewIsModal testID="offer-launch-dialog">
               <Text accessibilityRole="header" style={s.title}>{T.launchTitle}</Text>
-              <Text style={s.body}>{T.launchBody}</Text>
+              <Text style={s.body} testID="offer-launch-body">{T.launchBody(formatDate(new Date().toISOString()))}</Text>
               {c.error ? <Text accessibilityRole="alert" style={[s.body, { color: '#B3261E' }]}>{c.error}</Text> : null}
               <View style={{ flexDirection: desktop ? 'row' : 'column-reverse', gap: 10, justifyContent: 'flex-end' }}>
                 <Pressable accessibilityRole="button" accessibilityState={{ disabled: c.busy }} disabled={c.busy} testID="offer-launch-cancel" onPress={c.close} style={[s.btn, s.outline]} {...({ autoFocus: true } as any)}>

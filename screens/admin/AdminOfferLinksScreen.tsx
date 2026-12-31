@@ -14,10 +14,11 @@ import { Feather } from '../../components/VectorIcons';
 import * as Clipboard from 'expo-clipboard';
 import { OfferText as Text, OFFER_HEAD, OfferFade, OfferSheetIn, useOfferReducedMotion } from '../../components/offerLinks/OfferMotion';
 import { OfferLaunchAction } from '../../components/offerLinks/OfferBillingLaunch';
+import { OfferRevokeDialog } from '../../components/offerLinks/OfferRevokeDialog';
 import OfferNativeDatePicker from '../../components/offerLinks/OfferNativeDatePicker';
 import {
   adminListOfferLinks, adminCreateOfferLink, adminSetOfferLinkActive, adminOfferLinkRedemptions,
-  adminGetOfferLinkSettings, adminSetOfferNewAccountDays, adminRevokePlanGrant,
+  adminGetOfferLinkSettings, adminSetOfferNewAccountDays,
   OfferPlan, OfferDurationUnit,
 } from '../../services/offerLinkService';
 import { offerUrl } from '../../utils/offerLink';
@@ -792,10 +793,8 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
     setConfirm(false);
   };
 
-  const revoke = async (grantId: string) => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && !window.confirm(T.revokeConfirm)) return;
-    try { await adminRevokePlanGrant(grantId, 'admin revoke'); await loadReds(); } catch { /* ignore */ }
-  };
+  const [revokeId, setRevokeId] = useState<string | null>(null);
+  const revoke = (grantId: string) => setRevokeId(grantId);
 
   const exportCsv = () => {
     const head = 'name,email,redeemed_at,new_account,platform,starts_at,ends_at,status';
@@ -911,6 +910,8 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
         )}
       </View>
       {confirmUi}
+      <OfferRevokeDialog key={revokeId || 'none'} grantId={revokeId} desktop={desktop} onClose={() => setRevokeId(null)}
+        onDone={() => { setRevokeId(null); void loadReds(); }} />
       <ShareFallback url={url} visible={shareOpen} onClose={() => setShareOpen(false)} onCopied={() => {}} />
     </ScrollView>
   );

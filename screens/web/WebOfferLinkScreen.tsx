@@ -194,7 +194,7 @@ export default function WebOfferLinkScreen() {
       const live = !!result?.ends_at && result?.pending_start === false;
       body = <>
         <Text style={st.body}>{T.youHave}<Text style={st.hl}>{plan ? `${freeDurationText(n, unit)} of ${planLabel(plan, 'public')}` : ''}</Text>.</Text>
-        {live ? <View style={st.note}><Feather name="calendar" size={18} color="#5F6368" /><Text style={[st.noteTitle, { flex: 1 }]}>{T.runsUntil(planLabel(plan, 'short'), formatDate(result!.ends_at))}</Text></View> : betaNote}
+        {live ? <View style={st.note}><Feather name="calendar" size={18} color="#5F6368" /><View style={{ flex: 1 }}><Text style={st.noteTitle}>{T.runsUntil(planLabel(plan, 'short'), formatDate(result!.ends_at))}</Text>{formatDate(result!.ends_at) ? <Text style={st.noteBody}>{T.giftAfterEnd}</Text> : null}</View></View> : betaNote}
       </>;
       buttons = <><Btn label={T.explore} kind="primary" onPress={explore} /><Btn label={T.seePlan} kind="outline" onPress={() => go('Profile')} /></>;
       break; }
@@ -254,6 +254,7 @@ export default function WebOfferLinkScreen() {
       {chips ? <View style={st.chip}><Text style={st.chipText}>{T.chipNewOnly}</Text></View> : null}
       <View style={{ gap: 12, marginTop: 12 }}>{body}</View>
       <View style={{ gap: 12, marginTop: 20 }}>{buttons}</View>
+      {['signedout', 'signedin', 'claiming', 'success'].includes(view) ? <Text testID="offer-gift-terms" style={[st.noteBody, { textAlign: 'center', marginTop: 14 }]}>{T.giftTerms}</Text> : null}
       {foot ? <View style={{ marginTop: 14, alignItems: 'center' }}>{foot}</View> : null}
       <Text testID="offer-link-state" style={st.srOnly}>{view}</Text>
     </OfferCardIn>

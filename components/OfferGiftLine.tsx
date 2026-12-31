@@ -29,13 +29,17 @@ export function giftLineText(gifts: MyOfferGift[], audience: 'renter' | 'host'):
 
 export default function OfferGiftLine({ audience, onGiftPlan }: { audience: 'renter' | 'host'; onGiftPlan?: (plan: string | null) => void }) {
   const [text, setText] = useState<string | null>(null);
+  const [showsEnd, setShowsEnd] = useState(false);
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const res = await getMyOfferGifts();
         if (cancelled || res?.status !== 'ok') return;
-        setText(giftLineText(res.gifts || [], audience));
+        const line = giftLineText(res.gifts || [], audience);
+        setText(line);
+        const mine = (res.gifts || []).filter((g) => g.audience === audience && !g.revoked_at);
+        setShowsEnd(!!line && mine.some((g) => !g.pending && !!g.ends_at && !!formatDate(g.ends_at) && new Date(g.ends_at).getTime() > Date.now()));
         if (onGiftPlan) {
           const eff = await getMyEffectivePlan().catch(() => null);
           const side = eff?.[audience];
@@ -48,14 +52,17 @@ export default function OfferGiftLine({ audience, onGiftPlan }: { audience: 'ren
   }, [audience]);
   if (!text) return null;
   return (
-    <View style={st.line} accessible accessibilityLabel={`${T.giftPrefix} ${text}`} testID="offer-gift-line">
+    <View style={st.line} accessible accessibilityLabel={`${T.giftPrefix} ${text}${showsEnd ? ' ' + T.giftAfterEnd : ''}`} testID="offer-gift-line">
       <Feather name="gift" size={18} color="#111111" />
-      <Text style={st.text}><Text style={{ fontWeight: '700' }}>{T.giftPrefix}</Text> {text}</Text>
+      <View style={st.text}>
+        <Text style={{ fontSize: 15, lineHeight: 21, color: '#111111' }}><Text style={{ fontWeight: '700' }}>{T.giftPrefix}</Text> {text}</Text>
+        {showsEnd ? <Text testID="offer-gift-after-end" style={{ fontSize: 14, lineHeight: 20, color: '#3D3D3D', marginTop: 2 }}>{T.giftAfterEnd}</Text> : null}
+      </View>
     </View>
   );
 }
 
 const st = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFE9E6', borderWidth: 1, borderColor: 'rgba(255,90,74,.35)', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, marginTop: 10 },
-  text: { flex: 1, fontSize: 15, lineHeight: 21, color: '#111111' },
+  text: { flex: 1 },
 });
