@@ -45,7 +45,7 @@ export default function AboutScreen() {
             <B3Button label="Browse NYC places" variant="dark" onPress={() => go('Main', { screen: 'Discover' })} />
           </View>
         </B3CoralBand>
-        <B3Sub style={{ textAlign: 'center' }}>© 2026 Rhome.</B3Sub>
+        <B3Sub style={{ textAlign: 'center' }}>© 2026 Rhome. All rights reserved.</B3Sub>
       </B3Container>
     </ScrollView>
   );
