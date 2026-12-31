@@ -11,12 +11,13 @@
 --
 -- p_days NULL = all time, available to every host; daily and window_days are NULL.
 -- Otherwise the window is the last p_days New York calendar days including today
--- (day >= today - (p_days - 1)), capped by the caller's plan with the same helper as
+-- (day >= today - (p_days - 1)), capped by the caller's plan with the same rule as
 -- get_host_analytics. window_days is the window actually used.
 
 BEGIN;
 
--- The original plan rule moves here unchanged, so Analytics and listing view counts share it.
+-- Window helper used only by public.get_host_listing_view_counts.
+-- This rule and the inline rule in private.host_analytics_payload must change together.
 CREATE OR REPLACE FUNCTION private.host_analytics_window(p_tier text, p_days integer)
  RETURNS TABLE(max_days integer, days integer)
  LANGUAGE sql
@@ -28,21 +29,6 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION private.host_analytics_window(text, integer) FROM PUBLIC, anon, authenticated;
-
-DO $patch$
-DECLARE
-  v_def text := pg_get_functiondef('private.host_analytics_payload(uuid, integer)'::regprocedure);
-  v_old text := $old$v_max := case when v_tier = 'free' then 7 else 90 end;
-  v_days := least(greatest(coalesce(p_days, 7), 1), v_max);$old$;
-  v_new text := $new$select w.max_days, w.days into v_max, v_days from private.host_analytics_window(v_tier, p_days) w;$new$;
-BEGIN
-  IF strpos(v_def, v_old) > 0 THEN
-    EXECUTE replace(v_def, v_old, v_new);
-  ELSIF strpos(v_def, v_new) = 0 THEN
-    RAISE EXCEPTION 'private.host_analytics_payload has an unexpected window definition';
-  END IF;
-END
-$patch$;
 
 CREATE OR REPLACE FUNCTION public.get_host_listing_view_counts(p_listing_ids uuid[] DEFAULT NULL, p_days integer DEFAULT NULL)
  RETURNS TABLE(

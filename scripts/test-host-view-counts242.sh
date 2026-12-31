@@ -82,6 +82,9 @@ check "assigned free agent is capped by the agent's own plan" \
  "$(get "$H" "select window_days||'/'||jsonb_array_length(daily) from get_host_listing_view_counts(array['$LP']::uuid[],90)")" "7/7"
 check "assigned paid agent gets the agent's own window" \
  "$(get "$A" "select window_days||'/'||jsonb_array_length(daily) from get_host_listing_view_counts(array['$LA']::uuid[],30)")" "30/30"
+check "migration leaves analytics payload unchanged" "$(q "select pg_get_functiondef('private.host_analytics_payload(uuid,integer)'::regprocedure)")" "$ORIGINAL_PAYLOAD"
+
+# The rule in private.host_analytics_window and the inline rule in private.host_analytics_payload must change together.
 for who in "$H" "$P" "$A"; do
  for days in 0 1 7 30 90 365; do
    check "window matches get_host_analytics ($who, $days)" \
@@ -96,21 +99,21 @@ check "anonymous windowed call denied" \
 check "authenticated users cannot call the private window helper" \
  "$(qe "SET ROLE authenticated; select * from private.host_analytics_window('pro',30)" | grep -c 'permission denied')" "1"
 
-# Changing the shared helper must change both functions, proving neither keeps its own copy.
+# Only the view counts function uses this helper; Analytics keeps its own inline rule.
 ORIGINAL_HELPER=$(q "select pg_get_functiondef('private.host_analytics_window(text,integer)'::regprocedure)" 2>/dev/null)
 if [ -n "$ORIGINAL_HELPER" ]; then
  q "create or replace function private.host_analytics_window(p_tier text,p_days integer) returns table(max_days integer,days integer) language sql immutable as 'select 2, 2';"
- check "both functions follow the shared helper" \
-  "$(get "$H" "select window_days||'/'||jsonb_array_length(daily) from get_host_listing_view_counts(array['$L']::uuid[],30)")/$(get "$H" "select public.get_host_analytics(30)->>'days'")" "2/2/2"
+ check "only view counts use the window helper" \
+  "$(get "$H" "select window_days||'/'||jsonb_array_length(daily) from get_host_listing_view_counts(array['$L']::uuid[],30)")/$(get "$H" "select public.get_host_analytics(30)->>'days'")" "2/2/7"
  q "$ORIGINAL_HELPER"
 else
- check "both functions follow the shared helper" "missing helper" "shared helper"
+ check "only view counts use the window helper" "missing helper" "shared helper"
 fi
 
 psql -h $DIR -p $PORT -U postgres -d postgres -q -v ON_ERROR_STOP=1 -f $W/supabase/migrations/rollbacks/20261230201000_host_listing_view_counts.rollback.sql
 check "rollback removes view counts function" "$(q "select to_regprocedure('public.get_host_listing_view_counts(uuid[],integer)') is null")" "t"
-check "rollback removes shared window helper" "$(q "select to_regprocedure('private.host_analytics_window(text,integer)') is null")" "t"
-check "rollback restores original analytics function" "$(q "select pg_get_functiondef('private.host_analytics_payload(uuid,integer)'::regprocedure)")" "$ORIGINAL_PAYLOAD"
+check "rollback removes view counts window helper" "$(q "select to_regprocedure('private.host_analytics_window(text,integer)') is null")" "t"
+check "rollback leaves original analytics function unchanged" "$(q "select pg_get_functiondef('private.host_analytics_payload(uuid,integer)'::regprocedure)")" "$ORIGINAL_PAYLOAD"
 check "rollback keeps analytics working" "$(get "$H" "select public.get_host_analytics(30)->>'days'")" "7"
 
 echo "PASS=$pass FAIL=$fail"
