@@ -809,18 +809,11 @@ export default function WebMessagesScreen() {
           ) : (
             <>
             {(chip === 'all' || chip === 'super') && !search.trim() ? superRequests.map((req) => (
-              <Pressable key={'super-' + req.id} onPress={() => { setSelectedSuperId(req.id); setActiveMatchId(null); if (isNarrow) setMobileShowChat(true); }} accessibilityRole="button" accessibilityLabel={req.senderName + ', Super message'} testID="super-message-row" style={{ minHeight: 84, flexDirection: 'row', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: selectedSuperId === req.id && !isNarrow ? M3.canvas : '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline, borderLeftWidth: selectedSuperId === req.id && !isNarrow ? 3 : 0, borderLeftColor: M3.ink }}>
-                <MessagesAvatar uri={req.senderAvatar} name={req.senderName} size={52} />
+              <Pressable key={'super-' + req.id} onPress={() => { setSelectedSuperId(req.id); setActiveMatchId(null); if (isNarrow) setMobileShowChat(true); }} accessibilityRole="button" accessibilityLabel={req.senderName + ', Super message'} testID="super-message-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, marginHorizontal: 12, marginBottom: 8, borderRadius: 14, borderWidth: 1, backgroundColor: selectedSuperId === req.id && !isNarrow ? '#FFF1EF' : '#FFFFFF', borderColor: selectedSuperId === req.id && !isNarrow ? 'rgba(17,17,17,0.16)' : 'rgba(17,17,17,0.08)' }}>
+                <MessagesAvatar uri={req.senderAvatar} name={req.senderName} size={40} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink }} numberOfLines={1}>{req.senderName}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: M3.ink, backgroundColor: M3.canvas, borderRadius: 6, paddingHorizontal: 6 }} testID="chat-row-tag">{req.senderRole === 'host' ? 'Host' : 'Roommate'}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: M3.pillBorder, borderRadius: 999, paddingHorizontal: 8, backgroundColor: '#FFFFFF' }}>
-                      <Text style={{ color: M3.coral, fontSize: 14 }}>★</Text>
-                      <Text style={{ fontSize: 14, color: M3.ink }}>{MC.MSG_SUPER}</Text>
-                    </View>
-                  </View>
-                  <Text style={{ fontSize: 14, color: M3.secondary, marginTop: 2 }} numberOfLines={1}>{req.note?.trim() ? req.note : MC.MSG_SUPER_NO_NOTE}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink }} numberOfLines={1}>{req.senderName + ' · Super'}</Text>
+                  <Text style={{ fontSize: 14, color: '#4A4F55', marginTop: 2 }} numberOfLines={1}>{req.note?.trim() ? req.note : MC.MSG_SUPER_NO_NOTE}</Text>
                 </View>
               </Pressable>
             )) : null}
@@ -828,37 +821,28 @@ export default function WebMessagesScreen() {
               const isActive = c.matchId === activeMatchId && !selectedSuperId;
               const name = displayNameOf(c.participant, 'Unknown');
               const tag = chatRowTag({ id: c.matchId, listingId: c.listingId, participant: c.participant, isInquiryThread: !!(c.isInquiryThread || (c as any).isSoloInquiry || (c as any).listingTitle || (!isHost && isHostThread(c))), isGroup: !!c.isGroup }, isHost);
-              const context = c.isGroup
-                ? (c.memberCount ? 'Group chat · ' + c.memberCount + ' member' + (c.memberCount === 1 ? '' : 's') : 'Group chat')
-                : (c.listingTitle ? c.listingTitle + (c.participant?.city ? ' · ' + c.participant.city : '') : (c.participant?.city || ''));
               const preview = formatGroupInvitePreview(c.lastMessage, c.lastMessageSenderId, user?.id, c.lastMessageType) || 'Say hi to start the conversation';
               const verified = !!c.participant?.id && isVerifiedStatus(verifiedMap[c.participant.id]);
               return (
                 <Pressable
                   key={c.matchId}
-                  style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: isActive && !isNarrow ? M3.canvas : '#FFFFFF', borderBottomWidth: 1, borderBottomColor: M3.hairline, borderLeftWidth: isActive && !isNarrow ? 3 : 0, borderLeftColor: M3.ink }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, marginHorizontal: 12, marginBottom: 8, borderRadius: 14, borderWidth: 1, backgroundColor: isActive && !isNarrow ? '#FFF1EF' : '#FFFFFF', borderColor: isActive && !isNarrow ? 'rgba(17,17,17,0.16)' : 'rgba(17,17,17,0.08)' }}
                   onPress={() => { setSelectedSuperId(null); setActiveMatchId(c.matchId); if (isNarrow) setMobileShowChat(true); }}
                   accessibilityRole="button"
                   accessibilityLabel={[name, tag, preview, formatRelativeTime(c.lastMessageAt), c.unreadCount ? c.unreadCount + ' unread' : ''].filter(Boolean).join(', ')}
                   testID="chat-row"
                 >
-                  <MessagesAvatar uri={c.participant?.avatar_url || (c as any).photoUrl || (c as any).groupPhoto} name={name} size={52} />
+                  <MessagesAvatar uri={c.participant?.avatar_url || (c as any).photoUrl || (c as any).groupPhoto} name={name} size={40} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
-                        <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink, flexShrink: 1 }} numberOfLines={1}>{name}</Text>
-                        <VerifiedIcon verified={verified} />
-                      </View>
-                      <Text style={{ fontSize: 14, color: M3.secondary, marginLeft: 8 }}>{formatRelativeTime(c.lastMessageAt)}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+                      <Text style={{ fontSize: 16, fontWeight: '700', color: M3.ink, flexShrink: 1 }} numberOfLines={1}>{c.isGroup ? name : name + ' · ' + tag}</Text>
+                      <VerifiedIcon verified={verified} />
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: M3.ink, backgroundColor: M3.canvas, borderRadius: 6, paddingHorizontal: 6, flexShrink: 0 }} testID="chat-row-tag">{tag}</Text>
-                      {context ? <Text style={{ fontSize: 14, color: M3.secondary, flexShrink: 1 }} numberOfLines={1}>{context}</Text> : null}
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-                      <Text style={{ flex: 1, fontSize: 14, color: c.unreadCount ? M3.ink : M3.secondary, fontWeight: c.unreadCount ? '600' : '400' }} numberOfLines={1}>{preview}</Text>
-                      <UnreadBadge count={c.unreadCount || 0} />
-                    </View>
+                    <Text style={{ fontSize: 14, color: '#4A4F55', marginTop: 2 }} numberOfLines={1}>{preview}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+                    <Text style={{ fontSize: 14, color: '#4A4F55' }}>{formatRelativeTime(c.lastMessageAt)}</Text>
+                    <UnreadBadge count={c.unreadCount || 0} />
                   </View>
                 </Pressable>
               );
