@@ -310,6 +310,7 @@ function bookmarkNode(p: SharedCardCommon, name: string, group = false) {
   if (!p.bookmark) return null;
   return (
     <DeckBookmark
+      shortcutTooltip
       firstName={name}
       saved={p.bookmark.saved}
       onToggle={p.bookmark.onToggle}
