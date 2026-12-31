@@ -76,7 +76,7 @@ export function sidebarRows(role: SwitchRole, surface: Surface): { primary: RowD
       : { key: 'saved', label: 'Saved places', icon: 'home', route: web ? 'WebSavedListings' : 'Saved' },
     host
       ? { key: 'inquiries', label: 'Inquiries', icon: 'inbox', route: web ? 'WebHostInquiries' : 'Inquiries', badgeNoun: 'unread' }
-      : { key: 'applications', label: 'Applications', icon: 'inbox', route: web ? 'WebMyApartments' : 'MyApartments', badgeNoun: 'unread' },
+      : { key: 'applications', label: 'My apartments', icon: 'inbox', route: web ? 'WebMyApartments' : 'MyApartments', badgeNoun: 'unread' },
     { key: 'notifications', label: 'Notifications', icon: 'bell', route: web ? 'WebNotifications' : 'Notifications', badgeNoun: 'unread' },
     { key: 'boroughs', label: 'NYC boroughs', icon: 'map', route: web ? 'WebCityAreas' : 'CityAreas' },
   ];
