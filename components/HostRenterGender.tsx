@@ -1,4 +1,4 @@
-import { useDeckFit } from './deck/DeckFit';
+import { DeckCompactContext } from './deck/DeckCompactContext';
 import React, { useEffect, useState } from 'react';
 import { Platform, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -170,7 +170,7 @@ function LiveInGroupGenderLine({ members, listing }: {
     });
     return () => { cancelled = true; };
   }, [allowed, viewerId, ids, key]);
-  const deckCompact = useDeckFit()?.compact ?? 0;
+  const deckCompact = React.useContext(DeckCompactContext) ? 2 : 0;
   if (!allowed || !loaded || loaded.key !== key || loaded.values.length === 0) return null;
   return <Text testID="host-group-gender" numberOfLines={deckCompact >= 2 ? 1 : undefined} style={liveInStyle}>{'Members: ' + loaded.values.join(', ')}</Text>;
 }
