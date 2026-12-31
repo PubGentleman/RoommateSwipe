@@ -153,17 +153,8 @@ begin
     return new;
   end if;
 
-  v_rec := jsonb_build_object(
-    'id', new.id,
-    'sender_id', new.sender_id,
-    'content', new.content,
-    'message_type', new.message_type
-  );
-  if tg_table_name = 'messages' then
-    v_rec := v_rec || jsonb_build_object('match_id', to_jsonb(new) -> 'match_id');
-  else
-    v_rec := v_rec || jsonb_build_object('group_id', to_jsonb(new) -> 'group_id');
-  end if;
+  -- Only the row id travels in the request: the function re-reads the message, and no message text is kept in pg_net.
+  v_rec := jsonb_build_object('id', new.id);
 
   perform net.http_post(
     url := v_cfg.function_url,

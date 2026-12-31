@@ -144,9 +144,24 @@ Deno.serve(async (req: Request) => {
     if (!hookOk) return json({ error: 'Unauthorized' }, 401);
     const { type, record, table } = payload;
     if (type !== 'INSERT' || !record) return json({ ok: true, skipped: 'not an insert' });
-    if (record.deleted_at) return json({ ok: true, skipped: 'deleted' });
+    // Trust only record.id and table from the request. Everything else (sender, conversation, content, type) is re-read
+    // from the database, so a forged body cannot change who a push appears to come from or what it says.
+    const messageId = String(record.id ?? '');
+    if (!/^[0-9a-f-]{36}$/i.test(messageId)) return json({ ok: true, skipped: 'no message id' });
+    if (table !== 'messages' && table !== 'group_messages') return json({ success: true, skipped: 'unknown table' });
 
-    const senderId = String(record.sender_id ?? '');
+    let row: any = null;
+    if (table === 'messages') {
+      const { data } = await admin.from('messages').select('id, match_id, sender_id, content, message_type, deleted_at').eq('id', messageId).maybeSingle();
+      row = data;
+    } else {
+      const { data } = await admin.from('group_messages').select('id, group_id, sender_id, content, message_type, deleted_at').eq('id', messageId).maybeSingle();
+      row = data;
+    }
+    if (!row) return json({ ok: true, skipped: 'message not found' });
+    if (row.deleted_at) return json({ ok: true, skipped: 'deleted' });
+
+    const senderId = String(row.sender_id ?? '');
     if (!/^[0-9a-f-]{36}$/i.test(senderId)) return json({ ok: true, skipped: 'no sender' });
     const { data: sender } = await admin.from('users').select(NAME_COLUMNS).eq('id', senderId).maybeSingle();
     const firstName = firstNameOf(sender, 'Someone');
@@ -165,7 +180,7 @@ Deno.serve(async (req: Request) => {
       for (const rid of ids) {
         const res = await sendPushToUser(admin, rid, 'message', {
           title,
-          body: messagePushBody(firstName, record.content, record.message_type),
+          body: messagePushBody(firstName, row.content, row.message_type),
           data,
           channelId: 'messages',
           collapseId: collapseKey(kind, conversationId),
@@ -173,20 +188,21 @@ Deno.serve(async (req: Request) => {
         });
         results.push({ recipient: rid, sent: res.sent, skipped: res.skipped });
       }
-      console.log('[message-push]', JSON.stringify({ table, kind, conversationId, candidates: recipients.length, claimed: ids.length, results }));
+      // ids and counts only: never the message text
+      console.log('[message-push]', JSON.stringify({ table, messageId, kind, conversationId, candidates: recipients.length, claimed: ids.length, results }));
       return ids;
     };
 
     if (table === 'messages') {
-      const matchId = String(record.match_id ?? '');
+      const matchId = String(row.match_id ?? '');
       if (!/^[0-9a-f-]{36}$/i.test(matchId)) return json({ ok: true, skipped: 'no match' });
       const { data: match } = await admin.from('matches').select('user_id_1, user_id_2').eq('id', matchId).maybeSingle();
       if (!match || ![match.user_id_1, match.user_id_2].includes(senderId)) return json({ ok: true, skipped: 'sender not in match' });
       const recipientId = match.user_id_1 === senderId ? match.user_id_2 : match.user_id_1;
       const pushed = await deliver([recipientId], 'match', matchId, 'New message', { type: 'new_message', matchId, senderId });
       return json({ success: true, pushed: pushed.length });
-    } else if (table === 'group_messages') {
-      const groupId = String(record.group_id ?? '');
+    } else {
+      const groupId = String(row.group_id ?? '');
       if (!/^[0-9a-f-]{36}$/i.test(groupId)) return json({ ok: true, skipped: 'no group' });
       const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', groupId).eq('status', 'active').neq('user_id', senderId);
       if (!members?.length) return json({ ok: true, skipped: 'no recipients' });
