@@ -49,7 +49,9 @@ export interface WizardDraft {
   /** Separate required name boxes (Errol, Dec 7 2026). Saved to the existing first/last columns; full name = "First Last". */
   firstName: string;
   lastName: string;
-  gender?: GenderFieldValue;
+  gender?: GenderFieldValue | 'self_describe';
+  /** Text for "Self-describe" (users.gender_self_description, private). */
+  genderSelfDescription?: string;
   bio: string;
   areas: string[];
   /** Preferred subway lines (profiles.preferred_trains). Commute/work place is saved separately, privately, via useCommuteDraft. */

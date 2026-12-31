@@ -1,5 +1,5 @@
 import { Batch2OnboardingLayout, Batch2Actions, Batch2Heading, Batch2PhotoGrid, b2 } from '../../../components/onboarding/Batch2Layout';
-import { D3_PHOTOS, FONT_SANS } from '../../../components/d3/batch2Tokens';
+import { D3_PHOTOS, D3Chip, FONT_SANS } from '../../../components/d3/batch2Tokens';
 import { useGenderNonbinaryFlag } from '../../../hooks/useGenderNonbinaryFlag';
 import { WAVE2_D3 } from '../../../theme/wave2D3';
 import { D3B2, D3OnboardingProgress } from '../../../components/d3/batch2Tokens';
@@ -31,7 +31,7 @@ export interface FirstProfileWizardViewProps {
   saving: boolean;
   error: string | null;
   milestone: string | null;
-  photo: { uploading: boolean; onPick: () => void; onRemove: (url: string) => void; googlePhoto: string | null; onUseGoogle: () => void };
+  photo: { uploading: boolean; onPick: () => void; onRemove: (url: string) => void; googlePhoto: string | null; onUseGoogle: () => void; googleImportedUrl?: string | null };
   payoff: { headline: string; detail: string; onExplore: () => void; onBoost: () => void; finishing: 'explore' | 'boost' | null; boostLabel: string };
   Img?: React.ComponentType<any>;
   width: number;
@@ -45,6 +45,15 @@ export interface FirstProfileWizardViewProps {
   hiddenStepIds?: readonly string[];
 }
 
+/** Designer ruling (Dec 31 2026): step 2 gender chips. Values are the existing users.gender values. */
+export const STEP2_GENDERS: ReadonlyArray<{ k: string; label: string }> = [
+  { k: 'woman', label: 'Woman' },
+  { k: 'man', label: 'Man' },
+  { k: 'nonbinary', label: 'Non-binary' },
+  { k: 'self_describe', label: 'Self-describe' },
+  { k: 'prefer_not_to_say', label: 'Prefer not to say' },
+];
+
 const enter = (reduce?: boolean): any => (reduce ? {} : {
   animationKeyframes: [{ from: { opacity: 0, transform: [{ translateY: 10 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } }],
   animationDuration: '240ms', animationTimingFunction: 'ease-out',
@@ -57,6 +66,7 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
   const canAdd = photos.length < MAX_PROFILE_PHOTOS;
   const busy = p.saving || p.payoff.finishing != null;
   const photoOk = canContinue('photo', p.draft);
+  const nonbinaryEnabled = useGenderNonbinaryFlag();
   return (
     <Batch2OnboardingLayout heroImage={D3_PHOTOS.livingRoom} heroHeading="Make a strong first impression."
       heroSubheading="Save and resume anytime — every step is saved as soon as you tap Continue." testID="first-profile-wizard">
@@ -64,13 +74,28 @@ export function FirstProfileWizardView(p: FirstProfileWizardViewProps) {
       <Batch2Heading title="Add your photos" lead="Add at least 2 clear photos of yourself. Your progress saves automatically." />
       <View style={b2.field}>
         <Batch2PhotoGrid photos={photos} onPick={p.photo.onPick} onRemove={p.photo.onRemove} addLabel="+ Add photo"
-          max={MAX_PROFILE_PHOTOS} uploading={p.photo.uploading} Img={Img} />
+          max={MAX_PROFILE_PHOTOS} uploading={p.photo.uploading} Img={Img} googlePhotoUrl={p.photo.googleImportedUrl} />
         {p.photo.googlePhoto && !photos.includes(p.photo.googlePhoto) && canAdd ? (
           <Pressable onPress={p.photo.onUseGoogle} disabled={p.photo.uploading} accessibilityRole="button" testID="photo-use-google" style={s.googleBtn}>
             <Img source={{ uri: p.photo.googlePhoto }} style={{ width: 36, height: 36, borderRadius: 18 }} />
             <Text style={{ fontSize: 14, color: D3B2.ink, fontWeight: '700' }}>Use my Google photo</Text>
           </Pressable>
         ) : null}
+      </View>
+      <View style={b2.field} testID="step2-gender">
+        <Text style={[b2.label, FONT_SANS]}>Gender (optional)</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {STEP2_GENDERS.filter((g) => nonbinaryEnabled || g.k !== 'nonbinary').map((g) => (
+            <D3Chip key={g.k} label={g.label} selected={p.draft.gender === g.k} disabled={busy} testID={'step2-gender-' + g.k}
+              onPress={() => p.onChange({ gender: (p.draft.gender === g.k ? undefined : g.k) as WizardDraft['gender'] })} />
+          ))}
+        </View>
+        {p.draft.gender === 'self_describe' ? (
+          <TextInput value={p.draft.genderSelfDescription || ''} onChangeText={(v) => p.onChange({ genderSelfDescription: v.slice(0, 60) })}
+            placeholder="How you describe your gender" placeholderTextColor={D3B2.ink2} accessibilityLabel="How you describe your gender"
+            testID="step2-gender-self-describe" style={[b2.input, FONT_SANS]} />
+        ) : null}
+        <Text style={[{ fontSize: 14, lineHeight: 20, color: '#4B5563' }, FONT_SANS]} testID="step2-gender-help">Live-in hosts can see this. Other hosts can't.</Text>
       </View>
       <View style={b2.field}>
         <Text style={[b2.label, FONT_SANS]}>Short bio (optional)</Text>
