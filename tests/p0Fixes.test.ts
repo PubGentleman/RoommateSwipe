@@ -143,11 +143,13 @@ describe('P0-5/6 contact + download pages are honest and really submit', () => {
     expect(contact).toContain("kind: 'success'");
     expect(contact).not.toContain('submit-contact-inquiry');
   });
-  it('download page is a private-beta waitlist: no store buttons, no SMS form, no spec claims', () => {
-    const stripped = download.replace('are not in the App Store or Google Play yet', '');
-    for (const bad of ['App Store', 'Google Play', 'send-app-download-link', 'phone-pad', 'iOS 13', 'Android 10', 'Standard SMS', 'Get the App', 'Rhome is Here'])
+  it('download page is the Get the app notify page: no store buttons, no SMS form, no spec claims', () => {
+    // Redesign Batch 3 (Dec 31 2026): "Get the Rhome app." replaces the private-beta framing; the only
+    // store mention is the notify note "We'll only email you with the App Store and Google Play links."
+    const stripped = download.replace("We'll only email you with the App Store and Google Play links.", '');
+    for (const bad of ['App Store', 'Google Play', 'send-app-download-link', 'phone-pad', 'iOS 13', 'Android 10', 'Standard SMS', 'Rhome is Here', 'private beta'])
       expect(stripped).not.toContain(bad);
-    expect(download).toContain('are not in the App Store or Google Play yet');
+    expect(download).toContain('Get the Rhome app.');
     expect(download).toContain("invokeEdge<WaitlistResponse>('beta-waitlist-join'");
   });
   it('other marketing pages no longer say "Download Rhome"', () => {

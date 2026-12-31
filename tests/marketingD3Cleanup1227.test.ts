@@ -42,12 +42,16 @@ describe('Marketing pages: D3 Facebook Marketplace cleanup (Dec 27 2026)', () =>
   it('Pricing keeps renter plan numbers unchanged', () => {
     const pricing = read('screens/web/marketing/WebPricingScreen.tsx');
     // Batch 2A: the renter cards read their prices from the shared pricing source.
-    expect(pricing).toContain('title="Renter Free" sub="Free core access" price="$0"');
-    expect(pricing).toContain('price={usd(RENTER_PAID_PLANS.renter_plus.monthlyCents)}');
-    expect(pricing).toContain('price={usd(RENTER_PAID_PLANS.renter_elite.monthlyCents)}');
+    // Redesign Batch 3 (Dec 31 2026): same $0 Renter Free card, new layout.
+    expect(pricing).toContain('<B3H3>Renter Free</B3H3>');
+    expect(pricing).toContain('<Price amount="$0" period="/ mo" />');
+    expect(pricing).toContain('amount={usd(d.monthlyCents)}');
+    expect(pricing).toContain('const plus = RENTER_PAID_PLANS.renter_plus;');
+    expect(pricing).toContain('const elite = RENTER_PAID_PLANS.renter_elite;');
     expect(RENTER_PAID_PLANS.renter_plus.monthlyCents).toBe(1499);
     expect(RENTER_PAID_PLANS.renter_elite.monthlyCents).toBe(2999);
-    expect(pricing).toContain('SUPER_MESSAGE_PACKS.map');
+    // Batch 3 pricing shows no pack prices (nothing is for sale during beta).
+    expect(pricing).toContain('RENTER_SUPER_MESSAGE_PLANS');
     expect(Object.values(SUPER_INTEREST_PACKS).map((p) => `${p.quantity}:${p.cents}`)).toEqual(['1:99', '3:199', '10:499']);
   });
 });
@@ -77,21 +81,20 @@ describe('Pricing page marks every paid plan as free during beta (Errol, Dec 27 
   it('uses the beta subtitle and Join free beta CTA, with no Billed monthly/annually', () => {
     const src = read('screens/web/marketing/WebPricingScreen.tsx');
     expect(src).not.toMatch(/Billed monthly|Billed annually/);
-    expect(src).toContain("'Free during beta · Coming soon'");
-    expect(src).toContain('sub="Free during beta · Coming soon"');
-    expect(src).toContain("'Join free beta'");
-    expect(src).toContain('ctaLabel="Join free beta"');
-    expect(src).toContain("'Sign up free'");
-    expect(src).toContain("'Contact us'");
+    // Redesign Batch 3: paid plans carry a "Coming soon" pill and an informational "Available at launch" button.
+    expect(src).toContain('<B3Pill label="Coming soon" tone="tint" />');
+    expect(src).toContain("'Available at launch'");
+    expect(src).toContain('label="Get started free"');
+    expect(src).not.toContain('Join free beta');
     expect(src).not.toMatch(/checkout/i);
   });
 
   it('shows three renter cards sourced from RENTER_PAID_PLANS', () => {
     const src = read('screens/web/marketing/WebPricingScreen.tsx');
-    expect(src).toContain('<Grid cols={3}>');
+    expect(src).toContain('<B3Grid cols={3}>');
     expect(src).toContain('RENTER_PAID_PLANS.renter_plus');
     expect(src).toContain('RENTER_PAID_PLANS.renter_elite');
-    expect(src).toContain('title="Renter Free"');
+    expect(src).toContain('<B3H3>Renter Free</B3H3>');
   });
 });
 
@@ -174,6 +177,6 @@ describe('D3 cleanup beyond marketing, logo lockup, welcome gate, home pricing (
   });
 
   it('pricing hero shows the Coming soon pill', () => {
-    expect(read('screens/web/marketing/WebPricingScreen.tsx')).toContain('Coming soon · Free during beta');
+    expect(read('screens/web/marketing/WebPricingScreen.tsx')).toContain('<B3Pill label="Paid plans coming soon" tone="tint" testID="pricing-beta-pill" />');
   });
 });

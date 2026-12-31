@@ -13,6 +13,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { joinGroupByCode, getGroupMembers } from '../../services/groupService';
 import { savePendingRedirect, readPendingRedirect, extractGroupInviteCode } from '../../utils/pendingRedirect';
 import { saveRenterIntent } from '../../utils/renterIntent';
+import { PublicBatch3Shell } from './marketing/_publicBatch3Shell';
+import { B3, B3Card, B3H1, B3Lead, B3Pill, B3Button, B3Sub } from './marketing/_batch3';
+import { FONT_BODY } from './marketing/_shell';
 import { searchTypeUpdate } from '../../utils/wholeApartment';
 
 export default function WebAcceptGroupInviteScreen() {
@@ -30,6 +33,7 @@ export default function WebAcceptGroupInviteScreen() {
   const [members, setMembers] = useState<any[]>([]);
   const [groupName, setGroupName] = useState<string>('Your new group');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [signedOutError, setSignedOutError] = useState(false);
   const [alreadyMember, setAlreadyMember] = useState(false);
   const { width } = useWindowDimensions();
   const [invites, setInvites] = useState<MyInviteRow[]>([]);
@@ -103,19 +107,56 @@ export default function WebAcceptGroupInviteScreen() {
   };
 
   if (!user) {
+    // Redesign Batch 3 (P21): signed-out group invite card. Code stays editable; the pending redirect
+    // keeps the (possibly edited) code so login/signup returns here and the existing join flow runs.
+    const clean = (code || '').trim().toUpperCase();
+    const malformed = clean.length > 0 && !/^[A-Z0-9-]{4,32}$/.test(clean);
+    const showInvalid = malformed || signedOutError;
+    const goAuthChecked = (screen: 'Login' | 'WebSignUp') => {
+      if (!clean || malformed) { setSignedOutError(true); return; }
+      goAuth(screen);
+    };
     return (
-      <WebPage>
-        <View style={{ padding: 40, alignItems: 'center', maxWidth: 460, alignSelf: 'center', gap: 10 }}>
-          <H2>Sign in to join your friend's group</H2>
-          <Sub style={{ textAlign: 'center' }}>
-            {initialCode ? `Invite code ${initialCode} is saved — sign in or create an account and you'll land right back here.` : 'Sign in or create an account to join this group.'}
-          </Sub>
-          <View style={{ marginTop: 12, flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Button label="Sign in" onPress={() => goAuth('Login')} />
-            <Button label="Create account" variant="outline" onPress={() => goAuth('WebSignUp')} />
-          </View>
+      <PublicBatch3Shell>
+        <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 24, paddingHorizontal: 16 }}>
+          <B3Card testID="group-invite-signed-out-card" style={{ maxWidth: 500, width: '100%', paddingVertical: 28, paddingHorizontal: 24 }}>
+            <B3Pill label="Group invite" tone="coral" />
+            <B3H1>You're invited to join a NYC roommate group</B3H1>
+            <B3Lead style={{ fontSize: 16, lineHeight: 25 }}>Team up to shortlist apartments, align on budget and neighborhoods, and message hosts together.</B3Lead>
+            {showInvalid ? (
+              <View
+                testID="group-invite-invalid"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={{ backgroundColor: B3.tint, borderWidth: 1, borderColor: 'rgba(198,47,40,0.3)', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 }}
+              >
+                <Text style={[{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: B3.link }, FONT_BODY]}>
+                  {clean ? 'This invite code is invalid or expired. Ask your friend for a fresh group link.' : 'Enter the invite code your friend shared.'}
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ gap: 6 }}>
+              <Text nativeID="group-invite-code-label" style={[{ fontSize: 14, fontWeight: '600', color: B3.ink }, FONT_BODY]}>Invite code</Text>
+              <TextInput
+                testID="group-invite-code-input"
+                accessibilityLabel="Invite code"
+                value={code}
+                onChangeText={(t) => { setCode(t.toUpperCase()); setSignedOutError(false); }}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="ABC123"
+                placeholderTextColor={B3.ink2}
+                style={[{ width: '100%', height: 48, borderRadius: 12, borderWidth: 1, borderColor: showInvalid ? B3.link : B3.inputBorder, backgroundColor: B3.surface, color: B3.ink, fontSize: 16, fontWeight: '700', letterSpacing: 0.96, paddingHorizontal: 14 }, FONT_BODY]}
+              />
+            </View>
+            <View style={{ gap: 10, marginTop: 4 }}>
+              <B3Button label="Create account to join group" full onPress={() => goAuthChecked('WebSignUp')} testID="group-invite-signup" />
+              <B3Button label="Log in to join" variant="outline" full onPress={() => goAuthChecked('Login')} testID="group-invite-login" />
+            </View>
+            <B3Sub style={{ textAlign: 'center' }}>Free to start for hosts and renters. NYC only · 18+.</B3Sub>
+          </B3Card>
         </View>
-      </WebPage>
+      </PublicBatch3Shell>
     );
   }
 
