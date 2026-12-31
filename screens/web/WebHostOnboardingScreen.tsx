@@ -1,4 +1,5 @@
 import { fetchMyUserRow } from '../../lib/publicColumns';
+import { clearPendingLiveInHostOnboarding } from '../../utils/roommateForMyPlace';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, TextInput, Platform, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -211,6 +212,7 @@ export default function WebHostOnboardingScreen() {
   };
 
   const finish = (target: 'dashboard' | 'listing') => {
+    void clearPendingLiveInHostOnboarding();
     try {
       if (target === 'listing' && listingId) {
         navigation.navigate('WebHostListingDetail' as any, { listingId });
