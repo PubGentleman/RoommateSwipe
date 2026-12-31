@@ -75,7 +75,9 @@ describe('G1 card and detail', () => {
     'screens/host/HostGroupMatchesScreen.tsx', 'screens/web/WebGroupsScreen.tsx', 'screens/web/WebOpenGroupsScreen.tsx',
     'screens/web/WebGroupSwipeScreen.tsx', 'screens/web/WebRequestJoinGroupScreen.tsx', 'screens/web/WebAcceptGroupInviteScreen.tsx',
     'screens/web/WebJoinRequestsScreen.tsx', 'screens/web/WebGroupMatchesScreen.tsx',
-  ])('%s uses the G1 card', (f) => expect(read(f)).toMatch(/<(Live)?G1(Group)?Card/));
+  ])('%s uses the G1 card', (f) => f === 'screens/web/WebGroupSwipeScreen.tsx'
+      ? expect(read(f)).toMatch(/<RenterGroupDeckCard/)
+      : expect(read(f)).toMatch(/<(Live)?G1(Group)?Card/));
   it('registers Group Detail on native and web', () => {
     expect(read('navigation/GroupsStackNavigator.tsx')).toContain('name="RoommateGroupDetail"');
     expect(read('utils/webRoutePaths.ts')).toContain("WebRoommateGroupDetail: 'group/:id/detail'");

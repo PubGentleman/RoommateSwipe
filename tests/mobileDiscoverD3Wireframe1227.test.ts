@@ -90,10 +90,10 @@ describe('CTO-163 mobile Discover D3 wireframe', () => {
     expect(nativeChrome).toContain('RhomeLogo');
     expect(read('screens/renter/ExploreScreen.tsx')).toContain('native-discover-explore-chrome');
     const nativeRoommates = read('screens/renter/RoommatesScreen.tsx');
-    expect(nativeRoommates).toContain('native-roommate-pass');
-    expect(nativeRoommates).toContain('native-roommate-superlike');
-    expect(nativeRoommates).toContain('native-roommate-undo');
-    expect(nativeRoommates).toContain('native-roommate-connect');
+    expect(nativeRoommates).toContain('<SharedDeckActionRow');
+    expect(nativeRoommates).toContain("superState={monFlags.superMessageEnabled === true ? 'available' : 'hidden'}");
+    expect(nativeRoommates).toContain('onUndo={() => { void handleUndo(); }}');
+    expect(nativeRoommates).toContain('onLike={() => { void handleSwipeAction(');
     expect(tabs).toContain('name="Pi"');
   });
 

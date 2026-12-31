@@ -136,7 +136,7 @@ describe('CTO-129 Part A: Pass 15 bugs', () => {
     expect(score).not.toMatch(/age|gender|occupation|zodiac|birthday/i);
     expect(src).toContain('const score = computeHostSafeMatchScore(base, activeListing);');
     expect(src).toContain('matchScore: computeHostSafeMatchScore(c, selectedListing)');
-    expect(src).toContain('{currentCard.matchScore}% match');
+    expect(src).toContain('match={currentCard.matchScore}');
   });
 
   it('WebCreateListing places Location before Details / Smart Pricing', () => {

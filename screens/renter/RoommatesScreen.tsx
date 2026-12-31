@@ -11,6 +11,12 @@ import { sendSuperInterestServer } from '../../services/superInterestCreditsServ
 import { SuperMessageComposerModal } from '../../components/superMessage/SuperMessageComposerModal';
 import { SUPER_MESSAGE_COPY } from '../../constants/superMessageCopy';
 import { useKeepMountedWhileClosing, useLastPresent } from '../../hooks/useKeepMountedWhileClosing';
+import { DeckActionRow as SharedDeckActionRow, DeckBookmark as SharedDeckBookmark, DeckProfileHeader as SharedDeckProfileHeader, DECK_PROFILE_BUTTON_SIZE } from '../../components/deck/SharedDeckCard';
+import { RoommateCard as SharedRoommateCard, DeckHelperLine } from '../../components/deck/UnifiedCards';
+import { useLocalDeckShortlist, useDeckReducedMotion, DeckShortlistButton, DeckShortlistUI } from '../../components/deck/DeckPanels';
+import { useVerificationStatus } from '../../hooks/useVerificationStatuses';
+import { viewerIsHostSide as sharedViewerIsHostSide } from '../../utils/ageDisplay';
+import { hostSafeText as sharedHostSafeText } from '../../utils/groupG1';
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, StyleSheet, Image, Pressable, Dimensions, Modal, ScrollView, Text, Animated as RNAnimated, InteractionManager, Platform, useWindowDimensions } from 'react-native';
 import WebRoommatesScreen from '../web/WebRoommatesScreen';
@@ -275,6 +281,9 @@ const RoommatesScreenInner = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showProfileDetail]);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const nativeShortlist = useLocalDeckShortlist(user?.id, 'roommates');
+  const nativeDeckReducedMotion = useDeckReducedMotion();
+  const nativeVerification = useVerificationStatus(profiles[currentIndex]?.id);
   const [showPhotoGrid, setShowPhotoGrid] = useState(false);
   const [photoGridIndex, setPhotoGridIndex] = useState(0);
   const [showSuperLikeUpgradeModal, setShowSuperLikeUpgradeModal] = useState(false);
@@ -1081,17 +1090,14 @@ const RoommatesScreenInner = () => {
       setNativePassedIds((prev) => { if (!prev.has(currentProfile.id)) return prev; const next = new Set(prev); next.delete(currentProfile.id); return next; });
     }
     
-    const direction = action === 'like' ? 1 : action === 'nope' ? -1 : 0;
-    const toX = direction * SCREEN_WIDTH * 1.5;
-    const toY = action === 'superlike' ? -SCREEN_HEIGHT : 0;
-    const exitDuration = 200;
-
-    translateX.value = withTiming(toX, { duration: exitDuration });
-    translateY.value = withTiming(toY, { duration: exitDuration });
-    rotation.value = withTiming(direction * 15, { duration: exitDuration });
-    cardOpacity.value = withTiming(0, { duration: exitDuration }, () => {
-      runOnJS(advanceCard)();
-    });
+    if (action === 'like' || action === 'nope') {
+      advanceCard();
+    } else {
+      translateY.value = withTiming(-SCREEN_HEIGHT, { duration: 200 });
+      cardOpacity.value = withTiming(0, { duration: 200 }, () => {
+        runOnJS(advanceCard)();
+      });
+    }
 
     processSwipeAsync(action, currentProfile.id, user.id);
   };
@@ -1322,7 +1328,7 @@ const RoommatesScreenInner = () => {
       if (isAnimatingSwipe.value) return;
       translateX.value = event.translationX;
       translateY.value = event.translationY;
-      rotation.value = event.translationX / 20;
+      rotation.value = Math.max(-6, Math.min(6, event.translationX / 30));
     })
     .onEnd((event) => {
       if (isAnimatingSwipe.value) return;
@@ -1342,14 +1348,8 @@ const RoommatesScreenInner = () => {
     StorageService.addProfileView(viewedId, viewerId).catch(createErrorHandler('RoommatesScreen', 'addProfileView'));
   };
 
-  const tap = Gesture.Tap()
-    .maxDuration(250)
-    .onEnd((_e, success) => {
-      if (!success) return;
-      runOnJS(setShowProfileDetail)(true);
-    });
-
-  const composedGesture = Gesture.Exclusive(pan, tap);
+  // Child pressables handle opening the profile, changing photos, and saving.
+  const composedGesture = pan.enabled(!(pendingQuestion && questionInjectedAtIndex === currentIndex));
 
   useEffect(() => {
     if (!user?.id) return;
@@ -1782,6 +1782,26 @@ const RoommatesScreenInner = () => {
             </Pressable>
           ) : null}
           <Pressable
+            style={[styles.resetButton, { backgroundColor: '#F2F3F5', marginTop: 12 }]}
+            onPress={() => nativeShortlist.setOpen(true)}
+            accessibilityRole="button"
+            testID="native-roommates-empty-shortlist"
+          >
+            <Text style={{ fontSize: 14, color: '#111111' }}>{'Shortlist (' + nativeShortlist.ids.size + ')'}</Text>
+          </Pressable>
+          {lastSwipedProfile ? (
+            <SharedDeckActionRow
+              testIDPrefix="native-roommate-empty"
+              disabled
+              canUndo
+              onPass={() => undefined}
+              onLike={() => undefined}
+              onUndo={() => { void handleUndo(); }}
+              superState="hidden"
+              style={{ marginTop: 12 }}
+            />
+          ) : null}
+          <Pressable
             style={[styles.resetButton, { backgroundColor: '#ff4d4d', marginTop: getActiveFilterCount(matchFilters) > 0 ? Spacing.sm : 0 }]}
             onPress={resetSwipeHistory}
           >
@@ -1822,6 +1842,25 @@ const RoommatesScreenInner = () => {
         />
         {renderBoostModal()}
         <QuickMatchQuestionPrompt surface="roommates" />
+<DeckShortlistUI
+          state={nativeShortlist}
+          entries={profiles.filter((pr) => nativeShortlist.ids.has(String(pr.id))).map((pr) => ({
+            id: String(pr.id),
+            name: (pr.name || 'Roommate').split(' ')[0],
+            subtitle: Array.isArray(pr.preferred_neighborhoods) ? pr.preferred_neighborhoods.slice(0, 2).join(', ') : pr.preferences?.location,
+            onOpen: () => {
+              const idx = profiles.findIndex((x) => x.id === pr.id);
+              if (idx >= 0) {
+                setCurrentIndex(idx);
+                setCurrentPhotoIndex(0);
+                setShowPhotoGrid(false);
+                setShowProfileDetail(true);
+              }
+            },
+          }))}
+          empty="Save roommates you want to come back to. Tap the bookmark on any card."
+          testIDPrefix="native-roommates"
+        />
       </View>
     );
   }
@@ -2129,24 +2168,10 @@ const RoommatesScreenInner = () => {
       ) : null}
 
 
-      {(() => {
-        // Smart ranking signals in motion: real scorer reasons from the deck row (_match.why), Fair Housing filtered.
-        const row: any = (currentProfile as any)?._deckRow;
-        const sig = extractSmartMatchSignals(row?._match ? { why: [...(row._match.why?.reasons ?? []), ...(row._match.optInReasons ?? [])] } : null, 'roommate', 2);
-        if (!currentProfile) return null;
-        return (
-          <View style={nativeSwipeStyles.hud} testID="native-roommate-smart-hud">
-            <Text style={nativeSwipeStyles.hudRank}>Smart ranked · {Math.min(currentIndex + 1, profiles.length)} of {profiles.length}</Text>
-            {sig.length ? (
-              <View style={nativeSwipeStyles.hudSignals}>
-                {sig.map((t) => (
-                  <View key={t} style={nativeSwipeStyles.pill}><Text style={nativeSwipeStyles.pillText} numberOfLines={1}>{t}</Text></View>
-                ))}
-              </View>
-            ) : null}
-          </View>
-        );
-      })()}
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingVertical: 6 }}>
+        <DeckShortlistButton count={nativeShortlist.ids.size} onPress={() => nativeShortlist.setOpen(true)} testID="native-roommates-shortlist-chip" />
+      </View>
+
 
       <View style={styles.cardArea}>
         {pendingQuestion && questionInjectedAtIndex === currentIndex ? (
@@ -2160,394 +2185,106 @@ const RoommatesScreenInner = () => {
           </View>
           </View>
         ) : (
-        <>
-        {nextProfile ? (
-          <Animated.View style={[styles.card, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0, pointerEvents: 'none' }, nextPeekStyle]} testID="native-roommate-next-peek">
-          <View style={styles.cardClip}>
-            <Image source={{ uri: (Array.isArray(nextProfile.photos) ? nextProfile.photos : nextProfile.photos ? [nextProfile.photos] : [])[0] }} resizeMode="cover" style={styles.cardImage} />
-            <LinearGradient
-              colors={['transparent', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.95)']}
-              locations={[0, 0.4, 1]}
-              style={[styles.cardGradient, { pointerEvents: 'none' }]}
-            />
-            <View style={styles.cardInfo}>
-              <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]}>{nameWithAge(nextProfile.name, renterAgeForViewer(user as any, nextProfile as any))}</ThemedText>
-            </View>
-          </View>
-          </Animated.View>
-        ) : null}
-        <GestureDetector gesture={composedGesture}>
-          <Animated.View
-            ref={roommatesTour.setRef('swipeCard')}
-            collapsable={false}
-            style={[
-            styles.card,
-            animatedCardStyle,
-            { zIndex: 1 },
-            isBoosted ? styles.cardBoostedGlow : null,
-            user?.receivedSuperLikes?.some((sl: { superLikerId: string }) => sl.superLikerId === currentProfile.id) ? styles.cardSuperInterestGlow : null,
-            highlightedProfileId && currentProfile.id === highlightedProfileId ? styles.cardHighlightedGlow : null,
-          ]}>
-          <View style={styles.cardClip}>
-            <Image source={{ uri: photosArray[currentPhotoIndex] || photosArray[0] }} resizeMode="cover" style={styles.cardImage} />
-            {photosArray.length > 1 ? (
-              <View style={styles.photoTapZones} pointerEvents="box-none">
-                <Pressable
-                  style={styles.photoTapLeft}
-                  onPress={() => {
-                    if (currentPhotoIndex > 0) {
-                      setCurrentPhotoIndex(currentPhotoIndex - 1);
-                    }
-                  }}
-                />
-                <Pressable
-                  style={styles.photoTapRight}
-                  onPress={() => {
-                    if (currentPhotoIndex < photosArray.length - 1) {
-                      setCurrentPhotoIndex(currentPhotoIndex + 1);
-                    }
-                  }}
-                />
-              </View>
-            ) : null}
-
-            <Animated.View pointerEvents="none" style={[nativeSwipeStyles.stamp, nativeSwipeStyles.stampRight, connectStampStyle]} testID="native-roommate-stamp-connect">
-              <Text style={[nativeSwipeStyles.stampText, { color: '#0F7A3D' }]}>CONNECT</Text>
-            </Animated.View>
-            <Animated.View pointerEvents="none" style={[nativeSwipeStyles.stamp, nativeSwipeStyles.stampLeft, passStampStyle]} testID="native-roommate-stamp-pass">
-              <Text style={[nativeSwipeStyles.stampText, { color: '#4B5563' }]}>PASS</Text>
-            </Animated.View>
-            <LinearGradient
-              colors={['transparent', 'rgba(0,0,0,0.7)', 'rgba(0,0,0,0.95)']}
-              locations={[0, 0.4, 1]}
-              style={[styles.cardGradient, { pointerEvents: 'none' }]}
-            />
-
-            {photosArray.length > 1 ? (
-              <View style={styles.photoDots}>
-                {photosArray.map((_, idx) => (
-                  <View key={`dot-${idx}`} style={[styles.photoDotBar, idx === currentPhotoIndex ? styles.photoDotBarActive : null]} />
-                ))}
-              </View>
-            ) : null}
-
-            {(() => {
-              // Match % on the front of the native swipe card (Dec 28 2026), color-coded; "New" when confidence < 0.3.
-              const score = Math.round(Number(currentProfile.compatibility ?? 50));
-              const conf = (currentProfile as any).matchConfidence;
-              const known = typeof conf === 'number' ? conf >= 0.3 : true;
-              const tone = !known
-                ? { bg: '#FFF0EE', fg: '#C62F28' }
-                : score >= 80 ? { bg: '#3ECF8E', fg: '#111111' }
-                : score >= 65 ? { bg: '#FFB000', fg: '#111111' }
-                : score >= 50 ? { bg: '#FB923C', fg: '#111111' }
-                : { bg: '#e74c3c', fg: '#FFFFFF' };
-              return (
-                <View style={[styles.cardMatchPill, { backgroundColor: tone.bg }]} pointerEvents="none" testID="native-roommate-match">
-                  {known ? <Feather name="heart" size={13} color={tone.fg} /> : null}
-                  <ThemedText style={[styles.cardMatchPillText, { color: tone.fg }]} accessibilityLabel={known ? undefined : 'Not enough profile answers to score yet'}>
-                    {known ? score + '% Match' : 'New'}
-                  </ThemedText>
-                </View>
-              );
-            })()}
-
-            {photosArray.length > 1 ? (
-              <View style={styles.photoCountPill} pointerEvents="none" testID="native-roommate-photo-count">
-                <Text style={styles.photoCountPillText}>{Math.min(currentPhotoIndex, photosArray.length - 1) + 1}/{photosArray.length}</Text>
-              </View>
-            ) : null}
-
-            {user?.receivedSuperLikes?.some((sl: { superLikerId: string }) => sl.superLikerId === currentProfile.id) ? (
-              <View style={styles.superInterestCardBadge}>
-                <LinearGradient colors={['#4A90E2', '#1a5fc4']} style={{ width: 28, height: 28, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }}>
-                  <Feather name="star" size={14} color="#fff" />
-                </LinearGradient>
-              </View>
-            ) : null}
-
-            {isBoosted ? (
-              <View style={{ position: 'absolute', top: 48, left: 12, zIndex: 10 }} pointerEvents="none">
-                <BoostedBadge />
-              </View>
-            ) : null}
-
-            <View style={styles.cardInfo}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-                <ThemedText style={[styles.cardName, { color: '#FFFFFF' }]} numberOfLines={1}>
-                  {nameWithAge(currentProfile.name, renterAgeForViewer(user as any, currentProfile as any))}
-                </ThemedText>
-                <PlanBadge plan={subscriptionPlan} size={16} />
-                <VerificationBadgesFor userId={currentProfile.id} compact tone="dark" />
-                {getVerificationLevel(currentProfile.verification) >= 2 ? (
-                  <View style={styles.verifiedCheckCard}>
-                    <Feather name="check-circle" size={16} color="#15803D" />
-                  </View>
-                ) : null}
-                {(currentProfile as any).references?.length > 0 ? (
-                  <View style={styles.refBadgeCard}>
-                    <Feather name="star" size={12} color="#FFD700" />
-                    <ThemedText style={styles.refBadgeText}>{(currentProfile as any).references.length}</ThemedText>
-                  </View>
-                ) : null}
-                {false && (currentProfile as any).background_check_status === 'clear' ? (
-                  <View style={styles.bgBadgeCard}>
-                    <Feather name="shield" size={12} color="#22c55e" />
-                  </View>
-                ) : null}
-              </View>
-              {(currentProfile as any).instagram_verified ? (
-                <InstagramBadge verified={true} />
-              ) : null}
-              {user?.receivedSuperLikes?.some((sl: { superLikerId: string }) => sl.superLikerId === currentProfile.id) ? (
-                <ThemedText style={styles.superInterestCardLabel}>Sent you a Super message</ThemedText>
-              ) : null}
-              <ThemedText style={styles.cardJob} numberOfLines={1}>
-                {(currentProfile as any).whatIDo ? `What I do: ${(currentProfile as any).whatIDo}` : ''}{(currentProfile as any).whatIDo && currentProfile.preferences?.location ? ' \u00B7 ' : ''}{currentProfile.preferences?.location || ''}
-              </ThemedText>
-              {(currentProfile as any).genderLabel ? (
-                <ThemedText style={styles.cardJob} numberOfLines={1}>{(currentProfile as any).genderLabel}</ThemedText>
-              ) : null}
-              {(currentProfile as any).alsoHosting ? (
-                <View style={styles.alsoHostingTag} accessibilityLabel="Also hosting a place" testID="deck-also-hosting">
-                  <Feather name="home" size={10} color="#fff" />
-                  <Text style={styles.alsoHostingText}>Also hosting</Text>
-                </View>
-              ) : null}
-              <ThemedText style={styles.cardBio} numberOfLines={2}>
-                {currentProfile.bio}
-              </ThemedText>
+          <>
+          <GestureDetector gesture={composedGesture}>
+            <Animated.View ref={roommatesTour.setRef('swipeCard')} collapsable={false} style={animatedCardStyle}>
               {(() => {
-                // Dec 27 (Errol): show more about the person on the native roommate card (move-in + lifestyle).
                 const cp: any = currentProfile;
                 const pd: any = cp.profileData || {};
-                const bits: string[] = [];
+                const hostViewer = sharedViewerIsHostSide(user as any);
                 const mv = cp.moveInDate || cp.preferences?.moveInDate || pd.move_in_date;
-                if (mv) { const label = formatRoommateMoveIn(mv); if (label) bits.push(label); }
-                const add = (label: string, v: any) => { if (v === null || v === undefined || v === '') return; const t = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v).replace(/_/g, ' '); bits.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1)); };
-                { const w = cleanlinessWord(pd.cleanliness ?? cp.lifestyle?.cleanliness); if (w) bits.push(w); }
-                { const w = noiseWord(pd.noise_tolerance ?? cp.lifestyle?.noiseTolerance); if (w) bits.push(w); }
+                const tags: string[] = [];
+                const add = (label: string, v: any) => {
+                  if (v === null || v === undefined || v === '') return;
+                  const t = typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v).replace(/_/g, ' ');
+                  tags.push(label + ': ' + t.charAt(0).toUpperCase() + t.slice(1));
+                };
+                const clean = cleanlinessWord(pd.cleanliness ?? cp.lifestyle?.cleanliness); if (clean) tags.push(clean);
+                const noise = noiseWord(pd.noise_tolerance ?? cp.lifestyle?.noiseTolerance); if (noise) tags.push(noise);
                 add('Sleep', pd.sleep_schedule);
                 add('Smoking', pd.smoking ?? cp.lifestyle?.smoking);
                 add('Pets', pd.pets_okay ?? pd.pets ?? cp.lifestyle?.pets);
                 add('Guests', pd.guest_policy ?? pd.guests);
-                if (!bits.length) return null;
+                if (Array.isArray(pd.interests)) tags.push(...pd.interests.filter((x: any) => typeof x === 'string'));
+                const conf = cp.matchConfidence;
+                const known = typeof conf === 'number' ? conf >= 0.3 : true;
+                const score = cp.compatibility != null && Number.isFinite(Number(cp.compatibility)) ? Number(cp.compatibility) : null;
+                const receivedSuper = user?.receivedSuperLikes?.some((sl: { superLikerId: string }) => sl.superLikerId === currentProfile.id);
+                const photos = (photosArray.length ? photosArray : cp.profilePicture ? [cp.profilePicture] : []).filter((x: any) => typeof x === 'string') as string[];
                 return (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }} testID="native-roommate-lifestyle">
-                    {bits.slice(0, 6).map((b) => (
-                      <View key={b} style={styles.tagDark}><ThemedText style={styles.tagDarkText}>{b}</ThemedText></View>
-                    ))}
-                  </View>
-                );
-              })()}
-              {currentProfile.ideal_roommate_text ? (
-                <ThemedText style={styles.piLookingFor} numberOfLines={1}>
-                  {'\u03C0'} Looking for: {currentProfile.ideal_roommate_text}
-                </ThemedText>
-              ) : null}
-              <View style={styles.cardTags}>
-                {currentProfile.budget ? (
-                  <View style={styles.tagDark}>
-                    <Feather name="dollar-sign" size={12} color="rgba(255,255,255,0.85)" />
-                    <ThemedText style={styles.tagDarkText}>${currentProfile.budget}/mo</ThemedText>
-                  </View>
-                ) : null}
-                {getWorkStyleTag(currentProfile.profileData?.preferences?.workLocation) ? (
-                  <View style={styles.tagDark}>
-                    <Feather name="briefcase" size={12} color="rgba(255,255,255,0.85)" />
-                    <ThemedText style={styles.tagDarkText}>{getWorkStyleTag(currentProfile.profileData?.preferences?.workLocation)}</ThemedText>
-                  </View>
-                ) : null}
-                {currentProfile.preferred_neighborhoods?.length > 0 ? (
-                  <View style={styles.tagDark}>
-                    <Feather name="map-pin" size={12} color="rgba(255,255,255,0.85)" />
-                    <ThemedText style={styles.tagDarkText} numberOfLines={1}>{currentProfile.preferred_neighborhoods.slice(0, 2).join(', ')}</ThemedText>
-                  </View>
-                ) : currentProfile.preferences?.location ? (
-                  <View style={styles.tagDark}>
-                    <Feather name="map-pin" size={12} color="rgba(255,255,255,0.85)" />
-                    <ThemedText style={styles.tagDarkText} numberOfLines={1}>{currentProfile.preferences.location}</ThemedText>
-                  </View>
-                ) : null}
-                {renterLimits.hasPiDeckReranking && piBoostedIds.has(currentProfile.id) ? (
-                  <View style={styles.piPickBadge}>
-                    <Feather name="cpu" size={10} color="#C62F28" />
-                    <ThemedText style={styles.piPickText}>{'\u03C0'} Pi Pick</ThemedText>
-                  </View>
-                ) : null}
-                <Pressable
-                  style={styles.whyMatchButton}
-                  onPress={() => setShowWhyModal(true)}
-                >
-                  <ThemedText style={styles.whyMatchText}>Why?</ThemedText>
-                  <Feather name="cpu" size={12} color="#C62F28" />
-                </Pressable>
-                <Pressable
-                  style={styles.askAIPill}
-                  onPress={() => {
-                    setAskAboutTarget({
-                      id: currentProfile.id,
-                      name: currentProfile.name,
-                      compatibility: currentProfile.compatibility,
-                      entryPoint: 'swipe_card',
-                    });
-                    setAskAboutVisible(true);
-                  }}
-                >
-                  <Feather name="cpu" size={12} color="#C62F28" />
-                  <ThemedText style={[styles.askAIPillText, { color: '#C62F28' }]}>Ask Pi</ThemedText>
-                </Pressable>
-              </View>
-              {(() => {
-                const cardInsights = user ? generateAlgorithmicInsights(user, currentProfile) : [];
-                const topInsight = selectCardInsight(cardInsights);
-                return topInsight ? (
-                  <View style={{ paddingHorizontal: 16, marginTop: -2 }}>
-                    <InsightChip insight={topInsight} compact lines={2} />
-                  </View>
-                ) : null;
-              })()}
-              {(() => {
-                const rawMyTags = user?.profileData?.interests;
-                const myTags: string[] = Array.isArray(rawMyTags) ? rawMyTags : [];
-                const rawTheirTags = (currentProfile.profileData?.interests) || (currentProfile as any).interests;
-                const theirTags: string[] = Array.isArray(rawTheirTags) ? rawTheirTags : [];
-                const shared = myTags.filter(t => theirTags.includes(t)).slice(0, 3);
-                if (shared.length === 0) return null;
-                return (
-                  <View style={{ marginTop: 6 }}>
-                    <ThemedText style={{ fontSize: 14, color: theme.textSecondary, marginBottom: 3 }}>You both</ThemedText>
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      {shared.map(tagId => (
-                        <View key={tagId} style={{ backgroundColor: 'rgba(255,107,91,0.15)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>
-                          <ThemedText style={{ fontSize: 14, color: palette.coral, fontWeight: '600' }}>{getTagLabel(tagId)}</ThemedText>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                );
-              })()}
-              {piCardLoading ? (
-                <View style={styles.piSummaryRow}>
-                  <Feather name="cpu" size={11} color="#C62F28" />
-                  <View style={styles.piSummarySkeleton}>
-                    <View style={[styles.piSkeletonBar, { width: '70%' }]} />
-                  </View>
-                </View>
-              ) : piCardSummary ? (
-                <View style={styles.piSummaryRow}>
-                  <Feather name="cpu" size={11} color="#C62F28" />
-                  <ThemedText style={styles.piSummaryText} numberOfLines={2}>
-                    {'\u03C0'} Pi's Take: {humanizePiRefTokens(piCardSummary, currentProfile?.name)}
-                  </ThemedText>
-                </View>
-              ) : null}
-              {suggestedListingForPair ? (
-                <Pressable
-                  style={styles.pairListingSuggestion}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    (navigation as any).navigate('Explore', {
-                      highlightListingId: suggestedListingForPair.listing.id,
-                    });
-                  }}
-                >
-                  <View style={styles.pairListingHeader}>
-                    <Feather name="home" size={11} color={palette.coral} />
-                    <Text style={styles.pairListingHeaderText}>
-                      Perfect listing for you two
-                    </Text>
-                    {suggestedListingForPair.isBoosted ? (
-                      <View style={styles.pairListingPromoted} accessibilityLabel="Boosted listing">
-                        <Feather name="zap" size={8} color="#60a5fa" />
-                        <Text style={styles.pairListingPromotedText}>Boosted</Text>
+                  <SharedRoommateCard
+                    key={currentProfile.id}
+                    role={hostViewer ? 'host' : 'renter'}
+                    testID="native-roommate-card"
+                    viewTestID="native-roommate-view-full-profile"
+                    firstName={currentProfile.name || 'Roommate'}
+                    photos={photos}
+                    photoIndex={currentPhotoIndex}
+                    onPhotoIndexChange={setCurrentPhotoIndex}
+                    onOpen={() => {
+                      if (user) trackProfileView(currentProfile.id, user.id);
+                      setShowPhotoGrid(false);
+                      setShowProfileDetail(true);
+                    }}
+                    match={known ? score : null}
+                    matchLabel={!known ? 'New' : undefined}
+                    idChecked={nativeVerification?.id === true}
+                    moveIn={mv ? formatRoommateMoveIn(mv) : null}
+                    location={Array.isArray(cp.preferred_neighborhoods) && cp.preferred_neighborhoods.length ? cp.preferred_neighborhoods.slice(0, 2).join(', ') : cp.preferences?.location || null}
+                    bio={hostViewer ? sharedHostSafeText(currentProfile.bio) : currentProfile.bio}
+                    tags={Array.from(new Set(hostViewer ? tags.filter((t) => !!sharedHostSafeText(t)) : tags))}
+                    budget={currentProfile.budget ? '$' + currentProfile.budget + '/mo' : null}
+                    stacked={nextProfile ? 1 : 0}
+                    bookmark={{
+                      saved: nativeShortlist.ids.has(String(currentProfile.id)),
+                      onToggle: () => nativeShortlist.toggle(currentProfile.id),
+                      reducedMotion: nativeDeckReducedMotion,
+                      testID: 'native-roommate-shortlist',
+                    }}
+                    renterDetails={hostViewer ? undefined : {
+                      age: renterAgeForViewer(user as any, cp),
+                      occupation: cp.whatIDo || null,
+                      gender: cp.genderLabel || null,
+                    }}
+                    photoBadge={isBoosted ? (
+                      <View style={{ position: 'absolute', bottom: 12, left: 12, zIndex: 3 }} pointerEvents="none"><BoostedBadge /></View>
+                    ) : null}
+                    extras={cp.alsoHosting || receivedSuper ? (
+                      <View>
+                        {cp.alsoHosting ? <Text style={{ fontSize: 14, color: '#5F6368' }} testID="deck-also-hosting">Also hosting</Text> : null}
+                        {receivedSuper ? <Text style={{ fontSize: 14, color: '#5F6368' }}>Sent you a Super message</Text> : null}
                       </View>
                     ) : null}
-                  </View>
-                  <View style={styles.pairListingContent}>
-                    {suggestedListingForPair.listing.photos?.[0] ? (
-                      <Image
-                        source={{ uri: suggestedListingForPair.listing.photos[0] }}
-                        style={styles.pairListingThumb}
-                      />
-                    ) : (
-                      <View style={[styles.pairListingThumb, { backgroundColor: theme.borderLight, justifyContent: 'center', alignItems: 'center' }]}>
-                        <Feather name="home" size={16} color="#666" />
-                      </View>
-                    )}
-                    <View style={styles.pairListingInfo}>
-                      <Text style={[styles.pairListingTitle, { color: '#FFFFFF' }]} numberOfLines={1}>
-                        {suggestedListingForPair.listing.bedrooms}BR in {suggestedListingForPair.listing.neighborhood || suggestedListingForPair.listing.city}
-                      </Text>
-                      <Text style={[styles.pairListingPrice, { color: 'rgba(255,255,255,0.8)' }]}>
-                        ${suggestedListingForPair.perPersonRent.toLocaleString()}/person
-                      </Text>
-                    </View>
-                    <Feather name="chevron-right" size={14} color="rgba(255,255,255,0.3)" />
-                  </View>
-                </Pressable>
-              ) : false ? (
-                <Pressable
-                  style={[styles.pairListingSuggestion, { opacity: 0.5 }]}
-                  onPress={() => setShowPaywall(true)}
-                >
-                  <View style={styles.pairListingHeader}>
-                    <Feather name="lock" size={11} color="rgba(255,255,255,0.3)" />
-                    <Text style={[styles.pairListingHeaderText, { color: theme.textSecondary }]}>
-                      Listing suggestion for you two
-                    </Text>
-                    <PlanBadgeInline plan="Plus" locked />
-                  </View>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-          </Animated.View>
-        </GestureDetector>
-
-        <Pressable
-          style={styles.flagBtn}
-          onPress={() => setShowReportBlockModal(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Report or block"
-        >
-          <Feather name="flag" size={14} color="rgba(255,255,255,0.7)" />
-        </Pressable>
-        </>
+                  />
+                );
+              })()}
+              <Animated.View pointerEvents="none" style={[nativeSwipeStyles.stamp, nativeSwipeStyles.stampRight, { backgroundColor: '#FF5A4A', borderColor: '#FF5A4A', zIndex: 20 }, connectStampStyle]} testID="native-roommate-stamp-connect">
+                <Text style={[nativeSwipeStyles.stampText, { color: '#111111' }]}>LIKE</Text>
+              </Animated.View>
+              <Animated.View pointerEvents="none" style={[nativeSwipeStyles.stamp, nativeSwipeStyles.stampLeft, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', zIndex: 20 }, passStampStyle]} testID="native-roommate-stamp-pass">
+                <Text style={[nativeSwipeStyles.stampText, { color: '#111111' }]}>PASS</Text>
+              </Animated.View>
+            </Animated.View>
+          </GestureDetector>
+          </>
         )}
       </View>
 
-      {/* Single 4-button swipe action bar on iOS + Android (Dec 28 2026, Errol): Undo · Pass · Super Like · Connect */}
-      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 22, paddingVertical: 10 }} testID="native-roommate-actions" ref={roommatesTour.setRef('matchInsights')} collapsable={false}>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={handleUndo} disabled={!lastSwipedProfile} accessibilityRole="button" accessibilityLabel="Undo last swipe" accessibilityState={{ disabled: !lastSwipedProfile }} testID="native-roommate-undo" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: theme.card || '#FFFFFF', borderWidth: 1.5, borderColor: '#E8D9A8', alignItems: 'center', justifyContent: 'center', opacity: lastSwipedProfile ? 1 : 0.45 }}>
-            <Feather name="rotate-ccw" size={20} color="#B8860B" />
-          </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Undo</Text>
-        </View>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={() => handleSwipeAction('nope')} accessibilityRole="button" accessibilityLabel="Pass" testID="native-roommate-pass" style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: theme.card || '#FFFFFF', borderWidth: 1.5, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="x" size={26} color={theme.text || '#111111'} />
-          </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Pass</Text>
-        </View>
-        <Animated.View style={[{ alignItems: 'center', gap: 6 }, superInterestBtnStyle]} ref={roommatesTour.setRef('superLike')} collapsable={false}>
-          <Pressable onPress={handleSuperInterest} accessibilityRole="button" accessibilityLabel="Super Like" testID="native-roommate-superlike" style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: '#FFC53D', borderWidth: 1.5, borderColor: '#F0A500', alignItems: 'center', justifyContent: 'center', opacity: getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? 0.4 : 1 }}>
-            <Feather name="star" size={24} color="#111111" />
-            {getSuperInterestCount() === 0 && !BETA_MODE && user?.subscription?.plan !== 'elite' ? (
-              <View style={styles.superInterestLockBadge}>
-                <Feather name="lock" size={10} color="#fff" />
-              </View>
-            ) : null}
-          </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: '#8A5A00' }}>Super Like</Text>
-        </Animated.View>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={() => handleSwipeAction('like')} accessibilityRole="button" accessibilityLabel="Connect" testID="native-roommate-connect" style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="heart" size={28} color="#111111" />
-          </Pressable>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textSecondary }}>Connect</Text>
-        </View>
+      <View ref={roommatesTour.setRef('matchInsights')} collapsable={false} style={{ paddingVertical: 10 }}>
+        <SharedDeckActionRow
+          rowTestID="native-roommate-actions"
+          testIDPrefix="native-roommate"
+          name={currentProfile.name}
+          firstName={(currentProfile.name || '').split(' ')[0]}
+          canUndo={!!lastSwipedProfile}
+          disabled={!!(pendingQuestion && questionInjectedAtIndex === currentIndex)}
+          onPass={() => { void handleSwipeAction('nope'); }}
+          onUndo={() => { void handleUndo(); }}
+          onLike={() => { void handleSwipeAction('like'); }}
+          onSuper={pendingQuestion && questionInjectedAtIndex === currentIndex ? undefined : () => { void handleSuperInterest(); }}
+          superState={monFlags.superMessageEnabled === true ? 'available' : 'hidden'}
+        />
+        <DeckHelperLine />
       </View>
 
       <MatchCelebrationModal
@@ -3039,6 +2776,29 @@ const RoommatesScreenInner = () => {
               pdPhotoRef.current?.scrollTo({ x: next * heroW, animated: true });
             };
             const closeDetail = () => { setShowProfileDetail(false); setShowPhotoGrid(false); };
+            const detailMessage = async () => {
+                      if (!currentProfile || !user) return;
+                      const matches = await StorageService.getMatches();
+                      const hasMatch = matches.some(m =>
+                        (m.userId1 === user.id && m.userId2 === currentProfile.id) ||
+                        (m.userId2 === user.id && m.userId1 === currentProfile.id)
+                      );
+                      if (hasMatch) {
+                        setShowProfileDetail(false);
+                        setShowPhotoGrid(false);
+                        setTimeout(() => handleSendDirectMessage(false), 200);
+                      } else {
+                        const coldCheck = await canSendColdMessage();
+                        if (!coldCheck.canSend) {
+                          await showAlert({ title: 'Daily limit reached', message: "You've sent today's new-conversation messages. You can send more tomorrow.", variant: 'warning' });
+                          return;
+                        }
+                        setShowProfileDetail(false);
+                        setShowPhotoGrid(false);
+                        setTimeout(() => handleSendDirectMessage(true), 200);
+                      }
+            };
+
             const shareProfile = async () => {
               try {
                 const { Share } = require('react-native');
@@ -3136,20 +2896,25 @@ const RoommatesScreenInner = () => {
 
             return (
               <>
-                <View style={[nd.topBar, { paddingTop: insets.top }]} testID="native-roommate-detail-topbar">
-                  <View style={nd.topBarRow}>
-                    <Pressable style={nd.iconBtn} onPress={closeDetail} accessibilityRole="button" accessibilityLabel="Close profile" hitSlop={4}>
-                      <Feather name="arrow-left" size={20} color={D3D.ink} />
-                    </Pressable>
-                    <Text style={nd.topTitle} numberOfLines={1}>Roommate profile</Text>
-                    <Pressable style={nd.iconBtn} onPress={shareProfile} accessibilityRole="button" accessibilityLabel="Share profile">
-                      <Feather name="share" size={18} color={D3D.ink} />
-                    </Pressable>
-                    <Pressable style={nd.iconBtn} onPress={() => setDetailReportOpen(true)} accessibilityRole="button" accessibilityLabel="More options, report or block" testID="native-roommate-detail-overflow">
-                      <Feather name="more-horizontal" size={20} color={D3D.ink} />
-                    </Pressable>
-                  </View>
-                </View>
+              <View style={[nd.topBar, { paddingTop: insets.top + 8, paddingHorizontal: 12 }]} testID="native-roommate-detail-topbar">
+                  <SharedDeckProfileHeader
+                    title="Roommate profile"
+                    onClose={closeDetail}
+                    menuTestID="native-roommate-detail-overflow"
+                    bookmark={<SharedDeckBookmark
+                      firstName={(currentProfile.name || 'Roommate').split(' ')[0]}
+                      saved={nativeShortlist.ids.has(String(currentProfile.id))}
+                      onToggle={() => nativeShortlist.toggle(currentProfile.id)}
+                      reducedMotion={nativeDeckReducedMotion}
+                      testID="native-roommate-detail-shortlist" />}
+                    menuItems={[
+                      { key: 'message', label: 'Message', onPress: () => { void detailMessage(); }, testID: 'native-roommate-detail-message' },
+                      { key: 'share', label: 'Share', onPress: () => { void shareProfile(); } },
+                      { key: 'report', label: 'Report', onPress: () => setDetailReportOpen(true) },
+                      { key: 'block', label: 'Block', onPress: () => setDetailReportOpen(true) },
+                    ]}
+                  />
+              </View>
 
                 <ScrollView
                   style={{ flex: 1 }}
@@ -3512,65 +3277,41 @@ const RoommatesScreenInner = () => {
                   ) : null}
                 </ScrollView>
 
-                {/* Docked Pass / I'm Interested / Message bar above the safe area (same actions and order as live). */}
-                <View style={[nd.dock, { paddingBottom: Math.max(14, insets.bottom + 6) }]} testID="native-roommate-detail-dock">
-                  <Pressable
-                    style={nd.dockCircle}
-                    accessibilityRole="button"
-                    accessibilityLabel="Pass"
-                    onPress={() => {
-                      setShowProfileDetail(false);
-                      setShowPhotoGrid(false);
-                      handleSwipeAction('nope');
-                    }}
-                  >
-                    <Feather name="x" size={22} color={D3D.ink} />
-                  </Pressable>
-
-                  <Pressable
-                    style={nd.dockInterested}
-                    accessibilityRole="button"
-                    accessibilityLabel="I'm Interested"
-                    onPress={() => {
-                      setShowProfileDetail(false);
-                      setShowPhotoGrid(false);
-                      handleSwipeAction('like');
-                    }}
-                  >
-                    <Feather name="heart" size={18} color="#111111" />
-                    <Text style={nd.dockInterestedText}>I'm Interested</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={nd.dockCircle}
-                    accessibilityRole="button"
-                    accessibilityLabel="Message"
-                    onPress={async () => {
-                      if (!currentProfile || !user) return;
-                      const matches = await StorageService.getMatches();
-                      const hasMatch = matches.some(m =>
-                        (m.userId1 === user.id && m.userId2 === currentProfile.id) ||
-                        (m.userId2 === user.id && m.userId1 === currentProfile.id)
-                      );
-                      if (hasMatch) {
-                        setShowProfileDetail(false);
-                        setShowPhotoGrid(false);
-                        setTimeout(() => handleSendDirectMessage(false), 200);
-                      } else {
-                        const coldCheck = await canSendColdMessage();
-                        if (!coldCheck.canSend) {
-                          await showAlert({ title: 'Daily limit reached', message: "You've sent today's new-conversation messages. You can send more tomorrow.", variant: 'warning' });
-                          return;
-                        }
-                        setShowProfileDetail(false);
-                        setShowPhotoGrid(false);
-                        setTimeout(() => handleSendDirectMessage(true), 200);
-                      }
-                    }}
-                  >
-                    <Feather name="message-circle" size={22} color={D3D.ink} />
-                  </Pressable>
-                </View>
+              <View style={[nd.dock, { paddingBottom: Math.max(14, insets.bottom + 6), justifyContent: 'center' }]} testID="native-roommate-detail-dock">
+                <SharedDeckActionRow
+                  buttonSize={DECK_PROFILE_BUTTON_SIZE}
+                  testIDPrefix="native-roommate-detail"
+                  name={currentProfile.name}
+                  firstName={(currentProfile.name || '').split(' ')[0]}
+                  canUndo={!!lastSwipedProfile}
+                  onPass={() => { closeDetail(); void handleSwipeAction('nope'); }}
+                  onUndo={() => { closeDetail(); void handleUndo(); }}
+                  onLike={() => { closeDetail(); void handleSwipeAction('like'); }}
+                  onSuper={() => { closeDetail(); setTimeout(() => { void handleSuperInterest(); }, Platform.OS === 'ios' ? 350 : 0); }}
+                  superState={monFlags.superMessageEnabled === true ? 'available' : 'hidden'}
+                />
+              </View>
+              {showProfileDetail ? (
+<DeckShortlistUI
+          state={nativeShortlist}
+          entries={profiles.filter((pr) => nativeShortlist.ids.has(String(pr.id))).map((pr) => ({
+            id: String(pr.id),
+            name: (pr.name || 'Roommate').split(' ')[0],
+            subtitle: Array.isArray(pr.preferred_neighborhoods) ? pr.preferred_neighborhoods.slice(0, 2).join(', ') : pr.preferences?.location,
+            onOpen: () => {
+              const idx = profiles.findIndex((x) => x.id === pr.id);
+              if (idx >= 0) {
+                setCurrentIndex(idx);
+                setCurrentPhotoIndex(0);
+                setShowPhotoGrid(false);
+                setShowProfileDetail(true);
+              }
+            },
+          }))}
+          empty="Save roommates you want to come back to. Tap the bookmark on any card."
+          testIDPrefix="native-roommates"
+        />
+              ) : null}
 
                 <ReportBlockModal
                   visible={detailReportOpen}
@@ -3813,6 +3554,27 @@ const RoommatesScreenInner = () => {
           }
         }}
       />
+        {!showProfileDetail ? (
+<DeckShortlistUI
+          state={nativeShortlist}
+          entries={profiles.filter((pr) => nativeShortlist.ids.has(String(pr.id))).map((pr) => ({
+            id: String(pr.id),
+            name: (pr.name || 'Roommate').split(' ')[0],
+            subtitle: Array.isArray(pr.preferred_neighborhoods) ? pr.preferred_neighborhoods.slice(0, 2).join(', ') : pr.preferences?.location,
+            onOpen: () => {
+              const idx = profiles.findIndex((x) => x.id === pr.id);
+              if (idx >= 0) {
+                setCurrentIndex(idx);
+                setCurrentPhotoIndex(0);
+                setShowPhotoGrid(false);
+                setShowProfileDetail(true);
+              }
+            },
+          }))}
+          empty="Save roommates you want to come back to. Tap the bookmark on any card."
+          testIDPrefix="native-roommates"
+        />
+        ) : null}
     </View>
   );
 };

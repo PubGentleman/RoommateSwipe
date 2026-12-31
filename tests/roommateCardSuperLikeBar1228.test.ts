@@ -8,12 +8,14 @@ const read = (p: string) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8
 describe('CTO-209 roommate card polish: 4-button Super Like bar', () => {
   it('web swipe deck renders Undo, Pass, Super Like, Connect in that order', () => {
     const deck = read('components/RoommateSwipeDeck.tsx');
-    const bar = deck.slice(deck.indexOf('testID="roommate-swipe-actions"'));
-    const order = ['roommate-swipe-undo', 'roommate-swipe-pass', 'roommate-swipe-superlike', 'roommate-swipe-connect'].map((id) => bar.indexOf('testID="' + id + '"'));
+    const bar = deck.slice(deck.indexOf('<DeckActionRow'));
+    expect(bar).toContain('rowTestID="roommate-swipe-actions"');
+    const shared = read('components/deck/SharedDeckCard.tsx');
+    const order = ['pass', 'undo', 'super', 'like'].map((id) => shared.indexOf("testIDPrefix + '-" + id + "-btn'"));
     for (const i of order) expect(i).toBeGreaterThan(-1);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(bar).toContain("'star'");
-    expect(bar).toContain('Super');
+    expect(shared).toContain('name="star"');
+    expect(shared).toContain('Super');
     expect(deck).toContain('onSuperLike?: (card: T) => void;');
   });
 
@@ -23,7 +25,7 @@ describe('CTO-209 roommate card polish: 4-button Super Like bar', () => {
     expect(web).toContain('<SuperMessageComposerModal');
     expect(web).toContain('visible={Boolean(superTarget)}');
     expect(web).toContain('recipientUserId={superTarget?.id ?? null}');
-    expect(web).toContain("onSuperLike={(c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); }}");
+    expect(web).toContain("onSuperLike={monFlags.superMessageEnabled ? (c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); } : undefined}");
   });
 
   it('web swipe cards drop the duplicate Pass / Interested footer, List view keeps it', () => {
@@ -36,12 +38,13 @@ describe('CTO-209 roommate card polish: 4-button Super Like bar', () => {
 
   it('native iOS / Android Roommates has one 4-button bar (Undo, Pass, Super Like, Connect) and no Save button', () => {
     const native = read('screens/renter/RoommatesScreen.tsx');
-    expect(native.split('testID="native-roommate-actions"').length - 1).toBe(1);
-    const bar = native.slice(native.indexOf('testID="native-roommate-actions"'), native.indexOf('<MatchCelebrationModal'));
-    const order = ['native-roommate-undo', 'native-roommate-pass', 'native-roommate-superlike', 'native-roommate-connect'].map((id) => bar.indexOf('testID="' + id + '"'));
-    for (const i of order) expect(i).toBeGreaterThan(-1);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(bar).toContain('onPress={handleSuperInterest}');
+    expect(native.split('rowTestID="native-roommate-actions"').length - 1).toBe(1);
+    const bar = native.slice(native.indexOf('rowTestID="native-roommate-actions"'), native.indexOf('<MatchCelebrationModal'));
+    expect(bar).toContain('onPass=');
+    expect(bar).toContain('onUndo=');
+    expect(bar).toContain('onSuper=');
+    expect(bar).toContain('onLike=');
+    expect(bar).toContain('handleSuperInterest()');
     expect(native).not.toContain('native-roommate-save');
     expect(bar).not.toContain('handleMessageClick');
   });

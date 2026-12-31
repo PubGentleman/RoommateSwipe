@@ -17,6 +17,7 @@ export interface HostActiveListing {
   openRooms: number;
   photo: string | null;
   isActive: boolean;
+  genderListing?: Record<string, any>;
 }
 
 export interface HostGroupMemberSafe {

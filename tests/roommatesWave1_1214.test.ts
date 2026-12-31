@@ -30,7 +30,7 @@ describe('Roommates Wave 1 (CTO-65)', () => {
   });
   it('Pi entries on the card are coral and say Pi', () => {
     expect(s).not.toContain('>Ask AI<');
-    expect(s).toContain("color: '#C62F28' }]}>Ask Pi");
+    expect(s).toContain("Ask Pi about {currentProfile.name?.split(' ')[0] || 'them'}");
   });
   it('host Browse Renters defaults to All; invites use the real listing and saved group', () => {
     const b = read('screens/host/BrowseRentersScreen.tsx');

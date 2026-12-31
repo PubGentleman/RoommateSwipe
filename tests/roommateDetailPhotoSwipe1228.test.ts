@@ -100,8 +100,8 @@ describe('match percentage on roommate cards and detail', () => {
 
   it('native swipe card shows the match pill on the front of the photo', () => {
     const native = read('screens/renter/RoommatesScreen.tsx');
-    expect(native).toContain('testID="native-roommate-match"');
-    expect(native).toContain("score + '% Match'");
+    expect(native).toContain('<SharedRoommateCard');
+    expect(native).toContain('match={known ? score : null}');
     expect(native).toContain('matchConfidence');
   });
 

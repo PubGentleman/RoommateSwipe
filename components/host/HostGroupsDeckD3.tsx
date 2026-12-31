@@ -1,4 +1,8 @@
-import { HostRenterGender, HostGroupGenderList } from '../../components/HostRenterGender';
+import { HostGroupGenderList } from '../../components/HostRenterGender';
+import { GroupCard, SharedFitStrip, DeckHelperLine } from '../deck/UnifiedCards';
+import { DeckActionRow, DeckBookmark, type DeckActionRowProps } from '../deck/SharedDeckCard';
+import { DeckProfilePanel, DeckShortlistButton, DeckShortlistRail, DeckShortlistUI, useLocalDeckShortlist, useDeckReducedMotion, deckPanelStyles, type LocalShortlistEntry } from '../deck/DeckPanels';
+import { useDeckProfileMenu } from '../deck/DeckMenus';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -32,6 +36,7 @@ import { budgetFigures } from '../../utils/groupG1';
 import { HOST_D3, formatHostSafeName } from '../../utils/hostTabsD3';
 import {
   filterAndOrderGroupsForDeck,
+  fittingListingsForGroup,
   formatGroupFitLine,
   hostGroupLikeKey,
   pluralRooms,
@@ -182,6 +187,13 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
             openRooms: parseOpenRooms(l),
             photo,
             isActive: true,
+            genderListing: {
+              id: String(l.id),
+              room_type: l.room_type ?? null,
+              listing_type: l.listing_type ?? null,
+              host_lives_in: l.host_lives_in === true,
+              not_publicly_assisted_attested_at: l.not_publicly_assisted_attested_at ?? null,
+            },
           };
         });
 
@@ -462,17 +474,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     pendingRef.current = action;
     setPendingAction(action);
 
-    undoProgress.setValue(1);
-    Animated.timing(undoProgress, { toValue: 0, duration: 5000, useNativeDriver: false }).start();
-
-    undoTimerRef.current = setTimeout(() => {
-      undoTimerRef.current = null;
-      if (pendingRef.current?.group.id === group.id) {
-        pendingRef.current = null;
-        setPendingAction(null);
-      }
-    }, 5000);
-  }, [chooseModal, pickerOpen, flushPending, undoProgress]);
+  }, [chooseModal, pickerOpen, flushPending]);
 
   const handleUndo = useCallback(() => {
     const cur = pendingRef.current;
@@ -496,6 +498,36 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     }
   }, []);
 
+  const groupShortlist = useLocalDeckShortlist(user?.id, 'host-groups');
+  const reducedMotion = useDeckReducedMotion();
+  const genderListingFor = (g: HostSwipeGroup) => {
+    if (scopeListingId !== 'all') return activeListings.find((l) => l.id === scopeListingId)?.genderListing ?? null;
+    return fittingListingsForGroup(g, activeListings, scopeListingId)[0]?.genderListing ?? null;
+  };
+  const groupFitLabel = (g: HostSwipeGroup): string => {
+    const fits = fittingListingsForGroup(g, activeListings, scopeListingId);
+    if (fits.length < 2) return formatGroupFitLine(g, activeListings, scopeListingId).label;
+    const areas = Array.from(new Set(fits.map((l) => l.neighborhood)));
+    const joined = areas.length <= 2 ? areas.join(' & ') : areas.slice(0, 2).join(', ') + ' & more';
+    return 'Fits ' + fits.length + ' listings · ' + joined;
+  };
+  const groupMenu = useDeckProfileMenu(
+    viewGroup ? {
+      id: viewGroup.id, name: viewGroup.name, kind: 'group',
+      blockUserIds: viewGroup.members.map((m) => m.id).filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)),
+    } : null,
+    user?.id,
+    (target) => {
+      setPassedGroupIds((prev) => new Set(prev).add(target.id));
+      if (pendingRef.current?.group.id === target.id) {
+        if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+        undoTimerRef.current = null;
+        pendingRef.current = null;
+        setPendingAction(null);
+      }
+      setViewGroup(null);
+    },
+  );
   // Desktop keyboard: ← Pass · → Like · ↑ View group · Z Undo · Escape closes modals
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -508,15 +540,26 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         setViewGroup(null);
         return;
       }
-      if (chooseModal || pickerOpen) return;
+      if (chooseModal || pickerOpen || groupShortlist.open || groupMenu.active || superGroupTarget) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); handlePassTap(currentGroup); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); handleLikeTap(currentGroup); }
-      else if (e.key === 'ArrowUp') { if (currentGroup) { e.preventDefault(); setViewGroup(currentGroup); } }
+      else if (e.key === 'ArrowUp' || e.key === 'Enter') {
+        if (e.key === 'Enter' && (e.target as HTMLElement | null)?.closest?.('button, [role="button"], a')) return;
+        if (currentGroup && !viewGroup) { e.preventDefault(); setViewGroup(currentGroup); }
+      }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && (e.key === 's' || e.key === 'S')) {
+        const g = viewGroup || currentGroup;
+        if (g && monFlags.superMessageEnabled && !sentSuperGroupIds.has(g.id)) { e.preventDefault(); setSuperGroupTarget(g); }
+      }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && (e.key === 'b' || e.key === 'B')) {
+        const g = viewGroup || currentGroup;
+        if (g) { e.preventDefault(); groupShortlist.toggle(g.id); }
+      }
       else if (e.key === 'z' || e.key === 'Z') { if (pendingRef.current) { e.preventDefault(); handleUndo(); } }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentGroup, mutualMatch, chooseModal, pickerOpen, handlePassTap, handleLikeTap, handleUndo]);
+  }, [currentGroup, mutualMatch, chooseModal, pickerOpen, handlePassTap, handleLikeTap, handleUndo, viewGroup, groupShortlist, groupMenu.active, superGroupTarget, monFlags.superMessageEnabled, sentSuperGroupIds]);
 
   const panResponder = useMemo(
     () =>
@@ -553,6 +596,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       else navigation.navigate('Dashboard' as any, { screen: 'CreateEditListing' } as any);
     } catch { /* no-op */ }
   };
+
 
   if (loading) {
     return (
@@ -644,6 +688,35 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
       ? `For listing: ${selectedListing.shortName} · ${pluralRooms(selectedListing.openRooms)} open`
       : 'For: All my listings';
 
+  const groupActions = (g: HostSwipeGroup | null, inProfile = false): DeckActionRowProps => {
+    const active = !!g && (g.id === currentGroup?.id || (!passedGroupIds.has(g.id) && !likedEntries.some((e) => e.groupId === g.id)));
+    const sent = !!g && sentSuperGroupIds.has(g.id);
+    return {
+      name: g?.name,
+      firstName: g?.name,
+      disabled: !active,
+      canUndo: !!pendingAction,
+      onPass: () => { if (active) handlePassTap(g); },
+      onLike: () => { if (active) handleLikeTap(g); },
+      onUndo: () => { setViewGroup(null); handleUndo(); },
+      onSuper: () => { if (g && active && !sent) setSuperGroupTarget(g); },
+      superState: !g || !monFlags.superMessageEnabled ? 'hidden' : sent ? 'sent' : 'available',
+      superDisabled: sent || !active,
+      testIDPrefix: inProfile ? 'host-group-profile' : 'host-groups',
+      rowTestID: inProfile ? 'host-group-profile-actions' : 'host-groups-actions',
+    };
+  };
+
+  const groupShortlistEntries: LocalShortlistEntry[] = groups.filter((g) => groupShortlist.ids.has(g.id)).map((g) => ({
+    id: g.id,
+    name: g.name,
+    subtitle: g.combinedBudgetLabel + ' · ' + g.searchedAreas,
+    fit: groupFitLabel(g),
+    onOpen: () => setViewGroup(g),
+    onLike: () => handleLikeTap(g),
+    likeDisabled: likedEntries.some((e) => e.groupId === g.id),
+  }));
+
   const deckColumn = (
     <View style={[st.deckCol, isDesktop && st.deckColDesktop]}>
       {/* Scope bar + Show all groups quiet toggle */}
@@ -654,13 +727,13 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
             accessibilityRole="button"
             accessibilityLabel={pickerLabel}
             testID="host-groups-listing-picker"
-            style={st.scopePill}
+            style={[st.scopePill, width < 360 && { flexBasis: '100%', flexGrow: 1, width: '100%' }]}
           >
             <Text style={st.scopePillText} numberOfLines={1}>{pickerLabel}</Text>
             <Feather name="chevron-down" size={16} color={HOST_D3.secondary} />
           </Pressable>
         ) : (
-          <View style={st.scopeStatic} testID="host-groups-single-listing-label">
+          <View style={[st.scopeStatic, width < 360 && { flexBasis: '100%', flexGrow: 1, width: '100%' }]} testID="host-groups-single-listing-label">
             <Text style={st.scopePillText} numberOfLines={2}>{pickerLabel}</Text>
           </View>
         )}
@@ -674,129 +747,47 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         >
           <Text style={st.showAllText}>{showAllGroups ? 'Show fitting groups' : 'Show all groups'}</Text>
         </Pressable>
+        {!isDesktop ? <DeckShortlistButton count={groupShortlist.ids.size} onPress={() => groupShortlist.setOpen(true)} testID="host-groups-shortlist-chip" /> : null}
       </View>
 
-      {/* One G1 Group Card at a time */}
+      {/* Shared group card */}
       {currentGroup && currentFit ? (
         <Animated.View
           {...panResponder.panHandlers}
-          style={[st.g1Card, { transform: [{ translateX: panX }] }]}
-          testID="host-group-g1-card"
+          style={{
+            transform: [
+              { translateX: panX },
+              { rotate: panX.interpolate({ inputRange: [-250, 0, 250], outputRange: ['-6deg', '0deg', '6deg'] }) },
+            ],
+          }}
         >
-          {/* Portrait mosaic + open spot coral tile */}
-          <View style={st.mosaicWrap}>
-            {currentGroup.members.slice(0, 2).map((m) => (
-              <View key={m.id} style={st.mosaicTile}>
-                {m.photo ? (
-                  <Image source={{ uri: m.photo }} style={[st.mosaicImg, Platform.OS === 'web' ? ({ objectPosition: 'center 20%' } as any) : null]} resizeMode="cover" />
-                ) : (
-                  <View style={[st.mosaicImg, st.mosaicFallback]}>
-                    <Text style={st.mosaicInitials}>{m.initials}</Text>
-                  </View>
-                )}
-                <View style={st.nameplate}>
-                  <Text style={st.nameplateText} numberOfLines={1}>{m.firstName}</Text>
-                </View>
-              </View>
-            ))}
-            {currentGroup.openSpots > 0 ? (
-              <View style={st.openSpotTile}>
-                <View pointerEvents="none" style={st.openSpotInset} />
-                <View style={st.openSpotDash}>
-                  <Feather name="plus" size={18} color={HOST_D3.deepCoral} />
-                </View>
-                <Text style={st.openSpotTileText}>
-                  {currentGroup.openSpots === 1 ? '1 spot open' : `${currentGroup.openSpots} spots open`}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* Top pills: group type + coral Pi Match badge */}
-            <View style={[st.mosaicTopBar, width < 340 ? st.mosaicTopBarNarrow : null]}>
-              <View style={[st.whitePill, st.oChip]}>
-                {width < 340 ? null : <Feather name="users" size={15} color={HOST_D3.ink} />}
-                <Text style={[st.whitePillText, st.oChipText]}>{currentGroup.groupType}</Text>
-              </View>
-              {currentScoreLabel ? (
-                <HostScorePill label={currentScoreLabel} testID="host-group-score-badge" />
-              ) : groupScoresLoading ? (
-                <HostScorePill loading testID="host-group-score-badge" />
-              ) : null}
-            </View>
-          </View>
-
-          <View style={st.g1Body}>
-            <View style={st.g1HeadRow}>
-              <Text style={st.g1Name} numberOfLines={2}>{currentGroup.name}</Text>
-            </View>
-
-            <HostGroupGenderList members={currentGroup.members} />
-
-            {/* Fact rows */}
-            <View style={st.factList}>
-              <View style={st.factRow}>
-                <Feather name="dollar-sign" size={15} color={HOST_D3.secondary} />
-                <Text style={st.factLabel}>Combined budget</Text>
-                <Text style={st.factValue}>
-                  {currentGroup.combinedBudgetLabel}{currentGroup.perPersonBudgetLabel ? ` · ${currentGroup.perPersonBudgetLabel}` : ''}
-                </Text>
-              </View>
-              <View style={st.factRow}>
-                <Feather name="calendar" size={15} color={HOST_D3.secondary} />
-                <Text style={st.factLabel}>Move-in</Text>
-                <Text style={st.factValue}>{currentGroup.moveInLabel}</Text>
-              </View>
-              <View style={st.factRow}>
-                <Feather name="map-pin" size={15} color={HOST_D3.secondary} />
-                <Text style={st.factLabel}>Searching in</Text>
-                <Text style={st.factValue} numberOfLines={1}>{currentGroup.searchedAreas}</Text>
-              </View>
-            </View>
-
-            {/* Room-fit line (between fact rows and roster) */}
-            <Pressable
-              onPress={() => { if (currentFit.expandable) setFitExpanded((e) => !e); }}
-              disabled={!currentFit.expandable}
-              accessibilityRole={currentFit.expandable ? 'button' : 'text'}
-              testID="host-group-fit-badge"
-              style={st.fitLine}
-            >
-              <Feather
-                name={currentFit.fits ? 'check-circle' : 'alert-circle'}
-                size={16}
-                color={HOST_D3.ink}
-              />
-              <Text style={st.fitLineText}>{currentFit.label}</Text>
-              {currentFit.expandable ? (
-                <Feather name={fitExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={HOST_D3.secondary} />
-              ) : null}
-            </Pressable>
-
-            {fitExpanded && currentFit.fittingListings.length >= 2 ? (
-              <View style={st.fitExpandedBox} testID="host-group-fit-expanded">
-                {currentFit.fittingListings.map((fl) => (
-                  <Text key={fl.id} style={st.fitExpandedItem}>
-                    • {fl.shortName} · {pluralRooms(fl.openRooms)} open · {fl.rent > 0 ? `$${fl.rent.toLocaleString()}/mo` : ''}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-
-            {/* Roster footer (opens View group without changing deck) */}
-            <Pressable
-              onPress={() => setViewGroup(currentGroup)}
-              accessibilityRole="button"
-              accessibilityLabel={'View ' + currentGroup.name + ' roster'}
-              testID="host-group-roster-footer"
-              style={st.rosterFooter}
-            >
-              <Text style={st.rosterText}>
-                {currentGroup.memberCount} {currentGroup.memberCount === 1 ? 'member' : 'members'}
-                {currentGroup.members.length > 0 ? ` · ${currentGroup.members.map((m) => m.firstName).join(', ')}` : ''}
-              </Text>
-              <Feather name="chevron-right" size={16} color={HOST_D3.secondary} />
-            </Pressable>
-          </View>
+          <GroupCard
+            key={currentGroup.id}
+            role="host"
+            testID="host-group-g1-card"
+            viewTestID="host-group-roster-footer"
+            name={currentGroup.name}
+            members={currentGroup.members}
+            openSpots={currentGroup.openSpots}
+            onOpen={() => setViewGroup(currentGroup)}
+            fit={groupFitLabel(currentGroup)}
+            gender={<HostGroupGenderList liveInGate listing={genderListingFor(currentGroup)} members={currentGroup.members} />}
+            matchLabel={currentScoreLabel || undefined}
+            budget={currentGroup.combinedBudgetLabel}
+            moveIn={currentGroup.moveInLabel}
+            location={currentGroup.searchedAreas}
+            bio={currentGroup.description}
+            tags={currentGroup.lifestyleChips}
+            stacked={Math.min(2, Math.max(0, deck.length - 1))}
+            swipeX={panX}
+            bookmark={{
+              saved: groupShortlist.ids.has(currentGroup.id),
+              onToggle: () => groupShortlist.toggle(currentGroup.id),
+              reducedMotion,
+              testID: 'host-groups-shortlist-btn',
+            }}
+            extras={currentGroup.perPersonBudgetLabel ? <Text style={{ fontSize: 14, color: '#5F6368' }}>{currentGroup.perPersonBudgetLabel}</Text> : null}
+          />
         </Animated.View>
       ) : (
         <View style={st.emptyCard} testID="host-groups-empty">
@@ -835,95 +826,11 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         </View>
       )}
 
-      {/* 5-second Undo toast */}
-      {pendingAction ? (
-        <View style={st.undoToast} testID="host-group-undo-toast">
-          <View style={st.undoTop}>
-            <Text style={st.undoText} numberOfLines={1}>
-              {pendingAction.kind === 'like'
-                ? `Liked for ${pendingAction.listing?.shortName || 'listing'}`
-                : `Passed on ${pendingAction.group.name}`}
-            </Text>
-            <Pressable onPress={handleUndo} accessibilityRole="button" testID="host-group-undo-btn" style={st.undoBtn}>
-              <Text style={st.undoBtnText}>Undo</Text>
-            </Pressable>
-          </View>
-          <View style={st.undoTrack}>
-            <Animated.View
-              style={[
-                st.undoFill,
-                { width: undoProgress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) },
-              ]}
-            />
-          </View>
-        </View>
-      ) : null}
-
-      {/* 3 labeled action buttons */}
-      {currentGroup ? (
+      {currentGroup || pendingAction ? (
         <>
-          <View style={st.actionsRow} testID="host-groups-actions">
-            <View style={st.actionCol}>
-              <Pressable
-                onPress={() => handlePassTap(currentGroup)}
-                accessibilityRole="button"
-                accessibilityLabel={'Pass on ' + currentGroup.name}
-                testID="host-groups-pass-btn"
-                style={st.passCircle}
-              >
-                <Feather name="x" size={24} color={HOST_D3.ink} />
-              </Pressable>
-              <Text style={st.actionLabel}>Pass</Text>
-            </View>
-            <View style={st.actionCol}>
-              <Pressable
-                onPress={() => setViewGroup(currentGroup)}
-                accessibilityRole="button"
-                accessibilityLabel={'View ' + currentGroup.name}
-                testID="host-groups-view-btn"
-                style={st.viewCircle}
-              >
-                <Feather name="users" size={20} color={HOST_D3.ink} />
-              </Pressable>
-              <Text style={st.actionLabel}>View group</Text>
-            </View>
-            {monFlags.superMessageEnabled ? (
-              <View style={st.actionCol}>
-                <Pressable
-                  onPress={() => { if (!sentSuperGroupIds.has(currentGroup.id)) setSuperGroupTarget(currentGroup); }}
-                  disabled={sentSuperGroupIds.has(currentGroup.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={sentSuperGroupIds.has(currentGroup.id) ? 'Super sent to ' + currentGroup.name : 'Super message ' + currentGroup.name}
-                  testID="host-groups-super-btn"
-                  style={[st.viewCircle, { borderColor: HOST_D3.coral, opacity: sentSuperGroupIds.has(currentGroup.id) ? 0.55 : 1 }]}
-                >
-                  <Feather name={sentSuperGroupIds.has(currentGroup.id) ? 'check' : 'star'} size={20} color={sentSuperGroupIds.has(currentGroup.id) ? '#5F6368' : HOST_D3.coral} />
-                </Pressable>
-                <Text style={st.actionLabel}>{sentSuperGroupIds.has(currentGroup.id) ? 'Super sent' : 'Super'}</Text>
-              </View>
-            ) : null}
-            <View style={st.actionCol}>
-              <Pressable
-                onPress={() => handleLikeTap(currentGroup)}
-                accessibilityRole="button"
-                accessibilityLabel={'Like ' + currentGroup.name}
-                testID="host-groups-like-btn"
-                style={st.likeCircle}
-              >
-                <Feather name="heart" size={24} color={HOST_D3.inkOnCoral} />
-              </Pressable>
-              <Text style={st.actionLabel}>Like</Text>
-            </View>
-          </View>
-
-          <View style={st.helperRow}>
-            <Feather name="lock" size={14} color={HOST_D3.secondary} />
-            <Text style={st.helperText}>Groups only see a like if it's mutual.</Text>
-          </View>
-
-          {isDesktop ? (
-            <Text style={st.kbdHint}>← Pass · → Like · ↑ View group · Z Undo</Text>
-          ) : null}
+          <DeckActionRow {...groupActions(currentGroup)} />
+          <DeckHelperLine />
+          {isDesktop ? <Text style={st.kbdHint}>← Pass · Z Undo · S Super · → Like · B Save · Enter Group</Text> : null}
         </>
       ) : null}
     </View>
@@ -931,8 +838,9 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
 
   const rightRail = isDesktop ? (
     <View style={st.rightRail} testID="host-groups-right-rail">
+      <DeckShortlistRail entries={groupShortlistEntries} onSeeAll={() => groupShortlist.setOpen(true)} testIDPrefix="host-groups" />
       <View style={st.railCard}>
-        <Text style={st.railTitle}>Liked groups ({likedEntries.length})</Text>
+        <Text style={st.railTitle}>Your likes ({likedEntries.length})</Text>
         <Text style={st.railSub}>Private until the group likes the same listing.</Text>
         {likedEntries.length === 0 ? (
           <Text style={st.railEmpty}>No liked groups yet.</Text>
@@ -974,61 +882,27 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
     </View>
   ) : null;
 
-  return (
-    <View style={st.page}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}>
-          {likeError ? (
-            <View accessibilityRole="alert" testID="host-groups-like-error" style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-              <Text style={{ fontSize: 14, color: '#B83229' }}>{likeError}</Text>
-            </View>
-          ) : null}
-        {isDesktop ? <Text style={st.desktopTitle} accessibilityRole="header">Groups</Text> : null}
-        <View style={isDesktop ? st.desktopSplit : undefined}>
-          <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>
-            {deckColumn}
-          </View>
-          {rightRail}
-        </View>
-      </ScrollView>
+  const groupComposer = (
+      <SuperMessageComposerModal
+        visible={Boolean(superGroupTarget)}
+        onClose={() => setSuperGroupTarget(null)}
+        recipientGroupId={superGroupTarget?.id ?? null}
+        recipientName={superGroupTarget?.name ?? ''}
+        isHostSender
+        hostListings={activeListings.map((l: any) => ({ id: l.id, title: l.title, rent: l.rent, neighborhood: l.neighborhood, photo: l.photo }))}
+        initialListingId={scopeListingId === 'all' ? null : scopeListingId}
+        chargingEnabled={monFlags.superMessageChargingEnabled}
+        onSent={(res) => {
+          if (!superGroupTarget) return;
+          if (res.delivered) {
+            setSentSuperGroupIds((prev) => { const n = new Set(prev); n.add(superGroupTarget.id); return n; });
+            handlePassTap(superGroupTarget);
+          }
+        }}
+      />
 
-      {/* Listing Picker Modal (2+ active listings) */}
-      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
-        <Pressable style={st.modalBackdrop} onPress={() => setPickerOpen(false)}>
-          <Pressable style={st.modalSheet} onPress={() => undefined} testID="host-groups-picker-modal">
-            <Text style={st.modalTitle}>Show groups for</Text>
-            <Pressable
-              onPress={() => { setScopeListingId('all'); setPickerOpen(false); }}
-              style={[st.pickerOption, scopeListingId === 'all' && st.pickerOptionOn]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={st.pickerTitle}>All my listings</Text>
-                <Text style={st.pickerMeta}>{activeListings.length} active listings</Text>
-              </View>
-              {scopeListingId === 'all' ? <Feather name="check" size={18} color={HOST_D3.deepCoral} /> : null}
-            </Pressable>
-            {activeListings.map((l) => {
-              const on = scopeListingId === l.id;
-              return (
-                <Pressable
-                  key={l.id}
-                  onPress={() => { setScopeListingId(l.id); setPickerOpen(false); }}
-                  style={[st.pickerOption, on && st.pickerOptionOn]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={st.pickerTitle}>{l.shortName}</Text>
-                    <Text style={st.pickerMeta}>
-                      {pluralRooms(l.openRooms)} open{l.rent > 0 ? ` · $${l.rent.toLocaleString()}/mo` : ''}
-                    </Text>
-                  </View>
-                  {on ? <Feather name="check" size={18} color={HOST_D3.deepCoral} /> : null}
-                </Pressable>
-              );
-            })}
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Multi-listing Chooser: "Which listing is this like for?" */}
+  );
+  const chooseGroupListing = (
       <Modal visible={!!chooseModal} transparent animationType="fade" onRequestClose={() => setChooseModal(null)}>
         <Pressable style={[st.modalBackdrop, !isDesktop && { justifyContent: 'flex-end', padding: 0 }]} onPress={() => setChooseModal(null)}>
           <Pressable style={[st.modalSheet, !isDesktop && { maxWidth: '100%', borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 28 }]} onPress={() => undefined} testID="host-groups-choose-listing-modal">
@@ -1090,25 +964,95 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
         </Pressable>
       </Modal>
 
+
+  );
+
+  return (
+    <View style={st.page}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}>
+          {likeError ? (
+            <View accessibilityRole="alert" testID="host-groups-like-error" style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+              <Text style={{ fontSize: 14, color: '#B83229' }}>{likeError}</Text>
+            </View>
+          ) : null}
+        {isDesktop ? <Text style={st.desktopTitle} accessibilityRole="header">Groups</Text> : null}
+        <View style={isDesktop ? st.desktopSplit : undefined}>
+          <View style={isDesktop ? { flex: 1, alignItems: 'center' } : undefined}>
+            {deckColumn}
+          </View>
+          {rightRail}
+        </View>
+      </ScrollView>
+
+      {/* Listing Picker Modal (2+ active listings) */}
+      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
+        <Pressable style={st.modalBackdrop} onPress={() => setPickerOpen(false)}>
+          <Pressable style={st.modalSheet} onPress={() => undefined} testID="host-groups-picker-modal">
+            <Text style={st.modalTitle}>Show groups for</Text>
+            <Pressable
+              onPress={() => { setScopeListingId('all'); setPickerOpen(false); }}
+              style={[st.pickerOption, scopeListingId === 'all' && st.pickerOptionOn]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={st.pickerTitle}>All my listings</Text>
+                <Text style={st.pickerMeta}>{activeListings.length} active listings</Text>
+              </View>
+              {scopeListingId === 'all' ? <Feather name="check" size={18} color={HOST_D3.deepCoral} /> : null}
+            </Pressable>
+            {activeListings.map((l) => {
+              const on = scopeListingId === l.id;
+              return (
+                <Pressable
+                  key={l.id}
+                  onPress={() => { setScopeListingId(l.id); setPickerOpen(false); }}
+                  style={[st.pickerOption, on && st.pickerOptionOn]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.pickerTitle}>{l.shortName}</Text>
+                    <Text style={st.pickerMeta}>
+                      {pluralRooms(l.openRooms)} open{l.rent > 0 ? ` · $${l.rent.toLocaleString()}/mo` : ''}
+                    </Text>
+                  </View>
+                  {on ? <Feather name="check" size={18} color={HOST_D3.deepCoral} /> : null}
+                </Pressable>
+              );
+            })}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {!viewGroup ? chooseGroupListing : null}
+
       {/* View Group Detail Modal (host-safe: first names + portraits + budget/move-in/areas only) */}
-      <Modal visible={!!viewGroup} transparent animationType="fade" onRequestClose={() => setViewGroup(null)}>
-        <Pressable style={st.modalBackdrop} onPress={() => setViewGroup(null)}>
-          <Pressable style={st.modalSheet} onPress={() => undefined} testID="host-group-detail-modal">
-            {viewGroup ? (
-              <ScrollView style={{ maxHeight: 500 }}>
-                <View style={st.modalHeadRow}>
-                  <Text style={st.modalTitle}>{viewGroup.name}</Text>
-                  <Pressable onPress={() => setViewGroup(null)} style={st.closeCircle} accessibilityLabel="Close group details">
-                    <Feather name="x" size={18} color={HOST_D3.ink} />
-                  </Pressable>
-                </View>
-                <Text style={st.pickerMeta}>
+      <DeckProfilePanel
+        visible={!!viewGroup}
+        title={viewGroup?.name || 'Group'}
+        onClose={() => setViewGroup(null)}
+        testID="host-group-detail-modal"
+        reducedMotion={reducedMotion}
+        bookmark={viewGroup ? <DeckBookmark key={viewGroup.id} firstName={viewGroup.name}
+          saved={groupShortlist.ids.has(viewGroup.id)} onToggle={() => groupShortlist.toggle(viewGroup.id)}
+          reducedMotion={reducedMotion} testID="host-group-profile-shortlist-btn"
+          labels={{ save: 'Save ' + viewGroup.name + ' to Shortlist', remove: 'Remove ' + viewGroup.name + ' from Shortlist' }} /> : null}
+        menuItems={groupMenu.menuItems}
+        footer={viewGroup ? groupActions(viewGroup, true) : null}
+        overlay={<>{viewGroup && chooseModal ? chooseGroupListing : null}{viewGroup ? groupComposer : null}{groupMenu.overlay}</>}
+      >
+        {viewGroup ? (
+          <>
+            <View>
+            <SharedFitStrip role="host" fit={groupFitLabel(viewGroup)} />
+            <Text style={st.pickerMeta}>
                   {viewGroup.groupType} · {viewGroup.memberCount} current {viewGroup.memberCount === 1 ? 'member' : 'members'}
                 </Text>
                 <Text style={[st.pickerMeta, { marginTop: 6 }]}>
                   {viewGroup.combinedBudgetLabel} · Move-in {viewGroup.moveInLabel} · {viewGroup.searchedAreas}
                 </Text>
-                {viewGroup.description ? <Text style={st.detailDesc}>{viewGroup.description}</Text> : null}
+                <View testID="host-group-detail-about">
+  <Text style={deckPanelStyles.heading}>About</Text>
+  <HostGroupGenderList liveInGate listing={genderListingFor(viewGroup)} members={viewGroup.members} />
+  {viewGroup.description ? <Text style={st.detailDesc}>{viewGroup.description}</Text> : null}
+</View>
                 {viewGroup.id === currentGroup?.id && (currentScoreLabel || groupScoresLoading) ? (
                   <View style={st.groupAvgRow} testID="host-group-detail-average">
                     <Text style={st.groupAvgLabel}>Group average</Text>
@@ -1130,7 +1074,7 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
                       )}
                       <View style={st.memberCol}>
                         <Text style={st.memberName}>{m.firstName}</Text>
-                        <HostRenterGender renterId={m.id} />
+
                         {memberLabel ? (
                           <HostScorePill label={memberLabel} surface="onwhite" testID={'host-group-member-score-' + m.id} />
                         ) : memberScoresLoading ? (
@@ -1141,29 +1085,20 @@ export function HostGroupsDeckD3({ useWebRoutes = false }: { useWebRoutes?: bool
                     );
                   })}
                 </View>
-              </ScrollView>
+
+            </View>
+            {matchedEntries.some((m) => m.group.id === viewGroup.id) ? (
+              <Pressable accessibilityRole="button" style={st.outlineBtnFull} onPress={() => { const id = viewGroup.id; setViewGroup(null); openMessages(id); }}>
+                <Text style={deckPanelStyles.text}>Message group</Text>
+              </Pressable>
             ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
-    
-      <SuperMessageComposerModal
-        visible={Boolean(superGroupTarget)}
-        onClose={() => setSuperGroupTarget(null)}
-        recipientGroupId={superGroupTarget?.id ?? null}
-        recipientName={superGroupTarget?.name ?? ''}
-        isHostSender
-        hostListings={activeListings.map((l: any) => ({ id: l.id, title: l.title, rent: l.rent, neighborhood: l.neighborhood, photo: l.photo }))}
-        initialListingId={scopeListingId === 'all' ? null : scopeListingId}
-        chargingEnabled={monFlags.superMessageChargingEnabled}
-        onSent={(res) => {
-          if (!superGroupTarget) return;
-          if (res.delivered) {
-            setSentSuperGroupIds((prev) => { const n = new Set(prev); n.add(superGroupTarget.id); return n; });
-            handlePassTap(superGroupTarget);
-          }
-        }}
-      />
+          </>
+        ) : null}
+      </DeckProfilePanel>
+
+      {!viewGroup ? groupComposer : null}
+      <DeckShortlistUI state={groupShortlist} entries={groupShortlistEntries} desktop={isDesktop} testIDPrefix="host-groups"
+        empty="Save groups you want to come back to. Tap the bookmark on any card." />
     </View>
   );
 }

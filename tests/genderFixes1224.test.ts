@@ -145,7 +145,14 @@ describe('live-in host gender gate', () => {
   it("D3 host deck only displays server-gated gender and never filters or scores it", () => {
     const file = (f: string) => d3Fs.readFileSync(d3Path.join(__dirname, '..', f), 'utf8');
     expect(file('screens/web/host/WebHostBrowseRentersScreen.tsx')).toContain('<HostRoommatesDeckD3');
-    expect(file('components/host/HostGroupsDeckD3.tsx').replace(/import \{ HostRenterGender(, HostGroupGenderList)? \} from '[^']+';/, '').replace(/<HostRenterGender renterId=\{[^}]+\} \/>/g, '').replace(/<HostGroupGenderList members=\{[^}]+\} \/>/g, '').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')).not.toMatch(/gender/i);
+    const groups = file('components/host/HostGroupsDeckD3.tsx');
+    const gated = groups.match(/<HostGroupGenderList\b[^>]*\/>/g) ?? [];
+    expect(gated.length).toBeGreaterThan(0);
+    for (const tag of gated) expect(tag).toContain('liveInGate');
+    expect(groups.replace(/<HostGroupGenderList\b[^>]*\/>/g, '')
+      .replace(/import \{ HostGroupGenderList \} from '[^']+';/, '')
+      .replace(/\bgenderListing(?:For)?\b/g, '').replace(/\bgender=/g, '')
+      .split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')).not.toMatch(/gender/i);
     expect(file('components/host/HostRoommatesDeckD3.tsx')).not.toMatch(/users\.gender|u\.gender|genderDisplayLabel/);
   });
 });
@@ -161,7 +168,10 @@ describe('(d) host screens never query or show age / occupation / gender by defa
     const src = noComments(read('components/host/HostRoommatesDeckD3.tsx'));
     expect(src).toContain('.select(HOST_DECK_SELECT)');
     expect(src).toContain('buildHostSafeRenterCard(r)');
-    expect(src).not.toMatch(/\b(age|birthday|occupation|zodiac_sign|gender)\b/);
+    const genderTags = src.match(/<HostRenterGender\b[\s\S]*?\/>/g) ?? [];
+    expect(genderTags.length).toBeGreaterThan(0);
+    for (const tag of genderTags) expect(tag).toContain('liveInGate');
+    expect(src.replace(/<HostRenterGender\b[\s\S]*?\/>/g, '').replace(/\bgender=/g, '')).not.toMatch(/\b(age|birthday|occupation|zodiac_sign|gender)\b/);
     expect(src).not.toMatch(/\bu\.(gender|age|occupation|what_i_do|zodiac_sign)\b/);
     expect(src).not.toMatch(/\b(r|selected)\.(age|occupation)\b/);
     expect(src).not.toContain('genderDisplayLabel');

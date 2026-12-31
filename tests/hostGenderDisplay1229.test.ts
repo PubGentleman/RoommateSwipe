@@ -5,7 +5,8 @@ import path from 'node:path';
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
-vi.mock('react-native', () => ({ Text: 'Text' }));
+vi.mock('react-native', () => ({ Text: 'Text', View: 'View', Platform: { OS: 'web' } }));
+vi.mock('@expo/vector-icons', () => ({ Feather: 'Feather' }));
 
 import { hostRenterGenderText } from '../components/HostRenterGender';
 import { selectSingleGenderPrefChip, decodeGenderPrefToChips } from '../constants/sharedLivingGenderPref';
