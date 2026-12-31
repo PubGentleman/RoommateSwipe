@@ -13,6 +13,8 @@ import {
   type Announcement, type AnnouncementAudience, type AnnouncementChannel, type ChannelStats,
 } from '../../services/announcementService';
 import EmailHtmlFrame from './EmailHtmlFrame';
+import AnnouncementBody from '../announcements/AnnouncementBody';
+import { announcementPlainText } from '../../supabase/functions/_shared/announcementMarkdown.ts';
 import { buildEmail, type Announcement as SenderAnnouncement } from '../../supabase/functions/_shared/announcementSender';
 import { ANNOUNCEMENT_STRINGS as S, ANNOUNCEMENT_LIMITS as L, tooLongText } from '../../constants/announcementStrings';
 
@@ -426,7 +428,7 @@ export function InAppPreview({ d }: { d: { title: string; body: string; ctaLabel
       </View>
       {d.imageUrl ? <View style={st.cardImage}><Feather name="image" size={24} color={C.sub} /></View> : null}
       <Text style={st.cardTitle}>{d.title}</Text>
-      <Text style={st.cardBody}>{d.body}</Text>
+      <AnnouncementBody body={d.body} style={st.cardBody} interactive={false} />
       {d.ctaLabel ? <View style={st.cardCta}><Text style={st.cardCtaText}>{d.ctaLabel}</Text></View> : null}
     </View>
   );
@@ -441,7 +443,7 @@ function PushPreview({ d, os }: { d: Draft; os: 'ios' | 'android' }) {
         <View style={{ flex: 1 }}>
           <View style={st.rowBetween}><Text style={st.pushApp}>RHOME</Text><Text style={st.pushTime}>now</Text></View>
           <Text style={st.pushTitle} numberOfLines={2}>{d.title}</Text>
-          <Text style={st.pushBody} numberOfLines={4}>{d.body}</Text>
+          <Text style={st.pushBody} numberOfLines={4}>{announcementPlainText(d.body)}</Text>
         </View>
       </View>
     </View>
@@ -671,7 +673,7 @@ function Detail({ id, onBack, onEdit }: { id: string; onBack: () => void; onEdit
       </Card>
       <Card style={{ gap: 8 }}>
         <Text style={st.h2}>{S.messageLabel}</Text>
-        <Body>{a.body_markdown}</Body>
+        <AnnouncementBody body={a.body_markdown} style={st.body} interactive={false} />
         {a.cta_label ? <Sub>{S.buttonPrefix} {a.cta_label}{a.cta_url ? ' · ' + a.cta_url : ''}</Sub> : null}
       </Card>
     </View>

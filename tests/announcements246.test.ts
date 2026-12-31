@@ -190,12 +190,26 @@ describe('CTO-246 announcement sender', () => {
     w.add('p3', 'p3@example.com');
     w.tokens.push({ user_id: 'p3', token: 'ExponentPushToken[z]' });
     w.tokens.push({ user_id: 'p1', token: 'ExponentPushToken[x]' });
+    w.a.body_markdown = 'Hello **all**';
     const f = vi.fn(async (_u: string, init: any) => ({ ok: true, status: 200, json: async () => ({ data: JSON.parse(init.body).map(() => ({ status: 'ok', id: 'tk' })) }), text: async () => '' }));
     await processAnnouncement('a1', { store: w.store, env: {}, fetch: f as any });
     expect((f.mock.calls[0] as any)[0]).toBe('https://exp.host/--/api/v2/push/send');
+    const firstPush = JSON.parse((f.mock.calls[0] as any)[1].body);
+    expect((Array.isArray(firstPush) ? firstPush[0] : firstPush).body).toBe('Hello all');
     expect(w.rows.find((r) => r.user_id === 'p1')!.status).toBe('sent');
     expect(w.rows.find((r) => r.user_id === 'p2')!.skip_reason).toBe('no_tokens');
     expect(w.rows.find((r) => r.user_id === 'p3')!.skip_reason).toBe('no_push_consent');
+  });
+
+  it('push sends plain text with all markdown stripped', async () => {
+    const w = makeWorld({ channels: ['push'] });
+    w.a.body_markdown = ['# Update', 'Testing on **rhomeapp.io** with *care*.', '[Open](https://rhomeapp.io/discover) ~~old~~'].join(String.fromCharCode(10));
+    w.add('p1', 'p1@example.com', {}, { push_marketing: true });
+    w.tokens.push({ user_id: 'p1', token: 'ExponentPushToken[x]' });
+    const f = vi.fn(async (_u: string, init: any) => ({ ok: true, status: 200, json: async () => ({ data: JSON.parse(init.body).map(() => ({ status: 'ok', id: 'tk' })) }), text: async () => '' }));
+    await processAnnouncement('a1', { store: w.store, env: {}, fetch: f as any });
+    const payload = JSON.parse((f.mock.calls[0] as any)[1].body);
+    expect((Array.isArray(payload) ? payload[0] : payload).body).toBe(['Update', 'Testing on rhomeapp.io with care.', 'Open old'].join(String.fromCharCode(10)));
   });
 
   it('SMS is disabled by default and never calls Twilio', async () => {
