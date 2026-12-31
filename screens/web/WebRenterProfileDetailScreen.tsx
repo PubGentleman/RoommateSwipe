@@ -162,7 +162,7 @@ export default function WebRenterProfileDetailScreen() {
       } catch { /* dismissed */ }
     };
     const panel = (
-      <View style={[rp.panel, desktop && rp.panelDesktop]} testID="host-renter-profile">
+      <View style={desktop ? rp.panelDesktop : rp.panel} testID="host-renter-profile">
         <View style={rp.bar}>
           <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={rp.iconBtn}>
             <Feather name="arrow-left" size={22} color={B6.ink} />
@@ -358,10 +358,10 @@ function HostProfileMatch({ listingId, renterId }: { listingId: string | null; r
 const rp = StyleSheet.create({
   stage: { flex: 1, backgroundColor: B6.canvas },
   stageDesktop: { flexDirection: 'row', justifyContent: 'flex-end' },
-  context: { flex: 1, padding: 24 },
+  context: { flex: 1, minWidth: 0, padding: 24 },
   contextTitle: { ...B6_DISPLAY, fontSize: 18, fontWeight: '700', color: B6.ink },
   panel: { flex: 1, backgroundColor: B6.canvas },
-  panelDesktop: { flex: 0, width: 480, backgroundColor: B6.card, borderLeftWidth: 1, borderLeftColor: B6.line },
+  panelDesktop: { flexGrow: 0, flexShrink: 0, flexBasis: 480, width: 480, maxWidth: '100%', backgroundColor: B6.card, borderLeftWidth: 1, borderLeftColor: B6.line },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 8, backgroundColor: B6.card, borderBottomWidth: 1, borderBottomColor: B6.line },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   barTitle: { ...B6_DISPLAY, flex: 1, fontSize: 18, fontWeight: '700', color: B6.ink },
