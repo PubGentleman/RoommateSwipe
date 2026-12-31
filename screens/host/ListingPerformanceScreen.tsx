@@ -85,6 +85,12 @@ export const ListingPerformanceScreen = () => {
     return Math.max(0, Math.min(100, 100 - (data.avgResponseTimeHours / 24) * 100));
   }, [data?.avgResponseTimeHours]);
 
+  const displayedDays = data?.windowDays ?? period;
+  const periodLabel = (name: string, original: string) =>
+    displayedDays < period
+      ? name + ' in the last ' + displayedDays + (displayedDays === 1 ? ' day' : ' days')
+      : original;
+
   return (
     <View style={styles.container}>
       <AppHeader
@@ -138,10 +144,10 @@ export const ListingPerformanceScreen = () => {
         ) : data ? (
           <>
             <View style={styles.statsGrid}>
-              <StatCard label="Views" value={data.totalViews} icon="eye" color={BLUE} />
-              <StatCard label="Unique" value={data.uniqueViews} icon="users" color={palette.amber} />
-              <StatCard label="Saves" value={data.totalSaves} icon="heart" color={ACCENT} />
-              <StatCard label="Inquiries" value={data.totalInquiries} icon="message-circle" color={GREEN} />
+              <StatCard label={periodLabel('Views', 'Views')} value={data.totalViews} icon="eye" color={BLUE} />
+              <StatCard label={periodLabel('Unique viewers', 'Unique')} value={data.uniqueViews} icon="users" color={palette.amber} />
+              <StatCard label={periodLabel('Saves', 'Saves')} value={data.totalSaves} icon="heart" color={ACCENT} />
+              <StatCard label={periodLabel('Inquiries', 'Inquiries')} value={data.totalInquiries} icon="message-circle" color={GREEN} />
             </View>
 
             {canSeeCharts ? (

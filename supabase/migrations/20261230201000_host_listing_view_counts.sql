@@ -9,10 +9,40 @@
 -- through this SECURITY DEFINER function. It returns only listings the caller owns
 -- (host_id or assigned_agent_id) and only aggregate counts.
 --
--- p_days NULL = all time. Otherwise the window is the last p_days New York calendar days
--- including today (day >= today - (p_days - 1)), exactly as get_host_analytics does, except
--- that it is not capped by analytics plan tier: these are the host's own headline counts,
--- which Dashboard and My Listings already show to every host.
+-- p_days NULL = all time, available to every host; daily and window_days are NULL.
+-- Otherwise the window is the last p_days New York calendar days including today
+-- (day >= today - (p_days - 1)), capped by the caller's plan with the same helper as
+-- get_host_analytics. window_days is the window actually used.
+
+BEGIN;
+
+-- The original plan rule moves here unchanged, so Analytics and listing view counts share it.
+CREATE OR REPLACE FUNCTION private.host_analytics_window(p_tier text, p_days integer)
+ RETURNS TABLE(max_days integer, days integer)
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  SELECT limits.max_days, least(greatest(coalesce(p_days, 7), 1), limits.max_days)
+    FROM (SELECT CASE WHEN p_tier = 'free' THEN 7 ELSE 90 END AS max_days) limits;
+$function$;
+
+REVOKE ALL ON FUNCTION private.host_analytics_window(text, integer) FROM PUBLIC, anon, authenticated;
+
+DO $patch$
+DECLARE
+  v_def text := pg_get_functiondef('private.host_analytics_payload(uuid, integer)'::regprocedure);
+  v_old text := $old$v_max := case when v_tier = 'free' then 7 else 90 end;
+  v_days := least(greatest(coalesce(p_days, 7), 1), v_max);$old$;
+  v_new text := $new$select w.max_days, w.days into v_max, v_days from private.host_analytics_window(v_tier, p_days) w;$new$;
+BEGIN
+  IF strpos(v_def, v_old) > 0 THEN
+    EXECUTE replace(v_def, v_old, v_new);
+  ELSIF strpos(v_def, v_new) = 0 THEN
+    RAISE EXCEPTION 'private.host_analytics_payload has an unexpected window definition';
+  END IF;
+END
+$patch$;
 
 CREATE OR REPLACE FUNCTION public.get_host_listing_view_counts(p_listing_ids uuid[] DEFAULT NULL, p_days integer DEFAULT NULL)
  RETURNS TABLE(
@@ -21,7 +51,8 @@ CREATE OR REPLACE FUNCTION public.get_host_listing_view_counts(p_listing_ids uui
    unique_viewers bigint,
    saves bigint,
    inquiries bigint,
-   daily jsonb
+   daily jsonb,
+   window_days integer
  )
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -32,6 +63,7 @@ DECLARE
   v_days integer;
   v_today date := (now() AT TIME ZONE 'America/New_York')::date;
   v_from date;
+  v_tier text;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Please sign in.' USING errcode = '42501';
@@ -42,7 +74,15 @@ BEGIN
   IF p_days IS NULL THEN
     v_from := NULL;
   ELSE
-    v_days := least(greatest(p_days, 1), 3650);
+    v_tier := private.host_analytics_tier(v_uid);
+    -- get_host_analytics gives no windowed analytics to callers without an analytics tier.
+    IF v_tier IS NULL THEN
+      RETURN;
+    END IF;
+    SELECT w.days INTO v_days FROM private.host_analytics_window(v_tier, p_days) w;
+    IF v_days IS NULL THEN
+      RAISE EXCEPTION 'Analytics window is unavailable';
+    END IF;
     v_from := v_today - (v_days - 1);
   END IF;
 
@@ -64,7 +104,8 @@ BEGIN
                     'inquiries', (SELECT count(*) FROM public.listing_analytics_events e WHERE e.listing_id = l.id AND e.event_type = 'inquiry' AND e.day = d.day))
                   ORDER BY d.day)
              FROM (SELECT generate_series(v_from, v_today, interval '1 day')::date AS day) d
-         ) END
+         ) END,
+         v_days
     FROM public.listings l
    WHERE (l.host_id = v_uid OR l.assigned_agent_id = v_uid)
      AND (p_listing_ids IS NULL OR l.id = ANY (p_listing_ids));
@@ -73,3 +114,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.get_host_listing_view_counts(uuid[], integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_host_listing_view_counts(uuid[], integer) TO authenticated;
+
+COMMIT;

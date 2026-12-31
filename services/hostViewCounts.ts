@@ -20,6 +20,8 @@ export interface HostListingViewCounts {
   saves: number;
   inquiries: number;
   daily: { day: string; views: number; saves: number; inquiries: number }[] | null;
+  /** Window the server actually used, after applying the caller's plan. Null for all time. */
+  windowDays?: number | null;
 }
 
 export const HOST_VIEW_COUNTS_MAX_IDS = 200;
@@ -68,6 +70,9 @@ export async function fetchHostListingViewCounts(
           uniqueViewers: Number(r.unique_viewers) || 0,
           saves: Number(r.saves) || 0,
           inquiries: Number(r.inquiries) || 0,
+          windowDays: r.window_days != null && Number.isFinite(Number(r.window_days)) && Number(r.window_days) > 0
+            ? Number(r.window_days)
+            : days != null && Array.isArray(r.daily) && r.daily.length > 0 ? r.daily.length : null,
           daily: Array.isArray(r.daily)
             ? r.daily.map((d: any) => ({
                 day: String(d.day),

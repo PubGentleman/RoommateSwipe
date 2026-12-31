@@ -3,6 +3,8 @@ import { fetchHostListingViewCounts } from './hostViewCounts';
 
 export interface ListingPerformanceData {
   listingId: string;
+  /** Actual number of days returned by the server. */
+  windowDays?: number | null;
   totalViews: number;
   uniqueViews: number;
   totalSaves: number;
@@ -63,12 +65,19 @@ export async function getListingPerformance(
   if (shared) {
     const row = shared.get(listingId);
     const daily = row?.daily ?? [];
+    const windowDays = row?.windowDays ?? null;
+    let responseSince = sinceISO;
+    if (windowDays != null && windowDays < days) {
+      const actualSince = new Date();
+      actualSince.setDate(actualSince.getDate() - windowDays);
+      responseSince = actualSince.toISOString();
+    }
     const { data: cards } = await supabase
       .from('interest_cards')
       .select('created_at, responded_at')
       .eq('listing_id', listingId)
       .not('responded_at', 'is', null)
-      .gte('created_at', sinceISO);
+      .gte('created_at', responseSince);
     let avgResponseTimeHours: number | null = null;
     if (cards && cards.length > 0) {
       const totalMs = cards.reduce((sum, c) => {
@@ -78,6 +87,7 @@ export async function getListingPerformance(
     }
     return {
       listingId,
+      windowDays,
       totalViews: row?.views ?? 0,
       uniqueViews: row?.uniqueViewers ?? 0,
       totalSaves: row?.saves ?? 0,

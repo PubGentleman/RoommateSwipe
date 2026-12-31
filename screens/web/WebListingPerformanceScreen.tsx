@@ -105,6 +105,10 @@ export default function WebListingPerformanceScreen() {
 
   const back = () => { try { if (navigation.canGoBack?.()) navigation.goBack(); else navigation.navigate('WebMyListings' as any); } catch { /* no-op */ } };
 
+  const displayedDays = perf?.windowDays ?? PERIOD_DAYS[period];
+  const periodCapped = displayedDays < PERIOD_DAYS[period];
+  const periodLabel = (name: string, original: string) =>
+    periodCapped ? name + ' in the last ' + displayedDays + (displayedDays === 1 ? ' day' : ' days') : original;
   const viewSplit = perf ? splitHalves(perf.viewsByDay) : null;
   const inquirySplit = perf ? splitHalves(perf.inquiriesByDay) : null;
   const saveSplit = perf ? splitHalves(perf.savesByDay) : null;
@@ -200,10 +204,10 @@ export default function WebListingPerformanceScreen() {
         ) : perf ? (
           <>
             <View style={s.statsGrid}>
-              <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label="Views in this period" trend={viewTrend} days={PERIOD_DAYS[period]} />
-              <StatCard iconColor={PI_ACCENT} value={perf.uniqueViews.toLocaleString()} label="Unique viewers in this period" trend={null} days={PERIOD_DAYS[period]} />
-              <StatCard iconColor={AMBER} value={perf.totalSaves.toLocaleString()} label="Saves" trend={saveTrend} days={PERIOD_DAYS[period]} />
-              <StatCard iconColor={GREEN} value={perf.totalInquiries.toLocaleString()} label="Inquiries" trend={inquiryTrend} days={PERIOD_DAYS[period]} />
+              <StatCard iconColor={BLUE} value={perf.totalViews.toLocaleString()} label={periodLabel('Views', 'Views in this period')} trend={viewTrend} days={displayedDays} />
+              <StatCard iconColor={PI_ACCENT} value={perf.uniqueViews.toLocaleString()} label={periodLabel('Unique viewers', 'Unique viewers in this period')} trend={null} days={displayedDays} />
+              <StatCard iconColor={AMBER} value={perf.totalSaves.toLocaleString()} label={periodLabel('Saves', 'Saves')} trend={saveTrend} days={displayedDays} />
+              <StatCard iconColor={GREEN} value={perf.totalInquiries.toLocaleString()} label={periodLabel('Inquiries', 'Inquiries')} trend={inquiryTrend} days={displayedDays} />
             </View>
 
             <Section iconColor={BLUE} title="Views Over Time">
