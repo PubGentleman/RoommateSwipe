@@ -1,5 +1,5 @@
 import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
-import { DeckPageHeader } from '../../components/deck/DeckHeader';
+import { DeckPageHeader, RenterGroupsCompactHeader, RenterGroupsFilterSheet } from '../../components/deck/DeckHeader';
 import { supabase } from '../../lib/supabase';
 import { BoostedBadge } from '../../components/boost/BoostKit';
 import { isWholeOrGroupRenterProfile } from '../../utils/wholeApartment';
@@ -527,7 +527,10 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
   };
 
   // Roommate card swipe deck (Dec 27): Swipe view by default, List keeps the full grid.
-  const [viewMode, setViewMode] = useState<SwipeViewMode>('swipe');
+  const [storedViewMode, setViewMode] = useState<SwipeViewMode>('swipe');
+  // List view is retained for desktop and is on hold on mobile.
+  const mobileDeckLayout = Platform.OS !== 'web' || width < 1024;
+  const viewMode: SwipeViewMode = mobileDeckLayout ? 'swipe' : storedViewMode;
   const [swipeDoneIds, setSwipeDoneIds] = useState<Set<string>>(new Set());
   // Undo in Swipe view: the restored card is pinned to the front of the deck until the next swipe.
   const [swipeUndoFrontId, setSwipeUndoFrontId] = useState<string | null>(null);
@@ -1078,6 +1081,99 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           </View>
         ) : null}
 
+{mobileDeckLayout ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+            <RenterGroupsCompactHeader
+              roommates
+              activeFilterCount={advancedActiveCount + (search.trim() ? 1 : 0)}
+              onOpenFilters={() => setShowAdvanced(true)}
+              onOpenShortlist={() => renterShortlist.setOpen(true)}
+              shortlistCount={renterShortlist.ids.size}
+            />
+            <RenterGroupsFilterSheet roommates visible={showAdvanced} onClose={() => setShowAdvanced(false)} onReset={clearFilters}>
+              <View style={[s.search, s.searchNarrow]}>
+              <Feather name="search" size={14} color={C.ink3} />
+              <TextInput
+                accessibilityLabel="Search roommates"
+                testID="renter-roommates-filter-search"
+                value={search}
+                onChangeText={onSearchChange}
+                placeholder="Search by name, neighborhood, or city..."
+                placeholderTextColor={C.ink3}
+                style={s.searchInput as any}
+              />
+            </View>
+              <View style={{ gap: 12 }}>
+              <View style={{ marginBottom: 12 }}>
+                <RenterGenderPrefControl
+                  value={genderPref}
+                  onChange={handleGenderPrefChange}
+                  userId={user?.id}
+                  onSelfGenderSaved={(gender) => applyLocalProfileData({ gender })}
+                  testIDPrefix="web-roommates-gender-pref"
+                />
+              </View>
+              <View style={s.advRow}>
+                <Pressable style={s.toggleRow} testID="renter-verified-only" accessibilityRole="checkbox" aria-checked={verifiedOnly} onPress={() => { if (!verifiedFilterAllowed) { notify(VERIFIED_FILTER_ELITE_HINT); return; } if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } setVerifiedOnly((v) => !v); }}>
+                  <View style={[s.checkbox, verifiedOnly && s.checkboxOn]}>
+                    {verifiedOnly ? <Feather name="check" size={12} color="#fff" /> : null}
+                  </View>
+                  <Text style={s.toggleLabel}>ID checked only{verifiedFilterAllowed ? "" : " · Elite"}</Text>
+                </Pressable>
+                <Pressable style={s.toggleRow} onPress={() => setWithPhotoOnly((v) => !v)}>
+                  <View style={[s.checkbox, withPhotoOnly && s.checkboxOn]}>
+                    {withPhotoOnly ? <Feather name="check" size={12} color="#fff" /> : null}
+                  </View>
+                  <Text style={s.toggleLabel}>With photo</Text>
+                </Pressable>
+              </View>
+              {RENTER_PAYWALL_ENABLED ? (
+                <View testID="web-advanced-elite-filters">
+                  {([
+                    { title: 'Pets', options: PET_FILTER_OPTIONS, value: petFilters as string[], set: (k: string) => setPetFilters((v) => toggleAdvanced(v, k as PetFilterKey)) },
+                    { title: 'Schedule', options: SCHEDULE_FILTER_OPTIONS, value: scheduleFilters as string[], set: (k: string) => setScheduleFilters((v) => toggleAdvanced(v, k as ScheduleFilterKey)) },
+                  ]).map((row) => (
+                    <View key={row.title} style={[s.advRow, { marginTop: 10 }]}>
+                      <Text style={[s.toggleLabel, { minWidth: 70 }]}>{row.title}{renterAccess.eliteLocked('advanced_filters') ? ' (Elite)' : ''}</Text>
+                      {row.options.map((o) => (
+                        <FilterChip
+                          key={o.key}
+                          label={o.label}
+                          icon={renterAccess.eliteLocked('advanced_filters') ? 'lock' : undefined}
+                          active={row.value.includes(o.key)}
+                          onPress={() => { if (renterAccess.eliteLocked('advanced_filters')) { requestRenterPaywall('advanced_filters'); return; } row.set(o.key); }}
+                        />
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              <View style={s.advRow}>
+                {/* Age min/max hard filter removed: the optional age range is a soft, mutual
+                    boost set in Profile → Matching extras, and never hides anyone. */}
+                <View style={[s.advField, { flex: 2 }]}>
+                  <BudgetRangeSlider
+                    hideMin
+                    showDisplay={false}
+                    minValue={0}
+                    maxValue={budgetCap.trim() ? (parseInt(budgetCap, 10) || BUDGET_NO_LIMIT) : BUDGET_NO_LIMIT}
+                    onMaxChange={(v) => setBudgetCap(v >= BUDGET_NO_LIMIT ? '' : String(v))}
+                  />
+                </View>
+                <View style={{ flex: 1 }} />
+                <Pressable
+                  onPress={() => { setVerifiedOnly(false); setWithPhotoOnly(false); setBudgetCap(''); setPetFilters([]); setScheduleFilters([]); }}
+                  style={s.advReset}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reset filters"
+                >
+                  <Text style={{ color: C.primaryText, fontSize: MIN_TEXT, fontWeight: '600' }}>Reset</Text>
+                </Pressable>
+              </View>
+              </View>
+            </RenterGroupsFilterSheet>
+          </View>
+        ) : <>
                 {/* Filter bar */}
         <View style={[s.filterBarOuter, (width < 1024 && viewMode === 'swipe') && { paddingVertical: 6, paddingHorizontal: 16 }]}>
           <View style={[s.filterBar, width < 720 ? s.filterBarNarrow : null, (width < 1024 && viewMode === 'swipe') && { gap: 6 }]}>
@@ -1208,6 +1304,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
           ) : null}
         </View>
 
+        </>}
+
         <View style={{ maxWidth: 1200, alignSelf: 'center', width: '100%' as any, paddingHorizontal: (width < 1024 && viewMode === 'swipe') ? 16 : 24, paddingTop: (width < 1024 && viewMode === 'swipe') ? 4 : viewMode === 'swipe' ? 10 : 24 }}>
           {/* Results info */}
           <RenterSwipeCounter />
@@ -1251,6 +1349,7 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
             </View>
           ) : null}
 
+          {!mobileDeckLayout ? <>
           <View style={(width < 1024 && viewMode === 'swipe') ? { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 } : undefined}>{cards.length > 0 && viewMode === 'swipe' && width < 1024 ? (
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginHorizontal: 0, marginBottom: 0 }}>
               <DeckShortlistButton count={renterShortlist.ids.size} onPress={() => renterShortlist.setOpen(true)} testID="renter-roommates-shortlist-chip" />
@@ -1278,6 +1377,8 @@ export default function WebRoommatesScreen({ embedded = false }: { embedded?: bo
               })}
             </View>
           ) : null}</View>
+
+          </> : null}
 
           {cards.length === 0 ? (
             <EmptyDeckState

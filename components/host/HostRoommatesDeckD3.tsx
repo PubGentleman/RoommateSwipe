@@ -1164,13 +1164,14 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         isDesktop={isDesktop}
         shortlistCount={shortlisted.size}
         onOpenShortlist={() => { setShortlistToastVisible(false); setShortlistOpen(true); }}
-        activeFilterCount={activeFilterCount}
+        activeFilterCount={activeFilterCount + (!isDesktop && filters.search.trim() ? 1 : 0)}
         onOpenFilters={() => setFilterModalOpen(true)}
         pickerTestID="host-roommates-listing-selector"
         shortlistTestID="host-shortlist-chip"
         filterTestID="host-roommates-filter-btn"
       />
 
+      {isDesktop ? <>
       <View style={[st.parityTools, !isDesktop && { flexWrap: 'nowrap', marginBottom: height <= 600 ? 4 : 8 }]} testID="host-roommates-parity-tools">
         <View style={[st.searchBox, !isDesktop && { minWidth: 0, flexBasis: 0 }, !isDesktop && height <= 600 && { minHeight: 36 }]}>
           <Feather name="search" size={16} color={HOST_D3.secondary} />
@@ -1205,6 +1206,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           <Text style={[st.parityChipText, filters.verifiedOnly && st.parityChipTextOn]}>ID checked only</Text>
         </Pressable></>) : null}
       </View>
+      </> : null}
       {deckNotice && !profileCard ? <DeckToastMessage message={deckNotice} testID="host-roommates-notice" /> : null}
       {piActive ? <Text style={st.deckNotice}>Pi suggestions first, all renters shown</Text> : null}
 
@@ -1675,6 +1677,20 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
         <Pressable style={st.modalBackdrop} onPress={() => setFilterModalOpen(false)}>
           <Pressable style={st.modalSheet} onPress={() => undefined}>
             <Text style={st.modalTitle}>Filter renters</Text>
+            {!isDesktop ? (
+              <View style={[st.searchBox, { flexGrow: 0, flexBasis: 'auto', marginBottom: 14 }]}>
+                <Feather name="search" size={16} color={HOST_D3.secondary} />
+                <TextInput
+                  value={filters.search}
+                  onChangeText={(t) => setFilters((f) => ({ ...f, search: t }))}
+                  placeholder="Search renters"
+                  placeholderTextColor={HOST_D3.secondary}
+                  accessibilityLabel="Search renters"
+                  testID="host-roommates-search"
+                  style={[st.searchInput, Platform.OS === 'web' && { fontSize: 16 }]}
+                />
+              </View>
+            ) : null}
             {!isDesktop && HOST_PI_RANKING_ENABLED ? <View style={{ flexDirection: 'row', marginBottom: 12 }}>
           <Pressable
             onPress={() => void togglePi()}
