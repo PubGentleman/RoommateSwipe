@@ -22,6 +22,7 @@ interface AppHeaderProps {
   onLogoPress?: () => void;
   role?: 'host' | 'renter';
   hideSeparator?: boolean;
+  hideTitle?: boolean;
   bottomContent?: ReactNode;
 }
 
@@ -34,6 +35,7 @@ export function AppHeader({
   onLogoPress,
   role = 'host',
   hideSeparator = false,
+  hideTitle = false,
   bottomContent,
 }: AppHeaderProps) {
   const insets = useSafeAreaInsets();
@@ -95,7 +97,7 @@ export function AppHeader({
         ) : null}
 
         <View style={styles.titleWrap}>
-          {title ? <Text style={[styles.title, { color: theme.text }]} numberOfLines={1} accessibilityRole="header">{title}</Text> : null}
+          {title && !hideTitle ? <Text style={[styles.title, { color: theme.text }]} numberOfLines={1} accessibilityRole="header">{title}</Text> : null}
           {subtitle ? (
             <Text style={[styles.subtitle, { color: subtitleColor }]} numberOfLines={1}>{subtitle}</Text>
           ) : null}

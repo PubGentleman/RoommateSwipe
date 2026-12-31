@@ -1,3 +1,4 @@
+import { NativePiButton } from '../../components/NativeRenterChrome';
 import { MessagesAvatar, UnreadBadge, VerifiedIcon, FilterChips, InboxSkeletonRows, InboxEmptyCard, InboxErrorCard, M3 } from '../../components/messages/MessagesD3';
 import { useVerificationStatuses, isVerifiedStatus } from '../../components/verification/VerificationStatusBadges';
 import { chatRowTag } from '../../utils/chatRowTag';
@@ -1067,14 +1068,7 @@ export const MessagesScreen = () => {
         title="Messages"
         role={isHostMode ? 'host' : 'renter'}
         hideSeparator
-        rightActions={
-          !isHostMode && isWholeRenterProfile((user as any)?.profileData) ? (
-            <HeaderIconButton
-              icon="home"
-              onPress={() => (navigation as any).navigate('MyApartments')}
-            />
-          ) : undefined
-        }
+        hideTitle
       />
 
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, backgroundColor: M3.canvas }} testID="unified-messages-controls">

@@ -119,6 +119,8 @@ function NativeRenterTopBar() {
       </Pressable>
       {isRooms ? (
         <NativeRoomsSearch />
+      ) : routeName === 'Messages' || routeName === 'MessagesList' ? (
+        <View style={{ flex: 1 }} />
       ) : (
         <View style={ns.titleWrap}>
           <Text style={[ns.title, { color: isDark ? theme.text : '#111111' }]} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">

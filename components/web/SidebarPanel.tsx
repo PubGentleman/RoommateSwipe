@@ -757,6 +757,8 @@ function MobileDiscoverTopBar({ activeKey, onLogoPress }: { activeKey: string; o
             style={ss.discoverSearchInput as any}
           />
         </View>
+      ) : key === 'WebMessages' ? (
+        <View style={{ flex: 1 }} />
       ) : (
         <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
           <Text style={{ fontSize: 17, fontWeight: '800', color: '#111111' }} numberOfLines={1} accessibilityRole="header" testID="top-bar-screen-title">{title}</Text>
