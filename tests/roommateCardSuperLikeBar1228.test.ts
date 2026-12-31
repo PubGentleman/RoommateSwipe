@@ -28,12 +28,11 @@ describe('CTO-209 roommate card polish: 4-button Super Like bar', () => {
     expect(web).toContain("onSuperLike={monFlags.superMessageEnabled ? (c) => { if (!guardProfileGate('super_interest')) return; void onSuperLike(c); } : undefined}");
   });
 
-  it('web swipe cards drop the duplicate Pass / Interested footer, List view keeps it', () => {
+  it('web Roommates renders only shared deck cards without a duplicate Pass / Interested footer', () => {
     const web = read('screens/web/WebRoommatesScreen.tsx');
-    expect(web).toContain("renderCard={(c) => renderRoommateCard(c, '100%', true)}");
-    expect(web).toContain('{inSwipeDeck ? null : (');
-    expect(web).toContain('>Pass<');
-    expect(web).toContain('Interested ✓');
+    expect(web).toContain('renderCard={(c) => renderRoommateCard(c)}');
+    expect(web).toContain('<SharedRoommateCard');
+    expect(web).not.toContain('Interested ✓');
   });
 
   it('native iOS / Android Roommates has one 4-button bar (Undo, Pass, Super Like, Connect) and no Save button', () => {
@@ -90,24 +89,30 @@ describe('CTO-209 roommate card polish: human-friendly labels', () => {
     expect(native).toContain('cleanlinessWord(pd.cleanliness');
   });
 
-  it('drops "Looking for: roommate" when the ROOMMATE badge is on the photo, and the repeated neighborhood line', () => {
+  it('drops redundant looking-for text, and the shared card does not repeat the neighborhood line', () => {
     expect(isRedundantLookingFor('roommate')).toBe(true);
     expect(isRedundantLookingFor('Roommates')).toBe(true);
     expect(isRedundantLookingFor('a roommate')).toBe(true);
     expect(isRedundantLookingFor('Someone tidy who cooks')).toBe(false);
     const web = read('screens/web/WebRoommatesScreen.tsx');
-    expect(web).toContain('!isRedundantLookingFor(c.lookingFor)');
-    expect(web).toContain('<ListingTypeTag label="ROOMMATE" variant="photoDark" />');
+    expect(web).toContain('<SharedRoommateCard');
+    expect(web).toContain('location={c.neighborhood}');
     expect(web).not.toContain('s.cardHoodLine} numberOfLines');
+    expect(web).not.toContain('c.lookingFor');
   });
 
-  it('keeps the match % pill inside the photo container, bottom-left', () => {
+  it('keeps the match % pill inside the shared card photo container', () => {
     const web = read('screens/web/WebRoommatesScreen.tsx');
-    const pill = web.indexOf("testID={'roommate-match-' + c.id}");
-    const close = web.indexOf('</CardPhotoCarousel>', pill);
-    expect(pill).toBeGreaterThan(-1);
-    expect(close).toBeGreaterThan(pill);
-    expect(web).toMatch(/cardPhotoMatch: \{ position: 'absolute' as any, left: 12, bottom: 12/);
+    expect(web).toContain('match={c.match > 0 && c.matchKnown ? c.match : null}');
+    const shared = read('components/deck/UnifiedCards.tsx');
+    const card = shared.slice(shared.indexOf('export function RoommateCard('), shared.indexOf('export function GroupCard('));
+    const photo = card.indexOf("testID={p.testID + '-photo'}");
+    const pill = card.indexOf('<Top match={p.match} matchLabel={p.matchLabel} idChecked={p.idChecked} />');
+    expect(photo).toBeGreaterThan(-1);
+    expect(pill).toBeGreaterThan(photo);
+    const details = card.indexOf('<CardDetails', photo);
+    expect(card.slice(photo, details)).toContain('<Top match={p.match} matchLabel={p.matchLabel} idChecked={p.idChecked} />');
+    expect(shared).toContain("Math.round(Number(match)) + '% match'");
   });
 
   it('standing rules stay intact', () => {
