@@ -112,18 +112,47 @@ try:
     gid = db(f"select id from user_plan_grants where user_id='{r1}' and plan='elite'")
     red = j(sql(f"select public.admin_offer_link_redemptions('{e['id']}')", user=admin))["redemptions"][0]
     check("redemptions include grant_id", red["grant_id"], gid)
-    check("revoke", j(sql(f"select public.admin_revoke_plan_grant('{gid}', 'test')", user=admin))["status"], "revoked")
-    check("revoke idempotent", j(sql(f"select public.admin_revoke_plan_grant('{gid}')", user=admin))["status"], "already_revoked")
+    for bad in [None, "NULL", "''", "'test'", "'Fraud'", "' fraud'"]:
+        arg = "" if bad is None else ", " + bad
+        err = sql(f"select public.admin_revoke_plan_grant('{gid}'{arg})", user=admin, error=True)
+        check(f"revoke rejects reason {bad}", "a valid revocation reason is required" in err, True)
+    check("invalid revoke changes nothing", db(f"select revoked_at is null and revoked_by is null and revoke_reason is null and revoke_note is null from user_plan_grants where id='{gid}'"), "t")
+    check("invalid revoke sends no notification", db(f"select count(*) from notifications where data->>'grant_id'='{gid}'"), "0")
+    check("long revoke note rejected", "too long" in sql(f"select public.admin_revoke_plan_grant('{gid}', 'other', repeat('x', 501))", user=admin, error=True), True)
+    check("revoke", j(sql(f"select public.admin_revoke_plan_grant('{gid}', 'other', '  duplicate link  ')", user=admin))["status"], "revoked")
+    check("revoke stores reason, note, admin and time", db(f"select revoke_reason||'|'||revoke_note||'|'||revoked_by||'|'||(revoked_at is not null)::text from user_plan_grants where id='{gid}'"), f"other|duplicate link|{admin}|true")
+    notice = j(db(f"select coalesce(json_agg(n), '[]'::json) from (select user_id, type, title, body, data, read from notifications where data->>'grant_id'='{gid}') n"))
+    check("revoke sends one notification", len(notice), 1)
+    check("revoke notification goes to recipient", (notice[0]["user_id"], notice[0]["type"], notice[0]["title"], notice[0]["read"]), (r1, "account_gift_revoked", "Gift removed", False))
+    check("revoke notification text", notice[0]["body"], "Your gift of Rhome Elite was removed from your account. Questions? Contact us at hello@rhomeapp.io.")
+    check("notification omits internal reason", sorted(notice[0]["data"].keys()), ["grant_id", "plan"])
+    check("revoke idempotent", j(sql(f"select public.admin_revoke_plan_grant('{gid}', 'fraud')", user=admin))["status"], "already_revoked")
+    check("repeat revoke keeps original reason", db(f"select revoke_reason from user_plan_grants where id='{gid}'"), "other")
+    check("repeat revoke sends no second notification", db(f"select count(*) from notifications where data->>'grant_id'='{gid}'"), "1")
+    check("duplicate notification index rejects", "notifications_offer_gift_revoked_key" in sql(f"insert into notifications(user_id,type,title,body,data) values ('{r1}','account_gift_revoked','Gift removed','x',jsonb_build_object('grant_id','{gid}'))", role="postgres", error=True), True)
+    check("recipient reads own grant", sql(f"select count(*) from user_plan_grants where id='{gid}'", user=r1), "1")
+    for col in ["revoke_reason", "revoke_note", "revoked_by"]:
+        check(f"recipient cannot read internal {col}", "permission denied" in sql(f"select {col} from user_plan_grants where id='{gid}'", user=r1, error=True), True)
+
+    u = user()
+    for reason in ["mistake", "misuse", "fraud", "terms_violation", "other"]:
+        link = create(admin, "plus", 1, "day", 1)
+        got = redeem(u, link["token"])
+        check(f"redeem for {reason}", got["status"], "granted")
+        rid = db(f"select g.id from user_plan_grants g join offer_link_redemptions r on r.id=g.redemption_id where r.link_id='{link['id']}'")
+        check(f"revoke accepts {reason}", j(sql(f"select public.admin_revoke_plan_grant('{rid}', '{reason}', {('NULL' if reason == 'other' else chr(39)+'ignored'+chr(39))})", user=admin))["status"], "revoked")
+        check(f"{reason} stores no note", db(f"select revoke_reason || '|' || coalesce(revoke_note, '<null>') from user_plan_grants where id='{rid}'"), reason + "|<null>")
+    check("one notification per revoked gift", db(f"select count(*) from notifications where user_id='{u}' and type='account_gift_revoked'"), "5")
     check("redemption marked revoked", db(f"select status from offer_link_redemptions where id='{red['redemption_id']}'"), "revoked")
     check("after elite revoke, plus gift effective", eff(r1)["renter"]["plan"], "plus")
     gs = gifts(r1)["gifts"]
     check("revoked gift visible to owner", [x["revoked_at"] is not None for x in gs if x["plan"]=="elite"], [True])
-    check("revoke unknown", j(sql("select public.admin_revoke_plan_grant(gen_random_uuid())", user=admin))["status"], "not_found")
+    check("revoke unknown", j(sql("select public.admin_revoke_plan_grant(gen_random_uuid(), 'mistake')", user=admin))["status"], "not_found")
 
     # revoke middle of chain slides later grant earlier
     gs = gifts(r1)["gifts"]
     p3gid = db(f"select g.id from user_plan_grants g where g.user_id='{r1}' and g.plan='plus' and g.duration_value=3")
-    sql(f"select public.admin_revoke_plan_grant('{p3gid}')", user=admin)
+    sql(f"select public.admin_revoke_plan_grant('{p3gid}', 'mistake')", user=admin)
     gs = gifts(r1)["gifts"]
     p1b = [x for x in gs if x["plan"]=="plus" and x["duration_value"]==1][0]
     check("later plus gift moves up after revoke", db(f"select abs(extract(epoch from '{p1b['starts_at']}'::timestamptz - '{p3['starts_at']}'::timestamptz)) < 1"), "t")
@@ -139,6 +168,8 @@ try:
     check("rollback runs", p.returncode, 0)
     if p.returncode: print(p.stderr)
     check("rollback drops new functions", db("select count(*) from pg_proc where proname in ('get_my_offer_gifts','admin_revoke_plan_grant','admin_set_billing_launched_at')"), "0")
+    check("rollback drops revoke note and index", db("select (select count(*) from information_schema.columns where table_schema='public' and table_name='user_plan_grants' and column_name='revoke_note') || '|' || (select count(*) from pg_indexes where indexname='notifications_offer_gift_revoked_key')"), "0|0")
+    check("rollback keeps delivered notifications", db(f"select count(*) from notifications where data->>'grant_id'='{gid}'"), "1")
     check("rollback restores alias on one-person", create(admin,"plus",1,"month",1,", null, false, 'BACKAGAIN'")["status"], "created")
     p = run(psql_args()+["-f", str(M/"20261230252000_offer_links_admin_and_stacking.sql")])
     check("re-apply 252000", p.returncode, 0)

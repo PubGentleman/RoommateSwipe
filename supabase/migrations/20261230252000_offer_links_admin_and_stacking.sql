@@ -239,24 +239,70 @@ END
 $fn$;
 
 -- Revoke one gift grant. The redemption is marked revoked; the link's use count is not refunded.
-CREATE OR REPLACE FUNCTION public.admin_revoke_plan_grant(p_grant_id uuid, p_reason text DEFAULT NULL)
+ALTER TABLE public.user_plan_grants
+  ADD COLUMN IF NOT EXISTS revoke_note text,
+  ADD CONSTRAINT user_plan_grants_revoke_reason_check
+    CHECK (revoke_reason IS NULL OR revoke_reason IN ('mistake', 'misuse', 'fraud', 'terms_violation', 'other')),
+  ADD CONSTRAINT user_plan_grants_revoke_note_check
+    CHECK (revoke_note IS NULL OR (revoke_reason = 'other' AND char_length(revoke_note) <= 500));
+
+-- Internal revocation reasons, notes and the revoking admin are not readable by recipients.
+REVOKE SELECT ON public.user_plan_grants FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, user_id, redemption_id, source, audience, plan, duration_value, duration_unit,
+  start_mode, starts_at, ends_at, revoked_at, created_at) ON public.user_plan_grants TO authenticated;
+
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_offer_gift_revoked_key
+  ON public.notifications ((data ->> 'grant_id'))
+  WHERE type = 'account_gift_revoked';
+
+DROP FUNCTION IF EXISTS public.admin_revoke_plan_grant(uuid, text, text);
+CREATE OR REPLACE FUNCTION public.admin_revoke_plan_grant(p_grant_id uuid, p_reason text DEFAULT NULL, p_note text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
 DECLARE
   v_uid uuid := auth.uid();
   g public.user_plan_grants%ROWTYPE;
+  v_note text;
+  v_plan text;
 BEGIN
   IF v_uid IS NULL OR NOT private.has_admin_role(v_uid, ARRAY['super_admin']) THEN
     RAISE EXCEPTION 'not authorized' USING ERRCODE = '42501';
   END IF;
+  IF p_reason IS NULL OR p_reason NOT IN ('mistake', 'misuse', 'fraud', 'terms_violation', 'other') THEN
+    RAISE EXCEPTION 'a valid revocation reason is required' USING ERRCODE = '22023';
+  END IF;
+  IF p_reason = 'other' THEN
+    v_note := nullif(btrim(coalesce(p_note, '')), '');
+    IF char_length(v_note) > 500 THEN
+      RAISE EXCEPTION 'revocation note is too long' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
   SELECT * INTO g FROM public.user_plan_grants WHERE id = p_grant_id FOR UPDATE;
   IF NOT FOUND THEN RETURN jsonb_build_object('status', 'not_found'); END IF;
   IF g.revoked_at IS NOT NULL THEN RETURN jsonb_build_object('status', 'already_revoked', 'grant_id', g.id); END IF;
+
   UPDATE public.user_plan_grants
-     SET revoked_at = now(), revoked_by = v_uid, revoke_reason = nullif(btrim(coalesce(p_reason, '')), '')
+     SET revoked_at = now(), revoked_by = v_uid, revoke_reason = p_reason, revoke_note = v_note
    WHERE id = g.id;
   IF g.redemption_id IS NOT NULL THEN
     UPDATE public.offer_link_redemptions SET status = 'revoked', revoked_at = now() WHERE id = g.redemption_id;
   END IF;
+
+  v_plan := CASE g.plan
+    WHEN 'plus' THEN 'Rhome Plus'
+    WHEN 'elite' THEN 'Rhome Elite'
+    WHEN 'starter' THEN 'Host Starter'
+    WHEN 'pro' THEN 'Host Pro'
+    WHEN 'business' THEN 'Host Business'
+    ELSE g.plan END;
+  INSERT INTO public.notifications (user_id, type, title, body, data)
+  VALUES (
+    g.user_id, 'account_gift_revoked', 'Gift removed',
+    'Your gift of ' || v_plan || ' was removed from your account. Questions? Contact us at hello@rhomeapp.io.',
+    jsonb_build_object('grant_id', g.id, 'plan', g.plan)
+  )
+  ON CONFLICT DO NOTHING;
+
   RETURN jsonb_build_object('status', 'revoked', 'grant_id', g.id);
 END
 $fn$;
@@ -287,12 +333,12 @@ $fn$;
 REVOKE ALL ON FUNCTION public.admin_get_offer_link_settings() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.admin_set_billing_launched_at(timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.admin_set_offer_new_account_days(integer) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.admin_revoke_plan_grant(uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.admin_revoke_plan_grant(uuid, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_my_offer_gifts() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_get_offer_link_settings() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.admin_set_billing_launched_at(timestamptz) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.admin_set_offer_new_account_days(integer) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.admin_revoke_plan_grant(uuid, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.admin_revoke_plan_grant(uuid, text, text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_my_offer_gifts() TO authenticated, service_role;
 
 COMMIT;
