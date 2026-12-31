@@ -12,5 +12,14 @@ export const BOOST_ROUTES = {
 } as const;
 
 export function goTo(navigation: any, route: string, params?: any) {
-  try { navigation.navigate(route as never, params as never); } catch { /* no-op */ }
+  try {
+    if ((route === 'WebProfileBoost' || route === 'BoostInviteCode') && Platform.OS !== 'web') {
+      const names: string[] | undefined = navigation.getState?.()?.routeNames;
+      if (names && !names.includes(route)) {
+        navigation.navigate('Main', { screen: 'Profile', params: params === undefined ? { screen: route } : { screen: route, params } });
+        return;
+      }
+    }
+    navigation.navigate(route as never, params as never);
+  } catch { /* no-op */ }
 }
