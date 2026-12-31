@@ -9,20 +9,20 @@ import { PaymentScreen } from '../screens/shared/PaymentScreen';
 import { PlansScreen } from '../screens/shared/PlansScreen';
 import { ProfileQuestionnaireScreen } from '../screens/shared/ProfileQuestionnaireScreen';
 import { NotificationsScreen } from '../screens/shared/NotificationsScreen';
-import { PrivacySecurityScreen } from '../screens/shared/PrivacySecurityScreen';
+import PrivacySecurityScreen from '../screens/shared/PrivacyBlockingScreen';
 import { ProfileViewsScreen } from '../screens/renter/ProfileViewsScreen';
 import PrivacyPolicyScreen from '../screens/shared/PrivacyPolicyScreen';
 import TermsOfServiceScreen from '../screens/shared/TermsOfServiceScreen';
 import FairHousingScreen from '../screens/shared/FairHousingScreen';
 import { legalBackHeaderLeft } from './legalHeaderOptions';
-import AboutScreen from '../screens/shared/AboutScreen';
-import { DownloadDataScreen } from '../screens/shared/DownloadDataScreen';
-import { BlockedUsersScreen } from '../screens/shared/BlockedUsersScreen';
-import { MyReportsScreen } from '../screens/shared/MyReportsScreen';
+import AboutScreen from '../screens/shared/PiAutoMatchAboutB8Screen';
+import DownloadDataScreen from '../screens/shared/DownloadDataB8Screen';
+import BlockedUsersScreen from '../screens/shared/BlockedUsersB8Screen';
+import MyReportsScreen from '../screens/shared/MyReportsB8Screen';
 import { ModerationQueueScreen } from '../screens/admin/ModerationQueueScreen';
 import AdminOfferLinksScreen from '../screens/admin/AdminOfferLinksScreen';
 import OfferRedeemRedirectScreen from '../screens/shared/OfferRedeemRedirectScreen';
-import { NotificationPreferencesScreen } from '../screens/shared/NotificationPreferencesScreen';
+import NotificationPreferencesScreen from '../screens/shared/NotificationPreferencesB8Screen';
 import { VerificationScreen } from '../screens/shared/VerificationScreen';
 import { BackgroundCheckScreen } from '../screens/shared/BackgroundCheckScreen';
 import { MyInterestsScreen } from '../screens/shared/MyInterestsScreen';
@@ -245,21 +245,7 @@ export const ProfileStackNavigator = () => {
         }}
       />
       <Stack.Screen name="LicenseVerification" component={LicenseVerificationRoute} />
-      <Stack.Screen 
-        name="PrivacySecurity" 
-        component={PrivacySecurityScreen}
-        options={({ navigation }) => ({
-          headerShown: true,
-          ...themedHeader,
-          headerTitle: 'Privacy & Security',
-          headerBackVisible: false,
-          headerLeft: () => (
-            <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
-            </Pressable>
-          ),
-        })}
-      />
+      <Stack.Screen name="PrivacySecurity" component={PrivacySecurityScreen} options={{ headerShown: false }} />
       <Stack.Screen 
         name="ProfileViews" 
         component={ProfileViewsScreen}
@@ -312,66 +298,10 @@ export const ProfileStackNavigator = () => {
           headerLeft: () => legalBackHeaderLeft(navigation, themedHeader.headerTintColor),
         })}
       />
-      <Stack.Screen 
-        name="About" 
-        component={AboutScreen}
-        options={({ navigation }) => ({
-          headerShown: true,
-          ...themedHeader,
-          headerTitle: 'About Rhome',
-          headerBackVisible: false,
-          headerLeft: () => (
-            <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
-            </Pressable>
-          ),
-        })}
-      />
-      <Stack.Screen 
-        name="DownloadData" 
-        component={DownloadDataScreen}
-        options={({ navigation }) => ({
-          headerShown: true,
-          ...themedHeader,
-          headerTitle: 'Download My Data',
-          headerBackVisible: false,
-          headerLeft: () => (
-            <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
-            </Pressable>
-          ),
-        })}
-      />
-      <Stack.Screen 
-        name="BlockedUsers" 
-        component={BlockedUsersScreen}
-        options={({ navigation }) => ({
-          headerShown: true,
-          ...themedHeader,
-          headerTitle: 'Blocked Users',
-          headerBackVisible: false,
-          headerLeft: () => (
-            <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
-            </Pressable>
-          ),
-        })}
-      />
-      <Stack.Screen 
-        name="MyReports" 
-        component={MyReportsScreen}
-        options={({ navigation }) => ({
-          headerShown: true,
-          ...themedHeader,
-          headerTitle: 'My Reports',
-          headerBackVisible: false,
-          headerLeft: () => (
-            <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-              <Feather name="chevron-left" size={28} color={themedHeader.headerTintColor} />
-            </Pressable>
-          ),
-        })}
-      />
+      <Stack.Screen name="About" component={AboutScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="DownloadData" component={DownloadDataScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="MyReports" component={MyReportsScreen} options={{ headerShown: false }} />
       <Stack.Screen 
         name="ModerationQueue" 
         component={ModerationQueueScreen}
@@ -401,13 +331,7 @@ export const ProfileStackNavigator = () => {
           headerShown: false,
         }}
       />
-      <Stack.Screen 
-        name="NotificationPreferences" 
-        component={NotificationPreferencesScreen}
-        options={{
-          headerShown: false,
-        }}
-      />
+      <Stack.Screen name="NotificationPreferences" component={NotificationPreferencesScreen} options={{ headerShown: false }} />
       <Stack.Screen 
         name="Verification" 
         component={VerificationScreen}
