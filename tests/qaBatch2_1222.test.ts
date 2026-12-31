@@ -46,10 +46,10 @@ describe('QA batch 2 (Dec 22 2026)', () => {
     expect(read('screens/web/WebFirstProfileWizardScreen.tsx')).toContain("await saveStep('photo', draft)");
   });
 
-  it('roommate onboarding skips budget / move-in already answered', () => {
+  it('roommate onboarding leaves budget and move-in to apartment preferences', () => {
     const src = read('screens/web/WebRoommateOnboardingScreen.tsx');
-    expect(src).toContain('const isAnsweredStep');
-    expect(src).toContain('stepForward(step)');
+    expect(src).not.toContain('budget_min');
+    expect(src).not.toContain('move_in_date');
   });
 
   it('budget slider header follows typed values', () => {

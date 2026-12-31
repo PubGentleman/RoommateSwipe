@@ -161,7 +161,6 @@ describe('wiring', () => {
       'components/AdvancedFilterSheet.tsx',
       'components/RoommateFilterSheet.tsx',
       'screens/web/WebExploreScreen.tsx',
-      'screens/web/WebRoommateOnboardingScreen.tsx',
       'screens/web/WebPlaceSeekerOnboardingScreen.tsx',
       'screens/web/WebApartmentPreferencesScreen.tsx',
       'screens/web/WebRoommatesScreen.tsx',

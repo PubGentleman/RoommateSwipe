@@ -105,7 +105,7 @@ describe('one-time confirm before turning a roommate gender preference on', () =
   });
   it('all five selectors (web and native) go through the gate and use the constants', () => {
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/renter/onboarding/RoommateOnboardingScreen.tsx',
-      'screens/web/WebRoommateOnboardingScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx']) {
+      'screens/web/WebPiAutoMatchSettingsScreen.tsx']) {
       const src = read(f);
       // Dec 24 2026: the selectors became the shared opt-in toggle (components/RoommateGenderOptIn.tsx), which runs the same gate.
       expect(src, f).toContain('<RoommateGenderOptIn');

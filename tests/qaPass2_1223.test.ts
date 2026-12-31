@@ -85,8 +85,8 @@ describe('Pass 2 3-bot QA fixes (Dec 23 2026)', () => {
     expect(fpView).toContain('hiddenStepIds');
     expect(fpView).toContain('visible.length');
     const rmOnb = read('screens/web/WebRoommateOnboardingScreen.tsx');
-    expect(rmOnb).toContain('if (i !== step && isAnsweredStep(i)) return false;');
-    expect(rmOnb).toContain("visibleIndex === 0 ? 'Exit' : 'Back'");
+    expect(rmOnb).toContain('currentStep={3}');
+    expect(rmOnb).toContain('<Batch2Actions');
   });
 
   it('8. isInvalidAuthError detects stale refresh token / 401 / 42501', () => {

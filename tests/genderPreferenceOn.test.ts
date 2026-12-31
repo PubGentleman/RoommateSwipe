@@ -112,7 +112,7 @@ describe('what the screens tell people (Legal: say what the setting does)', () =
     expect(GENDER_PREFERENCE_HELP).toMatch(/you won't see people who haven't shared a gender, and they won't see you/);
     expect(GENDER_PREFERENCE_HELP).toMatch(/Skipping means no preference/);
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx',
-      'screens/renter/onboarding/RoommateOnboardingScreen.tsx', 'screens/web/WebRoommateOnboardingScreen.tsx']) {
+      'screens/renter/onboarding/RoommateOnboardingScreen.tsx']) {
       // Dec 24 2026: help text lives in the shared opt-in toggle those screens render.
       expect(read(f), f).toContain('<RoommateGenderOptIn');
       expect(read('components/RoommateGenderOptIn.tsx')).toContain('GENDER_PREFERENCE_HELP');

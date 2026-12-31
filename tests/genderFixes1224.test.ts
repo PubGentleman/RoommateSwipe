@@ -67,12 +67,12 @@ describe('roommate gender opt-in toggle defaults OFF and never auto-enables', ()
   });
   it('every preference screen starts the toggle OFF and renders the shared toggle', () => {
     for (const f of ['screens/shared/ProfileQuestionnaireScreen.tsx', 'screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/renter/onboarding/RoommateOnboardingScreen.tsx',
-      'screens/web/WebRoommateOnboardingScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx', 'components/RoommateGenderSettingsToggle.tsx']) {
+      'screens/web/WebPiAutoMatchSettingsScreen.tsx', 'components/RoommateGenderSettingsToggle.tsx']) {
       const src = read(f);
       expect(src, f).toContain('<RoommateGenderOptIn');
       expect(src, f).not.toMatch(/setGenderOptIn\(true\)/);
     }
-    for (const f of ['screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/renter/onboarding/RoommateOnboardingScreen.tsx', 'screens/web/WebRoommateOnboardingScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx']) {
+    for (const f of ['screens/renter/PiAutoMatchSettingsScreen.tsx', 'screens/renter/onboarding/RoommateOnboardingScreen.tsx', 'screens/web/WebPiAutoMatchSettingsScreen.tsx']) {
       expect(read(f), f).toMatch(/const \[genderOptIn, setGenderOptIn\] = useState<boolean>\(false\)/);
     }
     expect(read('screens/shared/ProfileQuestionnaireScreen.tsx')).toContain('useState<boolean>((user as any)?.gender_filter_opt_in === true)');
