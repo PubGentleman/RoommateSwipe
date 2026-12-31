@@ -14,7 +14,7 @@ import AdminTeamTab from './AdminTeamTab';
 import AdminProductsPricingTab from './AdminProductsPricingTab';
 import { AdminRole, AdminTabKey, ROLE_DESCRIPTIONS, ROLE_LABELS } from '../../../utils/adminPermissions';
 import AdminOfferLinksScreen from '../../admin/AdminOfferLinksScreen';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions, Pressable, Text } from 'react-native';
 
 const ALL_TABS: [AdminTabKey, string][] = [
   ['overview', 'Overview'],
@@ -28,6 +28,16 @@ const ALL_TABS: [AdminTabKey, string][] = [
   ['audit', 'Audit log'],
   ['team', 'Team'],
 ];
+
+// Designer's spec: active coral tab is #FF5A4A with #111111 text.
+function OfferActiveTab({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: true }} onPress={onPress}
+      style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#FF5A4A', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#111111', fontSize: 14, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
+  );
+}
 
 const ROLE_BADGE_VARIANT: Record<AdminRole, 'amber' | 'info' | 'success' | 'neutral'> = {
   super_admin: 'amber',
@@ -63,6 +73,15 @@ export default function WebAdminConsoleScreen() {
       {(ctx) => {
         const visibleTabs = ALL_TABS.filter(([k]) => ctx.canAccessTab(k));
         const activeTab: AdminTabKey = ctx.canAccessTab(tab) ? tab : 'overview';
+        // CTO-245: mobile web uses the standalone Offer links screen with a back header, like native.
+        if (mobileWeb && activeTab === 'offers') {
+          return <AdminOfferLinksScreen embedded onExit={() => {
+            setTab('overview');
+            if (Platform.OS === 'web' && typeof window !== 'undefined' && /\/panel\/(promotions|offer-links)\/?$/.test(window.location.pathname)) {
+              window.history.replaceState(window.history.state, '', '/panel');
+            }
+          }} />;
+        }
         return (
           <ScrollView style={{ flex: 1, backgroundColor: A.bg2 }} contentContainerStyle={{ padding: 28, gap: 18, maxWidth: 1180, width: '100%' as any, alignSelf: 'center' as any }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
@@ -76,7 +95,8 @@ export default function WebAdminConsoleScreen() {
               <Btn label="Back to app" variant="outline" size="sm" onPress={() => { try { nav.navigate('WebExplore'); } catch { /* no-op */ } }} />
             </View>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              {visibleTabs.map(([k, label]) => (
+              {visibleTabs.filter(([k]) => !(mobileWeb && k === 'offers')).map(([k, label]) => (
+                activeTab === k && k === 'offers' ? <OfferActiveTab key={k} label={label} onPress={() => setTab(k)} /> :
                 <Btn key={k} label={label} variant={activeTab === k ? 'primary' : 'outline'} onPress={() => setTab(k)} />
               ))}
             </View>

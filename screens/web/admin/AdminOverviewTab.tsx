@@ -4,9 +4,13 @@ import { A, Badge, Btn, Card, H3, Small, StatBox, Sub } from './_shell';
 import { describeError, useAdminCtx } from './AdminGate';
 import { AdminMetrics, ComplianceQueue, SystemHealth, getAdminMetrics, getComplianceQueue, getSystemHealth } from '../../../services/adminConsoleService';
 import type { AdminTabKey } from '../../../utils/adminPermissions';
+import { useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { OFFER_COPY } from '../../../constants/offerLinksCopy';
 
 export default function AdminOverviewTab({ onNavigate }: { onNavigate?: (tab: AdminTabKey) => void }) {
   const { mfaEnrolled, canAccessTab } = useAdminCtx();
+  const mobile = useWindowDimensions().width < 1024;
   const [m, setM] = useState<AdminMetrics | null>(null);
   const [health, setHealth] = useState<SystemHealth | null>(null);
   const [comp, setComp] = useState<ComplianceQueue | null>(null);
@@ -55,6 +59,17 @@ export default function AdminOverviewTab({ onNavigate }: { onNavigate?: (tab: Ad
 
   return (
     <View style={{ gap: 16 }}>
+      {mobile && canAccessTab('offers') && onNavigate ? (
+        <View style={{ gap: 8 }}>
+          <H3>{OFFER_COPY.quickActions}</H3>
+          <Pressable accessibilityRole="button" testID="admin-quick-offer-links" onPress={() => onNavigate('offers')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 52, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(17,17,17,.08)' }}>
+            <Feather name="gift" size={20} color="#111111" />
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: '#111111' }}>{OFFER_COPY.adminEntry}</Text>
+            <Feather name="chevron-right" size={16} color="#5F6368" />
+          </Pressable>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <Small>{m ? `Computed ${new Date(m.computed_at).toLocaleString()} · "today" starts at midnight New York time` : 'Loading overview…'}</Small>
         <Btn label="Refresh" size="sm" variant="outline" onPress={load} />

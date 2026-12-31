@@ -98,7 +98,7 @@ function Header({ title, onBack, showBack }: { title: string; onBack: () => void
   );
 }
 
-export default function AdminOfferLinksScreen({ embedded, route: routeProp }: { embedded?: boolean; route?: any }) {
+export default function AdminOfferLinksScreen({ embedded, route: routeProp, onExit }: { embedded?: boolean; route?: any; onExit?: () => void }) {
   const nav = useNavigation<any>();
   const routeNav = useRoute<any>();
   const route = routeProp || routeNav;
@@ -174,7 +174,7 @@ export default function AdminOfferLinksScreen({ embedded, route: routeProp }: { 
   }, [links, filter, query]);
 
   const goBack = () => {
-    if (view === 'list') { if (!embedded) { try { nav.goBack(); } catch { /* no-op */ } } return; }
+    if (view === 'list') { if (onExit) { onExit(); return; } if (!embedded) { try { nav.goBack(); } catch { /* no-op */ } } return; }
     if (view === 'created') { setView('list'); load(); return; }
     setView('list');
   };
@@ -203,7 +203,7 @@ export default function AdminOfferLinksScreen({ embedded, route: routeProp }: { 
   return (
     <View style={{ flex: 1, backgroundColor: C.canvas }} testID="admin-offer-links">
       {!(embedded && desktop && view === 'list') ? (
-        <Header title={title} onBack={goBack} showBack={!(embedded && view === 'list') || view !== 'list'} />
+        <Header title={title} onBack={goBack} showBack={!!onExit || !(embedded && view === 'list') || view !== 'list'} />
       ) : null}
       {view === 'list' ? (
         <ListView {...{ links, visible, loading, error, filter, setFilter, counts, query, setQuery, desktop, narrow, embedded }}
@@ -393,6 +393,27 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const summaryRef = useRef<any>(null);
+  const sectionRefs = useRef<Record<number, any>>({});
+  const createScroll = useRef<any>(null);
+  const jumpToField = (field: string) => {
+    const n = field === 'name' || field === 'plan' ? 1 : field === 'duration' || field === 'duration_unit' ? 2 : field === 'alias' ? 4 : 3;
+    const el = sectionRefs.current[n];
+    if (!el) return;
+    if (Platform.OS === 'web' && el.scrollIntoView) {
+      el.scrollIntoView({ block: 'center', behavior: 'auto' });
+      const input = el.querySelector?.('[aria-label]') && Array.from(el.querySelectorAll('input') as NodeListOf<HTMLInputElement>).find((i) => {
+        const labels: Record<string, string> = { name: T.nameLabel, duration: T.freeTimeLabel, limit: 'Limit', expiry: T.expiryLabel, alias: T.aliasLabel };
+        return i.getAttribute('aria-label') === labels[field];
+      });
+      (input as any)?.focus?.({ preventScroll: true });
+    } else {
+      // Native: scroll relative to the scroll view's content.
+      const inner = createScroll.current?.getInnerViewNode?.() ?? createScroll.current?.getInnerViewRef?.();
+      if (inner && el.measureLayout) {
+        el.measureLayout(inner, (_x: number, y: number) => createScroll.current?.scrollTo?.({ y: Math.max(0, y - 12), animated: false }), () => {});
+      }
+    }
+  };
 
   const maxUses = who === 'one' ? 1 : who === 'limit' ? limit : null;
   const aliasAllowed = maxUses == null || maxUses > 1;
@@ -527,12 +548,16 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
       {errors.length ? (
         <View ref={summaryRef} style={s.summary} accessibilityRole="alert" testID="offer-error-summary" {...({ tabIndex: -1 } as any)}>
           <Text style={s.summaryTitle}>{T.fixSummary(errors.length)}</Text>
-          {errors.map((e, i) => <Text key={i} style={s.summaryItem}>• {e.message}</Text>)}
+          {errors.map((e, i) => (
+            <Pressable key={i} accessibilityRole="link" onPress={() => jumpToField(e.field)} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={s.summaryItem}>• {e.message}</Text>
+            </Pressable>
+          ))}
         </View>
       ) : null}
       {serverError ? <Text style={s.errText} accessibilityRole="alert">{serverError}</Text> : null}
 
-      <View style={[s.card, { gap: 10 }]}>
+      <View ref={(el: any) => { sectionRefs.current[1] = el; }} style={[s.card, { gap: 10 }]}>
         <Text style={s.sectionTitle}>1 · {T.secBasics}</Text>
         <Text style={s.label}>{T.nameLabel}</Text>
         <TextInput value={name} onChangeText={setName} placeholder={T.namePlaceholder} placeholderTextColor={C.muted} accessibilityLabel={T.nameLabel}
@@ -547,7 +572,7 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
         <Err field="plan" />
       </View>
 
-      <View style={[s.card, { gap: 10 }]}>
+      <View ref={(el: any) => { sectionRefs.current[2] = el; }} style={[s.card, { gap: 10 }]}>
         <Text style={s.sectionTitle}>2 · {T.secGift}</Text>
         <Text style={s.label}>{T.freeTimeLabel}</Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -564,7 +589,7 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
         <Err field="duration" />
       </View>
 
-      <View style={[s.card, { gap: 10 }]}>
+      <View ref={(el: any) => { sectionRefs.current[3] = el; }} style={[s.card, { gap: 10 }]}>
         <Text style={s.sectionTitle}>3 · {T.secWho}</Text>
         <Text style={s.label}>{T.whoLabel}</Text>
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
@@ -597,7 +622,7 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
         </View>
       </View>
 
-      <View style={[s.card, { gap: 10 }]}>
+      <View ref={(el: any) => { sectionRefs.current[4] = el; }} style={[s.card, { gap: 10 }]}>
         <Text style={s.sectionTitle}>4 · {T.secLink}</Text>
         <View style={s.rowBetween}>
           <Text style={s.label}>{T.aliasLabel}</Text>
@@ -619,7 +644,7 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
   );
 
   return (
-    <ScrollView contentContainerStyle={{ padding: desktop ? 0 : 16, paddingBottom: 120 }} keyboardShouldPersistTaps="handled" testID="offer-create">
+    <ScrollView ref={createScroll} contentContainerStyle={{ padding: desktop ? 0 : 16, paddingBottom: 120 }} keyboardShouldPersistTaps="handled" testID="offer-create">
       {desktop ? (
         <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
           {form}
@@ -727,7 +752,7 @@ function CreatedView({ link, desktop, narrow, beta, onShare, onView, onDone }: a
             <Text style={s.linkUrl} selectable>{'rhomeapp.io/offer/'}<Text style={{ fontWeight: '700' }}>{link.alias || link.token}</Text></Text>
           )}
         </View>
-        <CopyCrossfade copied={copied} onPress={copy} />
+        <CopyCrossfade copied={copied} onPress={onPress} />
         {copied ? <OfferFade ms={150}><Text style={s.sub} accessibilityLiveRegion="polite" {...({ role: 'status' } as any)}>{T.copiedNote}</Text></OfferFade> : null}
         {manual ? <Text style={s.sub} selectable>{shown} · {desktop ? T.copyManualDesktop : T.copyManualMobile}</Text> : null}
         <Btn label={T.share} icon="share-2" kind="outline" onPress={() => onShare(() => setShareOpen(true))} style={{ alignSelf: 'stretch' }} testID="offer-share" />

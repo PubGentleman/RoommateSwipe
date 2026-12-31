@@ -7,6 +7,7 @@
 export const OFFER_COPY = {
   // Admin entry
   adminEntry: 'Offer links',
+  quickActions: 'Quick Actions',
 
   // List
   listTitle: 'Offer links',
@@ -233,11 +234,11 @@ export const OFFER_COPY = {
 } as const;
 
 export const OFFER_PLAN_LABELS: Record<string, { admin: string; public: string; short: string; price: string; audience: 'renter' | 'host' }> = {
-  plus: { admin: 'Renter Plus', public: 'Rhome Plus', short: 'Plus', price: '$14.99/mo', audience: 'renter' },
-  elite: { admin: 'Renter Elite', public: 'Rhome Elite', short: 'Elite', price: '$29.99/mo', audience: 'renter' },
-  starter: { admin: 'Host Starter', public: 'Host Starter', short: 'Host Starter', price: '$19.99/mo', audience: 'host' },
-  pro: { admin: 'Host Pro', public: 'Host Pro', short: 'Host Pro', price: '$39.99/mo', audience: 'host' },
-  business: { admin: 'Host Business', public: 'Host Business', short: 'Host Business', price: '$79.99/mo', audience: 'host' },
+  plus: { admin: 'Renter Plus', public: 'Rhome Plus', short: 'Plus', price: '$14.99', audience: 'renter' },
+  elite: { admin: 'Renter Elite', public: 'Rhome Elite', short: 'Elite', price: '$29.99', audience: 'renter' },
+  starter: { admin: 'Host Starter', public: 'Host Starter', short: 'Host Starter', price: '$19.99', audience: 'host' },
+  pro: { admin: 'Host Pro', public: 'Host Pro', short: 'Host Pro', price: '$39.99', audience: 'host' },
+  business: { admin: 'Host Business', public: 'Host Business', short: 'Host Business', price: '$79.99', audience: 'host' },
 };
 
 /** Product settings that are easy to change. The server setting offer_link_settings.new_account_days wins when loaded. */
