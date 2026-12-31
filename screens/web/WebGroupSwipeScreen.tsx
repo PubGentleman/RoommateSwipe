@@ -1,3 +1,4 @@
+import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
 import { DeckPageHeader, RenterGroupsCompactHeader, RenterGroupsFilterSheet } from '../../components/deck/DeckHeader';
 /**
  * Web group swipe deck (Errol, Dec 7 2026). Same behavior as the native screens/renter/GroupsScreen.tsx deck:
@@ -179,7 +180,7 @@ export default function WebGroupSwipeScreen() {
 
   return (
     <WebPage>
-      <ScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: width < 520 ? 16 : 24, paddingTop: wide ? 0 : 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
+      <DeckScrollView style={{ flex: 1, backgroundColor: G1.canvas }} contentContainerStyle={{ padding: width < 520 ? 16 : 24, paddingTop: wide ? 0 : 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
         <DeckPageHeader title="Groups" />
         {!wide ? (
           <>
@@ -308,7 +309,7 @@ export default function WebGroupSwipeScreen() {
         ))}
         </View>
         </View>
-      </ScrollView>
+      </DeckScrollView>
       <DeckShortlistUI state={shortlist} entries={shortlistEntries} desktop={wide} testIDPrefix="renter-groups"
         empty="Save groups you want to come back to. Tap the bookmark on any card." />
     </WebPage>

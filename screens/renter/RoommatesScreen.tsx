@@ -1,3 +1,4 @@
+import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
 import { PrivateImage as NativeProfileImage } from '../../components/PrivateImage';
 import { nativeProfileStyles } from '../../components/deck/NativeProfileStyles';
 import { BoostedBadge } from '../../components/boost/BoostKit';
@@ -259,6 +260,7 @@ const RoommatesScreenInner = () => {
   const { user, applyLocalProfileData, purchaseUndoPass, canRewind, useRewind, canSuperLike, useSuperLike, blockUser, reportUser, canSendSuperInterest, useSuperInterestCredit, getSuperInterestCount, purchaseSuperInterest, canSendColdMessage, activateBoost, canBoost, purchaseBoost, checkAndUpdateBoostStatus, refreshSuperInterestBalance } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const deckTabMetrics = useDeckTabMetrics('renter');
   const { refreshUnreadCount } = useNotificationContext();
   const { unreadFeedCount } = useFeedBadge();
   const { confirm, alert: showAlert } = useConfirm();
@@ -1995,7 +1997,7 @@ const RoommatesScreenInner = () => {
   const photosArray = Array.isArray(currentProfile.photos) ? currentProfile.photos : currentProfile.photos ? [currentProfile.photos] : [];
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <DeckFit style={[styles.container, { backgroundColor: theme.background, paddingBottom: deckTabMetrics.bottomPadding }]}>
       {roommatesEmbedded ? (
         <View testID="native-discover-roommates-chrome">
           <NativeDiscoverFilterStrip
@@ -3403,7 +3405,7 @@ const RoommatesScreenInner = () => {
           testIDPrefix="native-roommates"
         />
         ) : null}
-    </View>
+    </DeckFit>
   );
 };
 

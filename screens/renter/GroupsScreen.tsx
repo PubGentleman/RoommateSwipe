@@ -1,3 +1,4 @@
+import { DeckFit, DeckScrollView, useDeckTabMetrics } from '../../components/deck/DeckFit';
 import { RenterGroupsCompactHeader } from '../../components/deck/DeckHeader';
 import { groupMemberCount } from '../../utils/groupCounts';
 import { getGroupRoomsNeeded } from '../../utils/groupUtils';
@@ -71,6 +72,7 @@ export const GroupsScreen = () => {
   const renterPlan = normalizeRenterPlan(user?.subscription?.plan);
   const renterLimits = getRenterPlanLimits(renterPlan);
   const insets = useSafeAreaInsets();
+  const deckTabMetrics = useDeckTabMetrics('renter');
   const navigation = useNavigation<any>();
   const [activeTab, setActiveTab] = useState<Tab>('discover');
   const [myGroups, setMyGroups] = useState<Group[]>([]);
@@ -1383,7 +1385,7 @@ export const GroupsScreen = () => {
 
 
       return (
-        <ScrollView style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+        <DeckScrollView fitEnabled={false} style={{ flex: 1, backgroundColor: '#F2F3F5' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
           <RenterGroupsCompactHeader
             activeFilterCount={activeCity || activeSubArea ? 1 : 0}
             onOpenFilters={() => setShowCityPicker(true)}
@@ -1412,7 +1414,7 @@ export const GroupsScreen = () => {
               onLike: () => void handleLikeGroup(savedGroupDetail),
             } : null}
           />
-        </ScrollView>
+        </DeckScrollView>
       );
     }
 
@@ -1429,7 +1431,7 @@ export const GroupsScreen = () => {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: 0, paddingBottom: insets.bottom + 80 }]}>
+    <View style={[styles.container, { backgroundColor: theme.background, paddingTop: 0, paddingBottom: deckTabMetrics.bottomPadding }]}>
       <AppHeader
         title="Groups"
         role="renter"

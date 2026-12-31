@@ -1,3 +1,4 @@
+import { useDeckFit, useDeckFitPart } from './DeckFit';
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View, useWindowDimensions, type PressableProps } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -95,12 +96,16 @@ function usePhotoAspect() {
 
 function usePhotoLayout() {
   const aspectRatio = usePhotoAspect();
+  const { fit: deckFit, ref: photoRef } = useDeckFitPart('photo');
   const [height, setHeight] = useState<number | undefined>(undefined);
   const onLayout = (e: any) => {
     const next = e.nativeEvent.layout.height;
     setHeight((prev) => prev === next ? prev : next);
   };
-  return { aspectRatio, height, onLayout };
+  const fitted = deckFit?.photoHeight;
+  const photoStyle = fitted != null ? { aspectRatio: undefined, height: fitted } : { aspectRatio };
+  const layout = (e: any) => { onLayout(e); deckFit?.schedule(); };
+  return { aspectRatio, height: fitted ?? height, onLayout: layout, photoRef, photoStyle };
 }
 
 function first(name: string) {
@@ -116,11 +121,12 @@ function CardDetails(p: SharedCardCommon & {
 }) {
   const gender = p.group ? null : p.gender;
   const narrowCard = useWindowDimensions().width < 360;
+  const compact = useDeckFit()?.compact ?? 0;
   const moveIn = p.moveIn ? (/^move-in/i.test(p.moveIn) ? p.moveIn : 'Move-in ' + p.moveIn) : '';
   return (
     <>
       <SharedFitStrip role={p.role} fit={p.fit} testID={p.testID + '-fit'} />
-      <View style={st.body}>
+      <View style={[st.body, compact > 0 && { paddingTop: 4, paddingBottom: 2, gap: 2 }]}>
         <View style={st.head}>
           <View style={st.nameWrap}>
             <Text style={[st.name, useWindowDimensions().width < 360 && { fontSize: 20 }]} numberOfLines={2} testID={p.nameTestID}>{p.title}</Text>
@@ -139,13 +145,13 @@ function CardDetails(p: SharedCardCommon & {
             <View style={st.metaItem}><Feather name="map-pin" size={15} color="#5F6368" /><Text style={[st.metaText, { flexShrink: 1 }]}>{p.location}</Text></View>
           ) : null}
         </View>
-        {p.bio ? <Text style={st.bio} numberOfLines={2}>{p.bio}</Text> : null}
-        {p.tags && p.tags.length > 0 ? (
+        {p.bio && compact < 2 ? <Text style={st.bio} numberOfLines={compact > 0 ? 1 : 2}>{p.bio}</Text> : null}
+        {p.tags && p.tags.length > 0 && compact < 1 ? (
           <View style={st.tags}>
             {p.tags.slice(0, 8).map((t, i) => <View key={i + t} style={st.tag}><Text style={st.tagText}>{t}</Text></View>)}
           </View>
         ) : null}
-        {p.extras}
+        {compact < 2 ? p.extras : null}
       </View>
       <View style={{ marginHorizontal: 0 }}>
         <DeckViewFullProfile inset testID={p.viewTestID} label={p.group ? 'View group' : 'View full profile'} />
@@ -175,8 +181,9 @@ function Top({ match, matchLabel, idChecked }: { match?: number | null; matchLab
 }
 
 function Stack({ count, children }: { count?: number; children: React.ReactNode }) {
+  const compact = useDeckFit()?.compact ?? 0;
   return (
-    <View style={count ? { paddingBottom: 10, position: 'relative' } : { position: 'relative' }}>
+    <View style={count ? { paddingBottom: compact > 0 ? 0 : 10, position: 'relative' } : { position: 'relative' }}>
       {count && count > 1 ? <View pointerEvents="none" style={[st.back, { left: 18, right: 18, bottom: 0, opacity: 0.7 }]} /> : null}
       {count ? <View pointerEvents="none" style={[st.back, { left: 9, right: 9, bottom: 7 }]} /> : null}
       {children}
@@ -200,7 +207,7 @@ function bookmarkNode(p: SharedCardCommon, name: string, group = false) {
 
 export function RoommateCard(p: RoommateCardProps) {
   const [localIndex, setLocalIndex] = useState(0);
-  const { aspectRatio, height, onLayout: onPhotoLayout } = usePhotoLayout();
+  const { aspectRatio, height, onLayout: onPhotoLayout, photoRef, photoStyle } = usePhotoLayout();
   const photos = (p.photos || []).filter(Boolean);
   useEffect(() => { setLocalIndex(0); }, [photos.join('|')]);
   const index = photos.length ? Math.min(Math.max(0, p.photoIndex ?? localIndex), photos.length - 1) : 0;
@@ -243,7 +250,7 @@ export function RoommateCard(p: RoommateCardProps) {
           </>
         ) : null}
       >
-        <View style={[st.photo, { aspectRatio }]} onLayout={onPhotoLayout} testID={p.testID + '-photo'}>
+        <View ref={photoRef} collapsable={false} style={[st.photo, photoStyle]} onLayout={onPhotoLayout} testID={p.testID + '-photo'}>
           {photos[index] ? (
             <DeckPhoto uri={photos[index]} focus={p.photoFocus?.[photos[index]]} />
           ) : (
@@ -269,14 +276,14 @@ export function RoommateCard(p: RoommateCardProps) {
 }
 
 export function GroupCard(p: GroupCardProps) {
-  const { aspectRatio, height, onLayout: onPhotoLayout } = usePhotoLayout();
+  const { aspectRatio, height, onLayout: onPhotoLayout, photoRef, photoStyle } = usePhotoLayout();
   const open = Math.max(0, p.openSpots || 0);
   const members = p.members.slice(0, open > 0 ? 2 : 3);
   return (
     <Stack count={p.stacked}>
       <DeckCardShell label={'View group ' + p.name} onOpen={p.onOpen} testID={p.testID} style={st.front}
         photoHeight={height} photoAspectRatio={aspectRatio} bookmark={bookmarkNode(p, p.name, true)}>
-        <View style={[st.photo, st.mosaic, { aspectRatio }]} onLayout={onPhotoLayout} testID={p.testID + "-photo"}>
+        <View ref={photoRef} collapsable={false} style={[st.photo, st.mosaic, photoStyle]} onLayout={onPhotoLayout} testID={p.testID + "-photo"}>
           {members.map((m) => (
             <View key={m.id} style={st.tile}>
               {m.photo ? <DeckPhoto uri={m.photo} focus={m.focus} /> : (
@@ -305,8 +312,10 @@ export function GroupCard(p: GroupCardProps) {
 }
 
 export function DeckHelperLine({ testID }: { testID?: string }) {
+  const { fit, ref } = useDeckFitPart('helper');
   return (
-    <View style={st.helper} testID={testID}>
+    <View ref={ref} collapsable={false} onLayout={fit?.schedule} style={[st.helper, fit && fit.compact > 0 ? { marginTop: 4 } : null]} testID={testID}
+      {...(fit && Platform.OS === 'web' ? ({ dataSet: { deckHelper: 'true' } } as any) : {})}>
       <Feather name="lock" size={14} color="#5F6368" />
       <Text style={st.helperText}>Likes stay private until they're mutual.</Text>
     </View>

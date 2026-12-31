@@ -1,3 +1,4 @@
+import { DeckFit, DeckScrollView } from '../deck/DeckFit';
 import { DeckToast, DeckToastMessage } from '../deck/DeckToast';
 import { HostDeckControls, DeckPageHeader, DeckKeyboardHint } from '../deck/DeckHeader';
 import { RoommateCard, SharedFitStrip, DeckHelperLine } from '../deck/UnifiedCards';
@@ -1148,7 +1149,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
   ) : null;
 
   const deckColumn = (
-    <View style={[st.deckCol, isDesktop && st.deckColDesktop]}>
+    <DeckFit role="host" style={[st.deckCol, isDesktop && st.deckColDesktop]}>
       <DeckPageHeader title="Roommates" />
       {/* Listing selector + filter icon button (no chip row) */}
       <HostDeckControls
@@ -1306,7 +1307,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           {currentCard ? <DeckKeyboardHint /> : null}
         </>
       ) : null}
-    </View>
+    </DeckFit>
   );
 
   const rightRail = isDesktop ? (
@@ -1613,7 +1614,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
 
   return (
     <View style={st.page}>
-      <ScrollView
+      <DeckScrollView role="host"
         style={{ flex: 1 }}
         contentContainerStyle={[st.pageContent, isDesktop && st.pageContentDesktop]}
       >
@@ -1624,7 +1625,7 @@ export function HostRoommatesDeckD3({ useWebRoutes = false }: { useWebRoutes?: b
           </View>
           {rightRail}
         </View>
-      </ScrollView>
+      </DeckScrollView>
 
       {/* Listing Picker Modal */}
       <Modal visible={listingPickerOpen} transparent animationType="fade" onRequestClose={() => setListingPickerOpen(false)}>

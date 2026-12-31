@@ -1,3 +1,4 @@
+import { useNativeDeckTabBar } from '../components/deck/DeckFit';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Pressable, StyleSheet, Platform, Text, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -72,6 +73,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const tabStyles = createTabStyles(theme);
   const nudgeStyles = createNudgeStyles(theme);
   const insets = useSafeAreaInsets();
+  const onDeckTabLayout = useNativeDeckTabBar('renter', insets.bottom);
   const { unreadMessageCount } = useNotificationContext();
   const visibility = useTabBarVisibility();
   const { user: tabUser } = useAuth();
@@ -99,7 +101,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   if (inChat) return null;
 
   return (
-    <Animated.View style={[tabStyles.wrapper, { paddingBottom: insets.bottom }, animatedStyle]}>
+    <Animated.View onLayout={onDeckTabLayout} style={[tabStyles.wrapper, { paddingBottom: insets.bottom }, animatedStyle]}>
       {Platform.OS === 'ios' ? (
         <BlurView intensity={90} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
       ) : (

@@ -1,3 +1,4 @@
+import { useDeckFitPart } from './DeckFit';
 import { useDeckToastAnchor } from './DeckToast';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type PressableProps } from 'react-native';
@@ -203,9 +204,12 @@ export function DeckActionRow({
   const superSent = superState === 'sent';
   const undoDisabled = !canUndo || busy;
   const toastAnchor = useDeckToastAnchor(buttonSize === DECK_PROFILE_BUTTON_SIZE);
+  const { fit: deckFit, ref: deckRef } = useDeckFitPart('actions', toastAnchor.ref);
 
   return (
-    <View ref={toastAnchor.ref} collapsable={false} style={[st.actionsRow, { columnGap: gap }, style, !!toastAnchor.toast ? { zIndex: 40 } : null]} testID={rowTestID}
+    <View ref={deckFit ? deckRef : toastAnchor.ref} collapsable={false} onLayout={deckFit?.schedule}
+      {...(deckFit && Platform.OS === 'web' ? ({ dataSet: { deckActions: 'true' } } as any) : {})}
+      style={[st.actionsRow, { columnGap: gap }, deckFit && deckFit.compact > 0 ? { marginTop: 6 } : null, style, !!toastAnchor.toast ? { zIndex: 40 } : null]} testID={rowTestID}
 >
       {toastAnchor.toast}
       <View style={column}>
