@@ -38,15 +38,6 @@ export function SortedByFitBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setWeight = (k: FitInputKey, v: number) => {
-    const weights = { ...(inputs.weights ?? {}), [k]: v };
-    onChangeInputs({ ...inputs, weights });
-    AsyncStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights)).catch(() => undefined);
-  };
-  const weight = (k: FitInputKey) => inputs.weights?.[k] ?? DEFAULT_FIT_WEIGHTS[k];
-  const cycle = (k: FitInputKey) => { const w = weight(k); setWeight(k, w >= 40 ? 0 : w >= 20 ? 40 : w > 0 ? 20 : 10); };
-  const level = (k: FitInputKey) => { const w = weight(k); return w === 0 ? 'Off' : w >= 40 ? 'High' : w >= 20 ? 'Normal' : 'Low'; };
-
   return (
     <KeyboardAvoidingView style={st.wrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} testID="sorted-by-fit-bar">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.chipScroll} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
@@ -74,6 +65,25 @@ export function SortedByFitBar({
       ) : null}
       {active && editing ? (
         <View style={st.panel} testID="sorted-by-fit-inputs">
+          <FitEditorFields inputs={inputs} onChangeInputs={onChangeInputs} />
+        </View>
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Existing fit-weight editor. On web Discover it is the top section of the Filters sheet. */
+export function FitEditorFields({ inputs, onChangeInputs }: { inputs: SortedByFitInputs; onChangeInputs: (next: SortedByFitInputs) => void }) {
+  const setWeight = (k: FitInputKey, v: number) => {
+    const weights = { ...(inputs.weights ?? {}), [k]: v };
+    onChangeInputs({ ...inputs, weights });
+    AsyncStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights)).catch(() => undefined);
+  };
+  const weight = (k: FitInputKey) => inputs.weights?.[k] ?? DEFAULT_FIT_WEIGHTS[k];
+  const cycle = (k: FitInputKey) => { const w = weight(k); setWeight(k, w >= 40 ? 0 : w >= 20 ? 40 : w > 0 ? 20 : 10); };
+  const level = (k: FitInputKey) => { const w = weight(k); return w === 0 ? 'Off' : w >= 40 ? 'High' : w >= 20 ? 'Normal' : 'Low'; };
+  return (
+    <>
           <View style={st.row}>
             <Text style={st.label}>{FIT_INPUT_LABELS.budget}</Text>
             <Pressable
@@ -138,9 +148,7 @@ export function SortedByFitBar({
               </Pressable>
             ))}
           </View>
-        </View>
-      ) : null}
-    </KeyboardAvoidingView>
+    </>
   );
 }
 
@@ -148,7 +156,7 @@ export function FitReasonLine({ reason, score }: { reason: string; score: number
   return (
     <View style={st.reason} testID="sorted-by-fit-reason">
       <PiBadge size={20} />
-      <Text style={st.reasonText} numberOfLines={2}>{score != null ? `Fit ${score}% · ` : ''}{reason}</Text>
+      <Text style={st.reasonText} numberOfLines={2}>{score != null ? `${score}% match · ` : ''}{reason}</Text>
     </View>
   );
 }

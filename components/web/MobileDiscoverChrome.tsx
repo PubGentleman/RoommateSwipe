@@ -110,8 +110,11 @@ export function MobileDiscoverFilterStrip({
   chips,
   onOpenFilters,
   pinned,
+  sort,
 }: {
   pinned?: React.ReactNode;
+  /** DES-66: Sort dropdown placed between Filters and the pinned Map button. */
+  sort?: React.ReactNode;
   count: number;
   chips: Array<{ key: string; label: string; active?: boolean; onPress: () => void; plain?: boolean }>;
   onOpenFilters: () => void;
@@ -130,6 +133,7 @@ export function MobileDiscoverFilterStrip({
           <Text style={st.filtersPillText}>{count > 0 ? `Filters · ${count}` : 'Filters'}</Text>
           {/* 08-filters: the duplicate count badge next to 'Filters · N' is removed. */}
         </Pressable>
+        {sort ?? null}
         {chips.map((chip) => (
           <Pressable
             key={chip.key}
