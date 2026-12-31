@@ -80,7 +80,7 @@ describe('Batch 2 Redesign (Dec 31 2026) — Hard Logic & Visual Spec Guardrails
     expect(occ).toContain('currentStep={5}');
     expect(occ).toContain('Never shown to hosts.');
     const edit = read('screens/web/WebProfileQuestionnaireScreen.tsx');
-    expect(edit).toContain('Hidden from hosts');
+    expect(edit).toContain('never to hosts');
     expect(edit).toContain('Save');
   });
 
