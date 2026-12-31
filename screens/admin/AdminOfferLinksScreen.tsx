@@ -6,12 +6,14 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Image, Modal,
-  Platform, Share, useWindowDimensions, Switch,
+  View, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, Image, Modal,
+  Platform, Share, useWindowDimensions, Switch, Animated,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import * as Clipboard from 'expo-clipboard';
+import { OfferText as Text, OFFER_HEAD, OfferFade, OfferSheetIn, useOfferReducedMotion } from '../../components/offerLinks/OfferMotion';
+import OfferNativeDatePicker from '../../components/offerLinks/OfferNativeDatePicker';
 import {
   adminListOfferLinks, adminCreateOfferLink, adminSetOfferLinkActive, adminOfferLinkRedemptions,
   adminGetOfferLinkSettings, adminSetBillingLaunchedAt, adminSetOfferNewAccountDays, adminRevokePlanGrant,
@@ -25,7 +27,7 @@ import {
 } from '../../utils/offerLinksFormat';
 
 const PHOTO = require('../../assets/offer/nyc-brownstone-street.jpg');
-const HEAD = 'PlusJakartaSans-Bold';
+const HEAD = OFFER_HEAD;
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, Menlo, Consolas, monospace' }) as string;
 const C = { canvas: '#F2F3F5', ink: '#111111', coral: '#FF5A4A', tint: '#FFE9E6', link: '#C62F28', muted: '#5F6368', err: '#B3261E', line: 'rgba(17,17,17,.08)', input: 'rgba(17,17,17,.24)' };
 
@@ -507,7 +509,9 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
         <View style={{ padding: 16, alignItems: 'center', gap: 8 }}>
           <View style={s.previewBadge}><Feather name="gift" size={20} color={C.ink} /></View>
           <Text style={s.sub}>{T.giftFrom}</Text>
-          <Text style={s.previewH}>{T.headlinePre}<Text style={s.hl}>{freeDurationText(n, unit)}</Text>{T.headlinePost(planLabel(plan, 'public'))}</Text>
+          <OfferFade ms={120} changeKey={[n, unit, plan, beta, newOnly].join('|')}>
+            <Text style={s.previewH}>{T.headlinePre}<Text style={s.hl}>{freeDurationText(n, unit)}</Text>{T.headlinePost(planLabel(plan, 'public'))}</Text>
+          </OfferFade>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
             {beta ? <View style={s.miniChip}><Text style={s.miniChipText}>{T.betaNoteTitle}</Text></View> : null}
             {newOnly ? <View style={s.miniChip}><Text style={s.miniChipText}>{T.chipNewOnly}</Text></View> : null}
@@ -580,7 +584,7 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
             style: { height: 48, borderRadius: 12, border: `1px solid ${errFor('expiry') ? C.err : C.input}`, padding: '0 12px', fontSize: 16, fontFamily: 'Inter, sans-serif', color: C.ink, background: '#fff' },
           })
         ) : (
-          <TextInput value={expiry} onChangeText={setExpiry} placeholder="YYYY-MM-DD" placeholderTextColor={C.muted} accessibilityLabel={T.expiryLabel} style={[s.input, errFor('expiry') && s.inputErr]} />
+          <OfferNativeDatePicker value={expiry} onChange={setExpiry} error={!!errFor('expiry')} />
         )}
         <Err field="expiry" />
         <Text style={s.sub}>{T.expiryHint}</Text>
@@ -635,9 +639,10 @@ function CreateView({ desktop, narrow, links, newDays, beta, onCreated }: any) {
 // ---------------- Share fallback ----------------
 function ShareFallback({ url, visible, onClose, onCopied }: { url: string; visible: boolean; onClose: () => void; onCopied: () => void }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="Close">
-        <Pressable style={s.dialog} onPress={() => {}} accessibilityViewIsModal>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <Pressable style={[s.scrim, { backgroundColor: 'transparent' }]} onPress={onClose} accessibilityLabel="Close">
+        <OfferFade ms={200} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(17,17,17,.45)' }]} />
+        <OfferSheetIn desktop style={{ width: '100%', maxWidth: 440 }}><Pressable style={s.dialog} onPress={() => {}} accessibilityViewIsModal>
           <Text style={s.cardTitle}>{T.shareTitle}</Text>
           <Text style={[s.mono, { fontSize: 15 }]} selectable>{url}</Text>
           <Text style={s.sub}>{T.shareFallbackNote}</Text>
@@ -648,9 +653,43 @@ function ShareFallback({ url, visible, onClose, onCopied }: { url: string; visib
               <Btn label={T.shareSms} icon="message-square" kind="outline" onPress={() => { window.location.href = `sms:?&body=${encodeURIComponent(url)}`; }} />
             </>
           ) : null}
-        </Pressable>
+        </Pressable></OfferSheetIn>
       </Pressable>
     </Modal>
+  );
+}
+
+// Copy button: crossfades between "Copy link" and "Copied" in 150ms (100ms or less with reduced motion).
+function CopyCrossfade({ copied, onPress }: { copied: boolean; onPress: () => void }) {
+  return (
+    <View style={{ alignSelf: 'stretch' }} testID="offer-copy-wrap">
+      <Btn label={copied ? T.copied : T.copyLink} icon={copied ? 'check' : 'copy'} kind={copied ? 'ink' : 'primary'} onPress={copy} height={56} style={{ alignSelf: 'stretch' }} testID="offer-copy" />
+      <CopyOverlay copied={copied} />
+    </View>
+  );
+}
+
+function CopyOverlay({ copied }: { copied: boolean }) {
+  const reduced = useOfferReducedMotion();
+  const v = React.useRef(new Animated.Value(0)).current;
+  const prev = React.useRef(copied);
+  const [from, setFrom] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (prev.current === copied) return;
+    setFrom(prev.current);
+    prev.current = copied;
+    v.setValue(1);
+    const a = Animated.timing(v, { toValue: 0, duration: reduced === false ? 150 : 100, useNativeDriver: Platform.OS !== 'web' });
+    a.start(({ finished }) => { if (finished) setFrom(null); });
+    return () => a.stop();
+  }, [copied, reduced, v]);
+  if (from === null) return null;
+  return (
+    <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" {...({ 'aria-hidden': true } as any)}
+      style={[StyleSheet.absoluteFill, s.btn, { backgroundColor: from ? C.ink : C.coral, opacity: v }]}>
+      <Feather name={from ? 'check' : 'copy'} size={18} color={from ? '#fff' : C.ink} />
+      <Text style={[s.btnText, { color: from ? '#fff' : C.ink }]}>{from ? T.copied : T.copyLink}</Text>
+    </Animated.View>
   );
 }
 
@@ -683,13 +722,13 @@ function CreatedView({ link, desktop, narrow, beta, onShare, onView, onDone }: a
         <View style={s.linkBox}>
           <Text style={s.previewEyebrow}>{T.yourLink}</Text>
           {narrow ? (
-            <Text style={s.linkUrl} selectable>{'rhomeapp.io/offer/'}\n<Text style={{ fontWeight: '700' }}>{link.alias || link.token}</Text></Text>
+            <Text style={s.linkUrl} selectable>{'rhomeapp.io/offer/\n'}<Text style={{ fontWeight: '700' }}>{link.alias || link.token}</Text></Text>
           ) : (
             <Text style={s.linkUrl} selectable>{'rhomeapp.io/offer/'}<Text style={{ fontWeight: '700' }}>{link.alias || link.token}</Text></Text>
           )}
         </View>
-        <Btn label={copied ? T.copied : T.copyLink} icon={copied ? 'check' : 'copy'} kind={copied ? 'ink' : 'primary'} onPress={copy} height={56} style={{ alignSelf: 'stretch' }} testID="offer-copy" />
-        {copied ? <Text style={s.sub} accessibilityLiveRegion="polite" {...({ role: 'status' } as any)}>{T.copiedNote}</Text> : null}
+        <CopyCrossfade copied={copied} onPress={copy} />
+        {copied ? <OfferFade ms={150}><Text style={s.sub} accessibilityLiveRegion="polite" {...({ role: 'status' } as any)}>{T.copiedNote}</Text></OfferFade> : null}
         {manual ? <Text style={s.sub} selectable>{shown} · {desktop ? T.copyManualDesktop : T.copyManualMobile}</Text> : null}
         <Btn label={T.share} icon="share-2" kind="outline" onPress={() => onShare(() => setShareOpen(true))} style={{ alignSelf: 'stretch' }} testID="offer-share" />
         <View style={[s.card, { alignSelf: 'stretch', gap: 8 }]}>
@@ -758,8 +797,10 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
   ];
 
   const confirmUi = (
-    <Modal visible={confirm} transparent animationType={desktop ? 'fade' : 'slide'} onRequestClose={() => setConfirm(false)}>
-      <Pressable style={[s.scrim, !desktop && { justifyContent: 'flex-end', padding: 0 }]} onPress={() => setConfirm(false)}>
+    <Modal visible={confirm} transparent animationType="none" onRequestClose={() => setConfirm(false)}>
+      <Pressable style={[s.scrim, { backgroundColor: 'transparent' }, !desktop && { justifyContent: 'flex-end', padding: 0 }]} onPress={() => setConfirm(false)}>
+        <OfferFade ms={200} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(17,17,17,.45)' }]} />
+        <OfferSheetIn desktop={desktop} style={[{ width: desktop ? '100%' : '100%' }, desktop ? { maxWidth: 440 } : null]}>
         <Pressable style={[desktop ? s.dialog : s.sheet]} onPress={() => {}} accessibilityViewIsModal testID="offer-confirm-off">
           <Text style={s.cardTitle}>{T.confirmTitle}</Text>
           <Text style={s.cell}>{T.confirmBody(displayUrl(l.path), reds.length)}</Text>
@@ -768,6 +809,7 @@ function DetailView({ link, desktop, narrow, onCopy, onShare, onChanged }: any) 
             <Btn label={T.turnOff} kind="danger" onPress={() => setActive(false)} disabled={busy} />
           </View>
         </Pressable>
+        </OfferSheetIn>
       </Pressable>
     </Modal>
   );

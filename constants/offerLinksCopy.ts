@@ -77,6 +77,7 @@ export const OFFER_COPY = {
   expiryLabel: 'Link expiry date',
   optional: 'Optional',
   expiryPlaceholder: 'No expiry',
+  expiryClear: 'Remove expiry date',
   expiryHint: 'After this date, nobody new can claim it. Gifts already claimed keep their time. New York time.',
   errExpiry: 'Choose a date in the future.',
   newOnlyLabel: 'New accounts only',

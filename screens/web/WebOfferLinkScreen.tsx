@@ -3,7 +3,7 @@
  * Works signed out. Signed-in visitors see "Claim offer" (no automatic claim), so a claim is always a tap.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Image, Pressable, ScrollView, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
+import { View, Image, Pressable, ScrollView, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '../../components/VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
@@ -12,10 +12,11 @@ import { normalizeOfferCode, savePendingOfferCode, clearPendingOfferCode } from 
 import { savePendingRedirect } from '../../utils/pendingRedirect';
 import { OFFER_COPY as T, OFFER_SETTINGS } from '../../constants/offerLinksCopy';
 import { freeDurationText, durationText, planLabel, formatDate } from '../../utils/offerLinksFormat';
+import { OfferText as Text, OFFER_HEAD, OfferCardIn, OfferBadgeIn, OfferDrawnCheck, OfferConfetti } from '../../components/offerLinks/OfferMotion';
 
 const PHOTO = require('../../assets/offer/nyc-brownstone-street.jpg');
 const LOGO = require('../../assets/web/rhome-logo-onlight.png');
-const HEAD = 'PlusJakartaSans-Bold';
+const HEAD = OFFER_HEAD;
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, Menlo, Consolas, monospace' });
 
 type View_ =
@@ -244,10 +245,10 @@ export default function WebOfferLinkScreen() {
   const chips = (view === 'signedout' || view === 'signedin' || view === 'claiming') && preview?.new_accounts_only;
 
   const card = (
-    <View style={[st.card, desktop && st.cardDesktop, narrow && { marginHorizontal: 12, padding: 20 }]} testID="offer-link">
-      <View style={[st.badge, { backgroundColor: badge.bg }, badge.border && st.badgeBorder]}>
-        <Feather name={badge.icon as any} size={30} color={badge.color} />
-      </View>
+    <OfferCardIn ready={view !== 'loading'} style={[st.card, desktop && st.cardDesktop, narrow && { marginHorizontal: 12, padding: 20 }]} testID="offer-link">
+      <OfferBadgeIn ready={view !== 'loading'} style={[st.badge, { backgroundColor: badge.bg }, badge.border && st.badgeBorder]}>
+        {view === 'success' ? <OfferDrawnCheck color="#111111" size={30} /> : <Feather name={badge.icon as any} size={30} color={badge.color} />}
+      </OfferBadgeIn>
       <Text style={st.eyebrow}>{eyebrow}</Text>
       {title}
       {chips ? <View style={st.chip}><Text style={st.chipText}>{T.chipNewOnly}</Text></View> : null}
@@ -255,7 +256,7 @@ export default function WebOfferLinkScreen() {
       <View style={{ gap: 12, marginTop: 20 }}>{buttons}</View>
       {foot ? <View style={{ marginTop: 14, alignItems: 'center' }}>{foot}</View> : null}
       <Text testID="offer-link-state" style={st.srOnly}>{view}</Text>
-    </View>
+    </OfferCardIn>
   );
 
   const header = (
@@ -274,8 +275,9 @@ export default function WebOfferLinkScreen() {
       <View style={{ flex: 1, backgroundColor: '#F2F3F5' }}>
         {header}
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <View style={{ flex: 1 }}>
-            <Image source={PHOTO} style={StyleSheet.absoluteFill as any} resizeMode="cover" accessibilityLabel={T.photoAlt} />
+          <View style={{ flex: 1, flexBasis: 0, minWidth: 0, overflow: 'hidden' }}>
+            <Image source={PHOTO} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={T.photoAlt} />
+            {view === 'success' ? <OfferConfetti height={900} /> : null}
             <View style={st.photoChipDesk}><Text style={st.photoChipText}>{T.photoChipDesktop}</Text></View>
             <Text style={st.photoCaption}>{T.photoCaption}</Text>
           </View>
@@ -291,6 +293,7 @@ export default function WebOfferLinkScreen() {
       {header}
       <View style={{ height: narrow ? 250 : 300 }}>
         <Image source={PHOTO} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={T.photoAlt} />
+        {view === 'success' ? <OfferConfetti height={narrow ? 250 : 300} /> : null}
         <View style={st.photoChip}><Text style={st.photoChipText}>{T.photoChip}</Text></View>
       </View>
       {card}

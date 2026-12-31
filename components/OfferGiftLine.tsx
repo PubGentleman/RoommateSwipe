@@ -1,6 +1,7 @@
 /** CTO-245: Account > Plan gift line, inside the Subscription card (Designer 12-offer-links spec section 7). */
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { OfferText as Text } from './offerLinks/OfferMotion';
 import { Feather } from '../components/VectorIcons';
 import { getMyOfferGifts, getMyEffectivePlan, MyOfferGift } from '../services/offerLinkService';
 import { OFFER_COPY as T } from '../constants/offerLinksCopy';
